@@ -13,14 +13,14 @@
   ],
   "test_files": {
     "crates/actions/tests/s3_wire.rs": "sha256:4c6da07709b81bd4ab81aa83e01784cc4df04fe39fd60ae0b88178e18e25be31",
-    "crates/actions/tests/tool_job_storage.rs": "sha256:d524319b529efe443eff26d7683045b501de111a1854aad272d59c993381a074"
+    "crates/actions/tests/tool_job_storage.rs": "sha256:e7fd68c902cf9fdc727caf3bb8e6a3650be277346771fe99f3d7d9e1bf8c0455"
   },
   "source_files": {
     "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
     "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
     "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
-    "scripts/prove-s3.sh": "sha256:959ec410a40777611fa285dfa8529dac850d0ffac6ceb59a1a8fa7c8063c8ff0"
+    "scripts/prove-s3.sh": "sha256:40981eafd3ef00bc432a752d3af4067d3d955924cb4a139d47384c5b05d10bce"
   },
-  "commit": "5f0c4f5f22e9d3f9621787d731bef6572d26e475",
-  "recorded_at": "2026-12-21T06:13:43.024724+00:00"
+  "commit": "abfa9c0149dfe11fb994e26d2bec556df020e90b",
+  "recorded_at": "2026-12-22T21:07:22.441510+00:00"
 }

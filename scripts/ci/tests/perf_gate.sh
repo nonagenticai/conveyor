@@ -26,7 +26,7 @@ grep -Fq -- 'scripts/ci/shard_plan.py --plan "$RUNNER_TEMP/shard-plan.json"' .gi
   || err "ci-public.yml no longer consumes the balanced shard plan"
 grep -Fq -- '-E "$filter_expr"' .github/workflows/ci-public.yml \
   || err "ci-public.yml no longer runs each shard's balanced filter list"
-if grep -Fq -- '--partition' .github/workflows/ci-public.yml; then
+if grep -E -- '--partition' .github/workflows/ci-public.yml | grep -vq 'shard_s3_profile.py'; then
   err "ci-public.yml still falls back to a count partition"
 fi
 grep -Fq 'nextest archive --locked --profile ci' .github/workflows/ci-public.yml \

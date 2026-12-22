@@ -146,9 +146,15 @@ async fn seal_laya_token(pg: &support::Pg, tenant: conveyor_domain::TenantId) {
     let mut tx = begin_scoped(&pg.runtime, tenant)
         .await
         .expect("scope the laya token");
-    store::secret::create_secret_tx(&mut tx, tenant, "laya.token", b"test-laya-token", "tenant")
-        .await
-        .expect("seal the laya token");
+    store::secret::create_secret_tx(
+        &mut tx,
+        tenant,
+        "decision_model.token",
+        b"test-laya-token",
+        "tenant",
+    )
+    .await
+    .expect("seal the laya token");
     tx.commit().await.expect("commit the laya token");
 }
 

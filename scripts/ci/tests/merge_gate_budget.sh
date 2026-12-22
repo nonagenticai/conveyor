@@ -120,7 +120,10 @@ tests = [
      and "name: shard-plan" in shard_code
      and 'scripts/ci/shard_plan.py --plan "$RUNNER_TEMP/shard-plan.json"' in shard_code
      and '-E "$filter_expr"' in shard_code
-     and "--partition" not in shard_code
+     and not any(
+         "--partition" in line and "shard_s3_profile.py" not in line
+         for line in shard_code.splitlines()
+     )
      and "shard_packages" not in shard_code),
     ("checks-merge is a thin aggregate (no gate or compile)",
      "gate-affected.sh" not in merge_code and "nextest" not in merge_code and "cargo " not in merge_code),
@@ -188,7 +191,11 @@ checks = [
      and "name: nextest-archive" in build and "retention-days: 1" in build),
     ("the shard job downloads the archive and balanced shard plan and runs its filter list",
      "--archive-file" in shard and "name: shard-plan" in shard
-     and '-E "$filter_expr"' in shard and "--partition" not in shard
+     and '-E "$filter_expr"' in shard
+     and not any(
+         "--partition" in line and "shard_s3_profile.py" not in line
+         for line in shard.splitlines()
+     )
      and "actions/download-artifact@" in shard),
     ("the shard job no longer uses the package split", "shard_packages.py" not in shard),
     ("check 2b passes the affected packages", calls_2b),

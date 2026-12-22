@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # closure_t10_governance_gates.sh — the five T10 governance-gate P1 findings are delivered and
-# carried by ONE OPEN T10 unit (#3064).
+# carried by ONE OPEN unit (#3064, labelled T4 to match its Programme Tranche 4).
 #
 #   bash scripts/ci/tests/closure_t10_governance_gates.sh
 #   bash scripts/ci/tests/closure_t10_governance_gates.sh CLOWN.T10.1
@@ -54,7 +54,8 @@ esac
 fail=0
 
 # carrier_open FINDING — the ledger records a row containing `FINDING` whose carrier is
-# issue:3064, #3064 resolves OPEN with the T10 label (registry first, owners supplement second),
+# issue:3064, #3064 resolves OPEN with the T4 label matching its Programme Tranche 4
+# (registry first, owners supplement second),
 # the former carrier #2090 is not OPEN, and closure-open-items.py --check exits 0.
 carrier_open() {
   local finding="$1" rc out
@@ -108,14 +109,14 @@ for review, carrier in matches:
         problems.append(f"{review} :: {finding} carrier is {carrier!r}, not issue:{unit}")
 if state_of(unit) != "OPEN":
     problems.append(f"#{unit} is {state_of(unit)}, not OPEN")
-if "T10" not in label_names(unit):
-    problems.append(f"#{unit} does not carry the T10 label")
+if "T4" not in label_names(unit):
+    problems.append(f"#{unit} does not carry the T4 label matching its Programme Tranche 4")
 if state_of(former) == "OPEN":
     problems.append(f"former carrier #{former} is unexpectedly OPEN")
 if problems:
     print("\n".join(problems[:20]))
     raise SystemExit(1)
-print(f"{finding}: {len(matches)} ledger row(s) carried by OPEN T10 #{unit} (former #{former} not OPEN)")
+print(f"{finding}: {len(matches)} ledger row(s) carried by OPEN T4 #{unit} (former #{former} not OPEN)")
 PY
   rc=0
   out="$(python3 -I scripts/closure-open-items.py --check 2>&1)" || rc=$?
@@ -130,7 +131,7 @@ PY
 t10_1() {
   local missing=""
   if ! carrier_open "v1-p83-1"; then
-    echo "FAIL: CLOWN.T10.1 v1-p83-1 is not carried by OPEN T10 unit #$unit" >&2; fail=1
+    echo "FAIL: CLOWN.T10.1 v1-p83-1 is not carried by OPEN T4 unit #$unit" >&2; fail=1
     return
   fi
   grep -qF -- "fn a_project_cannot_start_on_a_tranche_without_an_authorisation_review(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_project_cannot_start_on_a_tranche_without_an_authorisation_review"
@@ -142,13 +143,13 @@ t10_1() {
     echo "FAIL: CLOWN.T10.1 v1-p83-1 delivery witness missing:$missing" >&2; fail=1
     return
   fi
-  echo "ok: CLOWN.T10.1 v1-p83-1 carried by OPEN T10 #$unit and delivered (tranche authorisation/review witnesses present)"
+  echo "ok: CLOWN.T10.1 v1-p83-1 carried by OPEN T4 #$unit and delivered (tranche authorisation/review witnesses present)"
 }
 
 t10_2() {
   local missing=""
   if ! carrier_open "v1-p83-2"; then
-    echo "FAIL: CLOWN.T10.2 v1-p83-2 is not carried by OPEN T10 unit #$unit" >&2; fail=1
+    echo "FAIL: CLOWN.T10.2 v1-p83-2 is not carried by OPEN T4 unit #$unit" >&2; fail=1
     return
   fi
   grep -qF -- "fn a_realized_status_needs_evidence_behind_the_readings(" crates/actions/tests/benefit_lifecycle.rs 2>/dev/null || missing="$missing crates/actions/tests/benefit_lifecycle.rs:a_realized_status_needs_evidence_behind_the_readings"
@@ -160,13 +161,13 @@ t10_2() {
     echo "FAIL: CLOWN.T10.2 v1-p83-2 delivery witness missing:$missing" >&2; fail=1
     return
   fi
-  echo "ok: CLOWN.T10.2 v1-p83-2 carried by OPEN T10 #$unit and delivered (typed benefit measurement witnesses present)"
+  echo "ok: CLOWN.T10.2 v1-p83-2 carried by OPEN T4 #$unit and delivered (typed benefit measurement witnesses present)"
 }
 
 t10_3() {
   local missing=""
   if ! carrier_open "v1-p83-3"; then
-    echo "FAIL: CLOWN.T10.3 v1-p83-3 is not carried by OPEN T10 unit #$unit" >&2; fail=1
+    echo "FAIL: CLOWN.T10.3 v1-p83-3 is not carried by OPEN T4 unit #$unit" >&2; fail=1
     return
   fi
   grep -qF -- "fn every_seeded_benefit_resolves_both_job_owners(" crates/store/tests/seed_programme_definition.rs 2>/dev/null || missing="$missing crates/store/tests/seed_programme_definition.rs:every_seeded_benefit_resolves_both_job_owners"
@@ -176,13 +177,13 @@ t10_3() {
     echo "FAIL: CLOWN.T10.3 v1-p83-3 delivery witness missing:$missing" >&2; fail=1
     return
   fi
-  echo "ok: CLOWN.T10.3 v1-p83-3 carried by OPEN T10 #$unit and delivered (typed ownership witnesses present)"
+  echo "ok: CLOWN.T10.3 v1-p83-3 carried by OPEN T4 #$unit and delivered (typed ownership witnesses present)"
 }
 
 t10_4() {
   local missing=""
   if ! carrier_open "v1-p83-4"; then
-    echo "FAIL: CLOWN.T10.4 v1-p83-4 is not carried by OPEN T10 unit #$unit" >&2; fail=1
+    echo "FAIL: CLOWN.T10.4 v1-p83-4 is not carried by OPEN T4 unit #$unit" >&2; fail=1
     return
   fi
   grep -qF -- "fn a_tranche_baseline_must_be_approved_and_in_its_programme(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_tranche_baseline_must_be_approved_and_in_its_programme"
@@ -190,13 +191,13 @@ t10_4() {
     echo "FAIL: CLOWN.T10.4 v1-p83-4 delivery witness missing:$missing" >&2; fail=1
     return
   fi
-  echo "ok: CLOWN.T10.4 v1-p83-4 carried by OPEN T10 #$unit and delivered (tranche-baseline approval witness present)"
+  echo "ok: CLOWN.T10.4 v1-p83-4 carried by OPEN T4 #$unit and delivered (tranche-baseline approval witness present)"
 }
 
 t10_5() {
   local missing=""
   if ! carrier_open "v1-p83-5"; then
-    echo "FAIL: CLOWN.T10.5 v1-p83-5 is not carried by OPEN T10 unit #$unit" >&2; fail=1
+    echo "FAIL: CLOWN.T10.5 v1-p83-5 is not carried by OPEN T4 unit #$unit" >&2; fail=1
     return
   fi
   grep -qF -- "fn programmes_update_runs_the_closure_gate_before_closing(" crates/actions/tests/programme_close.rs 2>/dev/null || missing="$missing crates/actions/tests/programme_close.rs:programmes_update_runs_the_closure_gate_before_closing"
@@ -209,7 +210,7 @@ t10_5() {
     echo "FAIL: CLOWN.T10.5 v1-p83-5 delivery witness missing:$missing" >&2; fail=1
     return
   fi
-  echo "ok: CLOWN.T10.5 v1-p83-5 carried by OPEN T10 #$unit and delivered (programmes.update closure-gate witnesses present)"
+  echo "ok: CLOWN.T10.5 v1-p83-5 carried by OPEN T4 #$unit and delivered (programmes.update closure-gate witnesses present)"
 }
 
 [ "$want" = "all" ] || [ "$want" = "CLOWN.T10.1" ] && t10_1

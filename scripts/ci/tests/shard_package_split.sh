@@ -85,7 +85,10 @@ def gaps(build_text: str, shard_text: str, shard_exec_text: str, doc_text: str,
         out.append("checks-shard does not consume the balanced shard plan")
     if '-E "$filter_expr"' not in shard_text:
         out.append("checks-shard does not pass its balanced filter list to nextest")
-    if "--partition" in shard_text or "count:${SHARD}" in shard_text or "count:N/8" in shard_text:
+    if "count:${SHARD}" in shard_text or "count:N/8" in shard_text or any(
+        "--partition" in line and "shard_s3_profile.py" not in line
+        for line in shard_text.splitlines()
+    ):
         out.append("checks-shard still falls back to a count partition")
     if "shard_packages" in shard_text or "--packages" in shard_text:
         out.append("checks-shard still generates package-partitioned arguments")

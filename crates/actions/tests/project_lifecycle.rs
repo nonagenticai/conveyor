@@ -537,7 +537,7 @@ async fn from_intent_derives_a_draft() {
         store::secret::create_secret_tx(
             &mut tx,
             seeded.tenant,
-            "laya.token",
+            "decision_model.token",
             b"test-laya-token",
             "tenant",
         )

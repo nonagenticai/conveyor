@@ -14,11 +14,11 @@
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
-          "name": "T10",
+          "name": "T4",
           "color": "6E7781"
         }
       ]

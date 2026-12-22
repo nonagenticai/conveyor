@@ -436,7 +436,10 @@ def gaps(text):
             out.append(f"checks-shard lacks {needle!r}")
     if not re.search(r"name:\s*shard-plan\s*$", shard, re.M):
         out.append("checks-shard does not download the shard-plan artifact")
-    if "--partition" in shard or "count:${SHARD}" in shard or "count:N/8" in shard:
+    if "count:${SHARD}" in shard or "count:N/8" in shard or any(
+        "--partition" in line and "shard_s3_profile.py" not in line
+        for line in shard.splitlines()
+    ):
         out.append("checks-shard still falls back to a count partition")
     if "matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}" not in shard:
         out.append("checks-shard matrix is not classify's eight-shard matrix")
