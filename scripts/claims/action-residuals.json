@@ -237,6 +237,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "company.create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "company.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "compliance.assessments_get": {
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for compliance.assessments_get)",
@@ -273,6 +285,30 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "contact.create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.link_company": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.links": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "content.benchmark_record": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [records:required]",
@@ -301,6 +337,24 @@
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [subject_type:invalid_value]",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "deal.close": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "deal.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "deal.open": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "decision_options.get": {
@@ -459,6 +513,108 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "gtm.cadence_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.cadence_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.cadence_set": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.campaign_create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.measurement_record": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.plan_create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.plan_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.plan_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_complete": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_fail": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_start": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_step": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "improvements.baseline_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in #3342 C1-D1 improvement baseline; not yet served on the deployed manifest; integration test crates/actions/tests/improvements.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "improvements.baseline_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in #3342 C1-D1 improvement baseline; not yet served on the deployed manifest; integration test crates/actions/tests/improvements.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "improvements.baseline_upsert": {
+      "class": "unclassified",
+      "reason": "new action delivered in #3342 C1-D1 improvement baseline; not yet served on the deployed manifest; integration test crates/actions/tests/improvements.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "job_bindings.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): job_bindings.list returned no rows",
@@ -537,6 +693,36 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "opportunity.advance": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.paid_step": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.step_document": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "ops.deployments": {
       "class": "broker",
       "reason": "broker-only internal action (403 internal_action)",
@@ -595,6 +781,18 @@
       "class": "fixture",
       "reason": "input fixture absent (id): pi_risks.list returned no rows",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "pipeline.create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pipeline.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "positions.escalate_for": {
@@ -708,6 +906,36 @@
     "scientific_stats.trend": {
       "class": "upstream",
       "reason": "upstream entitlement refusal (403 action-upstream-unauthenticated)",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.conversation_export": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.handover": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.policy_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.policy_set": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.qualify": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
