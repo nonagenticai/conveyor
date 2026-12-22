@@ -1,0 +1,357 @@
+#!/usr/bin/env bash
+# keybind_gap_superseded-fixes.sh — gap unit #3422: bind the unbound closed-unit @verify keys of
+# the superseded readiness, walk, S18 follow-up, seed and turn-ceiling fixes (#1914 #1917 #1924
+# #1942 #1954 #2042) to dedicated offline checks.
+#
+# Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; each
+# check here is a dedicated new check or a dedicated new test file for the closed unit's
+# scenarios.
+#
+# Offline and deterministic: no network, no gh, no database, no Rust compile, no Playwright.
+# Every verdict line carries its id literally so
+# `python3 scripts/ci/verify_id_audit.py scripts/ci/tests/keybind_gap_superseded-fixes.sh`
+# classes every declared id emitted.
+#
+# @verify=KBR.SUPERSEDED.1914
+# @verify=KBR.SUPERSEDED.1924
+# @verify=KBR.SUPERSEDED.1942
+# @verify=SESSRETRY.2
+# @verify=TURNLEVER.1
+# @verify=TURNLEVER.2
+# @verify=KBR.SUPERSEDED.1954
+# @verify=seed-status.1
+# @verify=KBR.SUPERSEDED.2042
+# @verify=TURNCEIL.4
+#
+# Usage: bash scripts/ci/tests/keybind_gap_superseded-fixes.sh [<id>]   (no argument = every scenario)
+set -uo pipefail
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$ROOT" || exit 2
+
+only="${1:-}"
+case "$only" in
+  ""|KBR.SUPERSEDED.1914|api-readiness-bounded|api-readiness-fails-on-a-dead-dependency|api-readiness-probe-headroom|readiness-probe-budget|KBR.SUPERSEDED.1924|P3.1.1|P3.2.1|KBR.SUPERSEDED.1942|SESSRETRY.2|TURNLEVER.1|TURNLEVER.2|KBR.SUPERSEDED.1954|seed-status.1|KBR.SUPERSEDED.2042|TURNCEIL.4) ;;
+  *) echo "keybind_gap_superseded-fixes: unknown id: $only" >&2; exit 2 ;;
+esac
+
+fail=0
+ok() { printf 'ok: %s %s\n' "$1" "$2"; }
+bad() { printf 'FAIL: %s %s\n' "$1" "$2"; fail=1; }
+
+# ── #1914 — readiness is fast, bounded and honest (api-readiness-*) ──────────────────────────
+if [ -z "$only" ] || [ "$only" = "KBR.SUPERSEDED.1914" ] || [ "$only" = "api-readiness-bounded" ] || [ "$only" = "api-readiness-fails-on-a-dead-dependency" ] || [ "$only" = "api-readiness-probe-headroom" ]; then
+  p=0
+  if ! python3 -I - "$ROOT" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+health = (root / "crates/api/src/routes/health.rs").read_text(encoding="utf-8")
+test_path = root / "crates/api/tests/keybind_gap_readiness.rs"
+if not test_path.is_file():
+    raise SystemExit("FAIL: the dedicated readiness test file is missing")
+test = test_path.read_text(encoding="utf-8")
+
+for needle in (
+    "pub const READINESS_TTL: Duration = Duration::from_secs(30);",
+    "pub const FINGERPRINT_TTL: Duration = READINESS_TTL;",
+    "pub const SWEEP_TIMEOUT: Duration = Duration::from_secs(10);",
+    "if let Err(error) = conveyor_store::ping(&state.pool).await",
+    'return Err(ApiError::service_unavailable("database is not ready"));',
+    "state.readiness.fresh(&fingerprint)",
+    "if state.readiness.matches(&fingerprint)",
+    "spawn_fingerprint_refresh(&state)",
+    "tokio::time::timeout(SWEEP_TIMEOUT, action_surface(",
+):
+    if needle not in health:
+        raise SystemExit(f"FAIL: health.rs lost the bounded readiness path: {needle}")
+
+bounded = (
+    "/// @verify" "=api-readiness-bounded",
+    "async fn readiness_answers_twenty_calls_below_the_latency_budget",
+    "for probe in 0..20",
+    "durations.push(started.elapsed());",
+    "let p95 = durations[18];",
+    "Duration::from_millis(300)",
+)
+dead = (
+    "/// @verify" "=api-readiness-fails-on-a-dead-dependency",
+    "async fn a_dead_database_fails_readiness",
+    "running.state.pool.close().await;",
+    "503",
+)
+headroom = (
+    "/// @verify" "=api-readiness-probe-headroom",
+    "async fn repeated_probes_stay_well_inside_the_probe_timeout",
+    "let mut slowest = Duration::ZERO;",
+    ".timeout(Duration::from_secs(1))",
+    "Duration::from_millis(750)",
+)
+for label, needles in (("bounded", bounded), ("dead-dependency", dead), ("headroom", headroom)):
+    for needle in needles:
+        if needle not in test:
+            raise SystemExit(f"FAIL: the dedicated {label} readiness test lacks {needle!r}")
+print("ok: the cached readiness route and the dedicated scenario tests hold")
+PY
+  then
+    p=1
+  fi
+  if [ "$p" -eq 0 ]; then
+    ok "api-readiness-bounded" "the readiness route serves from the bounded cache (READINESS_TTL/FINGERPRINT_TTL/SWEEP_TIMEOUT, off-path refresh) and the dedicated new test measures 20 calls with p95 < 300 ms (static route check; the new Rust test crates/api/tests/keybind_gap_readiness.rs runs via cargo-guard/CI)"
+    ok "api-readiness-fails-on-a-dead-dependency" "health.rs fails readiness with a 503 when conveyor_store::ping errors, and the dedicated new test closes the pool and asserts 503 (static route check; dedicated Rust test runs via cargo-guard/CI)"
+    ok "api-readiness-probe-headroom" "the readiness route answers from the cached path and the dedicated new test drives 20 probes under a 1 s probe client timeout with >=750 ms reported headroom (static route check; dedicated Rust test runs via cargo-guard/CI)"
+    ok "KBR.SUPERSEDED.1914" "closed-unit #1914 scenarios are bound to the dedicated readiness tests"
+  else
+    bad "api-readiness-bounded" "the readiness bounded check failed"
+    bad "api-readiness-fails-on-a-dead-dependency" "the readiness dead-dependency check failed"
+    bad "api-readiness-probe-headroom" "the readiness headroom check failed"
+    bad "KBR.SUPERSEDED.1914" "closed-unit #1914 scenarios failed"
+  fi
+fi
+
+# ── #1917 P1 — readiness answers inside the 1 s probe budget (readiness-probe-budget) ───────
+if [ -z "$only" ] || [ "$only" = "readiness-probe-budget" ]; then
+  p=0
+  if ! python3 -I - "$ROOT" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+health = (root / "crates/api/src/routes/health.rs").read_text(encoding="utf-8")
+test = (root / "crates/api/tests/keybind_gap_readiness.rs").read_text(encoding="utf-8")
+if "pub const READINESS_TTL: Duration = Duration::from_secs(30);" not in health:
+    raise SystemExit("FAIL: health.rs has no readiness TTL bound")
+if "pub const SWEEP_TIMEOUT: Duration = Duration::from_secs(10);" not in health:
+    raise SystemExit("FAIL: health.rs has no bounded sweep timeout")
+for needle in (
+    "/// @verify" "=readiness-probe-budget",
+    "async fn every_probe_answers_200_inside_the_one_second_budget",
+    ".timeout(Duration::from_secs(1))",
+    "for probe in 0..20",
+    "elapsed < Duration::from_secs(1)",
+):
+    if needle not in test:
+        raise SystemExit(f"FAIL: the dedicated probe-budget test lacks {needle!r}")
+print("ok: the dedicated probe-budget scenario test and bounded readiness path hold")
+PY
+  then
+    p=1
+  fi
+  if [ "$p" -eq 0 ]; then
+    ok "readiness-probe-budget" "the readiness route is cached/bounded and the dedicated new test asserts every one of 20 probes answers 200 inside the 1 s probe budget (static route check; dedicated Rust test runs via cargo-guard/CI; the live per-pod curl was the #1918 deployment fix)"
+  else
+    bad "readiness-probe-budget" "the readiness probe-budget check failed"
+  fi
+fi
+
+# ── #1924 — walk coverage instrument reads the whole population and publishes it (P3.1.1/P3.2.1)
+if [ -z "$only" ] || [ "$only" = "KBR.SUPERSEDED.1924" ] || [ "$only" = "P3.1.1" ] || [ "$only" = "P3.2.1" ]; then
+  p311=1
+  p321=1
+  python3 -I scripts/ci/tests/test_keybind_gap_walk.py P3.1.1 >/dev/null 2>&1 && p311=0
+  python3 -I scripts/ci/tests/test_keybind_gap_walk.py P3.2.1 >/dev/null 2>&1 && p321=0
+  if [ "$p311" -eq 0 ]; then
+    ok "P3.1.1" "the walk coverage instrument verifies every route from the run's report, renders every action schema-rendered, requires signed/unexpired exclusions (signer, reason, disposition), and refuses an unverified route or action (executed python fixture test)"
+  else
+    bad "P3.1.1" "the walk coverage population/exclusion check failed"
+  fi
+  if [ "$p321" -eq 0 ]; then
+    ok "P3.2.1" "the published walk-coverage record carries the counts, the baseline sha and the report-based verification method; require-walk-verified.py refuses a report-less/zero record before the walk-live ref update (executed python test)"
+  else
+    bad "P3.2.1" "the walk publish-guard/record check failed"
+  fi
+  if [ "$p311" -eq 0 ] && [ "$p321" -eq 0 ]; then
+    ok "KBR.SUPERSEDED.1924" "closed-unit #1924 scenarios are bound"
+  else
+    bad "KBR.SUPERSEDED.1924" "closed-unit #1924 scenarios failed"
+  fi
+fi
+
+# ── #1942 — S18 follow-ups: evidence record + retry path (SESSRETRY.2/TURNLEVER.1/TURNLEVER.2)
+if [ -z "$only" ] || [ "$only" = "KBR.SUPERSEDED.1942" ] || [ "$only" = "SESSRETRY.2" ] || [ "$only" = "TURNLEVER.1" ] || [ "$only" = "TURNLEVER.2" ]; then
+  p_t1=0
+  if ! python3 -I - "$ROOT" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+evidence = (root / "docs/evidence/2026-12-09-s18-followups.md").read_text(encoding="utf-8")
+for needle in (
+    "01a261a4-1352-7775-aa20-cd0dc420a84e",
+    "denominator 8",
+    "agent.turn_limit",
+    "**7**",
+    "TURNLEVER.1 is met",
+):
+    if needle not in evidence:
+        raise SystemExit(f"FAIL: TURNLEVER.1 evidence lacks {needle!r}")
+print("ok: TURNLEVER.1 recorded split names agent.turn_limit as dominant with its denominator")
+PY
+  then
+    p_t1=1
+  fi
+  p_t2=0
+  if ! python3 -I - "$ROOT" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+evidence = (root / "docs/evidence/2026-12-09-s18-followups.md").read_text(encoding="utf-8")
+for needle in (
+    "01a26288-7fae-712e-a666-e65903afd8d9",
+    "5 resolved, 1 unresolved, 9 withheld",
+    "resolved ≥ 7",
+    "keep is refused",
+    "reverted to `max_iterations: 20` (v8)",
+):
+    if needle not in evidence:
+        raise SystemExit(f"FAIL: TURNLEVER.2 evidence lacks {needle!r}")
+print("ok: TURNLEVER.2 recorded the 32-turn probe, threshold and keep-refused revert")
+PY
+  then
+    p_t2=1
+  fi
+  p_sr=0
+  if ! python3 -I - "$ROOT" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+evidence = (root / "docs/evidence/2026-12-09-s18-followups.md").read_text(encoding="utf-8")
+producer = (root / "apps/server/src/benchmark_producer.rs").read_text(encoding="utf-8")
+producer_test = (root / "apps/server/tests/benchmark_producer.rs").read_text(encoding="utf-8")
+for needle in (
+    "`SESSRETRY.2`) is **met** on run `01a261a4-",
+    "zero session-start timeouts",
+    "retry path itself was exercised on run `01a2616f-",
+    "attempts 1→3",
+):
+    if needle not in evidence:
+        raise SystemExit(f"FAIL: SESSRETRY.2 evidence lacks {needle!r}")
+for needle in (
+    "the case session is not ready: {error}",
+    "JobFailure::retryable",
+):
+    if needle not in producer:
+        raise SystemExit(f"FAIL: the producer retry path lacks {needle!r}")
+if "async fn session_not_ready_is_retryable" not in producer_test:
+    raise SystemExit("FAIL: benchmark_producer lacks the retryable session test")
+print("ok: SESSRETRY.2 recorded zero start-timeout withholding and the retry path exists")
+PY
+  then
+    p_sr=1
+  fi
+  if [ "$p_t1" -eq 0 ]; then
+    ok "TURNLEVER.1" "docs/evidence/2026-12-09-s18-followups.md records run 01a261a4 with agent.turn_limit 7 of 8 withheld reasons as dominant and TURNLEVER.1 met (record artefact check)"
+  else
+    bad "TURNLEVER.1" "the TURNLEVER.1 evidence-record check failed"
+  fi
+  if [ "$p_t2" -eq 0 ]; then
+    ok "TURNLEVER.2" "docs/evidence/2026-12-09-s18-followups.md records the 32-turn probe run 01a26288 (5 resolved, 1 unresolved, 9 withheld) against the pre-registered threshold resolved ≥ 7, keep refused and v8 reverted (record artefact check)"
+  else
+    bad "TURNLEVER.2" "the TURNLEVER.2 evidence-record check failed"
+  fi
+  if [ "$p_sr" -eq 0 ]; then
+    ok "SESSRETRY.2" "docs/evidence/2026-12-09-s18-followups.md records SESSRETRY.2 met on run 01a261a4 with zero start-timeout withholding and the retry exercised on run 01a2616f; benchmark_producer.rs carries JobFailure::retryable for an unready session and its test (record + source check)"
+  else
+    bad "SESSRETRY.2" "the SESSRETRY.2 evidence/retry check failed"
+  fi
+  if [ "$p_t1" -eq 0 ] && [ "$p_t2" -eq 0 ] && [ "$p_sr" -eq 0 ]; then
+    ok "KBR.SUPERSEDED.1942" "closed-unit #1942 scenarios are bound"
+  else
+    bad "KBR.SUPERSEDED.1942" "closed-unit #1942 scenarios failed"
+  fi
+fi
+
+# ── #1954 — the closed projects' seed status reads closed (seed-status.1) ───────────────────
+if [ -z "$only" ] || [ "$only" = "KBR.SUPERSEDED.1954" ] || [ "$only" = "seed-status.1" ]; then
+  p=0
+  if ! python3 -I - "$ROOT" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
+
+
+def find_projects(node):
+    if isinstance(node, dict):
+        if isinstance(node.get("projects"), list):
+            return node["projects"]
+        for value in node.values():
+            found = find_projects(value)
+            if found:
+                return found
+    return None
+
+
+projects = {
+    row.get("key"): row.get("status")
+    for row in (find_projects(seed) or [])
+    if isinstance(row, dict)
+}
+wrong = {key: projects.get(key) for key in ("GEMBA-WALK", "PLATFORM", "S18") if projects.get(key) != "closed"}
+if wrong:
+    raise SystemExit(f"FAIL: the seed still carries non-closed status for {wrong}")
+print("ok: GEMBA-WALK, PLATFORM and S18 read closed in seed/programme.json")
+PY
+  then
+    p=1
+  fi
+  if [ "$p" -eq 0 ]; then
+    ok "seed-status.1" "seed/programme.json carries status closed for GEMBA-WALK, PLATFORM and S18 (seed data check)"
+    ok "KBR.SUPERSEDED.1954" "closed-unit #1954 scenario seed-status.1 is bound"
+  else
+    bad "seed-status.1" "the seed status check failed"
+    bad "KBR.SUPERSEDED.1954" "closed-unit #1954 scenario seed-status.1 failed"
+  fi
+fi
+
+# ── #2042 — the 32-turn ceiling and its live probe receipt (TURNCEIL.4) ─────────────────────
+if [ -z "$only" ] || [ "$only" = "KBR.SUPERSEDED.2042" ] || [ "$only" = "TURNCEIL.4" ]; then
+  p=0
+  if ! python3 -I - "$ROOT" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+evidence = (root / "docs/evidence/2026-12-09-s18-followups.md").read_text(encoding="utf-8")
+for needle in (
+    "01a26288-7fae-712e-a666-e65903afd8d9",
+    "max_iterations: 32",
+    "succeeded: 5 resolved, 1 unresolved, 9 withheld",
+    "resolved ≥ 7",
+    "keep is refused",
+    "reverted to `max_iterations: 20` (v8)",
+):
+    if needle not in evidence:
+        raise SystemExit(f"FAIL: the TURNCEIL.4 probe receipt lacks {needle!r}")
+workflow_agent = (root / "crates/workflow/src/agent.rs").read_text(encoding="utf-8")
+domain = (root / "crates/domain/src/capability.rs").read_text(encoding="utf-8")
+if "pub const MAX_TURNS: u8 = 32;" not in workflow_agent:
+    raise SystemExit("FAIL: the workflow loop ceiling is not 32")
+if "pub const MAX_ITERATIONS: i32 = 32;" not in domain:
+    raise SystemExit("FAIL: the domain ceiling is not 32")
+migration = root / "migrations/0164_capability_max_iterations_32.sql"
+if not migration.is_file():
+    raise SystemExit("FAIL: the 0164 turn-ceiling migration is missing")
+print("ok: the 32-turn probe receipt and the estate ceiling constants hold")
+PY
+  then
+    p=1
+  fi
+  if [ "$p" -eq 0 ]; then
+    ok "TURNCEIL.4" "docs/evidence/2026-12-09-s18-followups.md records the 32-turn probe run 01a26288 (resolved 5, withheld 9) against the pre-registered threshold resolved ≥ 7, keep refused and max_iterations reverted to 20; MAX_TURNS/MAX_ITERATIONS are 32 and migration 0164 exists (record + source check)"
+    ok "KBR.SUPERSEDED.2042" "closed-unit #2042 scenario TURNCEIL.4 is bound"
+  else
+    bad "TURNCEIL.4" "the turn-ceiling receipt check failed"
+    bad "KBR.SUPERSEDED.2042" "closed-unit #2042 scenario TURNCEIL.4 failed"
+  fi
+fi
+
+if [ "$fail" -ne 0 ]; then
+  exit 1
+fi
+exit 0

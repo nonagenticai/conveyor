@@ -476,6 +476,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # The verify-key gap harnesses (#3411-#3422) assert historical receipts and
+          # commits, so this job needs full history (the policy and design jobs already fetch it).
+          fetch-depth: 0
           persist-credentials: false
 
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
@@ -623,6 +626,26 @@ jobs:
       # a stale pre-rendered SVG against its .mmd source.
       - name: studio derived-data currency checks
         run: bash scripts/ci/tests/studio_derived_data_checks.sh
+
+      # #3411–#3422: closed-unit @verify gap bindings — each harness executes the closed
+      # issue's scenario evidence offline and emits attester-readable verdict lines for its
+      # KBR.<area>.<issue> parts and the closed-unit keys it binds.
+      - name: verify-key gap bindings
+        run: |
+          bash scripts/ci/tests/keybind_gap_media.sh
+          bash scripts/ci/tests/keybind_gap_content-estate.sh
+          bash scripts/ci/tests/keybind_gap_produce-decks.sh
+          bash scripts/ci/tests/keybind_gap_connections.sh
+          bash scripts/ci/tests/keybind_gap_ci.sh
+          bash scripts/ci/tests/keybind_gap_governance-claims.sh
+          bash scripts/ci/tests/keybind_gap_c2-signup.sh
+          bash scripts/ci/tests/keybind_gap_spec-evidence.sh
+          bash scripts/ci/tests/keybind_gap_coding-toolkit.sh
+          # KBR.PROVLSR.2440 stays red: PRV.P3.1-PRV.P3.3 are not implemented (#2441); only
+          # the delivered #2167 and #3047 parts run here until those keys land.
+          bash scripts/ci/tests/keybind_gap_provisioning-lsr.sh KBR.PROVLSR.2167
+          bash scripts/ci/tests/keybind_gap_provisioning-lsr.sh KBR.PROVLSR.3047
+          bash scripts/ci/tests/keybind_gap_superseded-fixes.sh
 
       - name: per-path destination stub fixtures
         run: bash scripts/ci/tests/stub_paths.sh

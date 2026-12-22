@@ -1,0 +1,10 @@
+{
+  "_comment": "Offline fixture for scripts/ci/tests/keybind_gap_content-estate.sh (M5T.P9.1). Captured 2026-12-22 with `gh pr view 1937 --json number,title,state,url,mergedAt,mergeCommit,closingIssuesReferences`; not edited by hand.",
+  "number": 1937,
+  "title": "#1725: M5T content tool estate — S14 close",
+  "state": "MERGED",
+  "url": "https://github.com/nonagenticai/conveyor/pull/1937",
+  "mergedAt": "2026-12-09T16:11:43Z",
+  "mergeCommit": "3c3465233aaaca459e4aff051c69991b77761d6c",
+  "closingIssues": [1725]
+}

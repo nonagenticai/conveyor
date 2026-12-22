@@ -17,7 +17,6 @@ use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 const INFERENCE_ENV: &str = "CONVEYOR_EXTERNAL_INFERENCE_URL";
 const LAYA_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
 const ALLOW_LOOPBACK: &str = "CONVEYOR_PROBE_ALLOW_LOOPBACK";
@@ -177,7 +176,7 @@ fn completion(content: &str, model: &str) -> Value {
 /// environment variable is ignored, and no upstream call is made.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn missing_model_row_is_unconfigured_and_env_is_ignored() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let platform = Marker::start(completion("hi", "platform")).await;
@@ -237,7 +236,7 @@ async fn missing_model_row_is_unconfigured_and_env_is_ignored() {
 /// adapter: provider path, bearer, registered model and normalized completion answer.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_tenant_row_serves_the_tier_through_the_openai_adapter() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let provider = Marker::start(completion("hello", "provider-served")).await;
@@ -302,7 +301,7 @@ async fn the_tenant_row_serves_the_tier_through_the_openai_adapter() {
 /// on `/v1/systemone` with the canonical token.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_decision_model_row_serves_systemone_jev() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let decision = Marker::start(json!({
@@ -360,7 +359,7 @@ async fn the_decision_model_row_serves_systemone_jev() {
 /// `laya.token`) that migration 0232 left behind.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_canonical_fresh_token_wins_over_a_stale_legacy_alias() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let provider = Marker::start(completion("hello", "provider-served")).await;

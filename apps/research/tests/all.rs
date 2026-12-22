@@ -31,3 +31,5 @@ mod tenant;
 
 #[path = "common/mod.rs"]
 mod common;
+#[path = "keybind_gap_search.rs"]
+mod keybind_gap_search;
