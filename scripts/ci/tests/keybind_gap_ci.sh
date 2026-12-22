@@ -1061,13 +1061,29 @@ fi
 # as a post-suite step with that report; locally run a full web suite first. Never ok
 # without a real report.
 if [ "$only" = "KBR.CI.1993" ] || [ "$only" = "suite-stays-green" ]; then
-  report="${2:-apps/web/test-results/junit.xml}"
+  report="${2:-}"
+  # No path given: the local full-suite report, else the web-junit artifact scenario-attest
+  # downloaded for this head ($WORK/web-junit or $RUNNER_TEMP/web-junit). Never a synthetic report.
+  if [ -z "$report" ]; then
+    if [ -f apps/web/test-results/junit.xml ]; then
+      report=apps/web/test-results/junit.xml
+    else
+      for dir in "${WORK:-}/web-junit" "${RUNNER_TEMP:-}/web-junit"; do
+        [ -d "$dir" ] || continue
+        found=$(find "$dir" -maxdepth 3 -name '*.xml' -type f 2>/dev/null | sort | head -1)
+        if [ -n "$found" ]; then
+          report="$found"
+          break
+        fi
+      done
+    fi
+  fi
   wiring=0
   if grep -qF 'npx playwright test --reporter=list,junit' .github/workflows/web.yml 2>/dev/null; then
     wiring=1
   fi
-  if [ ! -f "$report" ]; then
-    bad "suite-stays-green" "no JUnit report at $report — the full web suite has not run (web.yml runs this check after the suite)"
+  if [ -z "$report" ] || [ ! -f "$report" ]; then
+    bad "suite-stays-green" "no JUnit report at ${report:-apps/web/test-results/junit.xml or \$WORK/web-junit} — the full web suite has not run (web.yml runs this check after the suite)"
     bad "KBR.CI.1993" "closed-unit #1993 scenario suite-stays-green has no executed suite report"
   else
     summary=$(python3 -I - "$report" <<'PY' 2>&1
