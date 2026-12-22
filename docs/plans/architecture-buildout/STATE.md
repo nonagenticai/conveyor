@@ -196,8 +196,9 @@ pre-existing unrelated red `coding_live_presence.sh` on untouched `coding_jobs.r
 | WP-8 | #3151 (+#3111 BA1.1–BA1.2) | **done locally** (session 6, `3d04145e01`, `8221cfb4fd`, `97c6977cbd`) | audit round 2 PASS-WITH-FINDINGS; live validate/publish/traceability/RACI live-pending; BA1.3 → WP-14 |
 | WP-9 | #3159 | **done locally + pushed** (`55e8c4f817`, `8654d233c7`, `9d006b6263`, `6e66ade798`) | audit round 2 PASS-WITH-FINDINGS; preflight `50981686367` green for `6e66ade798`; served-spec/walk census/live acts pending |
 | WP-10 | #3160 | **done** (`86d71e4ee2`, `ef1760f7a8`, `5210326c91`; preflight `50989074148` green for `5210326c91`) | validator-deep round 2: all round-1 findings closed; only blocking gate is the stale `served-spec.lock.json` (needs built binary/CI artifact; push/PR held) |
-| WP-11 | #3161 | **done locally** (15 files inside merge commit `8989f08cc2` swept by a concurrent session's `git add -A`; harness `2a5fa1aade`) | `arch_principles_derivation.sh` PU3.1–7 = 0 each; audit pending; Rust compile/runtime pending preflight (push held); live `meta.snapshot_sha256` question open |
-| WP-12…WP-15 | #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md`; **next: WP-12 #3162** |
+| WP-11 | #3161 | **done locally** (15 files inside merge commit `8989f08cc2` swept by a concurrent session's `git add -A`; harness `2a5fa1aade`; audit fixes `aa54ea8759`, `bb27366b2b`) | validator-deep round 1 PASS-WITH-FINDINGS → round 2 FAIL (fixture + content bypass) → all fixed in `bb27366b2b` (valid v5 catalog fixtures, unconditional content check, snapshot parity runtime tests); PU3.1–7 = 0 each; Rust compile/runtime pending preflight (push held) |
+| WP-12 | #3162 | **committed by the concurrent session** (`38932b3617`) — audit/verification pending | `strategy-architect` skill, viewpoints (`profile_viewpoints.rs`), allowlist tests, `arch_strategy_architect.sh` CU7.1–4, `CLAUDE.md` Roles row (owner-applied) |
+| WP-13…WP-15 | #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md`; **next: verify WP-12 then WP-13 #3163** |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
 | M-A | tenant A strategy + brand content (merqi M8) | pending | local content + harness; live authoring + person approval are owner acts |
 | M-B | acceptance receipts M8/M4/W1/BLOG/M5A–C/M5V/C1; missing M4 verify docs | pending | evidence only; mark live-pending truthfully |
@@ -638,3 +639,42 @@ session.
   `test_verify_claims.py` (54 OK), `action-residuals.py --check`, T0-REC.4 and pandoc pass.
 - PR #3343 (#3325): `pr-contract` fixed — `@verify=LEANSW.1–3` tags added in `dd5bb78e72`,
   DoD rows/SHA corrected in the body; auto-merge armed. PR #3317 is CLEAN.
+
+### Session 12 addendum (2026-12-22) — WP-11 audit rounds; WP-12 seen committed
+
+- **WP-11 #3161 `validator-deep` round 1** (`PASS-WITH-FINDINGS`): P1 comprehension confirmed
+  independently (40 derivation triples exact vs snapshot, 33 realization rows); findings fixed in
+  `aa54ea8759` — (1) accept a v5 catalogue without `meta.snapshot_sha256` via entry-content
+  verification, (2) deterministic newest approved non-superseded catalogue selection, (3) shared
+  `preliminary_principles_check` used by both `advance_phase_tx` and `snapshot.rs` `phase_progress`,
+  (4) `current-state.md` counts corrected (238 migrations, 308 tables, 13 contexts, 28 core,
+  295 force-RLS, 13 allowlisted, 216/83/9 lifecycle, 1204 actions / 206 families, coverage
+  151/441/57) with PU3.5 asserting them, (5) harness tightened (exact 40 triples, exact migration
+  count).
+- **Round 2** (`FAIL`): blocking — `accepted_phase_node_gates_phase_progress` fixture seeded an
+  approved `principles_catalog` with 0 entries; medium — snapshot parity untested and a
+  `meta.snapshot_sha256`-present path skipped content verification. Fixed in `bb27366b2b`:
+  `snapshot_measure.rs` helper now seeds the real 33-entry PF-1 v5 catalogue (`axis_a`/`axis_b`/
+  statement/rationale/implications/enforcement/category/origin), three new snapshot parity tests
+  (mismatch, missing derivation/realization, newest-approved selection), content is ALWAYS
+  verified against the snapshot (`axis_b` compared to `short_name`), entry ordering aligned
+  (`position, axis_a, axis_b`), `&*artifacts` clippy risk removed, tampered-with-correct-hash
+  test added in `architecture_phase_review.rs`. Gates re-run by main thread at `bb27366b2b`:
+  PU3.1–7 = 0 each, ADMP1.1–3.2 = 0 each, data_architecture_review 0, early-gate 0,
+  check-principles 0, check-data-architecture 0, check-registry-invariants 0, check-p0-notation 0,
+  model-artefacts P0 0, cargo fmt --check 0, git diff --check 0.
+- **Concurrent session**: merged `origin/main` `ed29d98bfa` (`8989f08cc2`, pushed to origin/lane
+  by that session), committed merge-tail refresh (`d92f1e38ec`, `48822b2de1`) and **WP-12 #3162
+  C-U7** (`38932b3617`: `.claude/skills/strategy-architect/SKILL.md`, `archimate-modeller` viewpoints,
+  `crates/domain/tests/profile_viewpoints.rs`, `crates/actions/tests/skill_allowlists.rs` +
+  `harness_role_skills.rs`, `arch_strategy_architect.sh` CU7.1–4, `CLAUDE.md` Roles row) — not yet
+  audited by this session. Its modified files `docs/evidence/closure-open-items.json` and
+  `scripts/ci/tests/design_pack.sh` left untouched.
+- **Open question recorded**: pre-existing #3146 snapshot grounding nits (AP-19 B4→GO-11, AP-04
+  B6/GO-12, AP-13 GO-11, AP-01 realization path wording) left unchanged — editing the pinned
+  snapshot would break its hash and the live v5 row; candidate follow-up only.
+- **NEXT (this lane)**: verify/audit WP-12 #3162 (harness `arch_strategy_architect.sh`
+  CU7.1–4, `cargo fmt`, `check-skills.py --check`), then WP-13 #3163 C-U8.
+- **Still deferred by owner hold**: push (any further commits), preflight compile/runtime for
+  WP-11/WP-12 Rust tests, PR #3317/#3343 (other sessions), `served-spec.lock.json` refresh,
+  walk-census freeze, GitHub writes, all live acts.
