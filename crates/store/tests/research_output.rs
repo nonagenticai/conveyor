@@ -1,0 +1,950 @@
+//! R6 of the research capability (conveyor#3423): output compilation and publication.
+//!
+//! `cargo test -p conveyor-store --test integration research_output`.
+//!
+//! Fixtures run as the superuser (the positive control); the behaviour under test — the
+//! content-addressed snapshot, the unresolved-claim refusal, the deterministic rendering, the
+//! manifest artifact hash, the publication gate and the immutability rules — runs as
+//! `conveyor_runtime` in a tenant-scoped transaction.
+//!
+//! @verify=R6.1 compiling from a snapshot with an unresolved claim refuses with the claim id.
+//! @verify=R6.2 a published output's document hash equals the manifest's artifact hash.
+//! @verify=R6.3 publication without a passing approval decision is refused.
+
+use crate::support;
+
+use conveyor_domain::TenantId;
+use conveyor_domain::compare::content_hash;
+use conveyor_store::begin_scoped;
+use conveyor_store::document::{NewDocument, create_document_tx};
+use conveyor_store::record::record_page::sha256_hex;
+use conveyor_store::research_output::{
+    NewCompiledOutput, NewResearchOutput, OutputDocumentRef, ResearchOutputStoreError,
+    apply_output_publish_tx, build_artifact_tx, build_output_manifest, built_in_template,
+    compile_check_tx, create_publication_asset_tx, manifest_hash, mark_compiled_tx,
+    output_approvals_tx, output_get_tx, output_list_tx, prepare_tx, publish_check_tx, render_csv,
+    render_html, render_json, template_for_output_tx,
+};
+use conveyor_store::research_profile::{
+    NewResearchProfile, NewResearchProfilePin, NewResearchProfileVersion, profile_activate_tx,
+    profile_create_tx, profile_pin_tx, profile_version_create_tx,
+};
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+fn tenant_of(seeded: &support::Seeded) -> TenantId {
+    TenantId::from_uuid(seeded.tenant).expect("tenant")
+}
+
+/// One approved approval row on one gate, seeded as the superuser.
+async fn seed_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, $2, 'gate', 'approved')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(gate)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed approval")
+}
+
+/// One pending approval row on one gate, seeded as the superuser.
+async fn seed_pending_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, $2, 'gate', 'pending')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(gate)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed pending approval")
+}
+
+/// One locked protocol version anchored to a project, seeded as the superuser.
+async fn seed_protocol_version(
+    db: &support::TestDb,
+    tenant: Uuid,
+    project: Uuid,
+    user: Uuid,
+    key: &str,
+) -> (Uuid, Uuid, String) {
+    let protocol_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol (tenant_id, key, title, project_id)
+         VALUES ($1, $2, 'Research protocol', $3)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(key)
+    .bind(project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed protocol");
+    let definition = json!({"question": "Does the intervention work?", "outcomes": ["primary"]});
+    let hash = content_hash(&definition);
+    let approval_id = seed_approval(db, tenant, "research.protocol.lock").await;
+    let version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol_version
+             (tenant_id, protocol_id, version_no, definition, content_hash, status,
+              locked_by, locked_at, approval_id)
+         VALUES ($1, $2, 1, $3, $4, 'locked', $5, now(), $6)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(protocol_id)
+    .bind(&definition)
+    .bind(&hash)
+    .bind(user)
+    .bind(approval_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed protocol version");
+    (protocol_id, version_id, hash)
+}
+
+/// One claim row in a chosen state, seeded as the superuser.
+async fn seed_claim(
+    db: &support::TestDb,
+    tenant: Uuid,
+    protocol_version_id: Uuid,
+    user: Uuid,
+    state: &str,
+    statement: &str,
+) -> (Uuid, String) {
+    let hash = content_hash(&json!({"statement": statement}));
+    let approval_id = seed_approval(db, tenant, "research.claim.accept").await;
+    let id: Uuid = if state == "accepted" {
+        sqlx::query_scalar(
+            "INSERT INTO research_claim
+                 (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
+                  state, accepted_by, accepted_at, approval_id)
+             VALUES ($1, $2, 'finding', $3, 'evidence', $4, 'accepted', $5, now(), $6)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(protocol_version_id)
+        .bind(statement)
+        .bind(&hash)
+        .bind(user)
+        .bind(approval_id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed accepted claim")
+    } else {
+        sqlx::query_scalar(
+            "INSERT INTO research_claim
+                 (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
+                  state)
+             VALUES ($1, $2, 'finding', $3, 'evidence', $4, $5)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(protocol_version_id)
+        .bind(statement)
+        .bind(&hash)
+        .bind(state)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed claim")
+    };
+    (id, hash)
+}
+
+/// One evidence row on a document, then one observation in a chosen state (superuser).
+async fn seed_observation(
+    db: &support::TestDb,
+    tenant: Uuid,
+    protocol_version_id: Uuid,
+    user: Uuid,
+    state: &str,
+    subject: &str,
+) -> (Uuid, String) {
+    let doc_hash = "ab".repeat(32);
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash) VALUES ($1, 'Trial report', $2)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(&doc_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed document");
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence (tenant_id, document_id, locator, content_hash)
+         VALUES ($1, $2, 'p. 12', $3)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(document_id)
+    .bind(&doc_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed evidence");
+    let value = json!({"value": 0.25});
+    let hash = content_hash(&json!({"subject": subject, "field": "effect", "value": value}));
+    let approval_id = seed_approval(db, tenant, "research.observation.accept").await;
+    let id: Uuid = if state == "accepted" {
+        sqlx::query_scalar(
+            "INSERT INTO research_observation
+                 (tenant_id, protocol_version_id, evidence_id, subject, field, value, content_hash,
+                  state, accepted_by, accepted_at, approval_id)
+             VALUES ($1, $2, $3, $4, 'effect', $5, $6, 'accepted', $7, now(), $8)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(protocol_version_id)
+        .bind(evidence_id)
+        .bind(subject)
+        .bind(&value)
+        .bind(&hash)
+        .bind(user)
+        .bind(approval_id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed accepted observation")
+    } else {
+        sqlx::query_scalar(
+            "INSERT INTO research_observation
+                 (tenant_id, protocol_version_id, evidence_id, subject, field, value, content_hash,
+                  state)
+             VALUES ($1, $2, $3, $4, 'effect', $5, $6, $7)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(protocol_version_id)
+        .bind(evidence_id)
+        .bind(subject)
+        .bind(&value)
+        .bind(&hash)
+        .bind(state)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed observation")
+    };
+    (id, hash)
+}
+
+/// One analysis spec and run (with its hash-pinned result document), seeded as the superuser.
+async fn seed_analysis_run(
+    db: &support::TestDb,
+    tenant: Uuid,
+    project: Uuid,
+    protocol_version_id: Uuid,
+    result: Value,
+) -> (Uuid, String, String) {
+    let parameters =
+        json!({"studies": [{"effect_size": 0.2, "standard_error": 0.1, "sample_size": 100}]});
+    let tolerance = json!({"relative": 1e-9, "absolute": 1e-12});
+    let spec_hash = content_hash(&json!({
+        "protocol_version_id": protocol_version_id,
+        "method": "meta_analysis",
+        "estimand": "pooled effect",
+        "parameters": parameters,
+        "inputs": [],
+        "tolerance": tolerance,
+    }));
+    let spec_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_analysis_spec
+             (tenant_id, project_id, protocol_version_id, method, estimand, parameters, inputs,
+              tolerance, canonical_hash)
+         VALUES ($1, $2, $3, 'meta_analysis', 'pooled effect', $4, '[]'::jsonb, $5, $6)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(project)
+    .bind(protocol_version_id)
+    .bind(&parameters)
+    .bind(&tolerance)
+    .bind(&spec_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed analysis spec");
+    let body = serde_json::to_string(&result).expect("serialise result");
+    let result_hash = sha256_hex(body.as_bytes());
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, kind, title, content_hash, body)
+         VALUES ($1, $2, 'report', 'Research analysis result', $3, $4)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(project)
+    .bind(&result_hash)
+    .bind(&body)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed result document");
+    let manifest = json!({
+        "schema": "conveyor.research.analysis_manifest/1",
+        "spec_hash": spec_hash,
+        "method": "meta_analysis",
+        "result_hash": result_hash,
+    });
+    let manifest_hash = content_hash(&manifest);
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_analysis_run
+             (tenant_id, spec_id, executor_kind, engine, engine_version, tolerances,
+              result_document_id, result_hash, manifest, manifest_hash)
+         VALUES ($1, $2, 'in_process', 'conveyor-scientific', '0.1.0', $3, $4, $5, $6, $7)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(spec_id)
+    .bind(&tolerance)
+    .bind(document_id)
+    .bind(&result_hash)
+    .bind(&manifest)
+    .bind(&manifest_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed analysis run");
+    (run_id, manifest_hash, result_hash)
+}
+
+/// One compiled output driven through the store exactly as `research.output_compile` does.
+async fn compile_output(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    output_id: Uuid,
+) -> conveyor_store::research_output::ResearchOutputRow {
+    let row = compile_check_tx(&mut *tx, tenant, output_id)
+        .await
+        .expect("compile check");
+    let template = template_for_output_tx(&mut *tx, tenant, &row)
+        .await
+        .expect("template");
+    let artifact = build_artifact_tx(&mut *tx, tenant, &row)
+        .await
+        .expect("artifact");
+    let json_body = render_json(&artifact);
+    let html_body = render_html(&artifact, &template);
+    let csv_body = render_csv(&artifact, &template);
+    let json_hash = sha256_hex(json_body.as_bytes());
+    let html_hash = sha256_hex(html_body.as_bytes());
+    let csv_hash = sha256_hex(csv_body.as_bytes());
+    let json_id = Uuid::now_v7();
+    let html_id = Uuid::now_v7();
+    let csv_id = Uuid::now_v7();
+    let documents = json!({
+        "json": {"document_id": json_id, "content_hash": json_hash},
+        "html": {"document_id": html_id, "content_hash": html_hash},
+        "csv": {"document_id": csv_id, "content_hash": csv_hash},
+    });
+    for (format, document_id, body, hash) in [
+        ("json", json_id, json_body, json_hash.clone()),
+        ("html", html_id, html_body, html_hash.clone()),
+        ("csv", csv_id, csv_body, csv_hash.clone()),
+    ] {
+        create_document_tx(
+            &mut *tx,
+            tenant,
+            &NewDocument {
+                id: document_id,
+                project_id: Some(project_id),
+                card_id: None,
+                parent_document_id: None,
+                kind: "report".to_owned(),
+                title: format!("Research output {output_id} — {format}"),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: Some(hash.clone()),
+                body: Some(body),
+                external_ref: None,
+                meta: json!({"output_id": output_id, "format": format}),
+                publishable: false,
+                category: Some("research_output".to_owned()),
+                unit: None,
+                created_by: None,
+                updated_by: None,
+            },
+        )
+        .await
+        .expect("store compiled document");
+    }
+    let approvals = output_approvals_tx(&mut *tx, tenant, &row)
+        .await
+        .expect("approvals");
+    let manifest = build_output_manifest(&row, &documents, &json_hash, &approvals);
+    let manifest_hash = manifest_hash(&manifest);
+    let governed_asset_id = create_publication_asset_tx(
+        &mut *tx,
+        tenant,
+        &row,
+        &json_hash,
+        &format!("Research output {output_id}"),
+        None,
+    )
+    .await
+    .expect("create publication asset");
+    mark_compiled_tx(
+        &mut *tx,
+        tenant,
+        output_id,
+        &NewCompiledOutput {
+            documents,
+            artifact_hash: json_hash,
+            manifest,
+            manifest_hash,
+            governed_asset_id,
+        },
+    )
+    .await
+    .expect("record compiled output")
+}
+
+/// R6.1 — compiling from a snapshot with an unresolved claim refuses with the claim id.
+#[tokio::test]
+async fn compile_refuses_an_unresolved_claim_naming_its_id() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-r61").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "r61").await;
+    let (accepted_id, _) = seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "The intervention reduced blood pressure.",
+    )
+    .await;
+    let (proposed_id, _) = seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "proposed",
+        "A pending hypothesis.",
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let base = NewResearchOutput {
+        protocol_version_id: version_id,
+        corpus_version_id: None,
+        claim_ids: None,
+        observation_ids: None,
+        analysis_run_ids: None,
+        template_name: None,
+        created_by: Some(seeded.user),
+        created_by_kind: "user".to_owned(),
+    };
+
+    // Naming a proposed claim at prepare is refused with its id.
+    let refused = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            claim_ids: Some(vec![proposed_id]),
+            ..base.clone()
+        },
+    )
+    .await;
+    match refused {
+        Err(ResearchOutputStoreError::UnresolvedClaim { claim_id, state }) => {
+            assert_eq!(claim_id, proposed_id);
+            assert_eq!(state, "proposed");
+        }
+        other => panic!("a proposed claim must be refused naming its id: {other:?}"),
+    }
+
+    // The default snapshot takes only the accepted claim.
+    let (row, created) = prepare_tx(&mut tx, tenant, &base).await.expect("prepare");
+    assert!(created);
+    assert_eq!(row.claim_ids, vec![accepted_id]);
+
+    // An identical snapshot resolves to the same row.
+    let (again, created_again) = prepare_tx(&mut tx, tenant, &base)
+        .await
+        .expect("prepare again");
+    assert!(!created_again);
+    assert_eq!(again.id, row.id);
+    assert_eq!(again.snapshot_hash, row.snapshot_hash);
+
+    // Once the snapshotted claim leaves `accepted`, compile refuses naming the claim id.
+    sqlx::query(
+        "UPDATE research_claim SET state = 'superseded', superseded_at = now(),
+                superseded_by = id, supersede_approval_id = approval_id
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(accepted_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("supersede the claim as superuser");
+    tx.commit().await.expect("commit");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let refused_compile = compile_check_tx(&mut tx, tenant, row.id).await;
+    match refused_compile {
+        Err(ResearchOutputStoreError::UnresolvedClaim { claim_id, state }) => {
+            assert_eq!(claim_id, accepted_id);
+            assert_eq!(state, "superseded");
+        }
+        other => panic!("compile must refuse the superseded claim with its id: {other:?}"),
+    }
+}
+
+/// R6.2 — a published output's document hash equals the manifest's artifact hash; identical
+/// snapshot and template render identical bytes.
+#[tokio::test]
+async fn published_document_hash_equals_the_manifest_artifact_hash() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-r62").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "r62").await;
+    let (claim_id, _) = seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "The intervention reduced blood pressure.",
+    )
+    .await;
+    let (observation_id, _) = seed_observation(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "intervention:telemonitoring",
+    )
+    .await;
+    let result = json!({"pooled_effect": 0.2, "pooled_se": 0.078});
+    let (run_id, _manifest_hash, result_hash) = seed_analysis_run(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        result.clone(),
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare");
+    assert_eq!(row.claim_ids, vec![claim_id]);
+    assert_eq!(row.observation_ids, vec![observation_id]);
+    assert_eq!(row.analysis_run_ids, vec![run_id]);
+
+    // Rendering is deterministic: two renders of the same artifact are byte-identical.
+    let template = template_for_output_tx(&mut tx, tenant, &row)
+        .await
+        .expect("template");
+    assert_eq!(template, built_in_template());
+    let artifact = build_artifact_tx(&mut tx, tenant, &row)
+        .await
+        .expect("artifact");
+    // The producer's stored result numbers are copied verbatim, never recomputed.
+    assert_eq!(artifact["analysis_runs"][0]["result"], result);
+    assert_eq!(artifact["analysis_runs"][0]["result_hash"], result_hash);
+    let json_a = render_json(&artifact);
+    let json_b = render_json(&artifact);
+    assert_eq!(json_a, json_b);
+    assert_eq!(
+        render_html(&artifact, &template),
+        render_html(&artifact, &template)
+    );
+    assert_eq!(
+        render_csv(&artifact, &template),
+        render_csv(&artifact, &template)
+    );
+    assert!(
+        json_a.contains(&result_hash),
+        "the result hash renders in the artifact"
+    );
+
+    let compiled = compile_output(&mut tx, tenant, seeded.project, row.id).await;
+    assert_eq!(compiled.status, "compiled");
+    let manifest = compiled.manifest.clone();
+    let artifact_hash = compiled.artifact_hash.clone().expect("artifact hash");
+    // R6.2 core: the manifest's artifact hash IS the JSON document's content hash.
+    assert_eq!(manifest["artifact_hash"], json!(artifact_hash));
+    assert_eq!(
+        manifest["documents"]["json"],
+        json!(compiled.documents["json"]["content_hash"])
+    );
+    let json_document_id = compiled.documents["json"]["document_id"]
+        .as_str()
+        .and_then(|text| Uuid::parse_str(text).ok())
+        .expect("json document id");
+    let body: String =
+        sqlx::query_scalar("SELECT body FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant)
+            .bind(json_document_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read compiled document");
+    assert_eq!(sha256_hex(body.as_bytes()), artifact_hash);
+
+    // Publication flips the output and its governed publication asset together.
+    let approval_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'research.output.publish', 'publication', 'approved',
+                 jsonb_build_object('target', 'research_output/' || $2::text))
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed approved publication gate");
+    tx.commit().await.expect("commit");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let published =
+        apply_output_publish_tx(&mut tx, tenant, row.id, approval_id, Some(seeded.user))
+            .await
+            .expect("publish");
+    assert_eq!(published.status, "published");
+    assert_eq!(
+        published.artifact_hash.as_deref(),
+        Some(artifact_hash.as_str())
+    );
+    assert_eq!(published.manifest["artifact_hash"], json!(artifact_hash));
+    let asset_status: String =
+        sqlx::query_scalar("SELECT status FROM governed_asset WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant)
+            .bind(published.governed_asset_id.expect("asset id"))
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read governed asset");
+    assert_eq!(asset_status, "approved");
+}
+
+/// R6.3 — publication without a passing approval decision is refused.
+#[tokio::test]
+async fn publication_without_a_passing_approval_is_refused() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-r63").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "r63").await;
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Supported claim.",
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare");
+
+    // A prepared output carries no publication gate yet.
+    let not_compiled = publish_check_tx(&mut tx, tenant, row.id).await;
+    assert!(matches!(
+        not_compiled,
+        Err(ResearchOutputStoreError::NotCompiled(_))
+    ));
+    let pending_approval =
+        seed_pending_approval(&db, seeded.tenant, "research.output.publish").await;
+    let refused_published =
+        apply_output_publish_tx(&mut tx, tenant, row.id, pending_approval, Some(seeded.user)).await;
+    assert!(
+        matches!(
+            refused_published,
+            Err(ResearchOutputStoreError::NotCompiled(_))
+                | Err(ResearchOutputStoreError::ApprovalNotPassed)
+        ),
+        "an uncompiled output cannot be published: {refused_published:?}"
+    );
+
+    compile_output(&mut tx, tenant, seeded.project, row.id).await;
+    let check = publish_check_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("publish check on compiled output");
+    assert!(!check.dual_control, "an unpinned project is single-control");
+
+    // A pending approval is not a passing approval.
+    let pending_approval =
+        seed_pending_approval(&db, seeded.tenant, "research.output.publish").await;
+    let refused =
+        apply_output_publish_tx(&mut tx, tenant, row.id, pending_approval, Some(seeded.user)).await;
+    assert!(
+        matches!(refused, Err(ResearchOutputStoreError::ApprovalNotPassed)),
+        "a pending gate must not publish: {refused:?}"
+    );
+    // An approved gate of another kind is not a passing publication approval.
+    let wrong_gate = seed_approval(&db, seeded.tenant, "research.claim.accept").await;
+    let refused =
+        apply_output_publish_tx(&mut tx, tenant, row.id, wrong_gate, Some(seeded.user)).await;
+    assert!(matches!(
+        refused,
+        Err(ResearchOutputStoreError::ApprovalNotPassed)
+    ));
+    // The row is still compiled, not published.
+    let after = output_get_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("read")
+        .expect("row");
+    assert_eq!(after.status, "compiled");
+
+    // A direct status flip without the publication approval fields is refused by the CHECK.
+    let flip: Result<Uuid, sqlx::Error> = sqlx::query_scalar(
+        "UPDATE research_output SET status = 'published' WHERE tenant_id = $1 AND id = $2
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .fetch_one(&mut *tx)
+    .await;
+    assert!(
+        flip.is_err(),
+        "a published row needs its approval and stamp"
+    );
+
+    // An approved publication gate publishes.
+    let approved: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'research.output.publish', 'publication', 'approved',
+                 jsonb_build_object('target', 'research_output/' || $2::text))
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed approved gate");
+    let published = apply_output_publish_tx(&mut tx, tenant, row.id, approved, Some(seeded.user))
+        .await
+        .expect("publish with the approved gate");
+    assert_eq!(published.status, "published");
+}
+
+/// Dual control, templates, snapshot validation, RLS and immutability.
+#[tokio::test]
+async fn dual_control_template_override_rls_and_immutability() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-rules").await;
+    let tenant = tenant_of(&seeded);
+    let other = support::seed_tenant(&db.super_pool, "research-output-other").await;
+    let other_tenant = tenant_of(&other);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "rules").await;
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Supported claim.",
+    )
+    .await;
+
+    // Pin a profile declaring dual control and a named template.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let profile = profile_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfile {
+            key: "ahtapol-hta".to_owned(),
+            name: "HTA profile".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("profile");
+    let definition = json!({
+        "interpretation_ceiling": "machine_proposed",
+        "publication": {"dual_control": true},
+        "templates": {
+            "brief": {
+                "title": "HTA brief",
+                "locale": "pl",
+                "headings": {"claims": "Findings"}
+            }
+        }
+    });
+    let version = profile_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfileVersion {
+            profile_id: profile.id,
+            definition,
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("profile version");
+    let active = profile_activate_tx(&mut tx, tenant, version.id, Some(seeded.user))
+        .await
+        .expect("activate");
+    profile_pin_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfilePin {
+            project_id: seeded.project,
+            profile_version_id: active.id,
+            pinned_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("pin");
+
+    // A named template comes from the pinned profile version; an unknown one is refused.
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: Some("brief".to_owned()),
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare named template");
+    assert_eq!(row.template_profile_version_id, Some(active.id));
+    let unknown = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: Some("missing".to_owned()),
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await;
+    assert!(matches!(unknown, Err(ResearchOutputStoreError::Invalid(_))));
+
+    let template = template_for_output_tx(&mut tx, tenant, &row)
+        .await
+        .expect("template");
+    assert_eq!(template["title"], "HTA brief");
+    let artifact = build_artifact_tx(&mut tx, tenant, &row)
+        .await
+        .expect("artifact");
+    let html = render_html(&artifact, &template);
+    assert!(html.contains("HTA brief"), "the template title renders");
+    assert!(html.contains("Findings"), "the template heading renders");
+    assert!(html.contains("lang=\"pl\""), "the template locale renders");
+    let csv = render_csv(&artifact, &template);
+    assert!(csv.starts_with("kind (kind),statement (statement)"));
+
+    // Dual control is read from the pinned profile at publish time.
+    compile_output(&mut tx, tenant, seeded.project, row.id).await;
+    let check = publish_check_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("publish check");
+    assert!(check.dual_control, "the pinned profile sets dual control");
+
+    // Cross-tenant reads return nothing and cross-tenant prepare is refused.
+    let foreign = prepare_tx(
+        &mut tx,
+        other_tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: None,
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await;
+    assert!(matches!(
+        foreign,
+        Err(ResearchOutputStoreError::NotFound(
+            "research protocol version"
+        ))
+    ));
+    let listed_other = output_list_tx(&mut tx, other_tenant, None, None, 20)
+        .await
+        .expect("list");
+    assert!(listed_other.is_empty());
+    let get_other = output_get_tx(&mut tx, other_tenant, row.id)
+        .await
+        .expect("get");
+    assert!(get_other.is_none());
+
+    // The snapshot and template columns are frozen and the row cannot be deleted (runtime).
+    let frozen = sqlx::query(
+        "UPDATE research_output SET snapshot_hash = $3 WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .bind("00".repeat(32))
+    .execute(&mut *tx)
+    .await;
+    assert!(
+        frozen.is_err(),
+        "the snapshot hash is not runtime-updatable"
+    );
+    let deleted = sqlx::query("DELETE FROM research_output WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant)
+        .bind(row.id)
+        .execute(&mut *tx)
+        .await;
+    assert!(deleted.is_err(), "the output cannot be deleted");
+    tx.commit().await.expect("commit");
+
+    // The guard trigger freezes the snapshot columns even for the superuser.
+    let rewritten = sqlx::query(
+        "UPDATE research_output SET snapshot = '{}'::jsonb WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .execute(&db.super_pool)
+    .await;
+    assert!(rewritten.is_err(), "the snapshot columns are immutable");
+
+    // The DocumentRef shape stays a plain JSON pair.
+    let doc_ref = OutputDocumentRef {
+        document_id: row.id,
+        content_hash: row.snapshot_hash.clone(),
+    };
+    assert_eq!(
+        serde_json::to_value(&doc_ref).expect("json")["document_id"],
+        json!(row.id)
+    );
+}

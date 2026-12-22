@@ -255,6 +255,9 @@ pub mod research_screening;
 // R5 of the research capability (conveyor#3423): the content-addressed analysis specification,
 // the append-only analysis run and its manifest (migrations/0243_research_analysis.sql).
 pub mod research_analysis;
+// R6 of the research capability (conveyor#3423): the prepared output snapshot, the compiled
+// hash-pinned documents and the publication gate (migrations/0244_research_output.sql).
+pub mod research_output;
 pub mod retire;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

@@ -296,6 +296,37 @@ counts; automatic exclusion off by default.
 
 ## R6 — Output and publication
 
+**Status (2026-12-22): implemented on `lane/research-capability` locally (migration
+`0244_research_output.sql`, store `research_output.rs`, four actions in
+`crates/actions/src/research.rs`, `crates/store/tests/research_output.rs`
+`@verify=R6.1`–`R6.3`); static gates green; compile-time validation deferred (see
+`NEXT-SESSION.md`).** Owner decisions (2026-12-22) and re-scope taken at pickup:
+
+- **Templates:** a built-in report renderer in code; a named template in the project's pinned
+  `research_profile_version.definition.templates` (title, locale, headings, labels) overrides
+  the built-in headings/labels. `output_prepare` takes `template_name` (default `default`); the
+  resolved template object and its hash are pinned in the snapshot. A named template without a
+  pinned profile, or a name the pinned profile does not declare, is refused.
+- **Snapshot:** `output_prepare` takes `protocol_version_id` (the protocol anchors the project),
+  optional `corpus_version_id` (must be sealed), `claim_ids`, `observation_ids` and
+  `analysis_run_ids`; omitted lists default to all accepted claims / observations and all
+  analysis runs of the protocol version. Explicit ids are validated (claim/observation
+  `accepted`, run belongs to the project and protocol version); a non-accepted claim or
+  observation is `UnresolvedClaim` / `UnresolvedObservation` naming its id. The snapshot is
+  content-addressed: unique `(tenant_id, project_id, snapshot_hash)` with the template identity
+  folded into the snapshot.
+- **Gate:** always human-only (`research.output.publish`, added to the approval store's
+  human-only list; effect in `apply_research_gate_effect_tx`). When the project's pinned
+  profile sets `publication.dual_control = true`, the gate requires two distinct human
+  approvals (`required_decisions = 2`).
+- **Formats:** JSON (canonical artifact), HTML and CSV, three hash-pinned `document` rows;
+  `artifact_hash` is the JSON document's content hash; the manifest records the three document
+  hashes, the snapshot, the template identity and the pinned approval statuses.
+- **Extra beyond the four planned actions:** `research.output_get` lists with `project_id` /
+  `status` / `limit` filters (no separate `output_list`).
+- `governed_asset.kind` widened by `publication` (also `AssetKind::Publication` in the domain);
+  publication moves the asset draft -> in_review -> approved through the governance store.
+
 **Objective.** Approved snapshots compile into hash-pinned outputs behind a publication gate.
 
 - Migration: `research_output` (input snapshot refs, template version, document id, governed asset

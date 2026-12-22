@@ -134,6 +134,10 @@ pub(crate) const GATE_CLAIM_ACCEPT: &str = "research.claim.accept";
 pub(crate) const GATE_CLAIM_SUPERSEDE: &str = "research.claim.supersede";
 /// The approval gate that freezes one protocol version's screening with its flow snapshot.
 pub(crate) const GATE_SCREENING_COMPLETE: &str = "research.screening.complete";
+/// The approval gate that publishes one compiled research output.
+pub(crate) const GATE_OUTPUT_PUBLISH: &str = "research.output.publish";
+/// The `meta.target` prefix for an output publication gate.
+const OUTPUT_TARGET_PREFIX: &str = "research_output/";
 /// The `meta.target` prefix for an observation gate.
 const OBSERVATION_TARGET_PREFIX: &str = "research_observation/";
 /// The `meta.target` prefix for a claim gate.
@@ -2132,6 +2136,22 @@ pub(crate) async fn apply_research_gate_effect_tx(
             )
             .await
             .map_err(|error| screening_error(error, "approvals.decide"))?;
+            Ok(())
+        }
+        GATE_OUTPUT_PUBLISH if target.starts_with(OUTPUT_TARGET_PREFIX) => {
+            let Some(output_id) = target_uuid(target, OUTPUT_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            store::research_output::apply_output_publish_tx(
+                &mut *tx,
+                tenant,
+                output_id,
+                record.approval.id,
+                Some(approver),
+            )
+            .await
+            .map_err(|error| output_error(error, "approvals.decide"))?;
             Ok(())
         }
         _ => Ok(()),
@@ -6358,5 +6378,602 @@ async fn research_snapshot_verify(
         external,
         result_hash: check.run.result_hash,
         manifest_hash: check.run.manifest_hash,
+    })
+}
+
+// ── R6 — output compilation and publication ──────────────────────────────────────────────
+
+fn output_error(
+    error: store::research_output::ResearchOutputStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_output::ResearchOutputStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("output", "invalid_value", detail),
+        E::UnresolvedClaim { claim_id, state } => ActionError::new(
+            409,
+            "output_unresolved_claim",
+            format!("{action}: claim {claim_id} is {state}, not accepted"),
+        ),
+        E::UnresolvedObservation {
+            observation_id,
+            state,
+        } => ActionError::new(
+            409,
+            "output_unresolved_observation",
+            format!("{action}: observation {observation_id} is {state}, not accepted"),
+        ),
+        E::NotCompiled(state) => ActionError::new(
+            409,
+            "output_not_compiled",
+            format!("{action}: the output is {state}; compile it first"),
+        ),
+        E::AlreadyPublished => ActionError::new(
+            409,
+            "output_already_published",
+            format!("{action}: the output is already published"),
+        ),
+        E::ApprovalNotPassed => ActionError::new(
+            409,
+            "output_approval_not_passed",
+            format!("{action}: the publication approval has not passed"),
+        ),
+    }
+}
+
+/// One research output as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct OutputOut {
+    /// Row id.
+    pub output_id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The pinned protocol version.
+    pub protocol_version_id: Uuid,
+    /// The pinned sealed corpus version, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus_version_id: Option<Uuid>,
+    /// The pinned accepted claims.
+    pub claim_ids: Vec<Uuid>,
+    /// The pinned accepted observations.
+    pub observation_ids: Vec<Uuid>,
+    /// The pinned analysis runs.
+    pub analysis_run_ids: Vec<Uuid>,
+    /// The canonical snapshot document.
+    pub snapshot: Value,
+    /// The canonical snapshot hash.
+    pub snapshot_hash: String,
+    /// The template name.
+    pub template_name: String,
+    /// The pinned profile version that supplied the template, when it did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_profile_version_id: Option<Uuid>,
+    /// The SHA-256 of the template object.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_content_hash: Option<String>,
+    /// `prepared | compiled | published`.
+    pub status: String,
+    /// `{json, html, csv}` -> `{document_id, content_hash}`.
+    pub documents: Value,
+    /// The canonical JSON artifact hash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact_hash: Option<String>,
+    /// The canonical manifest.
+    pub manifest: Value,
+    /// The canonical manifest hash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub manifest_hash: Option<String>,
+    /// The governed publication asset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub governed_asset_id: Option<Uuid>,
+    /// The approval that published the output.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publication_approval_id: Option<Uuid>,
+    /// Who approved the publication.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub published_by: Option<Uuid>,
+    /// When the output was published.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub published_at: Option<DateTime<Utc>>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+fn output_view(row: &store::research_output::ResearchOutputRow) -> OutputOut {
+    OutputOut {
+        output_id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        corpus_version_id: row.corpus_version_id,
+        claim_ids: row.claim_ids.clone(),
+        observation_ids: row.observation_ids.clone(),
+        analysis_run_ids: row.analysis_run_ids.clone(),
+        snapshot: row.snapshot.clone(),
+        snapshot_hash: row.snapshot_hash.clone(),
+        template_name: row.template_name.clone(),
+        template_profile_version_id: row.template_profile_version_id,
+        template_content_hash: row.template_content_hash.clone(),
+        status: row.status.clone(),
+        documents: row.documents.clone(),
+        artifact_hash: row.artifact_hash.clone(),
+        manifest: row.manifest.clone(),
+        manifest_hash: row.manifest_hash.clone(),
+        governed_asset_id: row.governed_asset_id,
+        publication_approval_id: row.publication_approval_id,
+        published_by: row.published_by,
+        published_at: row.published_at,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+/// `research.output_prepare` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OutputPrepareIn {
+    /// The protocol version to snapshot (its protocol anchors the project).
+    pub protocol_version_id: Uuid,
+    /// The sealed corpus version to pin, when named.
+    #[serde(default)]
+    pub corpus_version_id: Option<Uuid>,
+    /// Explicit claim ids; omitted takes every accepted claim of the protocol version.
+    #[serde(default)]
+    pub claim_ids: Option<Vec<Uuid>>,
+    /// Explicit observation ids; omitted takes every accepted observation of the protocol version.
+    #[serde(default)]
+    pub observation_ids: Option<Vec<Uuid>>,
+    /// Explicit analysis run ids; omitted takes every run of the protocol version.
+    #[serde(default)]
+    pub analysis_run_ids: Option<Vec<Uuid>>,
+    /// The template name; `default` is the built-in renderer.
+    #[serde(default)]
+    pub template_name: Option<String>,
+}
+
+/// `research.output_prepare` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct OutputPrepareOut {
+    /// Output id.
+    pub output_id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The pinned protocol version.
+    pub protocol_version_id: Uuid,
+    /// The pinned sealed corpus version, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus_version_id: Option<Uuid>,
+    /// The canonical snapshot hash.
+    pub snapshot_hash: String,
+    /// The template name.
+    pub template_name: String,
+    /// The pinned profile version that supplied the template, when it did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_profile_version_id: Option<Uuid>,
+    /// The SHA-256 of the template object.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_content_hash: Option<String>,
+    /// `prepared | compiled | published`.
+    pub status: String,
+    /// True when this call created the output; false when it resolved to the existing row.
+    pub created: bool,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.output_compile` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OutputCompileIn {
+    /// The prepared output to compile.
+    pub output_id: Uuid,
+}
+
+/// `research.output_compile` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct OutputCompileOut {
+    /// Output id.
+    pub output_id: Uuid,
+    /// `compiled | published`.
+    pub status: String,
+    /// The canonical JSON artifact hash.
+    pub artifact_hash: String,
+    /// The canonical manifest hash.
+    pub manifest_hash: String,
+    /// `{json, html, csv}` -> `{document_id, content_hash}`.
+    pub documents: Value,
+    /// The governed publication asset.
+    pub governed_asset_id: Uuid,
+    /// True when this call compiled the output; false when it was already compiled.
+    pub compiled: bool,
+}
+
+/// `research.output_publish` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OutputPublishIn {
+    /// The compiled output to publish.
+    pub output_id: Uuid,
+}
+
+/// `research.output_publish` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct OutputPublishOut {
+    /// The pending `research.output.publish` approval.
+    pub approval_id: Uuid,
+    /// The gate name.
+    pub gate: String,
+    /// `research_output/<id>`.
+    pub target: String,
+    /// `pending` (the approval decides the publication).
+    pub status: String,
+    /// The quorum required (2 when the pinned profile sets `publication.dual_control`).
+    pub required_decisions: u16,
+}
+
+/// `research.output_get` input — name an `output_id`, or list.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OutputGetIn {
+    /// The output to read.
+    #[serde(default)]
+    pub output_id: Option<Uuid>,
+    /// Filter the list to one project.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// Filter the list to one status.
+    #[serde(default)]
+    pub status: Option<String>,
+    /// List size (default 20, at most 200).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.output_get` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct OutputGetOut {
+    /// The output named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<OutputOut>,
+    /// The matching outputs, newest first.
+    pub outputs: Vec<OutputOut>,
+}
+
+/// Prepare a content-addressed output snapshot of an approved protocol version.
+#[crate::action(
+    name = "research.output_prepare",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_prepare(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OutputPrepareIn,
+) -> Result<OutputPrepareOut, ActionError> {
+    let action = "research.output_prepare";
+    let (row, created) = store::research_output::prepare_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_output::NewResearchOutput {
+            protocol_version_id: input.protocol_version_id,
+            corpus_version_id: input.corpus_version_id,
+            claim_ids: input.claim_ids,
+            observation_ids: input.observation_ids,
+            analysis_run_ids: input.analysis_run_ids,
+            template_name: input.template_name,
+            created_by: recorded_actor(ctx.actor_id),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .map_err(|error| output_error(error, action))?;
+    Ok(OutputPrepareOut {
+        output_id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        corpus_version_id: row.corpus_version_id,
+        snapshot_hash: row.snapshot_hash.clone(),
+        template_name: row.template_name.clone(),
+        template_profile_version_id: row.template_profile_version_id,
+        template_content_hash: row.template_content_hash.clone(),
+        status: row.status.clone(),
+        created,
+        created_at: row.created_at,
+    })
+}
+
+/// Compile a prepared output into hash-pinned JSON, HTML and CSV documents plus a governed
+/// publication asset draft. Refuses an unresolved snapshotted claim with its id (R6.1).
+#[crate::action(
+    name = "research.output_compile",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_compile(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OutputCompileIn,
+) -> Result<OutputCompileOut, ActionError> {
+    let action = "research.output_compile";
+    let row = store::research_output::compile_check_tx(&mut *tx, ctx.tenant, input.output_id)
+        .await
+        .map_err(|error| output_error(error, action))?;
+    if row.status != "prepared" {
+        let Some(artifact_hash) = row.artifact_hash.clone() else {
+            return Err(ActionError::internal());
+        };
+        let Some(manifest_hash) = row.manifest_hash.clone() else {
+            return Err(ActionError::internal());
+        };
+        let Some(governed_asset_id) = row.governed_asset_id else {
+            return Err(ActionError::internal());
+        };
+        return Ok(OutputCompileOut {
+            output_id: row.id,
+            status: row.status.clone(),
+            artifact_hash,
+            manifest_hash,
+            documents: row.documents.clone(),
+            governed_asset_id,
+            compiled: false,
+        });
+    }
+    let template = store::research_output::template_for_output_tx(&mut *tx, ctx.tenant, &row)
+        .await
+        .map_err(|error| output_error(error, action))?;
+    let artifact = store::research_output::build_artifact_tx(&mut *tx, ctx.tenant, &row)
+        .await
+        .map_err(|error| output_error(error, action))?;
+    let json_body = store::research_output::render_json(&artifact);
+    let html_body = store::research_output::render_html(&artifact, &template);
+    let csv_body = store::research_output::render_csv(&artifact, &template);
+    for (format, body) in [
+        ("json", &json_body),
+        ("html", &html_body),
+        ("csv", &csv_body),
+    ] {
+        if body.len() > 2_097_152 {
+            return Err(invalid(
+                "output",
+                "too_large",
+                format!("the compiled {format} document exceeds the 2 MiB body limit"),
+            ));
+        }
+    }
+    let json_hash = crate::spec::sha256_hex(json_body.as_bytes());
+    let html_hash = crate::spec::sha256_hex(html_body.as_bytes());
+    let csv_hash = crate::spec::sha256_hex(csv_body.as_bytes());
+    let json_id = Uuid::now_v7();
+    let html_id = Uuid::now_v7();
+    let csv_id = Uuid::now_v7();
+    let documents = json!({
+        "json": {"document_id": json_id, "content_hash": json_hash},
+        "html": {"document_id": html_id, "content_hash": html_hash},
+        "csv": {"document_id": csv_id, "content_hash": csv_hash},
+    });
+    for (format, document_id, body, hash) in [
+        ("json", json_id, json_body, json_hash.clone()),
+        ("html", html_id, html_body, html_hash.clone()),
+        ("csv", csv_id, csv_body, csv_hash.clone()),
+    ] {
+        store::document::create_document_tx(
+            &mut *tx,
+            ctx.tenant,
+            &store::document::NewDocument {
+                id: document_id,
+                project_id: Some(row.project_id),
+                card_id: None,
+                parent_document_id: None,
+                kind: "report".to_owned(),
+                title: format!("Research output {} — {}", row.id, format.to_uppercase()),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: Some(hash.clone()),
+                body: Some(body),
+                external_ref: None,
+                meta: json!({
+                    "output_id": row.id,
+                    "format": format,
+                    "snapshot_hash": row.snapshot_hash,
+                    "content_hash": hash,
+                }),
+                publishable: false,
+                category: Some("research_output".to_owned()),
+                unit: None,
+                created_by: recorded_actor(ctx.actor_id),
+                updated_by: recorded_actor(ctx.actor_id),
+            },
+        )
+        .await
+        .map_err(|error| analysis_document_error(error, action))?;
+    }
+    let approvals = store::research_output::output_approvals_tx(&mut *tx, ctx.tenant, &row)
+        .await
+        .map_err(|error| output_error(error, action))?;
+    let manifest =
+        store::research_output::build_output_manifest(&row, &documents, &json_hash, &approvals);
+    let manifest_hash = store::research_output::manifest_hash(&manifest);
+    let governed_asset_id = store::research_output::create_publication_asset_tx(
+        &mut *tx,
+        ctx.tenant,
+        &row,
+        &json_hash,
+        &format!("Research output {}", row.id),
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| output_error(error, action))?;
+    let compiled = store::research_output::mark_compiled_tx(
+        &mut *tx,
+        ctx.tenant,
+        row.id,
+        &store::research_output::NewCompiledOutput {
+            documents: documents.clone(),
+            artifact_hash: json_hash.clone(),
+            manifest,
+            manifest_hash: manifest_hash.clone(),
+            governed_asset_id,
+        },
+    )
+    .await
+    .map_err(|error| output_error(error, action))?;
+    Ok(OutputCompileOut {
+        output_id: compiled.id,
+        status: compiled.status,
+        artifact_hash: json_hash,
+        manifest_hash,
+        documents,
+        governed_asset_id,
+        compiled: true,
+    })
+}
+
+/// Open the human-only `research.output.publish` gate for one compiled output.
+#[crate::action(
+    name = "research.output_publish",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_publish(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OutputPublishIn,
+) -> Result<OutputPublishOut, ActionError> {
+    let action = "research.output_publish";
+    let check = store::research_output::publish_check_tx(&mut *tx, ctx.tenant, input.output_id)
+        .await
+        .map_err(|error| output_error(error, action))?;
+    let target = format!("{OUTPUT_TARGET_PREFIX}{}", check.row.id);
+    let pending: Option<(Uuid, i32)> = sqlx::query_as(
+        "SELECT id, required_decisions FROM approval
+          WHERE tenant_id = $1 AND gate = $2 AND status = 'pending'
+            AND meta->>'target' = $3
+          ORDER BY created_at
+          LIMIT 1",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(GATE_OUTPUT_PUBLISH)
+    .bind(&target)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    if let Some((approval_id, required)) = pending {
+        return Ok(OutputPublishOut {
+            approval_id,
+            gate: GATE_OUTPUT_PUBLISH.to_owned(),
+            target,
+            status: "pending".to_owned(),
+            required_decisions: u16::try_from(required).unwrap_or(1),
+        });
+    }
+    let policy_floor =
+        match store::approval_policy::get(&mut *tx, ctx.tenant, GATE_OUTPUT_PUBLISH).await {
+            Ok(Some(policy)) => policy.required_decisions,
+            Ok(None) => 1,
+            Err(error) => {
+                tracing::error!(%error, "research: read the publication gate policy");
+                return Err(ActionError::internal());
+            }
+        };
+    let required_decisions = if check.dual_control {
+        2.max(policy_floor)
+    } else {
+        policy_floor
+    };
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Publish research output {} (artifact {})",
+            check.row.id,
+            check.row.artifact_hash.clone().unwrap_or_default()
+        ),
+        "output_id": check.row.id,
+        "snapshot_hash": check.row.snapshot_hash,
+        "artifact_hash": check.row.artifact_hash,
+        "dual_control": check.dual_control,
+    });
+    let new = store::approval::NewApproval {
+        project_id: Some(check.row.project_id),
+        gate: GATE_OUTPUT_PUBLISH.to_owned(),
+        kind: "publication".to_owned(),
+        required_decisions,
+        requested_by: Some(ctx.actor_id),
+        meta,
+        ..store::approval::NewApproval::new(GATE_OUTPUT_PUBLISH, "publication")
+    };
+    let approval = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| approval_error(error, action))?;
+    Ok(OutputPublishOut {
+        approval_id: approval.id,
+        gate: GATE_OUTPUT_PUBLISH.to_owned(),
+        target,
+        status: approval.status.as_str().to_owned(),
+        required_decisions,
+    })
+}
+
+/// Read one research output (with its snapshot, documents and manifest), or list outputs.
+#[crate::action(
+    name = "research.output_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OutputGetIn,
+) -> Result<OutputGetOut, ActionError> {
+    let action = "research.output_get";
+    if let Some(output_id) = input.output_id {
+        let row = store::research_output::output_get_tx(&mut *tx, ctx.tenant, output_id)
+            .await
+            .map_err(|error| output_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such research output"))?;
+        return Ok(OutputGetOut {
+            output: Some(output_view(&row)),
+            outputs: Vec::new(),
+        });
+    }
+    let limit = input.limit.unwrap_or(20);
+    let rows = store::research_output::output_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.status.as_deref(),
+        limit,
+    )
+    .await
+    .map_err(|error| output_error(error, action))?;
+    Ok(OutputGetOut {
+        output: None,
+        outputs: rows.iter().map(output_view).collect(),
     })
 }

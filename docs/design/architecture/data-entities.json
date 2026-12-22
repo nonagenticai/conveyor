@@ -9799,6 +9799,78 @@
       "definition": "The research_analysis_spec table stores one immutable, content-addressed analysis specification of a research project: the method, estimand, closed parameters, typed input references and the method tolerance, keyed by canonical_hash (#3423).",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "analysis_run_ids",
+      "definition": "The ordered analysis run ids a research output snapshot pins.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "artifact_hash",
+      "definition": "The canonical JSON artifact hash of a compiled research output.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "claim_ids",
+      "definition": "The ordered accepted claim ids a research output snapshot pins.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "created_by_kind",
+      "definition": "The kind of actor that created a row (user, agent or service).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "documents",
+      "definition": "The compiled research output documents (json, html, csv) with their document ids and hashes.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "observation_ids",
+      "definition": "The ordered accepted observation ids a research output snapshot pins.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "publication_approval_id",
+      "definition": "The approval gate that published a research output.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_output",
+      "definition": "The research_output table stores one prepared snapshot of a research protocol version \u2014 the protocol version, optional sealed corpus version, accepted claims and observations and analysis runs pinned by content hash, plus the template identity \u2014 and its compiled hash-pinned JSON, HTML and CSV documents, canonical manifest and publication gate (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "snapshot_hash",
+      "definition": "The SHA-256 of a research output's canonical snapshot JSON.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "template_content_hash",
+      "definition": "The SHA-256 of the template object a research output compiles under.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "template_name",
+      "definition": "The named render template a research output compiles under (default is the built-in renderer).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "template_profile_version_id",
+      "definition": "The pinned research profile version supplying an output's template.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -35624,7 +35696,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: ( kind IN ('requirement', 'principle', 'adr', 'charter', 'closure', 'postmortem', 'sop_source', 'mandate', 'programme_brief', 'blueprint', 'business_case', 'refined_vision', 'benefits_strategy', 'benefits_realization_plan', 'projects_dossier', 'minutes', 'lesson_source', 'tool_draft', 'information_strategy', 'risk_strategy', 'issue_strategy', 'monitoring_strategy', 'communications_strategy', 'quality_strategy', 'resource_strategy', 'status_report', 'information_plan', 'communications_plan', 'quality_plan', 'resource_plan', 'programme_plan', 'preparation_plan') )",
+            "check: ( kind IN ('requirement', 'principle', 'adr', 'charter', 'closure', 'postmortem', 'sop_source', 'mandate', 'programme_brief', 'blueprint', 'business_case', 'refined_vision', 'benefits_strategy', 'benefits_realization_plan', 'projects_dossier', 'minutes', 'lesson_source', 'tool_draft', 'information_strategy', 'risk_strategy', 'issue_strategy', 'monitoring_strategy', 'communications_strategy', 'quality_strategy', 'resource_strategy', 'status_report', 'information_plan', 'communications_plan', 'quality_plan', 'resource_plan', 'programme_plan', 'preparation_plan', 'publication') )",
             "check: (kind IN ('requirement', 'principle', 'adr'))",
             "unique (tenant_id, kind, key)"
           ],
@@ -57647,6 +57719,428 @@
           "default": "now()",
           "constraints": [],
           "definition": "Last change of the observation.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_output",
+      "context": "knowledge",
+      "created_in": "0244_research_output.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The research_output table stores one prepared snapshot of a research protocol version \u2014 the protocol version, optional sealed corpus version, accepted claims and observations and analysis runs pinned by content hash, plus the template identity \u2014 and its compiled hash-pinned JSON, HTML and CSV documents, canonical manifest and publication gate (#3423).",
+      "glossary_term": "research_output",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_corpus_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_profile_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research output.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references research_corpus_version(tenant_id, id)",
+            "references research_profile_version(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, project_id, snapshot_hash)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)",
+            "unique (tenant_id, project_id, snapshot_hash)"
+          ],
+          "definition": "The project the output belongs to (anchored through the protocol).",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The pinned research protocol version.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "corpus_version_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references research_corpus_version(tenant_id, id)"
+          ],
+          "definition": "The pinned sealed research corpus version, when named.",
+          "glossary_term": "corpus_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "claim_ids",
+          "type": "uuid[]",
+          "nullable": false,
+          "default": "'{}'::uuid[]",
+          "constraints": [],
+          "definition": "The pinned accepted claim ids of the protocol version, ascending.",
+          "glossary_term": "claim_ids",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "observation_ids",
+          "type": "uuid[]",
+          "nullable": false,
+          "default": "'{}'::uuid[]",
+          "constraints": [],
+          "definition": "The pinned accepted observation ids of the protocol version, ascending.",
+          "glossary_term": "observation_ids",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "analysis_run_ids",
+          "type": "uuid[]",
+          "nullable": false,
+          "default": "'{}'::uuid[]",
+          "constraints": [],
+          "definition": "The pinned analysis run ids of the protocol version, ascending.",
+          "glossary_term": "analysis_run_ids",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "snapshot",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(snapshot) = 'object')"
+          ],
+          "definition": "The canonical snapshot document (pinned ids, hashes and template identity).",
+          "glossary_term": "snapshot",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "snapshot_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (snapshot_hash ~ '^[0-9a-f]{64}$')",
+            "unique (tenant_id, project_id, snapshot_hash)"
+          ],
+          "definition": "The SHA-256 of the canonical snapshot JSON.",
+          "glossary_term": "snapshot_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "template_name",
+          "type": "text",
+          "nullable": false,
+          "default": "'default'",
+          "constraints": [
+            "check: (btrim(template_name) <> '')"
+          ],
+          "definition": "The template name (default is the built-in renderer).",
+          "glossary_term": "template_name",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "template_profile_version_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references research_profile_version(tenant_id, id)"
+          ],
+          "definition": "The pinned research profile version that supplied the template, when it did.",
+          "glossary_term": "template_profile_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "template_content_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (template_content_hash IS NULL OR template_content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The SHA-256 of the template object.",
+          "glossary_term": "template_content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'prepared'",
+          "constraints": [
+            "check: ( documents ?& ARRAY['json', 'html', 'csv'] OR status = 'prepared' )",
+            "check: ( status <> 'published' OR (published_at IS NOT NULL AND publication_approval_id IS NOT NULL) )",
+            "check: ( status = 'prepared' OR (artifact_hash IS NOT NULL AND manifest_hash IS NOT NULL AND governed_asset_id IS NOT NULL AND documents <> '{}'::jsonb) )",
+            "check: (status IN ('prepared', 'compiled', 'published'))"
+          ],
+          "definition": "The output lifecycle: prepared, compiled or published.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "documents",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: ( documents ?& ARRAY['json', 'html', 'csv'] OR status = 'prepared' )",
+            "check: ( status = 'prepared' OR (artifact_hash IS NOT NULL AND manifest_hash IS NOT NULL AND governed_asset_id IS NOT NULL AND documents <> '{}'::jsonb) )",
+            "check: (jsonb_typeof(documents) = 'object')"
+          ],
+          "definition": "The compiled documents: json, html and csv with their document ids and hashes.",
+          "glossary_term": "documents",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "artifact_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'prepared' OR (artifact_hash IS NOT NULL AND manifest_hash IS NOT NULL AND governed_asset_id IS NOT NULL AND documents <> '{}'::jsonb) )",
+            "check: (artifact_hash IS NULL OR artifact_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The canonical JSON artifact hash (the manifest's artifact_hash).",
+          "glossary_term": "artifact_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "manifest",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(manifest) = 'object')"
+          ],
+          "definition": "The canonical output manifest.",
+          "glossary_term": "manifest",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "manifest_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'prepared' OR (artifact_hash IS NOT NULL AND manifest_hash IS NOT NULL AND governed_asset_id IS NOT NULL AND documents <> '{}'::jsonb) )",
+            "check: (manifest_hash IS NULL OR manifest_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The SHA-256 of the canonical manifest JSON.",
+          "glossary_term": "manifest_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "governed_asset_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'prepared' OR (artifact_hash IS NOT NULL AND manifest_hash IS NOT NULL AND governed_asset_id IS NOT NULL AND documents <> '{}'::jsonb) )",
+            "references governed_asset(id)"
+          ],
+          "definition": "The governed publication asset created at compile.",
+          "glossary_term": "governed_asset_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "publication_approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'published' OR (published_at IS NOT NULL AND publication_approval_id IS NOT NULL) )",
+            "references approval(id)"
+          ],
+          "definition": "The approval that published the output.",
+          "glossary_term": "publication_approval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "published_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Who approved the publication.",
+          "glossary_term": "published_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'published' OR (published_at IS NOT NULL AND publication_approval_id IS NOT NULL) )"
+          ],
+          "definition": "When the output was published.",
+          "glossary_term": "published_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Who prepared the output.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'user'",
+          "constraints": [
+            "check: (created_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "The creating actor kind: user, agent or service.",
+          "glossary_term": "created_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last change instant.",
           "glossary_term": "updated_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",

@@ -203,19 +203,45 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     registered in `tests/all.rs`.
   - Not covered by a store test (action layer): the in-process scientific engine call and the
     engine-invoked formal / Lean 4 path including the typed `unavailable` refusal.
+- **R6 implemented on the lane, committed locally, static gates green (owner decisions,
+  2026-12-22):** output and publication —
+  - `migrations/0244_research_output.sql` — `research_output` (prepared snapshot of protocol
+    version, optional sealed corpus version, accepted claims/observations and analysis runs
+    pinned by hash, template identity; compiled documents; manifest; publication gate;
+    `prepared -> compiled -> published`), unique `(tenant_id, project_id, snapshot_hash)`,
+    forced RLS, `guard_research_output` trigger freezing the snapshot/template and refusing
+    delete and illegal transitions; `governed_asset.kind` widened by `publication` (and
+    `AssetKind::Publication` in `crates/domain/src/governance.rs`). Ledger `(244, "research
+    output")`; grants keep UPDATE on the lifecycle columns only.
+  - `crates/store/src/research_output.rs` — prepare (defaults + validation + template
+    resolution), compile check (re-validates accepted claims/observations and hashes; R6.1),
+    canonical artifact (producer result bodies copied verbatim), deterministic JSON / HTML /
+    CSV renderers, manifest + hash, publication asset draft (governed_asset kind
+    `publication`), publish pre-check (dual control from the pinned profile), publish effect
+    (verifies an approved `research.output.publish` gate target; R6.2/R6.3; approves the
+    governed asset), get/list.
+  - `crates/actions/src/research.rs` — `research.output_prepare`, `research.output_compile`,
+    `research.output_publish`, `research.output_get` (1254 actions). The
+    `research.output.publish` gate is human-only (`crates/store/src/approval.rs`) and
+    dispatched in `apply_research_gate_effect_tx`.
+  - Registry mirrors regenerated (1254 actions); catalogue + glossary for `research_output`
+    (333 tables); `crates/store/tests/research_output.rs` `@verify=R6.1`–`R6.3` plus dual
+    control, template override, snapshot defaults, RLS and immutability checks.
 - **Not yet validated (deferred to the deep-validation step, needs a compile):**
-  - `served-spec.lock.json` is **stale** — 50 new research actions since R1 (16 R1/R2 + 15 R3 +
-    14 R4 + 5 R5) change the served OpenAPI (regenerate with the server's
+  - `served-spec.lock.json` is **stale** — 54 new research actions since R1 (16 R1/R2 + 15 R3 +
+    14 R4 + 5 R5 + 4 R6) change the served OpenAPI (regenerate with the server's
     `--print-openapi --write-lock` flags before any PR).
   - Run `cargo test -p conveyor-store --test integration research_profile`,
-    `research_protocol`, `research_evidence`, `research_screening`, `research_analysis`, the
+    `research_protocol`, `research_evidence`, `research_screening`, `research_analysis`,
+    `research_output`, the
     organisation tests (`crates/store/tests/organisation.rs`, `s07_seed.rs`,
     `seed_organisation_limits.rs`), `crates/actions` registry/parity tests, then
     `bash scripts/ci/gate-affected.sh`.
-  - None of the R1–R5 Rust has been compiled. First places to look for type errors:
-    `research_analysis.rs` (store + test), the R5 half of `crates/actions/src/research.rs`,
-    `research_screening.rs`, `research_dedupe.rs`, the `apply_research_gate_effect_tx`
-    screening arm, and `crates/actions/Cargo.toml`'s `conveyor-scientific` edge.
+  - None of the R1–R6 Rust has been compiled. First places to look for type errors:
+    `research_output.rs` (store + test), the R6 half of `crates/actions/src/research.rs`,
+    the `apply_research_gate_effect_tx` output arm, `research_analysis.rs`, the R5 half,
+    `research_screening.rs`, `research_dedupe.rs`, and `crates/actions/Cargo.toml`'s
+    `conveyor-scientific` edge.
   - Static review of R1–R3 (2026-12-22) already fixed: None-actor binds violating the lifecycle
     CHECKs in profile activate / protocol lock / corpus seal / observation reject+accept / claim
     reject+accept; observation and claim content hashes now hash the trimmed values stored;
@@ -227,22 +253,26 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 
 ## First steps
 
-1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R5
+1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R6
    commit).
-2. Start **R6 — output and publication** (PLAN.md § R6):
-   - Migration `0244_research_output.sql`: `research_output` (input snapshot refs — protocol
-     version, corpus version, accepted claims/observations, analysis runs —, template version,
-     result document id, governed asset id, publication gate approval); forced RLS; immutable
-     content with a lifecycle (`prepared -> compiled -> published`), append-only publication.
-   - Actions: `research.output_prepare|compile|publish|get`; `compile` pins the snapshot and
-     renders HTML/JSON/CSV into a `document` + `governed_asset(kind='publication')`;
-     `output_publish` opens the human-only `research.output.publish` approval gate and the
-     effect in `apply_research_gate_effect_tx` flips the output to published; the output records
-     the producer's numbers and never recomputes them; compiling from a snapshot with an
-     unresolved claim refuses naming the claim id (R6.1); the published document hash equals
-     the manifest's artifact hash (R6.2).
-   - `@verify=R6.1`..`R6.3` in `crates/store/tests/research_output.rs`; catalogue entries; the
-     static gates above; a local commit on `lane/research-capability` (`git commit -s`; no push).
+2. Start **R7 — legal research profile (gated)** (PLAN.md § R7):
+   - Legal research profile `legal-research` over `research_profile`: legal source kinds,
+     claim kinds (`finding`, `interpretation`, `mapping`), interpretation states, terminology
+     mapping schema, retention/rights policy (store helper + test; no new table needed for the
+     profile itself).
+   - `research.mapping_propose|accept` over `research_claim(kind='mapping')` with mapping
+     relations `exact|broader|narrower|related|not_equivalent`, method, confidence, reviewer
+     (likely a small `research_mapping` table or jsonb on the claim — decide at pickup from
+     the claim model).
+   - The regulatory denylist: no canonical regulatory table/API/event/schema/migration is
+     created; an action refusal over the denylist tokens (`research_normative_work`,
+     `research_normative_edition`, `research_recommendation`, `research_regulatory_provision`,
+     `research_regulatory_effect`, `research_mapping`) and a contract test (R7.3).
+   - `@verify=R7.1`..`R7.3` in `crates/store/tests/research_legal.rs`; catalogue entries if new
+     tables; the static gates above; a local commit on `lane/research-capability`
+     (`git commit -s`; no push).
+   - Do not create the regulatory model: the ADR + seated legal-governance owner gate stays
+     closed; the seat remains vacant unless the owner appoints a holder.
 3. After each slice: the static gates above, then a local commit.
 
 ## Boundaries that must not drift

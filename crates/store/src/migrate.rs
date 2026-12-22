@@ -995,6 +995,10 @@ mod tests {
                 // analysis specification, the append-only analysis run and its manifest
                 // (0243_research_analysis.sql).
                 (243, "research analysis".to_owned()),
+                // R6 of the research capability (conveyor#3423): the prepared output snapshot,
+                // the compiled hash-pinned documents and the publication gate
+                // (0244_research_output.sql).
+                (244, "research output".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -264,3 +264,18 @@ BEGIN
         REVOKE UPDATE, DELETE ON TABLE public.research_analysis_run FROM conveyor_runtime;
     END IF;
 END $$;
+
+-- R6 of the research capability (0244): a research output freezes its snapshot and template at
+-- insert; the runtime keeps UPDATE on the lifecycle columns only (the compile and publish
+-- stamps) and no DELETE, and the `research_output_guard` trigger refuses the rest. Guarded by
+-- to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_output') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_output FROM conveyor_runtime;
+        GRANT UPDATE (status, documents, artifact_hash, manifest, manifest_hash,
+                      governed_asset_id, publication_approval_id, published_by, published_at,
+                      updated_at)
+            ON TABLE public.research_output TO conveyor_runtime;
+    END IF;
+END $$;
