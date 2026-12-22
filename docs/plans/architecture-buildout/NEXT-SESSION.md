@@ -131,7 +131,7 @@ Each issue's acceptance harness is to create at delivery; the scenario ids are:
 | #3116 | `bash scripts/ci/tests/table_c_artefacts.sh TABC.1`…`TABC.4` |
 | #3117 | `bash scripts/ci/tests/db_not_seed_refactor.sh DBT.1`…`DBT.4` |
 | #3119 | `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1`…`OUTG.3` |
-| #3120 | `bash scripts/ci/tests/p_series_refactor_reports.sh REF.1` / `REF.2` |
+| #3120 | `bash scripts/ci/tests/p_series_refactor_reports.sh REF.1` / `REF.2` / `REF.3` |
 | #3121 | `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1`…`KPI.3` |
 | #3137 | `bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1`…`ADMP3.2` (8 scenarios) |
 | #3150 | `bash scripts/ci/tests/arch_capability_reconcile.sh CU0.1`…`CU0.5` |

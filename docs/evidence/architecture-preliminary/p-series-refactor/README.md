@@ -65,6 +65,23 @@ database was queried and live DB verification is pending**. **No waiver is grant
 | SPEC-V2 | `01a2800e-a419-704e-9ba9-1425db10df30` | `01a2800e-332c-75a1-8e14-aa98d1f89e8c` | compliant | P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11 | `docs/evidence/architecture-preliminary/p-series-refactor/report-spec-v2.md` | `docs/evidence/architecture-preliminary/prepared-issues/refactor-spec-v2.md` |
 | T19F | `01a27f9a-1dc3-731e-92c6-80d66cab5992` | `01a27f99-5245-701d-ab8b-667b14cb8608` | compliant | P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11 | `docs/evidence/architecture-preliminary/p-series-refactor/report-t19f.md` | `docs/evidence/architecture-preliminary/prepared-issues/refactor-t19f.md` |
 
+## Prepared re-author payloads (2026-12-22)
+
+For each of the 18 reviews, an offline prepared re-author payload is committed under
+`docs/evidence/architecture-preliminary/p-series-refactor/re-authors/<project>.md`
+(`s06`, `s06b`, `s06c`, `s06d`, `s08`, `s10`, `s11`, `s13`, `s15`, `s16`, `s17`, `s19`, `t0`, `t12`,
+`t17`, `t19`, `spec-v2`, `t19f`), with the index `re-authors/README.md` and the machine-readable
+`re-authors/re-authors.json`. Each payload maps its review to its opened issue (conveyor#3299–#3316)
+and its stale ids through `crosswalk.spec_v2_s3` (`docs/architecture/principles/catalogue.v5.json`;
+`docs/SPEC_V2.md` §15.1 D100), and carries the rewritten record draft whose only textual change is
+each retired SPEC §3 P-id citation rewritten to its `AP-##` entry. The approved record is immutable:
+the refactor is a new document/version through the governed action path, never an in-place edit; the
+recorded review levels are unchanged; no waiver is granted; live DB verification is pending. S06c and
+S16 carry an explicit **GAP — source text not committed** for the absent `record-w4` replay snapshot
+(their committed rework-batch Statement of Architecture Work text is rewritten; no replay text is
+invented). **The live re-author is a governed live act and remains live-pending; no live claim is
+made.** Verified by `bash scripts/ci/tests/p_series_refactor_reports.sh REF.3`.
+
 ## Live-pending notes
 
 - No live database read was made; the set is derived from the committed local snapshot. Live DB
@@ -79,3 +96,5 @@ database was queried and live DB verification is pending**. **No waiver is grant
 ## Verify
 
 `bash scripts/ci/tests/p_series_refactor_reports.sh REF.1`
+`bash scripts/ci/tests/p_series_refactor_reports.sh REF.2`
+`bash scripts/ci/tests/p_series_refactor_reports.sh REF.3`

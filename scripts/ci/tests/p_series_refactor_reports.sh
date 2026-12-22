@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # conveyor#3120 — WP-5: compliance-review refactor reports and prepared GitHub issue bodies
-# (R-03: no waiver; refactor from written reports that become GitHub issues; REF.1 and REF.2).
+# (R-03: no waiver; refactor from written reports that become GitHub issues; REF.1, REF.2 and
+# REF.3).
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/p_series_refactor_reports.sh REF.1
 #   bash scripts/ci/tests/p_series_refactor_reports.sh REF.2
+#   bash scripts/ci/tests/p_series_refactor_reports.sh REF.3
 # Reads committed source, evidence and docs only: no network, no clock, no database, no cargo
 # compile. Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
@@ -17,6 +19,13 @@
 #                 prepared body (opened with owner approval; opened_issue recorded), checked against the
 #                 read-only duplicate check,
 #                 carrying the mapping and stating explicitly that no waiver is granted.
+# @verify=REF.3 18 prepared offline re-author payloads plus the index under
+#                 docs/evidence/architecture-preliminary/p-series-refactor/re-authors/ exist, one per
+#                 review, each mapped to its exact opened issue (#3299–#3316) and to crosswalk.spec_v2_s3;
+#                 each payload's rewritten draft section contains no retired SPEC §3 P-id citation and
+#                 uses only the crosswalk AP-## entries, keeps the immutable-record rule (new version,
+#                 never in-place), stays prepared-live-pending with live DB verification pending, no
+#                 review level change and no waiver; tampered payloads and wrong AP mappings fail closed.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -576,11 +585,337 @@ PY
   fi
 }
 
+check_ref3() {
+  if ! python3 -I - <<'PY'
+import json
+import re
+from pathlib import Path
+
+ROOT = Path.cwd()
+DATA = ROOT / "docs/evidence/architecture-preliminary/p-series-refactor/reports.json"
+REAUTH = ROOT / "docs/evidence/architecture-preliminary/p-series-refactor/re-authors"
+JSON_INDEX = REAUTH / "re-authors.json"
+INDEX_README = REAUTH / "README.md"
+MAIN_README = ROOT / "docs/evidence/architecture-preliminary/p-series-refactor/README.md"
+SNAP = ROOT / "docs/architecture/principles/catalogue.v5.json"
+
+errors = []
+
+
+def error(message):
+    errors.append(f"REF.3 {message}")
+
+
+def read(path):
+    p = ROOT / path
+    if not p.is_file():
+        error(f"missing file: {path}")
+        return ""
+    return p.read_text(encoding="utf-8", errors="ignore")
+
+
+# Citation patterns assembled from pieces, as in REF.1 (the harness carries no literal legacy citation).
+S2 = "SPEC" + "_V2"
+SECT = chr(0xa7)
+DASH = chr(0x2013)
+P_ONE = "P" + str(1)
+P_ELEVEN = "P" + str(11)
+P_FOUR = "P" + str(4)
+P_NUM = r"(?:1[01]|[1-9])"
+PAT_SCOPE = re.compile(S2 + r"(?:\.md)?\s*" + SECT + r"\s*3\s*\(?\s*" + P_ONE + r"\s*[" + DASH + r"-]\s*" + P_ELEVEN)
+PAT_SECTION3 = re.compile(SECT + r"\s*3\s+P(\d{1,2})\b")
+PAT_WORD_RANGE = re.compile(r"[Pp]rincip\w*\s+" + P_ONE + r"\s*[" + DASH + r"-]\s*" + P_ELEVEN)
+PAT_AND = re.compile(S2 + r"(?:\.md)?\s*" + SECT + r"[0-9.]+\s+and\s+P(\d{1,2})\b")
+PAT_CONFLICT = re.compile("P" + P_NUM + r"\s+conflict\s+exclusion")
+PAT_P_EXCLUSION = re.compile("P" + P_NUM + r"\s+exclusion")
+PAT_EXCLUDED_BY = re.compile(r"\bexcluded\s+by\s+P" + P_NUM + r"\b")
+PAT_PAREN = re.compile(r"\(P(\d{1,2})\)")
+PAT_RANGE = re.compile(
+    r"(?:" + S2 + r"(?:\.md)?\s*" + SECT + r"\s*3\s*\(?\s*|" + SECT + r"\s*3\s+[Pp]rincip\w*\s+|[Pp]rincip\w*\s+)"
+    + r"P(\d{1,2})\s*[" + DASH + r"-]\s*P(\d{1,2})"
+)
+STALE_PATTERNS = (
+    ("scope", PAT_SCOPE),
+    ("section3", PAT_SECTION3),
+    ("word-range", PAT_WORD_RANGE),
+    ("and", PAT_AND),
+    ("conflict-exclusion", PAT_CONFLICT),
+    ("p-exclusion", PAT_P_EXCLUSION),
+    ("excluded-by", PAT_EXCLUDED_BY),
+    ("paren", PAT_PAREN),
+    ("range", PAT_RANGE),
+)
+AP_PAT = re.compile(r"\bAP-(\d{2})\b")
+AP_RANGE = re.compile(r"\bAP-(\d{2})\s*[" + DASH + r"-]\s*AP-(\d{2})\b")
+
+
+def stale_citation_in(text):
+    for label, pat in STALE_PATTERNS:
+        m = pat.search(text)
+        if m:
+            return f"{label}: {m.group(0)!r}"
+    return None
+
+
+def ap_ids_in(text):
+    ids = {f"AP-{m.group(1)}" for m in AP_PAT.finditer(text)}
+    for m in AP_RANGE.finditer(text):
+        a, b = int(m.group(1)), int(m.group(2))
+        if 1 <= a <= b <= 33:
+            ids.update(f"AP-{i:02d}" for i in range(a, b + 1))
+    return ids
+
+
+try:
+    reports_data = json.loads(DATA.read_text(encoding="utf-8"))
+    snapshot = json.loads(SNAP.read_text(encoding="utf-8"))
+    index_data = json.loads(JSON_INDEX.read_text(encoding="utf-8"))
+except (json.JSONDecodeError, OSError) as exc:
+    print("FAIL: REF.3 reports.json, re-authors.json or crosswalk unreadable:", exc)
+    raise SystemExit(1)
+
+spec_map = snapshot["crosswalk"]["spec_v2_s3"]
+entry_ids = {e["id"] for e in snapshot["entries"]}
+reports_by = {r["project"]: r for r in reports_data.get("reports") or []}
+
+
+def index_errors(data):
+    errs = []
+    if data.get("schema") != "wp5-p-series-re-authors/v1":
+        errs.append(f"re-authors.json schema is {data.get('schema')!r}")
+    if data.get("issue") != 3120:
+        errs.append("re-authors.json issue is not 3120")
+    if data.get("status") != "prepared-live-pending":
+        errs.append("re-authors.json status is not prepared-live-pending")
+    if "no waiver" not in str(data.get("waiver", "")).lower():
+        errs.append("re-authors.json does not record that no waiver is granted")
+    rule = str(data.get("immutable_record_rule", "")).lower()
+    if "immutable" not in rule or "new document/version" not in rule or "never an in-place" not in rule:
+        errs.append("re-authors.json lacks the immutable-record / new-version rule")
+    if "live db verification is pending" not in str(data.get("live_pending", "")).lower():
+        errs.append("re-authors.json does not mark live DB verification pending")
+    if "live-pending" not in str(data.get("live_pending", "")).lower():
+        errs.append("re-authors.json does not mark the re-author live-pending")
+    cw = data.get("crosswalk") or {}
+    if cw.get("snapshot") != "docs/architecture/principles/catalogue.v5.json":
+        errs.append("re-authors.json crosswalk snapshot path mismatch")
+    if cw.get("group") != "spec_v2_s3" or cw.get("map") != spec_map:
+        errs.append("re-authors.json crosswalk map differs from catalogue.v5.json crosswalk.spec_v2_s3")
+    projects = data.get("projects") or []
+    if len(projects) != 18:
+        errs.append(f"re-authors.json carries {len(projects)} projects, expected 18")
+    names = [p.get("project") for p in projects]
+    if len(names) != len(set(names)):
+        errs.append("re-authors.json has duplicate projects")
+    if set(names) != set(reports_by):
+        errs.append(f"re-authors.json project set differs from reports.json: {sorted(set(names) ^ set(reports_by))}")
+    reviews = [p.get("review_id") for p in projects]
+    if len(reviews) != len(set(reviews)):
+        errs.append("re-authors.json has duplicate review ids")
+    issues = sorted(p.get("issue") for p in projects if isinstance(p.get("issue"), int))
+    if issues != list(range(3299, 3317)):
+        errs.append(f"re-authors.json issue numbers are not exactly #3299..#3316: {issues}")
+    for p in projects:
+        proj = p.get("project", "?")
+        rep = reports_by.get(proj)
+        if rep is None:
+            errs.append(f"re-authors.json project {proj} is not in reports.json")
+            continue
+        for key in ("review_id", "contract_id", "level"):
+            if p.get(key) != rep.get(key):
+                errs.append(f"{proj}: {key} {p.get(key)!r} != reports.json {rep.get(key)!r}")
+        if p.get("issue") != rep.get("opened_issue"):
+            errs.append(f"{proj}: issue {p.get('issue')!r} != opened issue {rep.get('opened_issue')!r}")
+        if p.get("slug") != rep.get("slug"):
+            errs.append(f"{proj}: slug {p.get('slug')!r} != reports.json {rep.get('slug')!r}")
+        expected_payload = f"docs/evidence/architecture-preliminary/p-series-refactor/re-authors/{rep.get('slug')}.md"
+        if p.get("payload") != expected_payload:
+            errs.append(f"{proj}: payload path {p.get('payload')!r} != {expected_payload!r}")
+        if set(p.get("stale_ids") or []) != set(rep.get("stale_ids") or []):
+            errs.append(f"{proj}: stale_ids differ from reports.json")
+        if (p.get("replacements") or {}) != (rep.get("replacements") or {}):
+            errs.append(f"{proj}: replacements differ from reports.json")
+        for sid, ap in (p.get("replacements") or {}).items():
+            if spec_map.get(sid) != ap:
+                errs.append(f"{proj}: {sid} maps to {ap!r}, crosswalk says {spec_map.get(sid)!r}")
+            if ap not in entry_ids:
+                errs.append(f"{proj}: replacement {ap!r} is not an AP-01..AP-33 entry")
+        if p.get("status") != "prepared":
+            errs.append(f"{proj}: status is {p.get('status')!r}, expected prepared")
+        gaps = p.get("gaps") or []
+        want_gap = proj in ("S06c", "S16")
+        if bool(gaps) != want_gap:
+            errs.append(f"{proj}: gaps presence {bool(gaps)} expected {want_gap}")
+        if want_gap and not any("GAP" in g and "not committed" in g for g in gaps):
+            errs.append(f"{proj}: gap does not carry the explicit GAP — source text not committed marker")
+    return errs
+
+
+def payload_errors(text, meta):
+    errs = []
+    low = text.lower()
+    for needle in (
+        meta["project"], meta["review_id"], meta["contract_id"], meta["level"],
+        f"conveyor#{meta['issue']}", "catalogue.v5.json", "crosswalk.spec_v2_s3",
+        "prepared-live-pending", "live db verification is pending", "no waiver is granted",
+        "immutable", "no review level change", "prepared",
+    ):
+        if str(needle).lower() not in low:
+            errs.append(f"{meta['project']}: payload does not contain {needle!r}")
+    if not re.search(r"never (?:an in-place )?edit|never edited in place|not edited in place|never edits? an approved record in place", text, re.I):
+        errs.append(f"{meta['project']}: payload does not state the immutable-record rule (never in-place)")
+    fm = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    if not fm:
+        errs.append(f"{meta['project']}: payload has no front-matter")
+    else:
+        front = fm.group(1)
+        for label, pattern in (
+            ("status", r"^status:\s*prepared-live-pending$"),
+            ("related_issue", rf"^related_issue:\s*{meta['issue']}$"),
+            ("parent_issue", r"^parent_issue:\s*3120$"),
+            ("review_id", rf"^review_id:\s*{re.escape(meta['review_id'])}$"),
+            ("contract_id", rf"^contract_id:\s*{re.escape(meta['contract_id'])}$"),
+            ("level", rf"^level:\s*{re.escape(meta['level'])}$"),
+            ("stale_namespace", r"^stale_namespace:\s*spec_v2_s3$"),
+        ):
+            if not re.search(pattern, front, re.M):
+                errs.append(f"{meta['project']}: front-matter lacks {label}")
+        for sid, ap in meta["replacements"].items():
+            if not re.search(r"\|\s*`?" + re.escape(sid) + r"`?\s*\|\s*`?" + re.escape(ap) + r"`?\s*\|", text):
+                errs.append(f"{meta['project']}: payload crosswalk table lacks {sid} -> {ap}")
+        for src in meta.get("source_evidence") or []:
+            if src["path"] not in text:
+                errs.append(f"{meta['project']}: payload does not cite source path {src['path']}")
+    opens = text.count("<!-- rewritten-draft:start -->")
+    closes = text.count("<!-- rewritten-draft:end -->")
+    if opens == 0 or opens != closes:
+        errs.append(f"{meta['project']}: rewritten-draft marker pairs malformed ({opens}/{closes})")
+        return errs
+    drafts = re.findall(r"<!-- rewritten-draft:start -->\n(.*?)\n<!-- rewritten-draft:end -->", text, re.S)
+    draft = "\n".join(drafts)
+    stale = stale_citation_in(draft)
+    if stale:
+        errs.append(f"{meta['project']}: rewritten draft still contains retired citation pattern {stale}")
+    expected = set(meta["replacements"].values())
+    found = ap_ids_in(draft)
+    missing = sorted(expected - found)
+    if missing:
+        errs.append(f"{meta['project']}: rewritten draft misses expected AP ids {missing}")
+    extra = sorted(found - expected)
+    if extra:
+        errs.append(f"{meta['project']}: rewritten draft uses AP ids not in the crosswalk mapping {extra}")
+    for ap in found:
+        if ap not in entry_ids:
+            errs.append(f"{meta['project']}: rewritten draft uses {ap} which is not an AP-01..AP-33 entry")
+    gaps = meta.get("gaps") or []
+    if gaps:
+        for g in gaps:
+            if g not in text:
+                errs.append(f"{meta['project']}: payload does not carry its GAP text")
+    else:
+        if "GAP — source text not committed" in text:
+            errs.append(f"{meta['project']}: payload carries a GAP marker while the index declares none")
+    return errs
+
+
+for problem in index_errors(index_data):
+    error(problem)
+
+meta_by_proj = {p["project"]: p for p in index_data.get("projects") or []}
+payload_paths = set()
+for proj, meta in meta_by_proj.items():
+    rel = meta.get("payload", "")
+    payload_paths.add(rel)
+    p = ROOT / rel
+    if not p.is_file():
+        error(f"{proj}: payload missing: {rel}")
+        continue
+    for problem in payload_errors(p.read_text(encoding="utf-8", errors="ignore"), meta):
+        error(problem)
+
+expected_files = {Path(rel).name for rel in payload_paths} | {"README.md", "re-authors.json"}
+actual_files = {p.name for p in REAUTH.glob("*") if p.is_file()}
+if actual_files != expected_files:
+    error(f"re-authors directory mismatch: extra={sorted(actual_files - expected_files)} missing={sorted(expected_files - actual_files)}")
+
+index_text = read(str(INDEX_README.relative_to(ROOT)))
+if index_text:
+    low = index_text.lower()
+    for phrase in ("prepared-live-pending", "live db verification is pending", "no waiver is granted",
+                   "immutable", "no review level change", "live-pending", "crosswalk.spec_v2_s3"):
+        if phrase not in low:
+            error(f"re-authors README lacks {phrase!r}")
+    for meta in meta_by_proj.values():
+        if Path(meta["payload"]).name not in index_text:
+            error(f"re-authors README does not list {Path(meta['payload']).name}")
+        if f"#{meta['issue']}" not in index_text:
+            error(f"re-authors README does not list issue #{meta['issue']}")
+        if meta["project"] not in index_text:
+            error(f"re-authors README does not list project {meta['project']}")
+    if "S06c" not in index_text or "S16" not in index_text or "gap" not in low:
+        error("re-authors README does not record the S06c/S16 GAP")
+
+main_readme = read(str(MAIN_README.relative_to(ROOT)))
+if main_readme:
+    low = main_readme.lower()
+    if "Prepared re-author payloads (2026-12-22)" not in main_readme:
+        error("main p-series-refactor README lacks the Prepared re-author payloads (2026-12-22) section")
+    if "live-pending" not in low or "no waiver is granted" not in low:
+        error("main p-series-refactor README lacks the live-pending / no-waiver note")
+
+# Negative fixtures: a tampered payload or mapping must fail closed.
+valid = list(meta_by_proj.values())
+if valid:
+    meta0 = valid[0]
+    p0 = ROOT / meta0["payload"]
+    text0 = p0.read_text(encoding="utf-8", errors="ignore")
+    tampered_cit = S2 + " " + SECT + " 3 P" + str(4)
+    injected = re.sub(r"(<!-- rewritten-draft:start -->\n)", lambda m: m.group(1) + tampered_cit + "\n", text0, count=1)
+    if not payload_errors(injected, meta0):
+        error("negative fixture: payload_errors accepted a payload re-introducing a retired P-id citation")
+    wrong_ap = re.sub(
+        r"(<!-- rewritten-draft:start -->\n.*?)AP-01",
+        lambda m: m.group(1) + "AP-99",
+        text0,
+        count=1,
+        flags=re.S,
+    )
+    if not payload_errors(wrong_ap, meta0):
+        error("negative fixture: payload_errors accepted a payload with a wrong AP mapping (AP-99)")
+    probe = json.loads(json.dumps(index_data))
+    sid0 = next(iter(probe["projects"][0]["replacements"]))
+    probe["projects"][0]["replacements"][sid0] = "AP-99"
+    if not index_errors(probe):
+        error("negative fixture: index_errors accepted a tampered replacement AP-99")
+    probe2 = json.loads(json.dumps(index_data))
+    probe2["projects"][0]["issue"] = 9999
+    if not index_errors(probe2):
+        error("negative fixture: index_errors accepted a wrong issue number")
+    no_issue = re.sub(r"^related_issue:.*$", "related_issue: 0", text0, flags=re.M)
+    if not payload_errors(no_issue, meta0):
+        error("negative fixture: payload_errors accepted a payload with the wrong related issue")
+
+if errors:
+    for e in errors:
+        print("FAIL:", e)
+    raise SystemExit(1)
+print(
+    "ok: REF.3 18 prepared offline re-author payloads + index map each review to its opened issue (#3299–#3316) "
+    "and crosswalk.spec_v2_s3; rewritten drafts carry no retired SPEC §3 P-id citation, use only AP-## entries, "
+    "stay prepared-live-pending (immutable new version, no level change, no waiver); tampered payloads fail closed"
+)
+PY
+  then
+    fail=1
+  fi
+}
+
 case "$scenario" in
   REF.1) check_ref1 ;;
   REF.2) check_ref2 ;;
+  REF.3) check_ref3 ;;
   *)
-    echo "usage: bash scripts/ci/tests/p_series_refactor_reports.sh {REF.1|REF.2}" >&2
+    echo "usage: bash scripts/ci/tests/p_series_refactor_reports.sh {REF.1|REF.2|REF.3}" >&2
     exit 2
     ;;
 esac
