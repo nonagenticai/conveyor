@@ -1187,6 +1187,32 @@ async fn connection_endpoints_foreign() {
         "an object from another view must be refused: {body}"
     );
 
+    // A new object cannot be parented to an object in another view either.
+    let (status, body) = f
+        .running
+        .invoke(
+            "view_objects.create",
+            "dev:alice",
+            json!({
+                "view_id": f.view_id,
+                "element_id": f.element_b,
+                "parent_object_id": foreign_object,
+                "bounds": {"x": 0, "y": 0, "w": 10, "h": 10},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "a parent object from another view must be refused: {body}"
+    );
+    assert!(
+        body.to_string().contains("belongs to a different view"),
+        "the refusal must name the cross-view parent: {body}"
+    );
+
     // A refused update wrote nothing, so the original version is still current.
     let (status, body) = f
         .running
