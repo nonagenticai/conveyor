@@ -1,12 +1,16 @@
 // The three strategy rooms (M8, session-21 C3): Business Model Canvas, Operating Model and
 // Go-To-Market on the Executive strategy floor (S2). Each room reads the tenant's architecture
-// models (models.list), offers the honest strategy set lookup (strategy.set_get takes a
+// models (models.list), offers the strategy set lookup (strategy.set_get takes a
 // strategy_set_id; no list read exists at HEAD), and Go-To-Market also reads the campaign
-// anchors (campaign.list). No dedicated canvas, operating-model or GTM action exists at HEAD, so
-// the screen names that absence rather than inventing a canvas block or a GTM row. Every read
-// is gated by the role's manifest; never a write.
+// anchors (campaign.list). The room's strategic artefacts are served by strategy.artefact_list
+// and strategy.artefact_get under the closed categories business-model-canvas,
+// target-operating-model, go-to-market, three-horizon-planning, enterprise-continuum,
+// swot-balanced-scorecard and strategic-workshop-sequence; this screen renders the strategy set,
+// its models and campaign anchors without inventing a canvas block or a GTM row. Every read is
+// gated by the role's manifest; never a write.
 
 import { el, field, rows, table as tableBlock, text } from "../dom.js";
+import { ProblemError } from "../api/problem.js";
 
 /** @param {any} row @param {string} key @returns {string} */
 function cell(row, key) {
@@ -33,27 +37,41 @@ function isEmptyRecord(output) {
   );
 }
 
+/**
+ * `strategy.set_get` answers 404 `no such strategy set in this tenant` for an id that is not in
+ * this tenant; that is the lookup's empty state, not a failed read.
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+function isMissingStrategySet(error) {
+  return (
+    error instanceof ProblemError &&
+    error.problem.status === 404 &&
+    error.problem.detail === "no such strategy set in this tenant"
+  );
+}
+
 const ROOMS = {
   "/strategy/business-model-canvas": {
     title: "Business Model Canvas",
     lede: "The strategy room for the tenant's business model: the strategy set (positioning, ICP, personas, messaging and claims) read from strategy.set_get, and the architecture models from models.list that ground it.",
     honestTitle: "Business Model Canvas — served reads",
     honestDetail:
-      "No dedicated business-model-canvas action or table exists at HEAD. This room renders only the tenant's strategy set (strategy.set_get) and its architecture models (models.list); no canvas block is invented.",
+      "The business-model-canvas artefact is served by strategy.artefact_list and strategy.artefact_get. This room renders the tenant's strategy set (strategy.set_get) and its architecture models (models.list); no canvas block is invented.",
   },
   "/strategy/operating-model": {
     title: "Operating Model",
     lede: "The strategy room for the tenant's operating model: the strategy set and its claims read from strategy.set_get, and the architecture models from models.list that ground it.",
     honestTitle: "Operating Model — served reads",
     honestDetail:
-      "No dedicated operating-model action or read exists at HEAD. This room renders only the tenant's strategy set (strategy.set_get) and its architecture models (models.list); no operating-model capability or value stream is invented.",
+      "The target-operating-model artefact is served by strategy.artefact_list and strategy.artefact_get. This room renders the tenant's strategy set (strategy.set_get) and its architecture models (models.list); no operating-model capability or value stream is invented.",
   },
   "/strategy/go-to-market": {
     title: "Go-To-Market",
     lede: "The strategy room for go-to-market: the strategy set and its brand identity read from strategy.set_get, the architecture models from models.list, and the tenant's campaign anchors from campaign.list.",
     honestTitle: "Go-To-Market — served reads",
     honestDetail:
-      "No dedicated go-to-market action exists at HEAD. This room renders the tenant's strategy set (strategy.set_get), its architecture models (models.list) and the campaigns campaign.list returns; the GTM plan, cadence and run surfaces live on /marketing.",
+      "The go-to-market artefact is served by strategy.artefact_list and strategy.artefact_get. This room renders the tenant's strategy set (strategy.set_get), its architecture models (models.list) and the campaigns campaign.list returns; the GTM plan, cadence and run surfaces live on /marketing.",
   },
 };
 
@@ -127,9 +145,14 @@ export async function render(ctx) {
               return;
             }
             try {
-              const output = (
-                await ctx.api.invoke("strategy.set_get", { strategy_set_id: id })
-              ).output;
+              let output = null;
+              try {
+                output = (
+                  await ctx.api.invoke("strategy.set_get", { strategy_set_id: id })
+                ).output;
+              } catch (error) {
+                if (!isMissingStrategySet(error)) throw error;
+              }
               if (isEmptyRecord(output)) {
                 result.replaceChildren(
                   el(

@@ -368,6 +368,54 @@ fn CampaignManagementPanel() -> impl IntoView {
     let budget_approval = RwSignal::new(String::new());
     let notice = RwSignal::new(Option::<String>::None);
     let refusal = RwSignal::new(Option::<String>::None);
+    let schedule_seeded_for = RwSignal::new(Option::<String>::None);
+
+    // Prefill the schedule form with the selected campaign's current window. `campaign.schedule_set`
+    // replaces both bounds on every call (an absent field clears the stored bound, see
+    // `CampaignScheduleSetIn`), so showing the current values is what lets an edit to one bound
+    // preserve the other; emptying a field explicitly clears that bound. Seed once per selected
+    // campaign: a refresh of the same row must not overwrite unsaved edits, and a row belonging
+    // to the previous selection is cleared rather than posted to the new campaign.
+    Effect::new(move |_| {
+        let id = selected_id.get().trim().to_owned();
+        if id.is_empty() {
+            schedule_seeded_for.set(None);
+            schedule_start.set(String::new());
+            schedule_end.set(String::new());
+            return;
+        }
+        if schedule_seeded_for.get().as_deref() == Some(id.as_str()) {
+            return;
+        }
+        match lifecycle.get() {
+            Some(Ok(Some(output)))
+                if output.get("id").and_then(Value::as_str) == Some(id.as_str()) =>
+            {
+                schedule_start.set(
+                    output
+                        .get("schedule_start_at")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                );
+                schedule_end.set(
+                    output
+                        .get("schedule_end_at")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                );
+                schedule_seeded_for.set(Some(id));
+            }
+            // Loading, the previous campaign's row, a refusal and a non-permitted read all
+            // clear the fields until the selected campaign's own row arrives.
+            _ => {
+                schedule_seeded_for.set(None);
+                schedule_start.set(String::new());
+                schedule_end.set(String::new());
+            }
+        }
+    });
 
     view! {
         <section class="panel" style="margin-top:12px" data-testid="marketing-campaign-management">
@@ -686,6 +734,11 @@ fn CampaignManagementPanel() -> impl IntoView {
                                                 "Set schedule"
                                             </button>
                                         </div>
+                                    })}
+                                    {ctx.has_action("campaign.schedule_set").then(|| view! {
+                                        <p class="field-hint" data-testid="marketing-schedule-hint">
+                                            "Prefilled from the campaign's current schedule; an empty field clears that bound because the server replaces both bounds on every call."
+                                        </p>
                                     })}
                                     {ctx.has_action("campaign.budget_set").then(|| view! {
                                         <div class="filterbar" data-testid="marketing-budget-form">

@@ -482,6 +482,28 @@ async fn call_in(
     .await
 }
 
+/// Wait until a backend in this test database is blocked on a lock, so a test can commit the
+/// transaction holding the row lock at the exact moment the competing write reaches its UPDATE.
+async fn wait_for_lock_waiter(pg: &support::Pg) {
+    for _ in 0..500 {
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*)::bigint
+               FROM pg_stat_activity
+              WHERE datname = current_database()
+                AND pid <> pg_backend_pid()
+                AND wait_event_type = 'Lock'",
+        )
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read pg_stat_activity");
+        if waiting > 0 {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    panic!("the competing budget update never blocked on the row lock");
+}
+
 // ── tests ─────────────────────────────────────────────────────────────────────────────────
 
 /// @verify=CBUDGET.2 — set/get/list one budget, and read-time usage from real ledger rows.
@@ -1027,4 +1049,288 @@ async fn a_campaign_budget_and_its_usage_are_tenant_scoped() {
         Some("23503"),
         "the tenant-composite FK refuses a cross-tenant campaign: {cross:?}"
     );
+}
+
+/// @verify=CBUDGET.2 — a stale expected version is refused and the newer ceiling survives.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stale_budget_version_update_is_refused_without_overwriting_the_newer_ceiling() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    let set = fixture.set_budget(1.0, None).await;
+    assert_eq!(set.status, 201, "{}", set.body);
+    let set_out = output(&set.body);
+    let budget_id = Uuid::parse_str(&text(set_out, "id")).expect("budget id");
+    let initial_version = set_out["version"].as_i64().expect("budget version");
+    assert_eq!(initial_version, 1, "{set_out}");
+
+    let mut tx = conveyor_store::begin_scoped(&fixture.pg.runtime, fixture.tenant)
+        .await
+        .expect("scoped transaction");
+    let newer = conveyor_store::campaign_budget::update_campaign_budget_tx(
+        &mut *tx,
+        fixture.tenant,
+        budget_id,
+        initial_version,
+        Decimal::new(2, 0),
+        None,
+    )
+    .await
+    .expect("the first update wins the compare-and-set");
+    assert_eq!(newer.version, initial_version + 1);
+    assert_eq!(newer.ceiling_usd, Decimal::new(2, 0));
+
+    let stale = conveyor_store::campaign_budget::update_campaign_budget_tx(
+        &mut *tx,
+        fixture.tenant,
+        budget_id,
+        initial_version,
+        Decimal::new(999, 0),
+        None,
+    )
+    .await
+    .expect_err("a stale expected version is refused");
+    match stale {
+        conveyor_store::campaign_budget::CampaignBudgetStoreError::VersionConflict {
+            expected,
+            current,
+        } => {
+            assert_eq!(expected, initial_version);
+            assert_eq!(current, initial_version + 1);
+        }
+        other => panic!("expected a version conflict, got {other:?}"),
+    }
+
+    let stored = conveyor_store::campaign_budget::get_campaign_budget_tx(
+        &mut *tx,
+        fixture.tenant,
+        fixture.campaign_id,
+    )
+    .await
+    .expect("read the budget back")
+    .expect("the budget exists");
+    assert_eq!(
+        stored.ceiling_usd,
+        Decimal::new(2, 0),
+        "the newer ceiling survives the refused write"
+    );
+    assert_eq!(
+        stored.version,
+        initial_version + 1,
+        "the refused write did not bump the version"
+    );
+
+    let missing = conveyor_store::campaign_budget::update_campaign_budget_tx(
+        &mut *tx,
+        fixture.tenant,
+        Uuid::now_v7(),
+        initial_version,
+        Decimal::new(3, 0),
+        None,
+    )
+    .await
+    .expect_err("an unknown budget is not found");
+    assert!(
+        matches!(
+            missing,
+            conveyor_store::campaign_budget::CampaignBudgetStoreError::NotFound
+        ),
+        "{missing:?}"
+    );
+    tx.rollback().await.expect("roll back the test transaction");
+}
+
+/// @verify=CBUDGET.2 — a concurrent writer wins; the stale approved raise is refused, its
+/// approval consumption rolls back, and the retry applies that approval exactly once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stale_budget_raise_rolls_back_approval_consumption_and_the_retry_applies_once() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    let set = fixture.set_budget(1.0, None).await;
+    assert_eq!(set.status, 201, "{}", set.body);
+    let set_out = output(&set.body);
+    let budget_id = Uuid::parse_str(&text(set_out, "id")).expect("budget id");
+    let initial_version = set_out["version"].as_i64().expect("budget version");
+    assert_eq!(initial_version, 1, "{set_out}");
+
+    // One approved raise from 1.0 to 5.0 USD.
+    let requested = fixture
+        .call_as_user(
+            "campaign.budget_approval_request",
+            json!({
+                "campaign_id": fixture.campaign_id,
+                "proposed_ceiling_usd": 5.0
+            }),
+        )
+        .await
+        .expect("campaign.budget_approval_request");
+    assert_eq!(requested.status, 201, "{}", requested.body);
+    let approval_id = text(output(&requested.body), "approval_id");
+    let approval_uuid = Uuid::parse_str(&approval_id).expect("approval id");
+    let decided = fixture
+        .call_as_reviewer(
+            "approvals.decide",
+            json!({"approval_id": approval_id, "decision": "approve"}),
+        )
+        .await
+        .expect("the reviewer approves the raise");
+    assert_eq!(output(&decided.body)["status"], json!("approved"));
+
+    // A newer writer (lowering to 0.5 USD) holds the row lock on the version the raise read.
+    let mut newer_write = conveyor_store::begin_scoped(&fixture.pg.runtime, fixture.tenant)
+        .await
+        .expect("scoped transaction");
+    let newer = conveyor_store::campaign_budget::update_campaign_budget_tx(
+        &mut *newer_write,
+        fixture.tenant,
+        budget_id,
+        initial_version,
+        Decimal::new(5, 1),
+        None,
+    )
+    .await
+    .expect("the newer update wins the row");
+    assert_eq!(newer.version, initial_version + 1);
+
+    // The action reads the old version (1.0 USD, v1), consumes the approved raise inside its
+    // transaction, then blocks on the compare-and-set UPDATE behind the newer writer.
+    let runtime = fixture.pg.runtime.clone();
+    let tenant = fixture.tenant;
+    let actor = fixture.user_id;
+    let campaign_id = fixture.campaign_id;
+    let approval_for_action = approval_id.clone();
+    let stale_raise = tokio::spawn(async move {
+        invoke(
+            &runtime,
+            registry(),
+            tenant,
+            request_as(
+                actor,
+                "campaign.budget_set",
+                json!({
+                    "campaign_id": campaign_id,
+                    "ceiling_usd": 5.0,
+                    "approval_id": approval_for_action
+                }),
+            ),
+        )
+        .await
+    });
+    wait_for_lock_waiter(&fixture.pg).await;
+    newer_write.commit().await.expect("commit the newer write");
+
+    let refused = stale_raise
+        .await
+        .expect("the action task joins")
+        .expect_err("the stale raise is refused");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(
+        refused.code, "campaign_budget_version_conflict",
+        "{refused:?}"
+    );
+
+    // The newer ceiling and version survive; the approval was not consumed by the rolled-back
+    // transaction and still raises the ceiling at read time.
+    let got = fixture
+        .call_as_user(
+            "campaign.budget_get",
+            json!({"campaign_id": fixture.campaign_id}),
+        )
+        .await
+        .expect("campaign.budget_get");
+    let got_out = output(&got.body);
+    assert_eq!(got_out["ceiling_usd"].as_f64(), Some(0.5), "{got_out}");
+    assert_eq!(got_out["version"], json!(initial_version + 1), "{got_out}");
+    assert_eq!(
+        got_out["effective_ceiling_usd"].as_f64(),
+        Some(5.0),
+        "{got_out}"
+    );
+    assert_eq!(
+        got_out["approved_approval_id"],
+        json!(approval_id),
+        "{got_out}"
+    );
+    let applied: bool = sqlx::query_scalar(
+        "SELECT meta ? 'campaign_budget_applied_at'
+           FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant_id)
+    .bind(approval_uuid)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("read the approval stamp");
+    assert!(
+        !applied,
+        "a failed compare-and-set must roll back the approval consumption"
+    );
+
+    // Re-reading and retrying applies the same approval once.
+    let retried = fixture
+        .call_as_user(
+            "campaign.budget_set",
+            json!({
+                "campaign_id": fixture.campaign_id,
+                "ceiling_usd": 5.0,
+                "approval_id": approval_id
+            }),
+        )
+        .await
+        .expect("the retried approved raise succeeds");
+    assert_eq!(retried.status, 200, "{}", retried.body);
+    let retried_out = output(&retried.body);
+    assert_eq!(
+        retried_out["ceiling_usd"].as_f64(),
+        Some(5.0),
+        "{retried_out}"
+    );
+    assert_eq!(
+        retried_out["effective_ceiling_usd"].as_f64(),
+        Some(5.0),
+        "{retried_out}"
+    );
+    assert!(
+        retried_out["approved_approval_id"].is_null(),
+        "the applied approval is consumed: {retried_out}"
+    );
+    assert_eq!(
+        retried_out["version"],
+        json!(initial_version + 2),
+        "{retried_out}"
+    );
+    let applied_at: Option<String> = sqlx::query_scalar(
+        "SELECT meta->>'campaign_budget_applied_at'
+           FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant_id)
+    .bind(approval_uuid)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("read the applied stamp");
+    assert!(
+        applied_at.is_some(),
+        "the successful retry stamps the approval applied"
+    );
+
+    // A second consumption is refused: the approval applies once, never twice.
+    let mut replay = conveyor_store::begin_scoped(&fixture.pg.runtime, fixture.tenant)
+        .await
+        .expect("scoped transaction");
+    let replay_error = conveyor_store::campaign_budget::consume_budget_increase_approval_tx(
+        &mut *replay,
+        fixture.tenant,
+        approval_uuid,
+    )
+    .await
+    .expect_err("a second consumption is refused");
+    assert!(
+        matches!(
+            replay_error,
+            conveyor_store::campaign_budget::CampaignBudgetStoreError::ApprovalAlreadyApplied
+        ),
+        "{replay_error:?}"
+    );
+    replay
+        .rollback()
+        .await
+        .expect("roll back the replay transaction");
 }

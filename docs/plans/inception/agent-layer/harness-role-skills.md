@@ -43,6 +43,11 @@ position rather than a suspected omission.
 | `principles-author` | harness-only | the AP-01…AP-33 principles catalogue, snapshot projection and citation lint are authored and checked |
 | `strategy-architect` | harness-only | the Motivation/Strategy model core, strategy sets, campaign links, benefit traces and capability/value-stream links are authored under a declared allowlist with no approve/decide action |
 
+**Skill boundary.** Both `strategic-architect` and `strategy-architect` exist intentionally:
+`strategic-architect` is the line-management role playbook for the seeded `strategic_architect`
+role, and `strategy-architect` is the C-U7 Motivation/Strategy model-authoring skill — its
+counterpart used by a separate harness, not a competing role.
+
 A session that finds one of these skills named where a `job_catalogue` position is expected has
 found a category error: the catalogue represents conveyor's own jobs, not the Claude Code harness.
 

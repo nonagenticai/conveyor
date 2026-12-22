@@ -5,6 +5,7 @@
 // itself, an empty result is the empty state, never a fixture row, never a write.
 
 import { el, rows, table as tableBlock, text } from "../dom.js";
+import { ProblemError } from "../api/problem.js";
 
 /** @param {any} row @param {string} key @returns {string} */
 function fieldText(row, key) {
@@ -22,6 +23,20 @@ function isEmptyRecord(output) {
     typeof output !== "object" ||
     Array.isArray(output) ||
     Object.keys(output).length === 0
+  );
+}
+
+/**
+ * `sdr.policy_get` answers 404 `no such policy in this tenant` when the tenant has no policy;
+ * that is the empty state, not a failed read.
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+function isMissingPolicy(error) {
+  return (
+    error instanceof ProblemError &&
+    error.problem.status === 404 &&
+    error.problem.detail === "no such policy in this tenant"
   );
 }
 
@@ -60,7 +75,12 @@ export async function render(ctx) {
 
   try {
     if (canPolicy) {
-      const policy = (await ctx.api.invoke("sdr.policy_get", {})).output;
+      let policy = null;
+      try {
+        policy = (await ctx.api.invoke("sdr.policy_get", {})).output;
+      } catch (error) {
+        if (!isMissingPolicy(error)) throw error;
+      }
       if (isEmptyRecord(policy)) {
         section.append(
           el(

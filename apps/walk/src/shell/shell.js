@@ -350,13 +350,12 @@ export class Shell {
       return sheet;
     }
     const destructive = describe.effect === "destructive";
-    // A phase advance is a write gated in the store by an approved
-    // `architecture.phases_advance` approval for the project and phase; its id travels beside
-    // the input like a destructive action's.
-    const needsApproval = destructive || name === "architecture.phases_advance";
-    const approvalRequiredMessage = destructive
-      ? "an approval id is required for a destructive action"
-      : "an approval id is required for architecture.phases_advance";
+    // Only a destructive action is gated here. Other gated writes (such as
+    // `architecture.phases_advance`) are resolved by the server, which selects the newest matching
+    // approved approval when no id is supplied and answers `403 approval_required` when none
+    // exists; the client shows that refusal verbatim rather than inventing its own gate.
+    const needsApproval = destructive;
+    const approvalRequiredMessage = "an approval id is required for a destructive action";
     let approvalId = "";
     const form = renderSchemaForm(describe.input, {
       initial: options.initial,
@@ -375,7 +374,7 @@ export class Shell {
             this.api.invoke(name, values, {
               ifMatch: options.ifMatch,
               idempotencyKey: keyed ? crypto.randomUUID() : undefined,
-              approvalId: needsApproval ? approvalId.trim() : undefined,
+              approvalId: needsApproval && approvalId.trim() !== "" ? approvalId.trim() : undefined,
             }),
           onDone: options.onDone,
           notify: (message, kind) => toast(message, kind),

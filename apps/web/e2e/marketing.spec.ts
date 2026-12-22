@@ -500,6 +500,84 @@ test("@verify=C3UI.2 [four-state][happy] the marketing screen renders campaigns,
   await expect(page.getByTestId("marketing-lookup-detail")).toContainText("GTM Plan One");
 });
 
+test("[four-state][happy] the schedule form prefills the current window and preserves the untouched bound on edit", async ({
+  page,
+}) => {
+  await stubEmptyPages(page);
+  await stubCampaignManagement(page);
+  let current: any = { ...LIFECYCLE };
+  await page.route("**/api/actions/campaign.lifecycle_get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: current }),
+    }),
+  );
+  let posted: any = null;
+  await page.route("**/api/actions/campaign.schedule_set/invocations", async (route) => {
+    posted = route.request().postDataJSON();
+    const input = posted?.input ?? {};
+    current = {
+      ...current,
+      schedule_start_at: input.starts_at ?? null,
+      schedule_end_at: input.ends_at ?? null,
+    };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: current }),
+    });
+  });
+
+  await page.goto("/marketing");
+  await page.getByLabel("Campaign management id").fill("campaign-1");
+  await page.getByTestId("marketing-management-read").click();
+  await expect(page.getByTestId("marketing-lifecycle-status")).toHaveText("active");
+  await expect(page.getByTestId("marketing-schedule-hint")).toBeVisible();
+  const start = page.getByTestId("marketing-schedule-start");
+  const end = page.getByTestId("marketing-schedule-end");
+  await expect(start).toHaveValue("2026-12-22T00:00:00Z");
+  await expect(end).toHaveValue("2026-12-31T00:00:00Z");
+
+  // Editing only the end must carry the prefilled start, because the server replaces both
+  // bounds on every call and an absent bound clears it.
+  await end.fill("2027-01-15T00:00:00Z");
+  await page.getByTestId("marketing-schedule-set").click();
+  await expect.poll(() => posted?.input).toEqual({
+    campaign_id: "campaign-1",
+    starts_at: "2026-12-22T00:00:00Z",
+    ends_at: "2027-01-15T00:00:00Z",
+  });
+});
+
+test("[four-state][happy] clearing both schedule fields sends neither bound", async ({ page }) => {
+  await stubEmptyPages(page);
+  await stubCampaignManagement(page);
+  let posted: any = null;
+  await page.route("**/api/actions/campaign.schedule_set/invocations", async (route) => {
+    posted = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { ...LIFECYCLE, schedule_start_at: null, schedule_end_at: null } }),
+    });
+  });
+
+  await page.goto("/marketing");
+  await page.getByLabel("Campaign management id").fill("campaign-1");
+  await page.getByTestId("marketing-management-read").click();
+  await expect(page.getByTestId("marketing-lifecycle-status")).toHaveText("active");
+  const start = page.getByTestId("marketing-schedule-start");
+  const end = page.getByTestId("marketing-schedule-end");
+  await expect(start).toHaveValue("2026-12-22T00:00:00Z");
+  await expect(end).toHaveValue("2026-12-31T00:00:00Z");
+
+  await start.fill("");
+  await end.fill("");
+  await page.getByTestId("marketing-schedule-set").click();
+  await expect.poll(() => posted?.input).toEqual({ campaign_id: "campaign-1" });
+});
+
 test("[four-state][refusal] a refused marketing read and write shows the server's sentence verbatim", async ({
   page,
 }) => {

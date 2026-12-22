@@ -183,7 +183,10 @@ if ERRORS:
     for message in ERRORS:
         print(f"FAIL: {message}")
     raise SystemExit(1)
-print(f"ok: {want} T9 board/contracts finding delivered and carried by open T9 issue 3067")
+# A no-argument (all) run still names every scenario, so scenario_attest can harvest one
+# `ok: <@verify id>` line per scenario without an argument-invocation rewrite (#2472).
+for sid in (("CLOWN.T9.1", "CLOWN.T9.2", "CLOWN.T9.3", "CLOWN.T9.4") if want == "all" else (want,)):
+    print(f"ok: {sid} T9 board/contracts finding delivered and carried by open T9 issue 3067")
 PY
 then
   echo "closure_t9_board_contracts: FAIL" >&2

@@ -677,8 +677,9 @@ pub fn ArchitectureScreen() -> impl IntoView {
         set_busy.set(true);
         leptos::task::spawn_local(async move {
             // The advance is gated by an approved `architecture.phases_advance` approval for this
-            // project and phase. The id travels beside the input as the invocation's approval_id;
-            // an absent id is refused by the server with `403 approval_required`.
+            // project and phase. A named id travels beside the input as the invocation's
+            // approval_id; when it is absent the server resolves the newest matching approved
+            // approval, and refuses with `403 approval_required` when none exists.
             let options = InvokeOptions {
                 approval_id: (!approval.is_empty()).then_some(approval),
                 ..InvokeOptions::default()
@@ -877,11 +878,11 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                 </select>
                             </label>
                             <label class="filter">
-                                <span>"Phase-advance approval id"</span>
+                                <span>"Phase-advance approval id (optional)"</span>
                                 <input
                                     type="text"
                                     data-testid="adm-approval-id"
-                                    placeholder="approved architecture.phases_advance approval"
+                                    placeholder="newest matching approved approval when empty"
                                     prop:value=move || approval_id.get()
                                     on:input=move |event| set_approval_id.set(event_target_value(&event))
                                 />

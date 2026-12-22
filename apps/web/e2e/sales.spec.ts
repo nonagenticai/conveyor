@@ -89,7 +89,12 @@ const ICP_DETAIL = {
 };
 
 test("[four-state][empty] an empty sales surface says so, never a fixture", async ({ page }) => {
-  await stubAction(page, "sdr.policy_get", 200, { output: null });
+  await stubAction(page, "sdr.policy_get", 404, {
+    status: 404,
+    title: "Not Found",
+    code: "not_found",
+    detail: "no such policy in this tenant",
+  });
   await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
   await stubAction(page, "strategy.icp_list", 200, { output: { items: [] } });
 

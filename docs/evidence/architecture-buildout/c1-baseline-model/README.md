@@ -120,11 +120,14 @@ migration, API invocation, database write or Rust compile/runtime verdict is cla
 - `scripts/ci/tests/c1_baseline_model_decision.sh` — static scenarios C1BL.1 and C1BL.2 (the
   C1-baseline-model command passes statically once the generated registry snapshot contains the
   three source-declared actions; negative fixtures refused).
-- Main-thread wiring still required (shared files outside WP-A1's allowlist): module lines in
-  `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`, migration ledger line `(250, …)` in
-  `crates/store/src/migrate.rs`, `improvement_baseline` in the append-only revoke list of
-  `scripts/grants-runtime.sql`, registry mirrors (`actions.json`, `registry.rs`, `parity_http_mcp.rs`,
-  `crates/api/src/lib.rs`), `crates/actions/tests/all.rs` module line, and the data-architecture
-  catalogue entry for the new table. The historical receipt `docs/evidence/rework/C1.json` is not
-  rewritten; `C1-baseline-model` runtime/verify-project evidence remains to be re-run after wiring
-  and preflight.
+- Main-thread wiring is present at HEAD: `pub mod improvements;` in `crates/actions/src/lib.rs:108`
+  and `crates/store/src/lib.rs:262`; migration ledger entry `(250, "improvement baseline")` in
+  `crates/store/src/migrate.rs:1023`; `improvement_baseline` in the append-only revoke list of
+  `scripts/grants-runtime.sql:147`; registry mirrors `docs/design/data/actions.json`
+  (`improvements.baseline_get|list|upsert`), `crates/actions/tests/registry.rs:814-816`,
+  `crates/actions/tests/parity_http_mcp.rs:5516-5518` and the 1327-action pin at
+  `crates/api/src/lib.rs:549`; the `crates/actions/tests/all.rs:980-981` module mount; and the
+  data-architecture catalogue entry (`docs/design/architecture/data-architecture.md:512`,
+  `docs/design/architecture/data-entities.json` `improvement_baseline`). The historical receipt
+  `docs/evidence/rework/C1.json` is not rewritten; `C1-baseline-model` runtime/verify-project
+  evidence remains to be re-run after preflight.

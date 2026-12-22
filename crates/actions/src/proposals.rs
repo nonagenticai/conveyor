@@ -637,6 +637,7 @@ async fn send_governed_email_tx(
     ctx: &HandlerCtx,
     kind: &str,
     entity_id: Uuid,
+    entity_version: i64,
     document_id: Uuid,
     document_version: i64,
     approval_id: Uuid,
@@ -668,6 +669,43 @@ async fn send_governed_email_tx(
             "this action requires the action engine to dispatch email.send",
         ));
     };
+    // Reserve the governed row before the external side effect: the row lock serialises a
+    // concurrent update so the version checked here cannot move before `mark_*_sent_tx`, and a
+    // version that already moved is refused with the existing 412 before anything is sent.
+    let label = match kind {
+        "sales_proposal" => "proposal",
+        "sales_contract" => "contract",
+        _ => return Err(ActionError::internal()),
+    };
+    let locked_version: Option<i64> = if kind == "sales_proposal" {
+        sqlx::query_scalar(
+            "SELECT version FROM sales_proposal
+              WHERE tenant_id = $1 AND id = $2
+              FOR UPDATE",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(entity_id)
+        .fetch_optional(&mut *tx)
+        .await
+    } else {
+        sqlx::query_scalar(
+            "SELECT version FROM sales_contract
+              WHERE tenant_id = $1 AND id = $2
+              FOR UPDATE",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(entity_id)
+        .fetch_optional(&mut *tx)
+        .await
+    }
+    .map_err(|error| store_error(error, action))?;
+    if locked_version != Some(entity_version) {
+        return Err(ActionError::new(
+            412,
+            "stale",
+            format!("the {label} moved; re-read it and retry"),
+        ));
+    }
     let authority = match (ctx.channel.as_ref(), ctx.surface.as_ref()) {
         (Some(channel), _) => Authority::Channel(channel.clone()),
         (None, Some(surface)) => Authority::Surface(surface.clone()),
@@ -691,7 +729,10 @@ async fn send_governed_email_tx(
             }
         }),
         precondition: None,
-        idempotency_key: None,
+        // Deterministic per (governed entity, version): a retry after this outer transaction
+        // rolls back replays the committed `email.send` outcome instead of sending a second
+        // message; a subsequent send at the next row version is a fresh key.
+        idempotency_key: Some(format!("{action}:{entity_id}:v{entity_version}")),
         approval_id: None,
         actor_id: ctx.actor_id,
         actor_kind: ctx.actor_kind.clone(),
@@ -1773,6 +1814,7 @@ async fn proposal_send(
         &ctx,
         "sales_proposal",
         proposal.id,
+        proposal.version,
         proposal.document_id,
         proposal.document_version,
         approval_id,
@@ -2349,6 +2391,7 @@ async fn contract_send(
         &ctx,
         "sales_contract",
         contract.id,
+        contract.version,
         contract.document_id,
         contract.document_version,
         approval_id,

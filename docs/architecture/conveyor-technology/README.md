@@ -12,7 +12,7 @@ This directory is the conveyor-tool source of record for the Phase D technology 
 | File | What it is |
 |---|---|
 | `manifest.json` | `model-artefacts/v1` manifest (model, three bindings, sources); no live `project_id` (offline draft) |
-| `models/technology_hld.archimate.json` | DRAFT ArchiMate 3.2 Phase D (`phase_code: d`, `plateau: hld`) model: **37 elements** — 18 technology baseline items (TECH-B-01…18), 12 technology target items (TECH-T-01…12), one `technology_function` and four `technology_process` elements and two `location` elements derived from them — and **17 relationships** (6 composition, 2 serving on the platform view; 2 assignment, 4 triggering and 1 access on the processing view; 2 aggregation on the environments/locations view), three `archimate_view`s |
+| `models/technology_hld.archimate.json` | DRAFT ArchiMate 3.2 Phase D (`phase_code: d`, `plateau: hld`) model: **37 elements** — 18 technology baseline items (TECH-B-01…18), 12 technology target items (TECH-T-01…12), one `technology_function` and four `technology_process` elements and two `location` elements derived from them — and **17 relationships** (5 composition, 3 serving on the platform view; 2 assignment, 4 triggering and 1 access on the processing view; 2 aggregation on the environments/locations view), three `archimate_view`s |
 | `artefacts/platform_decomposition.json` | Binding: `view-platform-decomposition` (`platform_decomposition`, viewpoint "Technology") |
 | `artefacts/processing.json` | Binding: `view-processing` (`processing`, viewpoint "Technology Usage") |
 | `artefacts/environments_locations.json` | Binding: `view-environments-locations` (`environments_locations`, viewpoint "Implementation and Deployment") |

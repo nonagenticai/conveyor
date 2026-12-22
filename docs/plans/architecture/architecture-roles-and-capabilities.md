@@ -292,3 +292,8 @@ nothing and no seed file is edited here.
 modelling and BDD skills (`archimate-modeller`, `uml-modeller`, `bpmn-modeller`, `bdd-delivery`)
 are harness-only execution playbooks, not seed agent rows; their own skill frontmatter is their
 allowlist.
+
+**Skill boundary.** `strategic-architect` and `strategy-architect` both exist intentionally:
+`strategic-architect` is the line-management role playbook for the seeded `strategic_architect`
+role (the Skill column in §2 and §7), and `strategy-architect` is the C-U7 Motivation/Strategy
+model-authoring skill — its counterpart used by a separate harness, not a competing role.

@@ -11,6 +11,21 @@ import { ProblemError, problemText } from "../api/problem.js";
  *            minimum?: number, maximum?: number}} Field
  */
 
+/**
+ * The text a field control starts with. A JSON field's initial value is an object or array —
+ * `String(initial)` would render `[object Object]` and fail JSON.parse on submit — so serialise
+ * it as pretty JSON instead.
+ * @param {string} kind
+ * @param {unknown} initial
+ * @returns {string}
+ */
+export function initialFieldText(kind, initial) {
+  if (kind === "json" && initial !== null && typeof initial === "object") {
+    return JSON.stringify(initial, null, 2);
+  }
+  return String(initial);
+}
+
 /** @param {string} name */
 export function humanise(name) {
   const spaced = name.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -132,7 +147,7 @@ export function renderSchemaForm(schema, options) {
       if (item.kind === "boolean") {
         /** @type {HTMLInputElement} */ (input).checked = initial === true;
       } else {
-        input.value = String(initial);
+        input.value = initialFieldText(item.kind, initial);
       }
     }
     const error = el("p", { class: "field-error", role: "alert" });

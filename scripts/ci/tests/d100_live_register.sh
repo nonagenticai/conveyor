@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # conveyor#3183 — seed the PF-1 v5 decision (D100) into the live decision register and
-# published pack. Prepared-state harness: offline, static, reads committed files only; no
+# published pack. Prepared-state harness: offline, static; reads committed files plus the
+# materialised design-pack snapshot under docs/design/data (artefacts.json, and msp.json /
+# architecture.json for D100REG.2). That snapshot is a gitignored build output and is absent in
+# a clean checkout; materialise it with `bash scripts/ci/fetch-design-pack.sh` first. No
 # network, no clock, no database and no live write.
 #
 # @verify=D100REG.1  the live register carries spec-d100 without changing other rows.
@@ -35,6 +38,21 @@ ACT="docs/evidence/architecture-buildout/d100-register/prepared-live-act.md"
 README="docs/evidence/architecture-buildout/d100-register/README.md"
 SPEC="docs/SPEC_V2.md"
 PACK="docs/design/data/artefacts.json"
+
+# The design-pack snapshot is a gitignored build output, not committed files. Fail clearly
+# rather than letting a clean checkout surface a confusing JSON/FileNotFound error.
+require_snapshot() {
+  local path missing=()
+  for path in "$@"; do
+    [ -f "$path" ] || missing+=("$path")
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    echo "d100_live_register: precondition failed: missing design-pack snapshot file(s): ${missing[*]}" >&2
+    echo "  This harness reads the materialised design-pack snapshot under docs/design/data (a gitignored build output, absent in a clean checkout)." >&2
+    echo "  Materialise it first with 'bash scripts/ci/fetch-design-pack.sh' (the design-pack job does this before running the tests), then re-run." >&2
+    exit 1
+  fi
+}
 
 # validate <evidence.json> <prepared-live-act.md> <README.md> <artefacts.json>
 # Validates the prepared D100 evidence pack against the repo source, seed script and pack.
@@ -474,9 +492,16 @@ fi
 
 fail=0
 case "${1:-}" in
-  D100REG.1) check_d100reg_1 ;;
-  D100REG.2) check_d100reg_2 ;;
+  D100REG.1)
+    require_snapshot "$PACK"
+    check_d100reg_1
+    ;;
+  D100REG.2)
+    require_snapshot "$PACK" docs/design/data/msp.json docs/design/data/architecture.json
+    check_d100reg_2
+    ;;
   "")
+    require_snapshot "$PACK" docs/design/data/msp.json docs/design/data/architecture.json
     check_d100reg_1
     check_d100reg_2
     ;;

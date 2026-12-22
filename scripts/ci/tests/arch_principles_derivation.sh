@@ -10,9 +10,12 @@
 #   bash scripts/ci/tests/arch_principles_derivation.sh PU3.5
 #   bash scripts/ci/tests/arch_principles_derivation.sh PU3.6
 #   bash scripts/ci/tests/arch_principles_derivation.sh PU3.7
-# Reads committed files only: no network, no clock, no database, no cargo compile. Rust edits
-# (the Preliminary phase-gate refusal and its tests) are checked statically as source; their
-# compile/runtime verdict belongs to preflight/CI, never to this harness.
+# Reads committed files plus, for PU3.4/PU3.5, the materialised design-pack snapshot under
+# docs/design/data (coverage.json, and coverage.js for PU3.4). That snapshot is a gitignored
+# build output and is absent in a clean checkout; materialise it with
+# `bash scripts/ci/fetch-design-pack.sh` first. No network, no clock, no database, no cargo
+# compile. Rust edits (the Preliminary phase-gate refusal and its tests) are checked statically
+# as source; their compile/runtime verdict belongs to preflight/CI, never to this harness.
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
 # @verify=PU3.1 every AP-01…AP-33 entry has at least one benefit/goal derivation edge (B1–B6)
@@ -74,6 +77,25 @@ from pathlib import Path
 TAG = sys.argv[1]
 ROOT = Path.cwd()
 ERRORS = []
+
+# Materialised design-pack snapshot (gitignored build output, absent in a clean checkout).
+DESIGN_PACK_REQUIRED = {
+    "PU3.4": ("docs/design/data/coverage.json", "docs/design/data/coverage.js"),
+    "PU3.5": ("docs/design/data/coverage.json",),
+}
+_missing_design_pack = [
+    path for path in DESIGN_PACK_REQUIRED.get(TAG, ()) if not (ROOT / path).is_file()
+]
+if _missing_design_pack:
+    for _path in _missing_design_pack:
+        print(
+            f"FAIL: {TAG} precondition: {_path} is missing. This scenario requires the "
+            "materialised design-pack snapshot (a gitignored build output, absent in a clean "
+            "checkout). Run `bash scripts/ci/fetch-design-pack.sh` first (the design-pack job "
+            "materialises it), then re-run.",
+            flush=True,
+        )
+    sys.exit(1)
 
 SNAP = "docs/architecture/principles/catalogue.v5.json"
 SPEC = "docs/SPEC_V2.md"

@@ -84,6 +84,8 @@ mod memory_records_plan;
 mod metrics_;
 #[path = "migrate_tolerance.rs"]
 mod migrate_tolerance;
+#[path = "migration_0264_0266_constraints.rs"]
+mod migration_0264_0266_constraints;
 #[path = "model_aliases.rs"]
 mod model_aliases;
 #[path = "organisation.rs"]

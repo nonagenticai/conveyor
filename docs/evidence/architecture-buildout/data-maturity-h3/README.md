@@ -82,7 +82,7 @@ the inventory was needed.
 | `rustfmt --edition 2024 --check` on edited Rust files | exit 0 |
 | `bash scripts/ci/early-gate.sh` | exit 0 — early-gate: OK |
 | `git diff --check` | exit 0 |
-| `bash scripts/ci/tests/data_metadata_management.sh` | red in the shared worktree on **peer** in-progress migrations (`0251_lineage_gap_closure.sql`, `0253_proposals_pricing_contracts.sql`, `0257_locale_catalog.sql`) not yet reflected in the catalogue; scoped `check-data-architecture.py --check` with baseline migrations plus `0252_data_maturity_improvement.sql` exits 0 (324 tables, 4031 columns, clean) |
+| `bash scripts/ci/tests/data_metadata_management.sh` | exit 0 — DATA-META.1…DATA-META.5 ok (5 passed, 0 failed) |
 
 No Rust compile/test was run locally (constraint; preflight pending). No live DB was touched.
 

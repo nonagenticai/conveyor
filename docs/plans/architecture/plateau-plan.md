@@ -389,8 +389,8 @@ exit (`seed/programme-definition.json`).
    evidence) beside PSA/HLD/SD. `programme_stage` in the seed uses `definition`, `delivery` and
    `capability` too. The two vocabularies are not reconciled.
 9. **Proof is programme-wide thin (G-13).** Ten rows are `built`/`PROVEN` (S05, S06, S06c, S15,
-   S18, S19, S21, T17, T19F, T3); S08 and S10 are now `unproven`. Of 81 rows 60 are `unproven`,
-   9 `planned`, 1 `standing` and 1 `archived`. No plateau's exit evidence can be a live proof
+   S18, S19, S21, T17, T19F, T3); S08 and S10 are now `unproven`. Of 81 rows 59 are `unproven`,
+   10 `planned`, 1 `standing` and 1 `archived`. No plateau's exit evidence can be a live proof
    today; the best available evidence is a seed review record and the coverage record.
 10. **`adm_phase` cannot distinguish plateaus.** 55 of 75 seed rows carry `adm_phase: G`; 11
     carry `A`, six `Preliminary`, three `None`. A plateau derived from `adm_phase` would collapse

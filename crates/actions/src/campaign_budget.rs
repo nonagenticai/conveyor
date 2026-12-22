@@ -80,6 +80,14 @@ fn budget_error(
     match error {
         E::Database(error) => store_error(error, action),
         E::NotFound => ActionError::resource_not_found("such campaign budget"),
+        E::VersionConflict { expected, current } => ActionError::new(
+            409,
+            "campaign_budget_version_conflict",
+            format!(
+                "the campaign budget is at version {current}, not {expected}; re-read it and \
+                 retry"
+            ),
+        ),
         E::Exists => ActionError::new(
             409,
             "campaign_budget_exists",
@@ -482,6 +490,7 @@ async fn campaign_budget_set(
                 &mut *tx,
                 ctx.tenant,
                 current.id,
+                current.version,
                 ceiling,
                 effective_threshold,
             )

@@ -96,7 +96,16 @@ test("the SDR policy, handovers and contact links render from the served reads",
 test("empty sales reads are the app's own messages", async ({ page }) => {
   await boot(page, ["sdr.policy_get", "lead.handover_list", "contact.links"]);
   await page.route("**/api/actions/sdr.policy_get/invocations", (route) =>
-    json(route, { output: {} }),
+    route.fulfill({
+      status: 404,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        status: 404,
+        title: "Not Found",
+        code: "not_found",
+        detail: "no such policy in this tenant",
+      }),
+    }),
   );
   await page.route("**/api/actions/lead.handover_list/invocations", (route) =>
     json(route, { output: { items: [] } }),

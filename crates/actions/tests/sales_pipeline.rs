@@ -436,6 +436,93 @@ async fn bind_card_to_job(pg: &support::Pg, card_id: &str, binding: Uuid) {
         .expect("bind the card to the job");
 }
 
+/// A trusted capability-agent principal: an active `capability_agent` row plus the `app_user`
+/// principal minted for it (`agent:<tenant>:<key>`), the identity the executor resolves.
+async fn trusted_agent(pg: &support::Pg, seeded: &support::Seeded, key: &str) -> (Uuid, Uuid) {
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, $3, 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("cap_{key}"))
+    .bind(format!("Capability {key}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the agent capability");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, prompt_ref,
+              allowed_actions, max_iterations, timeout_secs)
+         VALUES ($1, $2, $3, 'tool_agent', 'active', 'test-model', 'agent@1',
+                 '{}'::text[], 4, 60)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(capability)
+    .bind(key)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the capability agent");
+    let mut conn = pg.owner.acquire().await.expect("owner connection");
+    let actor_id =
+        conveyor_store::identity::ensure_agent_principal_tx(&mut conn, seeded.tenant, key)
+            .await
+            .expect("mint the agent principal");
+    (agent, actor_id)
+}
+
+/// An active `internal_agent` job binding whose executor is the given capability agent.
+async fn agent_job_binding(pg: &support::Pg, tenant: Uuid, agent_id: Uuid) -> Uuid {
+    let suffix = Uuid::now_v7().simple().to_string();
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, $2, 'Sales')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("sales_{suffix}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the industry");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue
+             (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, $2, $3, 'delivery', 'Sales job', 'active', '{}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("sales_job_{suffix}"))
+    .bind(industry)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the job");
+    let release_hash = "b".repeat(64);
+    let release: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
+         VALUES ($1, $2, $3, '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(job)
+    .bind(&release_hash)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the release");
+    sqlx::query_scalar(
+        "INSERT INTO job_binding
+             (tenant_id, job_id, release_id, release_hash, release_snapshot,
+              capability_agent_id, executor_kind, status)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb, $5, 'internal_agent', 'active')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(job)
+    .bind(release)
+    .bind(&release_hash)
+    .bind(agent_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the agent binding")
+}
+
 /// A qualified lead handed over from marketing becomes a typed opportunity carrying its typed
 /// fields, the typed contact<->company card link and its owner; `sales.advance` moves the card
 /// along the published procedure.
@@ -1719,6 +1806,351 @@ async fn wve_2_7_bound_job_cannot_close_its_own_deal() {
     .await;
     assert_eq!(status, 200, "{fetched}");
     assert_eq!(output(&fetched)["stage"], "contract", "{fetched}");
+}
+
+/// @verify=WVE.2.2 — a foreign `job_binding_id` cannot bypass the bound-job guard: the card's
+/// own bound agent is refused whether it names the card's binding, a foreign UUID or nothing,
+/// and an unprovable non-user caller fails closed; no document/approval/step write lands.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn foreign_job_binding_id_cannot_bypass_step_document_guard() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity = create_opportunity(&running, &card_id, None, None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+    for expected in ["demo", "pricing", "proposal"] {
+        let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+        assert_eq!(status, 201, "{advanced}");
+        assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
+    }
+    let (bound_agent, bound_actor) = trusted_agent(&pg, &seeded, "sales-bound").await;
+    let binding = agent_job_binding(&pg, seeded.tenant_id, bound_agent).await;
+    bind_card_to_job(&pg, &card_id, binding).await;
+    let foreign = Uuid::now_v7();
+
+    // The bound job's own trusted principal declaring a foreign binding is still refused.
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "opportunity.step_document",
+            json!({
+                "opportunity_id": opportunity_id,
+                "stage": "proposal",
+                "title": "Proposal — Acme",
+                "body": "# Proposal\n\nScope.",
+                "job_binding_id": foreign.to_string()
+            }),
+            bound_actor,
+        ),
+    )
+    .await
+    .expect_err("a foreign binding id cannot bypass the bound-job guard");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    // A non-user caller with no trusted capability-agent principal fails closed.
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "opportunity.step_document",
+            json!({
+                "opportunity_id": opportunity_id,
+                "stage": "proposal",
+                "title": "Proposal — Acme",
+                "body": "# Proposal\n\nScope.",
+                "job_binding_id": foreign.to_string()
+            }),
+            seeded.user_id,
+        ),
+    )
+    .await
+    .expect_err("an unprovable non-user caller cannot bypass the bound-job guard");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    let step_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'proposal'
+            AND (document_id IS NOT NULL OR approval_id IS NOT NULL)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&opportunity_id).expect("opportunity uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count gated proposal steps");
+    assert_eq!(
+        step_rows, 0,
+        "a refused step_document writes no document gate"
+    );
+    let document_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'stage' = 'proposal'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count proposal documents");
+    assert_eq!(
+        document_rows, 0,
+        "a refused step_document writes no document"
+    );
+    let approval_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND gate = 'sales.proposal'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count proposal approvals");
+    assert_eq!(
+        approval_rows, 0,
+        "a refused step_document writes no approval row"
+    );
+}
+
+/// @verify=WVE.2.7 — a foreign `job_binding_id` cannot bypass the deal-close guard.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn foreign_job_binding_id_cannot_bypass_deal_close_guard() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity = create_opportunity(&running, &card_id, None, None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+    for expected in ["demo", "pricing", "proposal"] {
+        let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+        assert_eq!(status, 201, "{advanced}");
+        assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
+    }
+    let (status, proposal) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal — Acme",
+            "body": "# Proposal\n\nScope."
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{proposal}");
+    let (status, approved) = approve(&running, &text(output(&proposal), "approval_id")).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["stage"], "contract", "{advanced}");
+    let (status, contract) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "contract",
+            "title": "Contract — Acme",
+            "body": "# Contract\n\nTerms."
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{contract}");
+    let (status, approved) = approve(&running, &text(output(&contract), "approval_id")).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, deal) = call(
+        &running,
+        "deal.open",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id, "note": "signed scope"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{deal}");
+    let deal_id = text(output(&deal), "id");
+
+    let (bound_agent, bound_actor) = trusted_agent(&pg, &seeded, "sales-bound").await;
+    let binding = agent_job_binding(&pg, seeded.tenant_id, bound_agent).await;
+    bind_card_to_job(&pg, &card_id, binding).await;
+    let foreign = Uuid::now_v7();
+
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "deal.close",
+            json!({
+                "deal_id": deal_id,
+                "outcome": "won",
+                "job_binding_id": foreign.to_string()
+            }),
+            bound_actor,
+        ),
+    )
+    .await
+    .expect_err("a foreign binding id cannot bypass the deal-close guard");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "deal.close",
+            json!({
+                "deal_id": deal_id,
+                "outcome": "won",
+                "job_binding_id": foreign.to_string()
+            }),
+            seeded.user_id,
+        ),
+    )
+    .await
+    .expect_err("an unprovable non-user caller cannot close the deal");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    let (status, deal_get) = call(&running, "deal.get", TOKEN, json!({"deal_id": deal_id})).await;
+    assert_eq!(status, 200, "{deal_get}");
+    assert_eq!(
+        output(&deal_get)["status"],
+        "open",
+        "a refused self-close leaves the deal open: {deal_get}"
+    );
+    let (status, fetched) = call(
+        &running,
+        "opportunity.get",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{fetched}");
+    assert_eq!(output(&fetched)["stage"], "contract", "{fetched}");
+    let step_status: String = sqlx::query_scalar(
+        "SELECT status FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'contract'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&opportunity_id).expect("opportunity uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read contract step status");
+    assert_eq!(
+        step_status, "pending_approval",
+        "a refused self-close leaves the approved contract step uncompleted"
+    );
+}
+
+/// @verify=WVE.2.2/WVE.2.7 — a genuinely different trusted job may open the gates and close the
+/// deal, even when it declares its own binding.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_distinct_trusted_job_may_open_gates_and_close_the_deal() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity = create_opportunity(&running, &card_id, None, None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+    for expected in ["demo", "pricing", "proposal"] {
+        let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+        assert_eq!(status, 201, "{advanced}");
+        assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
+    }
+    let (bound_agent, _bound_actor) = trusted_agent(&pg, &seeded, "sales-bound").await;
+    let binding = agent_job_binding(&pg, seeded.tenant_id, bound_agent).await;
+    bind_card_to_job(&pg, &card_id, binding).await;
+    let (other_agent, other_actor) = trusted_agent(&pg, &seeded, "sales-other").await;
+    let other_binding = agent_job_binding(&pg, seeded.tenant_id, other_agent).await;
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "opportunity.step_document",
+            json!({
+                "opportunity_id": opportunity_id,
+                "stage": "proposal",
+                "title": "Proposal — Acme",
+                "body": "# Proposal\n\nScope.",
+                "job_binding_id": other_binding.to_string()
+            }),
+            other_actor,
+        ),
+    )
+    .await
+    .expect("a distinct trusted job may open the proposal gate");
+    assert_eq!(outcome.status, 201, "{outcome:?}");
+    let output_body = outcome.body.get("output").unwrap_or(&outcome.body);
+    let proposal_approval_id = text(output_body, "approval_id");
+    let (status, approved) = approve(&running, &proposal_approval_id).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["stage"], "contract", "{advanced}");
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "opportunity.step_document",
+            json!({
+                "opportunity_id": opportunity_id,
+                "stage": "contract",
+                "title": "Contract — Acme",
+                "body": "# Contract\n\nTerms.",
+                "job_binding_id": other_binding.to_string()
+            }),
+            other_actor,
+        ),
+    )
+    .await
+    .expect("a distinct trusted job may open the contract gate");
+    assert_eq!(outcome.status, 201, "{outcome:?}");
+    let output_body = outcome.body.get("output").unwrap_or(&outcome.body);
+    let contract_approval_id = text(output_body, "approval_id");
+    let (status, approved) = approve(&running, &contract_approval_id).await;
+    assert_eq!(status, 200, "{approved}");
+
+    let (status, deal) = call(
+        &running,
+        "deal.open",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id, "note": "signed scope"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{deal}");
+    let deal_id = text(output(&deal), "id");
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "deal.close",
+            json!({
+                "deal_id": deal_id,
+                "outcome": "won",
+                "job_binding_id": other_binding.to_string()
+            }),
+            other_actor,
+        ),
+    )
+    .await
+    .expect("a distinct trusted job may close the deal");
+    assert_eq!(outcome.status, 200, "{outcome:?}");
+    let output_body = outcome.body.get("output").unwrap_or(&outcome.body);
+    assert_eq!(output_body["status"], "won", "{outcome:?}");
+    let (status, fetched) = call(
+        &running,
+        "opportunity.get",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{fetched}");
+    assert_eq!(output(&fetched)["stage"], "won", "{fetched}");
 }
 
 /// @verify=WVE.2.8

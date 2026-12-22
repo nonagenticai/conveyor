@@ -4,7 +4,10 @@
 //! `sales.advance` moves a qualified lead card along a published sales procedure (default
 //! `crm_lead.READY`), records the procedure step and its evidence, and fails closed naming the
 //! missing procedure when none is published. `sales.approve` opens the approval that closes a
-//! sale, refusing the bound job that carried the card so an executor cannot approve its own sale.
+//! sale, refusing the bound job that carried the card so an executor cannot approve its own
+//! sale; identity comes from the authenticated principal, never from a caller-supplied
+//! `job_binding_id`, and a non-user caller that cannot be proven to be a different job fails
+//! closed.
 
 use conveyor_store as store;
 use conveyor_store::process::{ProcessRecord, ProcessStepRecord};
@@ -79,7 +82,9 @@ pub struct SalesApproveIn {
     /// The evidence the approval is requested on.
     #[serde(default)]
     pub evidence: Value,
-    /// The job binding requesting the approval, when the caller is a bound job.
+    /// Advisory attribution emitted by a caller that believes it is a bound job. It is never
+    /// trusted to establish a different job: the self-approval guard derives identity from the
+    /// authenticated principal and the card's bound binding.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_binding_id: Option<Uuid>,
 }
@@ -421,7 +426,8 @@ async fn sales_advance(
     }))
 }
 
-/// Request the approval that closes a sale; the bound job carrying the card cannot approve it.
+/// Request the approval that closes a sale; the bound job carrying the card cannot approve it
+/// (the guard resolves the caller from the authenticated principal and the card's bound binding).
 #[crate::action(
     name = "sales.approve",
     version = 1,
@@ -449,19 +455,20 @@ async fn sales_approve(
             "sales.approve acts on a crm_lead card",
         ));
     }
-    if let Some(bound) = record.job_binding_id {
-        let same_job = match input.job_binding_id {
-            Some(requesting) => requesting == bound,
-            None => ctx.actor_kind != "user",
-        };
-        if same_job {
-            return Err(ActionError::new(
-                409,
-                "sales_self_approval",
-                "the job bound to the sales card cannot approve its own sale; no approval row is \
-                 written",
-            ));
-        }
+    if crate::sales_pipeline::caller_is_bound_job(
+        &mut *tx,
+        &ctx,
+        record.job_binding_id,
+        input.job_binding_id,
+    )
+    .await?
+    {
+        return Err(ActionError::new(
+            409,
+            "sales_self_approval",
+            "the job bound to the sales card cannot approve its own sale; no approval row is \
+             written",
+        ));
     }
     let board = store::board::get_board_tx(&mut *tx, ctx.tenant, record.card.board_id)
         .await

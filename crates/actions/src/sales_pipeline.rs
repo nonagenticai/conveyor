@@ -45,6 +45,96 @@ fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
     (!actor_id.is_nil()).then_some(actor_id)
 }
 
+/// Whether the caller must be refused as the job bound to the sales card.
+///
+/// The trusted identity is the server-side `HandlerCtx` principal (`actor_id` / `actor_kind`),
+/// never the caller-supplied `job_binding_id`. A card with no bound job has nothing to refuse.
+/// A human (`actor_kind == "user"`) is not the bound job and remains allowed. For a non-user
+/// caller on a bound card:
+///
+/// * the caller is the bound job when the card's binding is the caller's active
+///   `capability_agent` principal (the binding's direct executor agent or one of its process
+///   step agents), or when the caller is the binding procedure's owner actor — the principal
+///   `process.step` runs as — or when the caller declares the card's own binding;
+/// * the caller is provably a different job when it resolves to at least one active
+///   `capability_agent` principal and none of those agents is bound to the card's binding; and
+/// * every other non-user caller (an unresolvable service actor, a human principal presented as
+///   an agent, a nil actor) fails closed: we cannot prove it is a different job.
+///
+/// A caller-supplied binding that differs from the card's is never evidence of a different job;
+/// it is recorded for attribution only.
+pub(crate) async fn caller_is_bound_job(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_job_binding_id: Option<Uuid>,
+    declared_job_binding_id: Option<Uuid>,
+) -> Result<bool, ActionError> {
+    let Some(bound) = card_job_binding_id else {
+        return Ok(false);
+    };
+    if ctx.actor_kind == "user" {
+        return Ok(false);
+    }
+    // A declared binding equal to the card's own binding is a refusal signal (one-way: a
+    // different declaration proves nothing about the caller).
+    if declared_job_binding_id == Some(bound) {
+        return Ok(true);
+    }
+    let binding = match store::organisation::job_binding_get_tx(&mut *conn, ctx.tenant, bound).await
+    {
+        Ok(binding) => binding,
+        Err(store::organisation::OrganisationStoreError::NotFound(_)) => {
+            // The card names a binding that no longer resolves in this tenant; fail closed.
+            return Ok(true);
+        }
+        Err(store::organisation::OrganisationStoreError::Database(error)) => {
+            return Err(store_error(error, ctx.action));
+        }
+        Err(other) => {
+            tracing::error!(%other, action = ctx.action, "sales bound-job binding read");
+            return Err(ActionError::internal());
+        }
+    };
+    let mut bound_agents: Vec<Uuid> = Vec::new();
+    if let Some(agent_id) = binding.capability_agent_id {
+        bound_agents.push(agent_id);
+    }
+    if let Some(process_id) = binding.process_id {
+        let process_agents =
+            store::process::process_agent_ids_tx(&mut *conn, ctx.tenant, process_id)
+                .await
+                .map_err(|error| store_error(error, ctx.action))?;
+        bound_agents.extend(process_agents);
+        let process = store::process::get_process_tx(&mut *conn, ctx.tenant, process_id)
+            .await
+            .map_err(|error| match error {
+                store::process::ProcessStoreError::Database(error) => {
+                    store_error(error, ctx.action)
+                }
+                other => {
+                    tracing::error!(%other, action = ctx.action, "sales bound-job process read");
+                    ActionError::internal()
+                }
+            })?;
+        if !ctx.actor_id.is_nil()
+            && process.and_then(|process| process.owner_user_id) == Some(ctx.actor_id)
+        {
+            // The procedure executor acts as the process owner with kind `service`; that
+            // actor is the bound job itself and cannot approve or close its own card.
+            return Ok(true);
+        }
+    }
+    let caller_agents =
+        store::identity::actor_capability_agents_tx(&mut *conn, ctx.tenant, ctx.actor_id)
+            .await
+            .map_err(|error| store_error(error, ctx.action))?;
+    if caller_agents.is_empty() {
+        // No trusted capability-agent principal: cannot prove the caller is a different job.
+        return Ok(true);
+    }
+    Ok(caller_agents.iter().any(|id| bound_agents.contains(id)))
+}
+
 fn sha256_hex(text: &str) -> String {
     let digest = Sha256::digest(text.as_bytes());
     let mut out = String::with_capacity(digest.len() * 2);
@@ -1399,7 +1489,9 @@ pub struct OpportunityStepDocumentIn {
     /// Evidence recorded with the step and carried on the approval gate.
     #[serde(default)]
     pub evidence: Value,
-    /// The job binding requesting the gate, when the caller is a bound job.
+    /// Advisory attribution emitted by a caller that believes it is a bound job. It is never
+    /// trusted to establish a different job: the self-approval guard derives identity from the
+    /// authenticated principal and the card's bound binding.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_binding_id: Option<Uuid>,
 }
@@ -1904,8 +1996,10 @@ async fn opportunity_advance(
 ///
 /// The document is stored and versioned through the existing document store (`document` +
 /// `revision`); the approval gate is the only transition past the step. The bound job carrying
-/// the card cannot open its own gate (`409 sales_self_approval`), and the approval store refuses
-/// the requester as approver.
+/// the card cannot open its own gate (`409 sales_self_approval`) — the guard resolves the
+/// caller's identity from the authenticated principal and the card's bound binding, failing
+/// closed for a non-user caller that cannot be proven to be a different job — and the approval
+/// store refuses the requester as approver.
 #[crate::action(
     name = "opportunity.step_document",
     version = 1,
@@ -1964,19 +2058,13 @@ async fn opportunity_step_document(
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("card"))?;
-    if let Some(bound) = card.job_binding_id {
-        let same_job = match input.job_binding_id {
-            Some(requesting) => requesting == bound,
-            None => ctx.actor_kind != "user",
-        };
-        if same_job {
-            return Err(ActionError::new(
-                409,
-                "sales_self_approval",
-                "the job bound to the sales card cannot request its own proposal/contract gate; \
-                 no document or approval row is written",
-            ));
-        }
+    if caller_is_bound_job(&mut *tx, &ctx, card.job_binding_id, input.job_binding_id).await? {
+        return Err(ActionError::new(
+            409,
+            "sales_self_approval",
+            "the job bound to the sales card cannot request its own proposal/contract gate; \
+             no document or approval row is written",
+        ));
     }
     let step =
         match store::sales_pipeline::get_sales_step_tx(&mut *tx, ctx.tenant, opportunity.id, stage)
@@ -2340,7 +2428,9 @@ pub struct DealCloseIn {
     /// A closing note.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
-    /// The job binding requesting the close, when the caller is a bound job.
+    /// Advisory attribution emitted by a caller that believes it is a bound job. It is never
+    /// trusted to establish a different job: the self-approval guard derives identity from the
+    /// authenticated principal and the card's bound binding.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_binding_id: Option<Uuid>,
 }
@@ -2520,7 +2610,9 @@ async fn deal_open(
 ///
 /// A `won` close requires the opportunity's contract step whose approval gate is **approved**
 /// and records that step `completed`; the bound job carrying the card cannot close its own deal
-/// (`409 sales_self_approval`).
+/// (`409 sales_self_approval`) — the guard resolves the caller's identity from the authenticated
+/// principal and the card's bound binding, failing closed for a non-user caller that cannot be
+/// proven to be a different job.
 #[crate::action(
     name = "deal.close",
     version = 1,
@@ -2567,19 +2659,13 @@ async fn deal_close(
             .await
             .map_err(|error| store_error(error, action))?
             .ok_or_else(|| ActionError::resource_not_found("card"))?;
-        if let Some(bound) = card.job_binding_id {
-            let same_job = match input.job_binding_id {
-                Some(requesting) => requesting == bound,
-                None => ctx.actor_kind != "user",
-            };
-            if same_job {
-                return Err(ActionError::new(
-                    409,
-                    "sales_self_approval",
-                    "the job bound to the sales card cannot close its own sale; no deal or \
-                     opportunity row is changed",
-                ));
-            }
+        if caller_is_bound_job(&mut *tx, &ctx, card.job_binding_id, input.job_binding_id).await? {
+            return Err(ActionError::new(
+                409,
+                "sales_self_approval",
+                "the job bound to the sales card cannot close its own sale; no deal or \
+                 opportunity row is changed",
+            ));
         }
         let step = store::sales_pipeline::get_sales_step_tx(
             &mut *tx,

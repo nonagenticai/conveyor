@@ -17,7 +17,7 @@ Layer: application · Capability: **C-10** Marketing · Business service: **BS-1
 
 > **Design target — action families served.** `campaign.*` (3: `campaign.create`,
 > `campaign.get`, `campaign.list`) and `lead.*` (7) exist in `docs/design/data/actions.json`
-> (1204 actions, version 1). The delivery project M4 measures 0 actions / 0 modules / 0 tables
+> (1327 actions, version 1). The delivery project M4 measures 0 actions / 0 modules / 0 tables
 > (`planned`) and the BDD's `Verify:` lines remain `to create` until M4 builds them. A lead can
 > also be carried as a typed card: `cards.create` and `custom_fields.set_value`, with no outbound
 > message.

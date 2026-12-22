@@ -436,13 +436,14 @@ async fn dispatch_nested_action(
     action_name: &str,
     input: Value,
     step_id: Uuid,
+    idempotency_key: &str,
 ) -> Result<InvokeOutcome, ActionError> {
     let request = InvokeRequest {
         credential_alias: None,
         action: action_name.to_owned(),
         input,
         precondition: None,
-        idempotency_key: None,
+        idempotency_key: Some(idempotency_key.to_owned()),
         approval_id: None,
         actor_id: ctx.actor_id,
         actor_kind: ctx.actor_kind.clone(),
@@ -1349,18 +1350,31 @@ async fn sequence_run_step(
         (action_name.to_owned(), step.step_input.clone(), false)
     };
 
-    let outcome =
-        match dispatch_nested_action(&ctx, pool, &dispatched_action, dispatch_input, step.id).await
-        {
-            Ok(outcome) => outcome,
-            Err(error) => {
-                let code = error.code;
-                let detail = error.detail.clone();
-                record_refusal_outcome(&ctx, sequence.id, enrollment.id, &step, code, &detail)
-                    .await;
-                return Err(error);
-            }
-        };
+    // Deterministic per (sequence, enrollment, enrollment version, step): a retry after this
+    // outer transaction rolls back replays the committed nested outcome instead of repeating
+    // the side effect; the next enrollment version/step yields a new key.
+    let idempotency_key = format!(
+        "sequence.run_step:{}:{}:v{}:step:{}:pos:{}",
+        sequence.id, enrollment.id, enrollment.version, step.id, step.position
+    );
+    let outcome = match dispatch_nested_action(
+        &ctx,
+        pool,
+        &dispatched_action,
+        dispatch_input,
+        step.id,
+        &idempotency_key,
+    )
+    .await
+    {
+        Ok(outcome) => outcome,
+        Err(error) => {
+            let code = error.code;
+            let detail = error.detail.clone();
+            record_refusal_outcome(&ctx, sequence.id, enrollment.id, &step, code, &detail).await;
+            return Err(error);
+        }
+    };
     if !(200..300).contains(&outcome.status) {
         let error = ActionError::new(
             502,
@@ -1391,6 +1405,19 @@ async fn sequence_run_step(
         None
     };
 
+    // A replay writes no new `action_invocation` row (its `invocation_id` is `None`); cite the
+    // original row recorded under the same deterministic key so the execution still names it.
+    let action_invocation_id = match outcome.invocation_id {
+        Some(id) => Some(id),
+        None => store::actions::find_invocation_by_key(
+            &mut *tx,
+            ctx.tenant,
+            &dispatched_action,
+            &idempotency_key,
+        )
+        .await
+        .map_err(|error| store_error(error, action))?,
+    };
     let execution = store::sequence::insert_step_execution_tx(
         &mut *tx,
         ctx.tenant,
@@ -1402,7 +1429,7 @@ async fn sequence_run_step(
             outcome: "succeeded",
             outcome_code: None,
             action_name: Some(dispatched_action.as_str()),
-            action_invocation_id: outcome.invocation_id,
+            action_invocation_id,
             email_send_id,
             detail: None,
             created_by: recorded_actor(&ctx),

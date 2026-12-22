@@ -1386,3 +1386,253 @@ async fn wve_3_3_cross_tenant_reads_refused() {
     );
     let _ = tx_a.rollback().await;
 }
+
+/// Install a BEFORE UPDATE trigger on `table` that raises, simulating the outer transaction
+/// failing after the nested `email.send` has already committed its own transaction.
+async fn install_outer_failure_trigger(pg: &support::Pg, table: &str) {
+    sqlx::query(
+        "CREATE OR REPLACE FUNCTION conveyor_test_outer_failure() RETURNS trigger AS $$
+         BEGIN
+             RAISE EXCEPTION 'injected outer-transaction failure';
+         END;
+         $$ LANGUAGE plpgsql",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("create the outer-failure trigger function");
+    let sql = format!(
+        "CREATE TRIGGER conveyor_test_outer_failure_{table}
+         BEFORE UPDATE ON {table}
+         FOR EACH ROW EXECUTE FUNCTION conveyor_test_outer_failure()"
+    );
+    sqlx::query(sqlx::AssertSqlSafe(sql))
+        .execute(&pg.super_pool)
+        .await
+        .expect("create the outer-failure trigger");
+}
+
+async fn remove_outer_failure_trigger(pg: &support::Pg, table: &str) {
+    let sql = format!("DROP TRIGGER IF EXISTS conveyor_test_outer_failure_{table} ON {table}");
+    sqlx::query(sqlx::AssertSqlSafe(sql))
+        .execute(&pg.super_pool)
+        .await
+        .expect("drop the outer-failure trigger");
+    sqlx::query("DROP FUNCTION IF EXISTS conveyor_test_outer_failure()")
+        .execute(&pg.super_pool)
+        .await
+        .expect("drop the outer-failure trigger function");
+}
+
+/// @verify=WVE.3.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_3_3_send_retry_replays_without_duplicate_or_missing_mark() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (seen, base) = start_graph_stub().await;
+    seed_sender(&pg, &seeded, &base, "george@nonagentic.ai", "nonagentic.ai").await;
+    let running = support::Running::start(&pg).await;
+
+    // Approve a proposal, then make its outer mark fail AFTER email.send commits.
+    let (status, proposal) = call(
+        &running,
+        "proposal.create",
+        TOKEN,
+        json!({
+            "title": "Proposal — Retry",
+            "body": "# Proposal\n\nGoverned proposal body.",
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{proposal}");
+    let proposal_id = text(output(&proposal), "id");
+    let (status, submitted) = call(
+        &running,
+        "proposal.submit",
+        TOKEN,
+        json!({"proposal_id": proposal_id}),
+    )
+    .await;
+    assert_eq!(status, 201, "{submitted}");
+    let proposal_approval = text(output(&submitted), "approval_id");
+    let (status, approved) = call(
+        &running,
+        "approvals.decide",
+        support::REVIEWER,
+        json!({
+            "approval_id": proposal_approval,
+            "decision": "approve",
+            "note": "approved"
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{approved}");
+
+    install_outer_failure_trigger(&pg, "sales_proposal").await;
+    let proposal_send_input = json!({"proposal_id": proposal_id, "to": "Buyer@Example.Test"});
+    let (status, failed) = call(
+        &running,
+        "proposal.send",
+        TOKEN,
+        proposal_send_input.clone(),
+    )
+    .await;
+    assert_eq!(status, 500, "the injected outer failure surfaces: {failed}");
+    remove_outer_failure_trigger(&pg, "sales_proposal").await;
+
+    assert_eq!(
+        seen.lock().expect("stub lock").len(),
+        1,
+        "the first attempt reached the transport once"
+    );
+    let sends: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM email_send WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count email_send rows");
+    assert_eq!(sends, 1, "the inner email.send committed its send row");
+    let (has_sent_at, sent_to): (bool, Option<String>) = sqlx::query_as(
+        "SELECT sent_at IS NOT NULL, sent_to
+           FROM sales_proposal WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&proposal_id).expect("proposal uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read proposal after the failed outer tx");
+    assert!(!has_sent_at, "the outer transaction rolled the mark back");
+    assert_eq!(sent_to, None);
+
+    // The retry replays the committed email.send outcome instead of sending a second mail.
+    let (status, sent) = call(&running, "proposal.send", TOKEN, proposal_send_input).await;
+    assert_eq!(status, 201, "{sent}");
+    let sent_out = output(&sent);
+    let email_send_id = text(sent_out, "email_send_id");
+    assert_eq!(
+        seen.lock().expect("stub lock").len(),
+        1,
+        "the retry replayed; no second Graph sendMail"
+    );
+    let sends: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM email_send WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count email_send rows after retry");
+    assert_eq!(sends, 1, "the retry wrote no second email_send row");
+    let usage: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM usage_event
+          WHERE tenant_id = $1 AND kind = 'email_send'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count email usage events");
+    assert_eq!(usage, 1, "the retry metered no second send");
+    let (has_sent_at, sent_to, linked): (bool, Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT sent_at IS NOT NULL, sent_to, email_send_id::text
+           FROM sales_proposal WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&proposal_id).expect("proposal uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read proposal after retry");
+    assert!(has_sent_at, "the retry marked the proposal sent");
+    assert_eq!(sent_to.as_deref(), Some("buyer@example.test"));
+    assert_eq!(
+        linked.as_deref(),
+        Some(email_send_id.as_str()),
+        "the proposal links the replayed email_send row"
+    );
+
+    // The contract path shares the same helper and the same guarantee.
+    let (status, contract) = call(
+        &running,
+        "contract.create",
+        TOKEN,
+        json!({
+            "title": "Contract — Retry",
+            "body": "# Contract\n\nTerms.",
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{contract}");
+    let contract_id = text(output(&contract), "id");
+    let (status, submitted) = call(
+        &running,
+        "contract.submit",
+        TOKEN,
+        json!({"contract_id": contract_id}),
+    )
+    .await;
+    assert_eq!(status, 201, "{submitted}");
+    let contract_approval = text(output(&submitted), "approval_id");
+    let (status, approved) = call(
+        &running,
+        "approvals.decide",
+        support::REVIEWER,
+        json!({
+            "approval_id": contract_approval,
+            "decision": "approve",
+            "note": "approved"
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{approved}");
+
+    install_outer_failure_trigger(&pg, "sales_contract").await;
+    let contract_send_input = json!({"contract_id": contract_id, "to": "Buyer@Example.Test"});
+    let (status, failed) = call(
+        &running,
+        "contract.send",
+        TOKEN,
+        contract_send_input.clone(),
+    )
+    .await;
+    assert_eq!(
+        status, 500,
+        "the injected contract outer failure surfaces: {failed}"
+    );
+    remove_outer_failure_trigger(&pg, "sales_contract").await;
+    assert_eq!(
+        seen.lock().expect("stub lock").len(),
+        2,
+        "the first contract attempt reached the transport once"
+    );
+
+    let (status, sent) = call(&running, "contract.send", TOKEN, contract_send_input).await;
+    assert_eq!(status, 201, "{sent}");
+    let contract_email_send_id = text(output(&sent), "email_send_id");
+    assert_eq!(
+        seen.lock().expect("stub lock").len(),
+        2,
+        "the contract retry replayed; no second Graph sendMail"
+    );
+    let emails: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM email_send WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count email_send rows after contract retry");
+    assert_eq!(
+        emails, 2,
+        "one email_send row for the proposal and one for the contract"
+    );
+    let (has_sent_at, sent_to, linked): (bool, Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT sent_at IS NOT NULL, sent_to, email_send_id::text
+           FROM sales_contract WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&contract_id).expect("contract uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read contract after retry");
+    assert!(has_sent_at, "the retry marked the contract sent");
+    assert_eq!(sent_to.as_deref(), Some("buyer@example.test"));
+    assert_eq!(
+        linked.as_deref(),
+        Some(contract_email_send_id.as_str()),
+        "the contract links the replayed email_send row"
+    );
+}

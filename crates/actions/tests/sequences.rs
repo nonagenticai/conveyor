@@ -1202,3 +1202,217 @@ async fn seq_1_demand_sequence_tables_are_tenant_isolated_under_force_rls() {
         assert_eq!(tenant_count(&pg, b.tenant_id, table).await, 0, "{table} B");
     }
 }
+
+/// Install a BEFORE UPDATE trigger on `table` that raises, simulating the outer transaction
+/// failing after the nested step action has already committed its own transaction.
+async fn install_outer_failure_trigger(pg: &support::Pg, table: &str) {
+    sqlx::query(
+        "CREATE OR REPLACE FUNCTION conveyor_test_seq_outer_failure() RETURNS trigger AS $$
+         BEGIN
+             RAISE EXCEPTION 'injected outer-transaction failure';
+         END;
+         $$ LANGUAGE plpgsql",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("create the sequence outer-failure trigger function");
+    let sql = format!(
+        "CREATE TRIGGER conveyor_test_seq_outer_failure_{table}
+         BEFORE UPDATE ON {table}
+         FOR EACH ROW EXECUTE FUNCTION conveyor_test_seq_outer_failure()"
+    );
+    sqlx::query(sqlx::AssertSqlSafe(sql))
+        .execute(&pg.super_pool)
+        .await
+        .expect("create the sequence outer-failure trigger");
+}
+
+async fn remove_outer_failure_trigger(pg: &support::Pg, table: &str) {
+    let sql = format!("DROP TRIGGER IF EXISTS conveyor_test_seq_outer_failure_{table} ON {table}");
+    sqlx::query(sqlx::AssertSqlSafe(sql))
+        .execute(&pg.super_pool)
+        .await
+        .expect("drop the sequence outer-failure trigger");
+    sqlx::query("DROP FUNCTION IF EXISTS conveyor_test_seq_outer_failure()")
+        .execute(&pg.super_pool)
+        .await
+        .expect("drop the sequence outer-failure trigger function");
+}
+
+/// @verify=SEQ.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seq_2_run_step_retry_replays_nested_send_and_records_execution() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (seen, base) = start_graph_stub().await;
+    seed_sender(&pg, &seeded, &base).await;
+    insert_email_template(
+        &pg,
+        &seeded,
+        "welcome",
+        "Welcome to the sequence",
+        "Hello from the local demand sequence.",
+    )
+    .await;
+
+    let sequence_id = create_sequence(
+        &pg,
+        &seeded,
+        "Replay nurture",
+        json!({
+            "max_steps": 5,
+            "max_sends_per_enrollment": 5,
+            "max_sends_per_day": 50,
+            "min_hours_between_steps": 0,
+        }),
+    )
+    .await;
+    let step = add_step(
+        &pg,
+        &seeded,
+        json!({
+            "sequence_id": sequence_id,
+            "step_kind": "email",
+            "email_template_ref": "welcome",
+        }),
+    )
+    .await
+    .expect("add email step");
+    assert_eq!(step.status, 201, "{}", step.body);
+    activate(&pg, &seeded, sequence_id).await;
+    let card_id = capture_lead(&pg, &seeded, "retry@example.com", true).await;
+    let enrolled = call(
+        &pg,
+        &seeded,
+        "sequence.enroll",
+        json!({"sequence_id": sequence_id, "card_id": card_id}),
+    )
+    .await
+    .expect("sequence.enroll");
+    assert_eq!(enrolled.status, 201, "{}", enrolled.body);
+    let enrollment_id = uuid_of(output(&enrolled), "id");
+
+    // Make the outer advance fail AFTER email.send has committed its own transaction.
+    install_outer_failure_trigger(&pg, "demand_sequence_enrollment").await;
+    let failed = call(
+        &pg,
+        &seeded,
+        "sequence.run_step",
+        json!({"enrollment_id": enrollment_id}),
+    )
+    .await
+    .expect_err("the injected outer failure surfaces");
+    assert_eq!(failed.status, 500, "{:?}", (failed.code, failed.detail));
+    remove_outer_failure_trigger(&pg, "demand_sequence_enrollment").await;
+
+    assert_eq!(
+        seen.lock().expect("stub lock").len(),
+        1,
+        "the first attempt reached the transport once"
+    );
+    assert_eq!(tenant_count(&pg, seeded.tenant_id, "email_send").await, 1);
+    assert_eq!(
+        tenant_count(&pg, seeded.tenant_id, "demand_sequence_step_execution").await,
+        0,
+        "the outer transaction rolled the execution row back"
+    );
+    let state: (String, i32, i32) = sqlx::query_as(
+        "SELECT state, step_count, next_step_position
+           FROM demand_sequence_enrollment
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(enrollment_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read enrollment after the failed outer tx");
+    assert_eq!(state, ("active".to_owned(), 0, 1));
+
+    // The retry replays the committed email.send outcome instead of sending a second mail.
+    let retried = call(
+        &pg,
+        &seeded,
+        "sequence.run_step",
+        json!({"enrollment_id": enrollment_id}),
+    )
+    .await
+    .expect("retry sequence.run_step");
+    assert_eq!(retried.status, 201, "{}", retried.body);
+    let retried_out = output(&retried);
+    assert_eq!(retried_out["outcome"], json!("succeeded"));
+    assert_eq!(
+        seen.lock().expect("stub lock").len(),
+        1,
+        "the retry replayed; no second Graph sendMail"
+    );
+    assert_eq!(tenant_count(&pg, seeded.tenant_id, "email_send").await, 1);
+    let usage: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM usage_event
+          WHERE tenant_id = $1 AND kind = 'email_send'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count usage rows");
+    assert_eq!(usage, 1, "the retry metered no second send");
+    let (invocation_id, idempotency_key): (Uuid, Option<String>) = sqlx::query_as(
+        "SELECT id, idempotency_key
+           FROM action_invocation
+          WHERE tenant_id = $1 AND action = 'email.send'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the nested email.send invocation");
+    assert!(
+        idempotency_key
+            .as_deref()
+            .is_some_and(|key| key.starts_with("sequence.run_step:")),
+        "the nested action carries its deterministic key: {idempotency_key:?}"
+    );
+    assert_eq!(
+        retried_out["action_invocation_id"],
+        json!(invocation_id.to_string()),
+        "the replay records the original nested invocation id"
+    );
+    let email_send_id: Uuid = sqlx::query_scalar("SELECT id FROM email_send WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the single email_send row");
+    assert_eq!(
+        retried_out["email_send_id"],
+        json!(email_send_id.to_string()),
+        "the replay records the original email_send id"
+    );
+    let executions: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT outcome, email_send_id::text, action_invocation_id::text
+           FROM demand_sequence_step_execution
+          WHERE tenant_id = $1 AND enrollment_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(enrollment_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read executions after retry");
+    assert_eq!(
+        executions,
+        vec![(
+            "succeeded".to_owned(),
+            Some(email_send_id.to_string()),
+            Some(invocation_id.to_string()),
+        )],
+        "exactly one execution row records the replayed send"
+    );
+    let state: (String, i32, i32) = sqlx::query_as(
+        "SELECT state, step_count, next_step_position
+           FROM demand_sequence_enrollment
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(enrollment_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read enrollment after retry");
+    assert_eq!(state, ("completed".to_owned(), 1, 2));
+}

@@ -118,7 +118,16 @@ for (const room of ROOMS) {
       );
     }
     await page.route("**/api/actions/strategy.set_get/invocations", (route) =>
-      json(route, { output: {} }),
+      route.fulfill({
+        status: 404,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          status: 404,
+          title: "Not Found",
+          code: "not_found",
+          detail: "no such strategy set in this tenant",
+        }),
+      }),
     );
 
     await page.goto(room.path);

@@ -46,10 +46,18 @@ async fn load_sdr_policy(ctx: AppCtx) -> Result<Value, ApiError> {
         return Ok(Value::Null);
     }
     let client = ctx.client();
-    let invocation = client
+    match client
         .invoke("sdr.policy_get", json!({}), InvokeOptions::default())
-        .await?;
-    Ok(invocation.output)
+        .await
+    {
+        Ok(invocation) => Ok(invocation.output),
+        // `ActionError::resource_not_found("such policy")` renders the detail verbatim as
+        // "no such policy in this tenant"; that is the unset policy's empty state.
+        Err(ApiError::NotFound(detail)) if detail == "no such policy in this tenant" => {
+            Ok(Value::Null)
+        }
+        Err(error) => Err(error),
+    }
 }
 
 async fn load_handovers(ctx: AppCtx) -> Result<Vec<Value>, ApiError> {

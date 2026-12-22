@@ -45,6 +45,17 @@ pub enum CampaignBudgetStoreError {
     /// No such campaign budget in the caller's tenant.
     #[error("the campaign budget does not exist in this tenant")]
     NotFound,
+    /// The budget moved since the caller read it; the compare-and-set version is stale.
+    #[error(
+        "the campaign budget is at version {current}, not the expected version {expected}; \
+         re-read it and retry"
+    )]
+    VersionConflict {
+        /// The version the caller read.
+        expected: i64,
+        /// The version the row is at now.
+        current: i64,
+    },
     /// The campaign already carries a budget in this tenant.
     #[error("the campaign already has a budget in this tenant")]
     Exists,
@@ -374,29 +385,57 @@ pub async fn insert_campaign_budget_tx(
         })
 }
 
-/// Update one budget's ceiling and threshold, bumping its version.
+/// Update one budget's ceiling and threshold, bumping its version under a compare-and-set guard.
+///
+/// The write matches only the row at `expected_version`; a concurrent writer that moved the row
+/// first makes this return [`CampaignBudgetStoreError::VersionConflict`] without touching the
+/// newer ceiling. The caller re-reads the row and retries. In `campaign.budget_set` the update
+/// and the approval-consumption stamp share one transaction, so a conflict (or any other error)
+/// rolls the stamp back and the approval stays available for the retry.
 pub async fn update_campaign_budget_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
+    expected_version: i64,
     ceiling_usd: Decimal,
     approval_threshold_usd: Option<Decimal>,
 ) -> Result<CampaignBudgetRecord, CampaignBudgetStoreError> {
     let sql = format!(
         "UPDATE campaign_budget
-            SET ceiling_usd = $3, approval_threshold_usd = $4,
+            SET ceiling_usd = $4, approval_threshold_usd = $5,
                 version = version + 1, updated_at = now()
-          WHERE tenant_id = $1 AND id = $2
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
          RETURNING {BUDGET_COLUMNS}"
     );
     let row = sqlx::query_as::<_, CampaignBudgetRecord>(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
+        .bind(expected_version)
         .bind(ceiling_usd)
         .bind(approval_threshold_usd)
         .fetch_optional(&mut *conn)
         .await?;
-    row.ok_or(CampaignBudgetStoreError::NotFound)
+    match row {
+        Some(row) => Ok(row),
+        None => {
+            // Zero matched rows means either the row is gone or its version moved. A read of the
+            // current version tells them apart without writing anything.
+            let current: Option<i64> = sqlx::query_scalar(
+                "SELECT version FROM campaign_budget WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            match current {
+                Some(current) => Err(CampaignBudgetStoreError::VersionConflict {
+                    expected: expected_version,
+                    current,
+                }),
+                None => Err(CampaignBudgetStoreError::NotFound),
+            }
+        }
+    }
 }
 
 /// Read one campaign's spend at read time from the existing ledgers.
