@@ -405,6 +405,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
     let entries = LocalResource::new(move || {
         let id = selected_artifact.get();
         let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
         let client = ctx.client();
         async move {
             let Some(id) = id else {
@@ -428,6 +429,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
     let links = LocalResource::new(move || {
         let id = selected_artifact.get();
         let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
         let client = ctx.client();
         async move {
             let Some(id) = id else {
@@ -844,7 +846,8 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                             </tbody>
                                         </table>
                                     }.into_any(),
-                                    _ => view! { <p class="muted">"Reading the standard…"</p> }.into_any(),
+                                    Some(Err(_)) => view! { <p class="muted">"The artefact standard could not be read."</p> }.into_any(),
+                                    None => view! { <p class="muted">"Reading the standard…"</p> }.into_any(),
                                 }}
                             </div>
                         </div>
@@ -856,16 +859,20 @@ pub fn ArchitectureScreen() -> impl IntoView {
                             <h2>"The phase rail"</h2>
                             <label class="filter">
                                 <span>"Architecture project"</span>
-                                <select on:change=move |event| {
-                                    let value = event_target_value(&event);
-                                    selected.set((!value.is_empty()).then_some(value));
-                                }>
+                                <select
+                                    prop:value=move || selected.get().unwrap_or_default()
+                                    on:change=move |event| {
+                                        let value = event_target_value(&event);
+                                        selected.set((!value.is_empty()).then_some(value));
+                                    }
+                                >
                                     <option value="">"Choose a project"</option>
                                     {move || match projects.get() {
                                         Some(Ok(rows)) => rows.into_iter().map(|row| view! {
                                             <option value=row.id.clone()>{format!("{} · {}", row.key, row.name)}</option>
                                         }).collect_view().into_any(),
-                                        _ => view! { <option value="">"Reading projects…"</option> }.into_any(),
+                                        Some(Err(_)) => view! { <option value="">"The projects could not be read"</option> }.into_any(),
+                                        None => view! { <option value="">"Reading projects…"</option> }.into_any(),
                                     }}
                                 </select>
                             </label>
@@ -1286,7 +1293,13 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                                         let to_type = row_text(row, "to_type");
                                                         let to_id = row_text(row, "to_id");
                                                         let link_kind = row_text(row, "kind");
-                                                        let chip = if from_type == "model_element" {
+                                                        // A trace link may join an element of
+                                                        // another model to one of this model's
+                                                        // elements: orient the chip from the end
+                                                        // that belongs to this model.
+                                                        let from_is_ours = from_type == "model_element"
+                                                            && names.contains_key(&from_id);
+                                                        let chip = if from_is_ours {
                                                             let source = names
                                                                 .get(&from_id)
                                                                 .cloned()
@@ -1400,50 +1413,6 @@ pub fn ArchitectureScreen() -> impl IntoView {
                         </div>
                     }.into_any()
                 }
-                _ => {
-                    view! {
-                        <div class="panel" data-testid="adm-contracts">
-                            <h2>"Contracts and compliance"</h2>
-                            {move || match board.get() {
-                                Some(Ok(None)) => view! {
-                                    <Empty message="No Board is open, so no decision has a governance body to name.".to_owned()/>
-                                }.into_any(),
-                                Some(Ok(Some(row))) => view! {
-                                    <p><strong>{row.name}</strong> " · "<StatusPill status=row.status/> " · " <span class="muted">{row.charter}</span></p>
-                                }.into_any(),
-                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                                None => view! { <p class="muted">"Reading the Board…"</p> }.into_any(),
-                            }}
-                            {move || match contracts.get() {
-                                None => view! { <p class="muted">"Reading contracts…"</p> }.into_any(),
-                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                                Some(Ok(rows)) if rows.is_empty() => view! {
-                                    <Empty message="No contract on this project. Contracts are requested by the architecture project's team.".to_owned()/>
-                                }.into_any(),
-                                Some(Ok(rows)) => view! {
-                                    <table class="table">
-                                        <thead><tr><th>"Kind"</th><th>"Phase"</th><th>"Title"</th><th>"Status"</th></tr></thead>
-                                        <tbody>
-                                            {rows.into_iter().map(|row| view! {
-                                                <tr>
-                                                    <td><strong>{row.kind}</strong></td>
-                                                    <td>{row.phase_code}</td>
-                                                    <td>{row.title}</td>
-                                                    <td><StatusPill status=row.status/></td>
-                                                </tr>
-                                            }).collect_view()}
-                                        </tbody>
-                                    </table>
-                                }.into_any(),
-                            }}
-                            <p class="muted">
-                                "A delivery project's design gate resolves only against a live
-                                contract; a compliance review records exactly one of the six levels,
-                                and a waiver needs an accepting owner and a reassessment date."
-                            </p>
-                        </div>
-                    }.into_any()
-                }
                 "decisions" => {
                     if !ctx.has_action("decisions.list") {
                         return view! {
@@ -1507,6 +1476,51 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                     </div>
                                 }.into_any(),
                             }}
+                        </div>
+                    }.into_any()
+                }
+                // The Board & compliance tab, plus any unknown tab id, renders the contracts panel.
+                _ => {
+                    view! {
+                        <div class="panel" data-testid="adm-contracts">
+                            <h2>"Contracts and compliance"</h2>
+                            {move || match board.get() {
+                                Some(Ok(None)) => view! {
+                                    <Empty message="No Board is open, so no decision has a governance body to name.".to_owned()/>
+                                }.into_any(),
+                                Some(Ok(Some(row))) => view! {
+                                    <p><strong>{row.name}</strong> " · "<StatusPill status=row.status/> " · " <span class="muted">{row.charter}</span></p>
+                                }.into_any(),
+                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                None => view! { <p class="muted">"Reading the Board…"</p> }.into_any(),
+                            }}
+                            {move || match contracts.get() {
+                                None => view! { <p class="muted">"Reading contracts…"</p> }.into_any(),
+                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                Some(Ok(rows)) if rows.is_empty() => view! {
+                                    <Empty message="No contract on this project. Contracts are requested by the architecture project's team.".to_owned()/>
+                                }.into_any(),
+                                Some(Ok(rows)) => view! {
+                                    <table class="table">
+                                        <thead><tr><th>"Kind"</th><th>"Phase"</th><th>"Title"</th><th>"Status"</th></tr></thead>
+                                        <tbody>
+                                            {rows.into_iter().map(|row| view! {
+                                                <tr>
+                                                    <td><strong>{row.kind}</strong></td>
+                                                    <td>{row.phase_code}</td>
+                                                    <td>{row.title}</td>
+                                                    <td><StatusPill status=row.status/></td>
+                                                </tr>
+                                            }).collect_view()}
+                                        </tbody>
+                                    </table>
+                                }.into_any(),
+                            }}
+                            <p class="muted">
+                                "A delivery project's design gate resolves only against a live
+                                contract; a compliance review records exactly one of the six levels,
+                                and a waiver needs an accepting owner and a reassessment date."
+                            </p>
                         </div>
                     }.into_any()
                 }
