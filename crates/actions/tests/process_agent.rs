@@ -763,6 +763,11 @@ async fn malformed_prompt_ref_refuses_explicit_agent_step_before_model_call() {
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
     let (board, lane) = board_and_lane(&running).await;
     let card = create_card(&running, &board, &lane).await;
+    let sop = support::publish_sop(&running, "process-agent-malformed-prompt-sop").await;
+    let (agent, capability) = seed_executor(&pg, &seeded).await;
+    let process = created_process(&running, &sop, &agent.to_string(), None).await;
+    bind_capability(&pg, &seeded, &process, capability).await;
+    publish_process(&running, &process).await;
     let run = start(&running, &card).await;
     let run_id = Uuid::parse_str(&run).expect("run id");
 
