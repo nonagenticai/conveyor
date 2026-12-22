@@ -28,7 +28,8 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   `push: main` only.
 - The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (nine):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
-  (issue head + `Closes #<n>` + the four delivery headings), `block-over-cap-lane.py` (WIP cap
+  (issue head + `Closes #<n>` + the four delivery headings + no claim commit for an issue the body
+  does not close), `block-over-cap-lane.py` (WIP cap
   fifty, `WIP_OVERRIDE`), `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,
