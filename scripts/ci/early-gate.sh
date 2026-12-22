@@ -341,6 +341,7 @@ check_fixture install_hooks_libs scripts/ci/tests/install_hooks_libs.sh
 check_fixture push_check scripts/ci/tests/push_check.sh
 check_fixture gate_remediation_wiring scripts/ci/tests/gate_remediation_wiring.sh
 check_py_fixture unfinished_push_range .claude/hooks/tests/test-unfinished-push-range.py
+check_py_fixture foreign_claim .claude/hooks/tests/test-foreign-claim.py
 
 if [ "$fail" -eq 0 ]; then
   printf 'early-gate: OK\n'
