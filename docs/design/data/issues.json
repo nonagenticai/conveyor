@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-22T10:33:36Z"
+    "generated_at": "2026-12-22T11:00:31Z"
   },
   "issues": [
     {
@@ -228,7 +228,7 @@
       "title": "Portal-admin tenant-services API over the real conveyor service registry",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3387",
-      "updatedAt": "2026-12-22T10:21:15Z",
+      "updatedAt": "2026-12-22T10:42:14Z",
       "labels": [
         {
           "name": "unit",
@@ -2152,15 +2152,15 @@
       "title": "closure follow-up: record gate-affected.sh exit 0 at the #2505 head (closed #2505)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3371",
-      "updatedAt": "2026-12-22T08:14:17Z",
+      "updatedAt": "2026-12-22T10:52:14Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "readiness": {
@@ -2242,15 +2242,15 @@
       "title": "closure follow-up: record the #1594 design-pack publish and published study URL check (closed #1594)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3370",
-      "updatedAt": "2026-12-22T08:14:15Z",
+      "updatedAt": "2026-12-22T10:52:11Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -2336,15 +2336,15 @@
       "title": "closure follow-up: enforce PR-merge-commit equality for closure receipt merge_sha (closed #1480)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3369",
-      "updatedAt": "2026-12-22T08:14:13Z",
+      "updatedAt": "2026-12-22T10:52:08Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -2430,15 +2430,15 @@
       "title": "closure follow-up: measure the #1215 design-pack adoption window and record the owner's decision (closed #1215)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3368",
-      "updatedAt": "2026-12-22T08:14:11Z",
+      "updatedAt": "2026-12-22T10:52:06Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T13",
@@ -2528,15 +2528,15 @@
       "title": "closure follow-up: run and evidence the #1213 governance-log fixpoint (closed #1213)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3367",
-      "updatedAt": "2026-12-22T08:14:09Z",
+      "updatedAt": "2026-12-22T10:52:03Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -2622,15 +2622,15 @@
       "title": "closure follow-up: the #972 fresh arm's five cases are ok at the 1200 s bound (closed #972)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3366",
-      "updatedAt": "2026-12-22T08:14:07Z",
+      "updatedAt": "2026-12-22T10:52:00Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "readiness": {
@@ -2712,15 +2712,15 @@
       "title": "closure follow-up: record the #921 deploy-completion evidence for migration 98 (closed #921)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3365",
-      "updatedAt": "2026-12-22T08:14:06Z",
+      "updatedAt": "2026-12-22T10:51:57Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -2806,15 +2806,15 @@
       "title": "closure follow-up: record the #916 walk job, deployed suite and shell-byte evidence (closed #916)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3364",
-      "updatedAt": "2026-12-22T08:14:04Z",
+      "updatedAt": "2026-12-22T10:51:55Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "GEMBA-WALK",
@@ -2900,15 +2900,15 @@
       "title": "closure follow-up: the web workflow is green for the #572 typed-evidence console acceptance (closed #572)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3363",
-      "updatedAt": "2026-12-22T08:14:02Z",
+      "updatedAt": "2026-12-22T10:51:52Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -2994,15 +2994,15 @@
       "title": "closure follow-up: record the #20 CI timeout values and measured test-step timing evidence (closed #20)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3362",
-      "updatedAt": "2026-12-22T08:14:00Z",
+      "updatedAt": "2026-12-22T10:51:49Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "readiness": {
@@ -3084,15 +3084,15 @@
       "title": "closure follow-up: reconcile the audit contradiction table and evidence the docs checks (closed #18)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3361",
-      "updatedAt": "2026-12-22T08:13:58Z",
+      "updatedAt": "2026-12-22T10:51:46Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "readiness": {
@@ -3226,15 +3226,15 @@
       "title": "closure follow-up: S17-CORE carries the live sandbox and gold/empty control receipts (closed #11)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3360",
-      "updatedAt": "2026-12-22T08:13:52Z",
+      "updatedAt": "2026-12-22T10:51:43Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "S17",
@@ -6099,15 +6099,15 @@
       "title": "arch: post-rollout contract drop \u2014 legacy byo_mode columns and BYO service-endpoint aliases",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3334",
-      "updatedAt": "2026-12-22T06:08:55Z",
+      "updatedAt": "2026-12-22T10:51:40Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -11266,7 +11266,7 @@
       "title": "media: publish the media_production toolkit and prove the demo-film chain on the deployed conveyor",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3286",
-      "updatedAt": "2026-12-22T08:41:27Z",
+      "updatedAt": "2026-12-22T10:49:12Z",
       "labels": [
         {
           "name": "unit",
@@ -20093,7 +20093,7 @@
       "title": "Architecture buildout \u2014 long-lift lane and next-session plan (preliminary follow-ups \u2192 model core)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3176",
-      "updatedAt": "2026-12-22T06:16:17Z",
+      "updatedAt": "2026-12-22T10:48:05Z",
       "labels": [
         {
           "name": "T9",
