@@ -896,7 +896,7 @@ async fn wve_1_5_qualification_loop_enforces_policy_and_suppression() {
     .await
     .expect_err("disallowed channel");
     assert_eq!(
-        (channel_error.status, channel_error.code.as_str()),
+        (channel_error.status, channel_error.code),
         (409, "sdr_channel_not_allowed")
     );
     assert_eq!(
@@ -922,7 +922,7 @@ async fn wve_1_5_qualification_loop_enforces_policy_and_suppression() {
     .await
     .expect_err("unanchored conversation");
     assert_eq!(
-        (unanchored_error.status, unanchored_error.code.as_str()),
+        (unanchored_error.status, unanchored_error.code),
         (409, "sdr_conversation_unanchored")
     );
 
@@ -943,10 +943,7 @@ async fn wve_1_5_qualification_loop_enforces_policy_and_suppression() {
     )
     .await
     .expect_err("required criterion missing");
-    assert_eq!(
-        (rule_error.status, rule_error.code.as_str()),
-        (422, "invalid_rule")
-    );
+    assert_eq!((rule_error.status, rule_error.code), (422, "invalid_rule"));
     assert_eq!(
         count_by(
             &pg,
@@ -988,7 +985,7 @@ async fn wve_1_5_qualification_loop_enforces_policy_and_suppression() {
     .await
     .expect_err("suppressed lead");
     assert_eq!(
-        (suppressed_error.status, suppressed_error.code.as_str()),
+        (suppressed_error.status, suppressed_error.code),
         (409, "lead_suppressed")
     );
     assert_eq!(
@@ -1091,10 +1088,7 @@ async fn wve_1_6_handover_refuses_no_consent_unqualified_suppressed_and_self_app
     )
     .await
     .expect_err("consent required");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "lead_consent_required")
-    );
+    assert_eq!((error.status, error.code), (409, "lead_consent_required"));
     assert_eq!(
         count_by(
             &pg,
@@ -1155,10 +1149,7 @@ async fn wve_1_6_handover_refuses_no_consent_unqualified_suppressed_and_self_app
     )
     .await
     .expect_err("unqualified band");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "lead_unqualified")
-    );
+    assert_eq!((error.status, error.code), (409, "lead_unqualified"));
     assert_eq!(
         count_by(
             &pg,
@@ -1210,10 +1201,7 @@ async fn wve_1_6_handover_refuses_no_consent_unqualified_suppressed_and_self_app
     )
     .await
     .expect_err("suppressed at handover");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "lead_suppressed")
-    );
+    assert_eq!((error.status, error.code), (409, "lead_suppressed"));
     assert_eq!(
         count_by(
             &pg,
@@ -1263,10 +1251,7 @@ async fn wve_1_6_handover_refuses_no_consent_unqualified_suppressed_and_self_app
     )
     .await
     .expect_err("non-member owner");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (422, "owner_not_member")
-    );
+    assert_eq!((error.status, error.code), (422, "owner_not_member"));
     assert_eq!(
         count_by(
             &pg,
@@ -1294,10 +1279,7 @@ async fn wve_1_6_handover_refuses_no_consent_unqualified_suppressed_and_self_app
     )
     .await
     .expect_err("machine self-approval");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "sdr_self_approval")
-    );
+    assert_eq!((error.status, error.code), (409, "sdr_self_approval"));
     assert_eq!(
         count_by(
             &pg,
@@ -1325,10 +1307,7 @@ async fn wve_1_6_handover_refuses_no_consent_unqualified_suppressed_and_self_app
     )
     .await
     .expect_err("no qualification");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "sdr_not_qualified")
-    );
+    assert_eq!((error.status, error.code), (409, "sdr_not_qualified"));
     assert_eq!(
         count_by(
             &pg,
@@ -1465,10 +1444,7 @@ async fn wve_1_6_existing_lead_handover_link_path_fails_closed() {
     )
     .await
     .expect_err("unqualified band on the link path");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "lead_unqualified")
-    );
+    assert_eq!((error.status, error.code), (409, "lead_unqualified"));
     assert_eq!(
         count_by(
             &pg,
@@ -1513,10 +1489,7 @@ async fn wve_1_6_existing_lead_handover_link_path_fails_closed() {
     )
     .await
     .expect_err("withdrawn consent on the link path");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "lead_consent_required")
-    );
+    assert_eq!((error.status, error.code), (409, "lead_consent_required"));
     assert_eq!(
         count_by(
             &pg,
@@ -1561,10 +1534,7 @@ async fn wve_1_6_existing_lead_handover_link_path_fails_closed() {
     )
     .await
     .expect_err("suppressed lead on the link path");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "lead_suppressed")
-    );
+    assert_eq!((error.status, error.code), (409, "lead_suppressed"));
     assert_eq!(
         count_by(
             &pg,
@@ -1610,10 +1580,7 @@ async fn wve_1_6_existing_lead_handover_link_path_fails_closed() {
     )
     .await
     .expect_err("machine self-owner on the link path");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "sdr_self_approval")
-    );
+    assert_eq!((error.status, error.code), (409, "sdr_self_approval"));
     assert_eq!(
         count_by(
             &pg,
@@ -1702,10 +1669,7 @@ async fn wve_1_6_existing_lead_handover_link_path_fails_closed() {
     )
     .await
     .expect_err("mismatched lead_handover on the link path");
-    assert_eq!(
-        (error.status, error.code.as_str()),
-        (409, "sdr_handover_conflict")
-    );
+    assert_eq!((error.status, error.code), (409, "sdr_handover_conflict"));
     assert_eq!(
         count_by(
             &pg,

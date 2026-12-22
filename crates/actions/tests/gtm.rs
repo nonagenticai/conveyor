@@ -25,6 +25,7 @@
 
 use crate::support;
 
+use base64::Engine as _;
 use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use uuid::Uuid;
