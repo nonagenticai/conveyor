@@ -2336,6 +2336,11 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      - name: Materialise the programme snapshot
+        # The DoR gate resolves a numeric Programme Tranche against the rendered snapshot's
+        # tranche rows (conveyor#3328); a failed install fails the run rather than letting the
+        # check read no tranche source.
+        run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
       - name: the PR carries the issue's story, scenarios, INVEST and per-scenario evidence
         env:
           GH_TOKEN: ${{ github.token }}
