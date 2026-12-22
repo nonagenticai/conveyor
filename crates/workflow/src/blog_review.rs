@@ -245,10 +245,18 @@ fn candidate_text(candidate: &Candidate) -> String {
 /// returns identical items in document order. Above [`SENTENCE_CAP`] the plan is a typed
 /// `needs_split` naming every sentence that would have been dropped — never a truncation.
 pub fn review_plan(input: &ReviewPlanIn) -> ReviewPlanResult {
+    // Reuse the verdict of an unchanged sentence cleared in an earlier attempt. Every other
+    // unresolved sentence (new, changed text, or previously failed) is planned and verified now,
+    // so every final rendered sentence has been verified at least once. The ceiling bounds the
+    // verifier work actually planned, not the cleared sentences carried without a verifier.
+    let cleared: std::collections::BTreeSet<&str> =
+        input.cleared.iter().map(String::as_str).collect();
     let unresolved: Vec<&SentenceMapping> = input
         .sentences
         .iter()
-        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .filter(|sentence| {
+            sentence.state == ClaimState::Unresolved && !cleared.contains(sentence.text.as_str())
+        })
         .collect();
 
     if unresolved.len() > SENTENCE_CAP as usize {
@@ -260,14 +268,8 @@ pub fn review_plan(input: &ReviewPlanIn) -> ReviewPlanResult {
         };
     }
 
-    // Reuse the verdict of an unchanged sentence cleared in an earlier attempt. Every other
-    // unresolved sentence (new, changed text, or previously failed) is planned and verified now,
-    // so every final rendered sentence has been verified at least once.
-    let cleared: std::collections::BTreeSet<&str> =
-        input.cleared.iter().map(String::as_str).collect();
     let items: Vec<ReviewItem> = unresolved
         .iter()
-        .filter(|sentence| !cleared.contains(sentence.text.as_str()))
         .enumerate()
         .map(|(index, sentence)| ReviewItem {
             id: format!("sentence-{}", index + 1),

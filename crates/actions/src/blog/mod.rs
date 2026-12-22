@@ -4084,7 +4084,6 @@ fn manifest_evidence_incoherence(
     let strong_terms = [
         "manifest evidence",
         "evidence level",
-        "evidence:",
         "evidence field",
         "rq-",
         "rqs",
@@ -4104,8 +4103,9 @@ fn manifest_evidence_incoherence(
     let strong = strong_terms.iter().any(|term| reason.contains(term))
         || (!reason_citation && strong_terms.iter().any(|term| quote.contains(term)));
     let citation_signal = reason_citation || citation_check_finding(check).is_some();
-    let manifest_field_text =
-        !citation_signal && (text.contains("manifest") || text.contains("evidence"));
+    // Only a manifest mention reframes the failure as the frozen contract; a generic evidence
+    // beat complaint ("the evidence is not sufficient") stays with the article fixer.
+    let manifest_field_text = !citation_signal && text.contains("manifest");
     if !strong && !manifest_field_text {
         return None;
     }
