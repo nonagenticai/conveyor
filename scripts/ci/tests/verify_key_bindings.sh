@@ -198,8 +198,9 @@ def body_only_failures(record, closed, bound, expected):
             failures.append(f"body-only entry for #{number} lists no keys")
             continue
         row = next((r for r in record.get("issues") or [] if r.get("issue") == number), None)
+        resolved = isinstance(row, dict) and isinstance(row.get("resolution"), dict)
         for key in keys:
-            if key in bound:
+            if key in bound and not resolved:
                 failures.append(f"body-only key {key} for #{number} is now bound in the tree (record stale)")
             if row is None or key not in (row.get("unbound_keys") or []):
                 failures.append(f"body-only key {key} for #{number} is not dispositioned in the record")
@@ -226,8 +227,8 @@ def record_failures(record, expected, closed, bound, registry):
         failures.append(
             f"recomputed unbound issue #{number} ({', '.join(expected[number])}) is missing from the record"
         )
-    for number in extra:
-        failures.append(f"record lists issue #{number} which is not in the recomputed unbound set")
+    # A recorded issue outside the recomputed unbound set is allowed only as a resolved row; the
+    # resolution block is validated by resolution_failures (and an unvalidated extra row fails there).
     by_number = {row.get("issue"): row for row in rows if isinstance(row.get("issue"), int)}
     for number, keys in sorted(expected.items()):
         row = by_number.get(number)
@@ -296,8 +297,9 @@ def record_failures(record, expected, closed, bound, registry):
             failures.append(f"carried entry #{number} is also reopened in issues")
     # baseline counts agree with the recompute
     base = record.get("baseline") or {}
-    total_keys = sum(len(v) for v in expected.values())
-    unique_keys = len(set(k for v in expected.values() for k in v))
+    all_recorded_keys = [k for row in rows if isinstance(row, dict) for k in (row.get("unbound_keys") or [])]
+    total_keys = len(all_recorded_keys)
+    unique_keys = len(set(all_recorded_keys))
     if base.get("unbound_closed_issues") != len(expected):
         failures.append(f"baseline.unbound_closed_issues is {base.get('unbound_closed_issues')} != {len(expected)}")
     if base.get("unbound_keys_total") != total_keys:
@@ -308,8 +310,12 @@ def record_failures(record, expected, closed, bound, registry):
     if not isinstance(base.get("bound_keys_unique"), int) or len(bound) < base["bound_keys_unique"]:
         failures.append(f"baseline.bound_keys_unique is {base.get('bound_keys_unique')} != <= {len(bound)}")
     closed_count = len(closed)
-    if base.get("closed_issues_total") != closed_count:
-        failures.append(f"baseline.closed_issues_total is {base.get('closed_issues_total')} != {closed_count}")
+    # The registry snapshot only shrinks as closed issues are reopened; the baseline is the
+    # original measurement and must never drop below the current snapshot count.
+    if not isinstance(base.get("closed_issues_total"), int) or base["closed_issues_total"] < closed_count:
+        failures.append(
+            f"baseline.closed_issues_total is {base.get('closed_issues_total')} < snapshot {closed_count}"
+        )
     return failures
 
 
@@ -402,13 +408,77 @@ def keybind3_failures(record, expected):
             )
         if not isinstance(row.get("gap_unit"), int) or row["gap_unit"] <= 0:
             failures.append(f"Class B partial #{number} has no gap_unit")
+        row_resolved = isinstance(row.get("resolution"), dict) and number not in expected
         keys = expected.get(number) or []
-        if sorted(row.get("unbound_keys") or []) != sorted(keys):
+        if not row_resolved and sorted(row.get("unbound_keys") or []) != sorted(keys):
             failures.append(f"Class B partial #{number} unbound_keys do not match the recompute")
         evidence = str(row.get("evidence") or "")
         for token in required:
             if token not in evidence:
                 failures.append(f"Class B partial #{number} evidence lacks the named missing item {token!r}")
+    return failures
+
+
+def resolution_failures(record, expected):
+    """A baseline row whose keys are now all literally bound must carry a resolution block that
+    maps every baseline key to the Rust test carrying its literal @verify tag; an unvalidated
+    extra row (no resolution, not in the recompute) is refused. A resolution block on an issue
+    that still has unbound keys is refused."""
+    failures = []
+    for row in (record.get("issues") or []):
+        if not isinstance(row, dict):
+            continue
+        number = row.get("issue")
+        base_keys = sorted(row.get("unbound_keys") or [])
+        res = row.get("resolution")
+        unbound_now = expected.get(number)
+        if res is None:
+            if unbound_now is None:
+                failures.append(
+                    f"issue #{number} has no unbound keys at HEAD but no resolution block (silently bound)"
+                )
+            continue
+        if not isinstance(res, dict):
+            failures.append(f"issue #{number} resolution is not an object")
+            continue
+        if unbound_now is not None:
+            failures.append(
+                f"issue #{number} records a resolution but still has unbound keys: {', '.join(unbound_now)}"
+            )
+            continue
+        if res.get("gap_unit") != row.get("gap_unit"):
+            failures.append(
+                f"issue #{number} resolution.gap_unit {res.get('gap_unit')!r} != row gap_unit {row.get('gap_unit')!r}"
+            )
+        tests = res.get("tests")
+        if not isinstance(tests, dict) or not tests:
+            failures.append(f"issue #{number} resolution.tests is missing or empty")
+            continue
+        if sorted(tests) != base_keys:
+            failures.append(
+                f"issue #{number} resolution.tests keys {sorted(tests)} != baseline unbound_keys {base_keys}"
+            )
+        for key, ref in sorted(tests.items()):
+            if not isinstance(ref, str) or "::" not in ref:
+                failures.append(f"issue #{number} resolution for {key} is not path::test_name")
+                continue
+            path, _, fn = ref.partition("::")
+            fpath = root / path
+            if not fpath.is_file():
+                failures.append(f"issue #{number} resolution test file {path} does not exist")
+                continue
+            text = fpath.read_text(encoding="utf-8", errors="replace")
+            tag_re = re.compile(r"@verify\s*[=:]\s*" + re.escape(key) + r"(?![A-Za-z0-9._:/-])")
+            fn_re = re.compile(r"\bfn\s+" + re.escape(fn) + r"\s*\(")
+            fn_match = fn_re.search(text)
+            if not fn_match:
+                failures.append(f"issue #{number} resolution test {ref} has no fn {fn}")
+                continue
+            window = text[max(0, fn_match.start() - 1500):fn_match.start()]
+            if not tag_re.search(window):
+                failures.append(
+                    f"issue #{number} resolution test {ref} carries no literal @verify={key} tag on fn {fn}"
+                )
     return failures
 
 
@@ -419,6 +489,7 @@ def all_failures(record, expected, closed, bound, registry):
         + visibility_failures(record, expected)
         + record_failures(record, expected, closed, bound, registry)
         + keybind3_failures(record, expected)
+        + resolution_failures(record, expected)
     )
 
 
@@ -514,6 +585,37 @@ def negative_fixtures(record, expected, closed, bound, registry):
         mutated_bound = set(bound) - {probe_key}
         expect_refused("bound-key-unbound", "KEYBIND.4", copy.deepcopy(record), mutated_bound, str(probe_issue))
 
+    # Resolution protocol: a baseline row whose keys are all literally bound in the tree must
+    # carry a complete resolution block mapping every baseline key to a real Rust test carrying
+    # the literal tag; a silently bound row or an incomplete/ghost resolution is refused.
+    probe_row = next(r for r in record["issues"] if r["issue"] == 2958)
+    res_bound = set(bound) | set(probe_row["unbound_keys"])
+    expect_refused("silently-bound", "KEYBIND.4", copy.deepcopy(record), res_bound, "no resolution block")
+
+    m = copy.deepcopy(record)
+    row = next(r for r in m["issues"] if r["issue"] == 2958)
+    row["resolution"] = {
+        "gap_unit": row["gap_unit"],
+        "tests": {k: "crates/actions/tests/missing.rs::keybind_fn" for k in row["unbound_keys"][:-1]},
+    }
+    expect_refused("resolution-missing-key", "KEYBIND.4", m, res_bound, "resolution.tests keys")
+
+    m = copy.deepcopy(record)
+    row = next(r for r in m["issues"] if r["issue"] == 2958)
+    row["resolution"] = {
+        "gap_unit": row["gap_unit"],
+        "tests": {k: "crates/actions/tests/missing.rs::keybind_fn" for k in row["unbound_keys"]},
+    }
+    expect_refused("resolution-missing-test-file", "KEYBIND.4", m, res_bound, "does not exist")
+
+    m = copy.deepcopy(record)
+    row = next(r for r in m["issues"] if r["issue"] == 2958)
+    row["resolution"] = {
+        "gap_unit": row["gap_unit"] + 1,
+        "tests": {"MED.REC.1": "crates/actions/tests/all.rs::keybind_fn"},
+    }
+    expect_refused("resolution-wrong-gap-unit", "KEYBIND.4", m, res_bound, "resolution.gap_unit")
+
     return problems, refused
 
 
@@ -531,7 +633,8 @@ def main():
         "KEYBIND.1": lambda: evidence_failures(record, expected) + body_only_failures(record, closed, bound, expected),
         "KEYBIND.2": lambda: audit_backlog_failures() + visibility_failures(record, expected),
         "KEYBIND.3": lambda: keybind3_failures(record, expected),
-        "KEYBIND.4": lambda: record_failures(record, expected, closed, bound, registry),
+        "KEYBIND.4": lambda: record_failures(record, expected, closed, bound, registry)
+        + resolution_failures(record, expected),
     }
     order = [only] if only else SCENARIOS
     failures = []
