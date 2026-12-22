@@ -3198,6 +3198,272 @@
       "reason": "web-only read: the console Motivation & Strategy tab groups elements from model_elements.list (#3163); the walk hosts no Motivation & Strategy tab yet (the walk grant in walk-action-map predates the tab)",
       "signer": "conveyor#3163 delivery author",
       "surface": "model_elements.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline (#3340-era merqi M3 pipeline) company create; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "company.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline company read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "company.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline contact create; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "contact.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline contact read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "contact.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline G5 typed contact-company link; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "contact.link_company"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline contact links read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "contact.links"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline deal close; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "deal.close"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline deal read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "deal.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline contract-gated deal open; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "deal.open"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline opportunity advance; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.advance"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline opportunity create; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline opportunity read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline paid step; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.paid_step"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline step document; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.step_document"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline create; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "pipeline.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "pipeline.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR export; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.conversation_export"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR handover; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.handover"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR policy read; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.policy_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR policy set; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.policy_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR qualify; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.qualify"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine cadence read; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.cadence_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine cadence list; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.cadence_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine cadence set; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.cadence_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine campaign create; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.campaign_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine measurement record; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.measurement_record"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine plan create; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.plan_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine plan read; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.plan_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine plan list; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.plan_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run complete; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_complete"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run fail; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_fail"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run read; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run list; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run start; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_start"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run step; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_step"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C1-D1 improvement baseline read (#3342); the walk hosts no improvement-baseline surface yet",
+      "signer": "conveyor#3342 delivery author",
+      "surface": "improvements.baseline_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C1-D1 improvement baseline list (#3342); the walk hosts no improvement-baseline surface yet",
+      "signer": "conveyor#3342 delivery author",
+      "surface": "improvements.baseline_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C1-D1 improvement baseline upsert (#3342); the walk hosts no improvement-baseline surface yet",
+      "signer": "conveyor#3342 delivery author",
+      "surface": "improvements.baseline_upsert"
     }
   ],
   "schema": 1
