@@ -9175,6 +9175,174 @@
       "definition": "GitHub's merge commit SHA of a merged pull request.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "version_no",
+      "definition": "1-based version number of a row within its versioned owner.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "activated_by",
+      "definition": "Identifier of the actor that activated a versioned row.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "activated_at",
+      "definition": "Instant a versioned row was activated.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "pinned_by",
+      "definition": "Identifier of the actor that pinned a project to a version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "pinned_at",
+      "definition": "Instant a project was pinned to a version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "profile_id",
+      "definition": "Identifier of the research profile a row belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "profile_version_id",
+      "definition": "Identifier of the research profile version a row names.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "authors",
+      "definition": "Author list of a bibliographic record.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "year",
+      "definition": "Publication year of a bibliographic record.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "rights",
+      "definition": "Rights class recorded on a row: store, process, display, export, redistribute and licence.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "protocol_id",
+      "definition": "Identifier of the research protocol a row belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "corpus_id",
+      "definition": "Identifier of the research corpus a row belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "corpus_version_id",
+      "definition": "Identifier of the research corpus version a row belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_source_id",
+      "definition": "Identifier of the research source a row names.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "sealed_by",
+      "definition": "Identifier of the actor that sealed a corpus version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "sealed_at",
+      "definition": "Instant a corpus version was sealed.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "locked_by",
+      "definition": "Identifier of the approver that locked a protocol version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "locked_at",
+      "definition": "Instant a protocol version was locked.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "member_hashes",
+      "definition": "Pinned member hash list recorded on a sealed corpus version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_profile",
+      "definition": "The `research_profile` table stores the tenant research profile identity: the field-neutral kernel's versioned solution profile (vocabulary, schemas, gates, role mappings, templates, terminology bindings, interpretation ceiling and retention policy) and its lifecycle (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_profile_version",
+      "definition": "The `research_profile_version` table stores one immutable version of a tenant research profile definition with its canonical content hash; the only in-place transition is the lifecycle (draft, active, superseded) (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_profile_pin",
+      "definition": "The `research_profile_pin` table pins one project to one activated research profile version, so a newer activation leaves the project reproducible on the version it pinned (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_source",
+      "definition": "The `research_source` table stores the append-only bibliographic identity of a research work: DOI, PMID, arXiv or ISBN in meta, title, authors, year, kind, rights class and origin, optionally linked to the conveyor source row and immutable document it names (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_protocol",
+      "definition": "The `research_protocol` table stores the tenant research protocol identity: a versioned, lockable statement of question, eligibility, outcomes, methods and automation policy for one research project (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_protocol_version",
+      "definition": "The `research_protocol_version` table stores one immutable version of a research protocol with its canonical content hash; a draft is locked through the human-only research.protocol.lock approval gate and locking a new version supersedes the prior locked one (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_corpus",
+      "definition": "The `research_corpus` table stores the tenant research corpus identity: a versioned set of source records and document versions used by one research project (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_corpus_version",
+      "definition": "The `research_corpus_version` table stores one version of a research corpus: open while members are added, sealed once every member hash is pinned into the member hash list and its canonical content hash; a sealed version is frozen (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_corpus_member",
+      "definition": "The `research_corpus_member` table records one member of a research corpus version, naming a research source, a document or a conveyor source and pinning its content hash at seal (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -29336,7 +29504,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Document row.",
           "glossary_term": "id",
@@ -29349,7 +29518,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Document row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-knowledge-data-owner",
@@ -50006,7 +50177,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Project row.",
           "glossary_term": "id",
@@ -50020,6 +50192,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "unique (tenant_id, id)",
             "unique (tenant_id, key)"
           ],
           "definition": "Tenant that owns the Project row; defaults to the caller's tenant scope.",
@@ -54334,6 +54507,1885 @@
       ]
     },
     {
+      "table": "research_corpus",
+      "context": "knowledge",
+      "created_in": "0240_research_protocol_corpus.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_corpus` table stores the tenant research corpus identity: a versioned set of source records and document versions used by one research project (#3423).",
+      "glossary_term": "research_corpus",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research corpus.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, key)"
+          ],
+          "definition": "The tenant that owns the research corpus.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (key ~ '^[a-z][a-z0-9_-]{1,63}$')",
+            "unique (tenant_id, key)"
+          ],
+          "definition": "The tenant-scoped corpus key.",
+          "glossary_term": "key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Display title of the research corpus.",
+          "glossary_term": "title",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "One-line description of the research corpus.",
+          "glossary_term": "description",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the corpus belongs to, when anchored to one.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'active'",
+          "constraints": [
+            "check: (status IN ('active', 'retired'))"
+          ],
+          "definition": "Corpus lifecycle state: active or retired.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(meta) = 'object')"
+          ],
+          "definition": "Free metadata of the research corpus.",
+          "glossary_term": "meta",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the corpus row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the research corpus.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that last changed the research corpus.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant of the research corpus.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last change instant of the research corpus.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_corpus_member",
+      "context": "knowledge",
+      "created_in": "0240_research_protocol_corpus.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_corpus_member` table records one member of a research corpus version, naming a research source, a document or a conveyor source and pinning its content hash at seal (#3423).",
+      "glossary_term": "research_corpus_member",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_corpus_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the corpus member.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references document(tenant_id, id)",
+            "references research_corpus_version(tenant_id, id)",
+            "references research_source(tenant_id, id)",
+            "references source(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, corpus_version_id, ordinal)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the corpus member.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "corpus_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_corpus_version(tenant_id, id)",
+            "unique (tenant_id, corpus_version_id, ordinal)"
+          ],
+          "definition": "The corpus version the member belongs to.",
+          "glossary_term": "corpus_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "ordinal",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (ordinal >= 0)",
+            "unique (tenant_id, corpus_version_id, ordinal)"
+          ],
+          "definition": "The member's 0-based position within the version.",
+          "glossary_term": "ordinal",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "research_source_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( research_source_id IS NOT NULL OR document_id IS NOT NULL OR source_id IS NOT NULL )",
+            "references research_source(tenant_id, id)"
+          ],
+          "definition": "The bibliographic research source the member names, if any.",
+          "glossary_term": "research_source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( research_source_id IS NOT NULL OR document_id IS NOT NULL OR source_id IS NOT NULL )",
+            "references document(tenant_id, id)"
+          ],
+          "definition": "The document the member names, if any.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( research_source_id IS NOT NULL OR document_id IS NOT NULL OR source_id IS NOT NULL )",
+            "references source(tenant_id, id)"
+          ],
+          "definition": "The conveyor knowledge source the member names, if any.",
+          "glossary_term": "source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (content_hash IS NULL OR content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The member's pinned content hash, set at seal.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free note on the member.",
+          "glossary_term": "note",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(meta) = 'object')"
+          ],
+          "definition": "Free metadata of the member.",
+          "glossary_term": "meta",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that added the member.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Instant the member was added.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_corpus_version",
+      "context": "knowledge",
+      "created_in": "0240_research_protocol_corpus.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_corpus_version` table stores one version of a research corpus: open while members are added, sealed once every member hash is pinned into the member hash list and its canonical content hash; a sealed version is frozen (#3423).",
+      "glossary_term": "research_corpus_version",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_corpus",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research corpus version.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_corpus(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, corpus_id, version_no)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the research corpus version.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "corpus_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_corpus(tenant_id, id)",
+            "unique (tenant_id, corpus_id, version_no)"
+          ],
+          "definition": "The research corpus the version belongs to.",
+          "glossary_term": "corpus_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version_no",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (version_no >= 1)",
+            "unique (tenant_id, corpus_id, version_no)"
+          ],
+          "definition": "1-based version number within the corpus.",
+          "glossary_term": "version_no",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'open'",
+          "constraints": [
+            "check: ( status = 'open' OR (sealed_by IS NOT NULL AND sealed_at IS NOT NULL AND content_hash IS NOT NULL) )",
+            "check: ( status = 'sealed' OR (content_hash IS NULL AND jsonb_array_length(member_hashes) = 0) )",
+            "check: (status IN ('open', 'sealed'))"
+          ],
+          "definition": "Corpus version state: open (amendable) or sealed (frozen).",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "member_hashes",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: ( status = 'sealed' OR (content_hash IS NULL AND jsonb_array_length(member_hashes) = 0) )",
+            "check: (jsonb_typeof(member_hashes) = 'array')"
+          ],
+          "definition": "The pinned member hash list recorded at seal, one entry per member.",
+          "glossary_term": "member_hashes",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'open' OR (sealed_by IS NOT NULL AND sealed_at IS NOT NULL AND content_hash IS NOT NULL) )",
+            "check: ( status = 'sealed' OR (content_hash IS NULL AND jsonb_array_length(member_hashes) = 0) )",
+            "check: (content_hash IS NULL OR content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical member hash list, recorded at seal.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "sealed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'open' OR (sealed_by IS NOT NULL AND sealed_at IS NOT NULL AND content_hash IS NOT NULL) )",
+            "references app_user(id)"
+          ],
+          "definition": "The actor that sealed the version.",
+          "glossary_term": "sealed_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "sealed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'open' OR (sealed_by IS NOT NULL AND sealed_at IS NOT NULL AND content_hash IS NOT NULL) )"
+          ],
+          "definition": "Instant the version was sealed.",
+          "glossary_term": "sealed_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the version.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the version row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant of the corpus version.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last lifecycle change instant of the corpus version.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_profile",
+      "context": "knowledge",
+      "created_in": "0239_research_profile.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_profile` table stores the tenant research profile identity: the field-neutral kernel's versioned solution profile (vocabulary, schemas, gates, role mappings, templates, terminology bindings, interpretation ceiling and retention policy) and its lifecycle (#3423).",
+      "glossary_term": "research_profile",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research profile row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, key)"
+          ],
+          "definition": "The tenant that owns the research profile.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (key ~ '^[a-z][a-z0-9_-]{1,63}$')",
+            "unique (tenant_id, key)"
+          ],
+          "definition": "The tenant-scoped profile key (for example ahtapol-hta).",
+          "glossary_term": "key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')"
+          ],
+          "definition": "Display name of the research profile.",
+          "glossary_term": "name",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "One-line description of the research profile.",
+          "glossary_term": "description",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'active'",
+          "constraints": [
+            "check: (status IN ('active', 'retired'))"
+          ],
+          "definition": "Profile lifecycle state: active or retired.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(meta) = 'object')"
+          ],
+          "definition": "Free metadata of the research profile.",
+          "glossary_term": "meta",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the research profile.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that last changed the research profile.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant of the research profile.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last change instant of the research profile.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_profile_pin",
+      "context": "knowledge",
+      "created_in": "0239_research_profile.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_profile_pin` table pins one project to one activated research profile version, so a newer activation leaves the project reproducible on the version it pinned (#3423).",
+      "glossary_term": "research_profile_pin",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_profile_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the profile pin.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references research_profile_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, project_id)"
+          ],
+          "definition": "The tenant that owns the profile pin.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)",
+            "unique (tenant_id, project_id)"
+          ],
+          "definition": "The project the pin belongs to.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "profile_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_profile_version(tenant_id, id)"
+          ],
+          "definition": "The activated profile version the project is pinned to.",
+          "glossary_term": "profile_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pinned_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that pinned the project.",
+          "glossary_term": "pinned_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pinned_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Instant the project was pinned.",
+          "glossary_term": "pinned_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the pin row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant of the pin.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last change instant of the pin.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_profile_version",
+      "context": "knowledge",
+      "created_in": "0239_research_profile.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_profile_version` table stores one immutable version of a tenant research profile definition with its canonical content hash; the only in-place transition is the lifecycle (draft, active, superseded) (#3423).",
+      "glossary_term": "research_profile_version",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research profile version.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_profile(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, profile_id, version_no)"
+          ],
+          "definition": "The tenant that owns the research profile version.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_profile(tenant_id, id)",
+            "unique (tenant_id, profile_id, version_no)"
+          ],
+          "definition": "The research profile the version belongs to.",
+          "glossary_term": "profile_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version_no",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (version_no >= 1)",
+            "unique (tenant_id, profile_id, version_no)"
+          ],
+          "definition": "1-based version number within the profile.",
+          "glossary_term": "version_no",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "definition",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(definition) = 'object')"
+          ],
+          "definition": "The solution-profile document: vocabulary, schemas, gates, role mappings, templates, terminology bindings, interpretation ceiling and retention policy.",
+          "glossary_term": "definition",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical definition JSON.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: ( status = 'draft' OR (activated_by IS NOT NULL AND activated_at IS NOT NULL) )",
+            "check: (status IN ('draft', 'active', 'superseded'))"
+          ],
+          "definition": "Version lifecycle state: draft, active or superseded.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "activated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'draft' OR (activated_by IS NOT NULL AND activated_at IS NOT NULL) )",
+            "references app_user(id)"
+          ],
+          "definition": "The actor that activated the version.",
+          "glossary_term": "activated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "activated_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'draft' OR (activated_by IS NOT NULL AND activated_at IS NOT NULL) )"
+          ],
+          "definition": "Instant the version was activated.",
+          "glossary_term": "activated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the version.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the version row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant of the profile version.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last lifecycle change instant of the profile version.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_protocol",
+      "context": "knowledge",
+      "created_in": "0240_research_protocol_corpus.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_protocol` table stores the tenant research protocol identity: a versioned, lockable statement of question, eligibility, outcomes, methods and automation policy for one research project (#3423).",
+      "glossary_term": "research_protocol",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research protocol.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, key)"
+          ],
+          "definition": "The tenant that owns the research protocol.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (key ~ '^[a-z][a-z0-9_-]{1,63}$')",
+            "unique (tenant_id, key)"
+          ],
+          "definition": "The tenant-scoped protocol key.",
+          "glossary_term": "key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Display title of the research protocol.",
+          "glossary_term": "title",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "One-line description of the research protocol.",
+          "glossary_term": "description",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the protocol belongs to, when anchored to one.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'active'",
+          "constraints": [
+            "check: (status IN ('active', 'retired'))"
+          ],
+          "definition": "Protocol lifecycle state: active or retired.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(meta) = 'object')"
+          ],
+          "definition": "Free metadata of the research protocol.",
+          "glossary_term": "meta",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the protocol row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the research protocol.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that last changed the research protocol.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant of the research protocol.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last change instant of the research protocol.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_protocol_version",
+      "context": "knowledge",
+      "created_in": "0240_research_protocol_corpus.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_protocol_version` table stores one immutable version of a research protocol with its canonical content hash; a draft is locked through the human-only research.protocol.lock approval gate and locking a new version supersedes the prior locked one (#3423).",
+      "glossary_term": "research_protocol_version",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research protocol version.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_protocol(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, protocol_id, version_no)"
+          ],
+          "definition": "The tenant that owns the research protocol version.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol(tenant_id, id)",
+            "unique (tenant_id, protocol_id, version_no)"
+          ],
+          "definition": "The research protocol the version belongs to.",
+          "glossary_term": "protocol_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version_no",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (version_no >= 1)",
+            "unique (tenant_id, protocol_id, version_no)"
+          ],
+          "definition": "1-based version number within the protocol.",
+          "glossary_term": "version_no",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "definition",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(definition) = 'object')"
+          ],
+          "definition": "The protocol statement: question (PICOTS-like fields), eligibility criteria, outcomes, methods and automation policy.",
+          "glossary_term": "definition",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical protocol statement JSON.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: ( status = 'draft' OR (locked_by IS NOT NULL AND locked_at IS NOT NULL AND approval_id IS NOT NULL) )",
+            "check: (status IN ('draft', 'locked', 'superseded'))"
+          ],
+          "definition": "Version lifecycle state: draft, locked or superseded.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "locked_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'draft' OR (locked_by IS NOT NULL AND locked_at IS NOT NULL AND approval_id IS NOT NULL) )",
+            "references app_user(id)"
+          ],
+          "definition": "The approver that locked the version.",
+          "glossary_term": "locked_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "locked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'draft' OR (locked_by IS NOT NULL AND locked_at IS NOT NULL AND approval_id IS NOT NULL) )"
+          ],
+          "definition": "Instant the lock was approved.",
+          "glossary_term": "locked_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status = 'draft' OR (locked_by IS NOT NULL AND locked_at IS NOT NULL AND approval_id IS NOT NULL) )",
+            "references approval(id)"
+          ],
+          "definition": "The approval row that approved the lock.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the version.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the version row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant of the protocol version.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last lifecycle change instant of the protocol version.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_source",
+      "context": "knowledge",
+      "created_in": "0240_research_protocol_corpus.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_source` table stores the append-only bibliographic identity of a research work: DOI, PMID, arXiv or ISBN in meta, title, authors, year, kind, rights class and origin, optionally linked to the conveyor source row and immutable document it names (#3423).",
+      "glossary_term": "research_source",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research source record.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references document(tenant_id, id)",
+            "references source(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the research source record.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (kind IN ('journal_article', 'book', 'book_chapter', 'report', 'guideline', 'regulation', 'statute', 'standard', 'preprint', 'dataset', 'web_page', 'other'))"
+          ],
+          "definition": "The source kind: journal_article, book, book_chapter, report, guideline, regulation, statute, standard, preprint, dataset, web_page or other.",
+          "glossary_term": "kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "The title of the work.",
+          "glossary_term": "title",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "authors",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(authors) = 'array')"
+          ],
+          "definition": "The author list of the work as a JSON array.",
+          "glossary_term": "authors",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "year",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (year IS NULL OR (year >= 1000 AND year <= 9999))"
+          ],
+          "definition": "The publication year of the work, when known.",
+          "glossary_term": "year",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(meta) = 'object')"
+          ],
+          "definition": "External identifiers and other free metadata of the work (DOI, PMID, arXiv, ISBN).",
+          "glossary_term": "meta",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "rights",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(rights) = 'object')"
+          ],
+          "definition": "The rights class of the work: store, process, display, export, redistribute and licence.",
+          "glossary_term": "rights",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "origin",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(origin) = 'object')"
+          ],
+          "definition": "Where the record came from: URL, retrieved_at, edition, ETag or Last-Modified.",
+          "glossary_term": "origin",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references source(tenant_id, id)"
+          ],
+          "definition": "The conveyor knowledge source row the record is linked to, if any.",
+          "glossary_term": "source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references document(tenant_id, id)"
+          ],
+          "definition": "The immutable document whose bytes the record names, if any.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical bibliographic record as registered.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that registered the record.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Registration instant of the record.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "review_item",
       "context": "work",
       "created_in": "0156_review_item.sql",
@@ -58340,7 +60392,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Source row.",
           "glossary_term": "id",
@@ -58355,6 +60408,7 @@
           "default": "app_current_tenant()",
           "constraints": [
             "references tenant(id)",
+            "unique (tenant_id, id)",
             "unique (tenant_id, key)"
           ],
           "definition": "Tenant that owns the Source row; defaults to the caller's tenant scope.",

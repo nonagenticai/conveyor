@@ -141,7 +141,10 @@ BEGIN
         'memory_record_exclusion',
         -- T6 (conveyor#3177): the GitHub channel's fact history is the record of every previous
         -- fact; it is append-only, so an application bug cannot rewrite or erase history.
-        'github_fact_history'
+        'github_fact_history',
+        -- R2 of the research capability (0240): a registered bibliographic source record is a
+        -- fact; a correction is a new record, never an edit.
+        'research_source'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(
@@ -164,5 +167,27 @@ BEGIN
         REVOKE UPDATE, DELETE ON TABLE public.research_profile_version FROM conveyor_runtime;
         GRANT UPDATE (status, activated_by, activated_at, version, updated_at)
             ON TABLE public.research_profile_version TO conveyor_runtime;
+    END IF;
+END $$;
+
+-- R2 of the research capability (0240): a protocol version is an immutable statement (the
+-- runtime keeps UPDATE on the lock lifecycle columns only); a corpus version's content is the
+-- seal (`status`, `member_hashes`, `content_hash`, the seal stamps), frozen by the
+-- `research_corpus_version_sealed_immutable` trigger once sealed; a corpus member cannot be
+-- deleted. Guarded by to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_protocol_version') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_protocol_version FROM conveyor_runtime;
+        GRANT UPDATE (status, locked_by, locked_at, approval_id, version, updated_at)
+            ON TABLE public.research_protocol_version TO conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_corpus_version') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_corpus_version FROM conveyor_runtime;
+        GRANT UPDATE (status, member_hashes, content_hash, sealed_by, sealed_at, version, updated_at)
+            ON TABLE public.research_corpus_version TO conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_corpus_member') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_corpus_member FROM conveyor_runtime;
     END IF;
 END $$;

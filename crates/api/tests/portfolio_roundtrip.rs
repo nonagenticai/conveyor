@@ -347,6 +347,8 @@ fn s08_owns_no_principles_or_decisions_action() {
     // (`coach:read`, `lessons:read` — the coach queue and the lesson reads); #1388 added one
     // (`ops:read` — the incident queue and the runbook set); #1749 (M5V W1) added three
     // (`studio:read|write|propose` — the video-editing studio); S1 1.4 added one
-    // (`conversations:read` — the conversation surface's live stream).
-    assert_eq!(conveyor_actions::Scope::ALL.len(), 84);
+    // (`conversations:read` — the conversation surface's live stream); R2 of the research
+    // capability (conveyor#3423) added two (`research:read|write` — the research kernel's
+    // protocol, corpus, source and profile actions).
+    assert_eq!(conveyor_actions::Scope::ALL.len(), 86);
 }

@@ -1,8 +1,9 @@
 #![forbid(unsafe_code)]
-//! R1 of the research capability (`docs/plans/research-capability/README.md` §4.3 item 9;
-//! tracking issue #3423): the tenant research profile actions.
+//! The research capability's kernel actions (`docs/plans/research-capability/README.md` §4.3
+//! items 1–3 and 9; tracking issue #3423). R1 is the tenant research profile; R2 adds the
+//! bibliographic source, the versioned lockable protocol and the versioned sealable corpus.
 //!
-//! Five actions over `store::research_profile`:
+//! R1 — five actions over `store::research_profile`:
 //!
 //! * `research.profile_create` — one tenant-scoped profile identity (key, name, meta);
 //! * `research.profile_version` — one new draft version carrying the solution-profile
@@ -14,12 +15,31 @@
 //! * `research.profile_pin` — pin one project to one activated version (a project pins a
 //!   version, never a draft), so a newer activation leaves the project reproducible.
 //!
-//! Every input is closed (`#[serde(deny_unknown_fields)]`). The profile version's content is
-//! immutable once written: the database refuses an UPDATE of `definition`/`content_hash` from
-//! the runtime role (`scripts/grants-runtime.sql`), so no action here edits a version — a
-//! change is a new version.
+//! R2 — eleven actions over `store::research_source`, `store::research_protocol` and
+//! `store::research_corpus`:
+//!
+//! * `research.source_register`, `research.source_get` — the append-only bibliographic record;
+//! * `research.protocol_create`, `research.protocol_version`, `research.protocol_lock`,
+//!   `research.protocol_get`, `research.protocol_list` — the versioned protocol. `lock` opens
+//!   the `research.protocol.lock` approval gate on the target `research_protocol_version/<id>`;
+//!   [`apply_research_gate_effect_tx`] freezes the version inside `approvals.decide`'s
+//!   transaction when a person approves it (the gate is human-only, like the strategy gates);
+//! * `research.corpus_create`, `research.corpus_add`, `research.corpus_seal`,
+//!   `research.corpus_get` — the versioned corpus. A sealed version refuses member changes
+//!   (`409 corpus_version_sealed`; the 0240 trigger refuses the write at the database too) and
+//!   returns its pinned member hash list; adding to a sealed corpus opens the next version.
+//!
+//! Every input is closed (`#[serde(deny_unknown_fields)]`). A profile version's and a protocol
+//! version's content is immutable once written: the database refuses an UPDATE of
+//! `definition`/`content_hash` from the runtime role (`scripts/grants-runtime.sql`), so no
+//! action here edits a version — a change is a new version.
+//!
+//! R2 moved the scopes to the dedicated pair `research:read` / `research:write` (R1 reused
+//! `governance:*` while the pair was deferred): a read is open and a write is a member's work
+//! on the tenant's own research record.
 
 use chrono::{DateTime, Utc};
+use conveyor_domain::{ApprovalStatus, TenantId};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -27,15 +47,45 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::control::{invalid, store_error};
+use crate::control::{approval_error, invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
+use store::research_corpus::{
+    NewCorpusMember, NewResearchCorpus, ResearchCorpusMemberRow, ResearchCorpusRow,
+    ResearchCorpusStoreError, ResearchCorpusVersionRow, ResearchCorpusVersionSummary,
+};
 use store::research_profile::{
     NewResearchProfile, NewResearchProfilePin, NewResearchProfileVersion, ResearchProfilePinRow,
     ResearchProfileRow, ResearchProfileStoreError, ResearchProfileVersionRow,
     ResearchProfileVersionSummary,
 };
+use store::research_protocol::{
+    NewResearchProtocol, NewResearchProtocolVersion, ResearchProtocolRow,
+    ResearchProtocolStoreError, ResearchProtocolVersionRow, ResearchProtocolVersionSummary,
+};
+use store::research_source::{NewResearchSource, ResearchSourceRow, ResearchSourceStoreError};
+
+/// The approval gate that freezes one protocol version.
+pub(crate) const GATE_PROTOCOL_LOCK: &str = "research.protocol.lock";
+/// The `meta.target` prefix for a protocol-lock gate.
+const PROTOCOL_VERSION_TARGET_PREFIX: &str = "research_protocol_version/";
+
+/// The closed source-kind vocabulary — the migration's CHECK.
+const SOURCE_KINDS: [&str; 12] = [
+    "journal_article",
+    "book",
+    "book_chapter",
+    "report",
+    "guideline",
+    "regulation",
+    "statute",
+    "standard",
+    "preprint",
+    "dataset",
+    "web_page",
+    "other",
+];
 
 // ── views ────────────────────────────────────────────────────────────────────────────────
 
@@ -327,7 +377,7 @@ fn profile_error(error: ResearchProfileStoreError, action: &str) -> ActionError 
     name = "research.profile_create",
     version = 1,
     kind = "internal",
-    scopes = ["governance:write"],
+    scopes = ["research:write"],
     idempotent = false,
     timeout_ms = 30000,
     effect = "write",
@@ -377,7 +427,7 @@ async fn research_profile_create(
     name = "research.profile_version",
     version = 1,
     kind = "internal",
-    scopes = ["governance:write"],
+    scopes = ["research:write"],
     idempotent = false,
     timeout_ms = 30000,
     effect = "write",
@@ -416,7 +466,7 @@ async fn research_profile_version(
     name = "research.profile_activate",
     version = 1,
     kind = "internal",
-    scopes = ["governance:write"],
+    scopes = ["research:write"],
     idempotent = true,
     timeout_ms = 30000,
     effect = "write",
@@ -445,7 +495,7 @@ async fn research_profile_activate(
     name = "research.profile_get",
     version = 1,
     kind = "internal",
-    scopes = ["governance:read"],
+    scopes = ["research:read"],
     idempotent = true,
     timeout_ms = 30000,
     effect = "read",
@@ -514,7 +564,7 @@ async fn research_profile_get(
     name = "research.profile_pin",
     version = 1,
     kind = "internal",
-    scopes = ["governance:write"],
+    scopes = ["research:write"],
     idempotent = true,
     timeout_ms = 30000,
     effect = "write",
@@ -539,4 +589,1332 @@ async fn research_profile_pin(
     .await
     .map_err(|error| profile_error(error, action))?;
     Ok(pin_view(&row))
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+// R2 — research source, protocol and corpus
+// ═════════════════════════════════════════════════════════════════════════════════════════
+
+// ── R2 views ─────────────────────────────────────────────────────────────────────────────
+
+/// One registered bibliographic research source.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SourceOut {
+    /// Row id.
+    pub id: Uuid,
+    /// `journal_article | book | ... | other`.
+    pub kind: String,
+    /// The work's title.
+    pub title: String,
+    /// The author list (a JSON array).
+    pub authors: Value,
+    /// Publication year, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub year: Option<i32>,
+    /// External identifiers and other free metadata.
+    pub meta: Value,
+    /// The rights class: store / process / display / export / redistribute and licence.
+    pub rights: Value,
+    /// Where the record came from.
+    pub origin: Value,
+    /// The linked conveyor source row, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<Uuid>,
+    /// The linked document, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// SHA-256 of the canonical bibliographic record as registered.
+    pub content_hash: String,
+    /// Who registered the record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Uuid>,
+    /// Registration instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One research protocol identity.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProtocolOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The tenant-scoped protocol key.
+    pub key: String,
+    /// Display title.
+    pub title: String,
+    /// One-line description.
+    pub description: String,
+    /// The project the protocol belongs to, when anchored to one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// `active | retired`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One research protocol version with its definition document.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProtocolVersionOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning protocol.
+    pub protocol_id: Uuid,
+    /// 1-based version number within the protocol.
+    pub version_no: i32,
+    /// The protocol statement: question, eligibility, outcomes, methods, automation policy.
+    pub definition: Value,
+    /// SHA-256 of the canonical definition JSON.
+    pub content_hash: String,
+    /// `draft | locked | superseded`.
+    pub status: String,
+    /// Who approved the lock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked_by: Option<Uuid>,
+    /// When the lock was approved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked_at: Option<DateTime<Utc>>,
+    /// The approval row that approved the lock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval_id: Option<Uuid>,
+    /// Who created the version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Uuid>,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One protocol version's list entry — no definition body.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProtocolVersionSummaryOut {
+    /// Row id.
+    pub id: Uuid,
+    /// 1-based version number within the protocol.
+    pub version_no: i32,
+    /// `draft | locked | superseded`.
+    pub status: String,
+    /// SHA-256 of the canonical definition JSON.
+    pub content_hash: String,
+    /// Who approved the lock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked_by: Option<Uuid>,
+    /// When the lock was approved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked_at: Option<DateTime<Utc>>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.protocol_get` — the protocol with its locked, selected and listed versions.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProtocolDetailOut {
+    /// The protocol identity.
+    pub protocol: ProtocolOut,
+    /// The protocol's locked version, when one is locked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked_version: Option<ProtocolVersionOut>,
+    /// The version the caller named (or the locked one when none was named).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<ProtocolVersionOut>,
+    /// Every version, newest first, without the definition body.
+    pub versions: Vec<ProtocolVersionSummaryOut>,
+}
+
+/// `research.protocol_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProtocolListOut {
+    /// The tenant's protocols, newest first.
+    pub protocols: Vec<ProtocolOut>,
+}
+
+/// `research.protocol_lock` output: the pending (or already pending) lock gate.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProtocolLockOut {
+    /// The approval row that decides the lock.
+    pub approval_id: Uuid,
+    /// The gate name (`research.protocol.lock`).
+    pub gate: String,
+    /// What the gate authorises (`research_protocol_version/<id>`).
+    pub target: String,
+    /// The gate's status (`pending`).
+    pub status: String,
+}
+
+/// One research corpus identity.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CorpusOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The tenant-scoped corpus key.
+    pub key: String,
+    /// Display title.
+    pub title: String,
+    /// One-line description.
+    pub description: String,
+    /// The project the corpus belongs to, when anchored to one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// `active | retired`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One research corpus version with its sealed member hash list.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CorpusVersionOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning corpus.
+    pub corpus_id: Uuid,
+    /// 1-based version number within the corpus.
+    pub version_no: i32,
+    /// `open | sealed`.
+    pub status: String,
+    /// The pinned member hash list, set at seal.
+    pub member_hashes: Value,
+    /// SHA-256 of the canonical member hash list, set at seal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_hash: Option<String>,
+    /// Who sealed the version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed_by: Option<Uuid>,
+    /// When the version was sealed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed_at: Option<DateTime<Utc>>,
+    /// Who created the version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Uuid>,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One corpus version's list entry — no member hash list.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CorpusVersionSummaryOut {
+    /// Row id.
+    pub id: Uuid,
+    /// 1-based version number within the corpus.
+    pub version_no: i32,
+    /// `open | sealed`.
+    pub status: String,
+    /// SHA-256 of the canonical member hash list, set at seal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_hash: Option<String>,
+    /// Who sealed the version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed_by: Option<Uuid>,
+    /// When the version was sealed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed_at: Option<DateTime<Utc>>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One member of a corpus version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CorpusMemberOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The corpus version the member belongs to.
+    pub corpus_version_id: Uuid,
+    /// The member's position in the version (0-based, dense).
+    pub ordinal: i32,
+    /// The bibliographic research source it names, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub research_source_id: Option<Uuid>,
+    /// The document it names, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// The conveyor knowledge source it names, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<Uuid>,
+    /// The pinned content hash, set at seal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_hash: Option<String>,
+    /// Free note.
+    pub note: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// Who added the member.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Uuid>,
+    /// When the member was added.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.corpus_get` (and `research.corpus_create`) — the corpus with its versions and
+/// the members of the selected version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CorpusDetailOut {
+    /// The corpus identity.
+    pub corpus: CorpusOut,
+    /// The version the caller named (or the newest one when none was named).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<CorpusVersionOut>,
+    /// Every version, newest first, without the member hash list.
+    pub versions: Vec<CorpusVersionSummaryOut>,
+    /// The selected version's members, in ordinal order.
+    pub members: Vec<CorpusMemberOut>,
+}
+
+/// `research.corpus_seal` output: the sealed version and its pinned members.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SealedCorpusOut {
+    /// The sealed version, carrying the pinned member hash list and its hash.
+    pub version: CorpusVersionOut,
+    /// Its members, in ordinal order, each with its pinned content hash.
+    pub members: Vec<CorpusMemberOut>,
+}
+
+// ── R2 inputs ────────────────────────────────────────────────────────────────────────────
+
+/// `research.source_register` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceRegisterIn {
+    /// `journal_article | book | book_chapter | report | guideline | regulation | statute |
+    /// standard | preprint | dataset | web_page | other`.
+    pub kind: String,
+    /// The work's title.
+    pub title: String,
+    /// The author list (a JSON array of names or author objects).
+    #[serde(default)]
+    pub authors: Option<Value>,
+    /// Publication year, when known.
+    #[serde(default)]
+    pub year: Option<i32>,
+    /// External identifiers and other free metadata (DOI, PMID, arXiv, ISBN, ...).
+    #[serde(default)]
+    pub meta: Option<Value>,
+    /// The rights class: store / process / display / export / redistribute and licence.
+    #[serde(default)]
+    pub rights: Option<Value>,
+    /// Where the record came from: URL, retrieved_at, edition, ETag/Last-Modified, ...
+    #[serde(default)]
+    pub origin: Option<Value>,
+    /// The conveyor `source` row to link, if any.
+    #[serde(default)]
+    pub source_id: Option<Uuid>,
+    /// The immutable `document` to link, if any.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+}
+
+/// `research.source_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceGetIn {
+    /// The research source id.
+    pub source_id: Uuid,
+}
+
+/// `research.protocol_create` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProtocolCreateIn {
+    /// The tenant-scoped protocol key (`^[a-z][a-z0-9_-]{1,63}$`).
+    pub key: String,
+    /// Display title.
+    pub title: String,
+    /// One-line description.
+    #[serde(default)]
+    pub description: Option<String>,
+    /// The project the protocol belongs to, if anchored to one.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// Free metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// `research.protocol_version` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProtocolVersionIn {
+    /// The owning protocol.
+    pub protocol_id: Uuid,
+    /// The protocol statement: question (PICOTS-like fields), eligibility criteria, outcomes,
+    /// methods and automation policy.
+    pub definition: Value,
+}
+
+/// `research.protocol_lock` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProtocolLockIn {
+    /// The draft version to lock (through the `research.protocol.lock` approval gate).
+    pub version_id: Uuid,
+}
+
+/// `research.protocol_get` input — name exactly one of `protocol_id` or `key`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProtocolGetIn {
+    /// The protocol id.
+    #[serde(default)]
+    pub protocol_id: Option<Uuid>,
+    /// The tenant-scoped protocol key.
+    #[serde(default)]
+    pub key: Option<String>,
+    /// A specific version to return; absent returns the locked version.
+    #[serde(default)]
+    pub version_id: Option<Uuid>,
+}
+
+/// `research.protocol_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProtocolListIn {
+    /// Narrow to one project.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// Maximum rows (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.corpus_create` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CorpusCreateIn {
+    /// The tenant-scoped corpus key (`^[a-z][a-z0-9_-]{1,63}$`).
+    pub key: String,
+    /// Display title.
+    pub title: String,
+    /// One-line description.
+    #[serde(default)]
+    pub description: Option<String>,
+    /// The project the corpus belongs to, if anchored to one.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// Free metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// `research.corpus_add` input — name at least one of the three member references.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CorpusAddIn {
+    /// The corpus to add to.
+    pub corpus_id: Uuid,
+    /// The version to add to; absent targets the open version (opening the next version when
+    /// the latest is sealed). A named sealed version is refused (`409 corpus_version_sealed`).
+    #[serde(default)]
+    pub version_id: Option<Uuid>,
+    /// The bibliographic research source the member names, if any.
+    #[serde(default)]
+    pub research_source_id: Option<Uuid>,
+    /// The document the member names, if any.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    /// The conveyor knowledge source the member names, if any.
+    #[serde(default)]
+    pub source_id: Option<Uuid>,
+    /// Free note.
+    #[serde(default)]
+    pub note: Option<String>,
+    /// Free metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// `research.corpus_seal` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CorpusSealIn {
+    /// The corpus whose open version is sealed.
+    pub corpus_id: Uuid,
+    /// A specific open version to seal; absent seals the corpus's open version.
+    #[serde(default)]
+    pub version_id: Option<Uuid>,
+}
+
+/// `research.corpus_get` input — name exactly one of `corpus_id` or `key`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CorpusGetIn {
+    /// The corpus id.
+    #[serde(default)]
+    pub corpus_id: Option<Uuid>,
+    /// The tenant-scoped corpus key.
+    #[serde(default)]
+    pub key: Option<String>,
+    /// A specific version to return; absent returns the newest version.
+    #[serde(default)]
+    pub version_id: Option<Uuid>,
+}
+
+// ── R2 mapping ───────────────────────────────────────────────────────────────────────────
+
+fn source_error(error: ResearchSourceStoreError, action: &str) -> ActionError {
+    match error {
+        ResearchSourceStoreError::Database(error) => store_error(error, action),
+        ResearchSourceStoreError::NotFound(what) => {
+            ActionError::resource_not_found(&format!("such {what}"))
+        }
+        ResearchSourceStoreError::Invalid(detail) => invalid("source", "invalid_value", detail),
+    }
+}
+
+fn protocol_error(error: ResearchProtocolStoreError, action: &str) -> ActionError {
+    match error {
+        ResearchProtocolStoreError::Database(error) => store_error(error, action),
+        ResearchProtocolStoreError::NotFound(what) => {
+            ActionError::resource_not_found(&format!("such {what}"))
+        }
+        ResearchProtocolStoreError::Invalid(detail) => invalid("protocol", "invalid_value", detail),
+        ResearchProtocolStoreError::VersionSuperseded => ActionError::new(
+            409,
+            "protocol_version_superseded",
+            "a superseded protocol version is immutable history; create a new version",
+        ),
+        ResearchProtocolStoreError::VersionNotDraft(status) => ActionError::new(
+            409,
+            "protocol_version_not_draft",
+            format!("only a draft protocol version can be locked (it is {status})"),
+        ),
+    }
+}
+
+fn corpus_error(error: ResearchCorpusStoreError, action: &str) -> ActionError {
+    match error {
+        ResearchCorpusStoreError::Database(error) => store_error(error, action),
+        ResearchCorpusStoreError::NotFound(what) => {
+            ActionError::resource_not_found(&format!("such {what}"))
+        }
+        ResearchCorpusStoreError::Invalid(detail) => invalid("corpus", "invalid_value", detail),
+        ResearchCorpusStoreError::VersionSealed => ActionError::new(
+            409,
+            "corpus_version_sealed",
+            "a sealed corpus version refuses member changes; an amendment is a new version",
+        ),
+        ResearchCorpusStoreError::DocumentWithoutHash => ActionError::new(
+            422,
+            "corpus_document_without_hash",
+            "the member's document has no content hash to pin at seal",
+        ),
+    }
+}
+
+fn source_view(row: &ResearchSourceRow) -> SourceOut {
+    SourceOut {
+        id: row.id,
+        kind: row.kind.clone(),
+        title: row.title.clone(),
+        authors: row.authors.clone(),
+        year: row.year,
+        meta: row.meta.clone(),
+        rights: row.rights.clone(),
+        origin: row.origin.clone(),
+        source_id: row.source_id,
+        document_id: row.document_id,
+        content_hash: row.content_hash.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn protocol_view(row: &ResearchProtocolRow) -> ProtocolOut {
+    ProtocolOut {
+        id: row.id,
+        key: row.key.clone(),
+        title: row.title.clone(),
+        description: row.description.clone(),
+        project_id: row.project_id,
+        status: row.status.clone(),
+        meta: row.meta.clone(),
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn protocol_version_view(row: &ResearchProtocolVersionRow) -> ProtocolVersionOut {
+    ProtocolVersionOut {
+        id: row.id,
+        protocol_id: row.protocol_id,
+        version_no: row.version_no,
+        definition: row.definition.clone(),
+        content_hash: row.content_hash.clone(),
+        status: row.status.clone(),
+        locked_by: row.locked_by,
+        locked_at: row.locked_at,
+        approval_id: row.approval_id,
+        created_by: row.created_by,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn protocol_summary_view(row: &ResearchProtocolVersionSummary) -> ProtocolVersionSummaryOut {
+    ProtocolVersionSummaryOut {
+        id: row.id,
+        version_no: row.version_no,
+        status: row.status.clone(),
+        content_hash: row.content_hash.clone(),
+        locked_by: row.locked_by,
+        locked_at: row.locked_at,
+        created_at: row.created_at,
+    }
+}
+
+fn corpus_view(row: &ResearchCorpusRow) -> CorpusOut {
+    CorpusOut {
+        id: row.id,
+        key: row.key.clone(),
+        title: row.title.clone(),
+        description: row.description.clone(),
+        project_id: row.project_id,
+        status: row.status.clone(),
+        meta: row.meta.clone(),
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn corpus_version_view(row: &ResearchCorpusVersionRow) -> CorpusVersionOut {
+    CorpusVersionOut {
+        id: row.id,
+        corpus_id: row.corpus_id,
+        version_no: row.version_no,
+        status: row.status.clone(),
+        member_hashes: row.member_hashes.clone(),
+        content_hash: row.content_hash.clone(),
+        sealed_by: row.sealed_by,
+        sealed_at: row.sealed_at,
+        created_by: row.created_by,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn corpus_version_summary_view(row: &ResearchCorpusVersionSummary) -> CorpusVersionSummaryOut {
+    CorpusVersionSummaryOut {
+        id: row.id,
+        version_no: row.version_no,
+        status: row.status.clone(),
+        content_hash: row.content_hash.clone(),
+        sealed_by: row.sealed_by,
+        sealed_at: row.sealed_at,
+        created_at: row.created_at,
+    }
+}
+
+fn corpus_version_summary_from_row(row: &ResearchCorpusVersionRow) -> CorpusVersionSummaryOut {
+    CorpusVersionSummaryOut {
+        id: row.id,
+        version_no: row.version_no,
+        status: row.status.clone(),
+        content_hash: row.content_hash.clone(),
+        sealed_by: row.sealed_by,
+        sealed_at: row.sealed_at,
+        created_at: row.created_at,
+    }
+}
+
+fn corpus_member_view(row: &ResearchCorpusMemberRow) -> CorpusMemberOut {
+    CorpusMemberOut {
+        id: row.id,
+        corpus_version_id: row.corpus_version_id,
+        ordinal: row.ordinal,
+        research_source_id: row.research_source_id,
+        document_id: row.document_id,
+        source_id: row.source_id,
+        content_hash: row.content_hash.clone(),
+        note: row.note.clone(),
+        meta: row.meta.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn json_object_or_empty(value: Option<Value>, field: &str) -> Result<Value, ActionError> {
+    let value = value.unwrap_or_else(|| json!({}));
+    if !value.is_object() {
+        return Err(invalid(field, "invalid_value", "must be a JSON object"));
+    }
+    Ok(value)
+}
+
+// ── research.source_register / research.source_get ───────────────────────────────────────
+
+/// Register one bibliographic research source record.
+#[crate::action(
+    name = "research.source_register",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_source_register(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SourceRegisterIn,
+) -> Result<HandlerOutput<SourceOut>, ActionError> {
+    let action = "research.source_register";
+    let kind = input.kind.trim();
+    if !SOURCE_KINDS.contains(&kind) {
+        return Err(invalid(
+            "kind",
+            "invalid_value",
+            format!("{kind:?} is not one of {}", SOURCE_KINDS.join(", ")),
+        ));
+    }
+    let title = input.title.trim();
+    if title.is_empty() {
+        return Err(invalid("title", "required", "must not be empty"));
+    }
+    let authors = input.authors.unwrap_or_else(|| json!([]));
+    if !authors.is_array() {
+        return Err(invalid(
+            "authors",
+            "invalid_value",
+            "must be a JSON array of names or author objects",
+        ));
+    }
+    if let Some(year) = input.year
+        && !(1000..=9999).contains(&year)
+    {
+        return Err(invalid(
+            "year",
+            "invalid_value",
+            "must be a four-digit year",
+        ));
+    }
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let rights = json_object_or_empty(input.rights, "rights")?;
+    let origin = json_object_or_empty(input.origin, "origin")?;
+    let row = store::research_source::source_register_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewResearchSource {
+            kind: kind.to_owned(),
+            title: title.to_owned(),
+            authors,
+            year: input.year,
+            meta,
+            rights,
+            origin,
+            source_id: input.source_id,
+            document_id: input.document_id,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| source_error(error, action))?;
+    Ok(HandlerOutput::created(source_view(&row)))
+}
+
+/// Read one registered research source.
+#[crate::action(
+    name = "research.source_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_source_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SourceGetIn,
+) -> Result<SourceOut, ActionError> {
+    let action = "research.source_get";
+    let row = store::research_source::source_get_tx(&mut *tx, ctx.tenant, input.source_id)
+        .await
+        .map_err(|error| source_error(error, action))?;
+    Ok(source_view(&row))
+}
+
+// ── research.protocol_* ──────────────────────────────────────────────────────────────────
+
+/// Create one research protocol identity.
+#[crate::action(
+    name = "research.protocol_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_protocol_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProtocolCreateIn,
+) -> Result<HandlerOutput<ProtocolOut>, ActionError> {
+    let action = "research.protocol_create";
+    let key = input.key.trim();
+    if !valid_key(key) {
+        return Err(invalid(
+            "key",
+            "invalid_value",
+            "a protocol key matches ^[a-z][a-z0-9_-]{1,63}$",
+        ));
+    }
+    let title = input.title.trim();
+    if title.is_empty() {
+        return Err(invalid("title", "required", "must not be empty"));
+    }
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let row = store::research_protocol::protocol_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewResearchProtocol {
+            key: key.to_owned(),
+            title: title.to_owned(),
+            description: input.description.unwrap_or_default().trim().to_owned(),
+            project_id: input.project_id,
+            meta,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| protocol_error(error, action))?;
+    Ok(HandlerOutput::created(protocol_view(&row)))
+}
+
+/// Write one new draft version of a research protocol.
+#[crate::action(
+    name = "research.protocol_version",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_protocol_version(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProtocolVersionIn,
+) -> Result<HandlerOutput<ProtocolVersionOut>, ActionError> {
+    let action = "research.protocol_version";
+    if !input.definition.is_object() {
+        return Err(invalid(
+            "definition",
+            "invalid_value",
+            "the protocol statement is a JSON object",
+        ));
+    }
+    let row = store::research_protocol::protocol_version_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: input.protocol_id,
+            definition: input.definition,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| protocol_error(error, action))?;
+    Ok(HandlerOutput::created(protocol_version_view(&row)))
+}
+
+/// Open the `research.protocol.lock` approval gate for one draft protocol version.
+///
+/// The lock itself is applied by `approvals.decide` (through
+/// [`apply_research_gate_effect_tx`]) when a person approves the gate. A gate already pending
+/// on the same version is returned rather than duplicated.
+#[crate::action(
+    name = "research.protocol_lock",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_protocol_lock(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProtocolLockIn,
+) -> Result<ProtocolLockOut, ActionError> {
+    let action = "research.protocol_lock";
+    let version =
+        store::research_protocol::protocol_lock_check_tx(&mut *tx, ctx.tenant, input.version_id)
+            .await
+            .map_err(|error| protocol_error(error, action))?;
+    let protocol =
+        store::research_protocol::protocol_get_tx(&mut *tx, ctx.tenant, version.protocol_id)
+            .await
+            .map_err(|error| protocol_error(error, action))?;
+    let target = format!("{PROTOCOL_VERSION_TARGET_PREFIX}{}", version.id);
+    // One pending lock gate per version: a repeated request returns the gate already open.
+    let pending: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM approval
+          WHERE tenant_id = $1 AND gate = $2 AND status = 'pending'
+            AND meta->>'target' = $3
+          ORDER BY created_at
+          LIMIT 1",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(GATE_PROTOCOL_LOCK)
+    .bind(&target)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    if let Some(approval_id) = pending {
+        return Ok(ProtocolLockOut {
+            approval_id,
+            gate: GATE_PROTOCOL_LOCK.to_owned(),
+            target,
+            status: "pending".to_owned(),
+        });
+    }
+    // The tenant's gate-policy row is the quorum floor, as it is for `approvals.request`.
+    let required_decisions =
+        match store::approval_policy::get(&mut *tx, ctx.tenant, GATE_PROTOCOL_LOCK).await {
+            Ok(Some(policy)) => policy.required_decisions,
+            Ok(None) => 1,
+            Err(error) => {
+                tracing::error!(%error, "research: read the protocol-lock gate policy");
+                return Err(ActionError::internal());
+            }
+        };
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Lock research protocol {} version {} (content {})",
+            protocol.key, version.version_no, version.content_hash
+        ),
+        "protocol_id": version.protocol_id,
+        "protocol_version_id": version.id,
+        "content_hash": version.content_hash,
+    });
+    let new = store::approval::NewApproval {
+        project_id: protocol.project_id,
+        gate: GATE_PROTOCOL_LOCK.to_owned(),
+        kind: "gate".to_owned(),
+        required_decisions,
+        requested_by: Some(ctx.actor_id),
+        meta,
+        ..store::approval::NewApproval::new(GATE_PROTOCOL_LOCK, "gate")
+    };
+    let approval = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| approval_error(error, action))?;
+    Ok(ProtocolLockOut {
+        approval_id: approval.id,
+        gate: GATE_PROTOCOL_LOCK.to_owned(),
+        target,
+        status: approval.status.as_str().to_owned(),
+    })
+}
+
+/// Read one protocol with its locked version, a named version and the version list.
+#[crate::action(
+    name = "research.protocol_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_protocol_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProtocolGetIn,
+) -> Result<ProtocolDetailOut, ActionError> {
+    let action = "research.protocol_get";
+    let protocol = match (input.protocol_id, input.key.as_deref()) {
+        (Some(protocol_id), None) => {
+            store::research_protocol::protocol_get_tx(&mut *tx, ctx.tenant, protocol_id)
+                .await
+                .map_err(|error| protocol_error(error, action))?
+        }
+        (None, Some(key)) => {
+            let key = key.trim();
+            store::research_protocol::protocol_get_by_key_tx(&mut *tx, ctx.tenant, key)
+                .await
+                .map_err(|error| protocol_error(error, action))?
+        }
+        _ => {
+            return Err(invalid(
+                "protocol_id",
+                "required",
+                "name exactly one of protocol_id or key",
+            ));
+        }
+    };
+    let locked_version =
+        store::research_protocol::protocol_locked_version_tx(&mut *tx, ctx.tenant, protocol.id)
+            .await
+            .map_err(|error| protocol_error(error, action))?;
+    let version = match input.version_id {
+        Some(version_id) => {
+            let row =
+                store::research_protocol::protocol_version_get_tx(&mut *tx, ctx.tenant, version_id)
+                    .await
+                    .map_err(|error| protocol_error(error, action))?;
+            if row.protocol_id != protocol.id {
+                return Err(ActionError::resource_not_found(
+                    "such research protocol version",
+                ));
+            }
+            Some(row)
+        }
+        None => locked_version.clone(),
+    };
+    let versions =
+        store::research_protocol::protocol_version_list_tx(&mut *tx, ctx.tenant, protocol.id)
+            .await
+            .map_err(|error| protocol_error(error, action))?;
+    Ok(ProtocolDetailOut {
+        protocol: protocol_view(&protocol),
+        locked_version: locked_version.as_ref().map(protocol_version_view),
+        version: version.as_ref().map(protocol_version_view),
+        versions: versions.iter().map(protocol_summary_view).collect(),
+    })
+}
+
+/// List the tenant's research protocols, newest first.
+#[crate::action(
+    name = "research.protocol_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_protocol_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProtocolListIn,
+) -> Result<ProtocolListOut, ActionError> {
+    let action = "research.protocol_list";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows =
+        store::research_protocol::protocol_list_tx(&mut *tx, ctx.tenant, input.project_id, limit)
+            .await
+            .map_err(|error| protocol_error(error, action))?;
+    Ok(ProtocolListOut {
+        protocols: rows.iter().map(protocol_view).collect(),
+    })
+}
+
+// ── research.corpus_* ────────────────────────────────────────────────────────────────────
+
+/// Create one research corpus identity and its first open version.
+#[crate::action(
+    name = "research.corpus_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_corpus_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CorpusCreateIn,
+) -> Result<HandlerOutput<CorpusDetailOut>, ActionError> {
+    let action = "research.corpus_create";
+    let key = input.key.trim();
+    if !valid_key(key) {
+        return Err(invalid(
+            "key",
+            "invalid_value",
+            "a corpus key matches ^[a-z][a-z0-9_-]{1,63}$",
+        ));
+    }
+    let title = input.title.trim();
+    if title.is_empty() {
+        return Err(invalid("title", "required", "must not be empty"));
+    }
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let (corpus, version) = store::research_corpus::corpus_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewResearchCorpus {
+            key: key.to_owned(),
+            title: title.to_owned(),
+            description: input.description.unwrap_or_default().trim().to_owned(),
+            project_id: input.project_id,
+            meta,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| corpus_error(error, action))?;
+    Ok(HandlerOutput::created(CorpusDetailOut {
+        corpus: corpus_view(&corpus),
+        version: Some(corpus_version_view(&version)),
+        versions: vec![corpus_version_summary_from_row(&version)],
+        members: Vec::new(),
+    }))
+}
+
+/// Add one member to a corpus version (the open version, or a new version when sealed).
+#[crate::action(
+    name = "research.corpus_add",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_corpus_add(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CorpusAddIn,
+) -> Result<HandlerOutput<CorpusMemberOut>, ActionError> {
+    let action = "research.corpus_add";
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let (_, member) = store::research_corpus::corpus_add_member_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewCorpusMember {
+            corpus_id: input.corpus_id,
+            version_id: input.version_id,
+            research_source_id: input.research_source_id,
+            document_id: input.document_id,
+            source_id: input.source_id,
+            note: input.note.unwrap_or_default().trim().to_owned(),
+            meta,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| corpus_error(error, action))?;
+    Ok(HandlerOutput::created(corpus_member_view(&member)))
+}
+
+/// Seal a corpus version: pin every member's content hash and freeze the version.
+#[crate::action(
+    name = "research.corpus_seal",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_corpus_seal(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CorpusSealIn,
+) -> Result<SealedCorpusOut, ActionError> {
+    let action = "research.corpus_seal";
+    let sealed = store::research_corpus::corpus_seal_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.corpus_id,
+        input.version_id,
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| corpus_error(error, action))?;
+    Ok(SealedCorpusOut {
+        version: corpus_version_view(&sealed.version),
+        members: sealed.members.iter().map(corpus_member_view).collect(),
+    })
+}
+
+/// Read one corpus with its versions and the selected version's members.
+#[crate::action(
+    name = "research.corpus_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_corpus_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CorpusGetIn,
+) -> Result<CorpusDetailOut, ActionError> {
+    let action = "research.corpus_get";
+    let corpus = match (input.corpus_id, input.key.as_deref()) {
+        (Some(corpus_id), None) => {
+            store::research_corpus::corpus_get_tx(&mut *tx, ctx.tenant, corpus_id)
+                .await
+                .map_err(|error| corpus_error(error, action))?
+        }
+        (None, Some(key)) => {
+            let key = key.trim();
+            store::research_corpus::corpus_get_by_key_tx(&mut *tx, ctx.tenant, key)
+                .await
+                .map_err(|error| corpus_error(error, action))?
+        }
+        _ => {
+            return Err(invalid(
+                "corpus_id",
+                "required",
+                "name exactly one of corpus_id or key",
+            ));
+        }
+    };
+    let version = match input.version_id {
+        Some(version_id) => {
+            let row =
+                store::research_corpus::corpus_version_get_tx(&mut *tx, ctx.tenant, version_id)
+                    .await
+                    .map_err(|error| corpus_error(error, action))?;
+            if row.corpus_id != corpus.id {
+                return Err(ActionError::resource_not_found(
+                    "such research corpus version",
+                ));
+            }
+            Some(row)
+        }
+        None => store::research_corpus::corpus_latest_version_tx(&mut *tx, ctx.tenant, corpus.id)
+            .await
+            .map_err(|error| corpus_error(error, action))?,
+    };
+    let versions = store::research_corpus::corpus_version_list_tx(&mut *tx, ctx.tenant, corpus.id)
+        .await
+        .map_err(|error| corpus_error(error, action))?;
+    let members = match &version {
+        Some(version) => {
+            store::research_corpus::corpus_members_list_tx(&mut *tx, ctx.tenant, version.id)
+                .await
+                .map_err(|error| corpus_error(error, action))?
+        }
+        None => Vec::new(),
+    };
+    Ok(CorpusDetailOut {
+        corpus: corpus_view(&corpus),
+        version: version.as_ref().map(corpus_version_view),
+        versions: versions.iter().map(corpus_version_summary_view).collect(),
+        members: members.iter().map(corpus_member_view).collect(),
+    })
+}
+
+// ── approval gate effect ─────────────────────────────────────────────────────────────────
+
+/// Apply an approved `research.protocol.lock` decision to the protocol version it names.
+/// Called inside `approvals.decide`'s transaction; a failed effect rolls the decision back.
+///
+/// The gate is human-only (enforced in the approval store's decision writer and re-checked
+/// here); a version that changed after the gate was requested refuses with `409
+/// approval_stale`; locking supersedes the protocol's prior locked version in the same
+/// transaction.
+pub(crate) async fn apply_research_gate_effect_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    record: &store::approval::ApprovalRecord,
+    approver: Uuid,
+) -> Result<(), ActionError> {
+    if record.approval.status != ApprovalStatus::Approved {
+        return Ok(());
+    }
+    let gate = record.approval.gate.as_str();
+    let target = record
+        .meta
+        .get("target")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if gate != GATE_PROTOCOL_LOCK || !target.starts_with(PROTOCOL_VERSION_TARGET_PREFIX) {
+        return Ok(());
+    }
+    let raw = &target[PROTOCOL_VERSION_TARGET_PREFIX.len()..];
+    let Ok(version_id) = Uuid::parse_str(raw) else {
+        return Ok(());
+    };
+    // Defence in depth: the deciding approver must be a recorded human approve decision.
+    let kind: Option<String> = sqlx::query_scalar(
+        "SELECT decided_by_kind
+           FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2 AND approver_id = $3
+            AND decision = 'approve'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(record.approval.id)
+    .bind(approver)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, "approvals.decide"))?;
+    if kind.as_deref() != Some("human") {
+        return Err(ActionError::new(
+            403,
+            "human_only_gate",
+            format!("approvals.decide: gate {gate:?} must be decided by a human, not a machine"),
+        ));
+    }
+    let version = store::research_protocol::protocol_version_get_tx(&mut *tx, tenant, version_id)
+        .await
+        .map_err(|error| protocol_error(error, "approvals.decide"))?;
+    if version.updated_at > record.created_at {
+        return Err(ActionError::new(
+            409,
+            "approval_stale",
+            format!(
+                "approvals.decide: research protocol version {version_id} changed after the \
+                 approval was requested"
+            ),
+        ));
+    }
+    store::research_protocol::apply_protocol_lock_tx(
+        &mut *tx,
+        tenant,
+        version_id,
+        record.approval.id,
+        Some(approver),
+    )
+    .await
+    .map_err(|error| protocol_error(error, "approvals.decide"))?;
+    Ok(())
 }

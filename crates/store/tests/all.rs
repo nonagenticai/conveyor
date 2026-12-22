@@ -134,6 +134,8 @@ mod refinement;
 mod register_links;
 #[path = "research_profile.rs"]
 mod research_profile;
+#[path = "research_protocol.rs"]
+mod research_protocol;
 #[path = "retire_plan_seed.rs"]
 mod retire_plan_seed;
 #[path = "retro.rs"]

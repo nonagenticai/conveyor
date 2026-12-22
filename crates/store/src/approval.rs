@@ -1952,9 +1952,11 @@ pub async fn record_decision_tx(
     let gate = row.gate.clone();
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
     // A policy row or a delegation authorisation never admits a machine decision on either gate.
+    // R2 of the research capability (conveyor#3423): `research.protocol.lock` is the same kind of
+    // act — a person freezes a research protocol, never a machine.
     if matches!(
         gate.as_str(),
-        "strategy.claim.approve" | "strategy.brand_identity.approve"
+        "strategy.claim.approve" | "strategy.brand_identity.approve" | "research.protocol.lock"
     ) && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });

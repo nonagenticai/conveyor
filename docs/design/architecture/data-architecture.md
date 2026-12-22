@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-307 tables in 13 bounded contexts; 3790 columns; 28 core entities.
+316 tables in 13 bounded contexts; 3903 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -442,6 +442,15 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `narration_phrase_event` | knowledge | force | append-only | 8 | `0181_narration.sql` |
 | `narration_pronunciation_proposal` | knowledge | force | append-only | 9 | `0181_narration.sql` |
 | `procedure` | knowledge | force | mutable | 20 | `0035_process_tree.sql` |
+| `research_corpus` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
+| `research_corpus_member` | knowledge | force | append-only | 12 | `0240_research_protocol_corpus.sql` |
+| `research_corpus_version` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
+| `research_profile` | knowledge | force | mutable | 12 | `0239_research_profile.sql` |
+| `research_profile_pin` | knowledge | force | mutable | 9 | `0239_research_profile.sql` |
+| `research_profile_version` | knowledge | force | mutable | 13 | `0239_research_profile.sql` |
+| `research_protocol` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
+| `research_protocol_version` | knowledge | force | mutable | 14 | `0240_research_protocol_corpus.sql` |
+| `research_source` | knowledge | force | append-only | 14 | `0240_research_protocol_corpus.sql` |
 | `site_publish` | knowledge | force | mutable | 14 | `0191_site_publish.sql` |
 | `source` | knowledge | force | mutable | 21 | `0205_knowledge_read_models.sql` |
 | `source_pack` | knowledge | force | mutable | 9 | `0205_knowledge_read_models.sql` |

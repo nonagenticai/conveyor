@@ -133,6 +133,10 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # pronunciation proposal queue are authored content for a produced script, the same bounded
     # context as the document, storyboard and music families (conveyor#2416).
     (r"^narration_", "knowledge"),
+    # R1/R2 of the research capability (conveyor#3423): the research profile, protocol, corpus
+    # and bibliographic source records are the research kernel's knowledge records, the same
+    # bounded context as the document family and the blog evidence ledger.
+    (r"^research_", "knowledge"),
     # #2377 U3/U2: the book campaign's campaign records (editions, tokens, requests, coaching),
     # the lead-capture ledger and the site publish ledger are work records; the M365 sender,
     # suppression list and send ledger are delivery facts alongside `message`/`delivery`.

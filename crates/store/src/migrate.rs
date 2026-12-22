@@ -978,6 +978,10 @@ mod tests {
                 // its immutable versioned definitions and the project pin
                 // (0239_research_profile.sql).
                 (239, "research profile".to_owned()),
+                // R2 of the research capability (conveyor#3423): the research source, the
+                // versioned lockable protocol and the versioned sealable corpus with its
+                // members (0240_research_protocol_corpus.sql).
+                (240, "research protocol corpus".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

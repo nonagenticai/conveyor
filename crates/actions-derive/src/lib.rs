@@ -284,6 +284,10 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "studio:read") => "StudioRead",
         ("scope", "studio:write") => "StudioWrite",
         ("scope", "studio:propose") => "StudioPropose",
+        // R2 of the research capability (conveyor#3423). The research kernel's pair: a read
+        // is open and a write is a member's work on the tenant's own research record.
+        ("scope", "research:read") => "ResearchRead",
+        ("scope", "research:write") => "ResearchWrite",
         (kind, other) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),

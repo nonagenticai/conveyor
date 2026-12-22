@@ -75,14 +75,36 @@ solution profile, not as code branches.
 
 ## R2 — Protocol and corpus
 
+**Status (2026-12-22): implemented on `lane/research-capability`, committed locally; static gates
+green; compile-time validation deferred (see `NEXT-SESSION.md`).** Re-scope taken at pickup
+(owner decisions, 2026-12-22):
+
+- `research_source` (with `research.source_register|get`) is pulled forward from R3 so a corpus
+  member can reference all three targets (`research_source` / `document` / `source`) as planned.
+- `research_corpus_version` was added beside `research_corpus` and `research_corpus_member`: a
+  corpus is versioned (`open` → `sealed`), a sealed version refuses member changes (store
+  refusal + the 0240 trigger) and returns its pinned member hash list, and adding to a sealed
+  corpus opens the next version from the sealed member set.
+- The dedicated scopes `research:read` (open read) and `research:write` (member) were introduced
+  now; R1's five actions moved off `governance:*`. `Scope::ALL` is 86.
+- `research.protocol_lock` is a two-step approval gate: it opens `research.protocol.lock` on the
+  target `research_protocol_version/<id>` (human-only, like the strategy gates) and
+  `apply_research_gate_effect_tx` inside `approvals.decide` freezes the version, superseding the
+  protocol's prior locked version.
+- The R1 data-architecture catalogue drift (`check-data-architecture.py --check` was red: the
+  three R1 tables uncatalogued, the `project` unique target uncatalogued) is fixed in the same
+  slice, together with the R2 tables and the `document`/`source` unique targets.
+
 **Objective.** A research protocol is versioned and lockable; a corpus is a versioned, sealed set
 of sources.
 
-- Migration: `research_protocol`, `research_protocol_version`, `research_corpus`,
-  `research_corpus_member`; forced RLS; append-only versions.
-- Actions: `research.protocol_create|version|lock|get|list`,
+- Migration: `research_source`, `research_protocol`, `research_protocol_version`,
+  `research_corpus`, `research_corpus_version`, `research_corpus_member`; forced RLS; immutable
+  versions; `(tenant_id, id)` unique targets on `document` and `source`; the sealed-corpus
+  immutability triggers.
+- Actions: `research.source_register|get`, `research.protocol_create|version|lock|get|list`,
   `research.corpus_create|add|seal|get`.
-- Protocol version carries question (PICOTS-like fields in `meta`), eligibility criteria, outcomes,
+- Protocol version carries question (PICOTS-like fields), eligibility criteria, outcomes,
   methods and automation policy; `lock` is a gate (approval) and freezes the version.
 - Corpus members reference `source`/`document`/`research_source`; `seal` pins member content hashes.
 

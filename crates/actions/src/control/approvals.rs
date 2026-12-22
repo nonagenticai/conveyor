@@ -254,6 +254,11 @@ async fn approvals_decide(
         // person, the judged version and the timestamp on the row it names.
         crate::strategy::apply_strategy_gate_effect_tx(&mut *tx, ctx.tenant, &record, ctx.actor_id)
             .await?;
+        // R2 of the research capability (conveyor#3423): an approved `research.protocol.lock`
+        // gate freezes the protocol version it names (superseding the protocol's prior locked
+        // version in the same transaction).
+        crate::research::apply_research_gate_effect_tx(&mut *tx, ctx.tenant, &record, ctx.actor_id)
+            .await?;
     }
 
     // Only a gate that actually resolved announces it: a first approve under a two-person

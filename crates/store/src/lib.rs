@@ -235,6 +235,11 @@ pub mod repository;
 // R1 of the research capability (conveyor#3423): the tenant research profile, its immutable
 // versioned definitions and the project pin.
 pub mod research_profile;
+// R2 of the research capability (conveyor#3423): the bibliographic source record, the
+// versioned lockable protocol and the versioned sealable corpus.
+pub mod research_corpus;
+pub mod research_protocol;
+pub mod research_source;
 pub mod retire;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

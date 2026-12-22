@@ -773,6 +773,15 @@ pub enum Scope {
     StudioWrite,
     /// Propose a typed timeline patch with its rationale — never apply one.
     StudioPropose,
+    // R2 of the research capability (conveyor#3423): the field-neutral research kernel's
+    // protocol, corpus, source and profile primitives. A read is open (a research record is
+    // tenant content, like governance); a write is work on the tenant's own research record,
+    // so `member` and above, never platform administration.
+    /// Read research profiles, protocols, corpora and sources.
+    ResearchRead,
+    /// Create and version research profiles, protocols and corpora, register sources and
+    /// request the protocol-lock gate.
+    ResearchWrite,
 }
 
 impl Scope {
@@ -785,7 +794,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 84] = [
+    pub const ALL: [Scope; 86] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -870,6 +879,8 @@ impl Scope {
         Scope::StudioRead,
         Scope::StudioWrite,
         Scope::StudioPropose,
+        Scope::ResearchRead,
+        Scope::ResearchWrite,
     ];
 
     /// The wire spelling (`<resource>:<verb>`).
@@ -959,6 +970,8 @@ impl Scope {
             Self::StudioRead => "studio:read",
             Self::StudioWrite => "studio:write",
             Self::StudioPropose => "studio:propose",
+            Self::ResearchRead => "research:read",
+            Self::ResearchWrite => "research:write",
         }
     }
 
@@ -1030,7 +1043,8 @@ impl Scope {
             | Self::LessonsRead
             | Self::KataRead
             | Self::OpsRead
-            | Self::StudioRead => true,
+            | Self::StudioRead
+            | Self::ResearchRead => true,
             Self::RunsWrite
             | Self::ApprovalsWrite
             | Self::AndonWrite
@@ -1052,7 +1066,8 @@ impl Scope {
             | Self::WorkflowsWrite
             | Self::CapabilitiesWrite
             | Self::KataWrite
-            | Self::LessonsWrite => member,
+            | Self::LessonsWrite
+            | Self::ResearchWrite => member,
             Self::ChannelsWrite
             | Self::CataloguesWrite
             | Self::ActionsWrite
