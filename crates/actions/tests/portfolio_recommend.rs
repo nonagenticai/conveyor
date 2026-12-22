@@ -19,7 +19,7 @@
 //! and their shared fields; accepting it leaves both asset rows byte-for-byte unchanged and
 //! records only the status/link on the recommendation.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

@@ -7,7 +7,7 @@
 //! #3355 — the governance ERP register, its state guards, spend gates, audit and internal
 //! toolkit exposure (scenarios ERPREG.1.1 – ERPREG.3.2).
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

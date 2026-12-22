@@ -12,7 +12,7 @@
 //! fixture SQL because the write-time destination policy (correctly) refuses loopback and plain
 //! HTTP destinations.
 
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};

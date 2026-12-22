@@ -4,7 +4,7 @@
 //!
 //! `cargo test -p conveyor-actions --test authoring_assistant -- --test-threads=1`.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;

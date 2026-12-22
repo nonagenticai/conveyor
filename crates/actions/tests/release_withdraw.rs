@@ -15,7 +15,7 @@
 //!
 //! `cargo test -p conveyor-actions --test release_withdraw -- --test-threads=1`.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::{ExecutorKind, Registry};

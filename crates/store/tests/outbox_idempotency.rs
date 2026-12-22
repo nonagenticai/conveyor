@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-store --test outbox_idempotency -- --test-threads=1`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{RunStatus, TenantId};
 use conveyor_store::begin_scoped;

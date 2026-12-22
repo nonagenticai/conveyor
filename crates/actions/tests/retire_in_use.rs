@@ -9,7 +9,7 @@
 //!
 //! `cargo test -p conveyor-actions --test retire_in_use -- --test-threads=1`.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::executor::{ExecutorKind, Registry};
 use conveyor_domain::organisation::BindingStatus;

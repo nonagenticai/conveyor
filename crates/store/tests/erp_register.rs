@@ -2,8 +2,7 @@
 //! without duplicating a document table, and every new table carries FORCE RLS and the runtime
 //! role's schema-wide grant (conveyor#3355).
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
