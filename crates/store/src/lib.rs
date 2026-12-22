@@ -246,6 +246,12 @@ pub mod research_source;
 pub mod research_claim;
 pub mod research_evidence;
 pub mod research_observation;
+// R4 of the research capability (conveyor#3423): the PRISMA screening kernel — assignments,
+// blinded decisions, conflicts and adjudication, computed flow, the auto-exclusion policy and
+// score stream, the completion snapshot and the duplicate-cluster port
+// (migrations/0242_research_screening.sql).
+pub mod research_dedupe;
+pub mod research_screening;
 pub mod retire;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

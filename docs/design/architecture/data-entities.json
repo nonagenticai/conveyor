@@ -9457,6 +9457,252 @@
       "definition": "The field name an extracted observation value is recorded under.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_screening_policy",
+      "definition": "The research_screening_policy table stores the tenant auto-exclusion policy (protocol-scoped, or the tenant default when protocol_id IS NULL): the locked validation set, error thresholds, monitoring and stopping rule, verification policy and the reversible-audit flag; draft -> active -> revoked, default absent (auto-exclusion off) (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_screening_assignment",
+      "definition": "The research_screening_assignment table records one reviewer seat's assignment to screen one research source at one PRISMA stage and round under one locked protocol version; unique per seat, item, stage and round (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_screening_decision",
+      "definition": "The research_screening_decision table stores the append-only blinded screening decision (include, exclude or maybe) written by the member holding the assigned seat (or a machine exclude under an active auto-exclusion policy); a correction is a superseding row (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_screening_conflict",
+      "definition": "The research_screening_conflict table records one disagreement among the reviewer seats of an item/stage/round: open -> unblinded -> adjudicated, or resolved_consensus; the unblinding names the adjudicator seat and reason (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_screening_adjudication",
+      "definition": "The research_screening_adjudication table stores the append-only adjudication of an unblinded conflict by a seat that is not a reviewer seat of the item; one per conflict, with a required rationale (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_screening_score",
+      "definition": "The research_screening_score table stores append-only proposal-only prioritisation scores for screening; a score never becomes a decision (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_screening_result",
+      "definition": "The research_screening_result table stores the one immutable screening-completion snapshot of a protocol version: the computed PRISMA flow counts, their canonical hash and the human-only research.screening.complete approval; once a result exists the screening is frozen (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_dedupe_cluster",
+      "definition": "The research_dedupe_cluster table stores one proposed duplicate cluster over the research sources of a protocol version, keyed by cluster_key (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_dedupe_member",
+      "definition": "The research_dedupe_member table records the append-only membership of a duplicate cluster (a research source, its similarity score and what the pair matched on) (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_dedupe_resolution",
+      "definition": "The research_dedupe_resolution table stores the append-only human resolution of a duplicate cluster: merge (with the survivor member), split or no_match; a correction is a superseding row (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "validation_set",
+      "definition": "The locked validation set the policy relies on.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "error_thresholds",
+      "definition": "The error thresholds that stop auto-exclusion.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "monitoring",
+      "definition": "The monitoring and stopping rule of the policy.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "verification_policy",
+      "definition": "The verification policy applied to auto-exclusions.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "reversible_audit",
+      "definition": "Whether the reversible audit trail is accepted.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "revoked_by",
+      "definition": "The member who revoked the policy.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "round_number",
+      "definition": "The 1-based screening round.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "reviewer_position_id",
+      "definition": "The reviewer seat the assignment or decision belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "assigned_by",
+      "definition": "The member who made the assignment.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "assignment_id",
+      "definition": "The screening assignment the decision belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "reason_code",
+      "definition": "The exclusion reason code (required on an exclude).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "decided_by_user_id",
+      "definition": "The member who took the decision.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "screening_policy_id",
+      "definition": "The active auto-exclusion policy that authorised a machine exclusion.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "supersedes_decision_id",
+      "definition": "The current leaf decision this row corrects.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "opened_at",
+      "definition": "When the conflict opened.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "unblinded_at",
+      "definition": "When the conflict was unblinded.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "unblinded_by",
+      "definition": "The member who unblinded the conflict.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "unblinded_by_position_id",
+      "definition": "The adjudicator seat the conflict decisions were disclosed to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "unblinding_reason",
+      "definition": "Why the conflict was unblinded.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "closed_by_position_id",
+      "definition": "The adjudicator seat that closed the conflict.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "conflict_id",
+      "definition": "The screening conflict the adjudication belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "adjudicator_position_id",
+      "definition": "The adjudicator seat the conflict was unblinded to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "rank",
+      "definition": "The optional priority rank (1 = highest).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "scorer",
+      "definition": "The scorer (model or tool identity) that produced the score.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "features",
+      "definition": "The features the score was computed from.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "flow",
+      "definition": "The computed PRISMA flow counts.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "cluster_key",
+      "definition": "The duplicate cluster key, unique within the protocol version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "cluster_id",
+      "definition": "The duplicate cluster the row belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "matched_on",
+      "definition": "What the duplicate pair matched on.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "survivor_source_id",
+      "definition": "The surviving research source kept by a merge resolution.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "supersedes_resolution_id",
+      "definition": "The resolution this row supersedes.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -55825,6 +56071,409 @@
       ]
     },
     {
+      "table": "research_dedupe_cluster",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_dedupe_cluster` table stores one proposed duplicate cluster over the research sources of a protocol version, keyed by cluster_key (#3423).",
+      "glossary_term": "research_dedupe_cluster",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, cluster_key)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, cluster_key)"
+          ],
+          "definition": "The research protocol version the row belongs to.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "cluster_key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(cluster_key) <> '')",
+            "unique (tenant_id, protocol_version_id, cluster_key)"
+          ],
+          "definition": "The duplicate cluster key, unique within the protocol version.",
+          "glossary_term": "cluster_key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who created the row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_dedupe_member",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_dedupe_member` table records the append-only membership of a duplicate cluster (a research source, its similarity score and what the pair matched on) (#3423).",
+      "glossary_term": "research_dedupe_member",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "research_dedupe_cluster",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "cluster_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key",
+            "references research_dedupe_cluster(tenant_id, id)"
+          ],
+          "definition": "The duplicate cluster the row belongs to.",
+          "glossary_term": "cluster_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "research_source_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key",
+            "references research_source(tenant_id, id)"
+          ],
+          "definition": "The research source member of the duplicate cluster.",
+          "glossary_term": "research_source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_dedupe_cluster(tenant_id, id)",
+            "references research_source(tenant_id, id)",
+            "references tenant(id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "score",
+          "type": "numeric(6, 5)",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (score IS NULL OR (score >= 0 AND score <= 1))"
+          ],
+          "definition": "The proposal score (0 to 1).",
+          "glossary_term": "score",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "matched_on",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "What the duplicate pair matched on.",
+          "glossary_term": "matched_on",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_dedupe_resolution",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_dedupe_resolution` table stores the append-only human resolution of a duplicate cluster: merge (with the survivor member), split or no_match; a correction is a superseding row (#3423).",
+      "glossary_term": "research_dedupe_resolution",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_dedupe_cluster",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_dedupe_resolution",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "check: ( supersedes_resolution_id IS NULL OR supersedes_resolution_id <> id )",
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_dedupe_cluster(tenant_id, id)",
+            "references research_dedupe_resolution(tenant_id, id)",
+            "references research_source(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "cluster_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_dedupe_cluster(tenant_id, id)"
+          ],
+          "definition": "The duplicate cluster the row belongs to.",
+          "glossary_term": "cluster_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "resolution",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( (resolution = 'merge' AND survivor_source_id IS NOT NULL) OR (resolution <> 'merge' AND survivor_source_id IS NULL) )",
+            "check: (resolution IN ('merge', 'split', 'no_match'))"
+          ],
+          "definition": "The duplicate cluster resolution (merge, split or no_match).",
+          "glossary_term": "resolution",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "survivor_source_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (resolution = 'merge' AND survivor_source_id IS NOT NULL) OR (resolution <> 'merge' AND survivor_source_id IS NULL) )",
+            "references research_source(tenant_id, id)"
+          ],
+          "definition": "The surviving research source kept by a merge resolution.",
+          "glossary_term": "survivor_source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "rationale",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(rationale) <> '')"
+          ],
+          "definition": "The free rationale recorded with the row.",
+          "glossary_term": "rationale",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who decided the row.",
+          "glossary_term": "decided_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "supersedes_resolution_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( supersedes_resolution_id IS NULL OR supersedes_resolution_id <> id )",
+            "references research_dedupe_resolution(tenant_id, id)"
+          ],
+          "definition": "The resolution this row supersedes.",
+          "glossary_term": "supersedes_resolution_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "research_evidence",
       "context": "knowledge",
       "created_in": "0241_research_evidence.sql",
@@ -57460,6 +58109,1593 @@
           "constraints": [],
           "definition": "Last lifecycle change instant of the protocol version.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_screening_adjudication",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_screening_adjudication` table stores the append-only adjudication of an unblinded conflict by a seat that is not a reviewer seat of the item; one per conflict, with a required rationale (#3423).",
+      "glossary_term": "research_screening_adjudication",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_screening_conflict",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references position(tenant_id, id)",
+            "references research_screening_conflict(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, conflict_id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "conflict_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_screening_conflict(tenant_id, id)",
+            "unique (tenant_id, conflict_id)"
+          ],
+          "definition": "The screening conflict the adjudication belongs to.",
+          "glossary_term": "conflict_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( decision <> 'exclude' OR btrim(reason_code) <> '' )",
+            "check: (decision IN ('include', 'exclude', 'maybe'))"
+          ],
+          "definition": "The screening decision (include, exclude or maybe).",
+          "glossary_term": "decision",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reason_code",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [
+            "check: ( decision <> 'exclude' OR btrim(reason_code) <> '' )"
+          ],
+          "definition": "The exclusion reason code (required on an exclude).",
+          "glossary_term": "reason_code",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "rationale",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(rationale) <> '')"
+          ],
+          "definition": "The free rationale recorded with the row.",
+          "glossary_term": "rationale",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "adjudicator_position_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references position(tenant_id, id)"
+          ],
+          "definition": "The adjudicator seat the conflict was unblinded to.",
+          "glossary_term": "adjudicator_position_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_by_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who took the decision.",
+          "glossary_term": "decided_by_user_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_screening_assignment",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_screening_assignment` table records one reviewer seat's assignment to screen one research source at one PRISMA stage and round under one locked protocol version; unique per seat, item, stage and round (#3423).",
+      "glossary_term": "research_screening_assignment",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references position(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references research_source(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number, reviewer_position_id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number, reviewer_position_id)"
+          ],
+          "definition": "The research protocol version the row belongs to.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_source(tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number, reviewer_position_id)"
+          ],
+          "definition": "The research source being screened.",
+          "glossary_term": "source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "stage",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (stage IN ('title_abstract', 'full_text'))",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number, reviewer_position_id)"
+          ],
+          "definition": "The PRISMA screening stage (title_abstract or full_text).",
+          "glossary_term": "stage",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "round_number",
+          "type": "integer",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (round_number BETWEEN 1 AND 1000)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number, reviewer_position_id)"
+          ],
+          "definition": "The 1-based screening round.",
+          "glossary_term": "round_number",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reviewer_position_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references position(tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number, reviewer_position_id)"
+          ],
+          "definition": "The reviewer seat the assignment or decision belongs to.",
+          "glossary_term": "reviewer_position_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'assigned'",
+          "constraints": [
+            "check: (status IN ('assigned', 'completed', 'withdrawn'))"
+          ],
+          "definition": "The lifecycle status of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "assigned_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who made the assignment.",
+          "glossary_term": "assigned_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last change instant.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_screening_conflict",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_screening_conflict` table records one disagreement among the reviewer seats of an item/stage/round: open -> unblinded -> adjudicated, or resolved_consensus; the unblinding names the adjudicator seat and reason (#3423).",
+      "glossary_term": "research_screening_conflict",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references position(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references research_source(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number)"
+          ],
+          "definition": "The research protocol version the row belongs to.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_source(tenant_id, id)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number)"
+          ],
+          "definition": "The research source being screened.",
+          "glossary_term": "source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "stage",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (stage IN ('title_abstract', 'full_text'))",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number)"
+          ],
+          "definition": "The PRISMA screening stage (title_abstract or full_text).",
+          "glossary_term": "stage",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "round_number",
+          "type": "integer",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (round_number BETWEEN 1 AND 1000)",
+            "unique (tenant_id, protocol_version_id, source_id, stage, round_number)"
+          ],
+          "definition": "The 1-based screening round.",
+          "glossary_term": "round_number",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'open'",
+          "constraints": [
+            "check: ( status IN ('open', 'resolved_consensus') OR (unblinded_at IS NOT NULL AND unblinded_by_position_id IS NOT NULL AND btrim(unblinding_reason) <> '') )",
+            "check: ( status NOT IN ('adjudicated', 'resolved_consensus') OR resolved_at IS NOT NULL )",
+            "check: (status IN ('open', 'unblinded', 'adjudicated', 'resolved_consensus'))"
+          ],
+          "definition": "The lifecycle status of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "opened_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the conflict opened.",
+          "glossary_term": "opened_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "unblinded_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status IN ('open', 'resolved_consensus') OR (unblinded_at IS NOT NULL AND unblinded_by_position_id IS NOT NULL AND btrim(unblinding_reason) <> '') )"
+          ],
+          "definition": "When the conflict was unblinded.",
+          "glossary_term": "unblinded_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "unblinded_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who unblinded the conflict.",
+          "glossary_term": "unblinded_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "unblinded_by_position_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status IN ('open', 'resolved_consensus') OR (unblinded_at IS NOT NULL AND unblinded_by_position_id IS NOT NULL AND btrim(unblinding_reason) <> '') )",
+            "references position(tenant_id, id)"
+          ],
+          "definition": "The adjudicator seat the conflict decisions were disclosed to.",
+          "glossary_term": "unblinded_by_position_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "unblinding_reason",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [
+            "check: ( status IN ('open', 'resolved_consensus') OR (unblinded_at IS NOT NULL AND unblinded_by_position_id IS NOT NULL AND btrim(unblinding_reason) <> '') )"
+          ],
+          "definition": "Why the conflict was unblinded.",
+          "glossary_term": "unblinding_reason",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status NOT IN ('adjudicated', 'resolved_consensus') OR resolved_at IS NOT NULL )"
+          ],
+          "definition": "When the conflict was resolved.",
+          "glossary_term": "resolved_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closed_by_position_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references position(tenant_id, id)"
+          ],
+          "definition": "The adjudicator seat that closed the conflict.",
+          "glossary_term": "closed_by_position_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last change instant.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_screening_decision",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_screening_decision` table stores the append-only blinded screening decision (include, exclude or maybe) written by the member holding the assigned seat (or a machine exclude under an active auto-exclusion policy); a correction is a superseding row (#3423).",
+      "glossary_term": "research_screening_decision",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_screening_assignment",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_screening_decision",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_screening_policy",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "check: ( supersedes_decision_id IS NULL OR supersedes_decision_id <> id )",
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references position(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references research_screening_assignment(tenant_id, id)",
+            "references research_screening_decision(tenant_id, id)",
+            "references research_screening_policy(tenant_id, id)",
+            "references research_source(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "assignment_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_screening_assignment(tenant_id, id)"
+          ],
+          "definition": "The screening assignment the decision belongs to.",
+          "glossary_term": "assignment_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The research protocol version the row belongs to.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_source(tenant_id, id)"
+          ],
+          "definition": "The research source being screened.",
+          "glossary_term": "source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "stage",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (stage IN ('title_abstract', 'full_text'))"
+          ],
+          "definition": "The PRISMA screening stage (title_abstract or full_text).",
+          "glossary_term": "stage",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "round_number",
+          "type": "integer",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (round_number BETWEEN 1 AND 1000)"
+          ],
+          "definition": "The 1-based screening round.",
+          "glossary_term": "round_number",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reviewer_position_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references position(tenant_id, id)"
+          ],
+          "definition": "The reviewer seat the assignment or decision belongs to.",
+          "glossary_term": "reviewer_position_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( decided_by_kind = 'user' OR (decision = 'exclude' AND screening_policy_id IS NOT NULL) )",
+            "check: ( decision <> 'exclude' OR btrim(reason_code) <> '' )",
+            "check: (decision IN ('include', 'exclude', 'maybe'))"
+          ],
+          "definition": "The screening decision (include, exclude or maybe).",
+          "glossary_term": "decision",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reason_code",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [
+            "check: ( decision <> 'exclude' OR btrim(reason_code) <> '' )"
+          ],
+          "definition": "The exclusion reason code (required on an exclude).",
+          "glossary_term": "reason_code",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "rationale",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The free rationale recorded with the row.",
+          "glossary_term": "rationale",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_by_user_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who took the decision.",
+          "glossary_term": "decided_by_user_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'user'",
+          "constraints": [
+            "check: ( decided_by_kind = 'user' OR (decision = 'exclude' AND screening_policy_id IS NOT NULL) )",
+            "check: (decided_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "Whether the decision was taken by a user, an agent or a service.",
+          "glossary_term": "decided_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "screening_policy_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( decided_by_kind = 'user' OR (decision = 'exclude' AND screening_policy_id IS NOT NULL) )",
+            "references research_screening_policy(tenant_id, id)"
+          ],
+          "definition": "The active auto-exclusion policy that authorised a machine exclusion.",
+          "glossary_term": "screening_policy_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "supersedes_decision_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( supersedes_decision_id IS NULL OR supersedes_decision_id <> id )",
+            "references research_screening_decision(tenant_id, id)"
+          ],
+          "definition": "The current leaf decision this row corrects.",
+          "glossary_term": "supersedes_decision_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_screening_policy",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `research_screening_policy` table stores the tenant auto-exclusion policy (protocol-scoped, or the tenant default when protocol_id IS NULL): the locked validation set, error thresholds, monitoring and stopping rule, verification policy and the reversible-audit flag; draft -> active -> revoked, default absent (auto-exclusion off) (#3423).",
+      "glossary_term": "research_screening_policy",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_protocol(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references research_protocol(tenant_id, id)"
+          ],
+          "definition": "The research protocol the policy is scoped to (NULL = the tenant default policy).",
+          "glossary_term": "protocol_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: ( status <> 'active' OR (activated_at IS NOT NULL AND reversible_audit) )",
+            "check: ( status <> 'revoked' OR revoked_at IS NOT NULL )",
+            "check: (status IN ('draft', 'active', 'revoked'))"
+          ],
+          "definition": "The lifecycle status of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "validation_set",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(validation_set) = 'object')"
+          ],
+          "definition": "The locked validation set the policy relies on.",
+          "glossary_term": "validation_set",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "error_thresholds",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(error_thresholds) = 'object')"
+          ],
+          "definition": "The error thresholds that stop auto-exclusion.",
+          "glossary_term": "error_thresholds",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "monitoring",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(monitoring) = 'object')"
+          ],
+          "definition": "The monitoring and stopping rule of the policy.",
+          "glossary_term": "monitoring",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "verification_policy",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(verification_policy) = 'object')"
+          ],
+          "definition": "The verification policy applied to auto-exclusions.",
+          "glossary_term": "verification_policy",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reversible_audit",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [
+            "check: ( status <> 'active' OR (activated_at IS NOT NULL AND reversible_audit) )"
+          ],
+          "definition": "Whether the reversible audit trail is accepted.",
+          "glossary_term": "reversible_audit",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who created the row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "activated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who last activated the policy.",
+          "glossary_term": "activated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "activated_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'active' OR (activated_at IS NOT NULL AND reversible_audit) )"
+          ],
+          "definition": "When the policy was last activated.",
+          "glossary_term": "activated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "revoked_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who revoked the policy.",
+          "glossary_term": "revoked_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'revoked' OR revoked_at IS NOT NULL )"
+          ],
+          "definition": "When the policy was revoked.",
+          "glossary_term": "revoked_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last change instant.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_screening_result",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_screening_result` table stores the one immutable screening-completion snapshot of a protocol version: the computed PRISMA flow counts, their canonical hash and the human-only research.screening.complete approval; once a result exists the screening is frozen (#3423).",
+      "glossary_term": "research_screening_result",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, protocol_version_id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "unique (tenant_id, protocol_version_id)"
+          ],
+          "definition": "The research protocol version the row belongs to.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "flow",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(flow) = 'object')"
+          ],
+          "definition": "The computed PRISMA flow counts.",
+          "glossary_term": "flow",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The SHA-256 of the canonical content the row pins.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval(id)"
+          ],
+          "definition": "The approval that completed the screening.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member who decided the row.",
+          "glossary_term": "decided_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the decision was applied.",
+          "glossary_term": "decided_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_screening_score",
+      "context": "knowledge",
+      "created_in": "0242_research_screening.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `research_screening_score` table stores append-only proposal-only prioritisation scores for screening; a score never becomes a decision (#3423).",
+      "glossary_term": "research_screening_score",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "references research_source(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The research protocol version the row belongs to.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_source(tenant_id, id)"
+          ],
+          "definition": "The research source being screened.",
+          "glossary_term": "source_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "stage",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (stage IN ('title_abstract', 'full_text'))"
+          ],
+          "definition": "The PRISMA screening stage (title_abstract or full_text).",
+          "glossary_term": "stage",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "round_number",
+          "type": "integer",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (round_number BETWEEN 1 AND 1000)"
+          ],
+          "definition": "The 1-based screening round.",
+          "glossary_term": "round_number",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "score",
+          "type": "numeric(6, 5)",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (score >= 0 AND score <= 1)"
+          ],
+          "definition": "The proposal score (0 to 1).",
+          "glossary_term": "score",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "rank",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (rank IS NULL OR rank >= 1)"
+          ],
+          "definition": "The optional priority rank (1 = highest).",
+          "glossary_term": "rank",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "scorer",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(scorer) <> '')"
+          ],
+          "definition": "The scorer (model or tool identity) that produced the score.",
+          "glossary_term": "scorer",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "rationale",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The free rationale recorded with the row.",
+          "glossary_term": "rationale",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "features",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(features) = 'object')"
+          ],
+          "definition": "The features the score was computed from.",
+          "glossary_term": "features",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "proposed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The member or service that proposed the score.",
+          "glossary_term": "proposed_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "proposed_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'agent'",
+          "constraints": [
+            "check: (proposed_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "Whether the proposer is a user, an agent or a service.",
+          "glossary_term": "proposed_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

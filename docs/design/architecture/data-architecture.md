@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-320 tables in 13 bounded contexts; 3976 columns; 28 core entities.
+330 tables in 13 bounded contexts; 4090 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -447,6 +447,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_corpus` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
 | `research_corpus_member` | knowledge | force | append-only | 12 | `0240_research_protocol_corpus.sql` |
 | `research_corpus_version` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
+| `research_dedupe_cluster` | knowledge | force | append-only | 6 | `0242_research_screening.sql` |
+| `research_dedupe_member` | knowledge | force | append-only | 6 | `0242_research_screening.sql` |
+| `research_dedupe_resolution` | knowledge | force | append-only | 9 | `0242_research_screening.sql` |
 | `research_evidence` | knowledge | force | append-only | 14 | `0241_research_evidence.sql` |
 | `research_observation` | knowledge | force | mutable | 25 | `0241_research_evidence.sql` |
 | `research_profile` | knowledge | force | mutable | 12 | `0239_research_profile.sql` |
@@ -454,6 +457,13 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_profile_version` | knowledge | force | mutable | 13 | `0239_research_profile.sql` |
 | `research_protocol` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
 | `research_protocol_version` | knowledge | force | mutable | 14 | `0240_research_protocol_corpus.sql` |
+| `research_screening_adjudication` | knowledge | force | append-only | 9 | `0242_research_screening.sql` |
+| `research_screening_assignment` | knowledge | force | mutable | 12 | `0242_research_screening.sql` |
+| `research_screening_conflict` | knowledge | force | mutable | 16 | `0242_research_screening.sql` |
+| `research_screening_decision` | knowledge | force | append-only | 16 | `0242_research_screening.sql` |
+| `research_screening_policy` | knowledge | force | mutable | 17 | `0242_research_screening.sql` |
+| `research_screening_result` | knowledge | force | append-only | 9 | `0242_research_screening.sql` |
+| `research_screening_score` | knowledge | force | append-only | 14 | `0242_research_screening.sql` |
 | `research_source` | knowledge | force | append-only | 14 | `0240_research_protocol_corpus.sql` |
 | `site_publish` | knowledge | force | mutable | 14 | `0191_site_publish.sql` |
 | `source` | knowledge | force | mutable | 21 | `0205_knowledge_read_models.sql` |

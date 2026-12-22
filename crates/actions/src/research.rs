@@ -52,8 +52,17 @@
 //!   and refuses a non-expert claim with no resolvable evidence (`422
 //!   claim_unresolved_evidence`).
 //!
+//! R4 — fourteen actions over `store::research_screening` and `store::research_dedupe` (the
+//! PRISMA screening kernel): `research.screen_assign`, `research.screen_decide`,
+//! `research.screen_decisions` (blinded read), `research.screen_conflicts` (blinded),
+//! `research.screen_unblind`, `research.screen_adjudicate`, `research.flow`,
+//! `research.screen_policy_set`, `research.screen_policy_get`, `research.screen_complete` (opens
+//! the human-only `research.screening.complete` gate on `research_protocol_version/<id>`),
+//! `research.screen_score` (proposal only) and `research.dedupe_cluster`,
+//! `research.dedupe_resolve`, `research.dedupe_list`.
+//!
 //! The gate effects ride `approvals.decide`'s transaction through
-//! [`apply_research_gate_effect_tx`]; all five research gates are human-only.
+//! [`apply_research_gate_effect_tx`]; all six research gates are human-only.
 //!
 //! Every input is closed (`#[serde(deny_unknown_fields)]`). A profile version's and a protocol
 //! version's content is immutable once written: the database refuses an UPDATE of
@@ -115,6 +124,8 @@ pub(crate) const GATE_OBSERVATION_SUPERSEDE: &str = "research.observation.supers
 pub(crate) const GATE_CLAIM_ACCEPT: &str = "research.claim.accept";
 /// The approval gate that supersedes one accepted claim.
 pub(crate) const GATE_CLAIM_SUPERSEDE: &str = "research.claim.supersede";
+/// The approval gate that freezes one protocol version's screening with its flow snapshot.
+pub(crate) const GATE_SCREENING_COMPLETE: &str = "research.screening.complete";
 /// The `meta.target` prefix for an observation gate.
 const OBSERVATION_TARGET_PREFIX: &str = "research_observation/";
 /// The `meta.target` prefix for a claim gate.
@@ -1903,8 +1914,9 @@ async fn research_corpus_get(
 /// Apply an approved research gate decision to the row it names. Called inside
 /// `approvals.decide`'s transaction; a failed effect rolls the decision back.
 ///
-/// The five research gates — `research.protocol.lock`, `research.observation.accept`,
-/// `research.observation.supersede`, `research.claim.accept` and `research.claim.supersede` —
+/// The six research gates — `research.protocol.lock`, `research.observation.accept`,
+/// `research.observation.supersede`, `research.claim.accept`, `research.claim.supersede` and
+/// `research.screening.complete` —
 /// are human-only (enforced in the approval store's decision writer and re-checked here
 /// through [`ensure_human_decision_tx`]). Each gate's target names its row in the
 /// `meta.target` prefix (`research_protocol_version/<id>`, `research_observation/<id>`,
@@ -2096,6 +2108,22 @@ pub(crate) async fn apply_research_gate_effect_tx(
             )
             .await
             .map_err(|error| claim_error(error, "approvals.decide"))?;
+            Ok(())
+        }
+        GATE_SCREENING_COMPLETE if target.starts_with(PROTOCOL_VERSION_TARGET_PREFIX) => {
+            let Some(version_id) = target_uuid(target, PROTOCOL_VERSION_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            store::research_screening::apply_screening_complete_tx(
+                &mut *tx,
+                tenant,
+                version_id,
+                record.approval.id,
+                Some(approver),
+            )
+            .await
+            .map_err(|error| screening_error(error, "approvals.decide"))?;
             Ok(())
         }
         _ => Ok(()),
@@ -3684,5 +3712,1580 @@ async fn research_claim_trace(
         resolvable,
         evidence,
         cited_by: cited_by.iter().map(claim_ref_view).collect(),
+    })
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+// R4 — screening: PRISMA decisions, conflicts, flow, auto-exclusion policy, dedupe clusters
+// ═════════════════════════════════════════════════════════════════════════════════════════
+
+// ── R4 views ─────────────────────────────────────────────────────────────────────────────
+
+/// One screening assignment as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreeningAssignmentOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The research source.
+    pub source_id: Uuid,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round.
+    pub round_number: i32,
+    /// The reviewer seat.
+    pub reviewer_position_id: Uuid,
+    /// `assigned | completed | withdrawn`.
+    pub status: String,
+    /// Who assigned it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assigned_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One screening decision as the writer returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreeningDecisionOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The assignment.
+    pub assignment_id: Uuid,
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The research source.
+    pub source_id: Uuid,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round.
+    pub round_number: i32,
+    /// The reviewer seat.
+    pub reviewer_position_id: Uuid,
+    /// `include | exclude | maybe`.
+    pub decision: String,
+    /// The exclusion reason code.
+    pub reason_code: String,
+    /// Free rationale.
+    pub rationale: String,
+    /// The acting member.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by_user_id: Option<Uuid>,
+    /// `user | agent | service`.
+    pub decided_by_kind: String,
+    /// The active auto-exclusion policy that authorised a machine exclusion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screening_policy_id: Option<Uuid>,
+    /// The current leaf decision this row supersedes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supersedes_decision_id: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One decision as a read shows it: blinded fields are absent until unblinding.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BlindedDecisionOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The assignment.
+    pub assignment_id: Uuid,
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The research source.
+    pub source_id: Uuid,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round.
+    pub round_number: i32,
+    /// The reviewer seat.
+    pub reviewer_position_id: Uuid,
+    /// True when the decision is hidden from the caller (blinding).
+    pub blinded: bool,
+    /// `include | exclude | maybe` (absent while blinded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<String>,
+    /// The exclusion reason code (absent while blinded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason_code: Option<String>,
+    /// Free rationale (absent while blinded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rationale: Option<String>,
+    /// The acting member (absent while blinded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by_user_id: Option<Uuid>,
+    /// `user | agent | service` (absent while blinded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by_kind: Option<String>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One adjudication as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreeningAdjudicationOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The conflict.
+    pub conflict_id: Uuid,
+    /// `include | exclude | maybe`.
+    pub decision: String,
+    /// The exclusion reason code.
+    pub reason_code: String,
+    /// The rationale.
+    pub rationale: String,
+    /// The adjudicator seat.
+    pub adjudicator_position_id: Uuid,
+    /// The acting member.
+    pub decided_by_user_id: Uuid,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One conflict as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreeningConflictOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The research source.
+    pub source_id: Uuid,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round.
+    pub round_number: i32,
+    /// `open | unblinded | adjudicated | resolved_consensus`.
+    pub status: String,
+    /// When the conflict opened.
+    pub opened_at: DateTime<Utc>,
+    /// True while the item's decisions are hidden (not yet unblinded).
+    pub blinded: bool,
+    /// When the conflict was unblinded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unblinded_at: Option<DateTime<Utc>>,
+    /// The seat the decisions were disclosed to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unblinded_by_position_id: Option<Uuid>,
+    /// Why the conflict was unblinded.
+    pub unblinding_reason: String,
+    /// When the conflict was resolved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolved_at: Option<DateTime<Utc>>,
+    /// The item's current decisions (redacted while blinded).
+    pub decisions: Vec<BlindedDecisionOut>,
+    /// The adjudication, when adjudicated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adjudication: Option<ScreeningAdjudicationOut>,
+}
+
+/// One auto-exclusion policy row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreeningPolicyOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol the policy is scoped to (`None` = the tenant default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol_id: Option<Uuid>,
+    /// `draft | active | revoked`.
+    pub status: String,
+    /// The locked validation set.
+    pub validation_set: Value,
+    /// The error thresholds.
+    pub error_thresholds: Value,
+    /// The monitoring and stopping rule.
+    pub monitoring: Value,
+    /// The verification policy.
+    pub verification_policy: Value,
+    /// Whether the reversible audit trail is accepted.
+    pub reversible_audit: bool,
+    /// Who created it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Uuid>,
+    /// Who last activated it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activated_by: Option<Uuid>,
+    /// When it was last activated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activated_at: Option<DateTime<Utc>>,
+    /// Who revoked it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revoked_by: Option<Uuid>,
+    /// When it was revoked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revoked_at: Option<DateTime<Utc>>,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One proposal-only prioritisation score.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreeningScoreOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The research source.
+    pub source_id: Uuid,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round.
+    pub round_number: i32,
+    /// The score, 0..=1.
+    pub score: f64,
+    /// Optional priority rank.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rank: Option<i32>,
+    /// The scorer.
+    pub scorer: String,
+    /// Free rationale.
+    pub rationale: String,
+    /// The features the score was computed from.
+    pub features: Value,
+    /// The proposing actor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proposed_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub proposed_by_kind: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One screening-completion snapshot.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreeningResultOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The computed PRISMA flow counts.
+    pub flow: Value,
+    /// SHA-256 of the canonical flow counts.
+    pub content_hash: String,
+    /// The approval that completed the screening.
+    pub approval_id: Uuid,
+    /// The human decider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by: Option<Uuid>,
+    /// When completion was applied.
+    pub decided_at: DateTime<Utc>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One dedupe cluster member.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DedupeMemberOut {
+    /// The research source.
+    pub research_source_id: Uuid,
+    /// The similarity score, 0..=1, when recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score: Option<f64>,
+    /// What the pair matched on.
+    pub matched_on: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One dedupe cluster resolution.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DedupeResolutionOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The cluster.
+    pub cluster_id: Uuid,
+    /// `merge | split | no_match`.
+    pub resolution: String,
+    /// The survivor source of a merge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub survivor_source_id: Option<Uuid>,
+    /// The rationale.
+    pub rationale: String,
+    /// The deciding member.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by: Option<Uuid>,
+    /// The superseded resolution, when a correction.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supersedes_resolution_id: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One dedupe cluster with its members and current resolution.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DedupeClusterOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The cluster key.
+    pub cluster_key: String,
+    /// The proposing actor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// The members, oldest first.
+    pub members: Vec<DedupeMemberOut>,
+    /// The current resolution, when resolved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current_resolution: Option<DedupeResolutionOut>,
+}
+
+// ── R4 inputs and outputs ────────────────────────────────────────────────────────────────
+
+/// `research.screen_assign` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenAssignIn {
+    /// The locked protocol version to screen under.
+    pub protocol_version_id: Uuid,
+    /// The research sources to assign.
+    pub source_ids: Vec<Uuid>,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round (default 1).
+    #[serde(default)]
+    pub round_number: Option<i32>,
+    /// The reviewer seats to assign.
+    pub reviewer_position_ids: Vec<Uuid>,
+}
+
+/// `research.screen_assign` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenAssignOut {
+    /// The assignments created or already present.
+    pub assignments: Vec<ScreeningAssignmentOut>,
+}
+
+/// `research.screen_decide` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenDecideIn {
+    /// The assignment being decided.
+    pub assignment_id: Uuid,
+    /// `include | exclude | maybe`.
+    pub decision: String,
+    /// The exclusion reason code (required on an exclude).
+    #[serde(default)]
+    pub reason_code: Option<String>,
+    /// Free rationale.
+    #[serde(default)]
+    pub rationale: Option<String>,
+    /// The current leaf decision this row corrects, when it is a correction.
+    #[serde(default)]
+    pub supersedes_decision_id: Option<Uuid>,
+}
+
+/// `research.screen_decisions` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenDecisionsIn {
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// Narrow to one research source.
+    #[serde(default)]
+    pub source_id: Option<Uuid>,
+    /// Narrow to one stage.
+    #[serde(default)]
+    pub stage: Option<String>,
+}
+
+/// `research.screen_decisions` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenDecisionsOut {
+    /// The current decisions (redacted while blinded).
+    pub decisions: Vec<BlindedDecisionOut>,
+}
+
+/// `research.screen_conflicts` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenConflictsIn {
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// Narrow to one conflict status.
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+/// `research.screen_conflicts` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenConflictsOut {
+    /// The conflicts, oldest first.
+    pub conflicts: Vec<ScreeningConflictOut>,
+}
+
+/// `research.screen_unblind` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenUnblindIn {
+    /// The conflict to unblind.
+    pub conflict_id: Uuid,
+    /// The adjudicator seat the decisions are disclosed to.
+    pub adjudicator_position_id: Uuid,
+    /// Why the conflict is unblinded.
+    pub reason: String,
+}
+
+/// `research.screen_adjudicate` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenAdjudicateIn {
+    /// The unblinded conflict.
+    pub conflict_id: Uuid,
+    /// The unblinded adjudicator seat.
+    pub adjudicator_position_id: Uuid,
+    /// `include | exclude | maybe`.
+    pub decision: String,
+    /// The exclusion reason code (required on an exclude).
+    #[serde(default)]
+    pub reason_code: Option<String>,
+    /// The required rationale.
+    pub rationale: String,
+}
+
+/// `research.flow` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FlowIn {
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+}
+
+/// `research.flow` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct FlowOut {
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The computed PRISMA flow counts.
+    pub counts: Value,
+    /// SHA-256 of the canonical counts.
+    pub content_hash: String,
+    /// True when the screening is completed and frozen.
+    pub completed: bool,
+    /// The completion snapshot, when completed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<ScreeningResultOut>,
+}
+
+/// `research.screen_policy_set` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenPolicySetIn {
+    /// The protocol the policy is scoped to (`None` = the tenant default).
+    #[serde(default)]
+    pub protocol_id: Option<Uuid>,
+    /// `draft | active | revoked` (`active` validates every required field).
+    pub status: String,
+    /// The locked validation set.
+    #[serde(default)]
+    pub validation_set: Option<Value>,
+    /// The error thresholds.
+    #[serde(default)]
+    pub error_thresholds: Option<Value>,
+    /// The monitoring and stopping rule.
+    #[serde(default)]
+    pub monitoring: Option<Value>,
+    /// The verification policy.
+    #[serde(default)]
+    pub verification_policy: Option<Value>,
+    /// Whether the reversible audit trail is accepted.
+    #[serde(default)]
+    pub reversible_audit: Option<bool>,
+}
+
+/// `research.screen_policy_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenPolicyGetIn {
+    /// The protocol whose effective policy is read (`None` = the tenant default).
+    #[serde(default)]
+    pub protocol_id: Option<Uuid>,
+}
+
+/// `research.screen_policy_get` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenPolicyGetOut {
+    /// The effective policy, when one exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub policy: Option<ScreeningPolicyOut>,
+}
+
+/// `research.screen_complete` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenCompleteIn {
+    /// The protocol version to complete.
+    pub protocol_version_id: Uuid,
+}
+
+/// `research.screen_score` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenScoreIn {
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The research source.
+    pub source_id: Uuid,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round (default 1).
+    #[serde(default)]
+    pub round_number: Option<i32>,
+    /// The score, 0..=1.
+    pub score: f64,
+    /// Optional priority rank (1 = highest).
+    #[serde(default)]
+    pub rank: Option<i32>,
+    /// The scorer (model or tool identity).
+    pub scorer: String,
+    /// Free rationale.
+    #[serde(default)]
+    pub rationale: Option<String>,
+    /// The features the score was computed from (a JSON object).
+    #[serde(default)]
+    pub features: Option<Value>,
+}
+
+/// One member of a proposed dedupe cluster.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DedupeMemberIn {
+    /// The research source.
+    pub source_id: Uuid,
+    /// The similarity score, 0..=1, when known.
+    #[serde(default)]
+    pub score: Option<f64>,
+    /// What the pair matched on.
+    #[serde(default)]
+    pub matched_on: Option<String>,
+}
+
+/// One proposed dedupe cluster.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DedupeClusterInItem {
+    /// The cluster key, unique within the protocol version.
+    pub cluster_key: String,
+    /// The cluster's members (at least two).
+    pub members: Vec<DedupeMemberIn>,
+}
+
+/// `research.dedupe_cluster` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DedupeClusterIn {
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// The clusters to propose.
+    pub clusters: Vec<DedupeClusterInItem>,
+}
+
+/// `research.dedupe_cluster` / `research.dedupe_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DedupeClustersOut {
+    /// The clusters with their members and current resolutions.
+    pub clusters: Vec<DedupeClusterOut>,
+}
+
+/// `research.dedupe_resolve` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DedupeResolveIn {
+    /// The cluster to resolve.
+    pub cluster_id: Uuid,
+    /// `merge | split | no_match`.
+    pub resolution: String,
+    /// The survivor source (required for `merge`, forbidden otherwise).
+    #[serde(default)]
+    pub survivor_source_id: Option<Uuid>,
+    /// The required rationale.
+    pub rationale: String,
+}
+
+/// `research.dedupe_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DedupeListIn {
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+}
+
+// ── R4 mapping ───────────────────────────────────────────────────────────────────────────
+
+fn screening_error(
+    error: store::research_screening::ResearchScreeningStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_screening::ResearchScreeningStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("screening", "invalid_value", detail),
+        E::ProtocolNotLocked(state) => ActionError::new(
+            409,
+            "protocol_version_not_locked",
+            format!("the protocol version is {state}, not locked"),
+        ),
+        E::ScreeningFrozen => ActionError::new(
+            409,
+            "screening_frozen",
+            "the protocol version's screening is complete and frozen",
+        ),
+        E::AssignmentWithdrawn => ActionError::new(
+            409,
+            "assignment_withdrawn",
+            "the screening assignment is withdrawn",
+        ),
+        E::SeatNotHeld(position_id) => ActionError::new(
+            403,
+            "seat_not_held",
+            format!("the actor does not hold the seat {position_id}"),
+        ),
+        E::DecisionExists(decision_id) => ActionError::new(
+            409,
+            "decision_exists",
+            format!("the assignment already has decision {decision_id}; supersede it"),
+        ),
+        E::DecisionLeafMismatch(current) => ActionError::new(
+            409,
+            "decision_leaf_mismatch",
+            format!("supersedes_decision_id must name the current decision {current:?}"),
+        ),
+        E::HumanRequired(decision) => ActionError::new(
+            409,
+            "screening_human_required",
+            format!("a machine actor cannot write a {decision} decision"),
+        ),
+        E::AutoExclusionDisabled => ActionError::new(
+            409,
+            "auto_exclusion_disabled",
+            "no active screening policy covers this protocol",
+        ),
+        E::ConflictNotOpen(status) => ActionError::new(
+            409,
+            "conflict_not_open",
+            format!("the conflict is {status}"),
+        ),
+        E::ConflictNotUnblinded(status) => ActionError::new(
+            409,
+            "conflict_not_unblinded",
+            format!("the conflict is {status}, not unblinded"),
+        ),
+        E::AdjudicatorNotUnblinded => ActionError::new(
+            409,
+            "adjudicator_not_unblinded",
+            "the adjudicator seat is not the unblinded seat",
+        ),
+        E::AdjudicationSameSeat => ActionError::new(
+            409,
+            "adjudication_same_seat",
+            "the adjudicator seat reviewed the item",
+        ),
+        E::ConflictAdjudicated => ActionError::new(
+            409,
+            "conflict_adjudicated",
+            "the conflict is already adjudicated",
+        ),
+        E::RoundAdjudicated => ActionError::new(
+            409,
+            "round_adjudicated",
+            "the item's round is adjudicated and final",
+        ),
+        E::PolicyIncomplete(detail) => ActionError::new(422, "screening_policy_incomplete", detail),
+        E::ConflictOpen(count) => ActionError::new(
+            409,
+            "screening_conflicts_open",
+            format!("{count} conflict(s) are unresolved"),
+        ),
+        E::AssignmentsPending(count) => ActionError::new(
+            409,
+            "screening_assignments_pending",
+            format!("{count} assignment(s) have no decision"),
+        ),
+        E::ResultExists => ActionError::new(
+            409,
+            "screening_already_complete",
+            "the protocol version's screening is already complete",
+        ),
+    }
+}
+
+fn dedupe_error(
+    error: store::research_dedupe::ResearchDedupeStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_dedupe::ResearchDedupeStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("dedupe", "invalid_value", detail),
+        E::SourceAlreadyClustered(source_id) => ActionError::new(
+            409,
+            "dedupe_source_clustered",
+            format!("research source {source_id} is already in a cluster"),
+        ),
+        E::ScreeningFrozen => ActionError::new(
+            409,
+            "screening_frozen",
+            "the protocol version's screening is complete and frozen",
+        ),
+    }
+}
+
+fn screening_assignment_view(
+    row: &store::research_screening::ResearchScreeningAssignmentRow,
+) -> ScreeningAssignmentOut {
+    ScreeningAssignmentOut {
+        id: row.id,
+        protocol_version_id: row.protocol_version_id,
+        source_id: row.source_id,
+        stage: row.stage.clone(),
+        round_number: row.round_number,
+        reviewer_position_id: row.reviewer_position_id,
+        status: row.status.clone(),
+        assigned_by: row.assigned_by,
+        created_at: row.created_at,
+    }
+}
+
+fn screening_decision_view(
+    row: &store::research_screening::ResearchScreeningDecisionRow,
+) -> ScreeningDecisionOut {
+    ScreeningDecisionOut {
+        id: row.id,
+        assignment_id: row.assignment_id,
+        protocol_version_id: row.protocol_version_id,
+        source_id: row.source_id,
+        stage: row.stage.clone(),
+        round_number: row.round_number,
+        reviewer_position_id: row.reviewer_position_id,
+        decision: row.decision.clone(),
+        reason_code: row.reason_code.clone(),
+        rationale: row.rationale.clone(),
+        decided_by_user_id: row.decided_by_user_id,
+        decided_by_kind: row.decided_by_kind.clone(),
+        screening_policy_id: row.screening_policy_id,
+        supersedes_decision_id: row.supersedes_decision_id,
+        created_at: row.created_at,
+    }
+}
+
+fn blinded_decision_view(
+    row: &store::research_screening::ResearchScreeningDecisionRow,
+    visible: bool,
+) -> BlindedDecisionOut {
+    BlindedDecisionOut {
+        id: row.id,
+        assignment_id: row.assignment_id,
+        protocol_version_id: row.protocol_version_id,
+        source_id: row.source_id,
+        stage: row.stage.clone(),
+        round_number: row.round_number,
+        reviewer_position_id: row.reviewer_position_id,
+        blinded: !visible,
+        decision: visible.then(|| row.decision.clone()),
+        reason_code: visible.then(|| row.reason_code.clone()),
+        rationale: visible.then(|| row.rationale.clone()),
+        decided_by_user_id: visible.then(|| row.decided_by_user_id).flatten(),
+        decided_by_kind: visible.then(|| row.decided_by_kind.clone()),
+        created_at: row.created_at,
+    }
+}
+
+fn screening_adjudication_view(
+    row: &store::research_screening::ResearchScreeningAdjudicationRow,
+) -> ScreeningAdjudicationOut {
+    ScreeningAdjudicationOut {
+        id: row.id,
+        conflict_id: row.conflict_id,
+        decision: row.decision.clone(),
+        reason_code: row.reason_code.clone(),
+        rationale: row.rationale.clone(),
+        adjudicator_position_id: row.adjudicator_position_id,
+        decided_by_user_id: row.decided_by_user_id,
+        created_at: row.created_at,
+    }
+}
+
+fn screening_policy_view(
+    row: &store::research_screening::ResearchScreeningPolicyRow,
+) -> ScreeningPolicyOut {
+    ScreeningPolicyOut {
+        id: row.id,
+        protocol_id: row.protocol_id,
+        status: row.status.clone(),
+        validation_set: row.validation_set.clone(),
+        error_thresholds: row.error_thresholds.clone(),
+        monitoring: row.monitoring.clone(),
+        verification_policy: row.verification_policy.clone(),
+        reversible_audit: row.reversible_audit,
+        created_by: row.created_by,
+        activated_by: row.activated_by,
+        activated_at: row.activated_at,
+        revoked_by: row.revoked_by,
+        revoked_at: row.revoked_at,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn screening_score_view(
+    row: &store::research_screening::ResearchScreeningScoreRow,
+) -> ScreeningScoreOut {
+    ScreeningScoreOut {
+        id: row.id,
+        protocol_version_id: row.protocol_version_id,
+        source_id: row.source_id,
+        stage: row.stage.clone(),
+        round_number: row.round_number,
+        score: row.score,
+        rank: row.rank,
+        scorer: row.scorer.clone(),
+        rationale: row.rationale.clone(),
+        features: row.features.clone(),
+        proposed_by: row.proposed_by,
+        proposed_by_kind: row.proposed_by_kind.clone(),
+        created_at: row.created_at,
+    }
+}
+
+fn screening_result_view(
+    row: &store::research_screening::ResearchScreeningResultRow,
+) -> ScreeningResultOut {
+    ScreeningResultOut {
+        id: row.id,
+        protocol_version_id: row.protocol_version_id,
+        flow: row.flow.clone(),
+        content_hash: row.content_hash.clone(),
+        approval_id: row.approval_id,
+        decided_by: row.decided_by,
+        decided_at: row.decided_at,
+        created_at: row.created_at,
+    }
+}
+
+fn dedupe_cluster_view(view: &store::research_dedupe::DedupeClusterView) -> DedupeClusterOut {
+    DedupeClusterOut {
+        id: view.cluster.id,
+        protocol_version_id: view.cluster.protocol_version_id,
+        cluster_key: view.cluster.cluster_key.clone(),
+        created_by: view.cluster.created_by,
+        created_at: view.cluster.created_at,
+        members: view
+            .members
+            .iter()
+            .map(|member| DedupeMemberOut {
+                research_source_id: member.research_source_id,
+                score: member.score,
+                matched_on: member.matched_on.clone(),
+                created_at: member.created_at,
+            })
+            .collect(),
+        current_resolution: view.current_resolution.as_ref().map(|resolution| {
+            DedupeResolutionOut {
+                id: resolution.id,
+                cluster_id: resolution.cluster_id,
+                resolution: resolution.resolution.clone(),
+                survivor_source_id: resolution.survivor_source_id,
+                rationale: resolution.rationale.clone(),
+                decided_by: resolution.decided_by,
+                supersedes_resolution_id: resolution.supersedes_resolution_id,
+                created_at: resolution.created_at,
+            }
+        }),
+    }
+}
+
+/// Build one conflict view: its decisions are visible only when the conflict is unblinded or
+/// adjudicated, or when the protocol version's screening is complete.
+async fn screening_conflict_view_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    conflict: &store::research_screening::ResearchScreeningConflictRow,
+    completed: bool,
+) -> Result<ScreeningConflictOut, ActionError> {
+    let action = "research.screen_conflicts";
+    let decisions = store::research_screening::decisions_current_tx(
+        &mut *tx,
+        ctx.tenant,
+        conflict.protocol_version_id,
+        Some(conflict.source_id),
+        Some(&conflict.stage),
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    let visible = completed || conflict.status == "unblinded" || conflict.status == "adjudicated";
+    let own = recorded_actor(ctx.actor_id);
+    let decisions: Vec<BlindedDecisionOut> = decisions
+        .iter()
+        .filter(|row| row.round_number == conflict.round_number)
+        .map(|row| {
+            let show = visible || (own.is_some() && row.decided_by_user_id == own);
+            blinded_decision_view(row, show)
+        })
+        .collect();
+    let adjudication =
+        store::research_screening::adjudication_get_tx(&mut *tx, ctx.tenant, conflict.id)
+            .await
+            .map_err(|error| screening_error(error, action))?;
+    Ok(ScreeningConflictOut {
+        id: conflict.id,
+        protocol_version_id: conflict.protocol_version_id,
+        source_id: conflict.source_id,
+        stage: conflict.stage.clone(),
+        round_number: conflict.round_number,
+        status: conflict.status.clone(),
+        opened_at: conflict.opened_at,
+        blinded: !visible,
+        unblinded_at: conflict.unblinded_at,
+        unblinded_by_position_id: conflict.unblinded_by_position_id,
+        unblinding_reason: conflict.unblinding_reason.clone(),
+        resolved_at: conflict.resolved_at,
+        decisions,
+        adjudication: adjudication.as_ref().map(screening_adjudication_view),
+    })
+}
+
+/// The closed screening-stage vocabulary — the migration's CHECK.
+const SCREENING_STAGES: [&str; 2] = ["title_abstract", "full_text"];
+/// The closed screening-conflict-status vocabulary.
+const SCREENING_CONFLICT_STATUSES: [&str; 4] =
+    ["open", "unblinded", "adjudicated", "resolved_consensus"];
+
+// ── research.screen_* ────────────────────────────────────────────────────────────────────
+
+/// Assign research sources to reviewer seats at one stage and round of a locked protocol
+/// version.
+#[crate::action(
+    name = "research.screen_assign",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_assign(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenAssignIn,
+) -> Result<ScreenAssignOut, ActionError> {
+    let action = "research.screen_assign";
+    if !SCREENING_STAGES.contains(&input.stage.as_str()) {
+        return Err(invalid(
+            "stage",
+            "invalid_value",
+            "stage is title_abstract or full_text",
+        ));
+    }
+    if input.source_ids.is_empty() {
+        return Err(invalid(
+            "source_ids",
+            "required",
+            "at least one research source is required",
+        ));
+    }
+    if input.reviewer_position_ids.is_empty() {
+        return Err(invalid(
+            "reviewer_position_ids",
+            "required",
+            "at least one reviewer seat is required",
+        ));
+    }
+    if input.source_ids.len() > 500 || input.reviewer_position_ids.len() > 50 {
+        return Err(invalid(
+            "source_ids",
+            "too_large",
+            "at most 500 sources and 50 seats per call",
+        ));
+    }
+    let round_number = input.round_number.unwrap_or(1);
+    let mut assignments = Vec::new();
+    for source_id in &input.source_ids {
+        for reviewer_position_id in &input.reviewer_position_ids {
+            let row = store::research_screening::assignment_assign_tx(
+                &mut *tx,
+                ctx.tenant,
+                &store::research_screening::NewScreeningAssignment {
+                    protocol_version_id: input.protocol_version_id,
+                    source_id: *source_id,
+                    stage: input.stage.clone(),
+                    round_number,
+                    reviewer_position_id: *reviewer_position_id,
+                    assigned_by: recorded_actor(ctx.actor_id),
+                },
+            )
+            .await
+            .map_err(|error| screening_error(error, action))?;
+            assignments.push(screening_assignment_view(&row));
+        }
+    }
+    Ok(ScreenAssignOut { assignments })
+}
+
+/// Write one screening decision for a seat's assignment.
+#[crate::action(
+    name = "research.screen_decide",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_decide(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenDecideIn,
+) -> Result<ScreeningDecisionOut, ActionError> {
+    let action = "research.screen_decide";
+    let row = store::research_screening::decision_decide_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_screening::NewScreeningDecision {
+            assignment_id: input.assignment_id,
+            decision: input.decision,
+            reason_code: input.reason_code.unwrap_or_default(),
+            rationale: input.rationale.unwrap_or_default(),
+            decided_by_user_id: recorded_actor(ctx.actor_id),
+            decided_by_kind: proposed_kind(&ctx.actor_kind),
+            supersedes_decision_id: input.supersedes_decision_id,
+        },
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    Ok(screening_decision_view(&row))
+}
+
+/// Read the current screening decisions of a protocol version; another seat's decision is
+/// blinded until the item's conflict is unblinded or the screening completes.
+#[crate::action(
+    name = "research.screen_decisions",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_decisions(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenDecisionsIn,
+) -> Result<ScreenDecisionsOut, ActionError> {
+    let action = "research.screen_decisions";
+    if let Some(stage) = input.stage.as_deref()
+        && !SCREENING_STAGES.contains(&stage)
+    {
+        return Err(invalid(
+            "stage",
+            "invalid_value",
+            "stage is title_abstract or full_text",
+        ));
+    }
+    let completed =
+        store::research_screening::result_get_tx(&mut *tx, ctx.tenant, input.protocol_version_id)
+            .await
+            .map_err(|error| screening_error(error, action))?
+            .is_some();
+    let decisions = store::research_screening::decisions_current_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        input.source_id,
+        input.stage.as_deref(),
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    let conflicts = store::research_screening::conflict_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        None,
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    let unblinded: Vec<(Uuid, String, i32)> = conflicts
+        .iter()
+        .filter(|conflict| conflict.status == "unblinded" || conflict.status == "adjudicated")
+        .map(|conflict| {
+            (
+                conflict.source_id,
+                conflict.stage.clone(),
+                conflict.round_number,
+            )
+        })
+        .collect();
+    let own = recorded_actor(ctx.actor_id);
+    let out = decisions
+        .iter()
+        .map(|row| {
+            let show = completed
+                || (own.is_some() && row.decided_by_user_id == own)
+                || unblinded.iter().any(|(source_id, stage, round)| {
+                    *source_id == row.source_id && *stage == row.stage && *round == row.round_number
+                });
+            blinded_decision_view(row, show)
+        })
+        .collect();
+    Ok(ScreenDecisionsOut { decisions: out })
+}
+
+/// List the screening conflicts of a protocol version.
+#[crate::action(
+    name = "research.screen_conflicts",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_conflicts(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenConflictsIn,
+) -> Result<ScreenConflictsOut, ActionError> {
+    let action = "research.screen_conflicts";
+    if let Some(status) = input.status.as_deref()
+        && !SCREENING_CONFLICT_STATUSES.contains(&status)
+    {
+        return Err(invalid(
+            "status",
+            "invalid_value",
+            "status is open, unblinded, adjudicated or resolved_consensus",
+        ));
+    }
+    let completed =
+        store::research_screening::result_get_tx(&mut *tx, ctx.tenant, input.protocol_version_id)
+            .await
+            .map_err(|error| screening_error(error, action))?
+            .is_some();
+    let conflicts = store::research_screening::conflict_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        input.status.as_deref(),
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    let mut out = Vec::with_capacity(conflicts.len());
+    for conflict in &conflicts {
+        out.push(screening_conflict_view_tx(&mut *tx, &ctx, conflict, completed).await?);
+    }
+    Ok(ScreenConflictsOut { conflicts: out })
+}
+
+/// Unblind one conflict to its adjudicator seat (a seat that is not a reviewer seat of the
+/// item and is held by the actor).
+#[crate::action(
+    name = "research.screen_unblind",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_unblind(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenUnblindIn,
+) -> Result<ScreeningConflictOut, ActionError> {
+    let action = "research.screen_unblind";
+    let conflict = store::research_screening::conflict_unblind_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_screening::NewScreeningUnblind {
+            conflict_id: input.conflict_id,
+            adjudicator_position_id: input.adjudicator_position_id,
+            actor: recorded_actor(ctx.actor_id),
+            reason: input.reason,
+        },
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    let completed = store::research_screening::result_get_tx(
+        &mut *tx,
+        ctx.tenant,
+        conflict.protocol_version_id,
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?
+    .is_some();
+    screening_conflict_view_tx(&mut *tx, &ctx, &conflict, completed).await
+}
+
+/// Adjudicate one unblinded conflict; the adjudicator seat must be the unblinded seat, held
+/// by the actor, and not a reviewer seat of the item.
+#[crate::action(
+    name = "research.screen_adjudicate",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_adjudicate(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenAdjudicateIn,
+) -> Result<ScreeningConflictOut, ActionError> {
+    let action = "research.screen_adjudicate";
+    let actor = recorded_actor(ctx.actor_id).ok_or_else(|| {
+        invalid(
+            "adjudicator_position_id",
+            "required",
+            "an adjudication names the acting member",
+        )
+    })?;
+    let (conflict, _adjudication) = store::research_screening::conflict_adjudicate_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_screening::NewScreeningAdjudication {
+            conflict_id: input.conflict_id,
+            adjudicator_position_id: input.adjudicator_position_id,
+            decision: input.decision,
+            reason_code: input.reason_code.unwrap_or_default(),
+            rationale: input.rationale,
+            decided_by_user_id: actor,
+        },
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    let completed = store::research_screening::result_get_tx(
+        &mut *tx,
+        ctx.tenant,
+        conflict.protocol_version_id,
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?
+    .is_some();
+    screening_conflict_view_tx(&mut *tx, &ctx, &conflict, completed).await
+}
+
+/// Compute the PRISMA flow of one protocol version from its rows.
+#[crate::action(
+    name = "research.flow",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_flow(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: FlowIn,
+) -> Result<FlowOut, ActionError> {
+    let action = "research.flow";
+    let flow = store::research_screening::flow_tx(&mut *tx, ctx.tenant, input.protocol_version_id)
+        .await
+        .map_err(|error| screening_error(error, action))?;
+    let result =
+        store::research_screening::result_get_tx(&mut *tx, ctx.tenant, input.protocol_version_id)
+            .await
+            .map_err(|error| screening_error(error, action))?;
+    Ok(FlowOut {
+        protocol_version_id: input.protocol_version_id,
+        counts: flow.counts,
+        content_hash: flow.content_hash,
+        completed: result.is_some(),
+        result: result.as_ref().map(screening_result_view),
+    })
+}
+
+/// Upsert the tenant auto-exclusion policy for one protocol (or the tenant default);
+/// `active` refuses a policy missing any required field.
+#[crate::action(
+    name = "research.screen_policy_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_policy_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenPolicySetIn,
+) -> Result<ScreeningPolicyOut, ActionError> {
+    let action = "research.screen_policy_set";
+    let row = store::research_screening::policy_set_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_screening::NewScreeningPolicy {
+            protocol_id: input.protocol_id,
+            status: input.status,
+            validation_set: input.validation_set,
+            error_thresholds: input.error_thresholds,
+            monitoring: input.monitoring,
+            verification_policy: input.verification_policy,
+            reversible_audit: input.reversible_audit,
+            actor: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    Ok(screening_policy_view(&row))
+}
+
+/// Read the effective auto-exclusion policy of one protocol (or the tenant default).
+#[crate::action(
+    name = "research.screen_policy_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_policy_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenPolicyGetIn,
+) -> Result<ScreenPolicyGetOut, ActionError> {
+    let action = "research.screen_policy_get";
+    let policy = store::research_screening::policy_get_tx(&mut *tx, ctx.tenant, input.protocol_id)
+        .await
+        .map_err(|error| screening_error(error, action))?;
+    Ok(ScreenPolicyGetOut {
+        policy: policy.as_ref().map(screening_policy_view),
+    })
+}
+
+/// Open the human-only `research.screening.complete` gate that freezes one protocol version's
+/// screening with its computed flow snapshot.
+#[crate::action(
+    name = "research.screen_complete",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_complete(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenCompleteIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.screen_complete";
+    let version = store::research_screening::screen_complete_check_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    let protocol =
+        store::research_protocol::protocol_get_tx(&mut *tx, ctx.tenant, version.protocol_id)
+            .await
+            .map_err(|error| protocol_error(error, action))?;
+    let target = format!("{PROTOCOL_VERSION_TARGET_PREFIX}{}", version.id);
+    let project_id = protocol.project_id;
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Complete screening for research protocol {} version {} (content {})",
+            protocol.key, version.version_no, version.content_hash
+        ),
+        "protocol_id": version.protocol_id,
+        "protocol_version_id": version.id,
+        "content_hash": version.content_hash,
+    });
+    open_research_gate_tx(
+        &mut *tx,
+        &ctx,
+        GATE_SCREENING_COMPLETE,
+        target,
+        project_id,
+        meta,
+        action,
+    )
+    .await
+}
+
+/// Append a proposal-only screening prioritisation score; it never writes a decision.
+#[crate::action(
+    name = "research.screen_score",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_score(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenScoreIn,
+) -> Result<ScreeningScoreOut, ActionError> {
+    let action = "research.screen_score";
+    let features = json_object_or_empty(input.features, "features")?;
+    let row = store::research_screening::score_propose_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_screening::NewScreeningScore {
+            protocol_version_id: input.protocol_version_id,
+            source_id: input.source_id,
+            stage: input.stage,
+            round_number: input.round_number.unwrap_or(1),
+            score: input.score,
+            rank: input.rank,
+            scorer: input.scorer,
+            rationale: input.rationale.unwrap_or_default(),
+            features,
+            proposed_by: recorded_actor(ctx.actor_id),
+            proposed_by_kind: proposed_kind(&ctx.actor_kind),
+        },
+    )
+    .await
+    .map_err(|error| screening_error(error, action))?;
+    Ok(screening_score_view(&row))
+}
+
+// ── research.dedupe_* ────────────────────────────────────────────────────────────────────
+
+/// Propose duplicate clusters over the research sources of one protocol version.
+#[crate::action(
+    name = "research.dedupe_cluster",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_dedupe_cluster(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DedupeClusterIn,
+) -> Result<DedupeClustersOut, ActionError> {
+    let action = "research.dedupe_cluster";
+    let clusters: Vec<store::research_dedupe::NewDedupeCluster> = input
+        .clusters
+        .iter()
+        .map(|cluster| store::research_dedupe::NewDedupeCluster {
+            cluster_key: cluster.cluster_key.clone(),
+            members: cluster
+                .members
+                .iter()
+                .map(|member| store::research_dedupe::NewDedupeMember {
+                    source_id: member.source_id,
+                    score: member.score,
+                    matched_on: member.matched_on.clone().unwrap_or_default(),
+                })
+                .collect(),
+        })
+        .collect();
+    let views = store::research_dedupe::cluster_propose_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_dedupe::NewDedupeClusters {
+            protocol_version_id: input.protocol_version_id,
+            clusters,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| dedupe_error(error, action))?;
+    Ok(DedupeClustersOut {
+        clusters: views.iter().map(dedupe_cluster_view).collect(),
+    })
+}
+
+/// Resolve one duplicate cluster: `merge` (with a member survivor), `split` or `no_match`.
+#[crate::action(
+    name = "research.dedupe_resolve",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_dedupe_resolve(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DedupeResolveIn,
+) -> Result<DedupeClusterOut, ActionError> {
+    let action = "research.dedupe_resolve";
+    let view = store::research_dedupe::resolution_resolve_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_dedupe::NewDedupeResolution {
+            cluster_id: input.cluster_id,
+            resolution: input.resolution,
+            survivor_source_id: input.survivor_source_id,
+            rationale: input.rationale,
+            decided_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| dedupe_error(error, action))?;
+    Ok(dedupe_cluster_view(&view))
+}
+
+/// List the duplicate clusters of one protocol version.
+#[crate::action(
+    name = "research.dedupe_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_dedupe_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DedupeListIn,
+) -> Result<DedupeClustersOut, ActionError> {
+    let action = "research.dedupe_list";
+    let views =
+        store::research_dedupe::cluster_list_tx(&mut *tx, ctx.tenant, input.protocol_version_id)
+            .await
+            .map_err(|error| dedupe_error(error, action))?;
+    Ok(DedupeClustersOut {
+        clusters: views.iter().map(dedupe_cluster_view).collect(),
     })
 }

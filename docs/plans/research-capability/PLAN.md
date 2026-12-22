@@ -182,6 +182,38 @@ exact, hash-pinned evidence location.
 
 ## R4 — Screening (PRISMA)
 
+**Status (2026-12-22): implemented on `lane/research-capability` locally (migration
+`0242_research_screening.sql`, store `research_screening.rs` + `research_dedupe.rs`, fourteen
+actions in `crates/actions/src/research.rs`, `crates/store/tests/research_screening.rs`
+`@verify=R4.1`–`R4.4`); static gates green; compile-time validation deferred (see
+`NEXT-SESSION.md`).** Scope decisions (owner, 2026-12-22) and re-scope taken at pickup:
+
+- Reviewer is the seat (`reviewer_position_id`) plus the acting member (`decided_by_user_id`,
+  `decided_by_kind`); a human decision requires the actor to hold the seat
+  (`position.holder_user_id`, status open/active); the adjudicator seat must differ from every
+  reviewer seat of the item.
+- Assignments live in `research_screening_assignment` (dedicated table, not a board task).
+- Auto-exclusion lives in `research_screening_policy` (protocol-scoped, else the tenant default):
+  validation set, error thresholds, monitoring/stopping rule, verification policy and the
+  reversible-audit flag; `draft -> active -> revoked`; absent/off by default. `screen_decide` by a
+  machine actor admits only an `exclude` under an active policy (recording `screening_policy_id`);
+  `include`/`maybe` are always human (`409 screening_human_required`).
+- Extras pulled into R4 per the owner: `research.screen_complete` (human-only
+  `research.screening.complete` gate on `research_protocol_version/<id>`; refuses while an
+  assignment is undecided or a conflict is open; the effect recomputes the flow and writes the
+  one immutable `research_screening_result`, which freezes assign/decide/unblind/adjudicate and
+  dedupe writes at the store and by trigger); `research.screen_score` (proposal-only score row,
+  never a decision); the dedupe port (`research.dedupe_cluster`, `research.dedupe_resolve`,
+  `research.dedupe_list`; clusters proposed, resolutions append-only with supersession;
+  `merge` removes non-survivor members from the active flow population).
+- Re-scope beyond the planned five actions: `research.screen_decisions` (blinded read),
+  `research.screen_unblind` (explicit unblinding to the adjudicator seat), `research.screen_policy_set`
+  and `research.screen_policy_get`, plus the four extras — fourteen actions total.
+- Blinding is enforced on the read actions (`screen_decisions`, `screen_conflicts`): another
+  seat's decision is redacted (`blinded: true`) until the item's conflict is unblinded or
+  adjudicated, or the screening is complete. Flow is not gated by blinding (deliberate
+  simplification; no L6 aggregate gate).
+
 **Objective.** Protocol-locked, blinded screening with conflict adjudication and computed flow
 counts; automatic exclusion off by default.
 

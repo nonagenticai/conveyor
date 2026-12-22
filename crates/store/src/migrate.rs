@@ -986,6 +986,11 @@ mod tests {
                 // hash-pinned evidence location, the typed observation, the typed claim and
                 // the claim->evidence link (0241_research_evidence.sql).
                 (241, "research evidence".to_owned()),
+                // R4 of the research capability (conveyor#3423): the PRISMA screening kernel —
+                // assignments, blinded decisions, conflicts and adjudication, computed flow,
+                // the auto-exclusion policy and score stream, the completion snapshot and the
+                // duplicate-cluster proposal/resolution tables (0242_research_screening.sql).
+                (242, "research screening".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

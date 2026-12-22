@@ -28,7 +28,7 @@ needs a catalogue entry (table + every column: definition, glossary term, owner,
 retention class) and a `CONTEXT_RULES` match; `--write` regenerates the catalogue JSON, the
 Markdown section, the ERD and `docs/design/architecture.js` once the authored fields are set.
 
-## Where things stand (2026-12-22, after R3)
+## Where things stand (2026-12-22, after R4)
 
 - R0 (design + plan) committed on the lane, baseline `origin/main@e14904175c`.
 - **R1 implemented on the lane, committed locally:**
@@ -137,19 +137,52 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     tables and the `source_passage` constraint delta.
   - Acceptance tests: `crates/store/tests/research_evidence.rs` — `@verify=R3.1`..`R3.4`, plus the
     RLS check; registered in `crates/store/tests/all.rs`.
+- **R4 implemented on the lane, committed locally, static gates green (owner scope decisions,
+  2026-12-22; "all" extras included):** the PRISMA screening kernel —
+  - `migrations/0242_research_screening.sql` — ten tables (`research_screening_policy`,
+    `research_screening_assignment`, `research_screening_decision`, `research_screening_conflict`,
+    `research_screening_adjudication`, `research_screening_score`, `research_screening_result`,
+    `research_dedupe_cluster`, `research_dedupe_member`, `research_dedupe_resolution`); forced
+    RLS on all ten; append-only triggers; assignment/conflict rewrite triggers; completion-freeze
+    triggers (`refuse_research_screening_after_result`, also covering the dedupe tables). Ledger
+    `(242, "research screening")`; grants in `scripts/grants-runtime.sql` (append-only revokes,
+    delete revokes on assignment/conflict/policy).
+  - `crates/store/src/research_screening.rs` — assignment, decision (seat-held human; machine
+    exclude only under an active policy), conflict reconcile/open/consensus, unblinding to a
+    non-reviewer seat, adjudication (unblinded seat only, different from every reviewer seat),
+    computed PRISMA flow (`flow_tx`), completion pre-check + effect, policy upsert/validate/get,
+    proposal-only score.
+  - `crates/store/src/research_dedupe.rs` — cluster proposal (≥2 members, unique key/source),
+    append-only superseding resolutions (merge names a member survivor; split/no_match name none),
+    frozen after completion.
+  - `crates/actions/src/research.rs` — fourteen actions: `research.screen_assign`,
+    `screen_decide`, `screen_decisions` (blinded read), `screen_conflicts` (blinded),
+    `screen_unblind`, `screen_adjudicate`, `flow`, `screen_policy_set`, `screen_policy_get`,
+    `screen_complete` (opens the human-only `research.screening.complete` gate on
+    `research_protocol_version/<id>`), `screen_score`, `dedupe_cluster`, `dedupe_resolve`,
+    `dedupe_list`. `GATE_SCREENING_COMPLETE` added to the approval store's human-only list and
+    dispatched in `apply_research_gate_effect_tx` inside `approvals.decide`.
+  - Registry mirrors regenerated (1245 actions); data-architecture catalogue + glossary authored
+    for the ten tables (330 tables); `crates/store/tests/research_screening.rs`
+    `@verify=R4.1`–`R4.4` plus policy/dedupe/score/completion/RLS checks, registered in
+    `tests/all.rs`.
+  - Re-scope: eleven planned actions + three extras (the owner asked for "all": screen_complete,
+    score, dedupe) plus the read/unblind/policy actions = fourteen.
 - **Not yet validated (deferred to the deep-validation step, needs a compile):**
-  - `served-spec.lock.json` is **stale** — 31 new research actions since R1 (16 R1/R2 + 15 R3)
-    change the served OpenAPI. Regenerate with
+  - `served-spec.lock.json` is **stale** — 45 new research actions since R1 (16 R1/R2 + 15 R3 +
+    14 R4) change the served OpenAPI. Regenerate with
     `cargo run -p conveyor-server -- --print-openapi --write-lock` before any PR.
   - Run `cargo test -p conveyor-store --test integration research_profile`,
-    `research_protocol`, `research_evidence`, the organisation tests
+    `research_protocol`, `research_evidence`, `research_screening`, the organisation tests
     (`crates/store/tests/organisation.rs`, `s07_seed.rs`, `seed_organisation_limits.rs`),
     `crates/actions` registry/parity tests, then `bash scripts/ci/gate-affected.sh`.
-  - None of the R2/R3 Rust has been compiled: `research_source.rs`, `research_protocol.rs`,
-    `research_corpus.rs`, `research_evidence.rs`, `research_observation.rs`, `research_claim.rs`,
-    the R2/R3 halves of `crates/actions/src/research.rs`, `apply_research_gate_effect_tx` in
-    `control/approvals.rs`, and the three test files are the first places to look for type
-    errors.
+  - None of the R1–R4 Rust has been compiled. First places to look for type errors:
+    `research_screening.rs`, `research_dedupe.rs`, the R4 half of `crates/actions/src/research.rs`,
+    the `apply_research_gate_effect_tx` screening arm, and `research_screening.rs` tests.
+  - Static review of R1–R3 (2026-12-22) already fixed: None-actor binds violating the lifecycle
+    CHECKs in profile activate / protocol lock / corpus seal / observation reject+accept / claim
+    reject+accept; observation and claim content hashes now hash the trimmed values stored;
+    `proposed_by_kind` and `research_source` field validation added before the INSERT.
 - **Deliberately not in R1–R3:** RACI `A` over the research-governance department, the
   `governance_body` + standing `meeting_type` (design §4.2); retiring `apps/scientific` evidence
   review; `research_source` dedupe (`research.source_resolve`, R8); screening (R4); the mapping
@@ -157,18 +190,19 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 
 ## First steps
 
-1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R3
+1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R4
    commit).
-2. Start **R4 — screening (PRISMA)** (PLAN.md § R4):
-   - Migration `0242_research_screening.sql`: `research_screening_decision`,
-     `research_screening_conflict` (assignment rides a card assigned to the reviewer seat unless
-     a separate table is needed); forced RLS; blinded decisions (a reviewer never reads the other
-     reviewer's decision before unblinding); a conflict is adjudicated by a different seat;
-     flow counts are computed from rows, never stored; auto-exclusion is a tenant policy row,
-     default off.
-   - Actions: `research.screen_assign|decide|conflicts|adjudicate|flow` (and `research.screen_score`
-     as a proposal-only tool in R8); reuse `apps/scientific` evidence-review semantics.
-   - `@verify=R4.1`..`R4.4` in `crates/store/tests/research_screening.rs`; catalogue entries; the
+2. Start **R5 — analysis and manifest** (PLAN.md § R5):
+   - Migration `0243_research_analysis.sql`: `research_analysis_spec` (input ids, method,
+     estimand, parameters, canonical hash) and `research_analysis_run` (spec, executor/tool
+     calls, engine/version/seed/tolerances, result document/artefact id, manifest jsonb);
+     forced RLS; immutable spec content (a change is a new spec); append-only runs.
+   - Actions: `research.analysis_spec`, `research.analysis_run`, `research.analysis_get`,
+     `research.manifest_build`, `research.snapshot_verify`; `analysis_run` composes the existing
+     `scientific_stats.*` / `scientific_formal.*` / `lean4.*` tools through the broker and pins
+     the hash of the result document; the manifest records input/parameter hashes, engine version,
+     seed, tolerances, tool/prompt versions and rights/approvals.
+   - `@verify=R5.1`..`R5.3` in `crates/store/tests/research_analysis.rs`; catalogue entries; the
      static gates above; a local commit on `lane/research-capability` (`git commit -s`; no push).
 3. After each slice: the static gates above, then a local commit.
 
