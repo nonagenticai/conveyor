@@ -94,7 +94,6 @@ pub fn validate_svg_with_cap(svg: &str, max_bytes: usize) -> Result<(), SvgSafet
                     "the SVG carries text outside its root element",
                 ));
             }
-            index = bytes.len();
             break;
         };
         let start = index + relative;
@@ -108,14 +107,14 @@ pub fn validate_svg_with_cap(svg: &str, max_bytes: usize) -> Result<(), SvgSafet
         scan_text_content(text)?;
 
         let rest = &trimmed[start..];
-        if rest.starts_with("<!--") {
-            let Some(end) = rest[4..].find("-->") else {
+        if let Some(comment_rest) = rest.strip_prefix("<!--") {
+            let Some(end) = comment_rest.find("-->") else {
                 return Err(SvgSafetyError::new(
                     "svg_not_svg",
                     "the SVG contains an unterminated comment",
                 ));
             };
-            let comment = &rest[4..4 + end];
+            let comment = &comment_rest[..end];
             if comment.contains('<') || comment.contains('>') {
                 return Err(SvgSafetyError::new(
                     "svg_not_svg",
@@ -125,20 +124,20 @@ pub fn validate_svg_with_cap(svg: &str, max_bytes: usize) -> Result<(), SvgSafet
             index = start + 4 + end + 3;
             continue;
         }
-        if rest.starts_with("<![CDATA[") {
-            let Some(end) = rest[9..].find("]]>") else {
+        if let Some(cdata_rest) = rest.strip_prefix("<![CDATA[") {
+            let Some(end) = cdata_rest.find("]]>") else {
                 return Err(SvgSafetyError::new(
                     "svg_not_svg",
                     "the SVG contains an unterminated CDATA section",
                 ));
             };
-            let cdata = &rest[9..9 + end];
+            let cdata = &cdata_rest[..end];
             scan_text_content(cdata)?;
             index = start + 9 + end + 3;
             continue;
         }
-        if rest.starts_with("<!") {
-            let name = rest[2..]
+        if let Some(declaration) = rest.strip_prefix("<!") {
+            let name = declaration
                 .split(|ch: char| ch.is_ascii_whitespace() || ch == '>' || ch == '[')
                 .next()
                 .unwrap_or_default();
@@ -150,14 +149,14 @@ pub fn validate_svg_with_cap(svg: &str, max_bytes: usize) -> Result<(), SvgSafet
                 ),
             ));
         }
-        if rest.starts_with("<?") {
-            let Some(end) = rest[2..].find("?>") else {
+        if let Some(pi_rest) = rest.strip_prefix("<?") {
+            let Some(end) = pi_rest.find("?>") else {
                 return Err(SvgSafetyError::new(
                     "svg_not_svg",
                     "the SVG contains an unterminated processing instruction",
                 ));
             };
-            let pi = &rest[2..2 + end];
+            let pi = &pi_rest[..end];
             validate_processing_instruction(pi, start == 0)?;
             index = start + 2 + end + 2;
             continue;
@@ -360,7 +359,6 @@ fn parse_tag(inner: &str) -> Result<Tag, SvgSafetyError> {
         if bytes[index] == b'/' {
             if inner[index + 1..].trim().is_empty() {
                 self_closing = true;
-                index = bytes.len();
                 break;
             }
             return Err(SvgSafetyError::new(
@@ -476,10 +474,7 @@ fn decode_xml_entities(raw: &str) -> Result<String, SvgSafetyError> {
             ));
         };
         let entity = &after[..semicolon];
-        if entity.is_empty()
-            || entity.len() > 64
-            || entity.contains(|ch: char| matches!(ch, '&' | '<' | ' '))
-        {
+        if entity.is_empty() || entity.len() > 64 || entity.contains(['&', '<', ' ']) {
             return Err(SvgSafetyError::new(
                 "svg_not_svg",
                 format!("the SVG carries a malformed entity reference '&{entity};'"),
