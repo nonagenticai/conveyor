@@ -109,7 +109,6 @@ async fn create_benefit(
 
 /// The ids of the elements the traced path walks through.
 struct PathModel {
-    model_id: String,
     outcome: String,
     goal: String,
     driver: String,
@@ -250,7 +249,6 @@ async fn published_path_model(running: &support::Running) -> PathModel {
     assert_eq!(status, 201, "models.publish: {published}");
 
     PathModel {
-        model_id,
         outcome,
         goal,
         driver,
@@ -888,5 +886,9 @@ async fn cu5_derived_lead_counts() {
         )
         .await;
     assert_eq!(status, 200, "benefits.trace second call: {again}");
-    assert_eq!(body, again, "benefits.trace is deterministic");
+    assert_eq!(
+        output(&body),
+        output(&again),
+        "benefits.trace is deterministic"
+    );
 }

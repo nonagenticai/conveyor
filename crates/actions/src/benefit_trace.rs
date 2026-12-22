@@ -240,12 +240,12 @@ fn outcome_graph(outcome: &SnapshotElement, snapshot: &ModelSnapshot) -> Outcome
 
     let mut goals = Gathered::default();
     for relationship in relationships {
-        if relationship.kind == "realization" && relationship.source_id == outcome.id {
-            if let Some(target) = by_id.get(&relationship.target_id) {
-                if target.kind == "goal" {
-                    goals.add(target);
-                }
-            }
+        if relationship.kind == "realization"
+            && relationship.source_id == outcome.id
+            && let Some(target) = by_id.get(&relationship.target_id)
+            && target.kind == "goal"
+        {
+            goals.add(target);
         }
     }
     let goal_ids = goals.ids();
@@ -267,12 +267,12 @@ fn outcome_graph(outcome: &SnapshotElement, snapshot: &ModelSnapshot) -> Outcome
 
     let mut value_streams = Gathered::default();
     for relationship in relationships {
-        if relationship.kind == "realization" && relationship.target_id == outcome.id {
-            if let Some(source) = by_id.get(&relationship.source_id) {
-                if source.kind == "value_stream" {
-                    value_streams.add(source);
-                }
-            }
+        if relationship.kind == "realization"
+            && relationship.target_id == outcome.id
+            && let Some(source) = by_id.get(&relationship.source_id)
+            && source.kind == "value_stream"
+        {
+            value_streams.add(source);
         }
     }
 
@@ -344,30 +344,50 @@ fn element_matches(row: &store::benefit_trace::ElementRefRow, needle: &str) -> b
     meta_key.as_deref() == Some(needle) || meta_id.as_deref() == Some(needle) || name == needle
 }
 
+fn element_ref_node(row: &store::benefit_trace::ElementRefRow) -> BenefitTraceNodeOut {
+    BenefitTraceNodeOut {
+        id: row.id.to_string(),
+        kind: row.kind.clone(),
+        key: element_key(&row.meta),
+        name: row.name.clone(),
+    }
+}
+
 /// Resolve a `strategic_objective` / `operational_outcome` reference to exactly one model
-/// element; zero or several matches are unresolved, never guessed.
+/// element. The models of the linked outcome elements are tried first; when they hold no match
+/// a unique tenant-wide match resolves, and zero or several matches are unresolved — never
+/// guessed.
 fn resolve_element_reference(
     rows: &[store::benefit_trace::ElementRefRow],
+    scope: Option<&BTreeSet<Uuid>>,
     reference: &str,
 ) -> Option<BenefitTraceNodeOut> {
     let needle = normalise_reference(reference);
     if needle.is_empty() {
         return None;
     }
-    let matches: Vec<&store::benefit_trace::ElementRefRow> = rows
+    let matching: Vec<&store::benefit_trace::ElementRefRow> = rows
         .iter()
         .filter(|row| element_matches(row, &needle))
         .collect();
-    if matches.len() != 1 {
+    if let Some(scope) = scope {
+        let scoped: Vec<&store::benefit_trace::ElementRefRow> = matching
+            .iter()
+            .copied()
+            .filter(|row| scope.contains(&row.model_id))
+            .collect();
+        if scoped.len() == 1 {
+            return Some(element_ref_node(scoped[0]));
+        }
+        if scoped.len() > 1 {
+            return None;
+        }
+        // No match in the outcome's own model(s): a unique tenant-wide match may resolve.
+    }
+    if matching.len() != 1 {
         return None;
     }
-    let row = matches[0];
-    Some(BenefitTraceNodeOut {
-        id: row.id.to_string(),
-        kind: row.kind.clone(),
-        key: element_key(&row.meta),
-        name: row.name.clone(),
-    })
+    Some(element_ref_node(matching[0]))
 }
 
 /// Resolve a `capability_ref` to exactly one tenant `capability` row by `capability.code`.
@@ -432,16 +452,18 @@ async fn benefits_trace(
         if element.kind != "outcome" {
             continue;
         }
-        if !snapshots.contains_key(&element.model_id) {
+        if let std::collections::btree_map::Entry::Vacant(entry) = snapshots.entry(element.model_id)
+        {
             let snapshot = store::model::load_snapshot_tx(&mut *tx, ctx.tenant, element.model_id)
                 .await
                 .map_err(|error| model_error(error, action))?;
-            snapshots.insert(element.model_id, snapshot);
+            entry.insert(snapshot);
         }
-        if let Some(snapshot) = snapshots.get(&element.model_id) {
-            if let Some(found) = snapshot.elements.iter().find(|item| item.id == element.id) {
-                outcome_pairs.push((element.model_id, found.clone()));
-            }
+        if let Some(found) = snapshots
+            .get(&element.model_id)
+            .and_then(|snapshot| snapshot.elements.iter().find(|item| item.id == element.id))
+        {
+            outcome_pairs.push((element.model_id, found.clone()));
         }
     }
     outcome_pairs.sort_by(|(_, a), (_, b)| {
@@ -524,9 +546,9 @@ async fn benefits_trace(
         });
     }
 
-    // Resolve the benefit_link text references at read time. The model scope is the model(s)
-    // of the linked outcomes; a benefit with no linked outcome resolves against every model
-    // in the tenant. A reference matching zero or several rows is `unlinked`, never guessed.
+    // Resolve the benefit_link text references at read time. The models of the linked outcomes
+    // are tried first, then a unique tenant-wide match; a reference matching zero or several
+    // rows is `unlinked`, never guessed.
     let links = store::benefit_trace::benefit_links_for_benefit_tx(
         &mut *tx,
         ctx.tenant,
@@ -534,16 +556,15 @@ async fn benefits_trace(
     )
     .await
     .map_err(|error| store_error(error, action))?;
-    let scope_models: Vec<Uuid> = snapshots.keys().copied().collect();
-    let scope: Option<&[Uuid]> = if scope_models.is_empty() {
+    let outcome_models: BTreeSet<Uuid> = snapshots.keys().copied().collect();
+    let scope: Option<&BTreeSet<Uuid>> = if outcome_models.is_empty() {
         None
     } else {
-        Some(scope_models.as_slice())
+        Some(&outcome_models)
     };
-    let element_rows =
-        store::benefit_trace::model_elements_for_refs_tx(&mut *tx, ctx.tenant, scope)
-            .await
-            .map_err(|error| store_error(error, action))?;
+    let element_rows = store::benefit_trace::model_elements_for_refs_tx(&mut *tx, ctx.tenant, None)
+        .await
+        .map_err(|error| store_error(error, action))?;
 
     let mut resolved: Vec<BenefitTraceRefOut> = Vec::new();
     let mut unlinked: Vec<BenefitTraceUnlinkedOut> = Vec::new();
@@ -573,7 +594,7 @@ async fn benefits_trace(
             ("strategic_objective", &link.strategic_objective),
             ("operational_outcome", &link.operational_outcome),
         ] {
-            match resolve_element_reference(&element_rows, reference) {
+            match resolve_element_reference(&element_rows, scope, reference) {
                 Some(node) => resolved.push(BenefitTraceRefOut {
                     benefit_link_id: link_id.clone(),
                     column: column.to_owned(),

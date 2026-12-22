@@ -6,7 +6,7 @@
 //!
 //! - the benefit profile's programme anchor (`benefit_anchor_tx`), so a foreign-tenant id is
 //!   a not-found rather than a row;
-//! - the `trace_link` edges from a published `outcome` model element to the benefit profile
+//! - the `trace_link` edges from an `outcome` model element to the benefit profile
 //!   (`outcome_element_ids_tx`), read in the `model_element → benefit_profile` `realises`
 //!   direction that C-U2 admits;
 //! - the benefit's `benefit_link` text references (`benefit_links_for_benefit_tx`);
@@ -50,8 +50,8 @@ pub async fn benefit_anchor_tx(
 }
 
 /// The outcome elements a benefit profile is traced to: `trace_link` rows from
-/// `model_element` to `benefit_profile` of kind `realises` whose start element is a
-/// published `outcome` element in the caller's tenant, ordered by element id.
+/// `model_element` to `benefit_profile` of kind `realises` whose start element is an
+/// `outcome` element in the caller's tenant, ordered by element id.
 pub async fn outcome_element_ids_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

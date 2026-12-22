@@ -86,7 +86,6 @@ API_LIB_REL = "crates/api/src/lib.rs"
 
 def error(message):
     ERRORS.append(f"{tag} {message}")
-    print(f"FAIL: {tag} {message}", file=sys.stderr)
 
 
 def read(path):
@@ -168,6 +167,15 @@ def field_list(body):
     for match in re.finditer(r"(?:pub\s+)?(\w+)\s*:", body):
         fields.append(match.group(1))
     return fields
+
+
+def check_case(fn, *args):
+    """Run one check function and return (count, its own errors), leaving ERRORS untouched."""
+    before = len(ERRORS)
+    count = fn(*args)
+    produced = ERRORS[before:]
+    del ERRORS[before:]
+    return count, produced
 
 
 # ── CU5.1 ────────────────────────────────────────────────────────────────────────────────
@@ -410,9 +418,10 @@ def cu54_errors(action_src, store_src, test_src):
             error(f"CU5.4 element_matches does not compare {needle}")
             errors = 1
     resolver = fn_body(action_src, "resolve_element_reference") or ""
-    if "matches.len() != 1" not in resolver:
-        error("CU5.4 resolve_element_reference does not require exactly one match")
-        errors = 1
+    for needle in ["scoped.len() == 1", "scoped.len() > 1", "matching.len() != 1"]:
+        if needle not in resolver:
+            error(f"CU5.4 resolve_element_reference lacks {needle}")
+            errors = 1
     cap_resolver = fn_body(action_src, "resolve_capability_reference") or ""
     if "rows.len() != 1" not in cap_resolver:
         error("CU5.4 resolve_capability_reference does not require exactly one match")
@@ -488,7 +497,9 @@ def cu55_errors(action_src, store_benefit_trace, campaign_store, test_src):
         errors = 1
     body = fn_body(test_src, "cu5_derived_lead_counts") or ""
     for needle in ['counts["captured"]', 'counts["qualified"]', 'counts["handed_over"]',
-                   "benefits.trace stores nothing", "benefits.trace is deterministic"]:
+                   "leads_before,", "qualifications_before,", "handovers_before,",
+                   "campaigns_before", "benefits.trace stores nothing", "output(&again)",
+                   "benefits.trace is deterministic"]:
         if needle not in body:
             error(f"CU5.5 cu5_derived_lead_counts lacks {needle}")
             errors = 1
@@ -507,112 +518,139 @@ parity_src = read(PARITY_RS_REL)
 api_src = read(API_LIB_REL)
 
 if tag == "CU5.1":
-    if cu51_errors(action_src, store_src, actions_lib, store_lib, actions_json, registry_src,
-                   parity_src, api_src, test_src):
-        sys.exit(1)
-    # negative fixtures: the checks must refuse a wrong action name and a missing field.
-    if not cu51_errors(action_src.replace('name = "benefits.trace"', 'name = "benefits.traces"'),
-                       store_src, actions_lib, store_lib, actions_json, registry_src,
-                       parity_src, api_src, test_src):
-        error("CU5.1 negative fixture: a renamed action was accepted")
-        sys.exit(1)
-    if not cu51_errors(action_src.replace("pub benefit_profile_id: Uuid,", "pub benefit: Uuid,"),
-                       store_src, actions_lib, store_lib, actions_json, registry_src,
-                       parity_src, api_src, test_src):
-        error("CU5.1 negative fixture: a renamed input field was accepted")
-        sys.exit(1)
-    print(
-        "ok: CU5.1 benefits.trace is a tenant read (internal, portfolio:read, effect read, "
-        "idempotent) in the benefit_trace module; BenefitTraceIn carries benefit_profile_id; "
-        "BenefitTraceOut/PathOut/NodeOut return the outcome, goals, drivers, principles, "
-        "capabilities, value streams, campaigns and strategy sets with ids and kinds; the "
-        "model walk uses realization/influence/serving and the campaign -> model_element "
-        "realises trace edge; the registry mirrors list benefits.trace and "
-        "check-registry-invariants.py --check is 0; benefits_trace.rs covers cu5_full_path; "
-        "negative fixtures refused (Rust runtime pending preflight)"
-    )
+    args = (action_src, store_src, actions_lib, store_lib, actions_json, registry_src,
+            parity_src, api_src, test_src)
+    count, produced = check_case(cu51_errors, *args)
+    ERRORS.extend(produced)
+    if not count:
+        for label, mutated in [
+            ("a renamed action",
+             (action_src.replace('name = "benefits.trace"', 'name = "benefits.traces"'),)
+             + args[1:]),
+            ("a renamed input field",
+             (action_src.replace("pub benefit_profile_id: Uuid,", "pub benefit: Uuid,"),)
+             + args[1:]),
+        ]:
+            neg, _ = check_case(cu51_errors, *mutated)
+            if not neg:
+                ERRORS.append(f"{tag} CU5.1 negative fixture: {label} was accepted")
+    if not ERRORS:
+        print(
+            "ok: CU5.1 benefits.trace is a tenant read (internal, portfolio:read, effect read, "
+            "idempotent) in the benefit_trace module; BenefitTraceIn carries benefit_profile_id; "
+            "BenefitTraceOut/PathOut/NodeOut return the outcome, goals, drivers, principles, "
+            "capabilities, value streams, campaigns and strategy sets with ids and kinds; the "
+            "model walk uses realization/influence/serving and the campaign -> model_element "
+            "realises trace edge; the registry mirrors list benefits.trace and "
+            "check-registry-invariants.py --check is 0; benefits_trace.rs covers cu5_full_path; "
+            "negative fixtures refused (Rust runtime pending preflight)"
+        )
 elif tag == "CU5.2":
-    if cu52_errors(action_src, store_src, test_src):
-        sys.exit(1)
-    if not cu52_errors(action_src.replace('"unlinked"', '"orphan"'), store_src, test_src):
-        error("CU5.2 negative fixture: a missing unlinked status was accepted")
-        sys.exit(1)
-    if not cu52_errors(action_src, store_src,
-                       test_src.replace("assert!(out[\"outcome\"].is_null(),", "assert!(true,")):
-        error("CU5.2 negative fixture: a missing null-outcome assertion was accepted")
-        sys.exit(1)
-    print(
-        "ok: CU5.2 a benefit profile with no linked outcome returns status unlinked, "
-        "outcome null and an empty paths array without inventing a path; the outcome read "
-        "only follows an existing model_element(outcome) -> benefit_profile realises trace "
-        "edge; benefits_trace.rs covers cu5_unlinked_empty; negative fixtures refused "
-        "(Rust runtime pending preflight)"
-    )
+    count, produced = check_case(cu52_errors, action_src, store_src, test_src)
+    ERRORS.extend(produced)
+    if not count:
+        for label, mutated in [
+            ("a missing unlinked status",
+             (action_src.replace('"unlinked"', '"orphan"'), store_src, test_src)),
+            ("a missing null-outcome assertion",
+             (action_src, store_src,
+              test_src.replace("assert!(out[\"outcome\"].is_null(),", "assert!(true,"))),
+        ]:
+            neg, _ = check_case(cu52_errors, *mutated)
+            if not neg:
+                ERRORS.append(f"{tag} CU5.2 negative fixture: {label} was accepted")
+    if not ERRORS:
+        print(
+            "ok: CU5.2 a benefit profile with no linked outcome returns status unlinked, "
+            "outcome null and an empty paths array without inventing a path; the outcome read "
+            "only follows an existing model_element(outcome) -> benefit_profile realises trace "
+            "edge; benefits_trace.rs covers cu5_unlinked_empty; negative fixtures refused "
+            "(Rust runtime pending preflight)"
+        )
 elif tag == "CU5.3":
-    if cu53_errors(action_src, store_src, test_src):
-        sys.exit(1)
-    if not cu53_errors(action_src.replace("benefit_anchor_tx", "benefit_lookup_tx"),
-                       store_src, test_src):
-        error("CU5.3 negative fixture: a missing tenant anchor was accepted")
-        sys.exit(1)
-    if not cu53_errors(action_src,
-                       store_src.replace("WHERE tenant_id = $1 AND id = $2",
-                                         "WHERE id = $2"),
-                       test_src):
-        error("CU5.3 negative fixture: an unscoped anchor query was accepted")
-        sys.exit(1)
-    print(
-        "ok: CU5.3 a foreign-tenant or missing benefit_profile_id is refused 404 not_found "
-        "with no path; benefit_anchor_tx and every benefits.trace store query bind the "
-        "caller's tenant_id; benefits_trace.rs covers cu5_foreign_benefit_refused; negative "
-        "fixtures refused (Rust runtime pending preflight)"
-    )
+    count, produced = check_case(cu53_errors, action_src, store_src, test_src)
+    ERRORS.extend(produced)
+    if not count:
+        for label, mutated in [
+            ("a missing tenant anchor",
+             (action_src.replace("benefit_anchor_tx", "benefit_lookup_tx"), store_src,
+              test_src)),
+            ("an unscoped anchor query",
+             (action_src,
+              store_src.replace("WHERE tenant_id = $1 AND id = $2", "WHERE id = $2"),
+              test_src)),
+        ]:
+            neg, _ = check_case(cu53_errors, *mutated)
+            if not neg:
+                ERRORS.append(f"{tag} CU5.3 negative fixture: {label} was accepted")
+    if not ERRORS:
+        print(
+            "ok: CU5.3 a foreign-tenant or missing benefit_profile_id is refused 404 not_found "
+            "with no path; benefit_anchor_tx and every benefits.trace store query bind the "
+            "caller's tenant_id; benefits_trace.rs covers cu5_foreign_benefit_refused; negative "
+            "fixtures refused (Rust runtime pending preflight)"
+        )
 elif tag == "CU5.4":
-    if cu54_errors(action_src, store_src, test_src):
-        sys.exit(1)
-    if not cu54_errors(action_src, store_src + "\n-- UPDATE benefit_link SET x = 1\n",
-                       test_src):
-        error("CU5.4 negative fixture: a write in the store module was accepted")
-        sys.exit(1)
-    if not cu54_errors(action_src.replace("matches.len() != 1", "matches.is_empty()"),
-                       store_src, test_src):
-        error("CU5.4 negative fixture: a guessed ambiguous reference was accepted")
-        sys.exit(1)
-    if not cu54_errors(action_src, store_src,
-                       test_src.replace('"OUT-99"', '"OUT-01"')):
-        error("CU5.4 negative fixture: a missing unresolved-reference assertion was accepted")
-        sys.exit(1)
-    print(
-        "ok: CU5.4 benefit_link text references resolve at read time (capability_ref -> "
-        "capability.code; strategic_objective / operational_outcome -> model element "
-        "meta.key / meta.id / name); zero or several matches go to unlinked[] and are never "
-        "guessed; the action is effect read and its store module has no write (no row is "
-        "rewritten or backfilled); benefits_trace.rs covers cu5_resolves_text_refs; "
-        "negative fixtures refused (Rust runtime pending preflight)"
-    )
+    count, produced = check_case(cu54_errors, action_src, store_src, test_src)
+    ERRORS.extend(produced)
+    if not count:
+        write_sql = store_src + '\npub const WRITE_SQL: &str = "UPDATE benefit_link SET capability_ref = \'X\' WHERE true";\n'
+        for label, mutated in [
+            ("a write statement in the store module",
+             (action_src, write_sql, test_src)),
+            ("a guessed ambiguous reference",
+             (action_src.replace("matching.len() != 1", "matching.is_empty()"),
+              store_src, test_src)),
+            ("a missing unresolved-reference assertion",
+             (action_src, store_src, test_src.replace('"OUT-99"', '"OUT-01"'))),
+        ]:
+            neg, _ = check_case(cu54_errors, *mutated)
+            if not neg:
+                ERRORS.append(f"{tag} CU5.4 negative fixture: {label} was accepted")
+    if not ERRORS:
+        print(
+            "ok: CU5.4 benefit_link text references resolve at read time (capability_ref -> "
+            "capability.code; strategic_objective / operational_outcome -> model element "
+            "meta.key / meta.id / name); zero or several matches go to unlinked[] and are never "
+            "guessed; the action is effect read and its store module has no write (no row is "
+            "rewritten or backfilled); benefits_trace.rs covers cu5_resolves_text_refs; "
+            "negative fixtures refused (Rust runtime pending preflight)"
+        )
 else:
-    if cu55_errors(action_src, store_src, campaign_store, test_src):
-        sys.exit(1)
-    if not cu55_errors(action_src.replace("handed_over_leads", "handovers"),
-                       store_src, campaign_store, test_src):
-        error("CU5.5 negative fixture: a missing derived count mapping was accepted")
-        sys.exit(1)
-    if not cu55_errors(action_src, store_src,
-                       campaign_store.replace("latest.band = 'qualified'", "1 = 1"),
-                       test_src):
-        error("CU5.5 negative fixture: an authoritative latest-qualification rule was accepted")
-        sys.exit(1)
-    if not cu55_errors(action_src, store_src, campaign_store,
-                       test_src.replace("benefits.trace stores nothing", "counts checked")):
-        error("CU5.5 negative fixture: a missing no-storage assertion was accepted")
-        sys.exit(1)
-    print(
-        "ok: CU5.5 campaign lead counts (captured, qualified from the latest "
-        "lead_qualification band per card, handed_over from lead_handover) are derived by "
-        "query through the campaign.get join and nothing is stored; the read writes no row "
-        "and a second call returns the same document; benefits_trace.rs covers "
-        "cu5_derived_lead_counts; negative fixtures refused (Rust runtime pending preflight)"
-    )
+    count, produced = check_case(cu55_errors, action_src, store_src, campaign_store, test_src)
+    ERRORS.extend(produced)
+    if not count:
+        for label, mutated in [
+            ("a missing derived count mapping",
+             (action_src.replace("handed_over_leads", "handovers"), store_src, campaign_store,
+              test_src)),
+            ("an authoritative latest-qualification rule",
+             (action_src, store_src,
+              campaign_store.replace("latest.band = 'qualified'", "1 = 1"), test_src)),
+            ("a missing no-storage assertion",
+             (action_src, store_src, campaign_store,
+              test_src.replace("leads_before,", "leads_before_changed,", 1))),
+            ("a determinism assertion comparing only the request envelope",
+             (action_src, store_src, campaign_store,
+              test_src.replace("output(&body),\n        output(&again),",
+                               "body,\n        again,"))),
+        ]:
+            neg, _ = check_case(cu55_errors, *mutated)
+            if not neg:
+                ERRORS.append(f"{tag} CU5.5 negative fixture: {label} was accepted")
+    if not ERRORS:
+        print(
+            "ok: CU5.5 campaign lead counts (captured, qualified from the latest "
+            "lead_qualification band per card, handed_over from lead_handover) are derived by "
+            "query through the campaign.get join and nothing is stored; the read writes no row "
+            "and a second call returns the same document; benefits_trace.rs covers "
+            "cu5_derived_lead_counts; negative fixtures refused (Rust runtime pending preflight)"
+        )
+
+if ERRORS:
+    for message in ERRORS:
+        print(f"FAIL: {message}", file=sys.stderr)
+    sys.exit(1)
 PY
   then
     fail=1
