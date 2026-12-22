@@ -787,7 +787,7 @@ test("cancelling the archive dialog catches up an event deferred while it was op
   });
 });
 
-test("clearing a custom field opens the typed-evidence dialog and carries the waiver", async ({
+test("clearing_a_custom_field_opens_the_typed_evidence_dialog_and_carries_the_waiver", async ({
   page,
   request,
 }) => {

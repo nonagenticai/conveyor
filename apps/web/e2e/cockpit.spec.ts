@@ -176,7 +176,7 @@ test("a refused run start is reported while the queued run still appears", async
   await expect(runs.getByRole("button", { name: "Start" })).toBeVisible();
 });
 
-test("a start refused with 409 conflict is not reported as a failure", async ({
+test("a_start_refused_with_409_conflict_is_not_reported_as_a_failure", async ({
   page,
   request,
 }) => {
