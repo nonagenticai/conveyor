@@ -231,8 +231,8 @@ for needle in (
     "Authored (#3157)",
 ):
     must_contain(vision, needle, "ARCHITECTURE-VISION.md §8")
-if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 217 or len(model.get("views", [])) != 4:
-    error("the DRAFT Motivation/Strategy model is not 143 elements / 217 relationships / 4 views")
+if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 263 or len(model.get("views", [])) != 4:
+    error("the DRAFT Motivation/Strategy model is not 143 elements / 263 relationships / 4 views")
 
 if tag == "ADMC.1":
     code, out = run([sys.executable, "-I", MODEL_CHECK])
@@ -441,6 +441,7 @@ elif tag == "ADMC.2":
         error(f"COA reconciliation prior ids are {[r.get('prior_id') for r in recon]}, expected {PRIOR}")
     e_gaps = {g.get("id") for g in phase_e.get("gaps", []) if isinstance(g, dict)}
     mapped = 0
+    closed = 0
     gaps = 0
     for row in recon:
         if not isinstance(row, dict):
@@ -457,6 +458,10 @@ elif tag == "ADMC.2":
             if row.get("status") != "MAPPED":
                 error(f"COA reconciliation {pid} has canonical_id but status {row.get('status')!r}")
             mapped += 1
+        elif row.get("status") == "CLOSED":
+            if not str(row.get("disposition", "")).strip():
+                error(f"COA reconciliation {pid} CLOSED without a disposition")
+            closed += 1
         else:
             if row.get("status") != "GAP":
                 error(f"COA reconciliation {pid} has no canonical id but status {row.get('status')!r}")
@@ -467,11 +472,21 @@ elif tag == "ADMC.2":
         src = str(row.get("source", "")) + str(row.get("prior_source", ""))
         if "01-prior/02-strategy-motivation-analysis.md" not in src and "01-prior/01-strategy-motivation-report-plan.md" not in src:
             error(f"COA reconciliation {pid} does not cite the prior COA-N definition")
-    if mapped + gaps != 6:
-        error(f"COA reconciliation covers {mapped + gaps} of 6 prior ids")
+    if mapped + gaps + closed != 6:
+        error(f"COA reconciliation covers {mapped + gaps + closed} of 6 prior ids")
     artefacts = {a.get("artifact_type_key"): a for a in phase_e.get("artefacts", []) if isinstance(a, dict)}
-    if sorted(artefacts) != ["candidate_solutions", "gap_analysis"]:
-        error(f"Phase E artefacts are {sorted(artefacts)}, expected gap_analysis and candidate_solutions")
+    if sorted(artefacts) != ["benefits_diagram", "candidate_solutions", "gap_analysis", "project_context_diagram"]:
+        error(f"Phase E artefacts are {sorted(artefacts)}, expected gap_analysis, candidate_solutions, project_context_diagram and benefits_diagram")
+    pc_art = artefacts.get("project_context_diagram") or {}
+    if (pc_art.get("artifact_kind"), pc_art.get("phase_code"), pc_art.get("plateau")) != ("diagram", "e", "hld"):
+        error("project_context_diagram binding is not diagram/e/hld")
+    if len(pc_art.get("entries") or []) != 14:
+        error(f"project_context_diagram carries {len(pc_art.get('entries') or [])} entries, expected the 14 canonical units")
+    bd_art = artefacts.get("benefits_diagram") or {}
+    if (bd_art.get("artifact_kind"), bd_art.get("phase_code"), bd_art.get("plateau")) != ("diagram", "e", "hld"):
+        error("benefits_diagram binding is not diagram/e/hld")
+    if not bd_art.get("entries"):
+        error("benefits_diagram carries no entries")
     ga = artefacts.get("gap_analysis") or {}
     for field, want in (("artifact_kind", "matrix"), ("phase_code", "e"), ("plateau", "hld")):
         if ga.get(field) != want:
@@ -526,8 +541,8 @@ elif tag == "ADMC.2":
         if not (want_caps or want_goals) and not gap_marker.startswith("GAP"):
             error(f"candidate_solutions {cid} has no model realization edge and must record explicit GAP (GAP-05)")
     for cid in ("COA-03", "COA-04", "COA-05", "COA-07"):
-        if cap_edges.get(cid.lower()):
-            error(f"model unexpectedly has a capability realization edge for {cid}")
+        if not cap_edges.get(cid.lower()) or not goal_edges.get(cid.lower()):
+            error(f"model lacks the 2026-12-22 capability/goal realization edge for {cid} (ADM-E-GAP-07 closed)")
     e_gap_ids = [g.get("id") for g in phase_e.get("gaps", []) if isinstance(g, dict)]
     if not e_gap_ids or any(not isinstance(g, str) or not re.fullmatch(r"ADM-E-GAP-\d\d", g) for g in e_gap_ids):
         error(f"Phase E gaps must be a populated ADM-E-GAP-NN list, got {e_gap_ids}")
@@ -539,6 +554,8 @@ elif tag == "ADMC.2":
         "gap_analysis", "candidate_solutions",
         "`gap_analysis` matrix artefact content (populated)",
         "`candidate_solutions` catalogue artefact content (populated)",
+        "`project_context_diagram` artefact content (populated)",
+        "`benefits_diagram` artefact content (populated)",
     ):
         must_contain(doc, needle, "ADM-PHASES.md")
 
@@ -562,6 +579,11 @@ elif tag == "ADMC.2":
     negative_fixture(bad_canonical, "ADMC.2 non-canonical COA-99 mapping")
     negative_fixture(invented_realization, "ADMC.2 invented COA-03 capability realization")
     negative_fixture(empty_gap_analysis, "ADMC.2 unpopulated gap_analysis entries")
+
+    def closed_without_disposition(probe):
+        probe["phase_e"]["coa_reconciliation"][0].pop("disposition", None)
+
+    negative_fixture(closed_without_disposition, "ADMC.2 CLOSED COA-N1 without disposition")
 
 elif tag == "ADMC.3":
     standard = parse_standard()
@@ -620,8 +642,19 @@ elif tag == "ADMC.3":
     for field in ("subject", "business_request", "driver", "scope", "lean_canvas", "reviewer", "chain"):
         if not str(body_h.get(field, "")).strip():
             error(f"request_for_architecture body missing {field}")
-    if not str(body_h.get("lean_canvas", "")).startswith("GAP"):
-        error("request_for_architecture body.lean_canvas must stay explicit GAP")
+    lc = phase_h.get("lean_canvas") or {}
+    lc_blocks = lc.get("blocks") if isinstance(lc.get("blocks"), list) else []
+    if sorted(b.get("block") for b in lc_blocks if isinstance(b, dict)) != sorted([
+            "problem", "customer_segments", "unique_value_proposition", "solution", "channels",
+            "key_metrics", "unfair_advantage", "revenue_streams", "cost_structure"]):
+        error("phase_h.lean_canvas must carry the nine Lean Canvas blocks")
+    for b in lc_blocks:
+        if isinstance(b, dict) and b.get("block") in ("revenue_streams", "cost_structure") and not str(b.get("content", "")).startswith("GAP"):
+            error(f"lean_canvas {b.get('block')} must stay explicit GAP (no source states it)")
+    if str(body_h.get("lean_canvas", "")).startswith("GAP") or not str(body_h.get("lean_canvas", "")).strip():
+        error("request_for_architecture body.lean_canvas must record the authored 2026-12-22 Lean Canvas")
+    for needle in ("Lean Canvas", "### 3.4 Lean Canvas content", "ADM-H-GAP-03"):
+        must_contain(doc, needle, "ADM-PHASES.md")
     h_gap_ids = [g.get("id") for g in phase_h.get("gaps", []) if isinstance(g, dict)]
     if not h_gap_ids or any(not isinstance(g, str) or not re.fullmatch(r"ADM-H-GAP-\d\d", g) for g in h_gap_ids):
         error(f"Phase H gaps must be a populated ADM-H-GAP-NN list, got {h_gap_ids}")
@@ -652,8 +685,18 @@ elif tag == "ADMC.3":
         if not isinstance(body_a.get(field), list) or not body_a[field]:
             error(f"Statement of Architecture Work body.{field} must be non-empty")
     a_arts = {a.get("artifact_type_key"): a for a in phase_a.get("artefacts", []) if isinstance(a, dict)}
-    if sorted(a_arts) != ["requirements_catalog", "stakeholder_map"]:
-        error(f"Phase A artefacts are {sorted(a_arts)}, expected requirements_catalog and stakeholder_map")
+    if sorted(a_arts) != ["driver_goal_objective", "requirements_catalog", "solution_concept", "stakeholder_map"]:
+        error(f"Phase A artefacts are {sorted(a_arts)}, expected driver_goal_objective, requirements_catalog, solution_concept and stakeholder_map")
+    dgo = a_arts.get("driver_goal_objective") or {}
+    if (dgo.get("artifact_kind"), dgo.get("phase_code"), dgo.get("plateau")) != ("catalog", "a", "psa"):
+        error("driver_goal_objective binding is not catalog/a/psa")
+    if sorted(e.get("axis_a") for e in dgo.get("entries") or [] if isinstance(e, dict)) != [f"GO-{i:02d}" for i in range(1, 13)]:
+        error("driver_goal_objective entries must be GO-01..GO-12")
+    sc = a_arts.get("solution_concept") or {}
+    if (sc.get("artifact_kind"), sc.get("phase_code"), sc.get("plateau")) != ("diagram", "a", "psa"):
+        error("solution_concept binding is not diagram/a/psa")
+    if len(sc.get("entries") or []) != 8:
+        error(f"solution_concept carries {len(sc.get('entries') or [])} entries, expected 8")
     sh_map = a_arts.get("stakeholder_map") or {}
     for field, want in (("artifact_kind", "matrix"), ("phase_code", "a"), ("plateau", "psa")):
         if sh_map.get(field) != want:
@@ -677,21 +720,31 @@ elif tag == "ADMC.3":
             if entry.get("axis_b") != "GAP":
                 error(f"stakeholder_map {sid}: a GAP edge cell must use axis_b 'GAP'")
         else:
-            pair = value.get("pair")
-            if not (isinstance(pair, list) and len(pair) == 2 and str(value.get("pair_source", "")).strip()):
-                error(f"stakeholder_map {sid}: a non-GAP edge needs a source-stated pair and pair_source")
-            elif not (str(pair[0]) in analysis and str(pair[1]) in analysis):
-                error(f"stakeholder_map {sid}: pair {pair} is not stated in the analysis")
+            pairs = value.get("pairs")
+            if not (isinstance(pairs, list) and pairs and str(value.get("pair_source", "")).strip()):
+                error(f"stakeholder_map {sid}: a non-GAP edge needs its pairs and pair_source")
+            else:
+                for pair in pairs:
+                    if not (isinstance(pair, list) and len(pair) == 2 and str(pair[0]).lower() == str(sid).lower()):
+                        error(f"stakeholder_map {sid}: malformed pair {pair!r}")
+                        continue
+                    hit = [r for r in model.get("relationships", [])
+                           if r.get("source") == str(sid).lower() and r.get("target") == pair[1] and r.get("kind") == "influence"]
+                    if not hit:
+                        error(f"stakeholder_map {sid}: model lacks the influence edge to {pair[1]}")
+                    elif "2026-12-22" not in str((hit[0].get("meta") or {}).get("source", "")):
+                        error(f"stakeholder_map {sid}: edge to {pair[1]} does not record the 2026-12-22 authored pass")
     sh_lower = {f"sh-{i:02d}" for i in range(1, 9)}
     con_lower = {f"con-{i:02d}" for i in range(1, 9)}
     for rel in model.get("relationships", []):
         if not isinstance(rel, dict):
             continue
         ends = {rel.get("source"), rel.get("target")}
-        if ends & sh_lower:
-            error(f"model carries an invented stakeholder edge {rel.get('key')} (GAP-01 stays edge-less)")
-        if ends & con_lower:
-            error(f"model carries an invented constraint edge {rel.get('key')} (GAP-03 stays edge-less)")
+        if ends & sh_lower or ends & con_lower:
+            if rel.get("kind") != "influence" or "2026-12-22" not in str((rel.get("meta") or {}).get("source", "")):
+                error(f"model stakeholder/constraint edge {rel.get('key')} is not the authored 2026-12-22 influence pass")
+    if not any(con_lower & {r.get("source"), r.get("target")} for r in model.get("relationships", []) if isinstance(r, dict)):
+        error("model carries no authored constraint edge (ADM-A-GAP-04 closed)")
     req = a_arts.get("requirements_catalog") or {}
     for field, want in (("artifact_kind", "catalog"), ("phase_code", "a"), ("plateau", "psa")):
         if req.get(field) != want:
@@ -719,6 +772,8 @@ elif tag == "ADMC.3":
                 error(f"requirements_catalog {rid} has a type outside SPEC_V2 §8.1's four or GAP: {rtype!r}")
             if rtype == "GAP" and not str(value.get("type_note", "")).strip():
                 error(f"requirements_catalog {rid} GAP type must carry a type_note")
+            if rtype != "GAP" and (not str(value.get("type_source", "")).strip() or not str(value.get("type_basis", "")).strip()):
+                error(f"requirements_catalog {rid} typed {rtype} must carry type_source and type_basis")
     a_gap_ids = [g.get("id") for g in phase_a.get("gaps", []) if isinstance(g, dict)]
     if not a_gap_ids or any(not isinstance(g, str) or not re.fullmatch(r"ADM-A-GAP-\d\d", g) for g in a_gap_ids):
         error(f"Phase A gaps must be a populated ADM-A-GAP-NN list, got {a_gap_ids}")
@@ -734,6 +789,8 @@ elif tag == "ADMC.3":
         "GAP-01", "GAP-03",
         "`stakeholder_map` matrix artefact content (populated)",
         "`requirements_catalog` catalogue artefact content (populated)",
+        "`driver_goal_objective` catalogue artefact content (populated)",
+        "`solution_concept` diagram artefact content (populated)",
     ):
         must_contain(doc, needle, "ADM-PHASES.md")
 

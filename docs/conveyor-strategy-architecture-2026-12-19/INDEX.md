@@ -60,11 +60,11 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 <!-- BEGIN GENERATED MANIFEST -->
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `ARCHITECTURE-VISION.md` | 46810 | `00c25b88a05bb513…` |
+| `ARCHITECTURE-VISION.md` | 47117 | `16c1b0265af03786…` |
 | `BUSINESS-ARCHITECTURE.md` | 95212 | `cbcb496320a23968…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 44569 | `19e8b71f25bf671d…` |
+| `TRACEABILITY.md` | 45926 | `871c5dc09d46ec44…` |
 | `GLOSSARY.md` | 45634 | `772d4acbc6b7262d…` |
 | `CHANGELOG.md` | 22071 | `61397af42819d3f5…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
@@ -84,13 +84,13 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 69802 | `d224006e94294054…` |
+| `05-model/ADM-PHASES.md` | 85868 | `e94a6c4d88df5843…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
-| `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `2f14d9aebae1f88b…` |
+| `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `3550e9399e314b06…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 33599 | `710c568c422f26bd…` |
+| `05-model/README.md` | 33781 | `c53d6751f9c91ec3…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 26839 | `4fd51a71272cb0fb…` |
-| `05-model/VIEWPOINTS.md` | 34000 | `0ca3513814adeb37…` |
-| `05-model/ADM-PHASE-ARTEFACTS.json` | 158363 | `7ebd3bbdae8044b3…` |
-| `05-model/conveyor-target.archimate.json` | 199361 | `15471633972b077e…` |
+| `05-model/VIEWPOINTS.md` | 34000 | `e1464d9cfcc04b48…` |
+| `05-model/ADM-PHASE-ARTEFACTS.json` | 228900 | `09ab8c41fde07b8d…` |
+| `05-model/conveyor-target.archimate.json` | 217235 | `20302ca38fbcebde…` |
 <!-- END GENERATED MANIFEST -->

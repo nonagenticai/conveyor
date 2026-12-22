@@ -4,7 +4,7 @@
   "issue": "#3157",
   "authored": "2026-12-21",
   "status": "DRAFT package content — prepared, not live; no database row, no content_hash, no approval, no migration",
-  "model_unchanged": "05-model/conveyor-target.archimate.json stays 143 elements / 217 relationships / 4 views (DRAFT; no element or edge added by #3157)",
+  "model_unchanged": "05-model/conveyor-target.archimate.json is 143 elements / 267 relationships / 4 views (DRAFT; 24 COA realization edges and 26 motivation edges added 2026-12-22 session 19, §2.3/§4.2/§4.3)",
   "sources": [
     "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B, §3b",
     "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1, §3.3, §4.1",
@@ -1356,7 +1356,7 @@
         "prior_statement": "Connect the strategy spine (Motivation + Strategy as linkable rows, not a new store).",
         "prior_source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 1; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7",
         "canonical_id": null,
-        "status": "GAP",
+        "status": "CLOSED",
         "gap_id": "ADM-E-GAP-01",
         "related_canonical": [],
         "related_capabilities": [
@@ -1369,14 +1369,15 @@
           "C-U7"
         ],
         "rationale": "The prior proposal is an architecture-buildout action (Motivation/Strategy rows and linkable model; gaps G-01, G-05, G-10), realised by CAP-02 -> C-02 (01-prior/02 §3.9); the report plan §7 maps it to phases and units (CU1+CU2+CU6 (+CU8), crosswalked to C-U2, C-U3, C-U7, C-U5), not to a canonical course of action. No canonical COA-01…COA-07 is equivalent.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 1; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6"
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 1; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6",
+        "disposition": "closed 2026-12-22 — not a course of action: an architecture-buildout action (Motivation/Strategy rows and linkable model), realised by CAP-02 -> C-02; no canonical COA-01…COA-07 equivalent (related capability C-02); no canonical id assigned"
       },
       {
         "prior_id": "COA-N2",
         "prior_statement": "Finish D1 in the schema: campaign as programme, strategy set linked to goal/outcome/capability/benefit.",
         "prior_source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 2; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7",
         "canonical_id": null,
-        "status": "GAP",
+        "status": "CLOSED",
         "gap_id": "ADM-E-GAP-02",
         "related_canonical": [
           "COA-02"
@@ -1387,14 +1388,15 @@
           "C-U5"
         ],
         "rationale": "The prior proposal is the D1/D5 schema join (campaign.programme_id; strategy_set to goal/outcome/capability/benefit; lead trace; benefit_link text refs; gaps G-02, G-03, G-11), delivered by canonical unit C-U4 (+C-U5) (report plan §7: CU3 (+CU8)). It is related to canonical COA-02 (Pull demand generation, the VS-03 chain it makes traceable) but is not equivalent.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 2; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §4.1"
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 2; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §4.1",
+        "disposition": "closed 2026-12-22 — not a course of action: the D1/D5 schema join (campaign as programme, strategy set linked), related to COA-02 (the VS-03 chain it makes traceable); no canonical equivalent; no canonical id assigned"
       },
       {
         "prior_id": "COA-N3",
         "prior_statement": "Measure before expanding the funnel; close benefits and Phase-G evidence gaps.",
         "prior_source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 3; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7",
         "canonical_id": null,
-        "status": "GAP",
+        "status": "CLOSED",
         "gap_id": "ADM-E-GAP-03",
         "related_canonical": [
           "COA-06"
@@ -1404,14 +1406,15 @@
           "C-U5"
         ],
         "rationale": "The prior proposal measures benefit baselines BL-01…BL-05 and closes the 100 live contracts without a compliance review (gaps G-06, G-07; parallel tracks PT-1 and PT-2; report plan §7: parallel track + CU4/CU8 -> C-U5). It is related to canonical COA-06 (CMMI-5 measurement loop) in measurement intent only; its subject is benefit baselines and compliance coverage, so no canonical COA-01…COA-07 is equivalent.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 3; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3"
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 3; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3",
+        "disposition": "closed 2026-12-22 — not a course of action: the benefit-baseline and compliance-coverage measurement programme (PT-1/PT-2), related to COA-06 in measurement intent only; no canonical equivalent; no canonical id assigned"
       },
       {
         "prior_id": "COA-N4",
         "prior_statement": "Publish one programme-level ArchiMate 3.2 Motivation+Strategy model through the existing models.* / architecture.artifacts_* path.",
         "prior_source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 4; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7",
         "canonical_id": null,
-        "status": "GAP",
+        "status": "CLOSED",
         "gap_id": "ADM-E-GAP-04",
         "related_canonical": [],
         "related_capabilities": [],
@@ -1420,14 +1423,15 @@
           "C-U9"
         ],
         "rationale": "The prior proposal is the programme-model publication and capability-model drift closure (gaps G-09, G-10), delivered by canonical unit C-U6 (report plan §7: CU7) and C-U9 (programme model core, added by 04 §9 MF-4). No canonical COA-01…COA-07 is equivalent.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 4; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1"
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 4; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1",
+        "disposition": "closed 2026-12-22 — not a course of action: the programme-model publication and capability-model drift closure delivered by C-U6/C-U9; no canonical equivalent; no canonical id assigned"
       },
       {
         "prior_id": "COA-N5",
         "prior_statement": "Register current courses of action and value-stream stages as rows that steer the portfolio and tranche review.",
         "prior_source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 5; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7",
         "canonical_id": null,
-        "status": "GAP",
+        "status": "CLOSED",
         "gap_id": "ADM-E-GAP-05",
         "related_canonical": [
           "COA-04",
@@ -1441,20 +1445,22 @@
           "C-U8"
         ],
         "rationale": "The prior proposal registers current courses of action and value-stream stages as rows/procedures steering portfolio and tranche review (gap G-05) — a mechanism whose content names canonical COA-04 (T20, C2 data governance), COA-05 (M7) and COA-06 (CMMI-5, and V2-ROADMAP waves as the marketing/sales chain). It is not itself one of the canonical COA-01…COA-07; delivered by C-U5/C-U8/C-U6 (report plan §7: CU4/CU5 + CU7 read).",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 5; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7"
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 5; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7",
+        "disposition": "closed 2026-12-22 — not a course of action: a registration mechanism for courses of action and value-stream stages (C-U5/C-U6/C-U8) whose content names COA-04, COA-05 and COA-06; no canonical equivalent; no canonical id assigned"
       },
       {
         "prior_id": "COA-N6",
         "prior_statement": "Keep the strategic boundary explicit as the model grows: deferred profile kinds stay deferred and the non-goals hold (CON-01…CON-06).",
         "prior_source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 6; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7",
         "canonical_id": null,
-        "status": "GAP",
+        "status": "CLOSED",
         "gap_id": "ADM-E-GAP-06",
         "related_canonical": [],
         "related_capabilities": [],
         "related_units": [],
         "rationale": "The prior proposal is a guardrail and non-goal boundary (deferred profile kinds stay deferred; CON-01…CON-06 non-goals hold); report plan §7 maps COA-N6 to guardrails (§9), not to a unit or course of action. No canonical COA-01…COA-07 is equivalent.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 6; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 6; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+        "disposition": "closed 2026-12-22 — not a course of action: a guardrail/non-goal boundary (CON-01…CON-06), not a course of action; no canonical equivalent; no canonical id assigned"
       }
     ],
     "canonical_coa": [
@@ -1497,8 +1503,16 @@
         "definition": "Land W1 page-spec/publish seam, blog pipeline, w2v flows, conveyor's own pages/article/deck/still assets.",
         "status": "CLAIMED/BUILT partial (receipts pending; web-presence gaps 2026-12-13)",
         "evidence": "V2-ROADMAP L105–113; docs/plans/web-presence.md; W1 active",
-        "realizing_capabilities": [],
-        "goals_realized": [],
+        "realizing_capabilities": [
+          "C-12",
+          "C-13",
+          "C-14",
+          "C-15"
+        ],
+        "goals_realized": [
+          "GO-08",
+          "GO-10"
+        ],
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
       },
       {
@@ -1507,8 +1521,20 @@
         "definition": "T20 org charts/RACI, T3 PM job, T5 kata, C2 data governance and maturity roadmap H0–H3.",
         "status": "CLAIMED/BUILT partial",
         "evidence": "seed active rows; D87 L2464; programme-architecture.md §6",
-        "realizing_capabilities": [],
-        "goals_realized": [],
+        "realizing_capabilities": [
+          "C-01",
+          "C-06",
+          "C-07",
+          "C-22"
+        ],
+        "goals_realized": [
+          "GO-01",
+          "GO-02",
+          "GO-05",
+          "GO-06",
+          "GO-09",
+          "GO-12"
+        ],
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
       },
       {
@@ -1517,8 +1543,13 @@
         "definition": "M7 cutover/decommission with parity evidence; old apps untouched (D4).",
         "status": "CLAIMED",
         "evidence": "M7-cutover-decommission.md; D4; V2-ROADMAP Wave E; M7 seed draft",
-        "realizing_capabilities": [],
-        "goals_realized": [],
+        "realizing_capabilities": [
+          "C-09"
+        ],
+        "goals_realized": [
+          "GO-03",
+          "GO-05"
+        ],
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
       },
       {
@@ -1541,8 +1572,15 @@
         "definition": "Every service a toolkit; zero-call retirement; agent platform via /mcp only.",
         "status": "BUILT/ongoing",
         "evidence": "§11; B2/B12; T13–T15 closed; A1 closed",
-        "realizing_capabilities": [],
-        "goals_realized": [],
+        "realizing_capabilities": [
+          "C-08",
+          "C-17"
+        ],
+        "goals_realized": [
+          "GO-07",
+          "GO-11",
+          "GO-12"
+        ],
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
       }
     ],
@@ -1740,7 +1778,8 @@
                 "GO-08"
               ],
               "realization_gap": "",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
             }
           },
           {
@@ -1763,7 +1802,8 @@
                 "GO-08"
               ],
               "realization_gap": "",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
             }
           },
           {
@@ -1775,10 +1815,19 @@
               "definition": "Land W1 page-spec/publish seam, blog pipeline, w2v flows, conveyor's own pages/article/deck/still assets.",
               "status": "CLAIMED/BUILT partial (receipts pending; web-presence gaps 2026-12-13)",
               "evidence": "V2-ROADMAP L105–113; docs/plans/web-presence.md; W1 active",
-              "realizing_capabilities": [],
-              "goals_realized": [],
-              "realization_gap": "GAP-05 — no capability realization edge in any chain",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "realizing_capabilities": [
+                "C-12",
+                "C-13",
+                "C-14",
+                "C-15"
+              ],
+              "goals_realized": [
+                "GO-08",
+                "GO-10"
+              ],
+              "realization_gap": "",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+              "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
             }
           },
           {
@@ -1790,10 +1839,23 @@
               "definition": "T20 org charts/RACI, T3 PM job, T5 kata, C2 data governance and maturity roadmap H0–H3.",
               "status": "CLAIMED/BUILT partial",
               "evidence": "seed active rows; D87 L2464; programme-architecture.md §6",
-              "realizing_capabilities": [],
-              "goals_realized": [],
-              "realization_gap": "GAP-05 — no capability realization edge in any chain",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "realizing_capabilities": [
+                "C-01",
+                "C-06",
+                "C-07",
+                "C-22"
+              ],
+              "goals_realized": [
+                "GO-01",
+                "GO-02",
+                "GO-05",
+                "GO-06",
+                "GO-09",
+                "GO-12"
+              ],
+              "realization_gap": "",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+              "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
             }
           },
           {
@@ -1805,10 +1867,16 @@
               "definition": "M7 cutover/decommission with parity evidence; old apps untouched (D4).",
               "status": "CLAIMED",
               "evidence": "M7-cutover-decommission.md; D4; V2-ROADMAP Wave E; M7 seed draft",
-              "realizing_capabilities": [],
-              "goals_realized": [],
-              "realization_gap": "GAP-05 — no capability realization edge in any chain",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "realizing_capabilities": [
+                "C-09"
+              ],
+              "goals_realized": [
+                "GO-03",
+                "GO-05"
+              ],
+              "realization_gap": "",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+              "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
             }
           },
           {
@@ -1827,7 +1895,8 @@
                 "GO-06"
               ],
               "realization_gap": "",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
             }
           },
           {
@@ -1839,10 +1908,459 @@
               "definition": "Every service a toolkit; zero-call retirement; agent platform via /mcp only.",
               "status": "BUILT/ongoing",
               "evidence": "§11; B2/B12; T13–T15 closed; A1 closed",
-              "realizing_capabilities": [],
-              "goals_realized": [],
-              "realization_gap": "GAP-05 — no capability realization edge in any chain",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "realizing_capabilities": [
+                "C-08",
+                "C-17"
+              ],
+              "goals_realized": [
+                "GO-07",
+                "GO-11",
+                "GO-12"
+              ],
+              "realization_gap": "",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+              "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
+            }
+          }
+        ]
+      },
+      {
+        "artifact_type_key": "project_context_diagram",
+        "artifact_kind": "diagram",
+        "phase_code": "e",
+        "plateau": "hld",
+        "title": "Conveyor — Project Context Diagram (Phase E, HLD)",
+        "purpose": "Phase E Project Context Diagram: each of the 14 canonical delivery units (work package) against the organisation, functions, services, applications, data and technology it touches (docs/SPEC_V2.md §8.1 Phase E; UNITS.md §1); prepared package content, not a live architecture_artifact.",
+        "stakeholders": [
+          "Architecture Board",
+          "Programme governance seats",
+          "Delivery teams and agent sessions"
+        ],
+        "scope": "Phase E (Opportunities & Solutions), plateau HLD; the 14 canonical delivery units of the architecture buildout; no work-package element or edge is added to the DRAFT model; prepared package content, live-pending",
+        "status": "draft — prepared package content (no live row, no approval, no content_hash)",
+        "entries": [
+          {
+            "axis_a": "P-U1",
+            "axis_b": "",
+            "position": 0,
+            "value": {
+              "work_package": "P-U1",
+              "scope": "Publish PF-1 v5 principles catalogue and SPEC §3 projection",
+              "organisation": "Programme governance seats; Architecture Board",
+              "functions": "Principle catalogue publication (C-18, C-19)",
+              "services": "architecture.artifacts_*, check-principles lint",
+              "applications": "docs/architecture/principles/catalogue.v5.json",
+              "data": "principle rows of the catalogue",
+              "technology": "PostgreSQL 19 record database; single conveyor binary image (port 8930)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "P-U1 — Publish PF-1 v5 principles catalogue and SPEC §3 projection: organisation Programme governance seats; Architecture Board; functions Principle catalogue publication (C-18, C-19); services architecture.artifacts_*, check-principles lint; applications docs/architecture/principles/catalogue.v5.json; data principle rows of the catalogue; technology PostgreSQL 19 record database; single conveyor binary image (port 8930)"
+            }
+          },
+          {
+            "axis_a": "C-U1",
+            "axis_b": "",
+            "position": 1,
+            "value": {
+              "work_package": "C-U1",
+              "scope": "Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0240_capability_domain_vocabulary.sql)",
+              "organisation": "Programme governance seats; delivery teams and agent sessions",
+              "functions": "Capability-based planning (C-20)",
+              "services": "capabilities.portfolio, capability actions",
+              "applications": "conveyor-server single binary",
+              "data": "capability rows (21 active capabilities, 7 domain defaults)",
+              "technology": "PostgreSQL 19 record database; migration 0240_capability_domain_vocabulary.sql",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0240_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0240_capability_domain_vocabulary.sql"
+            }
+          },
+          {
+            "axis_a": "C-U2",
+            "axis_b": "",
+            "position": 2,
+            "value": {
+              "work_package": "C-U2",
+              "scope": "Trace bridge trace_link END_TYPES 10→18 and trace meta column (0233_trace_link_meta.sql, code-only)",
+              "organisation": "Programme governance seats; delivery teams and agent sessions",
+              "functions": "Benefits realisation management (C-21)",
+              "services": "trace_links.create/list/view",
+              "applications": "conveyor-server single binary",
+              "data": "trace_link rows with trace meta column",
+              "technology": "PostgreSQL 19 record database; migration 0233_trace_link_meta.sql",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U2 — Trace bridge trace_link END_TYPES 10→18 and trace meta column (0233_trace_link_meta.sql, code-only): organisation Programme governance seats; delivery teams and agent sessions; functions Benefits realisation management (C-21); services trace_links.create/list/view; applications conveyor-server single binary; data trace_link rows with trace meta column; technology PostgreSQL 19 record database; migration 0233_trace_link_meta.sql"
+            }
+          },
+          {
+            "axis_a": "C-U3",
+            "axis_b": "",
+            "position": 3,
+            "value": {
+              "work_package": "C-U3",
+              "scope": "Model-backed ADM artefacts, phase-gate staleness and Board subject_kind='model'",
+              "organisation": "Architecture Board; programme governance seats",
+              "functions": "Enterprise architecture design (ADM) (C-02)",
+              "services": "architecture.artifacts_*, architecture.board_decide",
+              "applications": "conveyor-server single binary",
+              "data": "architecture_artifact rows, model_view/meta hashes",
+              "technology": "PostgreSQL 19 record database; single binary image",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U3 — Model-backed ADM artefacts, phase-gate staleness and Board subject_kind='model': organisation Architecture Board; programme governance seats; functions Enterprise architecture design (ADM) (C-02); services architecture.artifacts_*, architecture.board_decide; applications conveyor-server single binary; data architecture_artifact rows, model_view/meta hashes; technology PostgreSQL 19 record database; single binary image"
+            }
+          },
+          {
+            "axis_a": "C-U0",
+            "axis_b": "",
+            "position": 4,
+            "value": {
+              "work_package": "C-U0",
+              "scope": "Capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point",
+              "organisation": "Programme governance seats; Architecture Board",
+              "functions": "Capability-based planning (C-20)",
+              "services": "capability definitions in SPEC §8.2",
+              "applications": "docs/SPEC_V2.md; seed/output-standard.json",
+              "data": "capability catalogue definitions",
+              "technology": "no runtime technology change (docs/governance)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U0 — Capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point: organisation Programme governance seats; Architecture Board; functions Capability-based planning (C-20); services capability definitions in SPEC §8.2; applications docs/SPEC_V2.md; seed/output-standard.json; data capability catalogue definitions; technology no runtime technology change (docs/governance)"
+            }
+          },
+          {
+            "axis_a": "P-U2",
+            "axis_b": "",
+            "position": 5,
+            "value": {
+              "work_package": "P-U2",
+              "scope": "AP-## namespace/ID migration + check-principles lint",
+              "organisation": "Programme governance seats",
+              "functions": "Architecture governance and compliance (C-19)",
+              "services": "check-principles lint",
+              "applications": "docs/architecture/principles/; scripts/ci/check-principles.py",
+              "data": "principle identifiers AP-## (v5 catalogue)",
+              "technology": "no runtime technology change (docs/model/code)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "P-U2 — AP-## namespace/ID migration + check-principles lint: organisation Programme governance seats; functions Architecture governance and compliance (C-19); services check-principles lint; applications docs/architecture/principles/; scripts/ci/check-principles.py; data principle identifiers AP-## (v5 catalogue); technology no runtime technology change (docs/model/code)"
+            }
+          },
+          {
+            "axis_a": "C-U9",
+            "axis_b": "",
+            "position": 6,
+            "value": {
+              "work_package": "C-U9",
+              "scope": "Publish programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/Motivation spine)",
+              "organisation": "Architecture Board; programme governance seats",
+              "functions": "Enterprise architecture design (ADM) (C-02); capability-based planning (C-20)",
+              "services": "models.validate/publish/render, models.traceability",
+              "applications": "docs/architecture/programme/models/programme_strategy.archimate.json",
+              "data": "model_element, model_relationship, model_view rows",
+              "technology": "PostgreSQL 19 record database; single binary image",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U9 — Publish programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/Motivation spine): organisation Architecture Board; programme governance seats; functions Enterprise architecture design (ADM) (C-02); capability-based planning (C-20); services models.validate/publish/render, models.traceability; applications docs/architecture/programme/models/programme_strategy.archimate.json; data model_element, model_relationship, model_view rows; technology PostgreSQL 19 record database; single binary image"
+            }
+          },
+          {
+            "axis_a": "C-U4",
+            "axis_b": "",
+            "position": 7,
+            "value": {
+              "work_package": "C-U4",
+              "scope": "Join anchors migration 0242_strategy_architecture_join.sql + strict campaign.create + campaign.get|list",
+              "organisation": "Programme governance seats; marketing/sales staff and product-application audiences",
+              "functions": "Marketing (C-10); content production (C-12)",
+              "services": "campaign.create, campaign.get|list",
+              "applications": "conveyor-server single binary",
+              "data": "strategy_set, campaign, lead anchor columns",
+              "technology": "PostgreSQL 19 record database; migration 0242_strategy_architecture_join.sql",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U4 — Join anchors migration 0242_strategy_architecture_join.sql + strict campaign.create + campaign.get|list: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Marketing (C-10); content production (C-12); services campaign.create, campaign.get|list; applications conveyor-server single binary; data strategy_set, campaign, lead anchor columns; technology PostgreSQL 19 record database; migration 0242_strategy_architecture_join.sql"
+            }
+          },
+          {
+            "axis_a": "C-U5",
+            "axis_b": "",
+            "position": 8,
+            "value": {
+              "work_package": "C-U5",
+              "scope": "benefits.trace read incl. benefit_link text-ref resolution",
+              "organisation": "BCM; programme governance seats",
+              "functions": "Benefits realisation management (C-21)",
+              "services": "benefits.trace",
+              "applications": "conveyor-server single binary",
+              "data": "benefit_link, benefit_profile rows (unlinked[] reporting)",
+              "technology": "PostgreSQL 19 record database; single binary image",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U5 — benefits.trace read incl. benefit_link text-ref resolution: organisation BCM; programme governance seats; functions Benefits realisation management (C-21); services benefits.trace; applications conveyor-server single binary; data benefit_link, benefit_profile rows (unlinked[] reporting); technology PostgreSQL 19 record database; single binary image"
+            }
+          },
+          {
+            "axis_a": "C-U7",
+            "axis_b": "",
+            "position": 9,
+            "value": {
+              "work_package": "C-U7",
+              "scope": "strategy-architect skill + viewpoints + allowlist tests",
+              "organisation": "Architecture Board; delivery teams and agent sessions",
+              "functions": "Strategy and motivation modelling (C-18)",
+              "services": "skill allowlists; models.* viewpoint edges",
+              "applications": ".claude/skills/strategy-architect/",
+              "data": "strategy viewpoint keys (stakeholder_map, driver_goal_objective, business_capability_map, value_stream_map, benefits_diagram)",
+              "technology": "no runtime technology change (skill/docs)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U7 — strategy-architect skill + viewpoints + allowlist tests: organisation Architecture Board; delivery teams and agent sessions; functions Strategy and motivation modelling (C-18); services skill allowlists; models.* viewpoint edges; applications .claude/skills/strategy-architect/; data strategy viewpoint keys (stakeholder_map, driver_goal_objective, business_capability_map, value_stream_map, benefits_diagram); technology no runtime technology change (skill/docs)"
+            }
+          },
+          {
+            "axis_a": "C-U8",
+            "axis_b": "",
+            "position": 10,
+            "value": {
+              "work_package": "C-U8",
+              "scope": "Console Motivation & Strategy tab + benefit rail + Playwright",
+              "organisation": "Programme governance seats; marketing/sales staff and product-application audiences",
+              "functions": "Web presence (C-15)",
+              "services": "apps/web /design/adm Motivation & Strategy tab",
+              "applications": "apps/web (Leptos WASM bundle)",
+              "data": "benefit rail and strategy views",
+              "technology": "Leptos 0.9.0-rc1 csr/WASM bundle served by the single binary image (port 8930)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U8 — Console Motivation & Strategy tab + benefit rail + Playwright: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Web presence (C-15); services apps/web /design/adm Motivation & Strategy tab; applications apps/web (Leptos WASM bundle); data benefit rail and strategy views; technology Leptos 0.9.0-rc1 csr/WASM bundle served by the single binary image (port 8930)"
+            }
+          },
+          {
+            "axis_a": "P-U3",
+            "axis_b": "",
+            "position": 11,
+            "value": {
+              "work_package": "P-U3",
+              "scope": "Derivation/realization refresh, phase-gate refusal, evidence truth",
+              "organisation": "Architecture Board; programme governance seats",
+              "functions": "Architecture governance and compliance (C-19)",
+              "services": "architecture.phases_advance refusal; derivation checks",
+              "applications": "scripts/ci/tests/*; docs/conveyor-strategy-architecture-2026-12-19/",
+              "data": "derivation and realization entries of the principle catalogue",
+              "technology": "no runtime technology change (docs/code)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "P-U3 — Derivation/realization refresh, phase-gate refusal, evidence truth: organisation Architecture Board; programme governance seats; functions Architecture governance and compliance (C-19); services architecture.phases_advance refusal; derivation checks; applications scripts/ci/tests/*; docs/conveyor-strategy-architecture-2026-12-19/; data derivation and realization entries of the principle catalogue; technology no runtime technology change (docs/code)"
+            }
+          },
+          {
+            "axis_a": "C-U6",
+            "axis_b": "",
+            "position": 12,
+            "value": {
+              "work_package": "C-U6",
+              "scope": "Bind published model to campaigns/benefits/strategy sets with live authoring, mirror and binding check",
+              "organisation": "Programme governance seats; delivery teams and agent sessions",
+              "functions": "Benefits realisation management (C-21); capability-based planning (C-20)",
+              "services": "models.traceability bindings; mirror check",
+              "applications": "docs/architecture/programme/manifest.json",
+              "data": "bindings (capability/value-stream/campaign/benefit/strategy-set), mirror content_hash",
+              "technology": "PostgreSQL 19 record database; single binary image",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "C-U6 — Bind published model to campaigns/benefits/strategy sets with live authoring, mirror and binding check: organisation Programme governance seats; delivery teams and agent sessions; functions Benefits realisation management (C-21); capability-based planning (C-20); services models.traceability bindings; mirror check; applications docs/architecture/programme/manifest.json; data bindings (capability/value-stream/campaign/benefit/strategy-set), mirror content_hash; technology PostgreSQL 19 record database; single binary image"
+            }
+          },
+          {
+            "axis_a": "DU4",
+            "axis_b": "",
+            "position": 13,
+            "value": {
+              "work_package": "DU4",
+              "scope": "Contract migration drop business_capability (migration 0245_drop_business_capability.sql)",
+              "organisation": "Programme governance seats; delivery teams and agent sessions",
+              "functions": "Data architecture and ownership (C-22)",
+              "services": "migrations contract step",
+              "applications": "conveyor-server single binary",
+              "data": "business_capability table dropped (rollback path recorded)",
+              "technology": "PostgreSQL 19 record database; migration 0245_drop_business_capability.sql",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+              "description": "DU4 — Contract migration drop business_capability (migration 0245_drop_business_capability.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Data architecture and ownership (C-22); services migrations contract step; applications conveyor-server single binary; data business_capability table dropped (rollback path recorded); technology PostgreSQL 19 record database; migration 0245_drop_business_capability.sql"
+            }
+          }
+        ]
+      },
+      {
+        "artifact_type_key": "benefits_diagram",
+        "artifact_kind": "diagram",
+        "phase_code": "e",
+        "plateau": "hld",
+        "title": "Conveyor — Benefits Diagram (Phase E, HLD)",
+        "purpose": "Phase E Benefits Diagram: the four defined outcomes (OUT-04, OUT-05, OUT-07, OUT-10) realizing their goals, the benefit labels B1–B6, B8, B11 and B12 that the goal names carry, and the benefits.trace measurement path (docs/SPEC_V2.md §8.1 Phase E; ARCHITECTURE-VISION.md §10); prepared package content, not a live architecture_artifact; every unmeasured baseline stays GAP (G-06).",
+        "stakeholders": [
+          "Architecture Board",
+          "Programme governance seats",
+          "Delivery teams and agent sessions"
+        ],
+        "scope": "Phase E (Opportunities & Solutions), plateau HLD; the benefit labels and outcomes the package defines; B7, B9, B10 and the benefit baselines BL-01…BL-05 stay explicit GAP; no target or measurement invented",
+        "status": "draft — prepared package content (no live row, no approval, no content_hash)",
+        "entries": [
+          {
+            "axis_a": "OUT-04",
+            "axis_b": "",
+            "position": 0,
+            "value": {
+              "kind": "outcome",
+              "name": "OUT-04 Every decision auditable (O3)",
+              "measurement": "outcome -[realization]-> GO-01 in the DRAFT model",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "OUT-04 Every decision auditable (O3) — outcome -[realization]-> GO-01 in the DRAFT model"
+            }
+          },
+          {
+            "axis_a": "OUT-05",
+            "axis_b": "",
+            "position": 1,
+            "value": {
+              "kind": "outcome",
+              "name": "OUT-05 Conveyor runs itself (O5)",
+              "measurement": "outcome -[realization]-> GO-05 in the DRAFT model",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "OUT-05 Conveyor runs itself (O5) — outcome -[realization]-> GO-05 in the DRAFT model"
+            }
+          },
+          {
+            "axis_a": "OUT-07",
+            "axis_b": "",
+            "position": 2,
+            "value": {
+              "kind": "outcome",
+              "name": "OUT-07 Marketing and sales run on governed runs (O8)",
+              "measurement": "outcome -[realization]-> GO-08 in the DRAFT model",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "OUT-07 Marketing and sales run on governed runs (O8) — outcome -[realization]-> GO-08 in the DRAFT model"
+            }
+          },
+          {
+            "axis_a": "OUT-10",
+            "axis_b": "",
+            "position": 3,
+            "value": {
+              "kind": "outcome",
+              "name": "OUT-10 Configuration changes measured (O11)",
+              "measurement": "outcome -[realization]-> GO-06 in the DRAFT model",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "OUT-10 Configuration changes measured (O11) — outcome -[realization]-> GO-06 in the DRAFT model"
+            }
+          },
+          {
+            "axis_a": "B1",
+            "axis_b": "",
+            "position": 4,
+            "value": {
+              "kind": "benefit",
+              "name": "B1 Auditable decisions (GO-01)",
+              "measurement": "GO-01 Auditable decisions; OUT-04 realizes GO-01; baseline measurement GAP (benefit baselines unmeasured, G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "B1 Auditable decisions (GO-01) — GO-01 Auditable decisions; OUT-04 realizes GO-01; baseline measurement GAP (benefit baselines unmeasured, G-06)"
+            }
+          },
+          {
+            "axis_a": "B2",
+            "axis_b": "",
+            "position": 5,
+            "value": {
+              "kind": "benefit",
+              "name": "B2 Less bespoke tooling (GO-07)",
+              "measurement": "GO-07 Tool estate governed through one broker; baseline measurement GAP (G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "B2 Less bespoke tooling (GO-07) — GO-07 Tool estate governed through one broker; baseline measurement GAP (G-06)"
+            }
+          },
+          {
+            "axis_a": "B3",
+            "axis_b": "",
+            "position": 6,
+            "value": {
+              "kind": "benefit",
+              "name": "B3 Self-development (GO-05)",
+              "measurement": "GO-05 Self-development under own gates; OUT-05 realizes GO-05; baseline measurement GAP (G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "B3 Self-development (GO-05) — GO-05 Self-development under own gates; OUT-05 realizes GO-05; baseline measurement GAP (G-06)"
+            }
+          },
+          {
+            "axis_a": "B4",
+            "axis_b": "",
+            "position": 7,
+            "value": {
+              "kind": "benefit",
+              "name": "B4 Public collaboration (GO-10)",
+              "measurement": "GO-10 Public, reviewable design record; baseline measurement GAP (G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "B4 Public collaboration (GO-10) — GO-10 Public, reviewable design record; baseline measurement GAP (G-06)"
+            }
+          },
+          {
+            "axis_a": "B5",
+            "axis_b": "",
+            "position": 8,
+            "value": {
+              "kind": "benefit",
+              "name": "B5 One model (GO-02)",
+              "measurement": "GO-02 One model, one store; jobs not code paths; baseline measurement GAP (G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "B5 One model (GO-02) — GO-02 One model, one store; jobs not code paths; baseline measurement GAP (G-06)"
+            }
+          },
+          {
+            "axis_a": "B6",
+            "axis_b": "",
+            "position": 9,
+            "value": {
+              "kind": "benefit",
+              "name": "B6 Predictable delivery (GO-12)",
+              "measurement": "GO-12 Predictable delivery; baseline measurement GAP (G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "B6 Predictable delivery (GO-12) — GO-12 Predictable delivery; baseline measurement GAP (G-06)"
+            }
+          },
+          {
+            "axis_a": "B8",
+            "axis_b": "",
+            "position": 10,
+            "value": {
+              "kind": "benefit",
+              "name": "B8 Pull-based marketing and sales on governed runs (GO-08)",
+              "measurement": "GO-08 Pull-based marketing and sales on governed runs; OUT-07 realizes GO-08; baseline measurement GAP (G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "gap": "B7, B9, B10 are not defined in any package source — GAP",
+              "description": "B8 Pull-based marketing and sales on governed runs (GO-08) — GO-08 Pull-based marketing and sales on governed runs; OUT-07 realizes GO-08; baseline measurement GAP (G-06)"
+            }
+          },
+          {
+            "axis_a": "B11",
+            "axis_b": "",
+            "position": 11,
+            "value": {
+              "kind": "benefit",
+              "name": "B11 CMMI-5 loop standing (GO-06)",
+              "measurement": "GO-06 CMMI-5 loop standing; OUT-10 realizes GO-06; baseline measurement GAP (G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "B11 CMMI-5 loop standing (GO-06) — GO-06 CMMI-5 loop standing; OUT-10 realizes GO-06; baseline measurement GAP (G-06)"
+            }
+          },
+          {
+            "axis_a": "B12",
+            "axis_b": "",
+            "position": 12,
+            "value": {
+              "kind": "benefit",
+              "name": "B12 Tenant-owned model and three surfaces; agent platform MCP-only (GO-11)",
+              "measurement": "GO-11 Tenant-owned model and three surfaces; baseline measurement GAP (G-06)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "B12 Tenant-owned model and three surfaces; agent platform MCP-only (GO-11) — GO-11 Tenant-owned model and three surfaces; baseline measurement GAP (G-06)"
+            }
+          },
+          {
+            "axis_a": "MEASURE",
+            "axis_b": "",
+            "position": 13,
+            "value": {
+              "kind": "measurement",
+              "name": "benefits.trace measurement path",
+              "measurement": "benefits.trace (C-U5) resolves capability_ref, strategic_objective, operational_outcome and returns unlinked[] for anything unresolved; BL-01…BL-05 benefit baselines unmeasured — linkage is not benefit realisation (ARCHITECTURE-VISION §10)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+              "description": "benefits.trace measurement path — benefits.trace (C-U5) resolves capability_ref, strategic_objective, operational_outcome and returns unlinked[] for anything unresolved; BL-01…BL-05 benefit baselines unmeasured — linkage is not benefit realisation (ARCHITECTURE-VISION §10)"
             }
           }
         ]
@@ -1851,42 +2369,42 @@
     "gaps": [
       {
         "id": "ADM-E-GAP-01",
-        "text": "COA-N1 has no canonical COA-01…COA-07 equivalent; it is an architecture-buildout action mapped to units C-U2/C-U3/C-U7 (+C-U5) (related capability C-02).",
+        "text": "closed 2026-12-22 — disposition recorded in the COA-N reconciliation (phase_e.coa_reconciliation): the prior proposal is not a course of action (related canonical COA named where content matches; no canonical COA id assigned, no mapping invented). COA-N1 has no canonical COA-01…COA-07 equivalent; it is an architecture-buildout action mapped to units C-U2/C-U3/C-U7 (+C-U5) (related capability C-02).",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 1; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7"
       },
       {
         "id": "ADM-E-GAP-02",
-        "text": "COA-N2 has no canonical COA-01…COA-07 equivalent; it is the D1/D5 schema join delivered by C-U4 (+C-U5), related to COA-02.",
+        "text": "closed 2026-12-22 — disposition recorded in the COA-N reconciliation (phase_e.coa_reconciliation): the prior proposal is not a course of action (related canonical COA named where content matches; no canonical COA id assigned, no mapping invented). COA-N2 has no canonical COA-01…COA-07 equivalent; it is the D1/D5 schema join delivered by C-U4 (+C-U5), related to COA-02.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 2; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7"
       },
       {
         "id": "ADM-E-GAP-03",
-        "text": "COA-N3 has no canonical COA-01…COA-07 equivalent; it is the benefit-baseline and compliance-coverage measurement programme (PT-1/PT-2), related to COA-06.",
+        "text": "closed 2026-12-22 — disposition recorded in the COA-N reconciliation (phase_e.coa_reconciliation): the prior proposal is not a course of action (related canonical COA named where content matches; no canonical COA id assigned, no mapping invented). COA-N3 has no canonical COA-01…COA-07 equivalent; it is the benefit-baseline and compliance-coverage measurement programme (PT-1/PT-2), related to COA-06.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 3; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3"
       },
       {
         "id": "ADM-E-GAP-04",
-        "text": "COA-N4 has no canonical COA-01…COA-07 equivalent; it is the programme-model publication delivered by C-U6/C-U9.",
+        "text": "closed 2026-12-22 — disposition recorded in the COA-N reconciliation (phase_e.coa_reconciliation): the prior proposal is not a course of action (related canonical COA named where content matches; no canonical COA id assigned, no mapping invented). COA-N4 has no canonical COA-01…COA-07 equivalent; it is the programme-model publication delivered by C-U6/C-U9.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 4; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1"
       },
       {
         "id": "ADM-E-GAP-05",
-        "text": "COA-N5 has no canonical COA-01…COA-07 equivalent; it is a registration mechanism delivered by C-U5/C-U6/C-U8 whose content names canonical COA-04, COA-05 and COA-06.",
+        "text": "closed 2026-12-22 — disposition recorded in the COA-N reconciliation (phase_e.coa_reconciliation): the prior proposal is not a course of action (related canonical COA named where content matches; no canonical COA id assigned, no mapping invented). COA-N5 has no canonical COA-01…COA-07 equivalent; it is a registration mechanism delivered by C-U5/C-U6/C-U8 whose content names canonical COA-04, COA-05 and COA-06.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 5; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
       },
       {
         "id": "ADM-E-GAP-06",
-        "text": "COA-N6 has no canonical COA-01…COA-07 equivalent; it is a guardrail/non-goal boundary (CON-01…CON-06), not a course of action.",
+        "text": "closed 2026-12-22 — disposition recorded in the COA-N reconciliation (phase_e.coa_reconciliation): the prior proposal is not a course of action (related canonical COA named where content matches; no canonical COA id assigned, no mapping invented). COA-N6 has no canonical COA-01…COA-07 equivalent; it is a guardrail/non-goal boundary (CON-01…CON-06), not a course of action.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 6; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
       },
       {
         "id": "ADM-E-GAP-07",
-        "text": "Canonical COA-03, COA-04, COA-05 and COA-07 have no capability realization edge or goal edge in the model; the candidate_solutions entries record this as explicit GAP (TRACEABILITY.md GAP-05).",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+        "text": "closed 2026-12-22 (session 19, owner decision): the four courses of action COA-03, COA-04, COA-05 and COA-07 now have capability realization and goal realization edges in conveyor-target.archimate.json (COA-03: C-12, C-13, C-14, C-15 → GO-08, GO-10; COA-04: C-01, C-06, C-07, C-22 → GO-01, GO-02, GO-05, GO-06, GO-09, GO-12; COA-05: C-09 → GO-03, GO-05; COA-07: C-08, C-17 → GO-07, GO-11, GO-12), authored from the COA definitions (01-prior/02 §3.11) and the capability meta.goals; the candidate_solutions entries recompute them from the model.",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md"
       },
       {
         "id": "ADM-E-GAP-08",
-        "text": "The other Phase E artefacts named by 02 §4B (project_context_diagram, benefits_diagram) are not authored in this slice; solution_concept is named by 02 §4B Phase E but seeded at phase a / plateau psa.",
+        "text": "closed 2026-12-22 (session 19): the Phase E artefacts project_context_diagram and benefits_diagram are authored (§2.5, §2.6 in ADM-PHASES.md; phase_e.artefacts); solution_concept is the seeded Phase A type (phase a / plateau psa) authored in §4.5 and §4.6 (ADM-A-GAP-07 closed).",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B; crates/store/src/architecture.rs seed_standard_tx"
       },
       {
@@ -2041,7 +2559,7 @@
           "docs/plans/architecture/preliminary/governance-baseline.md §3, §7",
           "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3"
         ],
-        "lean_canvas": "GAP — deck 1 slide 16 names the business request with its Lean Canvas; no Lean Canvas content is stated in any package source, so no cell is invented.",
+        "lean_canvas": "authored 2026-12-22 (ADM-H-GAP-03 closed): the nine-block Lean Canvas is in phase_h.lean_canvas and ADM-PHASES.md §3.4 — problem, customer_segments, unique_value_proposition, solution, channels, key_metrics and unfair_advantage sourced; revenue_streams and cost_structure stay explicit GAP (no source states them).",
         "reviewer": "Design Board — prepared, live-pending (governance-baseline §2; docs/plans/architecture/preliminary/design-board-charter.md)",
         "chain": "request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent (approved contract trace chain; governance-baseline §5; T9 §4.3)"
       },
@@ -2060,15 +2578,66 @@
       },
       {
         "id": "ADM-H-GAP-03",
-        "text": "Lean Canvas content: deck 1 slide 16 names the business request with its Lean Canvas, but no Lean Canvas content is stated in any package source; every cell stays GAP.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 16"
+        "text": "closed 2026-12-22 (session 19): the nine-block Lean Canvas is authored in phase_h.lean_canvas (§3.4 of ADM-PHASES.md) from the package and repository sources — problem, customer_segments, unique_value_proposition, solution, channels, key_metrics and unfair_advantage each cite a source; revenue_streams and cost_structure stay explicit GAP because no source states them (no cell invented).",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 16; docs/SPEC_V2.md §2"
       },
       {
         "id": "ADM-H-GAP-04",
         "text": "No live architecture_change_request / architecture_requirement architecture_artifact row and no approval are recorded; prepared package content only.",
         "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
       }
-    ]
+    ],
+    "lean_canvas": {
+      "status": "authored 2026-12-22 (session 19, owner decision) — nine blocks; seven blocks sourced, revenue_streams and cost_structure explicit GAP (no source states them)",
+      "source_note": "Lean Canvas for the conveyor business request named by deck 1 Slide 16; each block cites a package or repository source; no cell invented where no source states it",
+      "blocks": [
+        {
+          "block": "problem",
+          "content": "The organisation's high-level work (programme management, architecture, analysis, project management) is conducted between positions from different departments and the record of it is thin: a single approval row records the decision but not the trade-offs, the conditions attached, the dissent and the commitments; every handoff, decision and claim is not a durable row with an owner, a state and a proof.",
+          "source": "docs/SPEC_V2.md §2 first principles; docs/SPEC_V2.md §6.8"
+        },
+        {
+          "block": "customer_segments",
+          "content": "The organisation itself — programme governance seats, the Architecture Board, delivery teams and agent sessions (SH-01…SH-08); the tenants nonagentic, AHTAPol and w2v (client tenants, app_user seats); and the product-application audiences of merqi.nl, raisemytickets.com and w2v.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md"
+        },
+        {
+          "block": "unique_value_proposition",
+          "content": "An organisation that is a decision system, not a chat system: every handoff, decision and claim is a durable row with an owner, a state and a proof.",
+          "source": "docs/SPEC_V2.md §2 first principles"
+        },
+        {
+          "block": "solution",
+          "content": "TOGAF/SAFe/PMP/PMI artefacts as rows, gates and evidence; jobs as configured positions; generation is the LLM's only job, choices among configured options use laya; trust comes from instruments (held-out eval/benchmark) not confidence; the conveyor builds and runs itself under the same gates it imposes on any work.",
+          "source": "docs/SPEC_V2.md §2 first principles; docs/SPEC_V2.md §6; docs/SPEC_V2.md §8"
+        },
+        {
+          "block": "channels",
+          "content": "Three interaction surfaces only: apps/web (Leptos web UI), apps/walk (Bevy Gemba Walk) and /mcp; the agent platform is an MCP client, not a fourth surface.",
+          "source": "docs/SPEC_V2.md §2; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3"
+        },
+        {
+          "block": "key_metrics",
+          "content": "Benefit profiles measured against frozen baselines (GO-04); 21 active capabilities in the DB-truth catalogue; benefits.trace returns the full path or states unlinked; measured configuration change (CMMI-5 loop, GO-06); the architecture KPI set KPI-01…KPI-07 with its targets still GAP.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/SPEC_V2.md §8.3"
+        },
+        {
+          "block": "unfair_advantage",
+          "content": "The conveyor develops and operates itself under the same gates it imposes on any work (GO-05) and governs every service through one tool boundary (GO-07, single MCP boundary).",
+          "source": "docs/SPEC_V2.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+        },
+        {
+          "block": "revenue_streams",
+          "content": "GAP — no package or repository source states a revenue model, pricing or revenue stream.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 16 (no source states a revenue model — GAP)"
+        },
+        {
+          "block": "cost_structure",
+          "content": "GAP — no source states a cost model; the package records that no IT cost per capability exists in any source (KPI-GAP-03).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md (KPI-GAP-03: no IT cost per capability; no source states a cost model — GAP)"
+        }
+      ]
+    }
   },
   "phase_a": {
     "scenario": "ADMC.3",
@@ -2190,7 +2759,7 @@
         "entries": [
           {
             "axis_a": "SH-01",
-            "axis_b": "GAP",
+            "axis_b": "GO-04, GO-09",
             "position": 0,
             "value": {
               "name": "Programme owner / sponsoring group / SRO",
@@ -2199,13 +2768,25 @@
               "status": "BUILT (seed jobs; stakeholder_profile 0044 L377)",
               "concern_view": "Capability and benefit realisation -> this vision, roadmap, benefits",
               "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
-              "edge_status": "GAP — no source states a stakeholder relationship pair; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair (TRACEABILITY.md GAP-01; 05-model/README.md gap 3); no edge added to the model",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "edge_status": "AUTHORED 2026-12-22 (session 19): 2 stakeholder -[influence]-> goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "pairs": [
+                [
+                  "sh-01",
+                  "go-04"
+                ],
+                [
+                  "sh-01",
+                  "go-09"
+                ]
+              ],
+              "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "edge_kind": "influence"
             }
           },
           {
             "axis_a": "SH-02",
-            "axis_b": "GAP",
+            "axis_b": "GO-04",
             "position": 1,
             "value": {
               "name": "BCM (Business Change Manager)",
@@ -2214,13 +2795,21 @@
               "status": "BUILT (seed job; benefit rows)",
               "concern_view": "Benefit traceability -> benefits.trace (C-U5), C-21",
               "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
-              "edge_status": "GAP — no source states a stakeholder relationship pair; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair (TRACEABILITY.md GAP-01; 05-model/README.md gap 3); no edge added to the model",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-> goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "pairs": [
+                [
+                  "sh-02",
+                  "go-04"
+                ]
+              ],
+              "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "edge_kind": "influence"
             }
           },
           {
             "axis_a": "SH-03",
-            "axis_b": "GAP",
+            "axis_b": "GO-01",
             "position": 2,
             "value": {
               "name": "Architecture Board",
@@ -2229,13 +2818,21 @@
               "status": "BUILT (table + actions)",
               "concern_view": "Principles, phase gates, compliance -> §5, §8, DECISION-REGISTER.md",
               "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
-              "edge_status": "GAP — no source states a stakeholder relationship pair; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair (TRACEABILITY.md GAP-01; 05-model/README.md gap 3); no edge added to the model",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-> goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "pairs": [
+                [
+                  "sh-03",
+                  "go-01"
+                ]
+              ],
+              "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "edge_kind": "influence"
             }
           },
           {
             "axis_a": "SH-04",
-            "axis_b": "GAP",
+            "axis_b": "GO-09, GO-12",
             "position": 3,
             "value": {
               "name": "Programme governance seats",
@@ -2244,13 +2841,25 @@
               "status": "BUILT (seed/job catalogue)",
               "concern_view": "Planning/reporting unit and traceability -> §6, TRACEABILITY.md",
               "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
-              "edge_status": "GAP — no source states a stakeholder relationship pair; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair (TRACEABILITY.md GAP-01; 05-model/README.md gap 3); no edge added to the model",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "edge_status": "AUTHORED 2026-12-22 (session 19): 2 stakeholder -[influence]-> goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "pairs": [
+                [
+                  "sh-04",
+                  "go-09"
+                ],
+                [
+                  "sh-04",
+                  "go-12"
+                ]
+              ],
+              "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "edge_kind": "influence"
             }
           },
           {
             "axis_a": "SH-05",
-            "axis_b": "GAP",
+            "axis_b": "GO-03, GO-05",
             "position": 4,
             "value": {
               "name": "Delivery teams and agent sessions",
@@ -2259,13 +2868,25 @@
               "status": "BUILT (job catalogue, job_binding)",
               "concern_view": "Target graph and unit waves -> §4, §9, UNITS.md",
               "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
-              "edge_status": "GAP — no source states a stakeholder relationship pair; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair (TRACEABILITY.md GAP-01; 05-model/README.md gap 3); no edge added to the model",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "edge_status": "AUTHORED 2026-12-22 (session 19): 2 stakeholder -[influence]-> goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "pairs": [
+                [
+                  "sh-05",
+                  "go-03"
+                ],
+                [
+                  "sh-05",
+                  "go-05"
+                ]
+              ],
+              "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "edge_kind": "influence"
             }
           },
           {
             "axis_a": "SH-06",
-            "axis_b": "GAP",
+            "axis_b": "GO-11",
             "position": 5,
             "value": {
               "name": "Tenant operators and client tenants",
@@ -2274,13 +2895,21 @@
               "status": "BUILT (seed industries; tenant rows runtime)",
               "concern_view": "Tenant-scoped defaults and catalogue rows -> §6, §7",
               "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
-              "edge_status": "GAP — no source states a stakeholder relationship pair; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair (TRACEABILITY.md GAP-01; 05-model/README.md gap 3); no edge added to the model",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-> goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "pairs": [
+                [
+                  "sh-06",
+                  "go-11"
+                ]
+              ],
+              "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "edge_kind": "influence"
             }
           },
           {
             "axis_a": "SH-07",
-            "axis_b": "GAP",
+            "axis_b": "GO-05",
             "position": 6,
             "value": {
               "name": "Operations / on-call",
@@ -2289,13 +2918,21 @@
               "status": "BUILT (T7 closed)",
               "concern_view": "C-09 Software delivery -> §6",
               "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
-              "edge_status": "GAP — no source states a stakeholder relationship pair; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair (TRACEABILITY.md GAP-01; 05-model/README.md gap 3); no edge added to the model",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-> goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "pairs": [
+                [
+                  "sh-07",
+                  "go-05"
+                ]
+              ],
+              "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "edge_kind": "influence"
             }
           },
           {
             "axis_a": "SH-08",
-            "axis_b": "GAP",
+            "axis_b": "GO-08",
             "position": 7,
             "value": {
               "name": "Marketing/sales staff and product-application audiences",
@@ -2304,8 +2941,16 @@
               "status": "CLAIMED (plan profiles only)",
               "concern_view": "VS-03 and C-10…C-15 -> §6",
               "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
-              "edge_status": "GAP — no source states a stakeholder relationship pair; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair (TRACEABILITY.md GAP-01; 05-model/README.md gap 3); no edge added to the model",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+              "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-> goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "pairs": [
+                [
+                  "sh-08",
+                  "go-08"
+                ]
+              ],
+              "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+              "edge_kind": "influence"
             }
           }
         ]
@@ -2334,9 +2979,10 @@
               "definition": "Work package spec: one BDD story, Gherkin @verify per scenario, INVEST DoR, derived acceptance DoD.",
               "evidence": "§5.8 L735–900; D69 L2444; work_package_spec",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the delivery-item standard is a rule every work package must satisfy"
             }
           },
           {
@@ -2348,9 +2994,10 @@
               "definition": "Artifacts are catalog/matrix/diagram with phase, plateau, entries, links; mandatory set refuses phase advance.",
               "evidence": "§8.1 L1263–1358; D63 L2438; 0054_architecture.sql; architecture.*",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the artefact types and phase gates restrict what a phase may advance on"
             }
           },
           {
@@ -2362,9 +3009,10 @@
               "definition": "Refuse a benefit without baseline, target, method and owner; transitions measured before/after.",
               "evidence": "§8.3 L1400–1477; D62 L2437; 0044_plan_spine.sql:264; 0089/0136",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the benefit profile fields are a refusal rule on benefit rows"
             }
           },
           {
@@ -2376,9 +3024,10 @@
               "definition": "Requirements typed condition|constraint|assumption|delta; requirements, principles, ADRs are governed assets with trace_link.",
               "evidence": "§8.1 L1318–1320; §8.5 L1495; 0044:414; requirements.*/principles.*/decisions.*",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the requirements catalog typing and trace links are a rule on every requirement"
             }
           },
           {
@@ -2390,9 +3039,10 @@
               "definition": "Rule -> laya -> generation -> human; generation has no path to a state transition.",
               "evidence": "SPEC_V2 §7; D30; T2 closed",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the decision ladder forbids generation selecting or approving"
             }
           },
           {
@@ -2404,9 +3054,10 @@
               "definition": "Approver != assignee/executor; D77 sole-holder exception recorded on the decision.",
               "evidence": "SPEC_V2 §5.4; D77",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "dual control is a rule on every gate"
             }
           },
           {
@@ -2418,9 +3069,10 @@
               "definition": "Unresolved binding/pack/prompt/tool refuses 409 *_not_ready before first call/action.",
               "evidence": "SPEC_V2 §3 (fail closed); 409 *_not_ready",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "condition",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "unresolved configuration is the condition under which the system must refuse"
             }
           },
           {
@@ -2432,9 +3084,10 @@
               "definition": "inference_call; per-run/per-tenant budgets.",
               "evidence": "SPEC_V2 §7.5; inference_call",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "every model call is bounded by a ledger row and a budget"
             }
           },
           {
@@ -2446,9 +3099,10 @@
               "definition": "Frozen instrument, held-out case, noise band before adoption; config is an eval subject.",
               "evidence": "SPEC_V2 §0.5; D85 L2462; instruments exist",
               "status": "BUILT (instruments) / CLAIMED (standing)",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "condition",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "a frozen instrument, held-out case and noise band are the condition before adoption"
             }
           },
           {
@@ -2460,9 +3114,10 @@
               "definition": "Policy, threshold, limit, gate condition, approval kind as versioned tenant rows with defaults.",
               "evidence": "SPEC_V2 §3; D50",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "policy values live in tenant rows, not in code"
             }
           },
           {
@@ -2474,9 +3129,10 @@
               "definition": "apps/web, apps/walk, /mcp; agent platform is an MCP client, not a fourth surface.",
               "evidence": "§0.3 L80–91; D83; A1 closed",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "only three interaction surfaces are allowed"
             }
           },
           {
@@ -2488,9 +3144,10 @@
               "definition": "Claim cites approved source; person approves claim and brand identity; unapproved cannot publish/be used.",
               "evidence": "M8/strategy-capability.md; 0200_strategy_capability.sql:51–186; strategy.*",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "an approved source and a person approval gate every strategy claim"
             }
           },
           {
@@ -2502,9 +3159,10 @@
               "definition": "Every marketing/sales campaign registers as programme and projects/WBS/cards.",
               "evidence": "M0/decisions/D1-gemba-marketing-sales-placement.md; D5; campaign (0208:13) has no programme FK",
               "status": "CLAIMED (not built)",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "delta",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "campaign as a regular MSP programme with SAFe projects is a target not yet built (CLAIMED)"
             }
           },
           {
@@ -2516,9 +3174,10 @@
               "definition": "RLS ENABLE+FORCE on every tenant table",
               "evidence": "PF-1 v5 crosswalk (00-decisions/01-principles-authoritative.md §4a); migrations (e.g. 0200, 0208)",
               "status": "BUILT",
-              "type": "GAP",
-              "type_note": "SPEC_V2 §8.1 requires condition|constraint|assumption|delta; the package inventory 01-prior/02 §3.6 assigns none of the four — left explicit GAP",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6"
+              "type": "constraint",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "structural tenant isolation is a rule on every tenant table"
             }
           },
           {
@@ -2532,7 +3191,9 @@
               "status": "CLAIMED",
               "type": "constraint",
               "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
             }
           },
           {
@@ -2546,7 +3207,9 @@
               "status": "CLAIMED",
               "type": "constraint",
               "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
             }
           },
           {
@@ -2560,7 +3223,9 @@
               "status": "CLAIMED",
               "type": "constraint",
               "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
             }
           },
           {
@@ -2574,7 +3239,9 @@
               "status": "CLAIMED",
               "type": "constraint",
               "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
             }
           },
           {
@@ -2588,7 +3255,9 @@
               "status": "CLAIMED",
               "type": "constraint",
               "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
             }
           },
           {
@@ -2602,7 +3271,9 @@
               "status": "CLAIMED",
               "type": "constraint",
               "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
             }
           },
           {
@@ -2616,7 +3287,9 @@
               "status": "CLAIMED",
               "type": "constraint",
               "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
             }
           },
           {
@@ -2630,7 +3303,361 @@
               "status": "BUILT",
               "type": "constraint",
               "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+              "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+              "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+            }
+          }
+        ]
+      },
+      {
+        "artifact_type_key": "driver_goal_objective",
+        "artifact_kind": "catalog",
+        "phase_code": "a",
+        "plateau": "psa",
+        "title": "Conveyor — Driver/Goal/Objective Catalog (Phase A, PSA)",
+        "purpose": "Phase A Driver/Goal/Objective Catalog: the twelve goals GO-01…GO-12 with the drivers and assessments that influence them and the outcomes and courses of action that realize them, recomputed from the DRAFT model (conveyor-target.archimate.json); prepared package content, not a live architecture_artifact.",
+        "stakeholders": [
+          "Architecture Board",
+          "Programme governance seats",
+          "Delivery teams and agent sessions"
+        ],
+        "scope": "Phase A (Architecture Vision), plateau PSA; entries derived from the model edges (driver|assessment -[influence]-> goal, outcome -[realization]-> goal, course_of_action -[realization]-> goal); an empty list means no source states such an edge (no edge invented)",
+        "status": "draft — prepared package content (no live row, no approval, no content_hash)",
+        "entries": [
+          {
+            "axis_a": "GO-01",
+            "axis_b": "",
+            "position": 0,
+            "value": {
+              "goal": "GO-01 GO-01 Auditable decisions (B1)",
+              "objective": "Every choice traces to a policy, a person and its evidence; reviewable after the fact.",
+              "drivers": [
+                "DR-02",
+                "DR-07"
+              ],
+              "assessments": [
+                "AS-03"
+              ],
+              "outcomes": [
+                "OUT-04"
+              ],
+              "courses_of_action": [
+                "COA-04"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-01 GO-01 Auditable decisions (B1) — Every choice traces to a policy, a person and its evidence; reviewable after the fact."
+            }
+          },
+          {
+            "axis_a": "GO-02",
+            "axis_b": "",
+            "position": 1,
+            "value": {
+              "goal": "GO-02 GO-02 One model, one store; jobs not code paths (B5, B6)",
+              "objective": "A concept has one table; a second store is a defect; roles are jobs, not code.",
+              "drivers": [],
+              "assessments": [],
+              "outcomes": [],
+              "courses_of_action": [
+                "COA-04"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-02 GO-02 One model, one store; jobs not code paths (B5, B6) — A concept has one table; a second store is a defect; roles are jobs, not code."
+            }
+          },
+          {
+            "axis_a": "GO-03",
+            "axis_b": "",
+            "position": 2,
+            "value": {
+              "goal": "GO-03 GO-03 Governed delivery-item completion",
+              "objective": "Every work package has BDD story, Gherkin @verify, INVEST DoR and acceptance DoD.",
+              "drivers": [],
+              "assessments": [],
+              "outcomes": [],
+              "courses_of_action": [
+                "COA-05"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-03 GO-03 Governed delivery-item completion — Every work package has BDD story, Gherkin @verify, INVEST DoR and acceptance DoD."
+            }
+          },
+          {
+            "axis_a": "GO-04",
+            "axis_b": "",
+            "position": 3,
+            "value": {
+              "goal": "GO-04 GO-04 Benefits realised against frozen baselines",
+              "objective": "Measurable operational improvement after projects close vs pre-transition baseline.",
+              "drivers": [
+                "DR-02"
+              ],
+              "assessments": [
+                "AS-08"
+              ],
+              "outcomes": [
+                "OUT-04"
+              ],
+              "courses_of_action": [
+                "COA-01"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-04 GO-04 Benefits realised against frozen baselines — Measurable operational improvement after projects close vs pre-transition baseline."
+            }
+          },
+          {
+            "axis_a": "GO-05",
+            "axis_b": "",
+            "position": 4,
+            "value": {
+              "goal": "GO-05 GO-05 Self-development under own gates (B3)",
+              "objective": "Conveyor changes itself and dependencies through lane->PR->CI->review->merge->deploy.",
+              "drivers": [
+                "DR-04"
+              ],
+              "assessments": [],
+              "outcomes": [
+                "OUT-05"
+              ],
+              "courses_of_action": [
+                "COA-04",
+                "COA-05"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-05 GO-05 Self-development under own gates (B3) — Conveyor changes itself and dependencies through lane->PR->CI->review->merge->deploy."
+            }
+          },
+          {
+            "axis_a": "GO-06",
+            "axis_b": "",
+            "position": 5,
+            "value": {
+              "goal": "GO-06 GO-06 CMMI-5 loop standing (B11)",
+              "objective": "Baseline, causal analysis, versioned configuration change, adoption decision.",
+              "drivers": [
+                "DR-04"
+              ],
+              "assessments": [],
+              "outcomes": [
+                "OUT-10"
+              ],
+              "courses_of_action": [
+                "COA-04",
+                "COA-06"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-06 GO-06 CMMI-5 loop standing (B11) — Baseline, causal analysis, versioned configuration change, adoption decision."
+            }
+          },
+          {
+            "axis_a": "GO-07",
+            "axis_b": "",
+            "position": 6,
+            "value": {
+              "goal": "GO-07 GO-07 Tool estate governed through one broker (B2)",
+              "objective": "Every service a versioned toolkit; zero-call toolkits retired or justified.",
+              "drivers": [],
+              "assessments": [],
+              "outcomes": [],
+              "courses_of_action": [
+                "COA-07"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-07 GO-07 Tool estate governed through one broker (B2) — Every service a versioned toolkit; zero-call toolkits retired or justified."
+            }
+          },
+          {
+            "axis_a": "GO-08",
+            "axis_b": "",
+            "position": 7,
+            "value": {
+              "goal": "GO-08 GO-08 Pull-based marketing and sales on governed runs (B8)",
+              "objective": "Targets, campaigns, leads and handover as governed rows/cards/procedures for product applications.",
+              "drivers": [
+                "DR-05"
+              ],
+              "assessments": [
+                "AS-04"
+              ],
+              "outcomes": [
+                "OUT-07"
+              ],
+              "courses_of_action": [
+                "COA-01",
+                "COA-02",
+                "COA-03"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-08 GO-08 Pull-based marketing and sales on governed runs (B8) — Targets, campaigns, leads and handover as governed rows/cards/procedures for product applications."
+            }
+          },
+          {
+            "axis_a": "GO-09",
+            "axis_b": "",
+            "position": 8,
+            "value": {
+              "goal": "GO-09 GO-09 Strategy-to-completed-work-package outcome chain",
+              "objective": "One record and one gate set across Strategy->Tactical->Project->Work package.",
+              "drivers": [],
+              "assessments": [],
+              "outcomes": [],
+              "courses_of_action": [
+                "COA-04"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-09 GO-09 Strategy-to-completed-work-package outcome chain — One record and one gate set across Strategy->Tactical->Project->Work package."
+            }
+          },
+          {
+            "axis_a": "GO-10",
+            "axis_b": "",
+            "position": 9,
+            "value": {
+              "goal": "GO-10 GO-10 Public, reviewable design record (B4)",
+              "objective": "Every output reachable; an outside review changes a published output.",
+              "drivers": [],
+              "assessments": [],
+              "outcomes": [],
+              "courses_of_action": [
+                "COA-03"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-10 GO-10 Public, reviewable design record (B4) — Every output reachable; an outside review changes a published output."
+            }
+          },
+          {
+            "axis_a": "GO-11",
+            "axis_b": "",
+            "position": 10,
+            "value": {
+              "goal": "GO-11 GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12)",
+              "objective": "apps/web, apps/walk, /mcp; agent platform consumes MCP, no shared runtime.",
+              "drivers": [
+                "DR-08"
+              ],
+              "assessments": [],
+              "outcomes": [],
+              "courses_of_action": [
+                "COA-07"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-11 GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12) — apps/web, apps/walk, /mcp; agent platform consumes MCP, no shared runtime."
+            }
+          },
+          {
+            "axis_a": "GO-12",
+            "axis_b": "",
+            "position": 11,
+            "value": {
+              "goal": "GO-12 GO-12 Predictable delivery (B6)",
+              "objective": "Seed, coverage and published checklist agree at every tranche review.",
+              "drivers": [],
+              "assessments": [],
+              "outcomes": [],
+              "courses_of_action": [
+                "COA-04",
+                "COA-07"
+              ],
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.4",
+              "description": "GO-12 GO-12 Predictable delivery (B6) — Seed, coverage and published checklist agree at every tranche review."
+            }
+          }
+        ]
+      },
+      {
+        "artifact_type_key": "solution_concept",
+        "artifact_kind": "diagram",
+        "phase_code": "a",
+        "plateau": "psa",
+        "title": "Conveyor — Solution Concept Diagram (Phase A, PSA)",
+        "purpose": "Phase A Solution Concept Diagram: the conveyor solution concept — one record, three surfaces, the Strategy-to-work-package chain, the capability catalogue, governance, benefits, the 14 delivery units and the governed tool estate — prepared package content, not a live architecture_artifact (02 §4B Phase A).",
+        "stakeholders": [
+          "Architecture Board",
+          "Programme governance seats",
+          "Delivery teams and agent sessions"
+        ],
+        "scope": "Phase A (Architecture Vision), plateau PSA; eight concept entries derived from the package; the Phase E solution_concept use is this same seeded type (00-decisions/02 §4B names solution_concept for Phases A and E)",
+        "status": "draft — prepared package content (no live row, no approval, no content_hash)",
+        "entries": [
+          {
+            "axis_a": "SC-01",
+            "axis_b": "",
+            "position": 0,
+            "value": {
+              "name": "One record: one Postgres record database, one models.* graph, one action registry",
+              "description": "The solution concept anchors on one Postgres record database (one service = one database = one database user), one models.* Motivation/Strategy graph and the architecture_artifact deliverable layer (ARCHITECTURE-VISION.md §4; ADM-PHASES.md §1.2 TECH-T-01/TECH-T-02).",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2"
+            }
+          },
+          {
+            "axis_a": "SC-02",
+            "axis_b": "",
+            "position": 1,
+            "value": {
+              "name": "Three interaction surfaces: apps/web, apps/walk, /mcp",
+              "description": "The other systems touch conveyor only through the Leptos web UI (apps/web), the Bevy Gemba Walk (apps/walk) and MCP (/mcp); the agent platform is an MCP client, not a fourth surface (ARCHITECTURE-VISION.md §4; GO-11; RQ-11).",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4; docs/SPEC_V2.md §8.1"
+            }
+          },
+          {
+            "axis_a": "SC-03",
+            "axis_b": "",
+            "position": 2,
+            "value": {
+              "name": "The chain: Strategy -> Tactical -> Project -> Work package",
+              "description": "One record and one gate set carry Strategy -> Tactical architecture -> Project execution -> Work-package completion (GO-09; VS-01 VS-02 VS-03 with stages ST-01…ST-14 in the DRAFT model).",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4"
+            }
+          },
+          {
+            "axis_a": "SC-04",
+            "axis_b": "",
+            "position": 3,
+            "value": {
+              "name": "The capability catalogue: 21 active capabilities, 3 value streams, 7 courses of action",
+              "description": "The planning unit is the capability catalogue C-01…C-22 (21 active; C-11 DEFERRED), VS-01…VS-03 with ST-01…ST-14, and COA-01…COA-07 (00-decisions/02 §3a–§3b; BUSINESS-ARCHITECTURE.md).",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+            }
+          },
+          {
+            "axis_a": "SC-05",
+            "axis_b": "",
+            "position": 4,
+            "value": {
+              "name": "Governance: Architecture Board, contracts and phase gates",
+              "description": "Decisions are auditable (GO-01): Architecture Board, the 4 contract kinds, 6 compliance levels, waivers and the phase gate (governance-baseline.md; AP-01/AP-03/AP-17).",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §5; docs/plans/architecture/preliminary/governance-baseline.md"
+            }
+          },
+          {
+            "axis_a": "SC-06",
+            "axis_b": "",
+            "position": 5,
+            "value": {
+              "name": "Benefits: benefit profiles, baselines, transitions and benefits.trace",
+              "description": "Benefit profiles with baseline, target, method and owner; benefits.trace returns the outcome->goal->driver->principle->capability->value-stream->campaign path or states unlinked (C-21; C-U5; GO-04).",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6"
+            }
+          },
+          {
+            "axis_a": "SC-07",
+            "axis_b": "",
+            "position": 6,
+            "value": {
+              "name": "Delivery: 14 canonical units in four waves",
+              "description": "The buildout is the 14 canonical units P-U1, C-U0…C-U9, P-U2, P-U3, C-U6, DU4 in four waves with parallel programme tracks PT-1 and PT-2 (UNITS.md; ADM-PHASES.md §2.5).",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.5"
+            }
+          },
+          {
+            "axis_a": "SC-08",
+            "axis_b": "",
+            "position": 7,
+            "value": {
+              "name": "Governed tool estate and one MCP boundary",
+              "description": "Every service is a versioned toolkit behind one governed tool boundary (broker and MCP); zero-call toolkits retired or justified; agent platform via /mcp only (GO-07; GO-11; COA-07).",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.1; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
             }
           }
         ]

@@ -10,7 +10,7 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 
 | File | What it is |
 |---|---|
-| `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 217 relationships, 4 `archimate_view` objects |
+| `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 263 relationships, 4 `archimate_view` objects |
 | `OUT-CATALOGUE.md` | DRAFT **OUT catalogue** authored from the package sources (#3119): four confirmed labels with sources and goal edges; undefined `OUT-xx` ids stay explicit GAP; the `seed/programme-definition.json` operational outcomes are mapped only where a source states the id |
 | `STRATEGY-ARTEFACTS.md` | DRAFT **Table C strategy artefacts** authored from the package sources (#3116): Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks), three-horizon planning + SWOT/Balanced Scorecard `[T]` templates, strategic-workshop sequence (4 inputs, 3 workshops), Enterprise Continuum (ABB/SBB/deployed solutions; 3 approaches) and industry capability templates (BIAN, Business Architecture Guild); 9 `TC-GAP-01…TC-GAP-09` rows; reference package content only — no model element, edge, table or migration |
 | `check_strategy_artefacts.py` | Offline stdlib Python checker for `STRATEGY-ARTEFACTS.md` (`python3 05-model/check_strategy_artefacts.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-content GAP rule and the profile facts (61 kinds / 11 relationships) |
@@ -25,11 +25,11 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 
 **Phase B business model companion (separate source of record):** `docs/architecture/conveyor-strategy/` (manifest, `models/business_hld.archimate.json`, one artefact binding `business_capability_map` plus four unbound draft views, README) and the Mermaid viewpoints in `BUSINESS-VIEWPOINTS.md`. It is checked by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY` and `05-model/check_business_model.py`.
 
-**Table C strategy artefacts companion (package content, #3116):** `STRATEGY-ARTEFACTS.md` authors the four Table C concepts the owner adopted on 2026-12-19 — Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks; `key_activities` → `capability`), three-horizon planning with SWOT and Balanced Scorecard templates (3 horizons; 4+4 `[T]` slots), the strategic-workshop sequence (4 inputs, 3 workshops × 3 items), and the Enterprise Continuum (ABB/SBB/deployed solutions; 3 ArchiMate approaches) with industry capability templates (BIAN, Business Architecture Guild; 5-step method). It is reference package content only: the model stays 143 elements, 217 relationships, 4 views; no table, migration, profile kind or live `models.*` call; 9 gaps `TC-GAP-01…TC-GAP-09` are recorded. Checked by `05-model/check_strategy_artefacts.py` and `scripts/ci/tests/table_c_artefacts.sh TABC.1…TABC.4`.
+**Table C strategy artefacts companion (package content, #3116):** `STRATEGY-ARTEFACTS.md` authors the four Table C concepts the owner adopted on 2026-12-19 — Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks; `key_activities` → `capability`), three-horizon planning with SWOT and Balanced Scorecard templates (3 horizons; 4+4 `[T]` slots), the strategic-workshop sequence (4 inputs, 3 workshops × 3 items), and the Enterprise Continuum (ABB/SBB/deployed solutions; 3 ArchiMate approaches) with industry capability templates (BIAN, Business Architecture Guild; 5-step method). It is reference package content only: the model stays 143 elements, 263 relationships, 4 views; no table, migration, profile kind or live `models.*` call; 9 gaps `TC-GAP-01…TC-GAP-09` are recorded. Checked by `05-model/check_strategy_artefacts.py` and `scripts/ci/tests/table_c_artefacts.sh TABC.1…TABC.4`.
 
 **Architecture KPI, heat-map and Goal/Objective/Service companion (package content, #3121):** `KPI-HEATMAP-VIEW.md` authors the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 — the architecture KPI/measure set under `C-07`/`C-19`/`C-20` (objective; 8 critical success factors; 7 example indicators `KPI-01…KPI-07` and 5 grounded measures, every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity plus efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` linked to the 21 active business services through the stated service→capability realization and capability→goal trace — 37 derived links; service metric per goal GAP). It is reference package content only: both models are at or above 143/217/4 and 164/318/5, no table, migration, profile kind, view or live `models.*` call; 8 gaps `KPI-GAP-01…KPI-GAP-08` are recorded. Checked by `05-model/check_kpi_heatmap_view.py` and `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
 
-**ADM phase coverage companion (package content, #3157):** `ADM-PHASES.md` and its structured companion `ADM-PHASE-ARTEFACTS.json` author the ADM phase coverage content for **Phase D** (technology baseline, technology target, populated `technology_standards` catalogue), **Phase E** (one reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP, populated `gap_analysis` and `candidate_solutions`), **Phase H** (change triggers, change unit `CHG-01` with artefacts, prepared `request_for_architecture`) and **Phase A** (prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog`). It is prepared package content only: the model is unchanged (143 elements, 217 relationships, 4 views; zero `sh-`/`con-` edges), no live row, approval, table or migration is added; 24 gaps `ADM-D/E/H/A-GAP-*` are recorded. Checked by `05-model/check_adm_phases.py` and `scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
+**ADM phase coverage companion (package content, #3157):** `ADM-PHASES.md` and its structured companion `ADM-PHASE-ARTEFACTS.json` author the ADM phase coverage content for **Phase D** (technology baseline, technology target, populated `technology_standards` catalogue), **Phase E** (one reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP, populated `gap_analysis` and `candidate_solutions`), **Phase H** (change triggers, change unit `CHG-01` with artefacts, prepared `request_for_architecture`) and **Phase A** (prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog`). It is prepared package content only: the model is unchanged (143 elements, 263 relationships, 4 views; zero `sh-`/`con-` edges), no live row, approval, table or migration is added; 24 gaps `ADM-D/E/H/A-GAP-*` are recorded. Checked by `05-model/check_adm_phases.py` and `scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
 
 ## Scope and model contents
 
@@ -62,7 +62,7 @@ documentation. Capability elements carry `meta.domain` (one of the 7 L1 default 
 `meta.outcomes` (no ArchiMate edge is invented for them). C-11 is absent from every list and from
 the model.
 
-**Relationships (217) — only profile kinds and only edges supported by a source line:**
+**Relationships (263) — only profile kinds and only edges supported by a source line:**
 
 | Kind | Count | Pairs / source |
 |---|---|---|
@@ -260,7 +260,7 @@ legality only", never "ArchiMate conformance certified".
    deferred). 8 gaps `KPI-GAP-01…KPI-GAP-08`: the KPI frequency/method/target values, the
    cost/importance weights and four-dimension maturity data, a rendered heat map, the service
    metric per goal and a live model-backed view all remain GAP. Neither model changes
-   (143/217/4; 164/318/5). Checked by `05-model/check_kpi_heatmap_view.py` and
+   (143/263/4; 164/318/5). Checked by `05-model/check_kpi_heatmap_view.py` and
    `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
 
 ## Provenance
@@ -292,7 +292,7 @@ legality only", never "ArchiMate conformance certified".
   planning horizon; three-horizon planning, SWOT and Balanced Scorecard; the strategic-workshop
   sequence; the Enterprise Continuum and industry capability templates) are authored in
   `STRATEGY-ARTEFACTS.md` from the package sources (no invented content; every unsourced cell is
-  a GAP `TC-GAP-01…TC-GAP-09`). The model is unchanged (143 elements, 217 relationships, 4 views)
+  a GAP `TC-GAP-01…TC-GAP-09`). The model is 143 elements, 263 relationships, 4 views (24 COA realization edges added 2026-12-22 session 19)
   and no schema, migration or live call is added. Verification harness:
   `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|TABC.4`; checker:
   `python3 05-model/check_strategy_artefacts.py`.
@@ -300,7 +300,7 @@ legality only", never "ArchiMate conformance certified".
 - **#3121 addendum (2026-12-21):** the architecture KPI/measure set (`KPI.1`), capability
   heat-map criteria (`KPI.2`) and Goal/Objective/Service view (`KPI.3`) are authored in
   `KPI-HEATMAP-VIEW.md` from the package sources (no invented targets, weights or links; every
-  unsourced value is a GAP `KPI-GAP-01…KPI-GAP-08`). Both models are unchanged (143 elements, 217
+  unsourced value is a GAP `KPI-GAP-01…KPI-GAP-08`). Both models are 143 elements, 263
   relationships, 4 views; 164 elements, 318 relationships, 5 views) and no schema, migration or
   live call is added. Verification harness:
   `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1|KPI.2|KPI.3`; checker:
@@ -309,8 +309,10 @@ legality only", never "ArchiMate conformance certified".
 - **#3157 addendum (2026-12-21):** the ADM phase coverage content for Phase D, Phase E, Phase H
   and Phase A is authored in `ADM-PHASES.md` and `ADM-PHASE-ARTEFACTS.json` from the package and
   repository sources (no invented target, COA mapping, edge, type, Lean Canvas cell or approval;
-  every prepared item is live-pending; 24 gaps `ADM-D/E/H/A-GAP-*`). The model is unchanged
-  (143 elements, 217 relationships, 4 views; `sh-01…sh-08` and `con-01…con-08` stay edge-less) and
-  no schema, migration or live call is added. Verification harness:
+  every prepared item is live-pending; 24 recorded gaps `ADM-D/E/H/A-GAP-*`, 15 closed by
+  authored content 2026-12-22 and 7 live-pending). The model is 143 elements, 263 relationships,
+  4 views (24 COA realization edges and 26 motivation edges added 2026-12-22 session 19; 11
+  stakeholder, 8 constraint and 3 requirement edges authored) and no schema, migration or live
+  call is added. Verification harness:
   `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3`; checker:
   `python3 05-model/check_adm_phases.py`.

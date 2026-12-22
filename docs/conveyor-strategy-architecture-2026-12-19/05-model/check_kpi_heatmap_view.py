@@ -15,7 +15,7 @@ Checks the authored page (05-model/KPI-HEATMAP-VIEW.md):
   * the Goal/Objective/Service matrix is recomputed from the two model files
     (business_service -[realization]-> capability and capability meta.goals) and compared row by
     row, so an invented goal<->service link is refused;
-  * the source citations resolve, the model counts are in line (143/217/4 and 164/318/5 minimums), and
+  * the source citations resolve, the model counts are in line (143/263/4 and 164/318/5 minimums), and
     no legacy principle id appears in the page.
 
 Scope: package-content structure and source grounding only; not a live publish, render, hash or
@@ -296,12 +296,12 @@ def main() -> int:
     except OSError as exc:
         err(f"cannot read {BA_REL}: {exc}")
 
-    if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 217 or len(model.get("views", [])) != 4:
-        err("the Motivation/Strategy model is not 143 elements / 217 relationships / 4 views")
+    if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 263 or len(model.get("views", [])) != 4:
+        err("the Motivation/Strategy model is not 143 elements / 263 relationships / 4 views")
     if len(biz.get("elements", [])) < 164 or len(biz.get("relationships", [])) < 318 or len(biz.get("views", [])) < 5:
         err("the Phase B business model is below 164 elements / 318 relationships / 5 views")
     flat_text = " ".join(text.split())
-    for needle in ("143 elements / 217 relationships / 4 views", "164 elements / 318 relationships / 5 views"):
+    for needle in ("143 elements / 263 relationships / 4 views", "164 elements / 318 relationships / 5 views"):
         if needle not in flat_text:
             err(f"the page does not state the unchanged model counts {needle!r}")
 
@@ -476,7 +476,7 @@ def main() -> int:
         "GAP), the capability heat-map criteria (KPI.2: cost / strategic importance / maturity "
         "+ 4 articles §5 criteria, 9 required-data items) and the Goal/Objective/Service view "
         "(KPI.3: 12 goals, 21 active services, 37 derived links, service metric per goal GAP); "
-        "8 KPI-GAP rows; model counts at or above 143/217/4 and 164/318/5"
+        "8 KPI-GAP rows; model counts at or above 143/263/4 and 164/318/5"
     )
     return 0
 

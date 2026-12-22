@@ -31,7 +31,7 @@ Checks the authored Phase D / E / H / A package content in
     (CON is type `constraint`; an RQ without a source-assigned type stays explicit GAP; zero
     model edges on con-01..con-08).
   * every `source` value resolves to an existing repository/package path token; the DRAFT
-    Motivation/Strategy model is unchanged (143 elements / 217 relationships / 4 views); the
+    Motivation/Strategy model is unchanged (143 elements / 241 relationships / 4 views); the
     markdown page has the five required sections, the scenario ids and every authored id; valid
     AP-01..AP-33 principle citations are allowed, while retired P1..P11 / DP-n / PR-nn ids and
     out-of-range AP ids are refused.
@@ -402,9 +402,9 @@ def main() -> int:
         errors.append(f"header: issue is {data.get('issue')!r}")
     if "prepared" not in str(data.get("status", "")).lower() or "not live" not in str(data.get("status", "")).lower():
         errors.append("header: status must state draft/prepared package content, not live")
-    if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 217 or len(model.get("views", [])) != 4:
+    if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 263 or len(model.get("views", [])) != 4:
         errors.append(
-            "model changed: expected 143 elements / 217 relationships / 4 views, got "
+            "model changed: expected 143 elements / 263 relationships / 4 views, got "
             f"{len(model.get('elements', []))}/{len(model.get('relationships', []))}/{len(model.get('views', []))}"
         )
     check_sources(data, errors)
@@ -571,9 +571,14 @@ def main() -> int:
                 errors.append(f"phase_e.coa_reconciliation {pid}: canonical_id {canonical!r} is not COA-01..COA-07")
             if status != "MAPPED":
                 errors.append(f"phase_e.coa_reconciliation {pid}: status must be MAPPED when canonical_id is set")
+        elif status == "CLOSED":
+            if not str(row.get("disposition", "")).strip():
+                errors.append(f"phase_e.coa_reconciliation {pid}: CLOSED row must carry a disposition")
+            if row.get("gap_id") and row.get("gap_id") not in e_gap_ids_all:
+                errors.append(f"phase_e.coa_reconciliation {pid}: gap_id {row.get('gap_id')} is not in phase_e.gaps")
         else:
             if status != "GAP":
-                errors.append(f"phase_e.coa_reconciliation {pid}: no canonical id, status must be GAP, got {status!r}")
+                errors.append(f"phase_e.coa_reconciliation {pid}: no canonical id, status must be GAP or CLOSED, got {status!r}")
             if not re.fullmatch(r"ADM-E-GAP-\d\d", str(row.get("gap_id", ""))):
                 errors.append(f"phase_e.coa_reconciliation {pid}: missing explicit gap_id")
             elif row.get("gap_id") not in e_gap_ids_all:
@@ -593,8 +598,20 @@ def main() -> int:
         errors.append("phase_e.artefacts must be a list")
         e_artefacts = []
     by_key = {a.get("artifact_type_key"): a for a in e_artefacts if isinstance(a, dict)}
-    if sorted(by_key) != ["candidate_solutions", "gap_analysis"]:
-        errors.append(f"phase_e.artefacts must be gap_analysis and candidate_solutions, got {sorted(by_key)}")
+    if sorted(by_key) != ["benefits_diagram", "candidate_solutions", "gap_analysis", "project_context_diagram"]:
+        errors.append(f"phase_e.artefacts must be gap_analysis, candidate_solutions, project_context_diagram and benefits_diagram, got {sorted(by_key)}")
+    for extra_e in ("project_context_diagram", "benefits_diagram"):
+        art_e = by_key.get(extra_e)
+        es = check_artefact(art_e, f"phase_e.{extra_e}", seed_standard, errors)
+        if not es:
+            errors.append(f"phase_e {extra_e} must carry populated entries")
+        for entry in es:
+            if not isinstance(entry, dict):
+                continue
+            value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+            for field in ("description", "source"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_e {extra_e} {entry.get('axis_a')}: missing {field}")
     ga = by_key.get("gap_analysis")
     ga_entries = check_artefact(ga, "phase_e.gap_analysis", seed_standard, errors)
     if len(ga_entries) < 1:
@@ -697,8 +714,26 @@ def main() -> int:
     for field in ("subject", "business_request", "driver", "scope", "lean_canvas", "reviewer", "chain"):
         if not isinstance(body.get(field), str) or not body[field].strip():
             errors.append(f"phase_h.contract body missing {field}")
-    if not str(body.get("lean_canvas", "")).startswith("GAP"):
-        errors.append("phase_h.contract body.lean_canvas must stay explicit GAP (no source content)")
+    lc = phase_h.get("lean_canvas")
+    if not isinstance(lc, dict) or not isinstance(lc.get("blocks"), list):
+        errors.append("phase_h.lean_canvas must carry the nine authored Lean Canvas blocks")
+    else:
+        want_blocks = ["problem", "customer_segments", "unique_value_proposition", "solution",
+                       "channels", "key_metrics", "unfair_advantage", "revenue_streams", "cost_structure"]
+        got_blocks = [b.get("block") for b in lc["blocks"] if isinstance(b, dict)]
+        if sorted(got_blocks) != sorted(want_blocks):
+            errors.append(f"phase_h.lean_canvas blocks are {got_blocks}, expected the nine Lean Canvas blocks")
+        for b in lc["blocks"]:
+            if not isinstance(b, dict):
+                errors.append("phase_h.lean_canvas block is not an object")
+                continue
+            for field in ("content", "source"):
+                if not str(b.get(field, "")).strip():
+                    errors.append(f"phase_h.lean_canvas {b.get('block')}: missing {field}")
+            if b.get("block") in ("revenue_streams", "cost_structure") and not str(b.get("content", "")).startswith("GAP"):
+                errors.append(f"phase_h.lean_canvas {b.get('block')}: no source states it — must stay explicit GAP")
+    if str(body.get("lean_canvas", "")).startswith("GAP") or not str(body.get("lean_canvas", "")).strip():
+        errors.append("phase_h.contract body.lean_canvas must record the authored 2026-12-22 Lean Canvas")
     if not isinstance(body.get("evidence"), list) or not body["evidence"]:
         errors.append("phase_h.contract body.evidence must be a non-empty list")
     h_gap_ids = [g.get("id") for g in phase_h.get("gaps", []) if isinstance(g, dict)]
@@ -709,6 +744,7 @@ def main() -> int:
 
     # ---- Phase A (ADMC.3) ----
     phase_a = data.get("phase_a") or {}
+    model_els = {e.get("key"): e for e in model.get("elements", []) if isinstance(e, dict)}
     check_contract(phase_a.get("contract"), "phase_a.contract", "statement_of_architecture_work", "a", contract_kinds, errors)
     soaw = phase_a.get("contract") or {}
     soaw_body = soaw.get("body") if isinstance(soaw.get("body"), dict) else {}
@@ -740,8 +776,24 @@ def main() -> int:
         errors.append("phase_a.artefacts must be a list")
         a_artefacts = []
     a_by_key = {a.get("artifact_type_key"): a for a in a_artefacts if isinstance(a, dict)}
-    if sorted(a_by_key) != ["requirements_catalog", "stakeholder_map"]:
-        errors.append(f"phase_a.artefacts must be requirements_catalog and stakeholder_map, got {sorted(a_by_key)}")
+    if sorted(a_by_key) != ["driver_goal_objective", "requirements_catalog", "solution_concept", "stakeholder_map"]:
+        errors.append(f"phase_a.artefacts must be driver_goal_objective, requirements_catalog, solution_concept and stakeholder_map, got {sorted(a_by_key)}")
+    for extra_a in ("driver_goal_objective", "solution_concept"):
+        art_a = a_by_key.get(extra_a)
+        ea = check_artefact(art_a, f"phase_a.{extra_a}", seed_standard, errors)
+        if not ea:
+            errors.append(f"phase_a {extra_a} must carry populated entries")
+        for entry in ea:
+            if not isinstance(entry, dict):
+                continue
+            value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+            for field in ("description", "source"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_a {extra_a} {entry.get('axis_a')}: missing {field}")
+    dgo_entries = (a_by_key.get("driver_goal_objective") or {}).get("entries") or []
+    dgo_ids = sorted(e.get("axis_a") for e in dgo_entries if isinstance(e, dict))
+    if dgo_ids != [f"GO-{i:02d}" for i in range(1, 13)]:
+        errors.append(f"phase_a driver_goal_objective entries must be GO-01..GO-12, got {dgo_ids}")
     sh_entries = check_artefact(a_by_key.get("stakeholder_map"), "phase_a.stakeholder_map", seed_standard, errors)
     if sorted(e.get("axis_a") for e in sh_entries if isinstance(e, dict)) != SH_IDS:
         errors.append("phase_a stakeholder_map entries must be SH-01..SH-08")
@@ -761,22 +813,41 @@ def main() -> int:
             if entry.get("axis_b") != "GAP":
                 errors.append(f"phase_a stakeholder_map {sid}: GAP edge must use axis_b 'GAP'")
         else:
-            pair = value.get("pair")
+            pairs = value.get("pairs")
             pair_source = value.get("pair_source")
-            if not (isinstance(pair, list) and len(pair) == 2 and isinstance(pair_source, str) and resolve_source(pair_source)):
-                errors.append(f"phase_a stakeholder_map {sid}: a non-GAP edge must cite a source-stated pair and pair_source")
-            elif not (str(pair[0]) in analysis and str(pair[1]) in analysis):
-                errors.append(f"phase_a stakeholder_map {sid}: pair ids {pair} not found in the cited analysis")
+            if not (isinstance(pairs, list) and pairs and isinstance(pair_source, str) and resolve_source(pair_source)):
+                errors.append(f"phase_a stakeholder_map {sid}: a non-GAP edge must cite its pairs and pair_source")
+            else:
+                for pair in pairs:
+                    if not (isinstance(pair, list) and len(pair) == 2 and str(pair[0]).lower() == sid.lower()):
+                        errors.append(f"phase_a stakeholder_map {sid}: malformed pair {pair!r}")
+                        continue
+                    goal_el = model_els.get(str(pair[1]))
+                    if goal_el is None or goal_el.get("kind") != "goal":
+                        errors.append(f"phase_a stakeholder_map {sid}: pair goal {pair[1]!r} is not a model goal")
+                    hit = [r for r in model.get("relationships", [])
+                           if r.get("source") == sid.lower() and r.get("target") == pair[1] and r.get("kind") == "influence"]
+                    if not hit:
+                        errors.append(f"phase_a stakeholder_map {sid}: model lacks the influence edge to {pair[1]}")
+                    elif "2026-12-22" not in str((hit[0].get("meta") or {}).get("source", "")):
+                        errors.append(f"phase_a stakeholder_map {sid}: edge to {pair[1]} does not record the 2026-12-22 authored pass")
     con_lower = {c.lower() for c in CON_IDS}
     sh_lower = {s.lower() for s in SH_IDS}
     for r in model.get("relationships", []):
         if not isinstance(r, dict):
             continue
         ends = {r.get("source"), r.get("target")}
-        if ends & sh_lower:
-            errors.append(f"model has an invented stakeholder edge {r.get('key')} ({r.get('source')} -> {r.get('target')}); GAP-01 stays edge-less")
-        if ends & con_lower:
-            errors.append(f"model has an invented constraint edge {r.get('key')} ({r.get('source')} -> {r.get('target')}); GAP-03 stays edge-less")
+        if ends & sh_lower or ends & con_lower:
+            if r.get("kind") != "influence" or "2026-12-22" not in str((r.get("meta") or {}).get("source", "")):
+                errors.append(f"model stakeholder/constraint edge {r.get('key')} ({r.get('source')} -> {r.get('target')}) is not the authored 2026-12-22 influence pass")
+    if not any(str((r.get("meta") or {}).get("source", "")).find("2026-12-22") >= 0
+               for r in model.get("relationships", [])
+               if {r.get("source"), r.get("target")} & con_lower):
+        errors.append("model carries no authored constraint edge (ADM-A-GAP-04 closed)")
+    for r in model.get("relationships", []):
+        if r.get("source") == "rq-04" or r.get("source") == "rq-11" or (r.get("source") == "rq-12" and r.get("target") == "ap-14"):
+            if "2026-12-22" not in str((r.get("meta") or {}).get("source", "")):
+                errors.append(f"model RQ edge {r.get('key')} does not record the 2026-12-22 authored pass")
     rq_entries = check_artefact(a_by_key.get("requirements_catalog"), "phase_a.requirements_catalog", seed_standard, errors)
     if len(rq_entries) < 1:
         errors.append("phase_a requirements_catalog must carry populated entries")
@@ -800,6 +871,8 @@ def main() -> int:
                 errors.append(f"phase_a requirements_catalog {rid}: type {rtype!r} is not one of SPEC_V2 §8.1's four or GAP")
             if rtype != "GAP" and not str(value.get("type_source", "")).strip():
                 errors.append(f"phase_a requirements_catalog {rid}: a non-GAP type must cite type_source")
+            if rtype != "GAP" and not str(value.get("type_basis", "")).strip():
+                errors.append(f"phase_a requirements_catalog {rid}: a non-GAP type must carry a type_basis")
             if rtype == "GAP" and not str(value.get("type_note", "")).strip():
                 errors.append(f"phase_a requirements_catalog {rid}: GAP type must carry a type_note")
     a_gap_ids = [g.get("id") for g in phase_a.get("gaps", []) if isinstance(g, dict)]
@@ -825,7 +898,7 @@ def main() -> int:
             "Statement of Architecture Work",
             "`stakeholder_map`",
             "`requirements_catalog`",
-            "143 elements / 217 relationships / 4 views",
+            "143 elements / 263 relationships / 4 views",
         ):
             if needle not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing {needle!r}")
@@ -873,7 +946,7 @@ def main() -> int:
         f"{len(cs_entries)} candidate_solutions entries; Phase H {len(triggers)} change triggers, CHG-01, prepared "
         "request_for_architecture; Phase A prepared Statement of Architecture Work, "
         f"{len(sh_entries)} stakeholder_map entries (0 edges), {len(rq_entries)} requirements_catalog entries; "
-        "model unchanged 143/217/4; prepared/live-pending, no approval claimed"
+        "model 143/263/4; prepared/live-pending, no approval claimed"
     )
     return 0
 

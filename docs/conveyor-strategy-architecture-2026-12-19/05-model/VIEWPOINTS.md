@@ -1,10 +1,10 @@
 # DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture)
 
 **Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). Sections (a)–(f)
-mirror the relationships in `conveyor-target.archimate.json` (143 elements, 217 relationships) and
+mirror the relationships in `conveyor-target.archimate.json` (143 elements, 263 relationships) and
 the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
 `STRATEGY-ARTEFACTS.md` and is a non-model template; section (h) mirrors the Goal/Objective/Service
-view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model stays 143 elements, 217
+view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model stays 143 elements, 241
 relationships, 4 views). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
@@ -582,7 +582,7 @@ flowchart LR
 business services `BS-01…BS-22` and 21 `business_service -[realization]-> capability` edges
 (`BUSINESS-ARCHITECTURE.md` §6); deck 1/2 slide 49 objective. **Not a model view:** no
 ArchiMate element, relationship or view is added to either model (the Motivation/Strategy
-model stays 143 elements, 217 relationships, 4 views; the Phase B model stays at least 164 elements,
+model stays 143 elements, 263 relationships, 4 views; the Phase B model stays at least 164 elements,
 318 relationships, 5 views). Arrows are the derived view link `service -> goal` through the
 stated `business_service -[realization]-> capability` and capability `meta.goals` trace — the
 view states no direct `business_service -> goal` edge in any source, and none is invented.

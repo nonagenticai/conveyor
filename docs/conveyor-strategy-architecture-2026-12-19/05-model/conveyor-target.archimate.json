@@ -4075,6 +4075,420 @@
       "meta": {
         "source": "docs/plans/architecture/capability-model.md §4 (resources R-E01 serving -> C-17); 01-prior/02-strategy-motivation-analysis.md §3.8 (RES-14 = R-E01/R-E02/R-E05); 00-decisions/03-data-architecture-evolution.md §3.1 (resource -[assignment]-> capability)"
       }
+    },
+    {
+      "key": "rel-218",
+      "kind": "realization",
+      "source": "c-12",
+      "target": "coa-03",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-219",
+      "kind": "realization",
+      "source": "c-13",
+      "target": "coa-03",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-220",
+      "kind": "realization",
+      "source": "c-14",
+      "target": "coa-03",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-221",
+      "kind": "realization",
+      "source": "c-15",
+      "target": "coa-03",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-222",
+      "kind": "realization",
+      "source": "c-01",
+      "target": "coa-04",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-223",
+      "kind": "realization",
+      "source": "c-06",
+      "target": "coa-04",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-224",
+      "kind": "realization",
+      "source": "c-07",
+      "target": "coa-04",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-225",
+      "kind": "realization",
+      "source": "c-22",
+      "target": "coa-04",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-226",
+      "kind": "realization",
+      "source": "c-09",
+      "target": "coa-05",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-227",
+      "kind": "realization",
+      "source": "c-08",
+      "target": "coa-07",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-228",
+      "kind": "realization",
+      "source": "c-17",
+      "target": "coa-07",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-229",
+      "kind": "realization",
+      "source": "coa-03",
+      "target": "go-08",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-230",
+      "kind": "realization",
+      "source": "coa-03",
+      "target": "go-10",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-231",
+      "kind": "realization",
+      "source": "coa-04",
+      "target": "go-01",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-232",
+      "kind": "realization",
+      "source": "coa-04",
+      "target": "go-02",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-233",
+      "kind": "realization",
+      "source": "coa-04",
+      "target": "go-05",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-234",
+      "kind": "realization",
+      "source": "coa-04",
+      "target": "go-06",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-235",
+      "kind": "realization",
+      "source": "coa-04",
+      "target": "go-09",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-236",
+      "kind": "realization",
+      "source": "coa-04",
+      "target": "go-12",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-237",
+      "kind": "realization",
+      "source": "coa-05",
+      "target": "go-03",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-238",
+      "kind": "realization",
+      "source": "coa-05",
+      "target": "go-05",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-239",
+      "kind": "realization",
+      "source": "coa-07",
+      "target": "go-07",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-240",
+      "kind": "realization",
+      "source": "coa-07",
+      "target": "go-11",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-241",
+      "kind": "realization",
+      "source": "coa-07",
+      "target": "go-12",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.3 (COA realization pass 2026-12-22); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "rel-242",
+      "kind": "influence",
+      "source": "sh-01",
+      "target": "go-04",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-243",
+      "kind": "influence",
+      "source": "sh-01",
+      "target": "go-09",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-244",
+      "kind": "influence",
+      "source": "sh-02",
+      "target": "go-04",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-245",
+      "kind": "influence",
+      "source": "sh-03",
+      "target": "go-01",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-246",
+      "kind": "influence",
+      "source": "sh-04",
+      "target": "go-09",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-247",
+      "kind": "influence",
+      "source": "sh-04",
+      "target": "go-12",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-248",
+      "kind": "influence",
+      "source": "sh-05",
+      "target": "go-03",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-249",
+      "kind": "influence",
+      "source": "sh-05",
+      "target": "go-05",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-250",
+      "kind": "influence",
+      "source": "sh-06",
+      "target": "go-11",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-251",
+      "kind": "influence",
+      "source": "sh-07",
+      "target": "go-05",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-252",
+      "kind": "influence",
+      "source": "sh-08",
+      "target": "go-08",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.2 (stakeholder_map edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+      }
+    },
+    {
+      "key": "rel-253",
+      "kind": "influence",
+      "source": "con-01",
+      "target": "ap-09",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (constraint edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7 — no named procedure uses video/render; zero-use stays deferred (AP-09)"
+      }
+    },
+    {
+      "key": "rel-254",
+      "kind": "influence",
+      "source": "con-02",
+      "target": "go-11",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (constraint edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7 — agent platform not absorbed: MCP-only consumer boundary (GO-11)"
+      }
+    },
+    {
+      "key": "rel-255",
+      "kind": "influence",
+      "source": "con-03",
+      "target": "ap-20",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (constraint edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7 — web harness not owned: separate shared harness behind its own boundary (AP-20)"
+      }
+    },
+    {
+      "key": "rel-256",
+      "kind": "influence",
+      "source": "con-04",
+      "target": "go-11",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (constraint edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7 — customer care stays agent-platform work: conveyor never absorbs it (GO-11)"
+      }
+    },
+    {
+      "key": "rel-257",
+      "kind": "influence",
+      "source": "con-05",
+      "target": "ap-13",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (constraint edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7 — tenant provisioning outside conveyor: tenant isolation stays structural (AP-13)"
+      }
+    },
+    {
+      "key": "rel-258",
+      "kind": "influence",
+      "source": "con-06",
+      "target": "ap-18",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (constraint edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7 — SAFe Large Solution excluded: dependencies stay typed and explicit (AP-18)"
+      }
+    },
+    {
+      "key": "rel-259",
+      "kind": "influence",
+      "source": "con-07",
+      "target": "ap-11",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (constraint edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7 — one service = one database = one database user: one record per fact (AP-11)"
+      }
+    },
+    {
+      "key": "rel-260",
+      "kind": "influence",
+      "source": "con-08",
+      "target": "ap-06",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (constraint edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7 — no local Rust compilation: builds itself under its own gates (AP-06)"
+      }
+    },
+    {
+      "key": "rel-261",
+      "kind": "influence",
+      "source": "rq-04",
+      "target": "go-01",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (requirement chain edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6 — requirements, principles and ADRs trace to decisions (GO-01)"
+      }
+    },
+    {
+      "key": "rel-262",
+      "kind": "influence",
+      "source": "rq-11",
+      "target": "go-11",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (requirement chain edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6 — three interaction surfaces only is GO-11"
+      }
+    },
+    {
+      "key": "rel-263",
+      "kind": "realization",
+      "source": "rq-12",
+      "target": "ap-14",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (requirement chain edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6 — publication is a decision (AP-14)"
+      }
     }
   ],
   "views": [

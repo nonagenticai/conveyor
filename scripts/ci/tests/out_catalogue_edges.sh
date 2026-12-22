@@ -317,6 +317,7 @@ elif tag == "OUTG.3":
         "00-decisions/",
         "capability-model.md",
         "preliminary_psa.archimate.json",
+        "05-model/ADM-PHASES.md",
     )
     for r in rels:
         meta_source = str((r.get("meta") or {}).get("source", ""))
@@ -325,16 +326,26 @@ elif tag == "OUTG.3":
         elif not any(doc in meta_source for doc in allowed_source_docs):
             error(f"{r.get('key')}: meta.source cites no package/repo source: {meta_source[:120]!r}")
 
-    # 3) No invented pairs: the families with no source-stated pair stay unconnected.
-    gap_nodes = (
+    # 3) Authored 2026-12-22 (session 19, owner decision): stakeholder, constraint, requirement
+    #    and COA edges now exist and must carry the dated authored-pass citation; the remaining
+    #    families with no source-stated pair stay unconnected.
+    authored_families = (
         [f"sh-{i:02d}" for i in range(1, 9)]
         + [f"con-{i:02d}" for i in range(1, 9)]
-        + ["rq-04", "rq-11"]
-        + ["coa-03", "coa-04", "coa-05", "coa-07"]
-        + ["dr-01", "dr-03", "dr-06", "dr-09", "dr-10"]
+        + ["rq-04", "rq-11", "coa-03", "coa-04", "coa-05", "coa-07", "go-09"]
+    )
+    for node in authored_families:
+        incident = [r for r in rels if r.get("source") == node or r.get("target") == node]
+        if not incident:
+            error(f"authored element {node} has no edge after the 2026-12-22 closure pass")
+            continue
+        for r in incident:
+            if "2026-12-22" not in str((r.get("meta") or {}).get("source", "")):
+                error(f"{node}: edge {r.get('key')} does not record the 2026-12-22 authored pass")
+    gap_nodes = (
+        ["dr-01", "dr-03", "dr-06", "dr-09", "dr-10"]
         + ["as-01", "as-02", "as-05", "as-06", "as-07"]
         + ["res-11", "res-12", "res-13"]
-        + ["go-09"]
     )
     for node in gap_nodes:
         incident = [r for r in rels if r.get("source") == node or r.get("target") == node]
