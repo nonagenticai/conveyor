@@ -55,7 +55,7 @@ fn plan_output(plan: FramingsPlan, texts: &BTreeMap<String, String>) -> Value {
 
 fn synthesiser_ctx(plan_output: Value) -> TemplateCtx {
     TemplateCtx {
-        run: json!({"id": "run-1", "inputs": {"claim": CLAIM, "contract": {}}}),
+        run: json!({"id": "run-1", "inputs": {"claim": CLAIM, "contract": {"sources": "msp-5"}, "commission": {"series": "origins", "audience": "engineering leaders", "word_target": 1800, "requested_framings": 3}}}),
         steps: vec![StepOutcome {
             output: plan_output,
         }],
@@ -222,10 +222,12 @@ fn missing_optional_slices_resolve_synthesiser_template() {
         user.contains("all seven beats in order"),
         "the user prompt still requires all seven sections: {user}"
     );
-    assert!(
-        !user.contains("{{"),
-        "every template reference resolved: {user}"
-    );
+    for unresolved in ["{{run.", "{{steps.", "{{nodes.", "{{loops.", "{{judge."] {
+        assert!(
+            !user.contains(unresolved),
+            "every template reference resolved (found {unresolved}): {user}"
+        );
+    }
     assert!(
         system.contains(
             "If an optional beat slice (classical, evidence or action) is empty, still write \

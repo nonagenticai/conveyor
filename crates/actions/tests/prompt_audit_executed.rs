@@ -5,7 +5,7 @@
 //! therefore cannot be audited as executed; the compiler refuses with a typed reason instead of
 //! auditing default-facts text. A literal recipe compiles identically on both paths.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::prompt::{
     PromptError, compile_for_audit, compile_for_audit_with_manifest, compile_for_copilot,

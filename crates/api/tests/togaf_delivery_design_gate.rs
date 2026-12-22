@@ -2,10 +2,8 @@
 //!
 //! `rbuild -- test -p conveyor-api --test togaf_delivery_design_gate`.
 
-#[path = "architecture_support/mod.rs"]
-mod arch;
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::arch;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

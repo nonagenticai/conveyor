@@ -5,8 +5,7 @@
 //! `(position, attempt)` (a retry is a second row, not a replacement), a process step's row
 //! (`node_id IS NULL`) is not a workflow effect, and FORCE RLS keeps another tenant's trace dark.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

@@ -4,7 +4,7 @@
 //! `refinement.publish` gate that authorised it. With no decision at all the call is refused
 //! before any row is written, and the refusal names the gate the change requires.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

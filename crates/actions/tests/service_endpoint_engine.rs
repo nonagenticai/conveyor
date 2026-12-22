@@ -2,7 +2,7 @@
 //! row is typed `unconfigured` with no environment fallback and no upstream call; a registered
 //! `openai_chat`/`systemone_jev` row drives the format adapter with the canonical credential.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;

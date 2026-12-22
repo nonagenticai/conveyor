@@ -165,11 +165,11 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
     && out+="checks-fast still runs cargo fmt; "
   grep -qF -- 'cargo fmt --all -- --check' <<<"$fast" \
     && out+="checks-fast still runs cargo fmt --all -- --check; "
-  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan]' <<<"$shard" \
+  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build]' <<<"$shard" \
     || out+="checks-shard needs checks-early; "
   grep -qF -- "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" <<<"$shard" \
     || out+="checks-shard does not gate on checks-early result; "
-  grep -qF -- 'needs: [classify, policy, checks-shard, checks-doc, checks-early, shard-plan]' <<<"$merge" \
+  grep -qF -- 'needs: [classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan]' <<<"$merge" \
     || out+="checks-merge needs checks-early; "
   grep -qF -- 'EARLY_RESULT: ${{ needs.checks-early.result }}' <<<"$merge" \
     || out+="checks-merge does not read checks-early result; "
@@ -211,8 +211,8 @@ staging_gaps() {
   # conflict hunk, so no conflict was raised.
   grep -q 'PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh' <<<"$policy" \
     || out+="the policy design-pack step lost PACK_CARRY_REGISTER=1 (#2005); "
-  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]' "$wf" \
-    || out+="checks-shard does not need design-precheck, checks-early and shard-plan; "
+  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]' "$wf" \
+    || out+="checks-shard does not need design-precheck, checks-early, shard-plan and checks-build; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
   grep -q 'needs.design-precheck.result' <<<"$checks_shard" || out+="checks-shard does not read design-precheck; "
@@ -222,8 +222,8 @@ staging_gaps() {
   # The queue's shards are expensive (a full package group compile). Gating the queue aggregate
   # on `policy` keeps the same fast-stop the shard has: a DCO/lint refusal in a queued entry
   # must not pay the compile. #2575: the aggregate also needs the four shards it reports on.
-  grep -q 'needs: \[classify, policy, checks-shard, checks-doc, checks-early, shard-plan\]' <<<"$(job_block checks-merge "$wf")" \
-    || out+="checks-merge does not need policy, checks-shard, checks-early and shard-plan (a policy- or early-red queue entry pays the whole gate); "
+  grep -q 'needs: \[classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan\]' <<<"$(job_block checks-merge "$wf")" \
+    || out+="checks-merge does not need policy, checks-build, checks-shard, checks-doc, checks-early and shard-plan (a policy- or early-red queue entry pays the whole gate); "
   grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
     || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
@@ -336,7 +336,7 @@ fi
 # Mutation (h): the merge gate loses its policy need -> the fast-stop case must fail.
 awk '
   /^  checks-merge:$/ {in_job=1; print; next}
-  in_job && /^    needs: \[classify, policy, checks-shard, checks-doc, checks-early, shard-plan\]$/ {print "    needs: classify"; next}
+  in_job && /^    needs: \[classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan\]$/ {print "    needs: classify"; next}
   in_job && /^  [A-Za-z0-9_-]+:$/ {in_job=0}
   {print}
 ' "$workflow" > "$tmpd/no-merge-gate.yml"
@@ -362,7 +362,7 @@ if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
   echo "FAIL: mutation control (j) was not refused"; fail=1
 fi
 # Mutation (k): the old serial pack need restored -> refused (#2657).
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]/needs: [classify, policy, no-private-refs, design-pack]/' \
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, design-pack]/' \
   "$workflow" > "$tmpd/old-serial-need.yml"
 if staging_gaps "$tmpd/old-serial-need.yml" >/dev/null; then
   echo "FAIL: mutation control (k) was not refused"; fail=1
@@ -404,14 +404,14 @@ if [ -z "$emut" ] || [[ "$emut" != *"ubuntu-latest"* ]]; then
   echo "FAIL: mutation control (checks-early arc-medium) was not refused with its assertion named"; fail=1
 fi
 # Mutation: checks-shard drops its checks-early need -> refused, naming the shard need.
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]/needs: [classify, policy, no-private-refs, design-precheck, shard-plan]/' \
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, design-precheck, shard-plan]/' \
   "$workflow" > "$tmpd/shard-no-early.yml"
 emut="$(early_gaps "$tmpd/shard-no-early.yml")"
 if [ -z "$emut" ] || [[ "$emut" != *"checks-shard needs checks-early"* ]]; then
   echo "FAIL: mutation control (checks-shard early need dropped) was not refused with its assertion named"; fail=1
 fi
 # Mutation: checks-merge drops its checks-early need -> refused, naming the merge need.
-sed 's/needs: \[classify, policy, checks-shard, checks-doc, checks-early, shard-plan\]/needs: [classify, policy, checks-shard, shard-plan]/' \
+sed 's/needs: \[classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan\]/needs: [classify, policy, checks-build, checks-shard, checks-doc, shard-plan]/' \
   "$workflow" > "$tmpd/merge-no-early.yml"
 emut="$(early_gaps "$tmpd/merge-no-early.yml")"
 if [ -z "$emut" ] || [[ "$emut" != *"checks-merge needs checks-early"* ]]; then
@@ -605,11 +605,11 @@ mq_docs_out="$(mq_docs_fixture "$tmpd/mq-docs" docs-stack)" || { echo "FAIL: doc
   || { echo "FAIL: docs-only merge_group did not set docs_only=true: $mq_docs_out"; fail=1; }
 [ "$(out_last "$mq_docs_out" shard_plan)" = "docs-only" ] \
   || { echo "FAIL: docs-only merge_group did not emit shard_plan=docs-only: $mq_docs_out"; fail=1; }
-[ "$(out_last "$mq_docs_out" shard_of)" = "4" ] \
-  || { echo "FAIL: docs-only merge_group lost shard_of=4: $mq_docs_out"; fail=1; }
+[ "$(out_last "$mq_docs_out" shard_of)" = "8" ] \
+  || { echo "FAIL: docs-only merge_group lost shard_of=8: $mq_docs_out"; fail=1; }
 [ "$(out_last "$mq_docs_out" shard_plan_matrix)" = '{"include":[{"label":"docs-only"}]}' ] \
   || { echo "FAIL: docs-only merge_group marker matrix is not docs-only: $mq_docs_out"; fail=1; }
-for spec in "code-change:affected:" "unowned-path:full" "ci-path:full" "empty-range:full"; do
+for spec in "code-change:full" "unowned-path:full" "ci-path:full" "empty-range:full"; do
   name="${spec%%:*}"; want="${spec#*:}"
   case_out="$(mq_docs_fixture "$tmpd/mq-$name" "$name")" || { echo "FAIL: $name classify fixture did not run"; fail=1; }
   [ "$(out_last "$case_out" docs_only)" = "false" ] \
@@ -622,7 +622,7 @@ for spec in "code-change:affected:" "unowned-path:full" "ci-path:full" "empty-ra
       || { echo "FAIL: $name did not get an affected plan: $case_out"; fail=1; }
   fi
 done
-echo "ok: CI-LATENCY.1 docs-only merge_group uses the real queued diff and emits the docs-only marker; unowned/CI/unreadable diffs keep the full plan"
+echo "ok: CI-LATENCY.1 docs-only merge_group uses the real queued diff and emits the docs-only marker; code/unowned/CI/unreadable diffs keep the full eight-shard plan"
 
 # The same HEADGREEN range rule applies to the walk classifier: a multi-entry group whose last
 # entry touches neither apps/walk must still run the gate when an EARLIER entry changed that
@@ -1304,7 +1304,7 @@ EXPECTED_CLASSIFY_OUTPUTS = {
     "merge_proven", "docs_only", "generated_only", "image_needed",
     "service_image_needed", "design_needed", "surfaces_needed", "lean_needed", "game_touch",
     "service_matrix", "shard_plan", "shard_of", "shard_matrix",
-    "shard_plan_matrix", "shard_packages",
+    "shard_plan_matrix",
 }
 
 
@@ -1392,7 +1392,7 @@ for event in ("push", "pull_request"):
         c3_gaps.append(
             f"classify fixture for {event} emitted wrong keys: missing={sorted((EXPECTED_CLASSIFY_OUTPUTS - {'merge_proven'}) - set(values))}"
         )
-    for required in ("docs_only", "generated_only", "shard_plan", "shard_packages"):
+    for required in ("docs_only", "generated_only", "shard_plan", "shard_of", "shard_matrix"):
         if required not in values:
             c3_gaps.append(f"classify fixture for {event} lost output {required}")
 report(
@@ -1880,7 +1880,7 @@ def eval_gh_expr(value: str | None, ctx: dict):
 def cache_gaps(ci_text: str) -> list[str]:
     gaps = []
     contexts = cache_contexts()
-    for job in ("checks-fast", "checks-shard", "checks-doc"):
+    for job in ("checks-fast", "checks-build", "checks-doc"):
         try:
             block = job_block(ci_text, job)
         except ValueError as exc:
@@ -1927,7 +1927,7 @@ def cache_gaps(ci_text: str) -> list[str]:
                     gaps.append(f"{job}: main cache can be saved on {name} (eviction risk)")
             if not eval_gh_expr(main_save, contexts["push_main"]):
                 gaps.append(f"{job}: main cache is never saved on push to main")
-            if job in ("checks-shard", "checks-doc") and not eval_gh_expr(
+            if job in ("checks-build", "checks-doc") and not eval_gh_expr(
                 main_save, contexts["merge_group"]
             ):
                 gaps.append(f"{job}: main cache is not saved on merge_group")

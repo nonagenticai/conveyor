@@ -5,8 +5,7 @@
 //!
 //! `cargo test -p conveyor-store --test context_manifest_schema -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

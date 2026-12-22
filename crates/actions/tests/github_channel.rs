@@ -8,7 +8,7 @@
 //! * GHCHP2.2 `ghchp2_2_merge_step_accepted_only_for_synced_merge_sha`
 //! * GHCHP3.1 `ghchp3_1_unit_state_read_from_synced_rows_without_github`
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};

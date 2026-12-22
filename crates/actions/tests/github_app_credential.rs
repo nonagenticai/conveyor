@@ -3,7 +3,7 @@
 //! The stub answers `/app`, `/users/<slug>[bot]`, the installation token endpoint, `/user` and
 //! one git ref read. No key material is committed: the App key is generated at test runtime.
 
-mod blog_support;
+use crate::blog_support;
 
 use std::collections::HashSet;
 use std::sync::Arc;

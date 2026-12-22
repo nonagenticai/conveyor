@@ -4,8 +4,8 @@
 //! The renderer is pure, so a successful run is asserted both on the returned output and on the
 //! stored document; a refusal is asserted on the renderer's own stable code, with no HTML written.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use conveyor_actions::{invoke, registry};
 use serde_json::{Value, json};

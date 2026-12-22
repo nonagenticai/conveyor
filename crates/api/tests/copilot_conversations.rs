@@ -7,7 +7,7 @@
 //!
 //! `cargo test -p conveyor-api --test copilot_conversations`.
 
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::{ExecutorKind, Registry};

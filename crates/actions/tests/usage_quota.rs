@@ -10,7 +10,7 @@
 //! instrument for "refused before the backend"; the ledger is read back from `usage_event`, never
 //! asserted from the broker's return value alone.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

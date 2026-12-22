@@ -6,7 +6,7 @@
 //! starts pending, a reverted close must name the restore, a close is one-way, and the list
 //! reads the closed row.
 
-mod support;
+use crate::support;
 
 use serde_json::json;
 

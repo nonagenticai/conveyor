@@ -9,7 +9,7 @@
 //! Its own binary for the reason `tests/copilot/mod.rs` gives: `CONVEYOR_EXTERNAL_INFERENCE_URL` is
 //! process-global, so one test per process.
 
-mod copilot;
+use crate::copilot;
 
 use serde_json::json;
 use uuid::Uuid;

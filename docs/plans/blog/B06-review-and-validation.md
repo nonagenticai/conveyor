@@ -82,6 +82,27 @@ the seeded `blog.review` nodes) require one JSON-only object with no prose or co
 `published` fields and the dossier capture metadata; the editor fails row `evidence` when
 `evidence: hypothesis` coexists with an RQ `supports` or `refutes` stance.
 
+The editor also enforces the live v11 manifest citation parity rule (the editor user prompt
+names the declared ids as `Declared manifest \`sources:\` ids: {{run.inputs.contract.sources}}`):
+every id listed in the manifest contract `sources` (the front-matter `sources:` line) must appear
+at least once in the body as a proper citation marker, `{{cite:<source-id>, § <heading>}}` or
+`{{cite:<source-id>, <capture URL>}}` for a secondary source (never `ch. N`) or
+`{{cite:<source-id>, ch. N, pp. X–Y}}` for a primary source, rendering to
+`<span class="cite">(<source-id>, <locator>)</span>`. The checker counts a citation only when the
+span text starts with the exact source id, a comma, then a locator beginning `ch. N`, `§ N` or
+`§ <heading>`, `pt. N`, `p. N`/`pp. N`, or `http(s)://`; a `{{claim:…}}` marker is not a citation.
+The editor judges only citation presence: it does not fail an attribution mismatch or require
+undeclared ids. An uncited declared source returns `fail` at row `evidence` (row 6), quoting the
+exact sentence where the citation belongs and naming the missing source id in `reason`. The fixer
+carries the matching live v11 `CITATION FIX RULE`: on a citation finding (`check_finding` message
+`lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule
+`sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span`) the
+replacement must add a proper citation marker for that exact source id copied from the dossier
+slice — never merely reword prose, never drop the source, never copy a file path into the marker
+(`sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"` becomes
+`{{cite:imai-gemba-kaizen, §2 The stream}}`, or the slice's capture `url`); a `{{claim:…}}` marker
+is insufficient.
+
 **Row 5 — join, then verify.** `blog.claim_map` splits the body into sentences, classifies the
 conveyor assertions, and joins each to dossier claims and their artefacts. A resolved sentence
 names a claim id and a dated artefact. Each unresolved sentence is handed to a fresh
@@ -99,10 +120,12 @@ claims those sections depend on; it may change those sections only. After each f
 `blog.check` on that rendered HTML with the vocabulary, and records the attempt through
 `blog.review_recheck` with the typed check result: a clean check derives `Passed`; otherwise the
 attempt is `StillFailing` with the editor's verdict and the first error message as its finding.
-The re-check loop is bounded at **three attempts**: `Passed` routes to the terminal render of the
-passing attempt's corrected sections, `Recheck` routes to the next fix, and the third failure's
-`Terminal` decision routes to a typed refusal naming the last verdict — no fourth attempt is
-planned and no failed article is rendered as the hand-off.
+The re-check loop is bounded at **three attempts**: `Passed` routes through `certify_finalN`
+(`blog.review_certify`, consuming `editorN` and `convergeN`) and only then to the terminal render
+`render_finalN` of the passing attempt's corrected sections, so the fix-loop pass records the
+passing review row `blog.publish` requires; `Recheck` routes to the next fix, and the third
+failure's `Terminal` decision routes to a typed refusal naming the last verdict — no fourth
+attempt is planned and no failed article is rendered as the hand-off.
 
 ### 3.2 State and separation of duties
 

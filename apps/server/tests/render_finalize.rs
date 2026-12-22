@@ -14,8 +14,7 @@
 //!
 //! `cargo-guard.py test -p conveyor-server --test render_finalize`.
 
-#[path = "../../../crates/actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_api::Config;

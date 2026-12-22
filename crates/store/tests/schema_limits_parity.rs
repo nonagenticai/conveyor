@@ -12,8 +12,7 @@
 //! then refuse to start with `VersionMismatch`. The editable record is fixed in the store/action
 //! doc comments and `docs/plans/02-DATA-ARCHITECTURE.md` instead.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::capability::{MAX_ITERATIONS, MAX_TIMEOUT_SECS};
 use sqlx::PgPool;

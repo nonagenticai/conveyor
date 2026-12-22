@@ -14,7 +14,7 @@
 //!
 //! `cargo test -p conveyor-actions --test definition_meeting`.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

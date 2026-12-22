@@ -12,8 +12,7 @@
 //!
 //! `cargo test -p conveyor-store --test s11_process -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::process::StepInput;

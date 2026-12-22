@@ -5,7 +5,7 @@
 //! uses. The request is prepared through the store (created and approved), and the promotion
 //! runs through the action surface against real Postgres.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

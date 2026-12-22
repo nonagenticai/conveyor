@@ -13,8 +13,7 @@
 //! Each write gets its own transaction: a failed statement aborts its transaction, so a refusal
 //! sharing one with the next assertion would report the wrong error.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

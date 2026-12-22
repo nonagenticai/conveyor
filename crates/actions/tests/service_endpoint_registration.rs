@@ -4,7 +4,7 @@
 //! model and write-only token; a member cannot. Reads expose `token_present` and never the token.
 //! Validation is the catalogue's per-service field/format/settings authority.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;

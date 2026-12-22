@@ -6,8 +6,7 @@
 //! channel will use (`mark_sent_tx` then `mark_delivered_tx`), because the SSE acknowledgement
 //! is the channel's job and S06-2 ships no second mutation path for it.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;

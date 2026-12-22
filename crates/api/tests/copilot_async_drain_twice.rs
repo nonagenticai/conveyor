@@ -2,7 +2,7 @@
 //! S10 §5.4 / S10-D4 — a second delivery of a finished turn is a no-op: no model call and no
 //! second event.
 
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::TenantId;
 use serde_json::json;

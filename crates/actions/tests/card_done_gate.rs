@@ -11,7 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test card_done_gate`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{
     ActionError, Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry,

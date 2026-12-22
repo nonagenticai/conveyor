@@ -128,7 +128,7 @@ opened from its tower room, and its work may act on any level.
 
 | Wing | Rooms (destination routes on the game host) | Read path (families) | Write path (families) | Spec |
 |---|---|---|---|---|
-| Portfolio & plan | `/portfolio`, `/portfolio/:programme_id`, `/programme`, `/plan`, `/validation`, `/execution`, `/decisions`, `/runs`, `/runs/:run_id`, `/meetings`, `/meetings/:id` | portfolio read models, `programmes.*`, `benefits.*`, `tranches.*`, `wbs.*`, `baselines.*`, `registers.*`, `meetings.*`, `approvals.*`, `runs.*`, `metrics.programme` | `programmes.*`, `benefits.*`, `tranches.*`, `wbs.*`, `baselines.take`, `registers.*`, `meetings.*`, `approvals.decide`, `runs.cancel` | `portfolio`, `programme`, `plan`, `validation`, `execution`, `meetings`, `run-queue`, `run-detail` |
+| Portfolio & plan | `/portfolio`, `/portfolio/:programme_id`, `/programme`, `/plan`, `/validation`, `/execution`, `/decisions`, `/runs`, `/runs/:run_id`, `/meetings`, `/meetings/:id`, `/repositories`, `/development`, `/issues` | portfolio read models, `programmes.*`, `benefits.*`, `tranches.*`, `wbs.*`, `baselines.*`, `registers.*`, `meetings.*`, `approvals.*`, `runs.*`, `metrics.programme`, `repositories.*`, `development_projects.*`, `secrets.list`, `GET /api/issues` | `programmes.*`, `benefits.*`, `tranches.*`, `wbs.*`, `baselines.take`, `registers.*`, `meetings.*`, `approvals.decide`, `runs.cancel`, `repositories.create\|link\|update\|unlink\|delete`, `development_projects.charter\|record_step\|review_gate\|merge_gate\|deploy_gate\|close\|rollback` | `portfolio`, `programme`, `plan`, `validation`, `execution`, `meetings`, `run-queue`, `run-detail`, `development-surfaces` |
 | Organisation | `/organisation`, `/organisation/chart`, `/organisation/raci`, `/organisation/positions/:id`, `/jobs`, `/agents`, `/tools`, `/project-types` | `industries.list`, `departments.list`, `jobs.*`, `job_releases.*`, `job_bindings.*`, `approval_policies.*`, `decision_policies.*`, `refinements.*`, `laya_configs.*`, `ladder.list`, `positions.*`, `authority.*`, `raci.*`, `tools.*`, `toolkits.*`, `tool_bindings.*`, `tool_calls.*` | the create/update/release/retire verbs those families expose; `tools.probe\|call\|publish\|retire`, `toolkits.*`, `tool_bindings.*`, `tool_authoring.*` | `organisation`, `org-chart`, `raci`, `jobs`, `agents`, `tools`, `project-types` |
 | Procedures & authoring | `/procedures`, `/build/processes`, `/build/processes/:process_id`, `/build/process-map`, `/build/process-map/:map_id`, `/authoring` | `procedures.*`, `capabilities.*`, `processes.*`, `approvals.list`, `authoring.assets` | `procedures.*`, `procedures.ingest_*`, `authoring.*` | `procedures`, `processes`, `process-map`, `authoring` |
 | Govern & design | `/design/adm`, `/architecture`, `/design/requirements`, `/design/requirements/:id`, `/design/models`, `/design/models/:model_id`, `/copilot` | `architecture.*`, `repository_search`, `contracts_list`, `profile_get`, requirements/models reads, `trace_links.list`, `requirements.compare` | `artifacts_*`, `contracts_*`, `phases_advance`, `reviews_*`, `board_*` | `adm`, `trace-architecture`, `requirements`, `editor`, `copilot` |
@@ -145,15 +145,22 @@ The table is the map, not a substitute for §10.5's contracts: the read/write fa
 refusals are §10.5.2's and the owning slice's. A destination whose slice is not built renders the
 same **not yet live** gate as `apps/web`, naming the missing action or slice, and keeps its route.
 
-**Measured state (2026-12-02).** The inventory at
+**Measured state (2026-12-02; updated 2026-12-22).** The inventory at
 `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md` (#1246) reconciles these families
-against the 658-action registry. Basement −2 has the `ops.pods`, `deployments`, `events`, `logs`,
-`flux_status` and `ci_status` reads and the four gated writes; Basement −3 has the host reads
-(`ops.host_status`, `host_logs`, `host_restart_unit`) and lacks CPU, memory, disk and OS metrics;
-the Operations wing's incident, runbook and on-call reads are absent (incidents are cards, runbooks
-are published procedures); the Measure & improve coach queue and lesson reads are absent; and
-`/organisation/chart` and `/organisation/raci` are walk routes with no `apps/web` route. The
-contract intent is unchanged; the measured state and the proposed units are the inventory's.
+against the 1,199-action registry (`docs/design/data/actions.json`). Basement −2 has the
+`ops.pods`, `deployments`, `events`, `logs`, `flux_status` and `ci_status` reads and the four gated
+writes; Basement −3 has the host reads (`ops.host_status`, `host_logs`, `host_restart_unit`) and
+lacks CPU, memory, disk and OS metrics. `/organisation/chart`, `/organisation/raci` and
+`/organisation/positions/:id` are live routes in both `apps/web`
+(`apps/web/src/screens/org_chart.rs`) and the walk; the T20 walk proof executed all three specs on
+2026-12-21 (9/9 passed, receipt `docs/evidence/t20/walk/README.md`) and entering a seat changes the
+view preset only, never a privilege. The T18 development routes `/repositories`, `/development`
+and `/issues` are walk routes in the portfolio room (`apps/web/src/screens/repositories.rs`,
+`development.rs`, `issues.rs`; `apps/walk/src/router/routes/development-surfaces.js`). The
+Operations wing's incident and runbook reads and the Measure & improve coach/kata/lesson reads are
+live app routes (`incidents.list`, `runbooks.list`, `coach.list`, `kata.list`, `lessons.list`);
+the on-call roster read remains absent. The contract intent is unchanged; the inventory's remaining
+proposed units stay as measured there.
 
 **Routing rules**
 

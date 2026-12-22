@@ -5,7 +5,7 @@
 //! prove the creation path cannot do it in one call, that a model draft without the caller's
 //! meta flag is still recognised and marked, and that a person's authored output still attaches.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, UsageContext, invoke, registry};
 use conveyor_auth::Role;

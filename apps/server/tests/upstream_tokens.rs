@@ -4,7 +4,7 @@
 //! the licences API stored as the envelope `{token, expires_at, source, licence_id}`. The engine
 //! sends `.token` for either. This binary proves the fill writes, rotates and reads back both.
 
-mod common;
+use crate::common;
 
 use axum::response::IntoResponse;
 use conveyor_auth::LicenceSyncClient;

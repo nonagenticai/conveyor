@@ -12,8 +12,7 @@
 //!
 //! `rbuild -- test -p conveyor-store --test capability -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::str::FromStr;
 

@@ -72,6 +72,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "acceptance" / "programme" / "T2.toml"
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T2-gate.json"
 PACKAGE = "conveyor-actions"
+INTEGRATION_TARGET = "integration"
 
 
 def _load_evidence_lib():
@@ -333,15 +334,18 @@ def run(evidence_path: Path = EVIDENCE, root: Path = ROOT) -> int:
     passed_by_target: dict[str, set[str]] = {}
     exit_code = 0
     for target, names in TARGETS.items():
+        # Issue #1893 merged the per-file integration binaries into one `integration` target
+        # per crate; the file stem stays the module prefix of every test name.
+        qualified = [f"{target}::{name}" for name in names]
         command = [
             "cargo",
             "test",
             "-p",
             PACKAGE,
             "--test",
-            target,
+            INTEGRATION_TARGET,
             "--",
-            *names,
+            *qualified,
             "--exact",
         ]
         commands.append(command)
@@ -367,7 +371,10 @@ def run(evidence_path: Path = EVIDENCE, root: Path = ROOT) -> int:
         passed_by_target[target] = {
             name
             for name in names
-            if re.search(rf"(?m)^test {re.escape(name)} \.\.\. ok$", completed.stdout)
+            if re.search(
+                rf"(?m)^test {re.escape(target)}::{re.escape(name)} \.\.\. ok$",
+                completed.stdout,
+            )
         }
         if completed.returncode != 0:
             print(

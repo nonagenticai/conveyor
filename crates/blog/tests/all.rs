@@ -1,0 +1,45 @@
+//! Merged integration-test binary: every direct tests/*.rs file is a module (issue #1893).
+
+#[path = "b023_integrity.rs"]
+mod b023_integrity;
+#[path = "acceptance.rs"]
+mod acceptance;
+#[path = "checker_parity.rs"]
+mod checker_parity;
+#[path = "claim_marker.rs"]
+mod claim_marker;
+#[path = "context.rs"]
+mod context;
+#[path = "contract.rs"]
+mod contract;
+#[path = "differential.rs"]
+mod differential;
+#[path = "figure.rs"]
+mod figure;
+#[path = "furniture.rs"]
+mod furniture;
+#[path = "manifest.rs"]
+mod manifest;
+#[path = "merge.rs"]
+mod merge;
+#[path = "model_output.rs"]
+mod model_output;
+#[path = "og_card.rs"]
+mod og_card;
+#[path = "parity.rs"]
+mod parity;
+#[path = "render.rs"]
+mod render;
+#[path = "slice.rs"]
+mod slice;
+#[path = "slug.rs"]
+mod slug;
+#[path = "source_attribution.rs"]
+mod source_attribution;
+#[path = "validate.rs"]
+mod validate;
+#[path = "vocabulary.rs"]
+mod vocabulary;
+
+#[path = "common/mod.rs"]
+mod common;

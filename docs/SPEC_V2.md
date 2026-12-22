@@ -2393,8 +2393,11 @@ toolchain profiles are `rust`, `python`, `js`, `go`, `c`, `java` and `csharp`; p
 constraints) beside `skip_doc_tests`, `test_filter`, `paths` and `result_files`; the rewrite-parity kinds are
 `parity_openapi`, `parity_schema` and `parity_behaviour` (the latter two with typed `input.parity.schema`
 mapping/ignore and `input.parity.behaviour` cases/sides contracts; `parity_perf` remains refused); and the
-code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability` and `impact` take closed
-`input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace diff).
+code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability`, `impact` and `redundancy` take
+closed `input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace
+diff); `redundancy` returns the deterministic `coding.redundancy/1` structural-candidate document (`schema`,
+`digest`, `scope`, `symbols_considered`, `candidates`, `truncated`, `limits`; candidates are structural evidence
+requiring adjudication, never semantic equivalence).
 The `analyze` kind takes closed `input.analyze` options: `families` from
 `structure`, `complexity`, `duplication`, `dependency`, `quality` and `hunts` (omitted/empty = all applicable);
 `scope` (`path_prefix`, `include`, `exclude`, `languages`, applying to `structure`, `complexity` and `duplication`);
@@ -2451,10 +2454,24 @@ truncating), stores the unchanged JSON as an `application/json` document attache
 and returns `document_id`/`sha256`/`bytes` plus normalised provenance (`resolved_commit` recorded only for a full
 commit SHA, otherwise null with `commit_provenance: "client_head"`), truncation details, and `/6` discovery
 (`discovery_complete`/`discovery_budget_exhausted`/`discovery_cursor`); a budget-exhausted partial is normalised
-`complete: false`/`exhaustive: false`. The `code_duplication_analysis` DOING process dispatches `mode: "exhaustive"`,
-uses this verified store at step 4, and writes the verified document id/sha/bytes and discovery disclosure into the
-composed evidence meta; its report-only writer agent holds no `tools.call`, `jobs_get` or `jobs_artifacts` grant, so
-the full cluster list never enters its inference request. Non-symbol granularity and block thresholds are refused pre-Pod with
+`complete: false`/`exhaustive: false`. The `code_duplication_analysis` DOING process dispatches the duplication
+analyze job with `mode: "exhaustive"`, `timeout_seconds: 3600` and the single `source` card meta object (the coding
+`Source` shape: git `url`/`ref`, workspace `id`/`revision`, or upload `id`) beside `scope`, waits for it, then
+dispatches a `redundancy` job (`timeout_seconds: 3600`, the same `source`, and `scope` mapped into
+`input.intelligence` `path_prefix`/`include`/`exclude`/`languages`) with its own run-scoped idempotency key and
+waits for that too; the writer receives both terminal summaries (redundancy
+`schema`/`digest`/`symbols_considered`/`candidates`/`truncated`/`limits`), uses this verified store at step 6, and
+writes the verified document id/sha/bytes, discovery disclosure and
+`redundancy_job_id`/`redundancy_job_status`/`redundancy_schema`/`redundancy_digest`/`redundancy_symbols_considered`/
+`redundancy_candidates`/`redundancy_truncated`/`redundancy_limits` into the composed evidence meta; its acceptance
+records the engine identity the terminal result reports (current engine `coding-duplication` 6.0.0, contract
+`coding.duplication/6`; a future contract/version reported by the job is accepted and recorded), the redundancy job
+id/status, and that redundancy candidates are structural evidence requiring adjudication, never semantic
+equivalence, with a failed or unsupported redundancy job recorded as a gap; its report-only writer agent holds no
+`tools.call`, `jobs_get` or `jobs_artifacts` grant, so the full cluster list never enters its inference request. The
+linear process template has no conditionals and the plan projection refuses a reference to an `on_result=continue`
+producer, so the redundancy create/wait steps fail the run on a failed/unsupported redundancy job rather than
+composing a duplication-only report. Non-symbol granularity and block thresholds are refused pre-Pod with
 `sandbox_not_configured` unless the worker enables `CODING_RUNNER_ANALYZE_BLOCKS=1`; the analyze options require
 `CODING_RUNNER_ANALYZE_OPTIONS=1`.
 `coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), including
