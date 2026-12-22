@@ -395,6 +395,7 @@ async fn load_plan_tx(
 
 // ── the distinct human gate ───────────────────────────────────────────────────────────────
 
+#[allow(clippy::too_many_arguments)]
 async fn require_human_gate_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -448,10 +449,7 @@ async fn require_human_gate_tx(
         ));
     }
     let self_approved = approvers.iter().any(|approver| {
-        Some(*approver) == state.requested_by
-            || not_distinct
-                .iter()
-                .any(|candidate| *candidate == Some(*approver))
+        Some(*approver) == state.requested_by || not_distinct.contains(&Some(*approver))
     });
     if self_approved {
         return Err(conflict(
@@ -791,35 +789,33 @@ async fn content_page_commit(
     if let Some(existing) = store::document::get_document_tx(&mut *tx, ctx.tenant, delivery_id)
         .await
         .map_err(|error| crate::documents::document_error(error, action))?
+        && existing.status == "active"
+        && let Some(raw) = existing.meta.get(DELIVERY_KEY).cloned()
+        && let Ok(record) = serde_json::from_value::<DeliveryRecord>(raw)
     {
-        if existing.status == "active"
-            && let Some(raw) = existing.meta.get(DELIVERY_KEY).cloned()
-            && let Ok(record) = serde_json::from_value::<DeliveryRecord>(raw)
-        {
-            if record.plan_sha != plan.page_plan_sha {
-                return Err(conflict(
-                    "adopted_plan_changed",
-                    format!(
-                        "branch {} already carries plan {}; a changed plan is refused",
-                        record.branch, record.plan_sha
-                    ),
-                ));
-            }
-            let commit_sha = record.commit_sha.clone().unwrap_or_default();
-            return Ok(PageCommitOut {
-                delivery_document_id: existing.id.to_string(),
-                repository_id: record.repository_id.clone(),
-                base: record.base.clone(),
-                branch: record.branch.clone(),
-                plan_sha: record.plan_sha.clone(),
-                commit_sha,
-                files: record.files.clone(),
-                adopted: true,
-                retries: 0,
-                branch_claimed: true,
-                delivery_status: record.status.clone(),
-            });
+        if record.plan_sha != plan.page_plan_sha {
+            return Err(conflict(
+                "adopted_plan_changed",
+                format!(
+                    "branch {} already carries plan {}; a changed plan is refused",
+                    record.branch, record.plan_sha
+                ),
+            ));
         }
+        let commit_sha = record.commit_sha.clone().unwrap_or_default();
+        return Ok(PageCommitOut {
+            delivery_document_id: existing.id.to_string(),
+            repository_id: record.repository_id.clone(),
+            base: record.base.clone(),
+            branch: record.branch.clone(),
+            plan_sha: record.plan_sha.clone(),
+            commit_sha,
+            files: record.files.clone(),
+            adopted: true,
+            retries: 0,
+            branch_claimed: true,
+            delivery_status: record.status.clone(),
+        });
     }
 
     // Decode the rendered file plan and the build outputs.

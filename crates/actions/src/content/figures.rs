@@ -260,35 +260,31 @@ pub fn resolve_ledger_value(ledger: &Value, record_id: Option<&str>, field: &str
     if field.is_empty() {
         return None;
     }
-    if let Some(record_id) = record_id.map(str::trim).filter(|value| !value.is_empty()) {
-        if let Some(record) = find_record(ledger, record_id) {
-            if let Some(found) = record
-                .get("fields")
-                .and_then(|fields| lookup_path(fields, field))
-                .or_else(|| lookup_path(record, field))
-            {
-                return Some(found);
-            }
-        }
+    if let Some(record_id) = record_id.map(str::trim).filter(|value| !value.is_empty())
+        && let Some(record) = find_record(ledger, record_id)
+        && let Some(found) = record
+            .get("fields")
+            .and_then(|fields| lookup_path(fields, field))
+            .or_else(|| lookup_path(record, field))
+    {
+        return Some(found);
     }
     for key in ["data", "fields", "values", "metrics"] {
-        if let Some(container) = ledger.get(key) {
-            if let Some(found) = lookup_path(container, field) {
-                return Some(found);
-            }
+        if let Some(container) = ledger.get(key)
+            && let Some(found) = lookup_path(container, field)
+        {
+            return Some(found);
         }
     }
     if record_id.is_none()
         && let Some(Value::Array(items)) = ledger.get("data")
         && items.len() == 1
-    {
-        if let Some(found) = items[0]
+        && let Some(found) = items[0]
             .get("fields")
             .and_then(|fields| lookup_path(fields, field))
             .or_else(|| lookup_path(&items[0], field))
-        {
-            return Some(found);
-        }
+    {
+        return Some(found);
     }
     lookup_path(ledger, field)
 }
@@ -1075,17 +1071,16 @@ async fn load_doc_bytes(
 }
 
 fn ledger_value_from_record(record: &DocumentRecord, bytes: &[u8]) -> Option<Value> {
-    if let Some(ledger) = record.meta.get("evidence_ledger") {
-        if ledger.is_object() {
-            return Some(ledger.clone());
-        }
+    if let Some(ledger) = record.meta.get("evidence_ledger")
+        && ledger.is_object()
+    {
+        return Some(ledger.clone());
     }
-    if let Some(body) = record.body.as_deref() {
-        if let Ok(parsed) = serde_json::from_str::<Value>(body)
-            && parsed.is_object()
-        {
-            return Some(parsed);
-        }
+    if let Some(body) = record.body.as_deref()
+        && let Ok(parsed) = serde_json::from_str::<Value>(body)
+        && parsed.is_object()
+    {
+        return Some(parsed);
     }
     serde_json::from_slice::<Value>(bytes)
         .ok()

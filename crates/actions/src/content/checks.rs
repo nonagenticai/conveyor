@@ -910,7 +910,7 @@ fn block_is_design_mock(block: &Value) -> bool {
         if provenance
             .get("source_note")
             .and_then(Value::as_str)
-            .is_some_and(|note| is_design_mock_note(note))
+            .is_some_and(is_design_mock_note)
         {
             return true;
         }
@@ -1291,10 +1291,10 @@ async fn resolve_ledger(
             )),
         };
     }
-    if let Some(value) = plan.get("ledger").or_else(|| plan.get("evidence_ledger")) {
-        if value.is_object() {
-            return Ok(Some(value.clone()));
-        }
+    if let Some(value) = plan.get("ledger").or_else(|| plan.get("evidence_ledger"))
+        && value.is_object()
+    {
+        return Ok(Some(value.clone()));
     }
     let mut document_id = ledger_document_id;
     if document_id.is_none()
@@ -1449,12 +1449,12 @@ fn collect_ref_kinds(value: &Value, out: &mut BTreeSet<String>) {
     match value {
         Value::Object(map) => {
             for (key, item) in map {
-                if matches!(key.as_str(), "ref_kind" | "source_kind") {
-                    if let Some(text) = item.as_str() {
-                        let lower = text.to_ascii_lowercase();
-                        if lower == "committed" || lower == "branch" {
-                            out.insert(lower);
-                        }
+                if matches!(key.as_str(), "ref_kind" | "source_kind")
+                    && let Some(text) = item.as_str()
+                {
+                    let lower = text.to_ascii_lowercase();
+                    if lower == "committed" || lower == "branch" {
+                        out.insert(lower);
                     }
                 }
                 collect_ref_kinds(item, out);
@@ -1812,11 +1812,7 @@ fn seo_a11y_findings(
             }
             continue;
         }
-        let path = link
-            .target
-            .split(|ch| ch == '?' || ch == '#')
-            .next()
-            .unwrap_or(&link.target);
+        let path = link.target.split(['?', '#']).next().unwrap_or(&link.target);
         let valid = path == "/" || routes.contains(path);
         if !valid {
             findings.push(error_finding(

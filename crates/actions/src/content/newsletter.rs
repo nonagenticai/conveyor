@@ -1124,7 +1124,7 @@ async fn content_newsletter_send(
         let outcome =
             crate::invoke::invoke(&pool, crate::registry::registry(), ctx.tenant, request)
                 .await
-                .map_err(|error| {
+                .inspect_err(|error| {
                     tracing::warn!(
                         action,
                         recipient,
@@ -1132,7 +1132,6 @@ async fn content_newsletter_send(
                         code = error.code,
                         "content.newsletter_send: email.send refused"
                     );
-                    error
                 })?;
         let email_send_id = outcome
             .body
@@ -1150,7 +1149,7 @@ async fn content_newsletter_send(
                 ActionError::internal()
             })?;
         common::append_event_tx(
-            &mut *side,
+            &mut side,
             ctx.tenant,
             "newsletter.recipient_sent",
             "newsletter",

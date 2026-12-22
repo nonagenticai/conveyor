@@ -665,12 +665,12 @@ fn render_blocks(
 
 fn page_title(spec: &ContentSpec, route: &str) -> String {
     for block in &spec.blocks {
-        if block.kind == "hero" || block.kind == "prose" {
-            if let Some(title) = block.title.as_deref().or(block.heading.as_deref()) {
-                let trimmed = title.trim();
-                if !trimmed.is_empty() {
-                    return trimmed.to_owned();
-                }
+        if (block.kind == "hero" || block.kind == "prose")
+            && let Some(title) = block.title.as_deref().or(block.heading.as_deref())
+        {
+            let trimmed = title.trim();
+            if !trimmed.is_empty() {
+                return trimmed.to_owned();
             }
         }
     }
