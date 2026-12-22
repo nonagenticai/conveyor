@@ -257,7 +257,7 @@ test("[four-state][empty] a campaign with no budget, targets, reports or QC step
   await stubAction(page, "campaign.member_list", 200, { output: { items: [] } });
   await stubAction(page, "campaign.budget_get", 404, {
     status: 404,
-    detail: "such campaign budget",
+    detail: "no such campaign budget in this tenant",
   });
   await stubAction(page, "campaign.usage_get", 200, {
     output: {

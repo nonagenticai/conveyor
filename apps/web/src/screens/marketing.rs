@@ -290,7 +290,13 @@ fn CampaignManagementPanel() -> impl IntoView {
                 .await
             {
                 Ok(invocation) => Ok(Some(invocation.output)),
-                Err(ApiError::NotFound(detail)) if detail == "such campaign budget" => Ok(None),
+                // `ActionError::resource_not_found("such campaign budget")` renders the detail
+                // verbatim as "no such campaign budget in this tenant".
+                Err(ApiError::NotFound(detail))
+                    if detail == "no such campaign budget in this tenant" =>
+                {
+                    Ok(None)
+                }
                 Err(error) => Err(error),
             }
         }
