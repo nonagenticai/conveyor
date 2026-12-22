@@ -2908,7 +2908,14 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
         .map(|(position, entry)| store::architecture::NewEntry {
             axis_a: entry["id"].as_str().expect("the AP id").to_owned(),
             axis_b: "principle".to_owned(),
-            value: json!({ "statement": entry["statement"] }),
+            value: json!({
+                "statement": entry["statement"],
+                "rationale": entry["rationale"],
+                "implications": entry["implications"],
+                "enforcement": entry["enforcement"],
+                "category": entry["category"],
+                "origin": entry["origin"],
+            }),
             position: i32::try_from(position).unwrap_or(i32::MAX),
         })
         .collect();

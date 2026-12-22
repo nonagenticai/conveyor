@@ -23,8 +23,9 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 use crate::architecture::{
-    GateArtifact, GateArtifactType, GateContract, GateProfile, GateReview, GateWaiver,
-    adopted_profile_rank, earlier_unaccepted_phase, evaluate_phase_gate, phase_node_status_blocks,
+    GateArtifact, GateArtifactEntry, GateArtifactType, GateContract, GateProfile, GateReview,
+    GateWaiver, adopted_profile_rank, earlier_unaccepted_phase, evaluate_phase_gate,
+    phase_node_status_blocks, preliminary_principles_check,
 };
 
 /// The six public files plus the data every file is built from.
@@ -870,7 +871,7 @@ pub async fn snapshot_tx(
              SELECT a.id, a.project_id, a.artifact_type_id, a.phase_code, a.plateau,
                     a.artifact_kind, a.title, a.status, a.artifact_version, a.change_initiative,
                     a.purpose, a.stakeholders, a.scope, a.document_id, a.contract_id, a.meta,
-                    a.version, a.created_at, a.updated_at,
+                    a.version, a.created_at, a.updated_at, a.supersedes_id, a.superseded_by_id,
                     COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.position, e.axis_a)
                                 FROM architecture_artifact_entry e
                                WHERE e.tenant_id = a.tenant_id AND e.artifact_id = a.id),
@@ -2580,6 +2581,29 @@ fn phase_progress(
                     .and_then(Value::as_str)
                     .and_then(|id| type_keys.get(id).cloned()),
                 meta: row.get("meta").cloned().unwrap_or(Value::Null),
+                supersedes_id: row
+                    .get("supersedes_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                superseded_by_id: row
+                    .get("superseded_by_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                created_at: gate_timestamp(row.get("created_at")),
+                entries: row
+                    .get("entries")
+                    .and_then(Value::as_array)
+                    .map(|rows| {
+                        rows.iter()
+                            .filter_map(|entry| {
+                                Some(GateArtifactEntry {
+                                    axis_a: entry.get("axis_a")?.as_str()?.to_owned(),
+                                    value: entry.get("value").cloned().unwrap_or(Value::Null),
+                                })
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
             })
         })
         .collect();
@@ -2790,6 +2814,16 @@ fn phase_progress(
                 &reviews_rows,
                 &waiver_rows,
             );
+            // The ONE Preliminary principles rule (shared with advance_phase_tx) runs over the
+            // same artefact rows and entries, so the snapshot cell and the advance agree.
+            let gate_result = if phase == "preliminary" {
+                match preliminary_principles_check(id, &artifacts_rows) {
+                    Ok(()) => gate_result,
+                    Err(refusal) => Err(refusal),
+                }
+            } else {
+                gate_result
+            };
             let node_present = node.is_some();
             let node_accepted = node.is_some_and(|node| {
                 node.get("status")

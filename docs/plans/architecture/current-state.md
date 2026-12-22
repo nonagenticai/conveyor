@@ -212,15 +212,16 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 §11.8. The four computed views `chain_of_command`, `position_queue`, `working_set` and `team_queue`
 are **computed, never stored** (§10.3, §4.7).
 
-Measured footprint (2026-12-15, `python3 -I scripts/check-data-architecture.py --check` and
-`ls migrations/*.sql | wc -l`): **183 migration files** under `migrations/`; the catalogue
-`docs/design/architecture/data-entities.json` derives **239 tables in 13 bounded contexts**, 28 core entities, **231 force-RLS tables and 8 globally allowlisted tables** (`app_user`,
-`commercial_price`, `dependency_registry`, `gate_kind`, `host_registry`, `platform_admin`,
-`tenant`, `worker_heartbeat`), 490 foreign-key relationships across 205 entities, and a lifecycle
-split of 171 mutable-in-place / 60 append-only / 8 mutable-no-history with zero soft-delete tables.
-`coverage.json` attributes **145 table sightings across 30 projects**, **400 action declarations
-across 31 projects** and **56 module sightings across 33 projects**; a table sighting is a
-per-project attribution, not a deduplicated schema count. The full-scope review is
+Measured footprint (2026-12-22, `python3 -I scripts/check-data-architecture.py --root . --check` and
+`ls migrations/*.sql | wc -l`): **238 migration files** under `migrations/`; the catalogue
+`docs/design/architecture/data-entities.json` derives **308 tables in 13 bounded contexts**, 28 core entities, **295 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
+`commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
+`gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
+`source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 652 foreign-key relationships across 269
+entities, and a lifecycle split of 216 mutable-in-place / 83 append-only / 9 configuration with
+zero soft-delete tables. `coverage.json` attributes **151 table sightings across 32 projects**,
+**441 action declarations across 34 projects** and **57 module sightings across 34 projects**; a
+table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is
 [`data-architecture-review.md`](data-architecture-review.md) and the data-management roadmap is
 [`data-maturity-roadmap.md`](data-maturity-roadmap.md); the live database row count remains
 `to measure`.
@@ -406,15 +407,15 @@ only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-4. Whether the 1197 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 308 tables from the migrations (`data-entities.json`, 2026-12-22).
+4. Whether the 1204 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and
    retention.
-8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at the baseline: every catalogued
+8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (239 tables; 183 migrations).
+   (308 tables; 238 migrations).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value).
 10. V2 route coverage in `apps/web` (the 31 design-pack screens are design evidence, not app

@@ -349,28 +349,49 @@ fn ap_ids() -> Vec<String> {
     (1..=33).map(|i| format!("AP-{i:02}")).collect()
 }
 
-fn catalogue_entries(ids: &[String]) -> Value {
-    json!(
-        ids.iter()
-            .enumerate()
-            .map(|(position, id)| json!({
-                "axis_a": id,
-                "axis_b": "principle",
-                "value": { "statement": "present" },
-                "position": position,
-            }))
-            .collect::<Vec<_>>()
-    )
+fn snapshot_entry_value(entry: &Value) -> Value {
+    json!({
+        "statement": entry["statement"],
+        "rationale": entry["rationale"],
+        "implications": entry["implications"],
+        "enforcement": entry["enforcement"],
+        "category": entry["category"],
+        "origin": entry["origin"],
+    })
 }
 
-async fn preliminary_catalogue(
+fn catalogue_entries(ids: &[String]) -> Value {
+    let snapshot: Value = serde_json::from_str(CATALOGUE_V5).expect("the PF-1 v5 snapshot");
+    let entries = snapshot["entries"]
+        .as_array()
+        .expect("the PF-1 v5 snapshot entries");
+    let fallback = &entries[0];
+    let rows: Vec<Value> = ids
+        .iter()
+        .enumerate()
+        .map(|(position, id)| {
+            let entry = entries
+                .iter()
+                .find(|entry| entry["id"].as_str() == Some(id.as_str()))
+                .unwrap_or(fallback);
+            json!({
+                "axis_a": id,
+                "axis_b": entry["short_name"],
+                "value": snapshot_entry_value(entry),
+                "position": position,
+            })
+        })
+        .collect();
+    json!(rows)
+}
+
+async fn create_principles_catalogue(
     f: &arch::Fixture,
     project: &str,
+    title: &str,
     entries: Value,
     meta: Value,
-    with_derivation: bool,
-    with_realization: bool,
-) {
+) -> (String, Value) {
     let artifact_type_id = arch::type_id(&f.running, "principles_catalog").await;
     let mut extra = arch::artifact_extra(
         f,
@@ -387,11 +408,24 @@ async fn preliminary_catalogue(
         "preliminary",
         "psa",
         "principles_catalog",
-        "Principles catalog",
+        title,
         extra,
     )
     .await;
-    arch::approve_artifact(f, &arch::id_of(&created)).await;
+    let id = arch::id_of(&created);
+    let approved = arch::approve_artifact(f, &id).await;
+    (id, approved)
+}
+
+async fn preliminary_catalogue(
+    f: &arch::Fixture,
+    project: &str,
+    entries: Value,
+    meta: Value,
+    with_derivation: bool,
+    with_realization: bool,
+) {
+    let _ = create_principles_catalogue(f, project, "Principles catalog", entries, meta).await;
     if with_derivation {
         approved(
             f,
@@ -517,24 +551,44 @@ async fn preliminary_refuses_principles_catalog_snapshot_hash_mismatch() {
 }
 
 #[tokio::test]
-async fn preliminary_refuses_principles_catalog_without_snapshot_hash() {
+async fn preliminary_accepts_catalogue_without_meta_when_entries_match() {
     let f = arch::fixture().await;
     adopt_blueprint(&f).await;
     let project = arch::project(&f.running, "architecture").await;
     let ids = ap_ids();
     preliminary_catalogue(&f, &project, catalogue_entries(&ids), json!({}), true, true).await;
 
+    let (status, out) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(
+        status, 200,
+        "a genuine v5 catalogue with matching entries and no snapshot meta was refused: {out}"
+    );
+    assert_eq!(out["closed_phase"], "preliminary", "{out}");
+}
+
+#[tokio::test]
+async fn preliminary_refuses_catalogue_without_meta_when_entries_differ() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let ids = ap_ids();
+    let mut entries = catalogue_entries(&ids);
+    entries[32]["value"]["statement"] = json!("tampered statement");
+    preliminary_catalogue(&f, &project, entries, json!({}), true, true).await;
+
     let (status, refused) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(
         status, 422,
-        "a catalogue with no snapshot hash advanced: {refused}"
+        "a catalogue whose entries differ from the snapshot advanced: {refused}"
     );
     assert_eq!(
         refused["type"], "architecture_principles_catalog_mismatch",
         "{refused}"
     );
     let detail = refused["detail"].as_str().unwrap_or_default();
-    assert!(detail.contains("meta.snapshot_sha256"), "{refused}");
+    assert!(detail.contains("entries content mismatches"), "{refused}");
+    assert!(detail.contains("AP-33"), "{refused}");
+    assert!(detail.contains("statement"), "{refused}");
     assert_eq!(
         phase_status(&f, &project, "preliminary").await,
         "open",
@@ -552,7 +606,7 @@ async fn preliminary_refuses_missing_derivation_and_realization() {
         &f,
         &project,
         catalogue_entries(&ids),
-        json!({ "snapshot_sha256": snapshot_sha256() }),
+        json!({}),
         false,
         false,
     )
@@ -575,4 +629,85 @@ async fn preliminary_refuses_missing_derivation_and_realization() {
         "open",
         "the refused advance recorded a phase advance"
     );
+}
+
+#[tokio::test]
+async fn preliminary_selects_newest_approved_principles_catalogue() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    // An older approved catalogue (10 entries, the retired shape) stays approved after a
+    // supersede; the gate must select the newest approved, non-superseded catalogue.
+    let old_entries = catalogue_entries(&ap_ids()[..10]);
+    let (old_id, old_approved) = create_principles_catalogue(
+        &f,
+        &project,
+        "Old principles catalog",
+        old_entries,
+        json!({}),
+    )
+    .await;
+    let old_version = old_approved["version"]
+        .as_i64()
+        .expect("the approved old catalogue version");
+    let successor = arch::created(
+        &f.running,
+        "architecture.artifacts_supersede",
+        json!({ "id": old_id }),
+        Some(&format!("\"{old_version}\"")),
+    )
+    .await;
+    let new_id = arch::id_of(&successor);
+    let new_version = successor["version"]
+        .as_i64()
+        .expect("the supersede draft version");
+    let updated = arch::ok(
+        &f.running,
+        "architecture.artifacts_update",
+        json!({
+            "id": new_id,
+            "entries": catalogue_entries(&ap_ids()),
+            "replace_entries": true,
+            "meta": {},
+        }),
+        Some(&format!("\"{new_version}\"")),
+    )
+    .await;
+    let updated_version = updated["version"]
+        .as_i64()
+        .expect("the updated successor version");
+    arch::seed_artifact_board_decision(&f, &new_id).await;
+    let approved_new = arch::ok(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({ "id": new_id }),
+        Some(&format!("\"{updated_version}\"")),
+    )
+    .await;
+    assert_eq!(approved_new["status"], "approved", "{approved_new}");
+    approved(
+        &f,
+        &project,
+        "principle_derivation",
+        "preliminary",
+        "psa",
+        "diagram",
+    )
+    .await;
+    approved(
+        &f,
+        &project,
+        "principle_realization",
+        "preliminary",
+        "psa",
+        "diagram",
+    )
+    .await;
+
+    let (status, out) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(
+        status, 200,
+        "the newest approved non-superseded catalogue must be selected: {out}"
+    );
+    assert_eq!(out["closed_phase"], "preliminary", "{out}");
 }

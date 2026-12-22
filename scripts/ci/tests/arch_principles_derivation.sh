@@ -61,6 +61,7 @@ case "$scenario" in
 esac
 
 exec python3 -I - "$scenario" <<'PY'
+import collections
 import copy
 import json
 import re
@@ -218,21 +219,37 @@ def successor_errors(snap, deriv_text, real_text, root=ROOT):
     errs = []
     ids = [e["id"] for e in snap.get("entries") or []]
     id_set = set(ids)
-    # Derivation successor: every AP-## has a benefit (B1–B6) derivation edge, matching the
-    # snapshot's derivation benefits; unknown AP ids fail named.
+    # Derivation successor: compare the exact (AP, benefit, goal) triples against the snapshot's
+    # 40 derivation edges; a missing or extra edge fails named.
     pairs = set()
-    for match in re.finditer(r"\*\*(B\d)\s+[^/*]+/\s*(AP-\d{2})\*\*", deriv_text):
-        pairs.add((match.group(1), match.group(2)))
-    if not pairs:
-        errs.append(f"{DERIV_SUCCESSOR}: no benefit/principle derivation entries")
+    for line in deriv_text.splitlines():
+        match = re.match(
+            r"- \*\*(B\d)\s+[^/*]+/\s*(AP-\d{2})\*\* - (\{.*\})\s*$", line
+        )
+        if not match:
+            continue
+        try:
+            payload = json.loads(match.group(3))
+        except json.JSONDecodeError:
+            errs.append(f"{DERIV_SUCCESSOR}: {match.group(2)} derivation row is not valid JSON")
+            continue
+        note = str(payload.get("note") or "")
+        goal_match = re.search(r"\((GO-\d{2})\)", note)
+        pairs.add((match.group(2), match.group(1), goal_match.group(1) if goal_match else ""))
     required = set()
     for entry in snap.get("entries") or []:
         for link in entry.get("derivation") or []:
-            required.add((link["benefit"], entry["id"]))
-    missing = sorted(required - pairs)
-    if missing:
-        errs.append(f"{DERIV_SUCCESSOR}: missing derivation edges {missing[:8]}")
-    covered = {ap for _, ap in pairs}
+            required.add((entry["id"], link["benefit"], str(link.get("goal") or "")))
+    if len(required) != 40:
+        errs.append(f"{SNAP}: derivation edges are {len(required)}, want the exact 40")
+    if pairs != required:
+        missing = sorted(required - pairs)
+        extra = sorted(pairs - required)
+        errs.append(
+            f"{DERIV_SUCCESSOR}: derivation triples (AP, benefit, goal) differ from the snapshot "
+            f"(missing {missing[:8]}, extra {extra[:8]})"
+        )
+    covered = {ap for ap, _, _ in pairs}
     for ap in ids:
         if ap not in covered:
             errs.append(f"{DERIV_SUCCESSOR}: {ap} has no derivation edge")
@@ -480,6 +497,7 @@ elif TAG == "PU3.3":
     store_text = read(STORE)
     actions_text = read(ACTIONS)
     test_text = read(PHASE_TEST)
+    snapshot_text = read("crates/store/src/snapshot.rs")
 
     def body(text, marker):
         i = text.find(marker)
@@ -519,35 +537,63 @@ elif TAG == "PU3.3":
             k += 1
         return text[j:]
 
-    def source_errors(store, actions, tests):
+    def source_errors(store, actions, tests, snapshot):
         errs = []
         if 'include_str!("../../../docs/architecture/principles/catalogue.v5.json")' not in store:
             errs.append(f"{STORE}: does not embed the PF-1 v5 snapshot")
         if "const PRINCIPLES_V5_SNAPSHOT" not in store:
             errs.append(f"{STORE}: missing the embedded snapshot constant")
-        validate_body = body(store, "async fn validate_preliminary_principles_tx(")
-        if not validate_body:
-            errs.append(f"{STORE}: missing validate_preliminary_principles_tx")
+        check_body = body(store, "pub(crate) fn preliminary_principles_check(")
+        if not check_body:
+            errs.append(f"{STORE}: missing the shared preliminary_principles_check")
         else:
             for needle in (
                 '"snapshot_sha256"',
                 "keys.len() != snapshot.ids.len()",
                 "keys != snapshot.ids",
+                "principles_entries_content_mismatch",
+                "if !has_pinned_hash",
                 '"principle_derivation"',
                 '"principle_realization"',
+                "superseded_by_id",
+                "supersedes_id",
+                "live.sort_by",
+                "created_at",
                 "PrinciplesCatalogMismatch",
                 "PrinciplesEvidenceMissing",
             ):
-                if needle not in validate_body:
-                    errs.append(f"{STORE}: validate_preliminary_principles_tx lacks {needle}")
+                if needle not in check_body:
+                    errs.append(f"{STORE}: preliminary_principles_check lacks {needle}")
+        content_body = body(store, "fn principles_entries_content_mismatch(")
+        if not content_body:
+            errs.append(f"{STORE}: missing principles_entries_content_mismatch")
+        else:
+            for needle in ("entries content mismatches", '"statement"', '"rationale"', '"implications"'):
+                if needle not in content_body:
+                    errs.append(f"{STORE}: content check lacks {needle}")
+        load_body = body(store, "async fn load_preliminary_catalog_entries_tx(")
+        if not load_body or "list_entries_tx" not in load_body:
+            errs.append(f"{STORE}: does not load the catalogue entries for the shared check")
+        wrapper_body = body(store, "async fn validate_preliminary_principles_tx(")
+        if not wrapper_body or "preliminary_principles_check(" not in wrapper_body:
+            errs.append(f"{STORE}: validate wrapper does not call the shared check")
         advance_body = body(store, "pub async fn advance_phase_tx(")
-        call = 'validate_preliminary_principles_tx(&mut *conn, tenant, &artifacts)'
+        call = "validate_preliminary_principles_tx("
         if call not in advance_body:
             errs.append(f"{STORE}: advance_phase_tx does not call validate_preliminary_principles_tx")
         elif 'if requested == "preliminary"' not in advance_body:
             errs.append(f"{STORE}: advance_phase_tx does not scope the check to Preliminary")
         elif "evaluate_phase_gate(" in advance_body and advance_body.index(call) > advance_body.index("evaluate_phase_gate("):
             errs.append(f"{STORE}: the Preliminary catalogue check runs after evaluate_phase_gate")
+        # Snapshot parity: phase_progress calls the same shared helper for Preliminary.
+        if "preliminary_principles_check" not in snapshot:
+            errs.append("crates/store/src/snapshot.rs: phase_progress does not call the shared principles check")
+        if 'if phase == "preliminary"' not in snapshot or "preliminary_principles_check(id, &artifacts_rows)" not in snapshot:
+            errs.append("crates/store/src/snapshot.rs: the shared check is not scoped to Preliminary")
+        if "GateArtifactEntry" not in snapshot or "supersedes_id" not in snapshot:
+            errs.append("crates/store/src/snapshot.rs: artefact rows do not carry entries/supersession columns")
+        if "a.supersedes_id, a.superseded_by_id" not in snapshot:
+            errs.append("crates/store/src/snapshot.rs: artefacts query omits the supersession columns")
         for rule in ("PrinciplesCatalogMismatch", "PrinciplesEvidenceMissing"):
             if f"ArchitectureRule::{rule}" not in actions:
                 errs.append(f"{ACTIONS}: does not map {rule}")
@@ -566,45 +612,49 @@ elif TAG == "PU3.3":
         ):
             errs.append(f"{ACTIONS}: missing evidence is not mapped to 422")
         tests_required = (
-            "preliminary_refuses_principles_catalog_key_mismatch",
-            "preliminary_refuses_principles_catalog_count_mismatch",
-            "preliminary_refuses_principles_catalog_snapshot_hash_mismatch",
-            "preliminary_refuses_principles_catalog_without_snapshot_hash",
-            "preliminary_refuses_missing_derivation_and_realization",
+            ("preliminary_refuses_principles_catalog_key_mismatch", 422),
+            ("preliminary_refuses_principles_catalog_count_mismatch", 422),
+            ("preliminary_refuses_principles_catalog_snapshot_hash_mismatch", 422),
+            ("preliminary_accepts_catalogue_without_meta_when_entries_match", 200),
+            ("preliminary_refuses_catalogue_without_meta_when_entries_differ", 422),
+            ("preliminary_refuses_missing_derivation_and_realization", 422),
+            ("preliminary_selects_newest_approved_principles_catalogue", 200),
         )
-        for name in tests_required:
+        for name, expected in tests_required:
             test_body = body(tests, f"async fn {name}(")
             if not test_body:
                 errs.append(f"{PHASE_TEST}: missing test {name}")
                 continue
-            if not re.search(r"assert_eq!\(\s*status,\s*422", test_body):
-                errs.append(f"{PHASE_TEST}: {name} does not assert a 422 refusal")
-            if '"open"' not in test_body:
+            if not re.search(rf"assert_eq!\(\s*status,\s*{expected}", test_body):
+                errs.append(f"{PHASE_TEST}: {name} does not assert status {expected}")
+            if expected == 422 and '"open"' not in test_body:
                 errs.append(f"{PHASE_TEST}: {name} does not assert the phase stayed open")
         return errs
 
-    for msg in source_errors(store_text, actions_text, test_text):
+    for msg in source_errors(store_text, actions_text, test_text, snapshot_text):
         error(msg)
-    # Negative fixtures: the same static check refuses a store without the gate call and an
-    # action module without the 422 mapping.
-    bad_store = store_text.replace(
-        'validate_preliminary_principles_tx(&mut *conn, tenant, &artifacts)', "", 1
-    )
-    if bad_store != store_text and not source_errors(bad_store, actions_text, test_text):
+    # Negative fixtures: the same static check refuses a store without the gate call, an action
+    # module without the 422 mapping, and a snapshot that skips the shared Preliminary check.
+    bad_store = store_text.replace("validate_preliminary_principles_tx(", "skipped_gate_check(", 1)
+    if bad_store != store_text and not source_errors(bad_store, actions_text, test_text, snapshot_text):
         error("negative fixture: source_errors accepted a store without the Preliminary gate call")
     bad_actions = actions_text.replace(
         '"architecture_principles_catalog_mismatch",', '"wrong_code",', 1
     )
-    if bad_actions != actions_text and not source_errors(store_text, bad_actions, test_text):
+    if bad_actions != actions_text and not source_errors(store_text, bad_actions, test_text, snapshot_text):
         error("negative fixture: source_errors accepted a non-422 catalogue refusal")
+    bad_snapshot = snapshot_text.replace("preliminary_principles_check(id, &artifacts_rows)", "Ok(())", 1)
+    if bad_snapshot != snapshot_text and not source_errors(store_text, actions_text, test_text, bad_snapshot):
+        error("negative fixture: source_errors accepted a snapshot without the shared principles check")
     if not ERRORS:
         print(
-            "PASS: PU3.3 architecture.phases_advance refuses (422, naming keys/count/snapshot "
-            "hash/missing derivation-realization, no phase advance) in the source and tests "
-            "(Rust compile/runtime pending preflight)"
+            "PASS: PU3.3 architecture.phases_advance and snapshot phase_progress share one "
+            "Preliminary principles rule (newest approved non-superseded catalogue, keys/count/"
+            "hash/content mismatch and missing derivation-realization refuse 422 naming the "
+            "defect, no phase advance); the Rust source and tests cover the refusals and the "
+            "no-meta content check (compile/runtime pending preflight)"
         )
 
-# ── PU3.4 ──────────────────────────────────────────────────────────────────────────────────
 elif TAG == "PU3.4":
     spec = read(SPEC)
 
@@ -726,14 +776,26 @@ elif TAG == "PU3.5":
         columns = sum(len(e.get("columns") or []) for e in entities)
         core = sum(1 for e in entities if e.get("core"))
         allowlist = list((data.get("tenancy_allowlist") or {}).keys())
+        force = sum(1 for e in entities if e.get("tenancy") == "force")
         expected_generated = f"{tables} tables in {contexts} bounded contexts; {columns} columns; {core} core entities."
         if expected_generated not in design_text:
             error(f"{DATA_DOC}: generated physical-catalogue line does not match {expected_generated!r}")
         for token in (f"{tables} tables", f"{contexts} bounded contexts", f"{columns} columns", f"{core} core"):
             if token not in review_text:
                 error(f"{DATA_REVIEW}: does not carry the HEAD count {token!r}")
-        if f"{migration_count}" not in review_text:
-            error(f"{DATA_REVIEW}: does not carry the HEAD migration count {migration_count}")
+        rc, out = run(["python3", "scripts/check-migration-ledger.py", "--check"])
+        if rc != 0:
+            error(f"`python3 scripts/check-migration-ledger.py --check` failed (exit {rc}): {out.strip()[:400]}")
+        current_state = read("docs/plans/architecture/current-state.md")
+        if f"{migration_count} migration files" not in review_text:
+            error(f"{DATA_REVIEW}: does not carry the exact record-DB count {migration_count} migration files")
+        table_row = re.search(r"\|\s*Migration files\s*\|[^\n]*\|\s*(\d+)\s*\(", review_text)
+        if not table_row or int(table_row.group(1)) != migration_count:
+            error(f"{DATA_REVIEW}: Migration files row does not state exactly {migration_count}")
+        if f"**{migration_count} migration files**" not in current_state:
+            error(f"docs/plans/architecture/current-state.md: does not state the exact **{migration_count} migration files**")
+        if f"({tables} tables; {migration_count} migrations)" not in current_state or f"derives {tables} tables from the migrations" not in current_state:
+            error("docs/plans/architecture/current-state.md: the to-measure register does not carry the HEAD table/migration counts")
         # A deliberate tenancy boundary: every allowlisted global table is named, at the HEAD count.
         if f"{len(allowlist)} tables are deliberately global" not in design_text:
             error(f"{DATA_DOC}: does not state {len(allowlist)} deliberately global tables")
@@ -750,6 +812,52 @@ elif TAG == "PU3.5":
             for token in stale:
                 if token in text:
                     error(f"{doc_path}: stale count remains: {token!r}")
+        # current-state.md §4 and the to-measure register must agree with the measured HEAD too.
+        current_state = read("docs/plans/architecture/current-state.md")
+        for token in (
+            f"{migration_count} migration files",
+            f"{tables} tables in {contexts} bounded contexts",
+            f"{core} core entities",
+            f"{force} force-RLS tables and {len(allowlist)} globally allowlisted tables",
+        ):
+            if token not in current_state:
+                error(f"docs/plans/architecture/current-state.md: does not state {token!r}")
+        lifecycle = collections.Counter(e.get("lifecycle_class") for e in entities)
+        lifecycle_claim = (
+            f"{lifecycle.get('mutable', 0)} mutable-in-place / "
+            f"{lifecycle.get('append-only', 0)} append-only / "
+            f"{lifecycle.get('configuration', 0)} configuration"
+        )
+        if lifecycle_claim not in current_state:
+            error(f"docs/plans/architecture/current-state.md: lifecycle split is not {lifecycle_claim!r}")
+        actions_doc = jread("docs/design/data/actions.json") or {}
+        actions = actions_doc.get("actions") or []
+        family_count = len({a.split(".", 1)[0] for a in actions if "." in a})
+        if f"{len(actions)} actions" not in current_state:
+            error(f"docs/plans/architecture/current-state.md: does not carry the measured {len(actions)} actions")
+        if f"**{len(actions)} actions** across **{family_count}" not in current_state:
+            error(f"docs/plans/architecture/current-state.md: does not carry **{len(actions)} actions** across **{family_count} distinct family prefixes**")
+        coverage_doc = jread("docs/design/data/coverage.json") or {}
+        cov_projects = coverage_doc.get("projects") or []
+        def cov_count(project, key):
+            raw = (project.get("measured") or {}).get(key)
+            if isinstance(raw, list):
+                return raw[0] if raw else 0
+            return raw or 0
+        for key, noun in (("tables", "table sightings"), ("actions", "action declarations"), ("modules", "module sightings")):
+            total = sum(cov_count(p, key) for p in cov_projects)
+            nz = sum(1 for p in cov_projects if cov_count(p, key))
+            if f"{total} {noun} across {nz} projects" not in current_state:
+                error(f"docs/plans/architecture/current-state.md: does not carry {total} {noun} across {nz} projects")
+        for token in (
+            "239 tables", "183 migration files", "231 force-RLS", "8 globally allowlisted",
+            "1197 served actions", "145 table sightings", "400 action declarations",
+            "56 module sightings", "171 mutable-in-place", "60 append-only",
+        ):
+            if token in current_state:
+                error(f"docs/plans/architecture/current-state.md: stale count remains: {token!r}")
+        if f"{force} force RLS" not in review_text or f"{len(allowlist)} global allowlist" not in review_text:
+            error(f"{DATA_REVIEW}: the current-state HEAD correction claim does not match force/allowlist counts")
         # Every snapshot evidence path is cited by the review and exists at HEAD.
         for path in SNAPSHOT_PATHS:
             if path not in review_text:

@@ -181,8 +181,8 @@ import pathlib, sys
 p = pathlib.Path("docs/plans/architecture/current-state.md")
 text = p.read_text()
 for token in [
-    "183 migration files", "239 tables", "13 bounded contexts", "28 core",
-    "231", "8", "data-architecture-review.md", "data-maturity-roadmap.md",
+    "238 migration files", "308 tables", "13 bounded contexts", "28 core",
+    "295", "13", "data-architecture-review.md", "data-maturity-roadmap.md",
     "strata", "MinIO", "record_snapshot",
 ]:
     if token not in text:

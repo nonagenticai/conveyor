@@ -544,6 +544,9 @@ pub async fn artifact_extra(
                             "statement": entry["statement"],
                             "rationale": entry["rationale"],
                             "implications": entry["implications"],
+                            "enforcement": entry["enforcement"],
+                            "category": entry["category"],
+                            "origin": entry["origin"],
                         },
                         "position": position,
                     })
