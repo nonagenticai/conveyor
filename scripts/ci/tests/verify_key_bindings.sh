@@ -304,8 +304,9 @@ def record_failures(record, expected, closed, bound, registry):
         failures.append(f"baseline.unbound_keys_total is {base.get('unbound_keys_total')} != {total_keys}")
     if base.get("unbound_keys_unique") != unique_keys:
         failures.append(f"baseline.unbound_keys_unique is {base.get('unbound_keys_unique')} != {unique_keys}")
-    if base.get("bound_keys_unique") != len(bound):
-        failures.append(f"baseline.bound_keys_unique is {base.get('bound_keys_unique')} != {len(bound)}")
+    # Bound tags may grow as later units add tests; never shrink below the measured baseline.
+    if not isinstance(base.get("bound_keys_unique"), int) or len(bound) < base["bound_keys_unique"]:
+        failures.append(f"baseline.bound_keys_unique is {base.get('bound_keys_unique')} != <= {len(bound)}")
     closed_count = len(closed)
     if base.get("closed_issues_total") != closed_count:
         failures.append(f"baseline.closed_issues_total is {base.get('closed_issues_total')} != {closed_count}")
