@@ -22,7 +22,7 @@ scenarios so a future change can re-prove the comparison without the external so
 
 | Item | Value |
 |---|---|
-| Registry source (read-only, outside worktree) | `/Users/georgedekker/Movies/nonagenticai/requirements_management/src/data/archimate/3.2/registry.json` |
+| Registry source (read-only, outside worktree) | `requirements_management/src/data/archimate/3.2/registry.json` (sibling repository checkout on the build host; not part of this repository) |
 | Registry source sha256 | `8f4494b06d92ce480442bff506d8e08ecbe2a71bc62325cef350c12f758f0499` |
 | Registry source size | 329,799 bytes |
 | `ruleset_id` | `archimate-3.2/archi-5.10.0` |

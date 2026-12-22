@@ -1246,7 +1246,7 @@ worktree; explicit-path staging only; no push.
   processes). Nothing was written; `served-spec.lock.json` remains at the 11:52 peer-merge state
   (still stale for WP-14 `models.traceability` bindings and main's 1205 actions), walk census /
   GEMBA gate remain unrefreshed. Next session when a slot is free: run the guard build, then
-  `bash scripts/ci/served-spec-lock.sh --binary /Users/georgedekker/Movies/nonagenticai/conveyor/target/claude/debug/conveyor --write`,
+  `bash scripts/ci/served-spec-lock.sh --binary <repo>/target/claude/debug/conveyor --write`,
   commit `served-spec.lock.json`, re-run `--check` (compares against HEAD after commit), then
   `python3 scripts/build-walk-coverage.py --freeze` (check `--help` for `--baseline`) and re-record
   the walk/GEMBA gate evidence if the freeze changes `docs/evidence/walk-census.json` /

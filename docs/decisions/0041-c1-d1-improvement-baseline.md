@@ -42,7 +42,7 @@ band, the pinned configuration refs and the `metric_threshold` version.
 Therefore no single existing row composes the process-performance baseline of a configuration
 subject across all six subjects. The owner chose Option A on 2026-12-22 to build the C1-D1 row
 and action family now; the existing instruments remain the measurement sources and no metric is
-stored (D37).
+stored (decision D-37).
 
 ## Decision
 

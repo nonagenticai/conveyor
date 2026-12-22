@@ -94,7 +94,7 @@ STATUS_MAP = {
 }
 
 ADR_NAME_RE = re.compile(r"^(\d{4})-([a-z0-9][a-z0-9.-]*)\.md$")
-DREF_RE = re.compile(r"\bD(\d{1,3})\b")
+DREF_RE = re.compile(r"(?<![\w-])D(\d{1,3})\b")
 DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 ADR_NUMBER_RE = re.compile(r"^(\d{4})\s*[—–-]\s*(.+)$")
 # The status header appears plain (`Status: Accepted · …`) and bold
