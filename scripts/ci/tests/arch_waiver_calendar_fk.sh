@@ -120,7 +120,7 @@ elif tag == "WFK.2":
     ledger = read(LEDGER)
     if '(244, "waiver review calendar tenant fk".to_owned())' not in ledger:
         error(f"{LEDGER} lacks the 0244 ledger entry")
-    versions = [int(v) for v in re.findall(r"\((\d+),\s*\"[^\"]+\"\.to_owned\(\)\)", ledger)]
+    versions = [int(v) for v in re.findall(r"\(\s*(\d+),\s*\"[^\"]+\"\.to_owned\(\)\s*\)", ledger)]
     if not versions or max(versions) != 265:
         error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 265")
     code = subprocess.run(
