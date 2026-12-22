@@ -32,7 +32,7 @@ print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0
 id = "M3.1"
 kind = "command"
 severity = "P0"
-description = "a qualified lead becomes a governed typed sales card: docs/plans/merqi/M3/architecture-design.md (to create)"
+description = "a qualified lead becomes a governed typed sales card: docs/plans/merqi/M3/architecture-design.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M3/architecture-design.md")
@@ -46,7 +46,7 @@ print("acceptance target present: docs/plans/merqi/M3/architecture-design.md")
 id = "M3.2"
 kind = "command"
 severity = "P0"
-description = "proposal and contract steps produce documents behind approvals: docs/plans/merqi/M3/acceptance/proposal-contract.md (to create)"
+description = "proposal and contract steps produce documents behind approvals: docs/plans/merqi/M3/acceptance/proposal-contract.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M3/acceptance/proposal-contract.md")
@@ -60,7 +60,7 @@ print("acceptance target present: docs/plans/merqi/M3/acceptance/proposal-contra
 id = "M3.3"
 kind = "command"
 severity = "P0"
-description = "paid generation is gated and metered: docs/plans/merqi/M3/acceptance/paid-gate.md (to create)"
+description = "paid generation is gated and metered: docs/plans/merqi/M3/acceptance/paid-gate.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M3/acceptance/paid-gate.md")
@@ -74,7 +74,7 @@ print("acceptance target present: docs/plans/merqi/M3/acceptance/paid-gate.md")
 id = "M3.4"
 kind = "command"
 severity = "P0"
-description = "the sales work is reachable on the existing destinations: docs/plans/merqi/M3/acceptance/destinations.md (to create)"
+description = "the sales work is reachable on the existing destinations: docs/plans/merqi/M3/acceptance/destinations.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M3/acceptance/destinations.md")

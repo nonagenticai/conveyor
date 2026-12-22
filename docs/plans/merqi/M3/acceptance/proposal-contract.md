@@ -1,0 +1,114 @@
+---
+document: merqi/M3/acceptance/proposal-contract
+version: 1
+status: draft
+project: M3
+category: acceptance
+owner: solution-architect
+reviewer: programme-architect
+review_date: 2027-01-15
+---
+
+# M3 acceptance — proposal and contract steps produce documents behind approvals (M3.2)
+
+Status: **draft — prepared acceptance verify record** authored from existing repository evidence.
+This document is the local verify target for M3.2 (`acceptance/programme/M3.toml`). Its presence
+satisfies the M3.2 presence check only; it does not prove a proposal or contract was generated,
+approved or deployed. No approval, owner, `approved_by` or SRO row is written here; the approval
+engine and the owner/SRO record decisions (separation of duties).
+
+## Scenario (M3.2)
+
+From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
+
+> **M3.2 — proposal and contract steps produce documents behind approvals.** Given a card at
+> the proposal step, when the proposal is generated and sent for approval, then the document is
+> stored and versioned in conveyor, and the approval is the gate, never a client rule.
+
+## What exists in the repository
+
+- **The document store and version history exist.** `crates/actions/src/documents/actions.rs`
+  registers `documents.create`, `documents.compose`, `documents.get`, `documents.list`,
+  `documents.download`, `documents.update` and `documents.delete`; the schema is
+  `migrations/0013_documents.sql`. `crates/actions/src/documents/revisions.rs` registers
+  `documents.revision_list`, `documents.revision_get` and `documents.revision_restore`; a
+  revision is the complete post-image of a document version and a restore copies a text revision
+  forward as a new draft version (binary documents are immutable).
+- **Publication is already gated by a server-side approval.** `documents.publish` in
+  `crates/actions/src/documents/revisions.rs` requires a completed approving decision on a
+  `documents.publish` gate whose target is `document/<id>`, records the approval id in the row's
+  `meta.gate`, and leaves an unapproved publish refused; `crates/actions/tests/document_gate.rs`
+  pins that rule.
+- **The approval store is server-side and refuses self-decision.** `crates/actions/src/control/approvals.rs`
+  registers `approvals.request`, `approvals.decide`, `approvals.list` and `approvals.escalate`;
+  the `approval` table is in `migrations/0002_domain.sql` and the per-action policy table in
+  `migrations/0050_approval_policies.sql`; `crates/actions/src/control/policies.rs` registers
+  `approval_policies.list`, `approval_policies.get` and `approval_policies.set`. The coverage note
+  records the statuses (`pending → approved / rejected / expired / voided`), immutable
+  `approval_decision`, requester-cannot-decide and human-only gates
+  (`docs/plans/merqi/M0/autonomy-governance-coverage.md`). `crates/actions/tests/approvals.rs` and
+  `crates/actions/tests/approval_policies.rs` exercise the store.
+- **A sales card already has a server-side gate path.** `sales.approve` in
+  `crates/actions/src/sales.rs` opens a `sales.approve` gate on a `crm_lead` card with the
+  evidence in `approval.meta.evidence`, and refuses `409 sales_self_approval` when the job bound
+  to the card tries to approve its own sale (`crates/actions/tests/sales_lead_order.rs`,
+  `PBI-33.3`). `seed/processes/types/crm_lead.yaml` parks the `crm_lead.READY` procedure on a
+  `human_approval` gate and refuses any move past it until approved
+  (`crates/actions/tests/m3.rs`, `M3-SALES-GATE`). M3's design invariant I3
+  (`docs/plans/inception/M3/02-architecture-design.md`) makes the approval a server-side
+  `approvals.*` decision, never a client rule.
+- **What is not built.** There is no `proposal.*` or `contract.*` action, no proposal/contract
+  document template, and no document-generation step in `seed/processes/types/crm_lead.yaml`
+  (the READY procedure currently records comments, a gate and a lane move). The M3 brief's
+  proposal and contract steps are therefore **designed and planned, not claimed as delivered**.
+
+## Design and verify plan (prepared)
+
+1. Model the proposal and contract as governed procedure steps (data rows per D7, not code paths):
+   the step calls `documents.compose` (or `documents.create`) to store the document, then
+   `approvals.request` on the card or the document target.
+2. Store each version through the existing document store and its revision history
+   (`documents.update` writes a new version; `documents.revision_list` reads history); a
+   contract signature or public release uses the approved `documents.publish` gate or the
+   `sales.approve` card gate.
+3. Verify with repository tests: a card at the proposal step produces a stored, versioned
+   document; the gate stays `pending` until a distinct approver decides; the requester cannot
+   decide; a client-side state change alone cannot pass the gate. Run the tests through the
+   repository's CI/preflight verdict and record the result.
+4. Record the live proof only after a tenant exercises the step end to end.
+
+## Sources
+
+- `docs/plans/merqi/M0/briefs/M3-sales-capability.md`
+- `docs/plans/inception/M3/02-architecture-design.md`
+- `docs/plans/merqi/M0/autonomy-governance-coverage.md`
+- `migrations/0002_domain.sql`
+- `migrations/0013_documents.sql`
+- `migrations/0050_approval_policies.sql`
+- `crates/actions/src/documents/actions.rs`
+- `crates/actions/src/documents/revisions.rs`
+- `crates/actions/src/control/approvals.rs`
+- `crates/actions/src/control/policies.rs`
+- `crates/actions/src/sales.rs`
+- `crates/actions/tests/document_gate.rs`
+- `crates/actions/tests/approvals.rs`
+- `crates/actions/tests/approval_policies.rs`
+- `seed/processes/types/crm_lead.yaml`
+- `crates/actions/tests/m3.rs`
+- `crates/actions/tests/sales_lead_order.rs`
+
+## Evidence status
+
+The document store, revision history, approval store, publication gate and the existing sales
+approval path exist in the repository. The proposal/contract generation step and templates are
+absent; the plan above is prepared and not executed in this record. No test or live execution
+verdict is claimed here.
+
+## Live clauses
+
+| Clause | State |
+|---|---|
+| A deployed tenant's proposal step generates a proposal document stored and versioned in conveyor and parks on a server-side approval gate | live-pending |
+| A contract step produces a stored versioned contract whose approval is an `approvals.*` decision and not a client rule | live-pending |
+| The proposal/contract step and template exist in the deployed build and pass their repository tests in CI | live-pending |
+| A distinct approver decides the gate in the live record and the decision is read back | live-pending |
