@@ -3,9 +3,2610 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-22T07:49:04Z"
+    "generated_at": "2026-12-22T08:50:01Z"
   },
   "issues": [
+    {
+      "number": 3378,
+      "title": "docs: correct stale code/docs references \u2014 GITHUB_READ_TOKEN comment, queue-heal.yml, SPEC_V2 live facts and ADR-0003 workflow names",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3378",
+      "updatedAt": "2026-12-22T08:25:03Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor operator or session reading the repository, I want the code comment, script docstring, SPEC_V2 deployment sentence and ADR workflow references to state what actually exists, so that debugging or planning is not misled by dead workflow filenames and stale live facts.",
+        "scenarios": [
+          {
+            "key": "DOCDR.1",
+            "name": "The GITHUB_READ_TOKEN comment does not claim the live issue route reads it",
+            "part": "P1",
+            "given": [
+              "crates/api/src/config.rs after the change"
+            ],
+            "when": [
+              "the GITHUB_READ_TOKEN doc comment is read"
+            ],
+            "then": [
+              "it names the standards record consumer and not the live issue route as the reader"
+            ]
+          },
+          {
+            "key": "DOCDR.2",
+            "name": "served-spec-lock.py no longer names queue-heal.yml",
+            "part": "P2",
+            "given": [
+              "scripts/ci/served-spec-lock.py after the change"
+            ],
+            "when": [
+              "the harness reads its workflow references"
+            ],
+            "then": [
+              "no queue-heal.yml reference remains and the named queue-alarm.yml file exists"
+            ]
+          },
+          {
+            "key": "DOCDR.3",
+            "name": "The SPEC_V2 live sentence is current or marked historical",
+            "part": "P3",
+            "given": [
+              "docs/SPEC_V2.md after the change"
+            ],
+            "when": [
+              "the live-deployment sentence at :142 is read"
+            ],
+            "then": [
+              "it either carries delivery-time verified revision and pod facts or is explicitly labelled historical"
+            ]
+          },
+          {
+            "key": "DOCDR.4",
+            "name": "ADR-0003 references resolve as current or historical",
+            "part": "P4",
+            "given": [
+              "docs/decisions/0003-public-ci.md after the change"
+            ],
+            "when": [
+              "lines 19 and 71-73 are read"
+            ],
+            "then": [
+              "rust-service.yml and ci.yml are marked historical or replaced by existing workflow names and ci-public.yml is named as current"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only `crates/api/src/config.rs` comment, `scripts/ci/served-spec-lock.py` docstring/comments, `docs/SPEC_V2.md` one sentence, `docs/decisions/0003-public-ci.md` and one new fixture harness.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the four drift sites are fixed; whether SPEC_V2 live facts are refreshed or marked historical is a delivery decision.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes misleading operator guidance about the stale live issues route and dead workflow filenames in scripts, ADR and SPEC_V2.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fb79df1800`; four exact line sites and one offline text harness.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one docs-drift unit, one PR, no code behavior change.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "DOCDR.1-DOCDR.4 run `bash scripts/ci/tests/docs_code_drift.sh <id>` reading repository files offline.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DOCDR.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/docs_code_drift.sh DOCDR.1"
+          },
+          {
+            "scenario": "DOCDR.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/docs_code_drift.sh DOCDR.2"
+          },
+          {
+            "scenario": "DOCDR.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/docs_code_drift.sh DOCDR.3"
+          },
+          {
+            "scenario": "DOCDR.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/docs_code_drift.sh DOCDR.4"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DOCDR.1",
+            "route": "harness"
+          },
+          {
+            "id": "DOCDR.2",
+            "route": "harness"
+          },
+          {
+            "id": "DOCDR.3",
+            "route": "harness"
+          },
+          {
+            "id": "DOCDR.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DOCDR.1` has no evidence",
+          "the DoD row for `DOCDR.2` has no evidence",
+          "the DoD row for `DOCDR.3` has no evidence",
+          "the DoD row for `DOCDR.4` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3377,
+      "title": "ci: board contract gaps \u2014 18 blocked issues lack Blocker: #N, duplicate live branches #2441/#3352, idle lanes, PR #3358 stuck on pr-contract",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3377",
+      "updatedAt": "2026-12-22T08:25:01Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer reading the board, I want every blocked issue to name its blocker, one live branch per claimed issue, complete programme fields, reviewed idle lanes and one contract-valid path for #3352, so that the board report is clean and no duplicate session or opaque block remains.",
+        "scenarios": [
+          {
+            "key": "QBRD.1",
+            "name": "No status:blocked issue lacks a Blocker: #N line",
+            "part": "P1",
+            "given": [
+              "the live repository nonagenticai/conveyor after the repair"
+            ],
+            "when": [
+              "the board dry-run runs"
+            ],
+            "then": [
+              "the reported list contains no `[B]` item for an issue marked status:blocked with no Blocker line"
+            ]
+          },
+          {
+            "key": "QBRD.2",
+            "name": "Duplicate live branches for #2441 and #3352 are resolved",
+            "part": "P2",
+            "given": [
+              "the remote branches after the repair"
+            ],
+            "when": [
+              "git ls-remote --heads origin and the board dry-run are read"
+            ],
+            "then": [
+              "each issue number 2441 and 3352 has at most one live branch and no `[D]` duplicate report remains"
+            ]
+          },
+          {
+            "key": "QBRD.3",
+            "name": "The board dry-run shows no Programme-field gap for #626",
+            "part": "P3",
+            "given": [
+              "the live repository after the repair"
+            ],
+            "when": [
+              "the board dry-run runs"
+            ],
+            "then": [
+              "no `[P]` report for #626 appears in the reported list"
+            ]
+          },
+          {
+            "key": "QBRD.4",
+            "name": "Each idle claimed lane has a dated decision",
+            "part": "P3",
+            "given": [
+              "the four idle lanes named by the board queue report"
+            ],
+            "when": [
+              "the lane queue and issue comments are read"
+            ],
+            "then": [
+              "each lane is adopted with a dated handoff or reaped, and none remains idle past the stale threshold without a decision"
+            ]
+          },
+          {
+            "key": "QBRD.5",
+            "name": "Issue 3352 passes the issue-content contract check",
+            "part": "P4",
+            "given": [
+              "issue 3352 after the repair"
+            ],
+            "when": [
+              "the board contract check runs for issue 3352"
+            ],
+            "then": [
+              "it exits 0 and PR #3358 is either passing pr-contract or closed with one documented remaining path"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "edits live issue bodies, branch refs and PR #3358; no product code, schema or workflow change.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the cleanup actions (which blocker to name, which branch to keep, whether #626 is re-scoped or closed) are delivery decisions; the clean board outcome is fixed.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes 18 opaque blocks, 2 duplicate-branch risks, 4 idle WIP lanes and the deadlocked #3358 pr-contract path measured by the 08:18Z board dry-run.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fb79df1800`; 21 reported board items plus 4 idle lanes, all named with issue numbers and branch refs.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one queue-hygiene unit of live metadata edits; no code change expected.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "QBRD.1-QBRD.4 run `python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run`; QBRD.5 runs `python3 scripts/ci/board.py --contract 3352`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "QBRD.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run"
+          },
+          {
+            "scenario": "QBRD.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run"
+          },
+          {
+            "scenario": "QBRD.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run"
+          },
+          {
+            "scenario": "QBRD.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run"
+          },
+          {
+            "scenario": "QBRD.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/board.py --contract 3352"
+          }
+        ],
+        "routes": [
+          {
+            "id": "QBRD.1",
+            "route": "script"
+          },
+          {
+            "id": "QBRD.2",
+            "route": "script"
+          },
+          {
+            "id": "QBRD.3",
+            "route": "script"
+          },
+          {
+            "id": "QBRD.4",
+            "route": "script"
+          },
+          {
+            "id": "QBRD.5",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `QBRD.1` has no evidence",
+          "the DoD row for `QBRD.2` has no evidence",
+          "the DoD row for `QBRD.3` has no evidence",
+          "the DoD row for `QBRD.4` has no evidence",
+          "the DoD row for `QBRD.5` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3376,
+      "title": "ci: 8 open unit issues have no status:* label and are invisible to status:ready pickup; board.py does not report label gaps",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3376",
+      "updatedAt": "2026-12-22T08:24:58Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor session picking the next unit, I want the board to flag every open unit without a status label and every status-labelled non-unit, and those labels repaired, so that no unit is stranded outside the status:ready queue.",
+        "scenarios": [
+          {
+            "key": "QLBL.1",
+            "name": "The board report names open unit issues with no status label",
+            "part": "P1",
+            "given": [
+              "a fixture board with one open unit issue carrying no status label and one ready unit"
+            ],
+            "when": [
+              "board.py plans the board"
+            ],
+            "then": [
+              "it reports the unlabelled unit by number and leaves the correctly labelled unit unreported"
+            ]
+          },
+          {
+            "key": "QLBL.2",
+            "name": "The board report names status-labelled non-unit issues",
+            "part": "P1",
+            "given": [
+              "a fixture board with an open non-unit issue carrying status:claimed"
+            ],
+            "when": [
+              "board.py plans the board"
+            ],
+            "then": [
+              "it reports the status label on the non-unit issue"
+            ]
+          },
+          {
+            "key": "QLBL.3",
+            "name": "A clean board reports no status-label gap",
+            "part": "P1",
+            "given": [
+              "a fixture board where every unit has exactly one status label and no non-unit has one"
+            ],
+            "when": [
+              "board.py plans the board"
+            ],
+            "then": [
+              "no status-label report is emitted"
+            ]
+          },
+          {
+            "key": "QLBL.4",
+            "name": "No open unit issue lacks a status label on the live board",
+            "part": "P2",
+            "given": [
+              "the repository nonagenticai/conveyor after the label repair"
+            ],
+            "when": [
+              "the board runs against the live repository"
+            ],
+            "then": [
+              "every open unit issue carries a status:* label and the status-label gap report is empty"
+            ]
+          },
+          {
+            "key": "QLBL.5",
+            "name": "#3255 and #3352 carry labels consistent with their state",
+            "part": "P2",
+            "given": [
+              "the repository after the repair"
+            ],
+            "when": [
+              "#3255 and #3352 are read"
+            ],
+            "then": [
+              "#3255 carries the unit label with its claimed status and #3352 carries the required unit and status labels or is closed with a documented decision"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns the board report rule, its fixture cases in `scripts/ci/tests/board.sh`, and the label edits on the named issues; no shared schema.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the report shape and which state label each stranded issue takes are delivery decisions; the requirement that both gap classes are reported and repaired is fixed.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "8 open units (including #998 live issue registry and #2202 walk Chromium blocker) are invisible to the status:ready pickup queue, and label-driven board code is broken by #3255/#3352.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fb79df1800`; `scripts/ci/board.py` plan/report functions, one fixture file, 10 live label edits.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one board rule plus the label repairs; no workflow redesign.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "QLBL.1-QLBL.3 run `bash scripts/ci/tests/board.sh <id>`; QLBL.4-QLBL.5 run `python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "QLBL.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/board.sh QLBL.1"
+          },
+          {
+            "scenario": "QLBL.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/board.sh QLBL.2"
+          },
+          {
+            "scenario": "QLBL.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/board.sh QLBL.3"
+          },
+          {
+            "scenario": "QLBL.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run"
+          },
+          {
+            "scenario": "QLBL.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run"
+          }
+        ],
+        "routes": [
+          {
+            "id": "QLBL.1",
+            "route": "harness"
+          },
+          {
+            "id": "QLBL.2",
+            "route": "harness"
+          },
+          {
+            "id": "QLBL.3",
+            "route": "harness"
+          },
+          {
+            "id": "QLBL.4",
+            "route": "script"
+          },
+          {
+            "id": "QLBL.5",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `QLBL.1` has no evidence",
+          "the DoD row for `QLBL.2` has no evidence",
+          "the DoD row for `QLBL.3` has no evidence",
+          "the DoD row for `QLBL.4` has no evidence",
+          "the DoD row for `QLBL.5` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3375,
+      "title": "bug: preflight affected-tests times out at 1200s (rc=124) on a 35-crate set and reads as a compile verdict",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3375",
+      "updatedAt": "2026-12-22T08:24:56Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor session reading a red preflight run, I want an affected-test timeout labelled as a timeout and a broad affected set to complete within the preflight budget, so that I know whether to fix code or wait rather than guessing from a 29-minute rc=124.",
+        "scenarios": [
+          {
+            "key": "PFAFF.1",
+            "name": "A timed-out affected-test run is labelled timeout, not compile verdict",
+            "part": "P1",
+            "given": [
+              "a fake cargo that sleeps beyond a short PREFLIGHT_TEST_TIMEOUT_SECONDS"
+            ],
+            "when": [
+              "scripts/ci/preflight-affected-tests.sh runs"
+            ],
+            "then": [
+              "it prints a timeout-not-compile-verdict notice naming the timeout and rc=124 and exits 124"
+            ]
+          },
+          {
+            "key": "PFAFF.2",
+            "name": "A cargo compile failure is reported as a compile verdict without the timeout notice",
+            "part": "P1",
+            "given": [
+              "a fake cargo that exits non-zero with a compiler error before the timeout"
+            ],
+            "when": [
+              "scripts/ci/preflight-affected-tests.sh runs"
+            ],
+            "then": [
+              "it exits with cargo's non-zero code and the timeout notice is absent"
+            ]
+          },
+          {
+            "key": "PFAFF.3",
+            "name": "A 35-package affected set runs split or parallel within a short budget",
+            "part": "P2",
+            "given": [
+              "a fixture diff that resolves to 35 fake Cargo packages and per-package work that would exceed the budget if run serially"
+            ],
+            "when": [
+              "scripts/ci/preflight-affected-tests.sh runs with a short timeout"
+            ],
+            "then": [
+              "it splits or parallelizes the packages, every package runs, and the script exits 0 within the budget"
+            ]
+          },
+          {
+            "key": "PFAFF.4",
+            "name": "The affected package count and applied bound are logged",
+            "part": "P2",
+            "given": [
+              "an affected selection resolving to 35 crates"
+            ],
+            "when": [
+              "scripts/ci/preflight-affected-tests.sh runs"
+            ],
+            "then": [
+              "its output names the affected package count and the split or parallel bound used"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns `scripts/ci/preflight-affected-tests.sh` and its fixture `scripts/ci/tests/preflight_affected_tests.sh`; no workflow pin change and no product code.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcomes (timeout classification, bounded 35-package run, logged count/bound) are fixed; whether the bound is per-package parallelism, sharding or a package split is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured 29-minute rc=124 from run 50983213206 where PR #3268 merged with a red preflight that was a timeout, not a compile error.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fb79df1800`; `scripts/ci/preflight-affected-tests.sh` (123 lines), `scripts/ci/affected.sh` header, and the existing fixture.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one wrapper script and its fixture; no new service or schema.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "PFAFF.1-PFAFF.4 run `bash scripts/ci/tests/preflight_affected_tests.sh <id>` with fake cargo in throwaway repositories.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PFAFF.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/preflight_affected_tests.sh PFAFF.1"
+          },
+          {
+            "scenario": "PFAFF.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/preflight_affected_tests.sh PFAFF.2"
+          },
+          {
+            "scenario": "PFAFF.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/preflight_affected_tests.sh PFAFF.3"
+          },
+          {
+            "scenario": "PFAFF.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/preflight_affected_tests.sh PFAFF.4"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PFAFF.1",
+            "route": "harness"
+          },
+          {
+            "id": "PFAFF.2",
+            "route": "harness"
+          },
+          {
+            "id": "PFAFF.3",
+            "route": "harness"
+          },
+          {
+            "id": "PFAFF.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `PFAFF.1` has no evidence",
+          "the DoD row for `PFAFF.2` has no evidence",
+          "the DoD row for `PFAFF.3` has no evidence",
+          "the DoD row for `PFAFF.4` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3374,
+      "title": "ci: merge_group runs take 28.7\u201350.2 min (PR #3296 waited 55.6 min) \u2014 cache checks-build and balance the eight shards",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3374",
+      "updatedAt": "2026-12-22T08:24:54Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer merging a PR through the merge queue, I want merge_group runs measured against a wall-time budget with a warm compile cache and runtime-balanced shards, so that a ready PR waits minutes rather than the measured 55.6 minutes in queue.",
+        "scenarios": [
+          {
+            "key": "MQLAT.1",
+            "name": "The latency report computes checks-build and shard critical-path spans from a run fixture",
+            "part": "P1",
+            "given": [
+              "a fixture with a merge_group run, one checks-build job and eight checks-shard jobs"
+            ],
+            "when": [
+              "the queue latency script runs on the fixture"
+            ],
+            "then": [
+              "it prints the checks-build duration, each shard's duration, the slowest shard and the total run wall time"
+            ]
+          },
+          {
+            "key": "MQLAT.2",
+            "name": "The latency budget check fails a run whose checks-build or shard tail exceeds the budget",
+            "part": "P1",
+            "given": [
+              "fixture merge_group runs both above and within the budget"
+            ],
+            "when": [
+              "the script's budget check runs"
+            ],
+            "then": [
+              "the over-budget run exits non-zero naming checks-build or the slowest shard and the within-budget run exits 0"
+            ]
+          },
+          {
+            "key": "MQLAT.3",
+            "name": "The workflow pins a merge_group compile cache that restores across queue entries",
+            "part": "P2",
+            "given": [
+              ".github/workflows/ci-public.yml after the change"
+            ],
+            "when": [
+              "the checks-build cache configuration is read by the harness"
+            ],
+            "then": [
+              "the cache has a restore key and scope matching merge_group entries with a guard that fails if the cache step is removed or downgraded"
+            ]
+          },
+          {
+            "key": "MQLAT.4",
+            "name": "A merge_group run after the change records checks-build below the baseline",
+            "part": "P2",
+            "given": [
+              "a merge_group run on a code PR after the change"
+            ],
+            "when": [
+              "its checks-build job duration is read"
+            ],
+            "then": [
+              "the duration is below the 786 s baseline and the run id and duration are recorded in the pull request"
+            ]
+          },
+          {
+            "key": "MQLAT.5",
+            "name": "Runtime weights balance the eight shards within the tail bound",
+            "part": "P3",
+            "given": [
+              "a fixture test-runtime table reproducing the 51001718637 shard skew"
+            ],
+            "when": [
+              "the shard plan generator assigns tests to eight shards"
+            ],
+            "then": [
+              "the slowest shard is within 180 s of the median and every shard remains non-empty"
+            ]
+          },
+          {
+            "key": "MQLAT.6",
+            "name": "The workflow consumes the balanced shard plan",
+            "part": "P3",
+            "given": [
+              ".github/workflows/ci-public.yml after the change"
+            ],
+            "when": [
+              "the checks-shard nextest invocation and shard-plan matrix are read"
+            ],
+            "then": [
+              "each shard runs its balanced partition list and no shard falls back to count:N/8 alone"
+            ]
+          },
+          {
+            "key": "MQLAT.7",
+            "name": "Re-entry churn is reported for a PR's merge-queue history",
+            "part": "P4",
+            "given": [
+              "a fixture PR timeline with removals and re-additions to the merge queue"
+            ],
+            "when": [
+              "the queue latency script reports that PR's churn"
+            ],
+            "then": [
+              "it prints each removal with its failing run or check, the re-entry count and the total queue wait"
+            ]
+          },
+          {
+            "key": "MQLAT.8",
+            "name": "The arming path refuses to enqueue while the head preflight is red",
+            "part": "P4",
+            "given": [
+              "a pull request whose preflight run at the head SHA failed"
+            ],
+            "when": [
+              "the queue-arming path evaluates gh pr merge --auto for that PR"
+            ],
+            "then": [
+              "it refuses with a message naming the failed preflight run and makes no merge-queue entry"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns the merge-queue latency reporter, the `checks-build` cache steps, the shard-plan consumer and the arming guard; no schema or product code.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcomes (measured budget, warm compile cache, runtime-balanced shards, visible churn and preflight-red arming refusal) are fixed; the cache and partition mechanisms are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "measured merge_group runs 28m45s-50m11s and PR #3296 waited 55.6 min; shard 6 alone added 20m32s to run 51001718637.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fb79df1800`; workflow lines 1385-1780, one new reporter and one fixture harness, plus the arming guard.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one CI-latency unit over the merge_group path; no change to required context names or test suite contents.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "MQLAT.1-MQLAT.3 and MQLAT.5-MQLAT.8 run `bash scripts/ci/tests/merge_queue_latency.sh <id>`; MQLAT.4 runs the latency script's live budget check.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "MQLAT.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_queue_latency.sh MQLAT.1"
+          },
+          {
+            "scenario": "MQLAT.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_queue_latency.sh MQLAT.2"
+          },
+          {
+            "scenario": "MQLAT.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_queue_latency.sh MQLAT.3"
+          },
+          {
+            "scenario": "MQLAT.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/queue_latency.py --check-latest-merge-group --budget-checks-build 786"
+          },
+          {
+            "scenario": "MQLAT.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_queue_latency.sh MQLAT.5"
+          },
+          {
+            "scenario": "MQLAT.6",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_queue_latency.sh MQLAT.6"
+          },
+          {
+            "scenario": "MQLAT.7",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_queue_latency.sh MQLAT.7"
+          },
+          {
+            "scenario": "MQLAT.8",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_queue_latency.sh MQLAT.8"
+          }
+        ],
+        "routes": [
+          {
+            "id": "MQLAT.1",
+            "route": "harness"
+          },
+          {
+            "id": "MQLAT.2",
+            "route": "harness"
+          },
+          {
+            "id": "MQLAT.3",
+            "route": "harness"
+          },
+          {
+            "id": "MQLAT.4",
+            "route": "script"
+          },
+          {
+            "id": "MQLAT.5",
+            "route": "harness"
+          },
+          {
+            "id": "MQLAT.6",
+            "route": "harness"
+          },
+          {
+            "id": "MQLAT.7",
+            "route": "harness"
+          },
+          {
+            "id": "MQLAT.8",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `MQLAT.1` has no evidence",
+          "the DoD row for `MQLAT.2` has no evidence",
+          "the DoD row for `MQLAT.3` has no evidence",
+          "the DoD row for `MQLAT.4` has no evidence",
+          "the DoD row for `MQLAT.5` has no evidence",
+          "the DoD row for `MQLAT.6` has no evidence",
+          "the DoD row for `MQLAT.7` has no evidence",
+          "the DoD row for `MQLAT.8` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3373,
+      "title": "bug: public /design/data/issues.json serves a 7h-stale image file \u2014 Ambiguous repository binding swallowed and fallback ignores the design-pack root",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3373",
+      "updatedAt": "2026-12-22T08:24:51Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme reader of the public design pack, I want `/design/data/issues.json` to serve the repository-bound or git-synced registry and to make an ambiguous repository binding visible, so that the issue rows, counts and freshness in the pack are true when they are read.",
+        "scenarios": [
+          {
+            "key": "DATAISSUES.1",
+            "name": "An explicitly configured public repository is used when the tenant has two repositories",
+            "part": "P1",
+            "given": [
+              "a public tenant with two registered repositories and a configured public repository slug for nonagenticai/conveyor"
+            ],
+            "when": [
+              "GET /design/data/issues.json is served"
+            ],
+            "then": [
+              "the route resolves the configured repository and refreshes from its GitHub API instead of returning the file fallback"
+            ]
+          },
+          {
+            "key": "DATAISSUES.2",
+            "name": "An ambiguous tenant binding without a configured repository is surfaced, not swallowed",
+            "part": "P1",
+            "given": [
+              "a public tenant with two registered repositories and no explicit public repository setting"
+            ],
+            "when": [
+              "GET /design/data/issues.json is served"
+            ],
+            "then": [
+              "the ambiguity is reported in a warning or payload signal and the fallback response is explicitly marked stale"
+            ]
+          },
+          {
+            "key": "DATAISSUES.3",
+            "name": "The fallback serves the design-pack root's rows when both roots carry issues.json",
+            "part": "P2",
+            "given": [
+              "a CONVEYOR_DESIGN_PACK_ROOT directory and a web_root directory whose issues.json files carry different rows"
+            ],
+            "when": [
+              "GET /design/data/issues.json falls back without a usable repository binding"
+            ],
+            "then": [
+              "the served rows come from the design-pack root and the payload is marked source=file and stale=true"
+            ]
+          },
+          {
+            "key": "DATAISSUES.4",
+            "name": "The image root still answers when the design-pack root is unset",
+            "part": "P2",
+            "given": [
+              "no CONVEYOR_DESIGN_PACK_ROOT and a web_root directory carrying issues.json"
+            ],
+            "when": [
+              "GET /design/data/issues.json falls back"
+            ],
+            "then": [
+              "the image root's issues.json is served unchanged"
+            ]
+          },
+          {
+            "key": "DATAISSUES.5",
+            "name": "The deployed public pack serves the synced registry rows",
+            "part": "P3",
+            "given": [
+              "the deployed conveyor image after this merge with a healthy design-pack-live git-sync"
+            ],
+            "when": [
+              "GET https://conveyor.nonagentic.ai/design/data/issues.json is read"
+            ],
+            "then": [
+              "its rows match the committed docs/design/data/issues.json at the deployed revision and its age is at most 120 seconds"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns `crates/api/src/issues.rs`, `crates/api/src/web.rs` call site and `crates/api/tests/issues.rs`; no schema, action or migration change.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (explicit binding, surfaced ambiguity, design-pack-root precedence) is fixed; the configuration mechanism and diagnostic shape are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the public pack currently serves 1,677 rows / max #3275 at `age_seconds=25511` while the synced and committed registry carries 1,728 rows / max #3348; the live GitHub read path is dead due to `ScopeError::Ambiguous`.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fb79df1800`; one read path in `crates/api/src/issues.rs:309-334,780-822`, one helper in `crates/api/src/web.rs:383-395`, and tests in `crates/api/tests/issues.rs`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one read-path fix and its test cases; no payload schema change beyond an optional diagnostic.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "DATAISSUES.1\u2013DATAISSUES.4 are Rust tests in `crates/api/tests/issues.rs`; DATAISSUES.5 is the deployment-gated live receipt recorded on #998.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DATAISSUES.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/api/tests/issues.rs::public_tenant_resolves_configured_repository_with_two_bindings"
+          },
+          {
+            "scenario": "DATAISSUES.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/api/tests/issues.rs::public_tenant_ambiguous_binding_is_surfaced"
+          },
+          {
+            "scenario": "DATAISSUES.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/api/tests/issues.rs::fallback_prefers_design_pack_root_over_image"
+          },
+          {
+            "scenario": "DATAISSUES.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/api/tests/issues.rs::fallback_uses_image_root_when_design_pack_root_unset"
+          },
+          {
+            "scenario": "DATAISSUES.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "produced: live /design/data/issues.json receipt posted on #998"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DATAISSUES.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "DATAISSUES.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "DATAISSUES.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "DATAISSUES.4",
+            "route": "test:rust"
+          },
+          {
+            "id": "DATAISSUES.5",
+            "route": "produced"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DATAISSUES.1` has no evidence",
+          "the DoD row for `DATAISSUES.2` has no evidence",
+          "the DoD row for `DATAISSUES.3` has no evidence",
+          "the DoD row for `DATAISSUES.4` has no evidence",
+          "the DoD row for `DATAISSUES.5` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3372,
+      "title": "ci: a PR whose own commits carry another unit's claim commit is refused",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3372",
+      "updatedAt": "2026-12-22T08:29:41Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want a PR whose own commits carry another unit's claim commit to be refused at creation, so that one unit's work cannot land under a different issue and turn the other unit's open PR into a duplicate.",
+        "scenarios": [
+          {
+            "key": "foreignclaim.1",
+            "name": "a PR whose own commits carry a claim for another issue is refused",
+            "part": "P1",
+            "given": [
+              "a head branch `issue/<n>-<slug>` whose `origin/main..HEAD` range carries"
+            ],
+            "when": [
+              "the guard decides that `gh pr create`"
+            ],
+            "then": [
+              "the command is denied",
+              "the reason names both issue numbers and the sanctioned route"
+            ]
+          },
+          {
+            "key": "foreignclaim.2",
+            "name": "a single-unit lane passes",
+            "part": "P1",
+            "given": [
+              "a head branch `issue/<n>-<slug>` whose range carries only `claim: conveyor#<n> \u2026`"
+            ],
+            "when": [
+              "the guard decides that `gh pr create`"
+            ],
+            "then": [
+              "it allows"
+            ]
+          },
+          {
+            "key": "foreignclaim.3",
+            "name": "a merged-from-main lane passes",
+            "part": "P2",
+            "given": [
+              "a lane that merged `origin/main`, where main itself carries a claim commit for another issue"
+            ],
+            "when": [
+              "the guard decides that `gh pr create`"
+            ],
+            "then": [
+              "it allows, because `origin/main..HEAD` excludes commits reachable from main"
+            ]
+          },
+          {
+            "key": "foreignclaim.4",
+            "name": "a lane behind main is still judged on its own commits",
+            "part": "P2",
+            "given": [
+              "a lane that is ahead 1 and behind 2 of `origin/main`"
+            ],
+            "when": [
+              "the guard decides that `gh pr create`"
+            ],
+            "then": [
+              "only the lane's own commits are read and its own claim does not fire"
+            ]
+          },
+          {
+            "key": "foreignclaim.5",
+            "name": "a multi-issue consolidation lane passes",
+            "part": "P2",
+            "given": [
+              "a lane whose body closes several issues and whose range carries a claim for each of them"
+            ],
+            "when": [
+              "the guard decides that `gh pr create`"
+            ],
+            "then": [
+              "it allows"
+            ]
+          },
+          {
+            "key": "foreignclaim.6",
+            "name": "the guard is registered in settings.json and named in CLAUDE.md",
+            "part": "P3",
+            "given": [
+              "the new guard file exists"
+            ],
+            "when": [
+              "`python3 scripts/check-skills.py` runs"
+            ],
+            "then": [
+              "it exits 0 and the `CLAUDE.md` guard list names the new guard"
+            ]
+          },
+          {
+            "key": "foreignclaim.7",
+            "name": "the refusal is catalogued",
+            "part": "P3",
+            "given": [
+              "the guard denies"
+            ],
+            "when": [
+              "`.claude/skills/conveyor-refusals/SKILL.md` is read"
+            ],
+            "then": [
+              "it carries a row naming the exact refusal string"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only `.claude/hooks/block-foreign-claim.py`, its test file,",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (a foreign claim is refused) is fixed; which existing guard to",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured gap in which #3357 carried #3318's 381 insertions and every",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `d9cec5ebf3`; every file named in Independent.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one guard, one test file, one registration line, two doc rows.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "seven `@verify` scenarios, each with a `Verify:` command above.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "foreignclaim.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "foreignclaim.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "foreignclaim.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "foreignclaim.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "foreignclaim.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "foreignclaim.6",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "foreignclaim.7",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          }
+        ],
+        "routes": [
+          {
+            "id": "foreignclaim.1",
+            "route": "refused",
+            "reason": "`python3 .claude/hooks/tests/test-foreign-claim.py` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
+          },
+          {
+            "id": "foreignclaim.2",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "foreignclaim.3",
+            "route": "refused",
+            "reason": "`python3 .claude/hooks/tests/test-foreign-claim.py` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
+          },
+          {
+            "id": "foreignclaim.4",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "foreignclaim.5",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "foreignclaim.6",
+            "route": "script"
+          },
+          {
+            "id": "foreignclaim.7",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `foreignclaim.1` has no evidence",
+          "the DoD row for `foreignclaim.2` has no evidence",
+          "the DoD row for `foreignclaim.3` has no evidence",
+          "the DoD row for `foreignclaim.4` has no evidence",
+          "the DoD row for `foreignclaim.5` has no evidence",
+          "the DoD row for `foreignclaim.6` has no evidence",
+          "the DoD row for `foreignclaim.7` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3371,
+      "title": "closure follow-up: record gate-affected.sh exit 0 at the #2505 head (closed #2505)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3371",
+      "updatedAt": "2026-12-22T08:14:17Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme's delivery owner, I want `bash scripts/ci/gate-affected.sh` run to exit 0 at the #2505 head and recorded with its output, so that the unit's local gate evidence is complete.",
+        "scenarios": [
+          {
+            "key": "CF-2505.1",
+            "name": "gate-affected.sh exits 0 at the exact head and the result is recorded",
+            "part": "P1",
+            "given": [
+              "a head carrying the #2505 slice-plan and register corrections"
+            ],
+            "when": [
+              "bash scripts/ci/gate-affected.sh runs at that exact head"
+            ],
+            "then": [
+              "it exits 0",
+              "the result, exit code and head sha are recorded in docs/evidence/closure-followup-2505.md"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/closure-followup-2505.md`; no other filed unit owns that file; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (gate-affected exit 0 recorded at a head); whether the recorded head is the PR #2523 merge or a follow-up head is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: #2505's DoD requires a gate-affected.sh exit 0 at the exact head, and none was recorded.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; the four plans, register, gate script and one evidence file are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one gate run and its durable record.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-2505.1` with `Verify:` `bash scripts/ci/gate-affected.sh`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-2505.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/gate-affected.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-2505.1",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-2505.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3370,
+      "title": "closure follow-up: record the #1594 design-pack publish and published study URL check (closed #1594)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3370",
+      "updatedAt": "2026-12-22T08:14:15Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a PMO lead, I want the design-pack publish run that republished the study page on merge and the published URL check recorded, so that #1594's closure evidence proves the page is actually served.",
+        "scenarios": [
+          {
+            "key": "CF-1594.1",
+            "name": "the design-pack publish run republished the study page and the URL returns it",
+            "part": "P1",
+            "given": [
+              "the design-pack publish workflow run on the merge carrying docs/design/Program_Architecture_and_Benefits_Realization.md"
+            ],
+            "when": [
+              "the published URL is fetched after the run"
+            ],
+            "then": [
+              "docs/evidence/closure-followup-1594.md records the successful publish run id, commit sha and result",
+              "the published study page returns HTTP 200 and carries the study's measured figures"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/closure-followup-1594.md` and `scripts/ci/tests/closure_followup_1594.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (publish run republished the page and the URL is checked); whether the recorded run is the original #1594 merge publish or the latest publish of the same source is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: #1594's DoD requires the merge republish and a post-run URL check, neither recorded.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; the study page, publish workflow, live URL and one evidence file plus one check harness are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one evidence record and its check.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-1594.1` with `Verify:` `bash scripts/ci/tests/closure_followup_1594.sh CF-1594.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-1594.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_1594.sh CF-1594.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-1594.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-1594.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3369,
+      "title": "closure follow-up: enforce PR-merge-commit equality for closure receipt merge_sha (closed #1480)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3369",
+      "updatedAt": "2026-12-22T08:14:13Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme's sponsoring group, I want a closure receipt's `merge_sha` to equal the merged PR's merge commit, so that a closure cannot certify an arbitrary main ancestor as its merge.",
+        "scenarios": [
+          {
+            "key": "CF-1480.1",
+            "name": "a non-PR merge ancestor of main is refused and the PR merge commit is accepted",
+            "part": "P1",
+            "given": [
+              "a closure whose merge_sha is an ancestor of main but not the merged PR's merge commit"
+            ],
+            "when": [
+              "the close action runs"
+            ],
+            "then": [
+              "it refuses with a named 409 error and a test asserts the refusal",
+              "a merge_sha equal to the merged PR's merge commit is still accepted"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `crates/actions/src/development.rs`, `crates/actions/tests/development_closure_receipt.rs` and any GitHub client method needed; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (merge_sha equals the PR merge commit); the exact client call and refusal code name are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: PR-merge-commit equality was explicitly deferred and a non-merge ancestor of main is currently accepted.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; the close function and one existing test file; one refusal and one acceptance assertion.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one validation change and its test.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-1480.1` with `Verify:` `crates/actions/tests/development_closure_receipt.rs::a_merge_sha_that_is_not_the_pr_merge_commit_is_refused`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-1480.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/development_closure_receipt.rs::a_merge_sha_that_is_not_the_pr_merge_commit_is_refused"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-1480.1",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-1480.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3368,
+      "title": "closure follow-up: measure the #1215 design-pack adoption window and record the owner's decision (closed #1215)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3368",
+      "updatedAt": "2026-12-22T08:14:11Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T13",
+          "color": "6E7781"
+        },
+        {
+          "name": "kata",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the delivery system's owner, I want the next 5 pack-touching PRs measured with the pre-registered instrument and the adopt/stop decision recorded, so that the #1215 kata is judged by its own prediction instead of being silently closed.",
+        "scenarios": [
+          {
+            "key": "CF-1215.1",
+            "name": "the 5-PR window is measured and the owner adopts or stops the change",
+            "part": "P1",
+            "given": [
+              "the instrument and prediction recorded verbatim on #1215's P1 comment"
+            ],
+            "when": [
+              "the next 5 pack-touching PRs after the pre-registered window start are measured at a fixed point"
+            ],
+            "then": [
+              "docs/evidence/design-pack-adoption-record.md records each PR's number, head, conflicted pack-path count and pack-file count against the baseline",
+              "the file records the owner's adopt/stop decision with owner and date, and the instrument and prediction are unchanged"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/design-pack-adoption-record.md` and `scripts/ci/tests/closure_followup_1215.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (5 measured PRs and the owner decision); the fixed point and PR selection follow the pre-registered window rule settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: #1215's P3.1 measurement window and adoption decision were deferred to a second PR that was never opened.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; the #1215 P1 instrument/prediction, the pack workflow and one evidence file plus one check harness are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; the adoption record and its check; the owner decision is recorded, never made by the kata.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-1215.1` with `Verify:` `bash scripts/ci/tests/closure_followup_1215.sh CF-1215.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-1215.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_1215.sh CF-1215.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-1215.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-1215.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3367,
+      "title": "closure follow-up: run and evidence the #1213 governance-log fixpoint (closed #1213)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3367",
+      "updatedAt": "2026-12-22T08:14:09Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As an architecture governance reader, I want the audit \u2192 publish \u2192 build-docs \u2192 publish \u2192 re-audit fixpoint run and recorded for the governance-log category, so that the published waiver record is proved current and #1213's closure evidence is complete.",
+        "scenarios": [
+          {
+            "key": "CF-1213.1",
+            "name": "the fixpoint steps exit 0 and the published governance-log check passes",
+            "part": "P1",
+            "given": [
+              "the architecture-governance-log category and its waiver render on main"
+            ],
+            "when": [
+              "audit, publish, build-docs, publish and re-audit run in order"
+            ],
+            "then": [
+              "every step exits 0 and the re-audit reports the governance-log package resolved",
+              "the published governance-log document passes python3 scripts/generate-standards.py --check-category architecture-governance-log, with the step outputs and shas recorded in docs/evidence/closure-followup-1213.md"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/closure-followup-1213.md` and `scripts/ci/tests/closure_followup_1213.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (the fixpoint runs in order and its receipt passes the category check); the capability publisher's mechanism is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: #1213's fixpoint was never run or evidenced; only the live audit was recorded.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; the audit, publish, build-docs and generator scripts and one check harness are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; the fixpoint receipt (and the capability publisher fix if required) plus one check harness.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-1213.1` with `Verify:` `bash scripts/ci/tests/closure_followup_1213.sh CF-1213.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-1213.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_1213.sh CF-1213.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-1213.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-1213.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3366,
+      "title": "closure follow-up: the #972 fresh arm's five cases are ok at the 1200 s bound (closed #972)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3366",
+      "updatedAt": "2026-12-22T08:14:07Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a benchmark operator, I want the deployed capability agent's `timeout_secs` to be 1200 and a fresh direct arm to record `produce_status ok` for cases 11149, 11490, 13112, 13158 and 13401, so that the long-prompt case set the 1200 s bound was raised for is proved live.",
+        "scenarios": [
+          {
+            "key": "CF-972.1",
+            "name": "the fresh arm's five former refusals all carry produce_status ok",
+            "part": "P1",
+            "given": [
+              "the deployed benchmark capability agent has timeout_secs 1200"
+            ],
+            "when": [
+              "the same 12-case direct arm runs against the live service"
+            ],
+            "then": [
+              "cases 11149, 11490, 13112, 13158 and 13401 each carry produce_status ok",
+              "no case records inference answered 524 or agent.timeout, and the run id and results are recorded in docs/evidence/closure-followup-972.md"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/closure-followup-972.md` and `scripts/ci/tests/closure_followup_972.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (five cases produce ok under the 1200 s bound); which deployment revision and run time are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: #972's five-case ok clause was never met or evidenced.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; `MAX_TIMEOUT_SECS`, the cap agent path, the existing evidence file and one check harness are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one receipt and its check (and a capability configuration update where live `timeout_secs` is not already 1200).",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-972.1` with `Verify:` `bash scripts/ci/tests/closure_followup_972.sh CF-972.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-972.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_972.sh CF-972.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-972.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-972.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3365,
+      "title": "closure follow-up: record the #921 deploy-completion evidence for migration 98 (closed #921)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3365",
+      "updatedAt": "2026-12-22T08:14:06Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor release manager, I want the #921 deploy-completion evidence recorded with the merge sha, migrate init success and pod readiness, so that the migration fix's live rollout is proven rather than implied.",
+        "scenarios": [
+          {
+            "key": "CF-921.1",
+            "name": "migrate init succeeds, the pod is ready and the deployed sha matches the merge",
+            "part": "P1",
+            "given": [
+              "the deploy that carried #921's migration 0098 fix"
+            ],
+            "when": [
+              "the deploy-completion state is observed and recorded"
+            ],
+            "then": [
+              "the migrate init container succeeded (exit 0), the pod is ready and the deployed sha is linked to the merge sha, and migration 0098 is recorded applied successful",
+              "where the historical pod record no longer exists, docs/evidence/closure-followup-921.md records the oldest available live observation and the basis explicitly"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/closure-followup-921.md` and `scripts/ci/tests/closure_followup_921.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (deploy-completion evidence recorded); whether the recorded deploy is the original #921 deploy or the oldest available live observation is settled at delivery with explicit basis.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: #921's deploy completion was never recorded on the issue or PR.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; the migration, ledger, live deploy observation and one check harness are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one evidence record and its check.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-921.1` with `Verify:` `bash scripts/ci/tests/closure_followup_921.sh CF-921.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-921.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_921.sh CF-921.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-921.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-921.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3364,
+      "title": "closure follow-up: record the #916 walk job, deployed suite and shell-byte evidence (closed #916)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3364",
+      "updatedAt": "2026-12-22T08:14:04Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "GEMBA-WALK",
+          "color": "1D76DB"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a walk maintainer, I want the #916 walk job, deployed suite and shell-byte comparison recorded with their runs and measurements, so that the render-generation fix is evidenced against its closure DoD.",
+        "scenarios": [
+          {
+            "key": "CF-916.1",
+            "name": "the walk job and deployed suite are green and shell bytes are unchanged within noise",
+            "part": "P1",
+            "given": [
+              "a head carrying the #916 render-generation fix and playwright.config.ts precise-memory switch"
+            ],
+            "when": [
+              "the walk job runs and the deployed perf suite measures the gzipped shell bytes"
+            ],
+            "then": [
+              "the walk job and the deployed suite are green with their run ids and heads recorded",
+              "the shell bytes are recorded before and after with the 250 KB budget and are unchanged within noise"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/closure-followup-916.md` and `scripts/ci/tests/closure_followup_916.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (green walk job and deployed suite, unchanged shell bytes recorded); the measurement run's timing is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: #916's walk job, deployed suite and shell-byte comparison were never recorded.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; the perf spec, walk workflow and existing walk-perf record are named; one evidence file and one check harness.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; evidence record plus check harness.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-916.1` with `Verify:` `bash scripts/ci/tests/closure_followup_916.sh CF-916.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-916.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_916.sh CF-916.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-916.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-916.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3363,
+      "title": "closure follow-up: the web workflow is green for the #572 typed-evidence console acceptance (closed #572)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3363",
+      "updatedAt": "2026-12-22T08:14:02Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor reviewer, I want the typed-evidence console acceptance and the web workflow result recorded with a green run id, head sha and the named Playwright spec, so that the merged console change is evidenced against its own DoD rather than only `gate.sh`.",
+        "scenarios": [
+          {
+            "key": "CF-572.1",
+            "name": "the web workflow and gate.sh are green and recorded for the typed-evidence spec",
+            "part": "P1",
+            "given": [
+              "apps/web/e2e/operations.spec.ts at a head carrying #572's changes"
+            ],
+            "when": [
+              "the web workflow and bash scripts/ci/gate.sh run at that head"
+            ],
+            "then": [
+              "the web workflow concludes success with operations.spec.ts green and gate.sh exits 0",
+              "docs/evidence/closure-followup-572.md records the web run id, head sha, spec name and results"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/closure-followup-572.md` and `scripts/ci/tests/closure_followup_572.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (a green web run and recorded acceptance); whether the recorded head is #572's original PR head or a follow-up head carrying the same change is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: #572's DoD requires the web workflow green on the PR, and only `gate.sh` passed.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; one spec, the web workflow and `gate.sh` are named; one evidence file and one check harness.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; evidence record plus check harness, optionally a flake fix if the web job is red.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-572.1` with `Verify:` `bash scripts/ci/tests/closure_followup_572.sh CF-572.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-572.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_572.sh CF-572.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-572.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-572.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3362,
+      "title": "closure follow-up: record the #20 CI timeout values and measured test-step timing evidence (closed #20)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3362",
+      "updatedAt": "2026-12-22T08:14:00Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want the #20 first-measured-run timeout values and before/after test-step timings recorded in durable evidence, or an explicit owner-recorded amendment where the wiped legacy workflow cannot supply them, so that the CI cost change's completion evidence is auditable.",
+        "scenarios": [
+          {
+            "key": "CF-20.1",
+            "name": "the timeout values and timings are recorded or owner-amended",
+            "part": "P1",
+            "given": [
+              "the #20 completion record and the legacy ci.yml absent from main"
+            ],
+            "when": [
+              "docs/evidence/2026-11-11-ci-cost-nextest.md is written"
+            ],
+            "then": [
+              "it records the 25.4-minute baseline and the 22m27s post-change test step with the source run ids",
+              "it records the unchanged timeout values (55/70) from a recovered source or an explicit owner-recorded amendment naming the owner, date and reason the wiped private workflow cannot supply them"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/evidence/2026-11-11-ci-cost-nextest.md` and `scripts/ci/tests/closure_followup_20.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (the timeout and timing evidence is durable or owner-amended); the evidence file's table shape is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: the #20 timeout values and measured timings are only in the closed issue and a wiped private repository.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; one evidence file and one check harness; the measured numbers are quoted in #20 and its comments.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one evidence record and its check.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-20.1` with `Verify:` `bash scripts/ci/tests/closure_followup_20.sh CF-20.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-20.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_20.sh CF-20.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-20.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-20.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3361,
+      "title": "closure follow-up: reconcile the audit contradiction table and evidence the docs checks (closed #18)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3361",
+      "updatedAt": "2026-12-22T08:13:58Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want every audit contradiction row resolved in a doc or explicitly deferred with a reason and owner, no stale count presented as current with applied migrations preserved, and the relative links and whitespace checks evidenced, so that the docs reconciliation of #18 can be audited to completion.",
+        "scenarios": [
+          {
+            "key": "CF-18.1",
+            "name": "every contradiction row carries a resolution or a reasoned owner deferral",
+            "part": "P1",
+            "given": [
+              "the 13 contradiction rows in docs/evidence/2026-11-10-plan-audit.md"
+            ],
+            "when": [
+              "the reconciliation evidence is written"
+            ],
+            "then": [
+              "each row is resolved in a named doc or explicitly deferred with a reason and an owner",
+              "the evidence file records the row-by-row disposition"
+            ]
+          },
+          {
+            "key": "CF-18.2",
+            "name": "no stale count is presented as current and migrations are preserved",
+            "part": "P2",
+            "given": [
+              "docs/plans/00-INDEX.md and the applied migrations under migrations/"
+            ],
+            "when": [
+              "the reconciled head is checked"
+            ],
+            "then": [
+              "every slice row names an issue or a closed-with-evidence state and no stale count is presented as current",
+              "the diff deletes no migration file and the check result is recorded in docs/evidence/closure-followup-18.md"
+            ]
+          },
+          {
+            "key": "CF-18.3",
+            "name": "links resolve and whitespace is clean at the head",
+            "part": "P3",
+            "given": [
+              "the docs changed by the reconciliation"
+            ],
+            "when": [
+              "the relative links are checked and git diff --check runs at the head"
+            ],
+            "then": [
+              "every relative link resolves and git diff --check exits 0",
+              "the results are recorded in docs/evidence/closure-followup-18.md"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches the reconciled docs, `docs/evidence/closure-followup-18.md` and `scripts/ci/tests/closure_followup_18.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (each contradiction row resolved or deferred with owner and reason, clean checks); the wording of the edits is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: the contradiction reconciliation, stale-count check and link/whitespace checks of #18 were never evidenced.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; the 13 audit rows, `docs/plans/00-INDEX.md` and one evidence file plus one check harness are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; docs only plus one check harness, three acceptance groups in one document.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenarios `@verify=CF-18.1`, `CF-18.2`, `CF-18.3` each with `Verify:` `bash scripts/ci/tests/closure_followup_18.sh <id>`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-18.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_18.sh CF-18.1"
+          },
+          {
+            "scenario": "CF-18.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_18.sh CF-18.2"
+          },
+          {
+            "scenario": "CF-18.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_18.sh CF-18.3"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-18.1",
+            "route": "harness"
+          },
+          {
+            "id": "CF-18.2",
+            "route": "harness"
+          },
+          {
+            "id": "CF-18.3",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-18.1` has no evidence",
+          "the DoD row for `CF-18.2` has no evidence",
+          "the DoD row for `CF-18.3` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3360,
+      "title": "closure follow-up: S17-CORE carries the live sandbox and gold/empty control receipts (closed #11)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3360",
+      "updatedAt": "2026-12-22T08:13:52Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "S17",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor programme reader, I want `docs/evidence/S17-CORE.md` to carry the complete final live sandbox and gold/empty control receipts, so that the S17 benchmark evidence can be audited from the repository instead of a closed issue comment.",
+        "scenarios": [
+          {
+            "key": "CF-11.1",
+            "name": "S17-CORE.md records the live sandbox and final gold/empty control receipts",
+            "part": "P1",
+            "given": [
+              "the #11 completion receipts for the relay image main@87de8e2e (digest sha256:4548be62)"
+            ],
+            "when": [
+              "docs/evidence/S17-CORE.md is completed"
+            ],
+            "then": [
+              "the file names the live sandbox lifecycle proof, the gold control run id with 50/50 and control_ok=true, the empty control run id with 0/50 and control_ok=true, and the deployed image and git sha",
+              "the recorded workspace-suite result is present and no receipt exists only in the issue comment"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "edits `docs/evidence/S17-CORE.md` and adds `scripts/ci/tests/closure_followup_11.sh`; no other filed unit owns those files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (the live receipts appear in the evidence file); the exact section layout is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named closure gap: the S17 live sandbox and control receipts exist only in a closed issue comment, not in the repository evidence.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fcc615abf6` named; one evidence file and one check harness; the receipts are already quoted in the source issue.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; a single evidence-file completion and its check.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenario `@verify=CF-11.1` with `Verify:` `bash scripts/ci/tests/closure_followup_11.sh CF-11.1`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CF-11.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/closure_followup_11.sh CF-11.1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CF-11.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `CF-11.1` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3356,
       "title": "chore: adopt five agent-platform hardening mechanisms \u2014 endpoint truthfulness, retire in-use teardown, outbox idempotency and abandon guard, release withdrawal, readiness not_applicable",
@@ -2956,9 +5557,9 @@
     {
       "number": 3333,
       "title": "ci: detect @verify ids a harness cannot emit, and report the honest backlog",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3333",
-      "updatedAt": "2026-12-22T07:08:50Z",
+      "updatedAt": "2026-12-22T08:41:45Z",
       "labels": [
         {
           "name": "unit",
@@ -4239,7 +6840,7 @@
       "title": "ci: scope the lean-model workflow ordering check to the checks job \u2014 main lean-model is red after #3284",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3325",
-      "updatedAt": "2026-12-22T06:10:19Z",
+      "updatedAt": "2026-12-22T08:25:31Z",
       "labels": [
         {
           "name": "unit",
@@ -4376,9 +6977,9 @@
     {
       "number": 3323,
       "title": "docs: reconcile the design pack with the readiness batch \u2014 live V2 shell, development surfaces, GitHub channel, toolkit catalogue and walk Organisation state",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3323",
-      "updatedAt": "2026-12-22T06:14:02Z",
+      "updatedAt": "2026-12-22T08:01:05Z",
       "labels": [
         {
           "name": "unit",
@@ -4645,9 +7246,9 @@
     {
       "number": 3322,
       "title": "fix(prompt): bind the prompt-management migration tests, scenario tags and benchmark-case refusal to the shipped behaviour",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3322",
-      "updatedAt": "2026-12-22T07:01:17Z",
+      "updatedAt": "2026-12-22T08:30:41Z",
       "labels": [
         {
           "name": "unit",
@@ -4767,26 +7368,26 @@
         "dod": [
           {
             "scenario": "PMC.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed in PR CI run 50995869884 Scenario attestation at 47dd3bf650 (PMC.1 [test:rust] passed)",
+            "evidenced": true,
             "verify": "cargo test -p conveyor-store --test context_manifest_schema"
           },
           {
             "scenario": "PMC.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed in PR CI run 50995869884 Scenario attestation at 47dd3bf650 (PMC.2 [test:rust] passed)",
+            "evidenced": true,
             "verify": "cargo test -p conveyor-store --test s16_schema"
           },
           {
             "scenario": "PMC.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed in PR CI run 50995869884 Scenario attestation at 47dd3bf650 (PMC.3 [test:rust] passed)",
+            "evidenced": true,
             "verify": "cargo test -p conveyor-actions --test prompt_knowledge"
           },
           {
             "scenario": "PMC.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed in PR CI run 50995869884 Scenario attestation at 47dd3bf650 (PMC.4 [test:rust] passed)",
+            "evidenced": true,
             "verify": "cargo test -p conveyor-actions --test process_agent"
           }
         ],
@@ -4810,13 +7411,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `PMC.1` has no evidence",
-          "the DoD row for `PMC.2` has no evidence",
-          "the DoD row for `PMC.3` has no evidence",
-          "the DoD row for `PMC.4` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -4963,9 +7559,9 @@
     {
       "number": 3318,
       "title": "hooks: four measured PR-creation bypasses closed, and the remediation harness wired",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3318",
-      "updatedAt": "2026-12-22T06:30:33Z",
+      "updatedAt": "2026-12-22T08:18:12Z",
       "labels": [
         {
           "name": "unit",
@@ -7599,7 +10195,7 @@
       "title": "prompt management follow-up: context manifests, destructive discard gate and SPEC 7.7 alignment",
       "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3293",
-      "updatedAt": "2026-12-22T05:28:01Z",
+      "updatedAt": "2026-12-22T08:31:11Z",
       "labels": [
         {
           "name": "unit",
@@ -7842,9 +10438,9 @@
           },
           {
             "scenario": "PMF.3",
-            "evidence": "passed in PR CI run 50872726114 checks-shard (3) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (prompt_audit_executed 7 passed)",
+            "evidence": "corrected and attested in PR CI run 50995869884 at 47dd3bf650 (PMC.3 [test:rust] passed; PR #3335 merged feff3528); PMF.3 tag now in `prompt_knowledge.rs` anchor scope/ownership tests",
             "evidenced": true,
-            "verify": "cargo test -p conveyor-actions --test prompt_audit_executed"
+            "verify": "cargo test -p conveyor-actions --test prompt_knowledge"
           },
           {
             "scenario": "PMF.4",
@@ -7854,9 +10450,9 @@
           },
           {
             "scenario": "PMF.5",
-            "evidence": "passed in PR CI run 50872726114 checks-shard (1) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (prompt_knowledge 11 passed)",
+            "evidence": "corrected and attested in PR CI run 50995869884 at 47dd3bf650 (PMC.4 [test:rust] passed; PR #3335 merged feff3528); PMF.5 tag now in `process_agent.rs` pre-manifest refusal tests",
             "evidenced": true,
-            "verify": "cargo test -p conveyor-actions --test prompt_knowledge"
+            "verify": "cargo test -p conveyor-actions --test process_agent"
           },
           {
             "scenario": "PMF.6",
@@ -7962,7 +10558,7 @@
       "title": "media: publish the media_production toolkit and prove the demo-film chain on the deployed conveyor",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3286",
-      "updatedAt": "2026-12-21T22:42:06Z",
+      "updatedAt": "2026-12-22T08:41:27Z",
       "labels": [
         {
           "name": "unit",
@@ -7973,7 +10569,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T15",
+          "name": "M5A",
           "color": "6E7781"
         }
       ],
@@ -10153,17 +12749,17 @@
     {
       "number": 3257,
       "title": "hooks: split_simple does not split on a lone & or parentheses \u2014 true & gh pr create passes the guards",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3257",
-      "updatedAt": "2026-12-22T06:29:23Z",
+      "updatedAt": "2026-12-22T08:18:12Z",
       "labels": []
     },
     {
       "number": 3256,
       "title": "hooks: PR-creation guards only inspect the gh pr create shape \u2014 gh api, curl and the web UI are unguarded",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3256",
-      "updatedAt": "2026-12-22T06:29:24Z",
+      "updatedAt": "2026-12-22T08:18:13Z",
       "labels": []
     },
     {
@@ -10171,8 +12767,13 @@
       "title": "docs: queue-operations skill points at codeql.yml, a workflow that does not exist",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3255",
-      "updatedAt": "2026-12-21T20:53:42Z",
-      "labels": []
+      "updatedAt": "2026-12-22T08:02:05Z",
+      "labels": [
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ]
     },
     {
       "number": 3254,
@@ -10209,9 +12810,9 @@
     {
       "number": 3250,
       "title": "fix: B-023 review cites a listed book source and repairs citation findings",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3250",
-      "updatedAt": "2026-12-21T21:17:28Z",
+      "updatedAt": "2026-12-22T08:12:22Z",
       "labels": [
         {
           "name": "unit",
@@ -239622,7 +242223,7 @@
       "title": "feat: the pack reads GitHub issues live, not from a committed copy",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/998",
-      "updatedAt": "2026-12-20T17:18:51Z",
+      "updatedAt": "2026-12-22T08:25:34Z",
       "labels": [
         {
           "name": "unit",
@@ -246018,7 +248619,7 @@
       "title": "ci: the image build is the merge-latency critical path at 19\u201325 min \u2014 cache the release compiles",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/915",
-      "updatedAt": "2026-12-20T23:35:48Z",
+      "updatedAt": "2026-12-22T08:25:32Z",
       "labels": [
         {
           "name": "unit",
