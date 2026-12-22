@@ -2279,11 +2279,31 @@ def main() -> int:
                 "naming it (backticked token or key field)"
             )
 
+    # ---- highest-migration source and range guards on the JSON ----
+    for label, gaps_list, gid in (
+        ("phase_c", (data.get("phase_c") or {}).get("gaps") or [], "ADM-C-GAP-04"),
+        ("phase_f", (data.get("phase_f") or {}).get("gaps") or [], "ADM-F-GAP-02"),
+    ):
+        for gap in gaps_list:
+            if isinstance(gap, dict) and gap.get("id") == gid:
+                if "migrations/0265_tenant_composite_document_and_board_list_fks.sql" not in str(gap.get("source", "")):
+                    errors.append(f"{label} gap {gid}: source does not cite the highest committed migration 0265")
+    payload_text = json.dumps(data, ensure_ascii=False)
+    for stale_range in ("0258–265", "0258–0265"):
+        if stale_range in payload_text:
+            errors.append(f"ADM-PHASE-ARTEFACTS.json: stale migration range {stale_range!r} implies 0262 exists")
+
     # ---- markdown doc checks ----
     if doc_text:
         for stale_head in ("b6d109b07c", "71a57e4380"):
             if stale_head in doc_text:
                 errors.append(f"ADM-PHASES.md: stale HEAD {stale_head} remains")
+        for stale_end in ("ending `0257_locale_catalog.sql`", "ending 0257_locale_catalog.sql"):
+            if stale_end in doc_text:
+                errors.append(f"ADM-PHASES.md: stale highest-migration ending {stale_end!r}")
+        for stale_range in ("0258–0265", "`0258`–`0265`", "0258–265"):
+            if stale_range in doc_text:
+                errors.append(f"ADM-PHASES.md: stale migration range {stale_range!r} implies 0262 exists")
         for marker in DOC_SECTIONS:
             if marker not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing section {marker!r}")
@@ -2341,6 +2361,28 @@ def main() -> int:
         ):
             if needle not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing {needle!r}")
+        # The Phase C markdown tables must carry the pinned per-context counts too: the §9.2 CD
+        # rows (context (...), pair values and trailing total) and the §9.5 bounded-context rows.
+        for m in re.finditer(r"(?m)^\| `(CD-\d\d)` \| ([^|]+) \| [^|]+ \| [^|]+ \| [^|]* \| (\d+) \|$", doc_text):
+            pairs = re.findall(r"`([a-z_]+)` \((\d+)\)", m.group(2))
+            if not pairs:
+                errors.append(f"ADM-PHASES.md {m.group(1)} row names no bounded context count")
+                continue
+            for ctx, count in pairs:
+                if ctx not in C_CONTEXT_COUNTS:
+                    errors.append(f"ADM-PHASES.md {m.group(1)} names unknown context {ctx!r}")
+                elif int(count) != C_CONTEXT_COUNTS[ctx]:
+                    errors.append(f"ADM-PHASES.md {m.group(1)} {ctx} count {count} != pinned {C_CONTEXT_COUNTS[ctx]}")
+            total = sum(int(c) for _, c in pairs if _ in C_CONTEXT_COUNTS)
+            if int(m.group(3)) != total:
+                errors.append(f"ADM-PHASES.md {m.group(1)} total {m.group(3)} != sum of its contexts {total}")
+        sec95 = doc_text.split("### 9.5", 1)[-1].split("### 9.6", 1)[0] if "### 9.5" in doc_text else ""
+        for ctx, want in C_CONTEXT_COUNTS.items():
+            row = re.search(rf"(?m)^\| `{ctx}` \| [^|\n]+ \| (\d+) \|", sec95)
+            if not row:
+                errors.append(f"ADM-PHASES.md §9.5 has no bounded-context row for {ctx}")
+            elif int(row.group(1)) != want:
+                errors.append(f"ADM-PHASES.md §9.5 row {ctx} count {row.group(1)} != pinned {want}")
         doc_tokens = set()
         doc_tokens.update(i.get("id") for i in baseline if isinstance(i, dict) and i.get("id"))
         doc_tokens.update(i.get("id") for i in target if isinstance(i, dict) and i.get("id"))

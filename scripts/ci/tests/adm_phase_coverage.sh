@@ -1402,7 +1402,7 @@ elif tag == "ADMC.5":
         must_contain(vision, needle, "ARCHITECTURE-VISION.md §8")
     for needle in ("(k.5)", "ADM-P-GAP", "ADM-C-GAP", "ADMC.5"):
         must_contain(trace, needle, "TRACEABILITY.md")
-    for needle in ("ADM-P-GAP-NN", "ADM-C-GAP-NN", "49 gaps", "Preliminary terminology register",
+    for needle in ("ADM-P-GAP-NN", "ADM-B-GAP-NN", "ADM-C-GAP-NN", "53 gaps", "Preliminary terminology register",
                    "architecture capability project plan"):
         must_contain(glossary, needle, "GLOSSARY.md")
     must_contain(readme, "ADMC.5", "05-model/README.md")
@@ -1570,29 +1570,50 @@ elif tag == "ADMC.6":
         t = b_gaps.get(gid, "")
         if "live-pending" not in t or "closed 2026-12-22" in t:
             error(f"{gid} must stay open — live-pending")
-    # mandatory seeded key coverage across the whole payload (same rule as the checker)
-    prepared = {}
-    def collect_prepared(node):
-        if isinstance(node, dict):
-            k = node.get("artifact_type_key")
-            es = node.get("entries")
-            st = str(node.get("status", "")).lower()
-            if isinstance(k, str) and k in standard and isinstance(es, list) and es and (st.startswith("draft") or st.startswith("prepared")):
-                prepared[k] = prepared.get(k, 0) + len(es)
-            for v in node.values():
-                collect_prepared(v)
-        elif isinstance(node, list):
-            for v in node:
-                collect_prepared(v)
-    collect_prepared(payload)
-    gap_texts = []
-    for phkey in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_b", "phase_f", "phase_g", "phase_preliminary", "phase_c"):
-        for g in (payload.get(phkey) or {}).get("gaps", []) or []:
-            if isinstance(g, dict):
-                gap_texts.append(str(g.get("text", "")))
+    # mandatory seeded key coverage, same rule as check_adm_phases.py: a prepared artefact inside
+    # the phase matching the key, or a structured ADM-<letter>-GAP-NN row in that same phase
+    # naming the key as a backticked token or a key field; free-text elsewhere does not count.
+    phase_letters = {"phase_preliminary": "P", "phase_a": "A", "phase_b": "B", "phase_c": "C",
+                     "phase_d": "D", "phase_e": "E", "phase_f": "F", "phase_g": "G", "phase_h": "H"}
+    def phase_artefact_candidates(phase_obj):
+        out = []
+        if isinstance(phase_obj.get("artefact"), dict):
+            out.append(phase_obj["artefact"])
+        if isinstance(phase_obj.get("artefacts"), list):
+            out.extend(a for a in phase_obj["artefacts"] if isinstance(a, dict))
+        return out
+    def gap_row_covers(gap, key):
+        if gap.get("key") == key or gap.get("artifact_type_key") == key:
+            return True
+        t = gap.get("text")
+        if not isinstance(t, str):
+            return False
+        if re.search(r"`" + re.escape(key) + r"`", t):
+            return True
+        return re.search(r"\bkey\s*:\s*`?" + re.escape(key) + r"`?(?![A-Za-z0-9_])", t) is not None
     for mk in sorted(mandatory_keys):
-        if prepared.get(mk, 0) <= 0 and not any(mk in t for t in gap_texts):
-            error(f"mandatory seeded artifact_type_key {mk!r} has neither prepared artefact content nor a named ADM-*-GAP-NN row")
+        covered = False
+        for phkey, letter in phase_letters.items():
+            phase = payload.get(phkey) or {}
+            for art in phase_artefact_candidates(phase):
+                if art.get("artifact_type_key") != mk:
+                    continue
+                es = art.get("entries")
+                st = str(art.get("status", "")).lower()
+                if isinstance(es, list) and es and (st.startswith("draft") or st.startswith("prepared")):
+                    covered = True
+                    break
+            if covered:
+                break
+            gap_rx = re.compile(rf"ADM-{letter}-GAP-\d\d")
+            for g in phase.get("gaps", []) or []:
+                if isinstance(g, dict) and isinstance(g.get("id"), str) and gap_rx.fullmatch(g["id"]) and gap_row_covers(g, mk):
+                    covered = True
+                    break
+            if covered:
+                break
+        if not covered:
+            error(f"mandatory seeded artifact_type_key {mk!r} has neither prepared artefact content in its phase nor a structured ADM-*-GAP-NN row naming it")
     p_arts = {a.get("artifact_type_key"): a for a in (payload.get("phase_preliminary") or {}).get("artefacts", []) if isinstance(a, dict)}
     for pk in ("principles_catalog", "principle_derivation", "principle_realization"):
         a = p_arts.get(pk) or {}

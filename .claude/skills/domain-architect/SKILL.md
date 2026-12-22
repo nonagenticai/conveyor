@@ -134,7 +134,7 @@ owner and the named gate approvers sign decisions through their own acts.
 
 | When | Hand to |
 |---|---|
-| A bounded domain's ArchiMate baseline/target views (PR-DIAG-01) | `archimate-modeller`, led under this role |
+| A bounded domain's ArchiMate baseline/target views (PR-DIAG-01) | `archimate-modeller`; `enterprise_architect` is the lead role and `domain_architect` supports the bounded-domain views |
 | PR-DIAG-01 steps 6 and 8 need model publication or document publication | outside this role's seed allowlist — allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
 | The enterprise standard, principles or a catalogue/matrix change | `enterprise-architect` / `standards-author` |
 | A decision, approval or Board act | the Architecture Board / `enterprise-architect` (never this role) |

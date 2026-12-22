@@ -1097,9 +1097,11 @@ typed outcome
 7. Read the advance result back — `projects.get` (the accepted phase node and the newly open next
    phase written by step 6). The programme-owned adm_phase and plateau keys under the project's meta
    cannot be written through `projects.update`: it refuses them 422 `meta_key_protected`. The
-   programme-owned keys are written only by `projects.programme_meta` (under portfolio:write), and
-   the retired plateau key is superseded by the project's `programme_stage` column (definition,
-   capability or delivery). Move the card — `cards.move`.
+   programme-owned adm_phase key is written by `projects.programme_meta` (under portfolio:write);
+   that action refuses the retired plateau key with 422 `meta_key_retired` (the plateau meta key
+   was removed in 0137), and the project's `programme_stage` column (definition, capability or
+   delivery) is set through `projects.update`'s `programme_stage` field. Move the card —
+   `cards.move`.
 
 **Gates and approvals.** Step 6 is the fail-closed `architecture.phases_advance` gate: it reads
 an adopted profile (a draft profile refuses), the phase must be the open one, one plateau's
@@ -1129,9 +1131,9 @@ contract id, compliance review id), the next phase open, the card; the phase is 
   `OutcomeRequired` / `ContractNotLive` / the gate's refusal (`architecture_soi_missing` for the
   SoI); the gate stays closed and nothing advances.
 - Step 7 is attempted through `projects.update` with the programme-owned adm_phase or plateau keys:
-  refused 422 `meta_key_protected` (`projects.programme_meta` is their writer and the retired
-  plateau key is superseded by `programme_stage`); the phase nodes written by step 6 are the record
-  of the advance.
+  refused 422 `meta_key_protected`; `projects.programme_meta` writes adm_phase and refuses the
+  retired plateau key with 422 `meta_key_retired`; `programme_stage` is the column, set through
+  `projects.update`. The phase nodes written by step 6 are the record of the advance.
 
 ```gherkin
 Feature: PR-ARCH-13 phase advance

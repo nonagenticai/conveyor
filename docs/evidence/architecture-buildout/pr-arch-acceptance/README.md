@@ -10,8 +10,8 @@ live verification is claimed. The procedure document docs/plans/procedures/archi
 The tests are source-complete integration tests in `crates/actions/tests/pr-arch-01.rs` …
 `pr-arch-14.rs`, exercising the served action surface against an ephemeral Postgres database
 (`support::Pg::fresh` through `arch::fixture`). Runtime execution is pending preflight
-(`cargo test -p conveyor-actions --test integration pr_arch_01` etc. once the main thread adds
-the module entries to `crates/actions/tests/all.rs`).
+(`cargo test -p conveyor-actions --test integration pr_arch_01` etc.; the module entries are in
+`crates/actions/tests/all.rs`).
 
 ## Procedure to test mapping
 
@@ -52,8 +52,8 @@ clock, database or compile:
 ## Procedure-body mismatches — resolved in the procedure document (session 23)
 
 All four mismatches below were reported to the procedure owner and are now fixed in
-`docs/plans/procedures/architecture-and-pm-procedures.md` (session 23, commit `fdf4182385`
-follow-up); the original note is kept for the record.
+`docs/plans/procedures/architecture-and-pm-procedures.md` (session 23, commit `46deefc30d`);
+the original note is kept for the record.
 
 - **`coverage.*` now exists at HEAD.** PR-ARCH-03 step 2 and PR-ARCH-05 steps 3–4, and the
   procedure document's §5 "to create" sentence, still mark the coverage census/read/diff as
@@ -74,8 +74,9 @@ follow-up); the original note is kept for the record.
   describe `publish.status` as job id/state/PR URL with the served bytes evidenced by the read-back.
 - **Generated HTML is stale.** `docs/design/docs/plans/procedures/architecture-and-pm-procedures.html`
   names `distinct_approver` for PR-ARCH-01/04 while the source markdown (`approval_records_the_approver`)
-  is authoritative. The generated file was not touched. **Resolved:** `docs/design/scripts/build-docs.py`
-  was rerun after the session-23 procedure edit so the generated HTML matches the markdown.
+  is authoritative. The generated file was not touched. **Resolved:** the docs pack was rebuilt after the session-23 procedure edits
+  (`python3 docs/design/scripts/build-docs.py`; `check-docs` 13 checks, 0 failures) so the
+  generated HTML matches the markdown.
 
 No approval row, no owner row and no live record are written by this work package. All tests
 remain preflight pending and live-pending until the main thread integrates them and a compiling

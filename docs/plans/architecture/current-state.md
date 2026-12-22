@@ -76,13 +76,13 @@ from `docs/design/data/coverage.json` `summary.projects` is:
 |---|---|
 | `built` | 10 (S05, S06, S06c, S15, S18, S19, S21, T17, T19F, T3) |
 | `standing` | 1 (PLATFORM) |
-| `planned` | 9 |
-| `unproven` | 60 |
+| `planned` | 10 |
+| `unproven` | 59 |
 | `archived` | 1 (S06a) |
 | `partial` / `absent` / `proposed` | 0 |
 | **Total** | **81** |
 
-Open-unit position: **30** rows with open units, **51** without. By track: `v1` 26, `v2` 22,
+Open-unit position: **34** rows with open units, **47** without. By track: `v1` 26, `v2` 22,
 `merqi` 13, `programme` 9, `architecture` 5, `maturity` 2, `agent` 1, `web` 1, `content` 1,
 untracked 1.
 
@@ -390,7 +390,7 @@ state.
 
 ### 6.5 Proof gap (the headline)
 
-**60 of 81 rows are `unproven`** by the coverage record's live-probe rule and **9 are `planned`**;
+**59 of 81 rows are `unproven`** by the coverage record's live-probe rule and **10 are `planned`**;
 **10 are `built`** (S05, S06, S06c, S15, S18, S19, S21, T17, T19F, T3), **1 is `standing`**
 (PLATFORM) and **1 is `archived`** (S06a). The served surface is broad
 (1327 actions) while the proven surface is narrow. The as-is baseline is therefore

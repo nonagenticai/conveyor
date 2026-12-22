@@ -146,6 +146,6 @@ sign-off or gate act, and nothing in this playbook is authority to do so.
 
 | When | Hand to |
 |---|---|
-| Motivation/Strategy views of a seeded ArchiMate diagram key (`principle_derivation`, `principle_realization`, `business_capability_map`, `value_stream_stages`, `benefits_diagram`; PR-DIAG-01) | `strategic-architect` (lead seat) and `archimate-modeller` (execution playbook) |
+| Motivation/Strategy views of a seeded ArchiMate diagram key (`principle_derivation`, `principle_realization`, `business_capability_map`, `value_stream_stages`, `benefits_diagram`; PR-DIAG-01) | `enterprise_architect` (lead seat; handoff to `strategic-architect` for these views) and `archimate-modeller` (execution playbook) |
 | A seeded catalogue or matrix key (`stakeholder_map`, `driver_goal_objective`) is the demand | `standards-author` entries route, with `artifact-taxonomy` for metadata |
 | An approval, Board decision or gate outcome | the Architecture Board / owner or the named gate approver (never this role) |

@@ -367,6 +367,46 @@ fn a_flow_endpoint_that_is_not_a_flow_node_is_a_finding() {
         assert!(findings[0].message.contains("lane"), "{findings:?}");
         assert!(findings[0].message.contains("flow node"), "{findings:?}");
     }
+
+    // A message flow starting at a pool is not a flow node either: pools are containers in this
+    // profile; a message flow across pools joins flow nodes in different pools.
+    {
+        let (start, pool, task, end) = (
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+        );
+        let bad_message = Uuid::now_v7();
+        let snapshot = snapshot(
+            vec![
+                element("start_event", start, "Start"),
+                element("pool", pool, "Supplier"),
+                element("task", task, "Send invoice"),
+                element("end_event", end, "End"),
+            ],
+            vec![
+                flow(Uuid::now_v7(), start, task),
+                flow(Uuid::now_v7(), task, end),
+                SnapshotRelationship {
+                    id: bad_message,
+                    kind: "message_flow".to_owned(),
+                    source_id: pool,
+                    target_id: task,
+                    meta: json!({}),
+                },
+            ],
+        );
+        let findings = check_bpmn(&snapshot);
+        assert_eq!(codes(&findings), vec!["flow_endpoint_not_flow_node"]);
+        assert_eq!(findings[0].relationship_id, Some(bad_message));
+        assert_eq!(
+            findings[0].pointer,
+            format!("/relationships/{bad_message}/source_id")
+        );
+        assert!(findings[0].message.contains("pool"), "{findings:?}");
+        assert!(findings[0].message.contains("flow node"), "{findings:?}");
+    }
 }
 
 /// `@verify=bpmn-gateway-default-legal`
