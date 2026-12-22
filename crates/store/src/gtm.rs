@@ -32,8 +32,8 @@ pub enum GtmStoreError {
     /// This action invocation is already a step of the run (`uq_gtm_run_step_invocation`).
     #[error("this action invocation is already recorded as a step of the run")]
     StepExists,
-    /// This action invocation already has a measurement on the run.
-    #[error("this action invocation already has a measurement on the run")]
+    /// This action invocation already has a measurement (`uq_gtm_measurement_invocation`).
+    #[error("this action invocation already has a measurement")]
     MeasurementExists,
     /// The run is not in `running` status.
     #[error("the GTM run is not running")]
@@ -176,7 +176,11 @@ pub async fn list_plans_tx(
 
 /// The approval-relevant facts of a strategy set: its anchors, its governed document and the
 /// claim/identity approval state. A set is approved only when the document is active and
-/// published AND every claim and the brand identity (when present) is approved.
+/// published AND every claim and the brand identity (when present) is approved. The claim and
+/// identity checks mirror the canonical `claim_approval_holds_tx` / `identity_approval_holds_tx`
+/// in `crates/actions/src/strategy.rs`: the row is approved for its current version, its
+/// `approval_id` is the latest approved decision for the canonical gate/target, and (for a claim)
+/// its source document is still active and published.
 #[derive(Clone, Debug)]
 pub struct StrategySetApproval {
     /// The strategy set id.
@@ -236,13 +240,66 @@ pub async fn strategy_set_approval_tx(
                     SELECT 1 FROM strategy_claim c
                      WHERE c.tenant_id = s.tenant_id
                        AND c.strategy_set_id = s.id
-                       AND c.status <> 'approved'
+                       AND (
+                           c.status <> 'approved'
+                           OR c.approved_by IS NULL
+                           OR c.approved_at IS NULL
+                           OR c.approval_id IS NULL
+                           OR c.approved_version IS DISTINCT FROM c.version
+                           OR (
+                               SELECT a.id
+                                 FROM approval a
+                                WHERE a.tenant_id = c.tenant_id
+                                  AND a.gate = 'strategy.claim.approve'
+                                  AND a.status = 'approved'
+                                  AND a.meta->>'target' = 'strategy_claim/' || c.id::text
+                                  AND a.created_at >= c.updated_at
+                                  AND EXISTS (
+                                      SELECT 1 FROM approval_decision dec
+                                       WHERE dec.tenant_id = a.tenant_id
+                                         AND dec.approval_id = a.id
+                                         AND dec.decision = 'approve'
+                                  )
+                                ORDER BY a.created_at DESC, a.id DESC
+                                LIMIT 1
+                           ) IS DISTINCT FROM c.approval_id
+                           OR NOT EXISTS (
+                               SELECT 1 FROM document src
+                                WHERE src.tenant_id = c.tenant_id
+                                  AND src.id = c.source_document_id
+                                  AND src.status = 'active'
+                                  AND src.published_at IS NOT NULL
+                           )
+                       )
                 ) AS claims_approved,
                 NOT EXISTS (
                     SELECT 1 FROM strategy_brand_identity i
                      WHERE i.tenant_id = s.tenant_id
                        AND i.strategy_set_id = s.id
-                       AND i.status <> 'approved'
+                       AND (
+                           i.status <> 'approved'
+                           OR i.approved_by IS NULL
+                           OR i.approved_at IS NULL
+                           OR i.approval_id IS NULL
+                           OR i.approved_version IS DISTINCT FROM i.version
+                           OR (
+                               SELECT a.id
+                                 FROM approval a
+                                WHERE a.tenant_id = i.tenant_id
+                                  AND a.gate = 'strategy.brand_identity.approve'
+                                  AND a.status = 'approved'
+                                  AND a.meta->>'target' = 'strategy_brand_identity/' || i.id::text
+                                  AND a.created_at >= i.updated_at
+                                  AND EXISTS (
+                                      SELECT 1 FROM approval_decision dec
+                                       WHERE dec.tenant_id = a.tenant_id
+                                         AND dec.approval_id = a.id
+                                         AND dec.decision = 'approve'
+                                  )
+                                ORDER BY a.created_at DESC, a.id DESC
+                                LIMIT 1
+                           ) IS DISTINCT FROM i.approval_id
+                       )
                 ) AS identity_approved
            FROM strategy_set s
            JOIN document d
@@ -857,7 +914,7 @@ const MEASUREMENT_COLUMNS: &str = "id, run_id, campaign_id, action_invocation_id
                                    created_at";
 
 /// Insert one measurement; the unique index refuses a second measurement for the same
-/// invocation on the same run.
+/// `action_invocation` in the tenant (one invocation is measured once, whatever the run).
 pub async fn insert_measurement_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

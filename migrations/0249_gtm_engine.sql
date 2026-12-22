@@ -16,13 +16,19 @@
 --     (never a fabricated step); the stage vocabulary stops at qualification and handover
 --     (ruling 26) — there is no sales stage and no `sales.*` step;
 --   * `gtm_measurement` records the `analyse.*` action invocation that closes publish -> proof
---     for a campaign.
+--     for a campaign (one measurement per action invocation per tenant).
 --
 -- Expand-only (new tables and indexes only; no existing table is altered). Forward only: never
 -- edit after this slice closes (migrations/README.md). Every table carries tenant_id and ENABLE +
 -- FORCE ROW LEVEL SECURITY on `app_current_tenant()` (the 0156/0192/0200 pattern), and every
 -- store statement also binds tenant_id explicitly. The schema-wide runtime GRANT in
 -- scripts/grants-runtime.sql covers the new tables; no explicit grant line is needed.
+--
+-- Tenant-composite FKs (`(tenant_id, x)` -> `(tenant_id, id)`) bind `gtm_run` to `gtm_plan`,
+-- `gtm_cadence` and `run` (all carry a `(tenant_id, id)` unique key; `run_tenant_id_key` is
+-- 0238:51). Existing tables that carry no tenant-composite unique key (`procedure`,
+-- `action_invocation`, `campaign`, `document`) keep the single-column FK plus explicit
+-- tenant-scoped reads in the store/action layer (the 0208/0212/0247 pattern).
 
 -- ── gtm_plan — one subject's GTM engine plan ──────────────────────────────────────────────
 CREATE TABLE gtm_plan (
@@ -145,7 +151,8 @@ CREATE TABLE gtm_run (
         FOREIGN KEY (tenant_id, plan_id)
         REFERENCES gtm_plan (tenant_id, id) ON DELETE CASCADE,
     CONSTRAINT gtm_run_cadence_fk
-        FOREIGN KEY (cadence_id) REFERENCES gtm_cadence (id) ON DELETE SET NULL,
+        FOREIGN KEY (tenant_id, cadence_id)
+        REFERENCES gtm_cadence (tenant_id, id) ON DELETE SET NULL (cadence_id),
     CONSTRAINT gtm_run_strategy_set_fk
         FOREIGN KEY (tenant_id, strategy_set_id)
         REFERENCES strategy_set (tenant_id, id),
@@ -158,7 +165,8 @@ CREATE TABLE gtm_run (
     CONSTRAINT gtm_run_procedure_fk
         FOREIGN KEY (procedure_id) REFERENCES procedure (id),
     CONSTRAINT gtm_run_run_fk
-        FOREIGN KEY (run_id) REFERENCES run (id) ON DELETE SET NULL,
+        FOREIGN KEY (tenant_id, run_id)
+        REFERENCES run (tenant_id, id) ON DELETE SET NULL (run_id),
     CONSTRAINT gtm_run_campaign_fk
         FOREIGN KEY (campaign_id) REFERENCES campaign (id),
     CONSTRAINT gtm_run_created_by_fk
@@ -260,8 +268,10 @@ CREATE TABLE gtm_measurement (
         FOREIGN KEY (created_by) REFERENCES app_user (id)
 );
 
+-- One measurement per `analyse.*` action invocation in a tenant: provenance is a fact of the
+-- invocation and is measured once, even if a later run names the same invocation.
 CREATE UNIQUE INDEX uq_gtm_measurement_invocation
-    ON gtm_measurement (tenant_id, run_id, action_invocation_id)
+    ON gtm_measurement (tenant_id, action_invocation_id)
     WHERE action_invocation_id IS NOT NULL;
 CREATE INDEX gtm_measurement_run_idx
     ON gtm_measurement (tenant_id, run_id, created_at, id);

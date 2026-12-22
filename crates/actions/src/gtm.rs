@@ -5,14 +5,16 @@
 //! The engine is a governed loop over the existing conveyor actions (never a second action
 //! registry, procedure store, run store, scheduler or CRM):
 //!
-//! * `gtm.plan_create` anchors one subject's plan to an anchored strategy set, a programme and a
-//!   project (the same anchor agreement `campaign.create` enforces);
+//! * `gtm.plan_create` anchors one subject's plan to an approved, anchored strategy set, a
+//!   programme and a project (the same anchor agreement `campaign.create` enforces) and writes
+//!   no row when the set has no anchor, its anchor mismatches, or it is unapproved;
 //! * `gtm.cadence_set` validates the five-field cron with the existing `store::schedule::Cron`
 //!   parser and stores the next occurrence;
 //! * `gtm.run_start` requires an APPROVED strategy set (its governed document is active and
-//!   published with every claim and the brand identity approved), a published canonical
-//!   `gtm.loop` procedure (the same key in every tenant — no per-tenant fork) and creates one
-//!   governed `run` row plus the `gtm_run` row;
+//!   published with every claim and the brand identity approved under the canonical approval
+//!   holds), a published canonical `gtm.loop` procedure (the same key and template in every
+//!   tenant — each tenant materialises its own RLS-scoped row; no per-tenant fork) and creates
+//!   one governed `run` row plus the `gtm_run` row;
 //! * `gtm.run_step` records one step ONLY from a real, successful `action_invocation` row whose
 //!   action the stage accepts; the stage vocabulary stops at qualification and handover (ruling
 //!   26) and has no sales stage;
@@ -168,7 +170,7 @@ fn gtm_error(error: store::gtm::GtmStoreError, action: &str) -> ActionError {
         E::MeasurementExists => ActionError::new(
             409,
             "gtm_measurement_exists",
-            "this action invocation already has a measurement on the run",
+            "this action invocation already has a measurement",
         ),
         E::RunNotRunning => {
             ActionError::new(409, "gtm_run_not_running", "the GTM run is not running")
@@ -921,7 +923,9 @@ async fn write_lead_tx(
 
 // ── plan ────────────────────────────────────────────────────────────────────────────────
 
-/// Create one GTM engine plan anchored to an anchored strategy set, programme and project.
+/// Create one GTM engine plan anchored to an approved, anchored strategy set, programme and
+/// project. A set with no anchor, a mismatched anchor or no approval is refused before any row
+/// is written (WVE.7.6).
 #[crate::action(
     name = "gtm.plan_create",
     version = 1,
@@ -1011,6 +1015,17 @@ async fn gtm_plan_create(
                 "the strategy set must be anchored to a programme or a portfolio",
             ));
         }
+    }
+    if !set.approved() {
+        return Err(ActionError::new(
+            409,
+            "strategy_set_unapproved",
+            format!(
+                "strategy set {} is not approved: its governed document must be active and \
+                 published and every claim and the brand identity (when present) approved",
+                input.strategy_set_id
+            ),
+        ));
     }
     let record = store::gtm::insert_plan_tx(
         &mut *tx,

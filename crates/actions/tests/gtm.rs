@@ -31,6 +31,9 @@ use uuid::Uuid;
 
 const TOKEN: &str = "dev:alice";
 const GTM_PROCEDURE_KEY: &str = "gtm.loop";
+const GTM_PROCEDURE_TITLE: &str = "GTM engine loop";
+const GTM_PROCEDURE_DESCRIPTION: &str =
+    "Governed strategy-to-proof loop over existing conveyor actions";
 
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
@@ -323,8 +326,8 @@ async fn publish_gtm_procedure(running: &support::Running, token: &str) -> Uuid 
             token,
             json!({
                 "key": GTM_PROCEDURE_KEY,
-                "title": "GTM engine loop",
-                "description": "Governed strategy-to-proof loop over existing conveyor actions",
+                "title": GTM_PROCEDURE_TITLE,
+                "description": GTM_PROCEDURE_DESCRIPTION,
                 "acceptance_criteria": [
                     "every step is a real action invocation and the loop closes with a diagnostics measurement"
                 ],
@@ -350,6 +353,102 @@ async fn publish_gtm_procedure(running: &support::Running, token: &str) -> Uuid 
         .await;
     assert_eq!(status, 200, "procedures.publish: {body}");
     id
+}
+
+/// Compose, approve and publish a source page through the real document actions.
+async fn publish_source_document(running: &support::Running, title: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "documents.compose",
+            TOKEN,
+            json!({"title": title, "body": format!("# {title}\n\nPublished evidence.\n")}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "documents.compose: {body}");
+    let out = output(&body);
+    let id = text(out, "id");
+    let version = out["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("document version in {body}"));
+    support::approve_publish(running, TOKEN, &id).await;
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            TOKEN,
+            json!({"id": id, "publish": true}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.publish: {published}");
+    id
+}
+
+/// Add one claim to a strategy set, citing a published source document.
+async fn add_claim(
+    running: &support::Running,
+    strategy_set_id: Uuid,
+    source_id: &str,
+    claim_text: &str,
+) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": strategy_set_id,
+                "text": claim_text,
+                "source_id": source_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.claim_add: {body}");
+    uuid_of(output(&body), "id")
+}
+
+/// Request a gate and decide it as the tenant's person reviewer.
+async fn approve_gate(
+    running: &support::Running,
+    requester: &str,
+    gate: &str,
+    target: String,
+) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            requester,
+            json!({
+                "gate": gate,
+                "kind": "gate",
+                "description": format!("Approve {gate}"),
+                "target": target,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.request {gate}: {body}");
+    let approval_id = uuid_of(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.decide {gate}: {body}");
+    approval_id
 }
 
 async fn latest_invocation_id(pg: &support::Pg, tenant_id: Uuid, action: &str) -> Uuid {
@@ -912,7 +1011,7 @@ async fn gtm_loop_closes_strategy_to_measurement() {
 /// @verify=WVE.7.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn gtm_campaign_requires_approved_strategy_and_published_coa() {
-    let fx = gtm_fixture(false, true, true).await;
+    let fx = gtm_fixture(true, true, true).await;
     let plan_id = create_plan(
         &fx.running,
         TOKEN,
@@ -921,7 +1020,7 @@ async fn gtm_campaign_requires_approved_strategy_and_published_coa() {
         fx.project_id,
         fx.strategy_set_id,
         "conveyor",
-        "Unapproved strategy plan",
+        "Engine plan",
     )
     .await;
 
@@ -947,7 +1046,16 @@ async fn gtm_campaign_requires_approved_strategy_and_published_coa() {
             .await
             .expect("count campaigns");
 
-    // Fails closed while the strategy set's governed document is unpublished/unapproved.
+    // Fails closed while the strategy set is unapproved: a draft claim (even on a published
+    // governed document) makes the canonical approval hold false.
+    let source_id = publish_source_document(&fx.running, "Campaign claim evidence").await;
+    let claim_id = add_claim(
+        &fx.running,
+        fx.strategy_set_id,
+        &source_id,
+        "Customers value governed evidence",
+    )
+    .await;
     let (status, refused) = fx
         .running
         .invoke(
@@ -962,13 +1070,12 @@ async fn gtm_campaign_requires_approved_strategy_and_published_coa() {
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
 
-    // Publish the strategy set (a human-approved document) and use a draft COA model.
-    publish_strategy_doc(
+    // Approving the claim restores the approved strategy set; use a draft COA model next.
+    approve_gate(
         &fx.running,
         TOKEN,
-        support::REVIEWER,
-        &fx.strategy_doc_id,
-        fx.strategy_doc_version,
+        "strategy.claim.approve",
+        format!("strategy_claim/{claim_id}"),
     )
     .await;
     let (_draft_model, draft_coa) = model_with_element(
@@ -1188,7 +1295,8 @@ async fn tenant_a_first_and_client_tenant_reuses_procedure() {
     );
     let procedure_a = uuid_of(output(&run_a_body), "procedure_id");
 
-    // Client tenant (dev-b) reuses the same canonical procedure key — no per-tenant fork.
+    // Client tenant (dev-b) reuses the same canonical procedure key and template; procedures are
+    // tenant-scoped under RLS, so each tenant materialises its own row (no per-tenant fork).
     let bob = support::seed(&fx.pg, "dev-b", "bob", "Bob").await;
     add_member(&fx.pg, bob.tenant_id, "carol", "Carol").await;
     let programme_b = tenant_programme(&fx.pg, &bob).await;
@@ -1215,10 +1323,6 @@ async fn tenant_a_first_and_client_tenant_reuses_procedure() {
     )
     .await;
     let procedure_b = publish_gtm_procedure(&fx.running, "dev:bob").await;
-    assert_ne!(
-        procedure_a, procedure_b,
-        "each tenant publishes its own row of the same procedure key"
-    );
     let run_b_response = fx
         .running
         .invoke(
@@ -1275,20 +1379,29 @@ async fn tenant_a_first_and_client_tenant_reuses_procedure() {
     let procedure_b_pinned = uuid_of(output(&fetched_b), "procedure_id");
     assert_eq!(procedure_b_pinned, procedure_b);
 
-    // Both tenants' procedure rows carry the one canonical key.
-    let keys: Vec<(Uuid, String)> = sqlx::query_as(
-        "SELECT id, key FROM procedure
-          WHERE (tenant_id = $1 AND id = $2) OR (tenant_id = $3 AND id = $4)",
-    )
-    .bind(fx.seeded.tenant_id)
-    .bind(procedure_a)
-    .bind(bob.tenant_id)
-    .bind(procedure_b)
-    .fetch_all(&fx.pg.super_pool)
-    .await
-    .expect("read both procedure rows");
-    assert_eq!(keys.len(), 2);
-    assert!(keys.iter().all(|(_, key)| key == GTM_PROCEDURE_KEY));
+    // Each tenant materialises its own RLS-scoped procedure row from the same canonical key and
+    // template source (no per-tenant forked procedure or tenant-specific template).
+    let template_sql = "SELECT key, title, description, acceptance_criteria, inspection, outputs
+                          FROM procedure WHERE tenant_id = $1 AND id = $2";
+    let template_a: (String, String, String, Value, Value, Value) = sqlx::query_as(template_sql)
+        .bind(fx.seeded.tenant_id)
+        .bind(procedure_a)
+        .fetch_one(&fx.pg.super_pool)
+        .await
+        .expect("tenant A procedure row");
+    let template_b: (String, String, String, Value, Value, Value) = sqlx::query_as(template_sql)
+        .bind(bob.tenant_id)
+        .bind(procedure_b)
+        .fetch_one(&fx.pg.super_pool)
+        .await
+        .expect("client tenant procedure row");
+    assert_eq!(
+        template_a, template_b,
+        "client tenants reuse the same gtm.loop procedure key and template source"
+    );
+    assert_eq!(template_a.0, GTM_PROCEDURE_KEY);
+    assert_eq!(template_a.1, GTM_PROCEDURE_TITLE);
+    assert_eq!(template_a.2, GTM_PROCEDURE_DESCRIPTION);
 
     // Tenant A's run came first.
     let times: (chrono::DateTime<chrono::Utc>, chrono::DateTime<chrono::Utc>) = sqlx::query_as(
@@ -1424,6 +1537,52 @@ async fn gtm_fails_closed_and_never_self_approves() {
     assert_eq!(status, 422, "{refused}");
     assert_eq!(refused["errors"][0]["code"], "anchor_mismatch", "{refused}");
 
+    // An unapproved strategy set is refused by plan_create before any row is written.
+    let plans_before: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM gtm_plan WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count gtm_plan");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            json!({
+                "subject": "conveyor",
+                "title": "Unapproved strategy plan",
+                "strategy_set_id": fx.strategy_set_id,
+                "programme_id": fx.programme_id,
+                "project_id": fx.project_id,
+                "accountable_seat": fx.seeded.user_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+    let plans_after: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM gtm_plan WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count gtm_plan");
+    assert_eq!(
+        plans_after, plans_before,
+        "an unapproved strategy set writes no gtm_plan row"
+    );
+
+    publish_strategy_doc(
+        &fx.running,
+        TOKEN,
+        support::REVIEWER,
+        &fx.strategy_doc_id,
+        fx.strategy_doc_version,
+    )
+    .await;
     let plan_id = create_plan(
         &fx.running,
         TOKEN,
@@ -1435,6 +1594,29 @@ async fn gtm_fails_closed_and_never_self_approves() {
         "Fail-closed plan",
     )
     .await;
+
+    // A draft claim makes the set unapproved again: run_start is refused before any row is
+    // written (no gtm_run and no governed run).
+    let source_id = publish_source_document(&fx.running, "Fail-closed claim evidence").await;
+    let claim_id = add_claim(
+        &fx.running,
+        fx.strategy_set_id,
+        &source_id,
+        "Customers value evidence",
+    )
+    .await;
+    let gtm_runs_before: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM gtm_run WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count gtm_run");
+    let governed_runs_before: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM run WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count run");
     let (status, refused) = fx
         .running
         .invoke(
@@ -1448,13 +1630,33 @@ async fn gtm_fails_closed_and_never_self_approves() {
         .await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+    let gtm_runs_after: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM gtm_run WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count gtm_run");
+    let governed_runs_after: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM run WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count run");
+    assert_eq!(
+        gtm_runs_after, gtm_runs_before,
+        "an unapproved strategy set writes no gtm_run row"
+    );
+    assert_eq!(
+        governed_runs_after, governed_runs_before,
+        "an unapproved strategy set writes no governed run row"
+    );
 
-    publish_strategy_doc(
+    // Approving the claim restores the approved set.
+    approve_gate(
         &fx.running,
         TOKEN,
-        support::REVIEWER,
-        &fx.strategy_doc_id,
-        fx.strategy_doc_version,
+        "strategy.claim.approve",
+        format!("strategy_claim/{claim_id}"),
     )
     .await;
 
@@ -1545,6 +1747,347 @@ async fn gtm_fails_closed_and_never_self_approves() {
         decisions_before, decisions_after,
         "the GTM engine writes no approval decision (no self-approval)"
     );
+}
+
+/// @verify=WVE.7.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn gtm_strategy_approval_holds_require_canonical_proof() {
+    let fx = gtm_fixture(true, true, true).await;
+    let source_id = publish_source_document(&fx.running, "Claim evidence").await;
+    let claim_id = add_claim(
+        &fx.running,
+        fx.strategy_set_id,
+        &source_id,
+        "Customers value evidence",
+    )
+    .await;
+    let plan_input = |subject: &str, title: &str| {
+        json!({
+            "subject": subject,
+            "title": title,
+            "strategy_set_id": fx.strategy_set_id,
+            "programme_id": fx.programme_id,
+            "project_id": fx.project_id,
+            "accountable_seat": fx.seeded.user_id,
+        })
+    };
+
+    // A draft claim makes the set unapproved: plan_create refuses before writing any plan row.
+    let plans_before: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM gtm_plan WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count gtm_plan");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input("conveyor-approval-holds", "Draft claim plan"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+    let plans_after: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM gtm_plan WHERE tenant_id = $1")
+            .bind(fx.seeded.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count gtm_plan");
+    assert_eq!(
+        plans_after, plans_before,
+        "an unapproved strategy set writes no gtm_plan row"
+    );
+
+    // Approving the claim restores the approved set; the same subject now creates a plan.
+    let claim_approval = approve_gate(
+        &fx.running,
+        TOKEN,
+        "strategy.claim.approve",
+        format!("strategy_claim/{claim_id}"),
+    )
+    .await;
+    let (status, created) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input("conveyor-approval-holds", "Approved claim plan"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+
+    // Canonical approval holds: an approved_version that no longer matches the claim version is
+    // refused.
+    sqlx::query(
+        "UPDATE strategy_claim
+            SET approved_version = version + 1
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(claim_id)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("drift the claim approved_version");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input("conveyor-claim-version-drift", "Claim version drift plan"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+    sqlx::query(
+        "UPDATE strategy_claim
+            SET approved_version = version
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(claim_id)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("restore the claim approved_version");
+
+    // Canonical approval holds: an approval whose target no longer names this claim is refused.
+    sqlx::query(
+        "UPDATE approval
+            SET meta = jsonb_set(meta, '{target}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(claim_approval)
+    .bind(format!("strategy_claim/{}", Uuid::now_v7()))
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("drift the claim approval target");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input("conveyor-claim-target-drift", "Claim target drift plan"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+    sqlx::query(
+        "UPDATE approval
+            SET meta = jsonb_set(meta, '{target}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(claim_approval)
+    .bind(format!("strategy_claim/{claim_id}"))
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("restore the claim approval target");
+
+    // Brand identity: a draft identity makes the set unapproved; approving it restores the set.
+    let brand_facts = json!({
+        "palette": ["#0b3d2e", "#f4f1e8"],
+        "typography": ["Inter"],
+        "voice": {"required_terms": ["evidence"], "forbidden_terms": ["hype"]}
+    });
+    let (status, identity_created) = fx
+        .running
+        .invoke(
+            "strategy.brand_identity_set",
+            TOKEN,
+            json!({
+                "strategy_set_id": fx.strategy_set_id,
+                "name": "Conveyor",
+                "voice": {"tone": "direct"},
+                "visuals": {"logo": "conveyor-mark"},
+                "narrative": "Governed delivery for owner-led product companies.",
+                "perceived_value_index": {"candidate": true, "score": 0.72},
+                "brand_facts": brand_facts,
+                "brand_facts_provenance": {
+                    "source": "caller",
+                    "note": "recorded by the caller"
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 201,
+        "strategy.brand_identity_set: {identity_created}"
+    );
+    let identity_id = uuid_of(output(&identity_created), "id");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input("conveyor-identity-draft", "Identity draft plan"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+    let identity_approval = approve_gate(
+        &fx.running,
+        TOKEN,
+        "strategy.brand_identity.approve",
+        format!("strategy_brand_identity/{identity_id}"),
+    )
+    .await;
+    let (status, created) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input("conveyor-identity-draft", "Identity approved plan"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+
+    // Canonical identity approval holds: approved_version and target must match.
+    sqlx::query(
+        "UPDATE strategy_brand_identity
+            SET approved_version = version + 1
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(identity_id)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("drift the identity approved_version");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input(
+                "conveyor-identity-version-drift",
+                "Identity version drift plan",
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+    sqlx::query(
+        "UPDATE strategy_brand_identity
+            SET approved_version = version
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(identity_id)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("restore the identity approved_version");
+    sqlx::query(
+        "UPDATE approval
+            SET meta = jsonb_set(meta, '{target}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(identity_approval)
+    .bind(format!("strategy_brand_identity/{}", Uuid::now_v7()))
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("drift the identity approval target");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input(
+                "conveyor-identity-target-drift",
+                "Identity target drift plan",
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+    sqlx::query(
+        "UPDATE approval
+            SET meta = jsonb_set(meta, '{target}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(identity_approval)
+    .bind(format!("strategy_brand_identity/{identity_id}"))
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("restore the identity approval target");
+
+    // Canonical claim holds: an unpublished source document makes the claim unusable.
+    sqlx::query(
+        "UPDATE document
+            SET status = 'rejected', published_at = NULL
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(Uuid::parse_str(&source_id).expect("source document uuid"))
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("unpublish the claim source document");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input("conveyor-source-unpublished", "Unpublished source plan"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "strategy_set_unapproved", "{refused}");
+
+    // Restoring the source document restores the approved set.
+    sqlx::query(
+        "UPDATE document
+            SET status = 'active', published_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(Uuid::parse_str(&source_id).expect("source document uuid"))
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("republish the claim source document");
+    let (status, created) = fx
+        .running
+        .invoke(
+            "gtm.plan_create",
+            TOKEN,
+            plan_input("conveyor-source-unpublished", "Republished source plan"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
 }
 
 // ── WVE.7.7 ─────────────────────────────────────────────────────────────────────────────
@@ -1940,6 +2483,43 @@ async fn gtm_measurement_requires_analyse_invocation_provenance() {
             TOKEN,
             json!({
                 "gtm_run_id": run_id,
+                "campaign_id": campaign_id,
+                "action_invocation_id": diagnostics_invocation,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "gtm_measurement_exists", "{refused}");
+
+    // One measurement per action invocation per tenant: the same invocation cannot be measured
+    // again on a later run of the same plan.
+    let (status, failed) = fx
+        .running
+        .invoke(
+            "gtm.run_fail",
+            TOKEN,
+            json!({
+                "gtm_run_id": run_id,
+                "error_class": "test_reset",
+                "error_message": "end the first run before the cross-run duplicate check",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "gtm.run_fail: {failed}");
+    let (second_run, _second_governed) = start_run(&fx.running, TOKEN, plan_id, None).await;
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.measurement_record",
+            TOKEN,
+            json!({
+                "gtm_run_id": second_run,
                 "campaign_id": campaign_id,
                 "action_invocation_id": diagnostics_invocation,
             }),

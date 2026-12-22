@@ -27,22 +27,26 @@
 #                 fixtures (injected sales.advance, dropped sales_transition assertion) are
 #                 refused.
 # @verify=WVE.7.4 tenant A (conveyor) runs first and client tenants reuse the one canonical
-#                 `gtm.loop` procedure key with no per-tenant fork; negative fixtures (mutated
-#                 canonical key, mutated constant) are refused.
+#                 `gtm.loop` procedure key and template (each tenant materialises its own
+#                 RLS-scoped row); no per-tenant fork; negative fixtures (mutated canonical key,
+#                 mutated constant) are refused.
 # @verify=WVE.7.5 archived Python marketing/sales/growth are not ported; no runtime dependency
 #                 exists and the engine rebuilds research and claims on conveyor actions;
 #                 negative fixtures (injected python reference, dropped research stage token) are
 #                 refused.
-# @verify=WVE.7.6 the engine fails closed on unanchored/unapproved anchors and writes no
-#                 approval row or decision (no self-approval); negative fixtures (injected
-#                 approvals.decide, dropped unanchored refusal) are refused.
+# @verify=WVE.7.6 the engine fails closed on unanchored/unapproved anchors (plan_create and
+#                 run_start refuse an unapproved strategy set before any row is written) and
+#                 writes no approval row or decision (no self-approval); negative fixtures
+#                 (injected approvals.decide, dropped unanchored refusal, dropped plan_create
+#                 approval check) are refused.
 # @verify=WVE.7.7 the cadence is validated by the existing cron parser and a loop step is
 #                 refused unless it names a real, successful, stage-accepted invocation; negative
 #                 fixtures (dropped cron parser, dropped stage_out_of_order) are refused.
 # @verify=WVE.7.8 a measurement records an analyse.* action invocation's provenance (action and
-#                 input hash from the invocation row) and refuses a non-diagnostics invocation or
-#                 a duplicate; negative fixtures (dropped measurement_not_diagnostics, dropped
-#                 analyse.* guard) are refused.
+#                 input hash from the invocation row), one measurement per invocation per tenant
+#                 (unique (tenant_id, action_invocation_id)), and refuses a non-diagnostics
+#                 invocation or a duplicate; negative fixtures (dropped measurement_not_diagnostics,
+#                 dropped analyse.* guard) are refused.
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 set -euo pipefail
@@ -172,6 +176,22 @@ def common_problems(t):
         problems.append(f"{MIGRATION}: tenant_id default app_current_tenant() is missing")
     if "CHECK (procedure_key = 'gtm.loop')" not in migration:
         problems.append(f"{MIGRATION}: gtm_run.procedure_key must be canonical 'gtm.loop'")
+    if (
+        "FOREIGN KEY (tenant_id, cadence_id)" not in migration
+        or "REFERENCES gtm_cadence (tenant_id, id)" not in migration
+    ):
+        problems.append(f"{MIGRATION}: gtm_run.cadence_id must use the tenant-composite FK")
+    if (
+        "FOREIGN KEY (tenant_id, run_id)" not in migration
+        or "REFERENCES run (tenant_id, id)" not in migration
+    ):
+        problems.append(f"{MIGRATION}: gtm_run.run_id must use the tenant-composite FK")
+    if "FOREIGN KEY (cadence_id)" in migration or "FOREIGN KEY (run_id)" in migration:
+        problems.append(f"{MIGRATION}: single-column cadence/run FK must not remain")
+    if "ON gtm_measurement (tenant_id, action_invocation_id)" not in migration:
+        problems.append(
+            f"{MIGRATION}: uq_gtm_measurement_invocation must be (tenant_id, action_invocation_id)"
+        )
     stage_block = re.search(
         r"current_stage.*?CHECK \(current_stage IN \((.*?)\)\)", migration, re.S
     )
@@ -346,6 +366,13 @@ def scenario_problems(tag, t):
         for forbidden in ("approvals.decide", "INSERT INTO approval", "approval_decision"):
             if forbidden in actions:
                 problems.append(f"{ACTIONS}: WVE.7.6 forbids self-approval literal {forbidden!r}")
+        plan_block = actions.split("async fn gtm_plan_create", 1)[-1].split(
+            "async fn gtm_plan_get", 1
+        )[0]
+        if ".approved()" not in plan_block:
+            problems.append(
+                f"{ACTIONS}: gtm.plan_create must refuse an unapproved strategy set"
+            )
         if "self-approval" not in doc.lower():
             problems.append(f"{DOC}: WVE.7.6 must record no self-approval")
     elif tag == "WVE.7.7":
@@ -509,6 +536,14 @@ def fixture_mutations(tag):
                     t[ACTIONS].replace('"unanchored"', '"other"'),
                 ),
                 "unanchored",
+            ),
+            (
+                "dropped plan_create approval check",
+                lambda t: t.__setitem__(
+                    ACTIONS,
+                    t[ACTIONS].replace("if !set.approved() {", "if false {", 1),
+                ),
+                "plan_create must refuse an unapproved strategy set",
             ),
         ]
     if tag == "WVE.7.7":
