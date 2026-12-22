@@ -44,13 +44,27 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   subject (ruling 31).
 - Wave D local definitions are tenant A only: `docs/plans/merqi/wave-d/campaigns.json` names
   subject tenant A `nonagentic` (#3337), status local definitions, live-pending.
+- Client-tenant strategy + brand content packages authored locally (not live; local
+  definitions — live-pending): tenant B `docs/plans/merqi/M8/tenant-b/README.md`
+  (raisemytickets; tenant slug `raisemyticket`, site slug `raisemytickets`) and tenant C
+  `docs/plans/merqi/M8/tenant-c/README.md` (commonpractice; tenant and site slug
+  `commonpractice`), each with manifest.json, strategy-set.json, strategy.md, brand-facts.json,
+  evidence.md and evidence.json; every claim cites a published repository document section and
+  quote, and unavailable brand facts are recorded as GAPs.
+- Local cross-tenant proof and harness: `scripts/ci/tests/merqi_tenant_bc_content.sh`
+  (scenarios `WVE.4.1`–`WVE.4.4`, static offline checks with negative fixtures) and
+  `crates/actions/tests/merqi_tenant_bc.rs` (source-complete Postgres-backed test file for the
+  runtime-testable anchors, RLS isolation, strategy action reuse and no live claim; compile and
+  runtime pending preflight, module line in `crates/actions/tests/all.rs` pending, not edited in
+  this local definition).
 
 ## What is absent or designed
 
-- Absent at HEAD: no client-tenant (B or C) campaign definition, content set, strategy + brand
-  set or live run in this repository; only the tenant A package exists
-  (`docs/plans/merqi/M8/tenant-a/README.md`); no cross-tenant campaign proof; no separate client
-  procedure; no live tenant B or C campaign state.
+- Absent live at HEAD: no client-tenant (B or C) campaign live run, no live tenant B or C
+  strategy set, claim, brand identity, campaign, lead, conversation, measurement or approval
+  row; no live cross-tenant campaign state and no separate client procedure. The local
+  definitions exist as recorded above; the live run remains live-pending on the Wave D tenant A
+  proof, #3164, #3337 and owner approval.
 - Designed locally (not built): client tenants reuse the same procedures and actions as tenant A
   (ruling 27) — each tenant first authors and approves its own strategy + brand set through
   `strategy.*` (M8, ruling 31/32), then runs the Wave D rows D1–D6 through the same actions
@@ -71,6 +85,11 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   tenant-scoped.
 - **Gate:** client campaigns activate only after the Wave D tenant A proof is live and the owner
   approves.
+- **Local packages and proof:** tenant B (`docs/plans/merqi/M8/tenant-b/`) and tenant C
+  (`docs/plans/merqi/M8/tenant-c/`) packages are authored locally as local definitions —
+  live-pending; `scripts/ci/tests/merqi_tenant_bc_content.sh` runs the offline static checks and
+  `crates/actions/tests/merqi_tenant_bc.rs` is the source-complete runtime test (compile pending
+  preflight). No live write or live state is claimed.
 
 ## Acceptance criteria
 
@@ -108,6 +127,8 @@ Feature: client tenants B and C run the same campaign procedures as tenant A
 
 Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.4`
 
+Verify: `bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.1` / `WVE.4.2` / `WVE.4.3` / `WVE.4.4`
+
 ## Dependencies and blockers
 
 - **Wave D (tenant A proof):** local definitions in `docs/plans/merqi/wave-d/campaigns.json`
@@ -123,13 +144,16 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.4`
 
 ## Live-pending
 
-Status: `live-pending`. No tenant B or C strategy set, campaign, lead or measurement has run
-live; no live writes were made and no live state claimed. Blocked by the Wave D tenant A live
-run, #3164, #3337 and owner approval.
+Status: `live-pending`. The tenant B and tenant C strategy + brand content packages and the
+offline harness are authored locally as local definitions only; the live campaign run is still
+live-pending pending the Wave D tenant-A proof, #3164, #3337 and owner approval. No tenant B or C
+strategy set, campaign, lead, conversation or measurement has run live; no live writes were made
+and no live state claimed.
 
 ## Non-claims
 
-- No client-tenant campaign is shipped or live; no tenant B or C strategy set or content is
-  authored here.
+- No client-tenant campaign is shipped or live; the tenant B and tenant C packages are local
+  definitions only and no live tenant B or C strategy set, content, campaign, lead or
+  conversation exists.
 - No separate client procedure, no cross-tenant data sharing and no external CRM (D4).
 - No sales pipeline for any tenant (ruling 26); no live state is claimed.
