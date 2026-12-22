@@ -59,7 +59,7 @@ P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Progr
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
             issues created on/after that date; the report is how a skipped field is seen.
             Issues created before the change are exempt until claimed (forward-only rule).
-R (reports) an open PR closing an issue created on/after PR_CONTRACT_SINCE whose body has
+R (reports) an open PR closing an issue created on/after DOR_GATE_SINCE whose body has
             issue-content-contract gaps, the gap `pr-contract` refuses on the PR. The PR
             gate holds every linked issue to the contract whether or not it carries `unit`;
             the board report names the gap before the PR's own job reds on it (#3377 P4).
@@ -152,9 +152,9 @@ INVEST_CRITERIA = contract.INVEST_CRITERIA
 STORY_SINCE = contract.STORY_SINCE
 STORY_EXEMPT = contract.STORY_EXEMPT
 ROUTE_SINCE = contract.ROUTE_SINCE
-# `pr_contract.py`'s forward-only start date: one source, so Rule R and the `pr-contract` job
-# never disagree about which linked issues the contract covers (#3377 P4).
-PR_CONTRACT_SINCE = pr_contract_rules.CONTRACT_SINCE
+# `pr_contract.py`'s forward-only DoR-gate date: one source, so Rule R and the `pr-contract`
+# job never disagree about which linked issues the contract covers (#3377 P4).
+DOR_GATE_SINCE = pr_contract_rules.DOR_GATE_SINCE
 CONTRACT_SECTIONS = contract.CONTRACT_SECTIONS
 SECTION_RE = contract.SECTION_RE
 VERIFY_RE = contract.VERIFY_RE
@@ -358,20 +358,20 @@ def lane_issue(ref: str) -> int | None:
 def pr_contract_issue_gaps(issue) -> list[str]:
     """The issue-content contract gaps a PR closing this issue is held to (#3377 P4).
 
-    `pr_contract.py` checks the linked issue created on/after PR_CONTRACT_SINCE whether or not
-    it carries `unit`; the board's own `--contract` exempts a non-unit issue, so without this
+    `pr_contract.py` checks the linked issue created on/after DOR_GATE_SINCE whether or not it
+    carries `unit`; the board's own `--contract` exempts a non-unit issue, so without this
     check a PR like #3358 can be stuck on `pr-contract` while the board report says nothing.
-    The parser is the same `contract_gaps` the other doors read, with the same forward-only
-    switches as `readiness_verdict`; no blocker lookup is needed for the declaration check.
+    The parser is the same `contract_gaps` and the same gate date and forward-only switches
+    `pr_contract.py`'s DoR gate uses (`require_invest`, `require_story`, produced gates and the
+    strict Programme values; the `Verify:` line routes are a PR-side rule and not part of it).
     """
     created = issue["created"].date()
-    if created < PR_CONTRACT_SINCE:
+    if created < DOR_GATE_SINCE:
         return []
     return contract_gaps(
         issue["body"],
-        require_invest=created >= INVEST_SINCE,
-        require_story=story_required(created, issue["number"]),
-        require_routes=created >= ROUTE_SINCE,
+        require_invest=True,
+        require_story=True,
         require_produced_gates=created >= contract.PRODUCED_GATE_SINCE,
         strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
     )
@@ -766,7 +766,7 @@ def plan(issues, prs, branches, blocker_state, now):
                 )
 
         # Rule R: an open PR closing this issue is held to the issue-content contract by
-        # `pr-contract` on/after PR_CONTRACT_SINCE, whether or not the issue carries `unit`.
+        # `pr-contract` on/after DOR_GATE_SINCE, whether or not the issue carries `unit`.
         # Report the gap before the PR's own check reds on it (#3377 P4).
         if pr is not None:
             gaps = pr_contract_issue_gaps(issue)
