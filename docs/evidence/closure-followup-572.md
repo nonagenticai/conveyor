@@ -45,8 +45,18 @@ The #572 delivery handoff records `bash scripts/ci/gate.sh` → exit 0 (`gate: O
 `154e7fbb409cfcaf34ce3bed5420d57d231de1ad`, together with the focused Playwright run of
 `operations.spec.ts` and `destructive.spec.ts` passing 9 tests. The PR's `web` check concluded
 `FAILURE` at that head; the green `web` result above was then recorded at the later main head
-`fcc615abf6591f9a8b242b48d4b94cf2a16abc4d` that carries the same #572 change. Both recorded heads
-predate or include the #572 merge `14061e61581dcb75e7846451fd890075823d1d6c`.
+`fcc615abf6591f9a8b242b48d4b94cf2a16abc4d` that carries the same #572 change (GitHub compare
+`14061e61...fcc615abf6`: ahead 1103, behind_by 0). Both recorded heads predate or include the #572
+merge `14061e61581dcb75e7846451fd890075823d1d6c`.
+
+**Split heads, stated explicitly:** the `gate.sh` exit 0 record exists only at the PR head
+`154e7fbb`; no `gate.sh` run is recorded at the follow-up head `fcc615abf6`. The `web` workflow is
+green at `fcc615abf6` and not at `154e7fbb`. The delivery standard's INVEST **Negotiable** clause
+(`docs/plans/03-DELIVERY.md`: "outcome fixed, implementation settled at delivery") permits the
+follow-up head: #572's outcome (the console attaches the gate's typed evidence and the named
+`operations.spec.ts` spec passes) is fixed, and both heads carry the merged #572 change
+(`14061e61`), so the green `web` run at the follow-up head verifies the same named spec that the
+PR-head `web` check did not.
 
 ## Missing facts
 
@@ -58,4 +68,8 @@ None. The web workflow run id, its head sha, the named Playwright spec and test 
 `@verify=CF-572.1` — **met**: `docs/evidence/closure-followup-572.md` records the green `web`
 workflow run `50999130615` at `fcc615abf6591f9a8b242b48d4b94cf2a16abc4d` with
 `apps/web/e2e/operations.spec.ts` and the named test passing, and the recorded `bash
-scripts/ci/gate.sh` exit 0 result at `154e7fbb`.
+scripts/ci/gate.sh` exit 0 (`gate: OK`) result at the PR head `154e7fbb`. The evidence states the
+split heads explicitly — `gate.sh` at `154e7fbb`, the green `web` run at the later follow-up head
+`fcc615abf6` carrying the same merged change (compare ahead 1103, behind_by 0) — and why the
+INVEST Negotiable clause (outcome fixed, implementation settled at delivery) permits the
+follow-up head.

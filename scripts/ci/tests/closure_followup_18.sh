@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # closure_followup_18.sh — reconcile the 13 audit contradiction rows, keep the slice status
 # truthful with applied migrations preserved, and prove the reconciled docs clean (follow-up
-# issue #3361, closed #18).
+# issue #3361; #18 is OPEN, reopened 2026-12-22T10:23:16Z).
 #
 # @verify=CF-18.1 — every one of the 13 rows in docs/evidence/2026-11-10-plan-audit.md
 #   § "Contradictions to reconcile" carries a disposition naming an existing resolution doc, or
@@ -149,6 +149,27 @@ start = next((i for i, l in enumerate(lines) if l.startswith("## Slices")), None
 if start is None:
     fail("missing '## Slices' section")
 end = next((i for i, l in enumerate(lines) if i > start and l.startswith("**08 added 2026-12-07.**")), len(lines))
+def split_unescaped(line):
+    """Split a GFM table row on unescaped pipes (backslash-escaped \\| stays in the cell)."""
+    cells = []
+    cur = []
+    i = 0
+    while i < len(line):
+        c = line[i]
+        if c == "\\" and i + 1 < len(line):
+            cur.append(line[i : i + 2])
+            i += 2
+            continue
+        if c == "|":
+            cells.append("".join(cur))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    cells.append("".join(cur))
+    return cells
+
+
 row_re = re.compile(r"^\| (?:~~)?(S\d+[a-z]?)(?:~~)? \|")
 rows = []
 for line in lines[start:end]:
@@ -157,7 +178,16 @@ for line in lines[start:end]:
         continue
     if not line.rstrip().endswith("|"):
         fail(f"slice row {m.group(1)} is not a closed table row")
-    last = line.rstrip()[:-1].rsplit("|", 1)[-1].strip()
+    parts = split_unescaped(line.rstrip())
+    if parts[0].strip() != "" or parts[-1].strip() != "":
+        fail(f"slice row {m.group(1)} does not start and end with an unescaped pipe")
+    cells = parts[1:-1]
+    if len(cells) != 7:
+        fail(
+            f"slice row {m.group(1)} has {len(cells)} unescaped-pipe columns, expected 7 "
+            "(the Current disposition cell must sit in a 7-column row)"
+        )
+    last = cells[-1].strip()
     rows.append((m.group(1), last))
 if len(rows) != 26:
     fail(f"expected 26 slice rows S00-S21, found {len(rows)}")
@@ -179,11 +209,26 @@ for stale in [
 ]:
     if stale in text:
         fail(f"stale current claim remains in 00-INDEX.md: {stale!r}")
+
+# The delivery-head migration count is asserted from git, never a literal that can drift.
+head_listed = subprocess.run(
+    ["git", "-C", str(root), "ls-files", "--", "migrations/*.sql"],
+    capture_output=True,
+    text=True,
+    check=True,
+)
+head_sql = sorted(p for p in head_listed.stdout.splitlines() if p.endswith(".sql"))
+if not head_sql:
+    fail("git ls-files found no tracked migrations/*.sql files")
+head_count = len(head_sql)
+latest_migration = pathlib.Path(head_sql[-1]).name
+
 for required in [
     "Current disposition (2026-12-22)",
     "counts are inventory",
     "Applied migrations are preserved",
-    "235 tracked `.sql` files",
+    f"{head_count} tracked `.sql` files",
+    f"through `{latest_migration}`",
 ]:
     if required not in text:
         fail(f"00-INDEX.md lacks required reconciled statement: {required!r}")
@@ -210,7 +255,7 @@ base_sql = [p for p in listed.stdout.splitlines() if p.endswith(".sql")]
 absent = [p for p in base_sql if not (root / p).is_file()]
 if absent:
     fail("base-tracked migration file(s) missing from the tree: " + ", ".join(absent[:5]))
-print(f"ok: CF-18.2 migration preservation: {len(base_sql)}/{len(base_sql)} base .sql files present, 0 deleted or renamed at {base}")
+print(f"ok: CF-18.2 migration preservation: {len(base_sql)}/{len(base_sql)} base .sql files present, 0 deleted or renamed at {base}; {head_count} tracked .sql files at the delivery head")
 
 if not evidence.is_file():
     fail(f"missing {evidence}")
@@ -218,6 +263,8 @@ ev = evidence.read_text(encoding="utf-8")
 for token in [
     "CF-18.2 migration preservation: PASS",
     "CF-18.2 slice rows and stale counts: PASS",
+    f"{head_count} tracked `.sql` files",
+    f"{head_count}/{head_count} at the delivery head",
 ]:
     if token not in ev:
         fail(f"evidence file lacks recorded check result: {token!r}")

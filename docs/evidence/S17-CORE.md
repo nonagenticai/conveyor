@@ -316,5 +316,7 @@ only from the closed issue. The historical pre-fix receipts above are unchanged.
 
 The relay fixed the three matplotlib PDF/EPS cases (`gold-probe-relay` 3/3), so the gold control is
 50/50 and the empty control is 0/50, both `control_ok=true`, on the deployed relay image
-`sha256:4548be62` / `main@87de8e2e`. Closed on these live receipts with PR #584 merged.
+`sha256:4548be62` / `main@87de8e2e`. Closed on these live receipts with PR #614 merged (`87de8e2e`,
+the relay image). PR #584 merged the pre-relay image `bf2bb4c6`, whose gold probe was 0/3 (probe
+`01a20773-06f4-7075-82b0-a56a2ca18a2c`).
 

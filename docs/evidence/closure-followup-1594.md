@@ -3,8 +3,9 @@
 Closure-followup evidence for closed issue **#1594** ("study: the programme page is re-measured
 live and the MSP mapping is stated"), recorded by **#3370**. The publish run id, commit sha and
 result were read from GitHub run history read-only on 2026-12-22; the URL check result is the
-recorded 2026-12-22 observation from #3370 (no live HTTP fetch is performed by this static
-closure record).
+recorded 2026-12-22 observation from #3370, and `scripts/ci/tests/closure_followup_1594.sh`
+re-checks the documented URL live with a bounded `curl -fsS` when online (skipped only under
+`OFFLINE=1` or when curl is unavailable).
 
 ## Source issue, merge and publish run
 
@@ -31,6 +32,7 @@ Recorded observation of 2026-12-22 (from #3370 Current state, measured 2026-12-2
 | Check | Result |
 |---|---|
 | HTTP fetch of the published study URL | **HTTP 200** |
+| Live re-check by the closure harness (`CF-1594.1`, 2026-12-22) | `curl -fsS --max-time 20` → **HTTP 200**, and the page carries `Managing Successful Programmes (MSP)` and `measured 2026-12-21` |
 | Page's measured figures | measured 2026-12-21, from `docs/evidence/study-snapshot-2026-12-21/figures.json` (bundle `4d317d19c9`; snapshot `generated_at` 2026-12-21T08:18:20Z, `git_sha` `6f9428ac72bdeaf2eb153f92f6740631bf70af45`, migration 234 `authoring materialisation`, tenant `nonagentic`) |
 | Freshness check recorded 2026-12-22 | `python3 scripts/ci/check-study-freshness.py --live` reports **11 figure differences** against `study-snapshot-2026-12-21` — the live-record drift tracked by **#3350** |
 
@@ -58,4 +60,5 @@ merges (latest snapshot `study-snapshot-2026-12-21`).
 `@verify=CF-1594.1` — met: the successful `design-pack-publish` run `47553248345` at merge
 `1cb15b34e13c4f19707d026512d796e0baf88c5a` is recorded, and the recorded 2026-12-22 URL check
 shows HTTP 200 serving the study page with its measured figures (the 11-figure live drift is
-#3350's, not a publish failure).
+#3350's, not a publish failure). The harness re-checks the documented URL live with a bounded
+`curl -fsS` (HTTP 200 and study-page content), and skips only under `OFFLINE=1` or without curl.

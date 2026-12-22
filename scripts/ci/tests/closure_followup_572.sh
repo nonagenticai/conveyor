@@ -8,7 +8,10 @@
 #   50999130615 at head fcc615abf6591f9a8b242b48d4b94cf2a16abc4d, the named Playwright spec
 #   apps/web/e2e/operations.spec.ts and the test `a destructive gate records the evidence the
 #   operator attached` passing (608 passed, 1 skipped), and the `bash scripts/ci/gate.sh` exit 0
-#   (`gate: OK`) result at #572's PR head 154e7fbb409cfcaf34ce3bed5420d57d231de1ad.
+#   (`gate: OK`) result at #572's PR head 154e7fbb409cfcaf34ce3bed5420d57d231de1ad, stating the
+#   split heads explicitly (gate.sh at the PR head; the green web run at the later follow-up head
+#   fcc615abf6, permitted by the INVEST Negotiable clause: outcome fixed, implementation settled
+#   at delivery).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

@@ -79,7 +79,8 @@ need '87de8e2e334b168336513870c7a7356b76c88c49' 'deployed git sha'
 need 'c9eb17d1' 'Flux gitops reconciliation revision'
 need 'SANDBOX_NODE_SELECTOR=conveyor.ai/grading=hp1' 'relay deployment grading selector'
 need 'deploy/conveyor` 2/2 and `deploy/conveyor-worker` 1/1' 'rollout 2/2 and worker 1/1'
-need 'PR #584 merged' 'closing merge receipt'
+need_line 'PR #614' 'relay merge receipt (PR #614, 87de8e2e)' '87de8e2e' 'merged'
+need_line 'PR #584' 'pre-relay merge receipt (PR #584, bf2bb4c6, probe 0/3)' 'bf2bb4c6' '0/3'
 
 # The workspace-suite result (P4).
 need_line '45021016396' 'workspace suite run 45021016396 with both shard counts' \

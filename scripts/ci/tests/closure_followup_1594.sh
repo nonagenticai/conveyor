@@ -6,7 +6,10 @@
 # @verify=CF-1594.1 — docs/evidence/closure-followup-1594.md records the successful
 # design-pack-publish run id, commit sha and result for the merge carrying #1594's study page,
 # the recorded HTTP 200 study URL check and the page's measured figures; the committed study
-# page, snapshots, workflow and freshness script carry the cited facts.
+# page, snapshots, workflow and freshness script carry the cited facts. When online (not
+# OFFLINE=1 and curl is available), the harness also re-checks the documented URL with a bounded
+# read-only `curl -fsS` (HTTP 200 and the study page content) and never claims a live pass when
+# that check was skipped.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -70,6 +73,33 @@ else
     ok "CF-1594.1 the evidence records the publish run, merge sha, HTTP 200 URL check and measured figures"
   else
     bad "CF-1594.1 the evidence is missing a required publish or URL-check fact"
+  fi
+fi
+
+# Optional read-only live check of the documented study URL. Skipped only under OFFLINE=1 or
+# when curl is unavailable; when skipped the output says so and never claims a live pass.
+if [ -s "$doc" ]; then
+  url="$(grep -oE 'https://conveyor[.]nonagentic[.]ai/design/docs/design/Program_Architecture_and_Benefits_Realization[.]html' "$doc" 2>/dev/null | head -n1 || true)"
+  if [ -z "$url" ]; then
+    bad "CF-1594.1 the evidence does not name the documented study URL"
+  elif [ "${OFFLINE:-0}" = "1" ]; then
+    echo "skip: CF-1594.1 live URL check skipped (OFFLINE=1); the recorded HTTP 200 observation is the only URL evidence in this run"
+  elif ! command -v curl >/dev/null 2>&1; then
+    echo "skip: CF-1594.1 live URL check skipped (curl unavailable); the recorded HTTP 200 observation is the only URL evidence in this run"
+  else
+    body="$(mktemp)"
+    if http_code="$(curl -fsS --max-time 20 -o "$body" -w '%{http_code}' "$url" 2>/dev/null)"; then
+      if [ "$http_code" != "200" ]; then
+        bad "CF-1594.1 live URL check returned HTTP $http_code for $url (expected 200)"
+      elif ! grep -qF -- "Managing Successful Programmes (MSP)" "$body" || ! grep -qF -- "measured 2026-12-21" "$body"; then
+        bad "CF-1594.1 live URL check fetched $url (HTTP $http_code) but the page does not carry the study content"
+      else
+        ok "CF-1594.1 live URL check: $url returned HTTP 200 and serves the study page (curl -fsS, bounded 20s)"
+      fi
+    else
+      bad "CF-1594.1 live URL check failed: curl -fsS could not fetch $url"
+    fi
+    rm -f "$body"
   fi
 fi
 
