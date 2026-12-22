@@ -191,37 +191,37 @@
     },
     "campaign.archive": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.budget_approval_request": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.budget_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.budget_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.budget_set": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.close": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -251,7 +251,7 @@
     },
     "campaign.lifecycle_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -263,85 +263,85 @@
     },
     "campaign.member_add": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.member_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.pause": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.performance_generate": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.performance_report_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.performance_report_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.qc_findings_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.resume": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.schedule_set": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.target_add": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.target_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.transition_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.update": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "campaign.usage_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -479,19 +479,19 @@
     },
     "contract.accept": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "contract.acceptance_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "contract.acceptance_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -527,19 +527,19 @@
     },
     "coverage.census": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "coverage.diff": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "coverage.read": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -599,19 +599,19 @@
     },
     "discovery.get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "discovery.list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "discovery.record": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -755,19 +755,19 @@
     },
     "governance.agent_raci": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "governance.capability_matrix": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "governance.policy_history": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -1109,37 +1109,37 @@
     },
     "pricing.quote_compute": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "pricing.quote_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "pricing.quote_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "pricing.template_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "pricing.template_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "pricing.template_set": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -1193,19 +1193,19 @@
     },
     "proposal.accept": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "proposal.acceptance_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "proposal.acceptance_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -1265,13 +1265,13 @@
     },
     "runs.pause": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "runs.regenerate": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -1283,7 +1283,7 @@
     },
     "runs.resume": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -1481,19 +1481,19 @@
     },
     "strategy.artefact_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "strategy.artefact_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "strategy.artefact_set": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -1505,37 +1505,37 @@
     },
     "strategy.icp_get": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "strategy.icp_list": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "strategy.icp_match": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "strategy.icp_set": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "strategy.persona_set": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
     "strategy.segment_set": {
       "class": "unclassified",
-      "reason": "no probe recorded",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
