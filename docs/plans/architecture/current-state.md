@@ -420,7 +420,7 @@ state.
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 307 tables from the migrations (`data-entities.json`, 2026-12-22).
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 307 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-22; `307 tables in 13 bounded contexts; 3799 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over 242 committed migrations), while the **live** table count remains to measure.
 4. Whether the 1205 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
@@ -430,9 +430,19 @@ state.
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
    (307 tables; 242 migrations).
 9. The measured architecture maturity score (the capability model's column is a target, not a
-   measured value).
-10. V2 route coverage in `apps/web` (the 34 design-pack screens are design evidence, not app
-    routes: measured `live` 22, `legacy` 7, `proposed` 5, `unproven` 0).
+   measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
+   `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and
+   `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`maturity_list`) — and a
+   prepared Board-pending re-assessment is at
+   `docs/evidence/architecture-preliminary/maturity-reassessment-2026-12-22.md`; no re-assessment
+   row is recorded live, and the measured/adopted score after the buildout remains Board-pending
+   (`architecture.maturity_assess` recording is live-pending).
+10. V2 route coverage in `apps/web` — measured from `docs/design/v2.js` by
+    `scripts/build-coverage.py` (`screens()`; build output `docs/design/data/coverage.json`
+    `summary.screens`: 34 design-pack screens — design evidence, not app routes — `live` 22,
+    `legacy` 7, `proposed` 5, `unproven` 0); `docs/evidence/v2-coverage.json` additionally
+    measures 18 SPEC_V2 §10.5 destinations `exists`, 1 `extend` (`actions:operations`) and 0
+    `new` (83 `exists` / 1 `extend` / 0 `new` in all).
 
 The two diagrams are
 [`current-state-domains.mmd`](../../design/architecture/diagrams/current-state-domains.mmd) and
