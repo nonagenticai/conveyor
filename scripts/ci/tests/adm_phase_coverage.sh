@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # conveyor#3157 — close the ADM phase coverage gaps: Phase D technology baseline/target and
 # technology standards catalogue; Phase E COA reconciliation and gap analysis / candidate
-# solutions content; Phase H change triggers, change unit and Request for Architecture Work;
-# Phase A Statement of Architecture Work, stakeholder map and Requirements Catalog content.
+# solutions content; Phase F implementation and migration plan content; Phase G compliance
+# review / implementation governance content; Phase H change triggers, change unit and Request
+# for Architecture Work; Phase A Statement of Architecture Work, stakeholder map and Requirements
+# Catalog content.
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1
 #   bash scripts/ci/tests/adm_phase_coverage.sh ADMC.2
 #   bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3
+#   bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4
 # Reads committed package and repository files only: no network, no clock, no database,
 # no cargo compile.
 #
@@ -19,6 +22,13 @@
 #                 request_for_architecture; Phase A has a prepared Statement of Architecture Work
 #                 (live-pending approval, not falsely claimed), populated stakeholder_map entries
 #                 (source-stated or explicit GAP) and requirements_catalog entries
+# @verify=ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (seeded type
+#                 catalog/f/hld) with evolution phases 0-4, waves 1-4, measured migration files
+#                 and plateau roadmap entries, and a measured migration ledger; Phase G carries
+#                 a prepared compliance_review catalogue (seeded type catalog/g/hld) with the six
+#                 compliance levels, review/waiver/PDCA calendar, Phase-G gate refusals, adopted
+#                 governance baseline, prepared #3185 live acts and contract chain; both record
+#                 closed vs live-pending gaps and claim no approval or live review
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -826,6 +836,290 @@ elif tag == "ADMC.3":
     negative_fixture(invented_sh_edge, "ADMC.3 invented source-less stakeholder edge")
     negative_fixture(wrong_con_type, "ADMC.3 constraint not typed constraint")
 
+elif tag == "ADMC.4":
+    standard = parse_standard()
+    phase_f = payload.get("phase_f") or {}
+    phase_g = payload.get("phase_g") or {}
+    for label, obj in (("Phase F", phase_f), ("Phase G", phase_g)):
+        if obj.get("scenario") != "ADMC.4":
+            error(f"{label} scenario is {obj.get('scenario')!r}, expected ADMC.4")
+    for key, phase, obj in (("implementation_migration_plan", "f", phase_f),
+                            ("compliance_review", "g", phase_g)):
+        seed = standard.get(key)
+        if seed != ("catalog", phase, "hld", True):
+            error(f"seeded {key} is {seed}, expected catalog/{phase}/hld mandatory")
+        art = obj.get("artefact") or {}
+        if art.get("artifact_type_key") != key:
+            error(f"{key} artefact type is {art.get('artifact_type_key')!r}, expected {key}")
+        if (art.get("artifact_kind"), art.get("phase_code"), art.get("plateau")) != ("catalog", phase, "hld"):
+            error(f"{key} binding is {(art.get('artifact_kind'), art.get('phase_code'), art.get('plateau'))}, expected catalog/{phase}/hld")
+        status = str(art.get("status", "")).lower()
+        if not status.startswith("draft") or "prepared" not in status:
+            error(f"{key} status must be draft/prepared package content, got {art.get('status')!r}")
+        if not art.get("entries"):
+            error(f"{key} carries no entries")
+    f_entries = (phase_f.get("artefact") or {}).get("entries") or []
+    want_f_ids = (
+        [f"IMP-{i:02d}" for i in range(0, 5)] + [f"WAVE-{i}" for i in range(1, 5)]
+        + [f"MIG-{i:02d}" for i in range(1, 9)] + [f"PL-{i:02d}" for i in range(1, 10)]
+    )
+    if len(f_entries) != 26:
+        error(f"implementation_migration_plan carries {len(f_entries)} entries, expected 26")
+    if sorted(e.get("axis_a") for e in f_entries if isinstance(e, dict)) != sorted(want_f_ids):
+        error("implementation_migration_plan entries must be IMP-00..04, WAVE-1..4, MIG-01..08 and PL-01..09")
+    for entry in f_entries:
+        if not isinstance(entry, dict):
+            error("implementation_migration_plan entry is not an object")
+            continue
+        eid = entry.get("axis_a")
+        value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+        for field in ("name", "category", "description", "status", "source"):
+            if not str(value.get(field, "")).strip():
+                error(f"implementation_migration_plan {eid} missing {field}")
+        cat = value.get("category")
+        if cat == "evolution_phase":
+            for field in ("units", "schema_change", "content_change", "doc_spec_change", "acceptance_check"):
+                if not str(value.get(field, "")).strip():
+                    error(f"implementation_migration_plan {eid} missing {field}")
+        elif cat == "wave":
+            if not isinstance(value.get("units"), list) or not value["units"]:
+                error(f"implementation_migration_plan {eid} missing units list")
+            for field in ("parallel", "precondition"):
+                if not str(value.get(field, "")).strip():
+                    error(f"implementation_migration_plan {eid} missing {field}")
+        elif cat == "migration":
+            fpath = str(value.get("file", ""))
+            mid = str(value.get("migration_id", ""))
+            if not re.fullmatch(r"\d{4}", mid) or not fpath.startswith("migrations/" + mid + "_") or not (ROOT / fpath).is_file():
+                error(f"implementation_migration_plan {eid} migration {mid!r} file {fpath!r} is not a real migration file")
+            for field in ("unit", "state"):
+                if not str(value.get(field, "")).strip():
+                    error(f"implementation_migration_plan {eid} missing {field}")
+        elif cat == "plateau":
+            for field in ("key", "tranches", "projects", "views_fixed", "exit_evidence"):
+                if not str(value.get(field, "")).strip():
+                    error(f"implementation_migration_plan {eid} missing {field}")
+        else:
+            error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
+    ms = phase_f.get("migration_state") or {}
+    highest = str(ms.get("highest_committed_migration", ""))
+    if highest != "migrations/0246_phase_d_technology_artifact_types.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0246_phase_d_technology_artifact_types.sql")
+    if not (ROOT / highest).is_file():
+        error("highest committed migration file does not exist")
+    if ms.get("highest_version") != 246 or ms.get("next_free_id") != "0247":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 246/0247")
+    migrate_text = read("crates/store/src/migrate.rs")
+    if '(246, "phase d technology artifact types"' not in migrate_text:
+        error("crates/store/src/migrate.rs vector does not pin migration 246")
+    renumbered = ms.get("renumbered_landed") or {}
+    for key, want in (("planned_0226", "migrations/0242_strategy_architecture_join.sql"),
+                      ("planned_0227", "migrations/0240_capability_domain_vocabulary.sql"),
+                      ("planned_0228", "migrations/0245_drop_business_capability.sql")):
+        if renumbered.get(key) != want or not (ROOT / want).is_file():
+            error(f"renumbered_landed {key} is {renumbered.get(key)!r}, expected {want}")
+    for path in ("migrations/0233_trace_link_meta.sql", "migrations/0240_capability_domain_vocabulary.sql",
+                 "migrations/0241_waiver_review_calendar.sql", "migrations/0242_strategy_architecture_join.sql",
+                 "migrations/0243_phase_b_business_artifact_types.sql",
+                 "migrations/0244_waiver_review_calendar_tenant_fk.sql",
+                 "migrations/0245_drop_business_capability.sql",
+                 "migrations/0246_phase_d_technology_artifact_types.sql"):
+        if not (ROOT / path).is_file():
+            error(f"real migration file {path} is missing")
+    gate = phase_f.get("gate") or {}
+    if gate.get("contract_kind") != "delivery_contract" or gate.get("phase_code") != "f":
+        error("phase_f.gate must record delivery_contract at phase f")
+    g_entries = (phase_g.get("artefact") or {}).get("entries") or []
+    if len(g_entries) != 13:
+        error(f"compliance_review carries {len(g_entries)} entries, expected 13")
+    if sorted(e.get("axis_a") for e in g_entries if isinstance(e, dict)) != [f"CR-{i:02d}" for i in range(1, 14)]:
+        error("compliance_review entries must be CR-01..CR-13")
+    levels = []
+    refusal_codes = []
+    for entry in g_entries:
+        if not isinstance(entry, dict):
+            error("compliance_review entry is not an object")
+            continue
+        eid = entry.get("axis_a")
+        value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+        for field in ("name", "category", "description", "source"):
+            if not str(value.get(field, "")).strip():
+                error(f"compliance_review {eid} missing {field}")
+        cat = value.get("category")
+        if cat == "compliance_level":
+            if str(value.get("level", "")) not in ("irrelevant", "consistent", "compliant", "conformant", "fully_conformant", "non_conformant"):
+                error(f"compliance_review {eid} level {value.get('level')!r} is not a COMPLIANCE_LEVELS value")
+            levels.append(str(value.get("level", "")))
+            if not str(value.get("definition", "")).strip():
+                error(f"compliance_review {eid} missing definition")
+        elif cat == "review_record":
+            if value.get("table") != "architecture_compliance_review":
+                error(f"compliance_review {eid} table is {value.get('table')!r}")
+            if "requester_is_reviewer" not in (value.get("refusal_codes") or []):
+                error(f"compliance_review {eid} lacks requester_is_reviewer")
+        elif cat == "waiver":
+            if value.get("table") != "architecture_waiver":
+                error(f"compliance_review {eid} table is {value.get('table')!r}")
+            for code in ("architecture.reviews_waive", "architecture.waivers_renew", "architecture.waivers_close"):
+                if code not in (value.get("actions") or []):
+                    error(f"compliance_review {eid} lacks action {code}")
+        elif cat == "review_calendar":
+            if value.get("table") != "architecture_review_calendar":
+                error(f"compliance_review {eid} table is {value.get('table')!r}")
+            if value.get("pdca_stages") != ["plan", "do", "check", "act"]:
+                error(f"compliance_review {eid} pdca_stages are {value.get('pdca_stages')!r}")
+        elif cat == "gate_refusals":
+            refusal_codes = list(value.get("refusal_codes") or [])
+            for code in ("architecture_soi_missing", "architecture_review_missing",
+                         "architecture_artifact_model_stale", "architecture_review_non_conformant",
+                         "architecture_contract_missing"):
+                if code not in refusal_codes:
+                    error(f"compliance_review {eid} lacks refusal code {code}")
+        elif cat == "governance_baseline":
+            if value.get("status") != "adopted" or value.get("adopted") != "2026-12-19":
+                error(f"compliance_review {eid} must record status adopted and date 2026-12-19")
+        elif cat == "prepared_live_acts":
+            if value.get("issue") != "#3185" or value.get("status") != "prepared-live-pending":
+                error(f"compliance_review {eid} must record issue #3185 and status prepared-live-pending")
+            counts = value.get("counts") or {}
+            for key, want in (("live_contracts", 153), ("compliance_reviews_total", 175),
+                              ("live_contracts_with_review", 53), ("live_contracts_without_review", 100),
+                              ("projects_total", 127), ("projects_without_live_contract", 73),
+                              ("waivers_total", 0), ("self_reviews", 0)):
+                if counts.get(key) != want:
+                    error(f"compliance_review {eid} count {key} is {counts.get(key)!r}, expected {want}")
+        elif cat == "contract_chain":
+            if sorted(value.get("contract_kinds") or []) != sorted([
+                    "statement_of_architecture_work", "delivery_contract",
+                    "statement_of_intent", "request_for_architecture"]):
+                error(f"compliance_review {eid} contract_kinds are wrong")
+        else:
+            error(f"compliance_review {eid} has unknown category {cat!r}")
+    if sorted(levels) != sorted(["irrelevant", "consistent", "compliant", "conformant", "fully_conformant", "non_conformant"]):
+        error(f"compliance_review levels are {sorted(levels)}, expected the six COMPLIANCE_LEVELS")
+    ev = load_json("docs/evidence/architecture-buildout/phase-g-compliance-coverage/evidence.json")
+    if ev.get("status") != "prepared-live-pending":
+        error(f"evidence.json status is {ev.get('status')!r}, expected prepared-live-pending")
+    ev_counts = (ev.get("p1_measurement") or {}).get("counts") or {}
+    for key, want in (("live_contracts", 153), ("compliance_reviews_total", 175),
+                      ("live_contracts_with_review", 53), ("live_contracts_without_review", 100),
+                      ("projects_total", 127), ("projects_without_live_contract", 73)):
+        if ev_counts.get(key) != want:
+            error(f"evidence.json count {key} is {ev_counts.get(key)!r}, expected {want}")
+    for path, needle in (
+        ("crates/domain/src/architecture.rs", "COMPLIANCE_LEVELS"),
+        ("migrations/0054_architecture.sql", "'fully_conformant'"),
+        ("migrations/0241_waiver_review_calendar.sql", "pdca_stage"),
+        ("migrations/0244_waiver_review_calendar_tenant_fk.sql", "architecture_review_calendar_waiver_fk"),
+        ("crates/store/src/architecture.rs", "assert_phase_g_tx"),
+        ("crates/actions/src/architecture.rs", "architecture_artifact_model_stale"),
+        ("crates/store/src/snapshot.rs", "architecture_artifact_model_stale"),
+        ("docs/plans/architecture/preliminary/governance-baseline.md", "status: adopted"),
+        ("docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md", "153 live contracts"),
+        ("docs/evidence/architecture-buildout/phase-g-compliance-coverage/prepared-live-acts.md", "live-pending"),
+        ("docs/plans/architecture/plateau-plan.md", "P-tranche-16"),
+        ("migrations/README.md", "expand/contract"),
+    ):
+        must_contain(read(path), needle, path)
+    f_gaps = {g.get("id"): str(g.get("text", "")) for g in (phase_f.get("gaps") or []) if isinstance(g, dict)}
+    g_gaps = {g.get("id"): str(g.get("text", "")) for g in (phase_g.get("gaps") or []) if isinstance(g, dict)}
+    if len(f_gaps) != 4 or any(not re.fullmatch(r"ADM-F-GAP-\d\d", str(g)) for g in f_gaps):
+        error(f"Phase F gaps are {sorted(f_gaps)}, expected four ADM-F-GAP-NN rows")
+    if len(g_gaps) != 7 or any(not re.fullmatch(r"ADM-G-GAP-\d\d", str(g)) for g in g_gaps):
+        error(f"Phase G gaps are {sorted(g_gaps)}, expected seven ADM-G-GAP-NN rows")
+    for gid in ("ADM-F-GAP-01", "ADM-F-GAP-02", "ADM-G-GAP-01", "ADM-G-GAP-02", "ADM-G-GAP-03", "ADM-G-GAP-04"):
+        text = f_gaps.get(gid) or g_gaps.get(gid) or ""
+        if "closed 2026-12-22" not in text:
+            error(f"{gid} must record closed 2026-12-22")
+    for gid in ("ADM-F-GAP-03", "ADM-F-GAP-04", "ADM-G-GAP-05", "ADM-G-GAP-06", "ADM-G-GAP-07"):
+        text = f_gaps.get(gid) or g_gaps.get(gid) or ""
+        if "live-pending" not in text or "closed 2026-12-22" in text:
+            error(f"{gid} must stay open — live-pending")
+    if "100 of 153" not in g_gaps.get("ADM-G-GAP-07", ""):
+        error("ADM-G-GAP-07 must record the measured 100 of 153 live contracts without a compliance review")
+
+    def walk_forbidden(node, path):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("approved_by", "approved_at", "approval_id", "content_hash") and value not in (None, "", [], {}):
+                    error(f"{path}.{key} must not be set (no approval or content_hash is claimed)")
+                walk_forbidden(value, f"{path}.{key}")
+        elif isinstance(node, list):
+            for idx, value in enumerate(node):
+                walk_forbidden(value, f"{path}[{idx}]")
+
+    walk_forbidden(phase_f, "phase_f")
+    walk_forbidden(phase_g, "phase_g")
+    for needle in (
+        "## 6. Phase F — Migration Planning",
+        "## 7. Phase G — Implementation Governance",
+        "`implementation_migration_plan`",
+        "`compliance_review`",
+        "0246_phase_d_technology_artifact_types.sql",
+        "P-tranche-16",
+        "plan | do | check | act",
+        "architecture_soi_missing",
+        "architecture_review_missing",
+        "architecture_artifact_model_stale",
+        "100 of 153",
+        "prepared — live-pending",
+        "open — live-pending",
+    ):
+        must_contain(doc, needle, "ADM-PHASES.md")
+    for gid in list(f_gaps) + list(g_gaps):
+        must_contain(doc, gid, "ADM-PHASES.md")
+    for entry in f_entries + g_entries:
+        if isinstance(entry, dict) and entry.get("axis_a"):
+            must_contain(doc, entry["axis_a"], "ADM-PHASES.md")
+    for needle in ("Phase F — Migration Planning", "Phase G — Implementation Governance",
+                   "implementation_migration_plan", "compliance_review"):
+        must_contain(vision, needle, "ARCHITECTURE-VISION.md §8")
+    for needle in ("(k.4)", "Phase F", "Phase G", "ADM-F-GAP", "ADM-G-GAP"):
+        must_contain(trace, needle, "TRACEABILITY.md")
+
+    def tamper_closed_gap(probe):
+        for g in probe["phase_f"]["gaps"]:
+            if g.get("id") == "ADM-F-GAP-01":
+                g["text"] = g["text"].replace("closed 2026-12-22", "pending review")
+
+    def false_closed_live_gap(probe):
+        for g in probe["phase_g"]["gaps"]:
+            if g.get("id") == "ADM-G-GAP-07":
+                g["text"] = "closed 2026-12-22 — live coverage complete"
+
+    def bogus_f_type(probe):
+        probe["phase_f"]["artefact"]["artifact_type_key"] = "migration_plan"
+
+    def bogus_g_type(probe):
+        probe["phase_g"]["artefact"]["artifact_type_key"] = "phase_g_compliance"
+
+    def drop_f_entry(probe):
+        probe["phase_f"]["artefact"]["entries"] = probe["phase_f"]["artefact"]["entries"][:-1]
+
+    def drop_g_entry(probe):
+        probe["phase_g"]["artefact"]["entries"] = probe["phase_g"]["artefact"]["entries"][:-1]
+
+    def false_g_approval(probe):
+        probe["phase_g"]["artefact"]["approved_by"] = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+
+    def tamper_migration_state(probe):
+        probe["phase_f"]["migration_state"]["highest_committed_migration"] = "migrations/0240_capability_domain_vocabulary.sql"
+
+    def wrong_compliance_level(probe):
+        for entry in probe["phase_g"]["artefact"]["entries"]:
+            if entry.get("axis_a") == "CR-01":
+                entry["value"]["level"] = "partially_compliant"
+
+    negative_fixture(tamper_closed_gap, "ADMC.4 closed gap row without closed 2026-12-22")
+    negative_fixture(false_closed_live_gap, "ADMC.4 live-pending G-07 row falsely claimed closed")
+    negative_fixture(bogus_f_type, "ADMC.4 unseeded implementation_migration_plan artifact_type")
+    negative_fixture(bogus_g_type, "ADMC.4 unseeded compliance_review artifact_type")
+    negative_fixture(drop_f_entry, "ADMC.4 missing Phase F plan entry")
+    negative_fixture(drop_g_entry, "ADMC.4 missing Phase G compliance_review entry")
+    negative_fixture(false_g_approval, "ADMC.4 false Phase G approval claimed")
+    negative_fixture(tamper_migration_state, "ADMC.4 tampered highest migration measurement")
+    negative_fixture(wrong_compliance_level, "ADMC.4 unknown compliance level")
+
 else:
     print(f"FAIL: {tag} unknown scenario")
     sys.exit(2)
@@ -847,13 +1141,23 @@ elif tag == "ADMC.2":
         "or an explicit GAP (sources cited), and carries populated gap_analysis and "
         "candidate_solutions content with model-recomputed realization"
     )
-else:
+elif tag == "ADMC.3":
     print(
         "ok: ADMC.3 Phase H carries change triggers, change unit CHG-01 and artefacts, and a "
         "prepared request_for_architecture (live-pending, no approval claimed); Phase A carries "
         "a prepared Statement of Architecture Work (live-pending approval, not falsely claimed), "
         "a populated stakeholder_map covering SH-01..SH-08 (explicit GAP edges) and a populated "
         "requirements_catalog (CON typed constraint, RQ types explicit GAP)"
+    )
+else:
+    print(
+        "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
+        "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
+        "roadmap) with highest committed migration 0246 measured at HEAD; Phase G carries a "
+        "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
+        "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
+        "acts and contract chain); gaps are closed or live-pending with no approval or live "
+        "review claimed"
     )
 PY
   then
@@ -862,9 +1166,9 @@ PY
 }
 
 case "$scenario" in
-  ADMC.1 | ADMC.2 | ADMC.3) run_check "$scenario" ;;
+  ADMC.1 | ADMC.2 | ADMC.3 | ADMC.4) run_check "$scenario" ;;
   *)
-    echo "usage: bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3" >&2
+    echo "usage: bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3|ADMC.4" >&2
     exit 2
     ;;
 esac

@@ -3,7 +3,7 @@
 
 Usage: python3 05-model/check_adm_phases.py [ADM-PHASE-ARTEFACTS.json]
 
-Checks the authored Phase D / E / H / A package content in
+Checks the authored Phase D / E / F / G / H / A package content in
 `05-model/ADM-PHASE-ARTEFACTS.json` and `05-model/ADM-PHASES.md`:
   * Phase D (ADMC.1): a technology baseline and technology target (non-empty, indexed) whose
     ArchiMate kinds are the profile's four Technology kinds; a populated `technology_standards`
@@ -29,9 +29,22 @@ Checks the authored Phase D / E / H / A package content in
     `stakeholder_map` matrix covering every SH-01..SH-08 entry, each explicitly GAP where no
     source states a pair (11 authored influence edges to goals); a populated `requirements_catalog`
     (CON is type `constraint`; an RQ without a source-assigned type stays explicit GAP; 8 authored constraint edges).
+  * Phase F (ADMC.4): a prepared `implementation_migration_plan` catalogue (seeded type
+    catalog/f/hld) with 26 entries: evolution phases 0–4 (`IMP-00..IMP-04`), waves 1–4
+    (`WAVE-1..WAVE-4`), measured migration files (`MIG-01..MIG-08`) and plateau roadmap entries
+    (`PL-01..PL-09`), each entry grounded in its cited source; the measured migration state
+    (highest committed migration file at HEAD b6d109b07c, migrate.rs vector pin, renumbered landed
+    ids) and the phase-F delivery_contract gate.
+  * Phase G (ADMC.4): a prepared `compliance_review` catalogue (seeded type catalog/g/hld) with 13
+    entries: the six COMPLIANCE_LEVELS (CR-01..CR-06), the compliance review record (CR-07), the
+    waiver record (CR-08), the PDCA review calendar (CR-09), the Phase-G design gate refusals
+    (CR-10, including architecture_soi_missing, architecture_review_missing and
+    architecture_artifact_model_stale), the adopted governance baseline (CR-11), the prepared PT-2
+    live acts (CR-12, matching evidence.json) and the contract chain (CR-13); no live review,
+    waiver or approval is claimed.
   * every `source` value resolves to an existing repository/package path token; the DRAFT
     Motivation/Strategy model is at 143 elements / 263 relationships / 4 views; the
-    markdown page has the five required sections, the scenario ids and every authored id; valid
+    markdown page has the seven required sections, the scenario ids and every authored id; valid
     AP-01..AP-33 principle citations are allowed, while retired P1..P11 / DP-n / PR-nn ids and
     out-of-range AP ids are refused.
 
@@ -55,6 +68,31 @@ STORE_REL = "crates/store/src/architecture.rs"
 MIGRATION_REL = "migrations/0054_architecture.sql"
 PROFILE_REL = "crates/domain/src/profile/archimate.rs"
 ANALYSIS_REL = "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md"
+MIGRATE_REL = "crates/store/src/migrate.rs"
+DOMAIN_ARCH_REL = "crates/domain/src/architecture.rs"
+ACT_ARCH_REL = "crates/actions/src/architecture.rs"
+SNAPSHOT_REL = "crates/store/src/snapshot.rs"
+GOV_REL = "docs/plans/architecture/preliminary/governance-baseline.md"
+PLATEAU_REL = "docs/plans/architecture/plateau-plan.md"
+EVID_DIR = "docs/evidence/architecture-buildout/phase-g-compliance-coverage/"
+EVID_JSON_REL = EVID_DIR + "evidence.json"
+COMPLIANCE_LEVELS = ["irrelevant", "consistent", "compliant", "conformant", "fully_conformant", "non_conformant"]
+F_PHASE_IDS = [f"IMP-{i:02d}" for i in range(0, 5)]
+F_WAVE_IDS = [f"WAVE-{i}" for i in range(1, 5)]
+F_MIGRATION_IDS = [f"MIG-{i:02d}" for i in range(1, 9)]
+F_PLATEAU_IDS = [f"PL-{i:02d}" for i in range(1, 10)]
+F_ENTRY_IDS = F_PHASE_IDS + F_WAVE_IDS + F_MIGRATION_IDS + F_PLATEAU_IDS
+G_ENTRY_IDS = [f"CR-{i:02d}" for i in range(1, 14)]
+F_CATEGORIES = {"evolution_phase", "wave", "migration", "plateau"}
+G_CATEGORIES = {"compliance_level", "review_record", "waiver", "review_calendar", "gate_refusals",
+                "governance_baseline", "prepared_live_acts", "contract_chain"}
+PHASE_G_REFUSALS = [
+    "architecture_contract_missing", "architecture_review_missing",
+    "architecture_review_non_conformant", "architecture_soi_missing",
+    "architecture_artifact_missing", "architecture_contract_not_live",
+    "architecture_artifact_model_stale",
+]
+FORBIDDEN_LIVE_KEYS = ("approved_by", "approved_at", "approval_id", "content_hash")
 
 PATH_TOKEN_RE = re.compile(
     r"(?:(?:docs|scripts|crates|apps|migrations|\.github)/[A-Za-z0-9_./-]+"
@@ -95,6 +133,8 @@ DOC_SECTIONS = [
     "## 3. Phase H — Architecture Change Management",
     "## 4. Phase A — Architecture Vision",
     "## 5. Gap register and verification",
+    "## 6. Phase F — Migration Planning",
+    "## 7. Phase G — Implementation Governance",
 ]
 
 VERSION_GROUNDING = [
@@ -252,6 +292,39 @@ def load_profile(errors: list[str]) -> tuple[dict[str, str], dict[str, str]]:
     if len(els) != 61 or len(rels) != 11:
         errors.append(f"{PROFILE_REL}: profile parsed {len(els)} kinds / {len(rels)} relationship kinds, expected 61 / 11")
     return els, rels
+
+
+def load_compliance_levels(errors: list[str]) -> list[str]:
+    text = read_text(ROOT / DOMAIN_ARCH_REL, errors, DOMAIN_ARCH_REL)
+    try:
+        block = text.split("pub const COMPLIANCE_LEVELS", 1)[1].split("];", 1)[0]
+    except IndexError:
+        errors.append(f"{DOMAIN_ARCH_REL}: COMPLIANCE_LEVELS not found")
+        return []
+    levels = re.findall(r'"([a-z_]+)"', block)
+    if sorted(levels) != sorted(COMPLIANCE_LEVELS):
+        errors.append(f"{DOMAIN_ARCH_REL}: COMPLIANCE_LEVELS parsed {levels}, expected {COMPLIANCE_LEVELS}")
+    return levels
+
+
+def forbidden_live_keys(node, label: str, errors: list[str]) -> None:
+    """No prepared payload may carry an approval/hash key with a value."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in FORBIDDEN_LIVE_KEYS and value not in (None, "", [], {}):
+                errors.append(f"{label}: forbidden live/approval key {key!r} is set")
+            forbidden_live_keys(value, label, errors)
+    elif isinstance(node, list):
+        for item in node:
+            forbidden_live_keys(item, label, errors)
+
+
+def check_entry_grounding(entry, label: str, errors: list[str]) -> None:
+    value = entry.get("value") if isinstance(entry, dict) and isinstance(entry.get("value"), dict) else {}
+    source = value.get("source")
+    name = value.get("name")
+    if isinstance(source, str) and source.strip():
+        check_grounding(source, str(name or ""), str(value.get("description", "")), label, errors)
 
 
 def check_artefact(art, label, standard, errors, allow_non_mandatory=False):
@@ -879,20 +952,300 @@ def main() -> int:
     if not a_gap_ids or any(not re.fullmatch(r"ADM-A-GAP-\d\d", str(g)) for g in a_gap_ids):
         errors.append(f"phase_a gaps must be a populated ADM-A-GAP-NN list, got {a_gap_ids}")
 
-    # ---- gap-register closure state (2026-12-22 session 19) ----
+    # ---- Phase F (ADMC.4) ----
+    phase_f = data.get("phase_f") or {}
+    if phase_f.get("scenario") != "ADMC.4":
+        errors.append(f"phase_f.scenario is {phase_f.get('scenario')!r}, expected 'ADMC.4'")
+    f_art = phase_f.get("artefact")
+    f_entries = check_artefact(f_art, "phase_f.artefact", seed_standard, errors)
+    if isinstance(f_art, dict) and f_art.get("artifact_type_key") != "implementation_migration_plan":
+        errors.append("phase_f.artefact must use the seeded type implementation_migration_plan")
+    f_ids = [e.get("axis_a") for e in f_entries if isinstance(e, dict)]
+    if sorted(f_ids) != sorted(F_ENTRY_IDS):
+        errors.append(f"phase_f.artefact entries are {sorted(str(i) for i in f_ids)}, expected {sorted(F_ENTRY_IDS)}")
+    f_cat_counts: dict[str, int] = {}
+    migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
+    for entry in f_entries:
+        if not isinstance(entry, dict):
+            continue
+        eid = entry.get("axis_a")
+        value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+        for field in ("name", "category", "description", "status", "source"):
+            if not isinstance(value.get(field), str) or not value[field].strip():
+                errors.append(f"phase_f.artefact {eid}: missing {field}")
+        category = value.get("category")
+        if category not in F_CATEGORIES:
+            errors.append(f"phase_f.artefact {eid}: category {category!r} is not an implementation_migration_plan category")
+        else:
+            f_cat_counts[category] = f_cat_counts.get(category, 0) + 1
+        if category == "evolution_phase":
+            for field in ("units", "schema_change", "content_change", "doc_spec_change", "acceptance_check"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_f.artefact {eid}: evolution_phase missing {field}")
+        elif category == "wave":
+            if not isinstance(value.get("units"), list) or not value["units"]:
+                errors.append(f"phase_f.artefact {eid}: wave missing units list")
+            for field in ("parallel", "precondition"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_f.artefact {eid}: wave missing {field}")
+        elif category == "migration":
+            for field in ("migration_id", "file", "unit", "state"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_f.artefact {eid}: migration missing {field}")
+            file_rel = str(value.get("file", ""))
+            mid = str(value.get("migration_id", ""))
+            if not file_rel.startswith("migrations/") or not (ROOT / file_rel).is_file():
+                errors.append(f"phase_f.artefact {eid}: file {file_rel!r} is not a migration file")
+            elif not re.fullmatch(r"\d{4}", mid) or not Path(file_rel).name.startswith(mid + "_"):
+                errors.append(f"phase_f.artefact {eid}: migration_id {mid!r} does not match file {file_rel!r}")
+            elif f"({int(mid)}, " not in migrate_text:
+                errors.append(f"phase_f.artefact {eid}: migration {mid} is not pinned in {MIGRATE_REL}")
+        elif category == "plateau":
+            for field in ("key", "tranches", "projects", "views_fixed", "exit_evidence"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_f.artefact {eid}: plateau missing {field}")
+        check_entry_grounding(entry, f"phase_f.artefact {eid}", errors)
+    want_f_counts = {"evolution_phase": 5, "wave": 4, "migration": 8, "plateau": 9}
+    if f_cat_counts != want_f_counts:
+        errors.append(f"phase_f.artefact categories are {f_cat_counts}, expected {want_f_counts}")
+    f_ms = phase_f.get("migration_state")
+    if not isinstance(f_ms, dict):
+        errors.append("phase_f.migration_state must be an object")
+    else:
+        for field in ("measured_at", "measured_head", "highest_committed_migration", "next_free_id", "note", "source"):
+            if not isinstance(f_ms.get(field), str) or not f_ms[field].strip():
+                errors.append(f"phase_f.migration_state missing {field}")
+        if not isinstance(f_ms.get("highest_version"), int):
+            errors.append("phase_f.migration_state.highest_version must be an integer")
+        highest = str(f_ms.get("highest_committed_migration", ""))
+        if not highest.startswith("migrations/") or not (ROOT / highest).is_file():
+            errors.append(f"phase_f.migration_state.highest_committed_migration {highest!r} is not a migration file")
+        else:
+            match = re.match(r"^(\d{4})_", Path(highest).name)
+            if not match or not isinstance(f_ms.get("highest_version"), int) or int(match.group(1)) != f_ms["highest_version"]:
+                errors.append("phase_f.migration_state.highest_version does not match the highest migration file")
+            elif f"({f_ms['highest_version']}, " not in migrate_text:
+                errors.append(f"phase_f.migration_state highest_version {f_ms['highest_version']} is not pinned in {MIGRATE_REL}")
+        if isinstance(f_ms.get("highest_version"), int):
+            if f_ms.get("next_free_id") != f"{f_ms['highest_version'] + 1:04d}":
+                errors.append("phase_f.migration_state.next_free_id is not highest_version + 1")
+        renumbered = f_ms.get("renumbered_landed")
+        if not isinstance(renumbered, dict) or sorted(renumbered) != ["planned_0226", "planned_0227", "planned_0228"]:
+            errors.append("phase_f.migration_state.renumbered_landed must map planned_0226, planned_0227 and planned_0228")
+        else:
+            for key, path in renumbered.items():
+                if not isinstance(path, str) or not path.startswith("migrations/") or not (ROOT / path).is_file():
+                    errors.append(f"phase_f.migration_state.renumbered_landed {key} does not resolve to a migration file")
+    f_gate = phase_f.get("gate")
+    if not isinstance(f_gate, dict):
+        errors.append("phase_f.gate must be an object")
+    else:
+        if f_gate.get("contract_kind") != "delivery_contract":
+            errors.append(f"phase_f.gate.contract_kind is {f_gate.get('contract_kind')!r}, expected 'delivery_contract'")
+        if f_gate.get("phase_code") != "f":
+            errors.append(f"phase_f.gate.phase_code is {f_gate.get('phase_code')!r}, expected 'f'")
+        for field in ("rule", "source"):
+            if not isinstance(f_gate.get(field), str) or not f_gate[field].strip():
+                errors.append(f"phase_f.gate missing {field}")
+    f_gaps = phase_f.get("gaps")
+    if not isinstance(f_gaps, list) or not f_gaps:
+        errors.append("phase_f.gaps must be a populated list")
+        f_gaps = []
+    f_gap_ids = [g.get("id") for g in f_gaps if isinstance(g, dict)]
+    if len(f_gap_ids) != 4 or any(not re.fullmatch(r"ADM-F-GAP-\d\d", str(g)) for g in f_gap_ids):
+        errors.append(f"phase_f gaps must be four ADM-F-GAP-NN rows, got {f_gap_ids}")
+    for gap in f_gaps:
+        if not isinstance(gap, dict):
+            errors.append("phase_f gap is not an object")
+            continue
+        for field in ("text", "source"):
+            if not isinstance(gap.get(field), str) or not gap[field].strip():
+                errors.append(f"phase_f gap {gap.get('id')}: missing {field}")
+        if gap.get("scenario") != "ADMC.4":
+            errors.append(f"phase_f gap {gap.get('id')}: scenario must be ADMC.4")
+    forbidden_live_keys(phase_f, "phase_f", errors)
+
+    # ---- Phase G (ADMC.4) ----
+    phase_g = data.get("phase_g") or {}
+    if phase_g.get("scenario") != "ADMC.4":
+        errors.append(f"phase_g.scenario is {phase_g.get('scenario')!r}, expected 'ADMC.4'")
+    g_art = phase_g.get("artefact")
+    g_entries = check_artefact(g_art, "phase_g.artefact", seed_standard, errors)
+    if isinstance(g_art, dict) and g_art.get("artifact_type_key") != "compliance_review":
+        errors.append("phase_g.artefact must use the seeded type compliance_review")
+    g_ids = [e.get("axis_a") for e in g_entries if isinstance(e, dict)]
+    if sorted(g_ids) != sorted(G_ENTRY_IDS):
+        errors.append(f"phase_g.artefact entries are {sorted(str(i) for i in g_ids)}, expected {sorted(G_ENTRY_IDS)}")
+    domain_levels = load_compliance_levels(errors)
+    migration_text = read_text(ROOT / MIGRATION_REL, errors, MIGRATION_REL)
+    for level in COMPLIANCE_LEVELS:
+        if f"'{level}'" not in migration_text:
+            errors.append(f"{MIGRATION_REL}: compliance level {level!r} is not in the architecture_compliance_review CHECK")
+    g_cat_counts: dict[str, int] = {}
+    g_levels: list[str] = []
+    g_refusal_codes: list[str] = []
+    for entry in g_entries:
+        if not isinstance(entry, dict):
+            continue
+        eid = entry.get("axis_a")
+        value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+        for field in ("name", "category", "description", "source"):
+            if not isinstance(value.get(field), str) or not value[field].strip():
+                errors.append(f"phase_g.artefact {eid}: missing {field}")
+        category = value.get("category")
+        if category not in G_CATEGORIES:
+            errors.append(f"phase_g.artefact {eid}: category {category!r} is not a compliance_review category")
+        else:
+            g_cat_counts[category] = g_cat_counts.get(category, 0) + 1
+        if category == "compliance_level":
+            level = value.get("level")
+            if level not in domain_levels:
+                errors.append(f"phase_g.artefact {eid}: level {level!r} is not in COMPLIANCE_LEVELS")
+            g_levels.append(str(level))
+            if not isinstance(value.get("definition"), str) or not value["definition"].strip():
+                errors.append(f"phase_g.artefact {eid}: compliance_level missing definition")
+        elif category == "review_record":
+            if value.get("table") != "architecture_compliance_review":
+                errors.append(f"phase_g.artefact {eid}: review_record table must be architecture_compliance_review")
+            actions = value.get("actions")
+            if not isinstance(actions, list) or "architecture.reviews_record" not in actions:
+                errors.append(f"phase_g.artefact {eid}: review_record must name architecture.reviews_record")
+            refusals = value.get("refusal_codes")
+            if not isinstance(refusals, list) or "requester_is_reviewer" not in refusals:
+                errors.append(f"phase_g.artefact {eid}: review_record must record requester_is_reviewer")
+        elif category == "waiver":
+            if value.get("table") != "architecture_waiver":
+                errors.append(f"phase_g.artefact {eid}: waiver table must be architecture_waiver")
+            actions = value.get("actions")
+            if not isinstance(actions, list) or not {"architecture.reviews_waive", "architecture.waivers_renew", "architecture.waivers_close"} <= set(actions):
+                errors.append(f"phase_g.artefact {eid}: waiver must name reviews_waive, waivers_renew and waivers_close")
+            refusals = value.get("refusal_codes") or []
+            for code in ("requester_is_waiver_owner", "reviewer_is_waiver_owner"):
+                if code not in refusals:
+                    errors.append(f"phase_g.artefact {eid}: waiver must record {code}")
+            if sorted(value.get("statuses") or []) != ["active", "closed", "expired"]:
+                errors.append(f"phase_g.artefact {eid}: waiver statuses must be active, expired and closed")
+        elif category == "review_calendar":
+            if value.get("table") != "architecture_review_calendar":
+                errors.append(f"phase_g.artefact {eid}: review_calendar table must be architecture_review_calendar")
+            if value.get("pdca_stages") != ["plan", "do", "check", "act"]:
+                errors.append(f"phase_g.artefact {eid}: review_calendar pdca_stages must be plan, do, check, act")
+            if sorted(value.get("statuses") or []) != ["active", "cancelled", "completed", "scheduled"]:
+                errors.append(f"phase_g.artefact {eid}: review_calendar statuses are wrong")
+            for mig_rel in value.get("migrations") or []:
+                if not isinstance(mig_rel, str) or not (ROOT / mig_rel).is_file():
+                    errors.append(f"phase_g.artefact {eid}: migration {mig_rel!r} does not exist")
+            if not isinstance(value.get("lifecycle"), list) or len(value["lifecycle"]) != 3:
+                errors.append(f"phase_g.artefact {eid}: review_calendar must record the plan/do, check and act lifecycle")
+        elif category == "gate_refusals":
+            if not isinstance(value.get("gate_requires"), list) or not value["gate_requires"]:
+                errors.append(f"phase_g.artefact {eid}: gate_refusals missing gate_requires")
+            codes = value.get("refusal_codes")
+            if not isinstance(codes, list) or not set(PHASE_G_REFUSALS) <= set(codes):
+                errors.append(f"phase_g.artefact {eid}: gate_refusals must name {PHASE_G_REFUSALS}")
+            else:
+                g_refusal_codes = list(codes)
+                texts = file_texts(cited_paths(str(value.get("source", ""))), errors, f"phase_g.artefact {eid}")
+                for code in codes:
+                    if not any(code in content for _path, content in texts):
+                        errors.append(f"phase_g.artefact {eid}: refusal code {code!r} does not occur in its cited sources")
+        elif category == "governance_baseline":
+            document = str(value.get("document", ""))
+            if not resolve_source(document) or not (ROOT / document).is_file():
+                errors.append(f"phase_g.artefact {eid}: governance baseline document does not resolve")
+            if value.get("status") != "adopted" or value.get("adopted") != "2026-12-19":
+                errors.append(f"phase_g.artefact {eid}: governance baseline must record status adopted and date 2026-12-19")
+            if value.get("version") != 2:
+                errors.append(f"phase_g.artefact {eid}: governance baseline version must be 2")
+            if not isinstance(value.get("sections"), list) or not value["sections"]:
+                errors.append(f"phase_g.artefact {eid}: governance baseline missing sections")
+            if not isinstance(value.get("open_gaps"), list) or not value["open_gaps"]:
+                errors.append(f"phase_g.artefact {eid}: governance baseline missing open_gaps")
+        elif category == "prepared_live_acts":
+            if value.get("issue") != "#3185" or value.get("status") != "prepared-live-pending":
+                errors.append(f"phase_g.artefact {eid}: prepared_live_acts must record issue #3185 and status prepared-live-pending")
+            counts = value.get("counts")
+            if not isinstance(counts, dict) or not counts:
+                errors.append(f"phase_g.artefact {eid}: prepared_live_acts missing counts")
+            else:
+                ev = json.loads(read_text(ROOT / EVID_JSON_REL, errors, EVID_JSON_REL) or "{}")
+                if ev.get("status") != "prepared-live-pending":
+                    errors.append(f"{EVID_JSON_REL}: status is {ev.get('status')!r}, expected prepared-live-pending")
+                ev_counts = (ev.get("p1_measurement") or {}).get("counts") or {}
+                for key, want in counts.items():
+                    if ev_counts.get(key) != want:
+                        errors.append(f"phase_g.artefact {eid}: count {key}={want} != evidence.json {ev_counts.get(key)!r}")
+                if ev_counts.get("live_contracts_without_review") != 100 or ev_counts.get("projects_without_live_contract") != 73:
+                    errors.append(f"{EVID_JSON_REL}: expected 100 uncovered contracts and 73 projects without a live contract")
+            if not isinstance(value.get("p2"), str) or not value["p2"].strip() or not isinstance(value.get("p3"), str) or not value["p3"].strip():
+                errors.append(f"phase_g.artefact {eid}: prepared_live_acts must record the review-plan and project-plan summaries")
+            if value.get("blocker_count") != 7:
+                errors.append(f"phase_g.artefact {eid}: prepared_live_acts blocker_count must be 7")
+        elif category == "contract_chain":
+            kinds = value.get("contract_kinds")
+            if not isinstance(kinds, list) or sorted(kinds) != sorted(contract_kinds):
+                errors.append(f"phase_g.artefact {eid}: contract_kinds must equal the four contract kinds in {MIGRATION_REL}")
+            if value.get("chain") != ["request_for_architecture", "statement_of_architecture_work", "delivery_contract", "statement_of_intent"]:
+                errors.append(f"phase_g.artefact {eid}: contract chain order is wrong")
+            if not isinstance(value.get("chain_mechanic"), str) or not value["chain_mechanic"].strip():
+                errors.append(f"phase_g.artefact {eid}: contract_chain missing chain_mechanic")
+        check_entry_grounding(entry, f"phase_g.artefact {eid}", errors)
+    want_g_counts = {"compliance_level": 6, "review_record": 1, "waiver": 1, "review_calendar": 1,
+                     "gate_refusals": 1, "governance_baseline": 1, "prepared_live_acts": 1,
+                     "contract_chain": 1}
+    if g_cat_counts != want_g_counts:
+        errors.append(f"phase_g.artefact categories are {g_cat_counts}, expected {want_g_counts}")
+    if sorted(g_levels) != sorted(COMPLIANCE_LEVELS):
+        errors.append(f"phase_g.artefact compliance_level entries are {sorted(g_levels)}, expected {sorted(COMPLIANCE_LEVELS)}")
+    gov_text = read_text(ROOT / GOV_REL, errors, GOV_REL)
+    for needle in ("status: adopted", "2026-12-19", "architecture_board"):
+        if needle not in gov_text:
+            errors.append(f"{GOV_REL}: missing {needle!r}")
+    plateau_text = read_text(ROOT / PLATEAU_REL, errors, PLATEAU_REL)
+    for needle in ("P-programme-2026", "P-programme-TARGET", "P-tranche-16", "P-tranche-00"):
+        if needle not in plateau_text:
+            errors.append(f"{PLATEAU_REL}: missing {needle!r}")
+    g_gaps = phase_g.get("gaps")
+    if not isinstance(g_gaps, list) or not g_gaps:
+        errors.append("phase_g.gaps must be a populated list")
+        g_gaps = []
+    g_gap_ids = [g.get("id") for g in g_gaps if isinstance(g, dict)]
+    if len(g_gap_ids) != 7 or any(not re.fullmatch(r"ADM-G-GAP-\d\d", str(g)) for g in g_gap_ids):
+        errors.append(f"phase_g gaps must be seven ADM-G-GAP-NN rows, got {g_gap_ids}")
+    for gap in g_gaps:
+        if not isinstance(gap, dict):
+            errors.append("phase_g gap is not an object")
+            continue
+        for field in ("text", "source"):
+            if not isinstance(gap.get(field), str) or not gap[field].strip():
+                errors.append(f"phase_g gap {gap.get('id')}: missing {field}")
+        if gap.get("scenario") != "ADMC.4":
+            errors.append(f"phase_g gap {gap.get('id')}: scenario must be ADMC.4")
+    forbidden_live_keys(phase_g, "phase_g", errors)
+
+    # ---- gap-register closure state (2026-12-22 session 19; Phase F/G 2026-12-22) ----
     CLOSED = {"ADM-D-GAP-01", "ADM-D-GAP-02", "ADM-D-GAP-03",
               "ADM-E-GAP-01", "ADM-E-GAP-02", "ADM-E-GAP-03", "ADM-E-GAP-04",
               "ADM-E-GAP-05", "ADM-E-GAP-06", "ADM-E-GAP-07", "ADM-E-GAP-08",
               "ADM-H-GAP-03", "ADM-A-GAP-02", "ADM-A-GAP-03", "ADM-A-GAP-04",
-              "ADM-A-GAP-05", "ADM-A-GAP-07"}
+              "ADM-A-GAP-05", "ADM-A-GAP-07",
+              "ADM-F-GAP-01", "ADM-F-GAP-02", "ADM-G-GAP-01", "ADM-G-GAP-02",
+              "ADM-G-GAP-03", "ADM-G-GAP-04"}
     LIVE_PENDING = {"ADM-D-GAP-04", "ADM-E-GAP-09", "ADM-H-GAP-01", "ADM-H-GAP-02",
-                    "ADM-H-GAP-04", "ADM-A-GAP-01", "ADM-A-GAP-06"}
-    for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a"):
+                    "ADM-H-GAP-04", "ADM-A-GAP-01", "ADM-A-GAP-06",
+                    "ADM-F-GAP-03", "ADM-F-GAP-04", "ADM-G-GAP-05", "ADM-G-GAP-06",
+                    "ADM-G-GAP-07"}
+    all_gap_ids: list[str] = []
+    for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_f", "phase_g"):
         for gap in (data.get(phase_name) or {}).get("gaps", []) or []:
             if not isinstance(gap, dict):
                 continue
             gid = gap.get("id")
+            if gid:
+                all_gap_ids.append(str(gid))
             text = str(gap.get("text", ""))
+            if gid not in CLOSED and gid not in LIVE_PENDING:
+                errors.append(f"{phase_name} gap {gid}: not classified in the closure-state sets")
             if gid in CLOSED and "closed 2026-12-22" not in text:
                 errors.append(f"{phase_name} gap {gid}: a closed row must say closed 2026-12-22 in the payload text")
             if gid in LIVE_PENDING:
@@ -900,13 +1253,17 @@ def main() -> int:
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must not claim closed")
                 if "live" not in text.lower():
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must state it is live-pending")
+    if len(all_gap_ids) != 35 or len(set(all_gap_ids)) != 35:
+        errors.append(f"gap register must hold 35 unique rows, got {len(all_gap_ids)} ({len(set(all_gap_ids))} unique)")
+    if set(CLOSED) - set(all_gap_ids) or set(LIVE_PENDING) - set(all_gap_ids):
+        errors.append("closure-state sets name gap ids that are absent from the payload")
 
     # ---- markdown doc checks ----
     if doc_text:
         for marker in DOC_SECTIONS:
             if marker not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing section {marker!r}")
-        for scenario in ("ADMC.1", "ADMC.2", "ADMC.3"):
+        for scenario in ("ADMC.1", "ADMC.2", "ADMC.3", "ADMC.4"):
             if scenario not in doc_text:
                 errors.append(f"ADM-PHASES.md: does not name scenario {scenario}")
         for needle in (
@@ -920,6 +1277,17 @@ def main() -> int:
             "Statement of Architecture Work",
             "`stakeholder_map`",
             "`requirements_catalog`",
+            "`implementation_migration_plan`",
+            "`compliance_review`",
+            "Phase F — Migration Planning",
+            "Phase G — Implementation Governance",
+            "architecture_soi_missing",
+            "architecture_review_missing",
+            "architecture_artifact_model_stale",
+            "0246_phase_d_technology_artifact_types.sql",
+            "P-tranche-16",
+            "plan | do | check | act",
+            "100 of 153",
             "143 elements / 263 relationships / 4 views",
         ):
             if needle not in doc_text:
@@ -938,7 +1306,9 @@ def main() -> int:
                     doc_tokens.add(entry["axis_a"])
         doc_tokens.update(e.get("axis_a") for e in sh_entries if isinstance(e, dict) and e.get("axis_a"))
         doc_tokens.update(e.get("axis_a") for e in rq_entries if isinstance(e, dict) and e.get("axis_a"))
-        for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a"):
+        doc_tokens.update(e.get("axis_a") for e in f_entries if isinstance(e, dict) and e.get("axis_a"))
+        doc_tokens.update(e.get("axis_a") for e in g_entries if isinstance(e, dict) and e.get("axis_a"))
+        for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_f", "phase_g"):
             for gap in (data.get(phase_name) or {}).get("gaps", []) or []:
                 if isinstance(gap, dict) and gap.get("id"):
                     doc_tokens.add(gap["id"])
@@ -968,7 +1338,9 @@ def main() -> int:
         f"{len(cs_entries)} candidate_solutions entries; Phase H {len(triggers)} change triggers, CHG-01, prepared "
         "request_for_architecture; Phase A prepared Statement of Architecture Work, "
         f"{len(sh_entries)} stakeholder_map entries (11 authored edges), {len(rq_entries)} requirements_catalog entries; "
-        "model 143/263/4; prepared/live-pending, no approval claimed"
+        f"Phase F {len(f_entries)} implementation_migration_plan entries (migration 0246 measured, 4 gaps); "
+        f"Phase G {len(g_entries)} compliance_review entries (6 compliance levels, PT-2 prepared acts, 7 gaps); "
+        "35 gap rows (23 closed, 12 live-pending); model 143/263/4; prepared/live-pending, no approval claimed"
     )
     return 0
 

@@ -236,8 +236,8 @@ flowchart LR
 | Phase C — Data Architecture | `03` §2 as-is, §3 target, §4 migrations, §5 contents, §6 phases, §7 units; `04 §6` | Covered — strongest phase; conceptual/logical/dissemination views beyond the ER diagram not planned — proposed follow-up |
 | Phase D — Technology Architecture | `02 §4B` one row (`technology_standards`); C-02/C-08; `05-model/ADM-PHASES.md` §1 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): 18-item technology baseline, 12-item technology target, populated `technology_standards` catalogue (20 entries), `technology_portfolio` catalog (30 entries), `application_technology_matrix` (17 cells) and `system_technology_matrix` (13 cells), and the `CONVEYOR-TECHNOLOGY` model (`docs/architecture/conveyor-technology/`, 37 elements / 17 relationships / 3 views) | Authored (#3157; session 19 2026-12-22) — technology baseline, technology target, `technology_standards` catalogue, the `technology_portfolio` catalog, the two matrices and the three Phase D views (`platform_decomposition`, `processing`, `environments_locations`) prepared as package content (draft, live-pending); the six Phase D `artifact_type` rows are seeded by migration 0246 (2026-12-22; `ADM-D-GAP-01/02` closed); the Technology-layer model is the `CONVEYOR-TECHNOLOGY` project (2026-12-22; `ADM-D-GAP-03` closed); the live artefact rows and approval (`ADM-D-GAP-04`) stay open live-pending |
 | Phase E — Opportunities & Solutions | `02 §4B`; G-01…G-12 `01-prior/02 §5`; COA-01…COA-07 `01-prior/02 §3.11`; prior COA-N1…N6; `05-model/ADM-PHASES.md` §2 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): one COA reconciliation, populated `gap_analysis` (G-01…G-12) and `candidate_solutions` (COA-01…COA-07) | Authored (#3157; session 19 2026-12-22) — 6 prior COA-N rows CLOSED (disposition: not a course of action, related canonical COA named), gap analysis and candidate solutions populated; COA-03/04/05/07 realization edges authored (24 `realization` edges, model 143/263/4); `project_context_diagram` (14 entries) and `benefits_diagram` (14 entries) authored; `ADM-E-GAP-01…08` closed; live artefact rows (`ADM-E-GAP-09`) pending |
-| Phase F — Migration Planning | `03 §6` phases 0–4; `03 §7` DU units; `UNITS.md`; `06 §1` | Covered — waves, dependency order and migration plan specified; plateau profile extension decided 2026-12-19 (Table B #7); `implementation_migration_plan` artefact remains a follow-up |
-| Phase G — Implementation Governance | `02 §4B` compliance review, waiver, `pm.route_gate`; C-U3 staleness; P-U3 | Partial — compliance categories/waiver cycle adopted 2026-12-19 as follow-up (P-BA-06); G-07's 100 live contracts is parallel track `PT-2` (`06 §3`; `02 §7`) |
+| Phase F — Migration Planning | `03 §6` phases 0–4; `03 §7` DU units; `UNITS.md`; `06 §1`; `05-model/ADM-PHASES.md` §6 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, programme/tranche/project plateaus) and measured migration ledger | Authored (#3157; session 20 2026-12-22) — prepared implementation and migration plan content for the seeded type `implementation_migration_plan` (catalog/f/hld, mandatory); highest committed migration `0246_phase_d_technology_artifact_types.sql` (migrate.rs pin 246); `ADM-F-GAP-01/02` closed; typed plateau rows, live artefact row and Phase-F `delivery_contract` live-pending (`ADM-F-GAP-03/04`) |
+| Phase G — Implementation Governance | `02 §4B` compliance review, waiver, `pm.route_gate`; C-U3 staleness; P-U3; `05-model/ADM-PHASES.md` §7 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): prepared `compliance_review` catalogue (13 entries: six compliance levels, review/waiver/PDCA review calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 acts, contract chain) | Authored (#3157; session 20 2026-12-22) — prepared implementation governance content citing `COMPLIANCE_LEVELS`, the `migrations/0054_architecture.sql` review/waiver tables, the `0241`/`0244` PDCA review calendar, the gate refusals (`architecture_soi_missing`, `architecture_review_missing`, `architecture_artifact_model_stale`), `governance-baseline.md` status adopted and the read-only 2026-12-22 PT-2 measurement (100 of 153 live contracts without a compliance review); `ADM-G-GAP-01…04` closed; live G-07 coverage, live Design Board/waiver/SoI proofs, artefact rows and approvals live-pending (`ADM-G-GAP-05…07`) |
 | Phase H — Architecture Change Management | `02 §4B` (`project_register_item(kind='change')` or kata, `request_for_architecture`, end-of-tranche review); `05-model/ADM-PHASES.md` §3 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): 7 change triggers, change unit CHG-01 with `architecture_change_request`/`architecture_requirement`, prepared `request_for_architecture` contract | Authored (#3157; session 19 2026-12-22) — change triggers, change unit/artefacts, Request for Architecture Work and the nine-block Lean Canvas (7 blocks sourced, 2 GAP) prepared; `ADM-H-GAP-03` closed; no live recording or approval claimed (`ADM-H-GAP-01, 02, 04` live-pending) |
 | Requirements management (continuous) | `02 §4B` (`governed_asset(kind='requirement')`, `requirements.*`, types condition/constraint/assumption/delta); prior RQ-01…14, CON-01…08; `05-model/ADM-PHASES.md` §4.3 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): populated `requirements_catalog` (RQ-01…RQ-14, CON-01…CON-08) | Authored (#3157; session 19 2026-12-22) — requirements catalogue content populated; constraints typed `constraint`; every RQ typed from its definition with a `type_basis`; 8 constraint edges and the `RQ-04`, `RQ-11`, `RQ-12` edges authored (`ADM-A-GAP-03/04/05` closed) — see `TRACEABILITY.md` |
 | Architecture KPIs | `02 §3b` C-19 refusal counts, G-07 coverage | DECIDED 2026-12-19 — author the KPI set and heat-map criteria as follow-up under C-07/C-19/C-20 (P-BA-05); no targets invented |
@@ -1782,6 +1782,17 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | A | `stakeholder_map` matrix | 8 entries `SH-01…SH-08` (11 authored `influence` edges to goals, 2026-12-22) | `ADM-A-GAP-02` closed |
 | A | `requirements_catalog` | 22 entries (14 RQ typed with `type_basis`, 8 CON typed `constraint`; 8 constraint edges) | `ADM-A-GAP-03`, `ADM-A-GAP-04` closed |
 
+### (k.4) Phase F and Phase G — `implementation_migration_plan` and `compliance_review` content (authored #3157, 2026-12-22)
+
+| Phase | Content | Count | Gaps |
+|---|---|---|---|
+| F | `implementation_migration_plan` catalogue (`catalog`, phase f, plateau hld; seeded mandatory) | 26 entries: `IMP-00…IMP-04` (`03 §6` phases 0–4), `WAVE-1…WAVE-4` (`UNITS.md` §3), `MIG-01…MIG-08` (measured migrations), `PL-01…PL-09` (plateau roadmap) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` live-pending |
+| F | Measured migration ledger at HEAD `b6d109b07c` | committed highest `0246_phase_d_technology_artifact_types.sql` (migrate.rs vector 246, next free 0247 at authoring); planned 0226 → 0242, 0227 → 0240, 0228 → 0245 | `ADM-F-GAP-02` closed |
+| G | `compliance_review` catalogue (`catalog`, phase g, plateau hld; seeded mandatory) | 13 entries `CR-01…CR-13`: six `COMPLIANCE_LEVELS`, review record, waiver, PDCA review calendar (0241/0244), gate refusals, governance baseline, prepared #3185 acts, contract chain | `ADM-G-GAP-01…04` closed 2026-12-22; `ADM-G-GAP-05…07` live-pending |
+| G | PT-2 read-only measurement 2026-12-22 (tenant `nonagentic`) | 153 live contracts, 175 reviews, 53 covered, 100 uncovered, 127 projects, 73 without a live contract, 0 waivers, 0 self-reviews; prepared 100-row and 73-project plans unexecuted | `ADM-G-GAP-07` live-pending |
+
+**Resolution (session 20, 2026-12-22) — Phase F and Phase G ADM coverage authored; 11 gap rows added.** The Phase F `implementation_migration_plan` catalogue (26 entries) and the Phase G `compliance_review` catalogue (13 entries) are authored in `05-model/ADM-PHASES.md` §6–§7 and `05-model/ADM-PHASE-ARTEFACTS.json` (`phase_f`, `phase_g`; scenario `ADMC.4`) from the package and repository sources: `03 §6–§7`, `UNITS.md` §3, `docs/plans/architecture/plateau-plan.md` §2–§5, `migrations/README.md` and `crates/store/src/migrate.rs` (highest committed migration 0246 at HEAD `b6d109b07c`), `crates/domain/src/architecture.rs` `COMPLIANCE_LEVELS`, `migrations/0054_architecture.sql`, `migrations/0241_waiver_review_calendar.sql`, `migrations/0244_waiver_review_calendar_tenant_fk.sql`, `docs/plans/architecture/preliminary/governance-baseline.md`, `crates/store/src/architecture.rs`, `crates/actions/src/architecture.rs`, `crates/store/src/snapshot.rs` and the #3185 evidence pack under `docs/evidence/architecture-buildout/phase-g-compliance-coverage/`. Six rows are closed by the authored content (`ADM-F-GAP-01/02`, `ADM-G-GAP-01…04`) and five stay live-pending (`ADM-F-GAP-03/04`, `ADM-G-GAP-05…07`, including G-07's 100 of 153 live contracts without a compliance review); no live artefact row, contract, approval, review, waiver, migration or content_hash is claimed. Validated by `05-model/check_adm_phases.py` (35 gap rows: 23 closed, 12 live-pending) and `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4`.
+
 
 ---
 
@@ -1806,7 +1817,7 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | Motivation / Strategy inventory | `SH-NN`, `DR-NN`, `AS-NN`, `GO-NN`, `OUT-xx`, `RQ-NN`, `RES-NN`, `CON-NN` | `model_element.meta.key`; constraints are `requirement` tagged `meta.type='constraint'` | SH-01…08 (8), DR-01…10 (10), AS-01…08 (8), GO-01…12 (12), RQ-01…14 (14), RES-01…14 (14), CON-01…08 (8); `OUT-xx` catalogue authored from package sources (#3119) in `05-model/OUT-CATALOGUE.md`: four labels confirmed (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`), undefined ids (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09` and unnoted ids) stay explicit GAP |
 | Table C strategy-artefact gaps | `TC-GAP-NN` | `05-model/STRATEGY-ARTEFACTS.md` §5 gap register (#3116) | 9 (`TC-GAP-01…TC-GAP-09`) |
 | Architecture KPI set and view gaps | `KPI-NN`; `KPI-GAP-NN` | `05-model/KPI-HEATMAP-VIEW.md` §1, §4 (#3121) | 7 KPI ids (`KPI-01…KPI-07`); 8 gaps (`KPI-GAP-01…KPI-GAP-08`) |
-| ADM phase coverage gaps | `ADM-D-GAP-NN`, `ADM-E-GAP-NN`, `ADM-H-GAP-NN`, `ADM-A-GAP-NN` | `05-model/ADM-PHASES.md` §5 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157) | 24 gaps: D 4, E 9, H 4, A 7 |
+| ADM phase coverage gaps | `ADM-D-GAP-NN`, `ADM-E-GAP-NN`, `ADM-F-GAP-NN`, `ADM-G-GAP-NN`, `ADM-H-GAP-NN`, `ADM-A-GAP-NN` | `05-model/ADM-PHASES.md` §5 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157) | 35 gaps: D 4, E 9, F 4, G 7, H 4, A 7 (23 closed, 12 live-pending) |
 | Migrations | `NNNN_<name>.sql` | `migrations/` + `crates/store/src/migrate.rs` vector + `scripts/check-migration-ledger.py --check` | proposed `0226` = C-U4, `0227` = C-U1, `0228` = DU4; recheck at pickup (`0217`–`0222` memory lane; main ends `0225`) |
 | Delivery units | `P-U#`, `C-U#`, `DU#` (`DU4` only) | `UNITS.md` | 14: P-U1…P-U3, C-U0…C-U9, DU4; `CU#` retired |
 | Decision register | `R-NN` | `DECISION-REGISTER.md` (new register ID, **not an owner numbering**) | 17 (`R-01…R-17`) |
@@ -1893,7 +1904,7 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | **capability heat map** | A visual tool relating capabilities to factors such as goals, processes and organisational structures; articles §4 sets fill colour = total IT cost per capability (run + change rolled up) and line width = weighted strategic importance; articles §5 names the criteria efficiency, priority, complexity, maturity, strategic importance and adaptability; **authored** (#3121, 2026-12-21) as criteria and required data in `05-model/KPI-HEATMAP-VIEW.md` §2 (cost/importance/maturity data stays GAP); adopted under `C-07`/`C-19`/`C-20` (`P-BA-05`). | — | `03-sources/03-articles-digest.md` §4, §5; `05-model/KPI-HEATMAP-VIEW.md` §2; `03-sources/06-framework-application.md` Table B #9 | a capability map (`business_capability_map`, a rendered view); a per-capability maturity score alone; a rendered heat map (none authored) |
 | **Goal/Objective/Service view** | TOGAF Phase B diagram linking goals to the services that serve them; **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §3 and `05-model/VIEWPOINTS.md` (h) as a package derivation: 12 goals `GO-01…GO-12` ↔ 21 active business services, 37 links through `business_service -[realization]-> capability` and capability `meta.goals`; the service metric per goal is GAP. | `GO-NN`; `BS-NN` | `BUSINESS-ARCHITECTURE.md` §12; `DECISION-REGISTER.md` §2a `P-BA-05`; `05-model/KPI-HEATMAP-VIEW.md` §3 | a live `archimate_view` or model edge (models unchanged); a direct `business_service -> goal` edge (none stated; derived only) |
 
-| **ADM phase coverage content** | DRAFT package content (#3157) closing the Phase A/D/E/H gaps of `ARCHITECTURE-VISION.md` §8: technology baseline/target and `technology_standards` catalogue (Phase D); COA-N reconciliation and `gap_analysis`/`candidate_solutions` (Phase E); change triggers, change unit and `request_for_architecture` (Phase H); prepared Statement of Architecture Work, `stakeholder_map` and `requirements_catalog` (Phase A); prepared/live-pending, model unchanged | — | `05-model/ADM-PHASES.md`; `05-model/ADM-PHASE-ARTEFACTS.json` | a live `architecture_artifact` or contract row or an approval (none recorded) |
+| **ADM phase coverage content** | DRAFT package content (#3157) closing the Phase A/D/E/F/G/H gaps of `ARCHITECTURE-VISION.md` §8: technology baseline/target and `technology_standards` catalogue (Phase D); COA-N reconciliation and `gap_analysis`/`candidate_solutions` (Phase E); `implementation_migration_plan` catalogue with phases 0–4, waves 1–4, measured migrations and plateau roadmap (Phase F); `compliance_review` catalogue with six compliance levels, review/waiver/PDCA calendar, gate refusals, governance baseline and prepared #3185 acts (Phase G); change triggers, change unit and `request_for_architecture` (Phase H); prepared Statement of Architecture Work, `stakeholder_map` and `requirements_catalog` (Phase A); 35 gaps (23 closed, 12 live-pending); prepared/live-pending, model unchanged | — | `05-model/ADM-PHASES.md`; `05-model/ADM-PHASE-ARTEFACTS.json` | a live `architecture_artifact` or contract row or an approval (none recorded) |
 | **technology_standards catalogue** | Phase D catalogue artefact (`catalog`, phase d, plateau hld, 20 entries `TS-01…TS-20`) authored in `05-model/ADM-PHASES.md` §1.3 (#3157) and grounded in repository files; prepared package content | `TS-NN` entry `axis_a` | `05-model/ADM-PHASES.md` §1; `crates/store/src/architecture.rs` `seed_standard_tx` | a live artefact row |
 | **CONVEYOR-TECHNOLOGY model** | Phase D technology architecture model (`docs/architecture/conveyor-technology/`, project_key `CONVEYOR-TECHNOLOGY`, 37 elements / 17 relationships / 3 views `platform_decomposition`, `processing`, `environments_locations`); DRAFT offline model, `ADM-D-GAP-03` closed 2026-12-22 | `tech-b-01…tech-b-18`, `tech-t-01…tech-t-12`, view keys | `05-model/ADM-PHASES.md` §1.4; `docs/architecture/conveyor-technology/README.md` | a live `models.publish` / `models.render` or artefact row; `ADM-D-GAP-04` |
 | **COA reconciliation** | Mapping of prior `COA-N1…COA-N6` (`01-prior/02 §7`) to canonical `COA-01…COA-07` or a disposition, authored in `05-model/ADM-PHASES.md` §2.1 (#3157): 6 rows, 0 mapped, 6 CLOSED dispositions (not a course of action, 2026-12-22 session 19) citing prior §7 and the unit crosswalk | `COA-N#` / `COA-NN` | `05-model/ADM-PHASES.md` §2.1; `01-prior/02` §3.11, §7 | the canonical `COA-01…COA-07` set; a unit id (`C-U#`) |
@@ -1901,6 +1912,8 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | **Request for Architecture Work** | Phase H contract kind (`request_for_architecture`): business request and Lean Canvas reviewed by the Design Board; authored prepared in `05-model/ADM-PHASES.md` §3.3 (#3157) for the G-07 change unit; nine-block Lean Canvas authored 2026-12-22 (7 blocks sourced, revenue/cost GAP); live-pending | contract kind `request_for_architecture` | `migrations/0054_architecture.sql`; `governance-baseline.md` §5; Deck 1 Slide 15–16; `05-model/ADM-PHASES.md` §3.3 | a live/approved request; an invented Lean Canvas |
 | **stakeholder_map (Phase A content)** | Phase A matrix artefact authored in `05-model/ADM-PHASES.md` §4.2 (#3157): 8 entries `SH-01…SH-08`; 11 `stakeholder -[influence]-> goal` edges authored 2026-12-22 (session 19; `ADM-A-GAP-02` closed) | `SH-NN` | `05-model/ADM-PHASES.md` §4.2; `01-prior/02` §3.1; `05-model/conveyor-target.archimate.json` | a live artefact row |
 | **requirements_catalog (Phase A content)** | Phase A catalogue artefact authored in `05-model/ADM-PHASES.md` §4.3 (#3157): 22 entries (`RQ-01…RQ-14` + `CON-01…CON-08`); CON typed `constraint`, every RQ typed from its definition with a `type_basis` and 8 constraint `influence` edges authored 2026-12-22 (session 19; `ADM-A-GAP-03/04` closed) | `RQ-NN`, `CON-NN` | `05-model/ADM-PHASES.md` §4.3; `01-prior/02` §3.6–§3.7; `docs/SPEC_V2.md` §8.1 | a live artefact row |
+| **implementation_migration_plan (Phase F content)** | Phase F catalogue artefact authored in `05-model/ADM-PHASES.md` §6 (#3157, session 20 2026-12-22): 26 entries `IMP-00…IMP-04`, `WAVE-1…WAVE-4`, `MIG-01…MIG-08`, `PL-01…PL-09`; measured committed migration ledger ends at `0246_phase_d_technology_artifact_types.sql` at HEAD `b6d109b07c`; prepared package content | entry `axis_a` | `05-model/ADM-PHASES.md` §6; `00-decisions/03-data-architecture-evolution.md` §6; `UNITS.md` §3; `docs/plans/architecture/plateau-plan.md`; `crates/store/src/migrate.rs` | a live artefact row, Phase-F contract or approval |
+| **compliance_review (Phase G content)** | Phase G catalogue artefact authored in `05-model/ADM-PHASES.md` §7 (#3157, session 20 2026-12-22): 13 entries `CR-01…CR-13` — six `COMPLIANCE_LEVELS`, review/waiver/PDCA review calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live acts, contract chain; prepared package content | entry `axis_a` | `05-model/ADM-PHASES.md` §7; `crates/domain/src/architecture.rs`; `migrations/0054_architecture.sql`; `migrations/0241_waiver_review_calendar.sql`; `docs/plans/architecture/preliminary/governance-baseline.md` | a live artefact row, compliance review, waiver or approval |
 
 ## 3. Do-not-confuse pairs
 
@@ -9084,11 +9097,12 @@ nothing here is delivered by this package.
 
 # ===== FILE: 05-model/ADM-PHASES.md =====
 
-# DRAFT — ADM phase coverage content: Phase D, Phase E, Phase H and Phase A (authored #3157)
+# DRAFT — ADM phase coverage content: Phase D, Phase E, Phase F, Phase G, Phase H and Phase A (authored #3157)
 
 **Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3157 ·
-**Status:** **DRAFT package content, authored 2026-12-21** — closes the ADM phase coverage gaps
-recorded in `ARCHITECTURE-VISION.md` §8 (Phases A, D, E, H). This is **not a published
+**Status:** **DRAFT package content, authored 2026-12-21 (Phases D, E, H, A) and expanded 2026-12-22
+(session 20; Phases F, G)** — closes the ADM phase coverage gaps recorded in
+`ARCHITECTURE-VISION.md` §8 (Phases A, D, E, F, G, H). This is **not a published
 `architecture_artifact`** and **not a live contract**: no `content_hash`, no `model_id`, no
 `view_id`, no `graph_hash`, no `render_sha256`, no database row, no approval row, no new table, no
 new migration, no new `artifact_type` row and no live `models.*` / `architecture.artifacts_*` /
@@ -9120,11 +9134,16 @@ relationships / 3 views, added 2026-12-22 session 19).
 **Sources.** `00-decisions/02-capability-catalogue-decision.md` §4B (ADM cycle) and §6 (prior CU
 crosswalk); `00-decisions/03-data-architecture-evolution.md` §3.1, §3.3, §4.1; `01-prior/02-strategy-motivation-analysis.md`
 §3.1, §3.6, §3.7, §3.11, §4, §5, §7; `01-prior/01-strategy-motivation-report-plan.md` §7;
-`docs/plans/architecture/preliminary/governance-baseline.md` §1–§5;
+`docs/plans/architecture/preliminary/governance-baseline.md` §1–§7;
 `docs/plans/T9-architecture-capability.md` §4.3–§4.4; `docs/SPEC_V2.md` §8.1, §10.1, §10.2, §10.6;
 `03-sources/01-deck-togaf-adm-non-agentic.md` Slides 5, 6, 7, 15, 16, 40; repository files named
 per row; `crates/store/src/architecture.rs` (`seed_standard_tx`, the seeded artefact standard);
-`migrations/0054_architecture.sql` (the four contract kinds).
+`migrations/0054_architecture.sql` (the four contract kinds); `00-decisions/03-data-architecture-evolution.md`
+§6–§7; `UNITS.md`; `docs/plans/architecture/plateau-plan.md` §1–§5;
+`docs/evidence/architecture-buildout/phase-g-compliance-coverage/` (the #3185 prepared evidence
+pack); `migrations/0241_waiver_review_calendar.sql`; `migrations/0244_waiver_review_calendar_tenant_fk.sql`;
+`crates/domain/src/architecture.rs` (`COMPLIANCE_LEVELS`); `crates/actions/src/architecture.rs`;
+`crates/store/src/migrate.rs`; `migrations/README.md`.
 
 ## 0. Authored artefacts — counts
 
@@ -9133,8 +9152,10 @@ per row; `crates/store/src/architecture.rs` (`seed_standard_tx`, the seeded arte
 | 1 — Phase D, Technology Architecture | `ADMC.1` | Technology baseline (§1.1), technology target (§1.2), populated `technology_standards` catalogue artefact (§1.3), the `CONVEYOR-TECHNOLOGY` model and three views (§1.4), the `technology_portfolio` catalog (§1.5) and the `application_technology_matrix` / `system_technology_matrix` matrices (§1.6–§1.7) | 18 baseline items; 12 target items; 20 `technology_standards` entries; 37 model elements / 17 relationships / 3 views; 30 `technology_portfolio` entries; 17 application and 13 system matrix entries; 4 gaps: `ADM-D-GAP-01…03` closed (`ADM-D-GAP-01/02` by migration 0246, `ADM-D-GAP-03` by the model 2026-12-22), `ADM-D-GAP-04` open (live-pending) |
 | 2 — Phase E, Opportunities and Solutions | `ADMC.2` | COA-N reconciliation (§2.1), populated `gap_analysis` matrix (§2.2), `candidate_solutions` catalogue (§2.3), `project_context_diagram` (§2.5) and `benefits_diagram` (§2.6) | 6 COA-N rows (0 mapped to a canonical COA, 6 CLOSED dispositions); `gap_analysis` 12 entries `G-01…G-12`; `candidate_solutions` 7 entries `COA-01…COA-07` with 24 realization edges; `project_context_diagram` 14 entries; `benefits_diagram` 14 entries; 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09` (E-01…08 closed, E-09 live-pending) |
 | 3 — Phase H and Phase A | `ADMC.3` | Change triggers, change unit `CHG-01` and artefacts, prepared `request_for_architecture` contract and the Lean Canvas (§3); prepared Statement of Architecture Work, populated `stakeholder_map`, `requirements_catalog`, `driver_goal_objective` and `solution_concept` (§4) | 7 change triggers; 1 change unit `CHG-01`; 2 change artefacts; 1 `request_for_architecture` contract (prepared, live-pending); 9 Lean Canvas blocks (7 sourced, 2 GAP); 1 Statement of Architecture Work (prepared, live-pending approval); `stakeholder_map` 8 entries (11 authored edges); `requirements_catalog` 22 entries (14 typed RQ + 8 CON); `driver_goal_objective` 12 entries; `solution_concept` 8 entries; 4 Phase H gaps `ADM-H-GAP-01…ADM-H-GAP-04` (H-03 closed); 7 Phase A gaps `ADM-A-GAP-01…ADM-A-GAP-07` (A-02…05, 07 closed) |
+| 4 — Phase F, Migration Planning | `ADMC.4` | Prepared `implementation_migration_plan` catalogue (§6): evolution phases 0–4, waves 1–4, measured migration files and plateau roadmap; measured migration ledger at HEAD `b6d109b07c` | 26 entries (`IMP-00…IMP-04` 5; `WAVE-1…WAVE-4` 4; `MIG-01…MIG-08` 8; `PL-01…PL-09` 9); highest committed migration `0246_phase_d_technology_artifact_types.sql` (vector ends 246); 4 gaps `ADM-F-GAP-01…ADM-F-GAP-04` (F-01/02 closed, F-03/04 live-pending) |
+| 5 — Phase G, Implementation Governance | `ADMC.4` | Prepared `compliance_review` catalogue (§7): six compliance levels, review/waiver/PDCA review calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 coverage acts and contract chain | 13 entries `CR-01…CR-13`; 7 gaps `ADM-G-GAP-01…ADM-G-GAP-07` (G-01…04 closed, G-05…07 live-pending, incl. G-07 live coverage 100 of 153) |
 
-**Remaining gaps:** 24 recorded GAP rows across the four phases, **15 closed by authored content on 2026-12-22 (session 19, owner decision) and 7 open live-pending** (`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`): `ADM-D-GAP-01…02` closed by migration 0246, `ADM-D-GAP-03` by the `CONVEYOR-TECHNOLOGY` model, `ADM-E-GAP-01…06` by the CLOSED COA-N dispositions, `ADM-E-GAP-07` by 24 realization edges, `ADM-E-GAP-08` by the two Phase E artefacts, `ADM-H-GAP-03` by the Lean Canvas, `ADM-A-GAP-02` by 11 stakeholder edges, `ADM-A-GAP-03` by the RQ types, `ADM-A-GAP-04` by 8 constraint edges, `ADM-A-GAP-05` by the RQ chain edges and `ADM-A-GAP-07` by the `driver_goal_objective` and `solution_concept` artefacts. No target, COA mapping, edge, type, Lean Canvas cell or approval is invented.
+**Remaining gaps:** 35 recorded GAP rows across the six phases, **23 closed and 12 open — live-pending**. Closed: `ADM-D-GAP-01…02` by migration 0246; 21 rows by authored content on 2026-12-22 — `ADM-D-GAP-03` by the `CONVEYOR-TECHNOLOGY` model, `ADM-E-GAP-01…06` by the CLOSED COA-N dispositions, `ADM-E-GAP-07` by 24 realization edges, `ADM-E-GAP-08` by the two Phase E artefacts, `ADM-H-GAP-03` by the Lean Canvas, `ADM-A-GAP-02` by 11 stakeholder edges, `ADM-A-GAP-03` by the RQ types, `ADM-A-GAP-04` by 8 constraint edges, `ADM-A-GAP-05` by the RQ chain edges, `ADM-A-GAP-07` by the `driver_goal_objective` and `solution_concept` artefacts, `ADM-F-GAP-01` by the `implementation_migration_plan` catalogue, `ADM-F-GAP-02` by the measured migration ledger, and `ADM-G-GAP-01…04` by the `compliance_review` catalogue, mechanics, gate refusals/governance baseline and the prepared #3185 acts. Live-pending (12): `ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-F-GAP-03`, `ADM-F-GAP-04`, `ADM-G-GAP-05`, `ADM-G-GAP-06`, `ADM-G-GAP-07`. No target, COA mapping, edge, type, Lean Canvas cell, migration id, compliance level, live review or approval is invented.
 
 ---
 
@@ -9790,10 +9811,17 @@ Descriptions and sources per entry are in `ADM-PHASE-ARTEFACTS.json`
 
 ## 5. Gap register and verification
 
-**Gap register (24 rows):** `ADM-D-GAP-01…ADM-D-GAP-04` (§1.8), `ADM-E-GAP-01…ADM-E-GAP-09`
-(§2.4), `ADM-H-GAP-01…ADM-H-GAP-04` (§3.5), `ADM-A-GAP-01…ADM-A-GAP-07` (§4.4). No target,
-COA mapping, edge, type, Lean Canvas cell or approval is invented; every prepared item is
-live-pending.
+**Gap register (35 rows):** `ADM-D-GAP-01…ADM-D-GAP-04` (§1.8), `ADM-E-GAP-01…ADM-E-GAP-09`
+(§2.4), `ADM-H-GAP-01…ADM-H-GAP-04` (§3.5), `ADM-A-GAP-01…ADM-A-GAP-07` (§4.4),
+`ADM-F-GAP-01…ADM-F-GAP-04` (§6.4), `ADM-G-GAP-01…ADM-G-GAP-07` (§7.6). No target, COA mapping,
+edge, type, Lean Canvas cell, migration id, compliance level, live review or approval is
+invented; every prepared item is live-pending.
+
+**Closure state (35 rows):** **23 closed** — 2 by migration 0246 (`ADM-D-GAP-01/02`) and 21 by
+authored content on 2026-12-22 (`ADM-D-GAP-03`, `ADM-E-GAP-01…08`, `ADM-H-GAP-03`,
+`ADM-A-GAP-02…05/07`, `ADM-F-GAP-01/02`, `ADM-G-GAP-01…04`) — and **12 open — live-pending**
+(`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01/02/04`, `ADM-A-GAP-01/06`, `ADM-F-GAP-03/04`,
+`ADM-G-GAP-05/06/07`).
 
 **Verification (offline, no network, no database, no cargo compile):**
 
@@ -9804,6 +9832,7 @@ python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py
 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1
 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.2
 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3
+bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4
 ```
 
 `05-model/check_adm_phases.py` checks this page and `ADM-PHASE-ARTEFACTS.json`: the seeded
@@ -9812,10 +9841,274 @@ artefact standard (`crates/store/src/architecture.rs` `seed_standard_tx`), the c
 file, the technology baseline/target kinds, the populated `technology_standards` entries and
 version grounding, the six-row COA reconciliation, the 12-row `gap_analysis` and 7-row
 `candidate_solutions` content against the model edges, the change triggers and prepared contracts
-(no false approval), and the 8-row `stakeholder_map` plus 22-row `requirements_catalog` against
-the model (the 2026-12-22 authored `sh-`/`con-`/RQ/COA edges), and the gap-register closure state
-(17 rows closed — `ADM-D-GAP-01/02` by migration 0246, 15 by authored content 2026-12-22 — and 7 rows live-pending). `scripts/ci/tests/adm_phase_coverage.sh` runs one scenario
-per `@verify` id and includes negative fixtures proving the checker refuses tampered content.
+(no false approval), the 8-row `stakeholder_map` plus 22-row `requirements_catalog` against the
+model (the 2026-12-22 authored `sh-`/`con-`/RQ/COA edges), the 26-entry
+`implementation_migration_plan` catalogue, measured migration ledger and phase-F gate, the
+13-entry `compliance_review` catalogue, six compliance levels, review/waiver/PDCA calendar, gate
+refusals, adopted governance baseline, prepared #3185 acts and contract chain, and the
+gap-register closure state (23 rows closed, 12 rows live-pending). `scripts/ci/tests/adm_phase_coverage.sh`
+runs one scenario per `@verify` id (`ADMC.1…ADMC.4`) and includes negative fixtures proving the
+checker refuses tampered content.
+
+---
+
+## 6. Phase F — Migration Planning (`ADMC.4`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase F row:
+facilitating capabilities **C-20**, **C-01**, **C-02**; artefacts `implementation_migration_plan`,
+`business_capability_map`; `delivery_contract` (after F); `plateau-plan.md`; phase F advance +
+delivery_contract (BUILT). `docs/SPEC_V2.md` §8.1 Phase F: roadmap, increments, dependencies,
+cost/benefit; the migration and delivery contracts; contract: migration contract. Deck 1 Slide 7:
+"F Migration Planning — Plan the organizational transformation. Report progress. Define the
+project plan, milestones, stakeholder agreements and requirements." `03 addendum A` §A: Phase F
+is Migration Planning — "plan the organizational transformation; report progress; define the
+project plan, milestones, stakeholder agreements and requirements". `ARCHITECTURE-VISION.md` §8
+Phase F row.
+
+**Seeded standard `[S]`.** `implementation_migration_plan` — "Implementation and Migration Plan",
+`catalog`, phase `f`, plateau `hld`, mandatory (`crates/store/src/architecture.rs`
+`seed_standard_tx`). The Phase B `business_capability_map` is the other artefact named by
+`02 §4B`; the Phase-F contract kind is `delivery_contract`
+(`docs/plans/architecture/preliminary/governance-baseline.md` §5; the live `adm_profile`
+`conveyor-software-delivery` v3 maps `f` → `delivery_contract`). The phase gate requires the
+mandatory approved artefact and a live contract and refuses `architecture_artifact_missing` /
+`architecture_contract_not_live` (`crates/store/src/architecture.rs`;
+`crates/actions/src/architecture.rs`).
+
+### 6.1 `implementation_migration_plan` catalogue artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: implementation_migration_plan` ·
+`artifact_kind: catalog` · `phase_code: f` · `plateau: hld` · status **draft — prepared package
+content** (no live row, no approval, no `content_hash`). Twenty-six entries in
+`ADM-PHASE-ARTEFACTS.json` `phase_f.artefact.entries`: five evolution phases (`IMP-00`…`IMP-04`),
+four delivery waves (`WAVE-1`…`WAVE-4`), eight measured migration files (`MIG-01`…`MIG-08`) and
+nine plateau roadmap entries (`PL-01`…`PL-09`). Every entry cites its source path and section in
+`ADM-PHASE-ARTEFACTS.json`; an unsourced cell is explicit GAP.
+
+#### 6.1.1 Evolution phases 0–4 (`00-decisions/03-data-architecture-evolution.md` §6)
+
+| Entry | Phase | Units | Schema change | Content change | Acceptance check |
+|---|---|---|---|---|---|
+| `IMP-00` | Phase 0 — Authority and reconciliation | P-U1; C-U0; DU5; owner decisions | none | PF-1 v5 artefact + snapshot + receipt (live); capability-model projection data | check-principles.py; receipt test; check-p0-notation.py; build-coverage.py --check; owner decision row |
+| `IMP-01` | Phase 1 — Graph bridge and join schema | C-U2; C-U1 (DU1, DU2); C-U3 | 0226 composite tenant anchors; 0227 seven default domains and remap; code-only END_TYPES 18; board model | seven default domains per tenant; legacy nine deleted when unreferenced; principles_catalog v5 keys | check-migration-ledger.py --check; preflight; trace_link end tests; capabilities tests; check-data-architecture.py --check; composite-FK foreign-tenant tests |
+| `IMP-02` | Phase 2 — Catalogue, model core, strategy join | C-U1; DU3; C-U9; C-U4; C-U5; CU8; C-U7; C-U6 | none new | 21 active C rows (22 defined); published model core (COA/VS/ST/21 C/Motivation/AP) before strict campaign; anchors set on strategy sets/campaigns; trace links; benefits.trace reads resolved or unlinked | capabilities.list\|get 21 active rows + 7 default domains; campaign/benefit-trace tests; skill allowlist test |
+| `IMP-03` | Phase 3 — Conveyor's own model bindings and mirror | C-U6; C-U7; DU6; C-U5 | none | bindings of the published model to campaigns/benefits/strategy sets; 21+3+14+7+20 elements; model-backed Phase A/B artefacts; committed snapshot | models.validate 0 errors; models.traceability all 21 active bound; one active traces per row and element; unique meta.key per model; phases_advance(a,b); snapshot hash equals revision; Playwright spec |
+| `IMP-04` | Phase 4 — Contract | DU4 | 0228 DROP business_capability | catalogue entry removed (295 tables) | migration apply; check-data-architecture --check; framework_targets test + output-standard concept check; rollback plan backward_compatible=false |
+
+#### 6.1.2 Waves 1–4 (`UNITS.md` §3; `00-decisions/06-final-review-readiness.md` §1)
+
+| Entry | Wave | Units | Parallel / sequential precondition |
+|---|---|---|---|
+| `WAVE-1` | Wave 1 | P-U1 · C-U1 · C-U2 · C-U3 | none (owner sign-off signed 2026-12-19 in `DECISION-REGISTER.md`) |
+| `WAVE-2` | Wave 2 | C-U0 · P-U2 · C-U9 · C-U4 | C-U0 after P-U1; P-U2 after C-U0; C-U9 after C-U1, C-U2, C-U3, P-U1; C-U4 after C-U2, C-U1, C-U9; C-U1 and C-U4 share `crates/store/src/migrate.rs`, `data-entities.json` and `data-architecture.md` so they cannot be parallel PRs |
+| `WAVE-3` | Wave 3 | C-U5 · C-U7 · C-U8 · P-U3 | C-U5 after C-U4; C-U7 after C-U5; C-U8 after C-U3, C-U4, C-U5; P-U3 after P-U2 |
+| `WAVE-4` | Wave 4 | C-U6 · DU4 | C-U6 after C-U7 and last of the code chain; DU4 later release after C-U1/C-U4 shipped and one release |
+
+#### 6.1.3 Measured migration files (`migrations/`; `crates/store/src/migrate.rs`)
+
+| Entry | Migration id | File | Unit | State |
+|---|---|---|---|---|
+| `MIG-01` | `0233` | `migrations/0233_trace_link_meta.sql` | C-U2 | present; vector `(233, trace link meta)`; nullable `trace_link.meta` jsonb, no entry-level trace end (R-17/D-8) |
+| `MIG-02` | `0240` | `migrations/0240_capability_domain_vocabulary.sql` | C-U1 (absorbs DU2) | present; vector `(240, capability domain vocabulary)`; renumbered from 0232 then 0240; seven default domains and 9→7 remap |
+| `MIG-03` | `0241` | `migrations/0241_waiver_review_calendar.sql` | conveyor#3153 | present; vector `(241, waiver review calendar)`; `architecture_review_calendar` with PDCA stages `plan | do | check | act` |
+| `MIG-04` | `0242` | `migrations/0242_strategy_architecture_join.sql` | C-U4 (absorbs DU1) | present; vector `(242, strategy architecture join)`; renumbered from planned 0226 then 0239 to 0242; tenant-composite scope anchors |
+| `MIG-05` | `0243` | `migrations/0243_phase_b_business_artifact_types.sql` | #3111 WP-14 BA1.3 | present; vector `(243, phase b business artifact types)`; three Phase B artifact_type rows |
+| `MIG-06` | `0244` | `migrations/0244_waiver_review_calendar_tenant_fk.sql` | #3339 WFK.1–WFK.2 | present; vector `(244, waiver review calendar tenant fk)`; renumbered from planned 0240; `(tenant_id, waiver_id)` composite FK |
+| `MIG-07` | `0245` | `migrations/0245_drop_business_capability.sql` | DU4 / R-15 | present; vector `(245, drop business capability)`; renumbered at pickup from planned 0228; contract, `backward_compatible=false`, not executed |
+| `MIG-08` | `0246` | `migrations/0246_phase_d_technology_artifact_types.sql` | #3157 follow-up | present; vector `(246, phase d technology artifact types)`; highest committed migration at HEAD `b6d109b07c`; six Phase D artifact_type rows |
+
+#### 6.1.4 Plateau roadmap (`docs/plans/architecture/plateau-plan.md` §1–§5)
+
+| Entry | Plateau key | Tranches | Projects | Views fixed / exit evidence |
+|---|---|---|---|---|
+| `PL-01` | `P-programme-2026` | none (as-is) | none (reads every seed row) | as-is business, application, data, technology; coverage record committed (81 rows) |
+| `PL-02` | `P-programme-D1-spine` | 0–3 | 16 | organisation/plan spine, decision ledger, action registry, tool platform, PM job; seed exits T0–T3, coverage regenerated (G-04) |
+| `PL-03` | `P-programme-D2-governance` | 4–6 | 20 | ADM/artefacts, forums, cadence, board/card, requirements, documents, operations, agent direct interface, procedures; seed exits T4–T6 |
+| `PL-04` | `P-programme-D3-knowledge` | 7–9 | 9 | knowledge and memory, MCP tasks, connectors, procedure engine, eval/benchmark/hillclimb, compiled prompt; seed exits T7–T9; G-05 one-run-path evidence |
+| `PL-05` | `P-programme-D4-loop` | 10–13 | 9 | accountability/RACI, kata, development project, organisational memory, tool authoring/BYO, one-organisation loop, agent layer record; seed exits T10–T13; T12 acceptance (G-03) |
+| `PL-06` | `P-programme-D5-product` | 14–15 | 20 | merqi definition/audit/design, web presence, sales/marketing services, content, content tool estate and video, CMMI-5 loop, blog and asset registers; seed exits T14–T15; licences/metering (TS-09) |
+| `PL-07` | `P-programme-TARGET` | 16 | 1 | retirement with parity evidence; four product applications untouched (D4); seed exit T16 parity per service, signed drop register, live probes pass |
+| `PL-08` | `P-tranche-00` … `P-tranche-16` | 0–16 | seed `meta.tranche` membership | architecture at exit (`state-by-tranche.md` §2–§3) and declared artefact set; seed exit plus artefact set; no typed artefact row (`plateau-plan.md` §5.2 item 3) |
+| `PL-09` | 6 declared project plateaus; 69 of 75 projects declare none | GEMBA-WALK, T19, T19F, T20, M5T (PSA + HLD); W1 (HLD proposed) | 6 of 75 | PSA-set + HLD-set per `plateau-plan.md` §1.4; no project declares SD; project acceptance; no typed artefact row |
+
+### 6.2 Measured migration ledger
+
+At the authored HEAD `b6d109b07c` (measured 2026-12-22) the committed `migrations/` tree ends at
+`migrations/0246_phase_d_technology_artifact_types.sql`, and the expected vector in
+`crates/store/src/migrate.rs` ends at `(246, "phase d technology artifact types")`. The highest
+version is **246**; the next free id at authoring is **0247** (re-check `migrations/README.md` and
+`migrate.rs` at pickup). The decisions' planned ids renumbered to real landed files: planned
+`0226` (C-U4) → `migrations/0242_strategy_architecture_join.sql`, planned `0227` (C-U1) →
+`migrations/0240_capability_domain_vocabulary.sql`, planned `0228` (DU4) →
+`migrations/0245_drop_business_capability.sql`; the related landed files are `0233`, `0241`,
+`0243`, `0244` and `0246`. `migrations/README.md`: an applied migration is never edited,
+expand/contract is mandatory, and a new file moves the `migrate.rs` vector checked by
+`scripts/check-migration-ledger.py --check`. The shared working tree at authoring also carries
+peer-session untracked migrations above 0246 that are not in the committed `migrate.rs` vector;
+they belong to other lanes, are excluded from this plan and are re-checked at pickup. No
+migration is executed by this package.
+
+### 6.3 Plateau roadmap summary
+
+`docs/plans/architecture/plateau-plan.md` defines 7 programme plateaus (`P-programme-2026`,
+`P-programme-D1-spine`…`P-programme-D5-product`, `P-programme-TARGET`), 17 tranche plateaus
+(`P-tranche-00`…`P-tranche-16`) and 6 declared project plateaus (GEMBA-WALK, T19, T19F, T20, M5T
+PSA + HLD; W1 HLD proposed); 69 of 75 seed projects declare no plateau and no project declares
+SD. All are documents only: no programme or tranche plateau has a typed `architecture_artifact`
+row (`plateau-plan.md` §5.2 items 1–3); no delivery status or baseline is claimed (§7).
+
+### 6.4 Phase F gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-F-GAP-01` | `implementation_migration_plan` artefact content | **closed 2026-12-22**: seeded type (catalog/f/hld, mandatory) and this 26-entry prepared catalogue (`IMP-00…IMP-04`, `WAVE-1…WAVE-4`, `MIG-01…MIG-08`, `PL-01…PL-09`); prepared only, no live artefact row | `00-decisions/03-data-architecture-evolution.md` §6; `UNITS.md` §3; `docs/plans/architecture/plateau-plan.md` §2; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-F-GAP-02` | Migration id mapping and highest migration measurement | **closed 2026-12-22**: planned 0226/0227/0228 landed as 0242/0240/0245; committed ledger at HEAD `b6d109b07c` ends at `0246_phase_d_technology_artifact_types.sql` (vector pin 246, next free 0247 at authoring); peer untracked files above 0246 excluded and re-checked at pickup | `migrations/README.md`; `crates/store/src/migrate.rs`; `migrations/0246_phase_d_technology_artifact_types.sql` |
+| `ADM-F-GAP-03` | Transition plateau typed rows | **open — live-pending**: the 7 programme and 17 tranche plateaus are documents only; 69 of 75 projects declare no plateau and no project declares SD; the live act is typed `architecture_artifact` rows through `architecture.artifacts_create` / `architecture.artifacts_approve` after the Board answers `plateau-plan.md` Q5/Q8 | `docs/plans/architecture/plateau-plan.md` §5.2 |
+| `ADM-F-GAP-04` | Live `implementation_migration_plan` artefact row, Board approval and Phase-F `delivery_contract` | **open — live-pending**: no live artefact row, no `delivery_contract` row for phase `f` and no Board approval are recorded; the live acts are `architecture.artifacts_create` / `architecture.artifacts_approve` and `architecture.contracts_request` / `architecture.contracts_approve` (with `architecture.board_decide` for the delivery contract), then `architecture.phases_advance` | `migrations/0054_architecture.sql`; `docs/plans/architecture/preliminary/governance-baseline.md` §5; `crates/actions/src/architecture.rs`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
+
+---
+
+## 7. Phase G — Implementation Governance (`ADMC.4`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase G row:
+facilitating capabilities **C-19**, **C-03**, **C-09**; `architecture_compliance_review` per
+delivery project (`architecture.reviews_record`), `architecture_waiver`, design gate
+`pm.route_gate`; one compliance level; waiver owner + date (BUILT). `docs/SPEC_V2.md` §8.1
+Phase G: a per-delivery compliance review against the governing contract, its compliance level
+and its waivers; per-delivery compliance. Deck 1 Slide 7: "G Implementation Governance — Execute
+the transformation." `03 addendum A` §A: Phase G is Implementation Governance.
+`ARCHITECTURE-VISION.md` §8 Phase G row.
+
+**Seeded standard `[S]`.** `compliance_review` — "Phase-G Compliance Review", `catalog`,
+phase `g`, plateau `hld`, mandatory (`crates/store/src/architecture.rs` `seed_standard_tx`).
+Phase-G contract kind: `statement_of_intent` (`docs/plans/architecture/preliminary/governance-baseline.md`
+§5; the live `adm_profile` `conveyor-software-delivery` v3 maps `g` → `statement_of_intent`); the
+compliance-review subject is the live `delivery_contract` (after F). `assert_phase_g_tx` requires
+a live `delivery_contract`, its one compliance review, an active unexpired waiver when the level
+is `non_conformant` or `irrelevant`, and a live `statement_of_intent`
+(`crates/store/src/architecture.rs`; `docs/plans/T9-architecture-capability.md` §4.4).
+
+### 7.1 `compliance_review` catalogue artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: compliance_review` · `artifact_kind: catalog` ·
+`phase_code: g` · `plateau: hld` · status **draft — prepared package content** (no live row, no
+approval, no `content_hash`). Thirteen entries `CR-01`…`CR-13` in `ADM-PHASE-ARTEFACTS.json`
+`phase_g.artefact.entries`.
+
+#### 7.1.1 Six compliance levels
+
+`crates/domain/src/architecture.rs` `COMPLIANCE_LEVELS`; `migrations/0054_architecture.sql`
+`architecture_compliance_review.level` CHECK; `docs/plans/architecture/preliminary/governance-baseline.md` §3.
+
+| Entry | Level | TOGAF compliance category definition |
+|---|---|---|
+| `CR-01` | `irrelevant` | Irrelevant — no features in common; the question of conformance does not arise. |
+| `CR-02` | `consistent` | Consistent — common features follow the specification; some specified features missing, extra features exist. |
+| `CR-03` | `compliant` | Compliant — some specified features missing, but all implemented features are covered by and in accordance with the specification. |
+| `CR-04` | `conformant` | Conformant — all specified features implemented in accordance with the specification, but some more features are implemented not in accordance with it. |
+| `CR-05` | `fully_conformant` | Fully Conformant — full correspondence; all specified features implemented in accordance, no uncovered features. |
+| `CR-06` | `non_conformant` | Non-conformant — any of the above where some specified features are implemented not in accordance; needs an active unexpired waiver at the Phase-G gate. |
+
+#### 7.1.2 Review, waiver, calendar, gate, baseline, prepared acts and chain
+
+| Entry | Content |
+|---|---|
+| `CR-07` | Compliance review record: `architecture_compliance_review` — one review per `(tenant, project, contract)` (`UNIQUE (tenant_id, project_id, contract_id)`), one typed level, `findings`, `evidence`, optional `outcome` kind `change` or `kata`, `reviewed_by`; `architecture.reviews_record` / `architecture.reviews_list`; `architecture.reviews_record` refuses `409 requester_is_reviewer` when the reviewer is the contract requester and requires `delegation_ref`; RLS enabled and forced (`migrations/0054_architecture.sql`; `governance-baseline.md` §3; `crates/actions/src/architecture.rs`). |
+| `CR-08` | Waiver record: `architecture_waiver` — `review_id`, accepting `owner_user_id`, `reason`, `cost_impact`, `risk_impact`, `reassessment_at`, status `active | expired | closed`; `architecture.reviews_waive`, `architecture.waivers_list`, `architecture.waivers_renew`, `architecture.waivers_close`; refuses `requester_is_waiver_owner` and `reviewer_is_waiver_owner`; high or unrecognised risk requires an approved `architecture_board` decision about the review (`board_approval_required`); a waiver without an owner and a reassessment date is refused (`migrations/0054_architecture.sql`; `governance-baseline.md` §4; `crates/actions/src/architecture.rs`; `crates/store/src/architecture.rs`). |
+| `CR-09` | PDCA review calendar: `architecture_review_calendar` (`migrations/0241_waiver_review_calendar.sql`) — `waiver_id`, `next_review_at`, `pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`, `status` `scheduled | active | completed | cancelled`; tenant-composite FK in `migrations/0244_waiver_review_calendar_tenant_fk.sql`; lifecycle: `architecture.reviews_waive` records the row at stage `plan` (scheduled) and advances to `do` (active), `architecture.waivers_renew` advances to `check` with the new reassessment date, `architecture.waivers_close` advances to `act` as completed; read by `list_review_calendar_tx`; `governance.dashboard` commitments kind `waiver_reassessment` (`governance-baseline.md` §4; `crates/store/src/architecture.rs`). |
+| `CR-10` | Phase G design gate: requires a live `delivery_contract`, its one compliance review, an active unexpired waiver when the level is `non_conformant` or `irrelevant`, and a live `statement_of_intent`; refusals `architecture_contract_missing`, `architecture_review_missing`, `architecture_review_non_conformant`, `architecture_soi_missing`, `architecture_artifact_missing`, `architecture_contract_not_live`, `architecture_artifact_model_stale` (`crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs`; `crates/store/src/snapshot.rs`; `docs/plans/T9-architecture-capability.md` §4.4). |
+| `CR-11` | Adopted governance baseline: `docs/plans/architecture/preliminary/governance-baseline.md` version 2, status `adopted`, adopted 2026-12-19 (`P-BA-06`; Table B #4 and #5) — Architecture Board charter, Design Board hand-off (prepared, live-pending), six compliance categories, waiver and PDCA cycle, contract chain, governance & compliance integration; five open gaps recorded in §7. |
+| `CR-12` | Prepared live acts (#3185): `docs/evidence/architecture-buildout/phase-g-compliance-coverage/` status `prepared-live-pending`; read-only measurement of 2026-12-22 (153 live contracts, 175 compliance reviews, 53 live contracts with a review, 100 live contracts without a review, 127 projects, 54 with a live contract, 73 without a live contract, 0 waivers, 0 self-reviews); prepared 100-row review/disposition plan and 73-project contract plan (16 `request_and_approve_contract`, 57 `record_explicit_reason_no_live_contract_required`); seven blockers in `evidence.json`; no live write claimed. |
+| `CR-13` | Contract chain: the four contract kinds `statement_of_architecture_work`, `delivery_contract`, `statement_of_intent`, `request_for_architecture`; approved order `request_for_architecture` → `statement_of_architecture_work` → `delivery_contract` → `statement_of_intent`; `approve_contract_tx` writes a `trace_link` `derives` edge between `architecture_contract` ends; `assert_phase_g_tx` requires a live `statement_of_intent` (`governance-baseline.md` §5; `migrations/0054_architecture.sql`; `docs/plans/T9-architecture-capability.md` §4.3–§4.4). |
+
+### 7.2 Compliance review, waiver and PDCA review calendar mechanics
+
+- **Review record** `architecture_compliance_review` (`migrations/0054_architecture.sql`):
+  `tenant_id`, `project_id`, `contract_id`, `level` (six-value CHECK), `findings`, `evidence`,
+  `outcome` (JSON object kind `change | kata` when present), `reviewed_by`, `reviewed_at`,
+  `version`; one review per `(tenant, project, contract)`; RLS enabled and forced.
+- **Waiver record** `architecture_waiver` (`migrations/0054_architecture.sql`): `review_id`
+  attached to an existing compliance review, `owner_user_id` NOT NULL, `reason` NOT NULL,
+  `cost_impact`, `risk_impact`, `reassessment_at` NOT NULL, status `active | expired | closed`;
+  RLS enabled and forced.
+- **Review calendar** `architecture_review_calendar` (`migrations/0241_waiver_review_calendar.sql`;
+  tenant-composite FK `migrations/0244_waiver_review_calendar_tenant_fk.sql`): one row per
+  `(tenant_id, waiver_id)`, `next_review_at`, `pdca_stage` CHECK **plan | do | check | act**,
+  `cadence`, `owner_user_id`, `reviewer_user_id`, `status` `scheduled | active | completed |
+  cancelled`; due index `(tenant_id, next_review_at, id)`; RLS enabled and forced.
+- **PDCA lifecycle:** `architecture.reviews_waive` → `waive_tx` records the calendar row at stage
+  `plan` (scheduled) and advances it to `do` (active) as the waiver is recorded; `architecture.waivers_renew`
+  → `renew_waiver_tx` advances it to `check` with the new reassessment date; `architecture.waivers_close`
+  → `close_waiver_tx` advances it to `act` as `completed`; `list_review_calendar_tx` returns the
+  tenant-scoped calendar; `governance.dashboard` commitments carry the rows as kind
+  `waiver_reassessment`. Source: `docs/plans/architecture/preliminary/governance-baseline.md` §4;
+  `crates/actions/src/architecture.rs`; `crates/store/src/architecture.rs`.
+- **Refusals:** `architecture.reviews_record` refuses `409 requester_is_reviewer`; `architecture.reviews_waive`
+  refuses `requester_is_waiver_owner` and `reviewer_is_waiver_owner` and requires
+  `board_approval_required` for high or unrecognised risk; `architecture.contracts_approve` refuses
+  `requester_is_approver` and `board_approval_required`; `architecture.reviews_record` requires
+  `delegation_ref`. Source: `crates/actions/src/architecture.rs`; `governance-baseline.md` §3–§4.
+
+### 7.3 Phase-G gate refusals
+
+The one Phase-G design gate is shared by `architecture.phases_advance(g)` and the PM's design
+gate (`pm.route_gate`); it evaluates `evaluate_design_gate_g` / `assert_phase_g_tx`
+(`crates/store/src/architecture.rs`).
+
+| Refusal code | Trigger | Where |
+|---|---|---|
+| `architecture_contract_missing` | no live `delivery_contract` for the project (`DesignContractMissing`) | `crates/store/src/architecture.rs` `GateRefusal`; `crates/actions/src/architecture.rs` |
+| `architecture_review_missing` | the live delivery contract has no compliance review (`ComplianceReviewMissing`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `architecture_review_non_conformant` | the review is `non_conformant` or `irrelevant` and no active unexpired waiver covers it (`ComplianceWaiverMissing`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `architecture_soi_missing` | no live `statement_of_intent` for the project (`StatementOfIntentMissing`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs`; `docs/plans/T9-architecture-capability.md` §4.4 |
+| `architecture_artifact_missing` | a mandatory approved artefact for the phase is missing (`MissingMandatory`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `architecture_contract_not_live` | a required contract is not live (`ContractNotLive`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `architecture_artifact_model_stale` | a model-backed artefact binding is stale or superseded (409 `ArchitectureRule::ArtifactModelSuperseded`; `artifact_model_stale` 422 on create/update) | `crates/actions/src/architecture.rs`; `crates/store/src/snapshot.rs` |
+
+### 7.4 Adopted governance baseline
+
+`docs/plans/architecture/preliminary/governance-baseline.md` version 2, status `adopted`,
+adopted by the owner on 2026-12-19 (`P-BA-06`; Table B #4 and #5): the Architecture Board charter
+(live `governance_body(kind='architecture_board')` row `conveyor-architecture-board`, version 2),
+the Design Board hand-off (prepared, live-pending; `docs/plans/architecture/preliminary/design-board-charter.md`),
+the six compliance categories mapped to the review level, the waiver/PDCA cycle, the four-kind
+contract chain (`statement_of_architecture_work` A, `delivery_contract` after F,
+`statement_of_intent` G, `request_for_architecture` H) and the integration in the governance &
+compliance capability (#2983). Open gaps recorded in §7: no live Design Board
+`governance_body` row, no live waiver receipt (`architecture.waivers_close` and
+`architecture.waivers_renew` UNPROVEN), the contract-chain trace_link and SoI gate live proof
+pending (`docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md`), G-07 coverage and
+the governance procedures not published.
+
+### 7.5 Prepared PT-2 coverage acts (#3185, read-only)
+
+`docs/evidence/architecture-buildout/phase-g-compliance-coverage/` is a prepared evidence and
+decision pack (issue #3185), status **prepared — live-pending**. Its read-only measurement of
+2026-12-22 (tenant `nonagentic`, PostgreSQL 19 primary, image digest recorded in `evidence.json`)
+found **153 live contracts**, 175 compliance reviews, **53** live contracts with a compliance
+review, **100 of 153** live contracts without a compliance review, 127 projects (54 with a live
+contract, **73** without), 0 waivers and 0 self-reviews; uncovered contracts by phase: `a` 98,
+`f` 1, `h` 1; review levels: `compliant` 128, `consistent` 40, `conformant` 4, `non_conformant` 3;
+projects by `meta.adm_phase`: G 55, none 50, A 12, Preliminary 8, B 1, C 1. The historical
+2026-12-16 study (173 reviews covering 51 of 151 live contracts; 100 uncovered) is superseded.
+The prepared plans are a 100-row review/disposition plan (`architecture.reviews_record`,
+`architecture.reviews_waive`, `architecture.contracts_supersede`) and a 73-project contract plan
+(16 `request_and_approve_contract`, 57 `record_explicit_reason_no_live_contract_required`); seven
+blockers are recorded in `evidence.json` (three review-plan and four project-plan). **No live
+write, contract, compliance review, waiver, project meta, owner, approval or signature row was
+written**; every live act in `prepared-live-acts.md` is `live-pending`.
+
+### 7.6 Phase G gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-G-GAP-01` | Phase-G `compliance_review` artefact content | **closed 2026-12-22**: seeded type (catalog/g/hld, mandatory) and this 13-entry prepared catalogue (`CR-01…CR-13`: six levels, review/waiver/calendar, gate refusals, governance baseline, prepared #3185 acts, contract chain); no live review claimed | `crates/store/src/architecture.rs` `seed_standard_tx`; `crates/domain/src/architecture.rs`; `migrations/0054_architecture.sql`; `governance-baseline.md` §3; `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md` |
+| `ADM-G-GAP-02` | Review, waiver and PDCA calendar mechanics | **closed 2026-12-22**: six levels (`COMPLIANCE_LEVELS` and `migrations/0054_architecture.sql` CHECK); `architecture_compliance_review`, `architecture_waiver`; `architecture_review_calendar` (0241) with tenant-composite FK (0244); PDCA stage `plan | do | check | act` wired through `reviews_waive`, `waivers_renew`, `waivers_close`; read `list_review_calendar_tx` and governance dashboard commitments | `crates/domain/src/architecture.rs`; `migrations/0054_architecture.sql`; `migrations/0241_waiver_review_calendar.sql`; `migrations/0244_waiver_review_calendar_tenant_fk.sql`; `governance-baseline.md` §3–§4; `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `ADM-G-GAP-03` | Adopted governance baseline and Phase-G gate refusals | **closed 2026-12-22**: `governance-baseline.md` version 2 status `adopted` (2026-12-19, `P-BA-06`); refusals `architecture_soi_missing`, `architecture_review_missing`, `architecture_artifact_model_stale`, `architecture_review_non_conformant`, `architecture_contract_missing`, `architecture_artifact_missing`, `architecture_contract_not_live` recorded from code | `docs/plans/architecture/preliminary/governance-baseline.md` §1–§7; `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs`; `crates/store/src/snapshot.rs`; `docs/plans/T9-architecture-capability.md` §4.4 |
+| `ADM-G-GAP-04` | Prepared #3185 coverage acts recorded | **closed 2026-12-22**: read-only measurement 2026-12-22 (153 live contracts, 175 reviews, 53 covered, 100 uncovered, 127 projects, 54 with live, 73 without, 0 waivers, 0 self-reviews), 100-row review plan, 73-project contract plan, status `prepared-live-pending`; no live write claimed | `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md`; `evidence.json`; `prepared-live-acts.md` |
+| `ADM-G-GAP-05` | Live Design Board, waiver lifecycle and SoI gate live proof | **open — live-pending**: no live `design_board` `governance_body` row; no live waiver receipt (`waivers_close`/`waivers_renew` UNPROVEN); SoI gate live proof pending; governance procedures unpublished; live acts are `architecture.board_open`, the waiver cycle with read-back and the prepared SoI proof | `governance-baseline.md` §2, §4, §5, §7; `docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md`; `docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`; `docs/plans/architecture/preliminary/design-board-charter.md` |
+| `ADM-G-GAP-06` | Live `compliance_review` artefact row and approvals | **open — live-pending**: no live `compliance_review` artefact row, Board approval or live review/waiver is recorded; live acts are `architecture.artifacts_create` / `architecture.artifacts_approve`, `architecture.reviews_record` by an actor distinct from the requester, `architecture.reviews_waive` when needed and read-back via `architecture.reviews_list` / `architecture.waivers_list` | `migrations/0054_architecture.sql`; `governance-baseline.md` §3–§4, §7; `crates/actions/src/architecture.rs`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
+| `ADM-G-GAP-07` | G-07 live compliance-review coverage | **open — live-pending**: read-only measurement 2026-12-22 found 100 of 153 live contracts without a compliance review (53 with; 175 reviews; 0 waivers; 0 self-reviews) and 73 of 127 projects without a live contract; historical 2026-12-16 study 100 of 151 is superseded; prepared review-plan and project-plan live acts are unexecuted; live act is one `architecture.reviews_record` per uncovered contract by a distinct actor, or an owned waiver/superseded disposition with recorded reason; no live review is claimed | `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md`; `evidence.json`; `prepared-live-acts.md`; `governance-baseline.md` §3, §7; `ARCHITECTURE-VISION.md` §3, §8 |
 
 
 ---
@@ -11063,9 +11356,9 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 | `check_strategy_artefacts.py` | Offline stdlib Python checker for `STRATEGY-ARTEFACTS.md` (`python3 05-model/check_strategy_artefacts.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-content GAP rule and the profile facts (61 kinds / 11 relationships) |
 | `KPI-HEATMAP-VIEW.md` | DRAFT **architecture KPI set, capability heat-map criteria and Goal/Objective/Service view** authored from the package sources (#3121): the slide-49 KPI/measure set under `C-07`/`C-19`/`C-20` (1 objective, 8 critical success factors, 7 example indicators `KPI-01…KPI-07`, 5 grounded measures; every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity + efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` ↔ 21 active business services via capability, 37 derived links; service metric per goal GAP); 8 `KPI-GAP-01…KPI-GAP-08` rows; reference package content only — no model element, edge, view, table or migration |
 | `check_kpi_heatmap_view.py` | Offline stdlib Python checker for `KPI-HEATMAP-VIEW.md` (`python3 05-model/check_kpi_heatmap_view.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-target GAP rule, required data names, the derived Goal↔Service matrix recomputed from the two models, model counts unchanged and no legacy principle ids |
-| `ADM-PHASES.md` | DRAFT **ADM phase coverage content** authored from the package and repository sources (#3157; session 19 2026-12-22): Phase D technology baseline (18 items) and technology target (12 items), `technology_standards` (20 entries), `technology_portfolio` (30 entries), the two matrices and the `CONVEYOR-TECHNOLOGY` model (37/17/3); Phase E reconciliation of prior `COA-N1…COA-N6` (6 CLOSED dispositions), `gap_analysis` (`G-01…G-12`), `candidate_solutions` (`COA-01…COA-07`, 24 realization edges), `project_context_diagram` (14) and `benefits_diagram` (14); Phase H change triggers (7), `CHG-01` and artefacts, prepared `request_for_architecture`, nine-block Lean Canvas; Phase A prepared Statement of Architecture Work (prepared, live-pending approval), `stakeholder_map` (8 entries, 11 authored influence edges), `requirements_catalog` (22 entries, RQ types assigned), `driver_goal_objective` (12) and `solution_concept` (8); 24 gap rows `ADM-D/E/H/A-GAP-*` (17 closed, 7 live-pending); prepared package content only — no live row, approval, table or migration; 26 authored model edges (model 143/263/4) |
-| `ADM-PHASE-ARTEFACTS.json` | DRAFT machine-readable companion (`schema: adm-phase-artefacts/v1`) for `ADM-PHASES.md` (#3157): technology baseline/target, populated artefact entries, COA reconciliation, change triggers and prepared contracts; no `content_hash`, no DB row or approval |
-| `check_adm_phases.py` | Offline stdlib Python checker for `ADM-PHASES.md` and `ADM-PHASE-ARTEFACTS.json` (`python3 05-model/check_adm_phases.py`; exit 0 = PASS, exit 1 = errors). Optional JSON path argument (negative fixtures); verifies the seeded artefact standard, contract kinds, source citations, model edges, unchanged model counts and the no-invented-content / prepared-live-pending rules |
+| `ADM-PHASES.md` | DRAFT **ADM phase coverage content** authored from the package and repository sources (#3157; session 19 2026-12-22, session 20 2026-12-22): Phase D technology baseline (18 items) and technology target (12 items), `technology_standards` (20 entries), `technology_portfolio` (30 entries), the two matrices and the `CONVEYOR-TECHNOLOGY` model (37/17/3); Phase E reconciliation of prior `COA-N1…COA-N6` (6 CLOSED dispositions), `gap_analysis` (`G-01…G-12`), `candidate_solutions` (`COA-01…COA-07`, 24 realization edges), `project_context_diagram` (14) and `benefits_diagram` (14); Phase F `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4 `IMP-00…04`, waves 1–4 `WAVE-1…4`, measured migration files `MIG-01…08`, plateau roadmap `PL-01…09`; highest committed migration 0246 at HEAD `b6d109b07c`); Phase G `compliance_review` catalogue (13 entries `CR-01…CR-13`: six compliance levels, review/waiver/PDCA calendar, gate refusals, adopted governance baseline, prepared #3185 live acts, contract chain); Phase H change triggers (7), `CHG-01` and artefacts, prepared `request_for_architecture`, nine-block Lean Canvas; Phase A prepared Statement of Architecture Work (prepared, live-pending approval), `stakeholder_map` (8 entries, 11 authored influence edges), `requirements_catalog` (22 entries, RQ types assigned), `driver_goal_objective` (12) and `solution_concept` (8); 35 gap rows `ADM-D/E/F/G/H/A-GAP-*` (23 closed, 12 live-pending); prepared package content only — no live row, approval, table or migration; 26 authored model edges (model 143/263/4) |
+| `ADM-PHASE-ARTEFACTS.json` | DRAFT machine-readable companion (`schema: adm-phase-artefacts/v1`) for `ADM-PHASES.md` (#3157): technology baseline/target, populated artefact entries, COA reconciliation, change triggers, prepared contracts, `phase_f` (`implementation_migration_plan`, measured migration state, gate, 4 gaps) and `phase_g` (`compliance_review`, 7 gaps); no `content_hash`, no DB row or approval |
+| `check_adm_phases.py` | Offline stdlib Python checker for `ADM-PHASES.md` and `ADM-PHASE-ARTEFACTS.json` (`python3 05-model/check_adm_phases.py`; exit 0 = PASS, exit 1 = errors). Optional JSON path argument (negative fixtures); verifies the seeded artefact standard, contract kinds, source citations, model edges, Phase F/G artefact structure and grounded entries, measured migration state, COMPLIANCE_LEVELS, gate refusal codes, evidence.json counts, 35-row closure state (23 closed, 12 live-pending), unchanged model counts and the no-invented-content / prepared-live-pending rules |
 | `check_model.py` | Offline stdlib Python checker (`python3 05-model/check_model.py`; exit 0 = PASS, exit 1 = errors). Optional path argument; default is `conveyor-target.archimate.json` beside the script |
 | `VIEWPOINTS.md` | 8 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs, (g) Table C strategy artefacts (non-model template, `STRATEGY-ARTEFACTS.md`), (h) Goal/Objective/Service view (non-model derivation, `KPI-HEATMAP-VIEW.md` §3) |
 | `README.md` | This scope, verification, non-goals, gaps and provenance statement |
@@ -11076,7 +11369,7 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 
 **Architecture KPI, heat-map and Goal/Objective/Service companion (package content, #3121):** `KPI-HEATMAP-VIEW.md` authors the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 — the architecture KPI/measure set under `C-07`/`C-19`/`C-20` (objective; 8 critical success factors; 7 example indicators `KPI-01…KPI-07` and 5 grounded measures, every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity plus efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` linked to the 21 active business services through the stated service→capability realization and capability→goal trace — 37 derived links; service metric per goal GAP). It is reference package content only: both models are at or above 143/263/4 and 164/318/5, no table, migration, profile kind, view or live `models.*` call; 8 gaps `KPI-GAP-01…KPI-GAP-08` are recorded. Checked by `05-model/check_kpi_heatmap_view.py` and `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
 
-**ADM phase coverage companion (package content, #3157):** `ADM-PHASES.md` and its structured companion `ADM-PHASE-ARTEFACTS.json` author the ADM phase coverage content for **Phase D** (technology baseline, technology target, populated `technology_standards` catalogue), **Phase E** (one reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP, populated `gap_analysis` and `candidate_solutions`), **Phase H** (change triggers, change unit `CHG-01` with artefacts, prepared `request_for_architecture`) and **Phase A** (prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog`). It is prepared package content only: the model is 143 elements / 263 relationships / 4 views after the 2026-12-22 session-19 edge pass (24 COA realization edges, 11 stakeholder, 8 constraint, 3 requirement edges), no live row, approval, table or migration is added; 24 gaps `ADM-D/E/H/A-GAP-*` are recorded (15 closed by authored content 2026-12-22, 7 live-pending). Checked by `05-model/check_adm_phases.py` and `scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
+**ADM phase coverage companion (package content, #3157):** `ADM-PHASES.md` and its structured companion `ADM-PHASE-ARTEFACTS.json` author the ADM phase coverage content for **Phase D** (technology baseline, technology target, populated `technology_standards` catalogue), **Phase E** (one reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP, populated `gap_analysis` and `candidate_solutions`), **Phase F** (prepared `implementation_migration_plan` catalogue with evolution phases 0–4, waves 1–4, measured migration files and the plateau roadmap; measured migration ledger ending 0246 at HEAD `b6d109b07c`), **Phase G** (prepared `compliance_review` catalogue with six compliance levels, review/waiver/PDCA calendar, gate refusals, adopted governance baseline, prepared #3185 live acts and contract chain), **Phase H** (change triggers, change unit `CHG-01` with artefacts, prepared `request_for_architecture`) and **Phase A** (prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog`). It is prepared package content only: the model is 143 elements / 263 relationships / 4 views after the 2026-12-22 session-19 edge pass (24 COA realization edges, 11 stakeholder, 8 constraint, 3 requirement edges), no live row, approval, table or migration is added; 35 gaps `ADM-D/E/F/G/H/A-GAP-*` are recorded (23 closed, 12 live-pending). Checked by `05-model/check_adm_phases.py` and `scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.4`.
 
 ## Scope and model contents
 
@@ -11364,15 +11657,21 @@ legality only", never "ArchiMate conformance certified".
   `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1|KPI.2|KPI.3`; checker:
   `python3 05-model/check_kpi_heatmap_view.py`.
 
-- **#3157 addendum (2026-12-21):** the ADM phase coverage content for Phase D, Phase E, Phase H
-  and Phase A is authored in `ADM-PHASES.md` and `ADM-PHASE-ARTEFACTS.json` from the package and
-  repository sources (no invented target, COA mapping, edge, type, Lean Canvas cell or approval;
-  every prepared item is live-pending; 24 recorded gaps `ADM-D/E/H/A-GAP-*`, 15 closed by
-  authored content 2026-12-22 and 7 live-pending). The model is 143 elements, 263 relationships,
-  4 views (24 COA realization edges and 26 motivation edges added 2026-12-22 session 19; 11
-  stakeholder, 8 constraint and 3 requirement edges authored) and no schema, migration or live
-  call is added. Verification harness:
-  `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3`; checker:
+- **#3157 addendum (2026-12-21, expanded 2026-12-22 session 20):** the ADM phase coverage content
+  for Phase D, Phase E, Phase F, Phase G, Phase H and Phase A is authored in `ADM-PHASES.md` and
+  `ADM-PHASE-ARTEFACTS.json` from the package and repository sources (no invented target, COA
+  mapping, edge, type, Lean Canvas cell, migration id, compliance level, live review or approval;
+  every prepared item is live-pending; 35 recorded gaps `ADM-D/E/F/G/H/A-GAP-*`, 23 closed
+  (2 by migration 0246, 21 by authored content 2026-12-22) and 12 live-pending). Phase F adds the
+  26-entry `implementation_migration_plan` catalogue and the measured migration ledger (committed
+  highest 0246 at HEAD `b6d109b07c`); Phase G adds the 13-entry `compliance_review` catalogue with
+  the six `COMPLIANCE_LEVELS`, the 0054 review/waiver tables, the 0241/0244 PDCA review calendar,
+  the Phase-G gate refusals, the adopted governance baseline and the read-only 2026-12-22 PT-2
+  measurement (100 of 153 live contracts without a review). The model is 143 elements, 263
+  relationships, 4 views (24 COA realization edges and 26 motivation edges added 2026-12-22
+  session 19; 11 stakeholder, 8 constraint and 3 requirement edges authored) and no schema,
+  migration or live call is added. Verification harness:
+  `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3|ADMC.4`; checker:
   `python3 05-model/check_adm_phases.py`.
 
 
