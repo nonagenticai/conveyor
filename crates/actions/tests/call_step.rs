@@ -14,7 +14,7 @@
 //! * a retired target is a recorded step failure, not a dead-lettered job;
 //! * cancelling the parent cancels the live child.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

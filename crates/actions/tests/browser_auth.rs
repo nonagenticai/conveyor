@@ -19,7 +19,7 @@
 //! ordinary `approvals.request` gate with `requires_answer: true`, the composer seals the answer
 //! under the reserved name, and the pod's late read consumes it once.
 
-mod support;
+use crate::support;
 
 use std::io::{Read, Write};
 use std::net::TcpListener;

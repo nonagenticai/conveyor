@@ -1494,23 +1494,66 @@ Rules carried from V1 and KH:
 ### 7.7 Compiled prompts
 
 V1 D27/S21 stands: a prompt is compiled at run time from the run's sources — instruction, procedure, capability/role,
-knowledge and project/card sections in trust order — with character budgets, a measured refusal over budget, and a
-recorded `prompt_sha256`. The compiled text is never stored. Missing required source → `409 capability_not_ready`
-naming the pin and section, **before** a model call. An identical recipe + facts compiles byte-identically. For an
-`internal_agent` step the four sources of §4.5 — knowledge, episodic memory, the PDDL request and the curated tool
-list — are compiled into the same envelope; there is no other prompt compiler in the system.
+knowledge, memory and project/card sections in trust order — with per-section and whole-prompt character budgets
+(`prompt_section.budget_chars`, `prompt.budget_chars`), a measured refusal over budget (`SectionOverBudget`,
+`PromptOverBudget`), and a recorded `prompt_ref`, `prompt_version` and `prompt_sha256`. The compiled text is never
+stored. Missing required source → `409 capability_not_ready` with code `prompt_unresolved` naming the pin and
+section, **before** a model call. An identical recipe + facts compiles byte-identically. For an `internal_agent` step
+the four sources of §4.5 — knowledge, episodic memory, the PDDL request and the curated tool list — are compiled into
+the same envelope; there is no other prompt compiler in the system. The same compiler serves `agent.run`, the copilot
+turn (the generic `copilot_system@1` recipe or the seat's release recipe), the prompt audit (`prompt_audit@1` and the
+copilot's executed recipe) and an eval prompt subject (`eval.prompt_subject`); the audit and eval-subject paths
+compile with no run facts and refuse a non-`system` section (`AuditNeedsRunFacts`), and each caller records the same
+context manifest before its model call. `inference_call.prompt_ref` is pinned
+`<key>@<version>` or NULL by the `inference_call_prompt_ref_shape` CHECK (migration 0237; legacy `call_role IS NULL`
+labels and the rollback-only `call_role = 'subject'` branch remain admissible until the staged contract migration).
 
 A recipe may carry a whole-prompt character ceiling (`prompt.budget_chars`); when it is set, a compile over the ceiling refuses
 `PromptOverBudget` with the measured size and never truncates (the action surface answers `409 capability_not_ready`
-with code `prompt_over_budget`), and no model call is made. The seeded catalogue ships `agent@1` active with no
-whole-prompt ceiling and `agent@2` as `status: draft` with a 60,000-character ceiling whose instruction names the
-memory and prior-step sections as untrusted data; a tenant activates `agent@2` deliberately. The recorded manifest
-carries the per-entry vocabulary (`included`/`selected`, `included`/`digest`, `excluded` with `excluded_from_recall`,
+with code `prompt_over_budget`), and no model call is made. The seeded catalogue ships `agent@1` active with the
+seeded 60,000-character whole-prompt ceiling (`seeded_prompt_budget`), `agent@2` as `status: draft` with a
+60,000-character ceiling whose instruction names the memory and prior-step sections as untrusted data (a tenant
+activates `agent@2` deliberately), and `copilot_system@1` and `prompt_audit@1` active with no whole-prompt ceiling.
+
+The recorded context manifest is one `run_context_manifest` row per anchor and one `run_context_call` row per compiled
+call. An anchor is exactly one of `run`, `conversation_turn`, `eval_run` or `prompt_audit` (the one-anchor CHECK and
+tenant-composite foreign keys of migration 0238); `run_step_id` is admitted only on a run anchor, and an eval-run
+anchor carries the all-or-none `(eval_case_id, eval_rep >= 0, eval_attempt >= 1)` slot with one call per slot
+(re-delivery with the same `prompt_ref`, `prompt_version` and `prompt_sha256` is idempotent; any other identity is a
+typed conflict). `context.manifest_get` reads any anchor and `runs.context_get` reads a run's; `prompt_budgets.report`
+groups the manifest calls by `(prompt_ref, prompt_version, prompt_sha256)` and joins each distinct anchor call unit to
+its first successful `inference_call` (excluding `call_role = 'audit'` and non-`ok` outcomes; a prompt-audit anchor
+contributes calls and budget only). Each call records `action`, `prompt_ref`, `prompt_version`, `prompt_sha256`,
+`model_ref`, `eligible_sources` (the capability's knowledge pack pins `{kind: "pack", pin, pack_key, pack_version,
+required}`), `eligible_memory` (the memory selector policy objects: `card_id`, `kinds`, `limit`, `include_digest`,
+`include_steps`, `step_limit`), `entries`, `policy` (`prompt_key`, `prompt_ref`, `prompt_version`, `prompt_status`, the
+pinned `release` when one applies — `job_key`, `title`, `model_ref`, `prompt_recipe`, `procedure_ref`, `gate`, `grants`
+count — and `model_ref`/`capability_id`; `agent.run` adds `capability_agent_id`, the effective `model_ref`, and
+`release_hash` or `gate_policy` when the step supplies them), `budget`, `reconstructable` and `missing` (plus the eval
+slot fields). A recipe without a Memory section selects and records no memory or prior steps: `memory_limit` and
+`memory_step_limit` are null, `memory_steps_selected` is 0, and no memory or step entries are written. `reconstructable`
+is true only when `missing` is empty; selector policy exclusions stay in `entries` without making the manifest
+non-reconstructable, while a truncated selection names the reason in `missing` (`memory_truncated:<id>`,
+`prior_steps_step_limit`, `knowledge_query_truncated`, `knowledge_hits_truncated`, `retrieved_source_content:<id>`).
+
+The manifest's per-entry vocabulary is closed: `kind: "memory"` entries `included`/`selected`, `included`/`digest`
+(with the digest's `truncated` flag), `excluded` with `excluded_from_recall` (the latest recorded exclusion reason),
 `superseded`, `expired`, `not_yet_valid`, `kind_filter`, `digest_disabled` or `digest_stale`, and `truncated` with
-`memory_limit` or `step_limit`; the store emits a pre-cap `kind: "memory"`, `decision: "truncated"`,
-`code: "history_cap"` entry for omitted history rows, which `cap_manifest_history` replaces/merges with any further
-overflow into one `kind: "history_cap"`, `decision: "omitted"`, `code: "history_cap"` entry) and budget keys
-including `memory_steps_selected`, `memory_limit`, `memory_step_limit`, `prompt_budget_chars` and `rendered_chars`.
+`memory_limit`; `kind: "step"` entries `included`/`selected` and `truncated`/`step_limit`; `kind: "source"` knowledge
+hits `included` (`passage_reviewed`, `source_reviewed` or `retrieved`) or `excluded` (`empty_hit_text`,
+`passage_not_found_in_tenant`, `passage_disabled`, `passage_rejected`, `passage_not_reviewed`,
+`source_not_found_in_tenant`, `source_not_reviewed`); and `kind: "knowledge"` truncation entries `truncated`/
+`knowledge_query_chars` (query capped at 2,000 characters) or `truncated`/`knowledge_hits_truncated` (`omitted`
+count). Every entry carries its own `budget` (`unit`, `limit`, `used`). The store emits a pre-cap `kind: "memory"`,
+`decision: "truncated"`, `code: "history_cap"` entry for omitted history rows (its explanation window is 16 recent
+rows), which `cap_manifest_history` replaces/merges — keeping all `included` entries and at most its 64-row history
+cap — with any further overflow into one `kind: "history_cap"`, `decision: "omitted"`, `code: "history_cap"` entry.
+The manifest `budget` document carries `prompt_budget_chars`, `sections` (`position`, `source_kind`, `required`,
+`budget_chars`), `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k`,
+`knowledge_query_truncated`, `rendered_chars`, `blocks` (`source`, `position`, `chars`, `volatile`) and
+`cache_hostile` (the first volatile block's `source`, `offset`, `tail_chars` and `total_chars`, or null; flagged when
+a stable tail of at least 1,024 chars follows and is at least one tenth of the prompt); `agent.run` also records
+`context_budget_chars` and `compiled_prompt_chars`.
 
 ---
 
@@ -2056,11 +2099,15 @@ destinations below and rehomes the operator navigation around them.
 | **Architecture** | `/design/adm` | Preliminary capability, ADM phases A–H with their artefact sets and contracts, the artefact repository, compliance reviews and waivers, the Statement of Architecture Work and the Request for Architecture Work | T9 | `adm.spec.ts` |
 | **Documents** | `/documents` | the tenant's documents and outputs: the filterable list, compose and upload, the detail with its Markdown body, the revision history and the publish window | S09 | `documents.spec.ts` |
 | **Plan** | `/plan` (V1: `/boards`) | WBS, baseline vs forecast, registers, change control, each work package's §5.8 spec; the Boards tab joins the project's GitHub issues | T1 | `plan.spec.ts` |
+| **Execution** | `/execution` | the tenant's runs and the run inspector (provenance, executor kind, job binding and release pin, steps, gates, inputs and run tree) at `apps/web/src/screens/execution.rs`; the tool-call ledger panel stays owned by T13 | T18 | `execution.spec.ts` |
 | **Improve** | `/improve` (V1: `/evals/improvement`) | coach triage, the kata queue and six Gets, lessons, adoption | T4, T5 | `improve.spec.ts` |
 | **Operations** | `/operations` | incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon | T7 | `operations.spec.ts` |
 | **Tools** | `/tools` | toolkit versions, bindings and grants, effect ceilings, the call ledger, probes, BYO, authoring, the MinIO adapter, credential profiles | T13–T15 | `tools.spec.ts` |
 | **Content studio** | `/studio` | the content tool bench: speech, transcription, unauthenticated browser recording, site redesign (when the M5T estate lands), deck rendering and the media executor monitor, each with its real artefact | T15 | `studio.spec.ts` |
 | **Canvas and chat rail** | `/copilot` | the shell: the middle canvas renders the current destination, or the active conversation's hydrating A2UI surface with a "back to destination" control (`/copilot` is the canvas home); the persistent right chat rail carries the subject-bound conversation (list, recipient, turns, composer, proposals), a drawer at ≤1100px | T18 | `surface.spec.ts` |
+| **Repository connect** | `/repositories` | repository connect and manage, the project link and the repository's probe state (`apps/web/src/screens/repositories.rs`) | T18 (#3179) | `repositories.spec.ts` |
+| **Development project** | `/development` | development-project charter, ordered steps, review/merge/deploy gates, close and rollback (`apps/web/src/screens/development.rs`) | T18 (#3179) | `development.spec.ts` |
+| **Issue backlog** | `/issues` | the live issue registry backlog joined to its project and development unit (`apps/web/src/screens/issues.rs`) | T18 (#3179) | `issues.spec.ts` |
 
 The route cell is the measurement contract: the first path is the V2 route, a `V1:` path is the
 ancestor it extends. `scripts/build-v2-coverage.py` reads this table, `apps/web/src/app.rs` and
@@ -2346,8 +2393,11 @@ toolchain profiles are `rust`, `python`, `js`, `go`, `c`, `java` and `csharp`; p
 constraints) beside `skip_doc_tests`, `test_filter`, `paths` and `result_files`; the rewrite-parity kinds are
 `parity_openapi`, `parity_schema` and `parity_behaviour` (the latter two with typed `input.parity.schema`
 mapping/ignore and `input.parity.behaviour` cases/sides contracts; `parity_perf` remains refused); and the
-code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability` and `impact` take closed
-`input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace diff).
+code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability`, `impact` and `redundancy` take
+closed `input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace
+diff); `redundancy` returns the deterministic `coding.redundancy/1` structural-candidate document (`schema`,
+`digest`, `scope`, `symbols_considered`, `candidates`, `truncated`, `limits`; candidates are structural evidence
+requiring adjudication, never semantic equivalence).
 The `analyze` kind takes closed `input.analyze` options: `families` from
 `structure`, `complexity`, `duplication`, `dependency`, `quality` and `hunts` (omitted/empty = all applicable);
 `scope` (`path_prefix`, `include`, `exclude`, `languages`, applying to `structure`, `complexity` and `duplication`);
@@ -2404,10 +2454,24 @@ truncating), stores the unchanged JSON as an `application/json` document attache
 and returns `document_id`/`sha256`/`bytes` plus normalised provenance (`resolved_commit` recorded only for a full
 commit SHA, otherwise null with `commit_provenance: "client_head"`), truncation details, and `/6` discovery
 (`discovery_complete`/`discovery_budget_exhausted`/`discovery_cursor`); a budget-exhausted partial is normalised
-`complete: false`/`exhaustive: false`. The `code_duplication_analysis` DOING process dispatches `mode: "exhaustive"`,
-uses this verified store at step 4, and writes the verified document id/sha/bytes and discovery disclosure into the
-composed evidence meta; its report-only writer agent holds no `tools.call`, `jobs_get` or `jobs_artifacts` grant, so
-the full cluster list never enters its inference request. Non-symbol granularity and block thresholds are refused pre-Pod with
+`complete: false`/`exhaustive: false`. The `code_duplication_analysis` DOING process dispatches the duplication
+analyze job with `mode: "exhaustive"`, `timeout_seconds: 3600` and the single `source` card meta object (the coding
+`Source` shape: git `url`/`ref`, workspace `id`/`revision`, or upload `id`) beside `scope`, waits for it, then
+dispatches a `redundancy` job (`timeout_seconds: 3600`, the same `source`, and `scope` mapped into
+`input.intelligence` `path_prefix`/`include`/`exclude`/`languages`) with its own run-scoped idempotency key and
+waits for that too; the writer receives both terminal summaries (redundancy
+`schema`/`digest`/`symbols_considered`/`candidates`/`truncated`/`limits`), uses this verified store at step 6, and
+writes the verified document id/sha/bytes, discovery disclosure and
+`redundancy_job_id`/`redundancy_job_status`/`redundancy_schema`/`redundancy_digest`/`redundancy_symbols_considered`/
+`redundancy_candidates`/`redundancy_truncated`/`redundancy_limits` into the composed evidence meta; its acceptance
+records the engine identity the terminal result reports (current engine `coding-duplication` 6.0.0, contract
+`coding.duplication/6`; a future contract/version reported by the job is accepted and recorded), the redundancy job
+id/status, and that redundancy candidates are structural evidence requiring adjudication, never semantic
+equivalence, with a failed or unsupported redundancy job recorded as a gap; its report-only writer agent holds no
+`tools.call`, `jobs_get` or `jobs_artifacts` grant, so the full cluster list never enters its inference request. The
+linear process template has no conditionals and the plan projection refuses a reference to an `on_result=continue`
+producer, so the redundancy create/wait steps fail the run on a failed/unsupported redundancy job rather than
+composing a duplication-only report. Non-symbol granularity and block thresholds are refused pre-Pod with
 `sandbox_not_configured` unless the worker enables `CODING_RUNNER_ANALYZE_BLOCKS=1`; the analyze options require
 `CODING_RUNNER_ANALYZE_OPTIONS=1`.
 `coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), including
@@ -2735,7 +2799,7 @@ decision forum.
 | **D82** | **Product applications and the web-presence boundary** | merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are **product applications** whose marketing, sales and website content the conveyor authors and publishes. Website scaffolding and hosting are a **separate shared harness** that the conveyor does not own; the web-presence project (W1) is the boundary. This amends M5C's "never deploys" to "does not own the harness; it publishes content into it" (owner, 2026-12-13) |
 | **D83** | **Three interaction surfaces** | The only user surfaces are the **Leptos web UI** (`apps/web`), the **Bevy Gemba Walk** (`apps/walk`) and **MCP** (`/mcp`). Every other client, including a conversation product, is a consumer of one of them; no fourth surface is added without a decision (owner, 2026-12-13) |
 | **D84** | **Content scope stands at D7** | The multimedia scope is text/documents, stills, audio and website content; **video and render production stay deferred**. "All multimedia content necessary" is read as D7's set for the pull-based marketing and sales work; a video capability needs a new owner decision (owner, 2026-12-13) |
-| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs and retrieval as **eval subjects** (the `eval.subject_kind` CHECK allows `completions`, `copilot`, `process`, `external` and `agent_run`; **memory as an eval subject is proposed and not wired** — no `memory` subject kind exists yet, `migrations/0035_process_tree.sql`): a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (P5), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
+| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs and retrieval as **eval subjects** (the `eval.subject_kind` CHECK allows `completions`, `copilot`, `process`, `external`, `agent_run` and `prompt`, the sixth kind added by `migrations/0221_eval_prompt_subject.sql`; a `prompt` subject requires `eval.prompt_ref` to pin `<key>@<version>` and enters through `completions.create`; **memory as an eval subject is proposed and not wired** — no `memory` subject kind exists): a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (P5), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
 | **D86** | **CMMI-5 by design** | Telemetry → configuration improvement is a **standing programme capability**, not an occasional campaign: process-performance baselines, causal analysis on the measured deviation, a versioned configuration change, and an adoption decision recorded against the measurement. The instruments exist (evals, benchmarks, hillclimb, inference ledger, metering); C1 makes the loop a standing project measured from day 1 (owner, 2026-12-13) |
 | **D87** | **Data governance and management is a standing project** | C2 — Data governance and management is registered as a standing project in the maturity track at tranche 15: the data maturity roadmap orders four data units — metadata management (#2781), data governance (#2782), data lineage (#2783) and master data management (#2784) — and the application-surface unit (#2796) over the full data scope of the measured review (`docs/plans/architecture/data-architecture-review.md`), with no second store and no shadow history (D37). Its plan is `docs/plans/maturity/C2-data-governance-and-management.md`. The owner approved the project row on 2026-12-15, answering the roadmap §8 open question (owner, 2026-12-15) |
 | **D88** | **A2UI Basic Catalog is the canvas language** | The canvas renders the A2UI 1.0 surface language with the Basic Catalog (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`): the four envelopes (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`), the 18 Basic components, `{"@path": "/json/pointer"}` bindings, a `Button`'s `action: {event: {name, context}}` and the canonical `{locale, direction}` metadata dialect. The conveyor owns the emitter, validator and Leptos renderer with no runtime dependency on another implementation, and hand-written markup outside the catalog is not accepted (§6.9; ADR 0040) (owner, 2026-12-18) |

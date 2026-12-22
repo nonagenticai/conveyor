@@ -9,7 +9,7 @@
 //! the step executors already map to `Deferred`. `destructive_still_approval_gated` proves the
 //! gate never replaces `require_approval_tx`: a destructive action still needs its approval.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

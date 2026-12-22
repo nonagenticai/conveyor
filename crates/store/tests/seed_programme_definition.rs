@@ -1,13 +1,12 @@
 //! `seed_programme_definition`: the buildout's own MSP definition seeds as rows.
 //!
-//! A fresh tenant gets the twelve benefit profiles and their map (fifteen edges), the seventeen
+//! A fresh tenant gets the twelve benefit profiles and their map (sixteen edges), the seventeen
 //! tranches, and each project's ADM phase/plateau in `meta`. A second run inserts nothing and
 //! never overwrites a published row.
 //!
 //! `cargo test -p conveyor-store --test seed_programme_definition`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::seed_programme::seed_programme;
 
@@ -22,7 +21,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .expect("first run");
     let counts = first[0].1;
     assert_eq!(counts.benefits, 12, "the twelve benefit profiles");
-    assert_eq!(counts.links, 15, "the benefits map");
+    assert_eq!(counts.links, 16, "the benefits map");
     assert_eq!(counts.tranches, 17, "seventeen tranches");
 
     let benefits: Vec<(String, String)> = sqlx::query_as(
@@ -68,7 +67,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .fetch_one(&db.super_pool)
         .await
         .expect("links");
-    assert_eq!(links, 15);
+    assert_eq!(links, 16);
     let mapped: Vec<(String, String)> = sqlx::query_as(
         "SELECT l.output_ref, b.reference
            FROM benefit_link l
@@ -95,13 +94,17 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         ("T19 decision forums", "B7"),
         ("T19F forum governance", "B7"),
         ("T2 decision ladder", "B1"),
+        ("T20 position graph and benefits.accountable_seat", "B7"),
         ("T6 development project", "B3"),
         ("W1 web presence", "B9"),
     ];
-    let mapped: Vec<(&str, &str)> = mapped
+    let mut mapped: Vec<(&str, &str)> = mapped
         .iter()
         .map(|(output_ref, reference)| (output_ref.as_str(), reference.as_str()))
         .collect();
+    mapped.sort_unstable();
+    let mut expected_links = expected_links;
+    expected_links.sort_unstable();
     assert_eq!(mapped, expected_links, "the exact seeded benefit map");
 
     let tranches: Vec<(i32, String)> = sqlx::query_as(

@@ -10,7 +10,7 @@
 //! - the runtime role scoped to A sees none of B's rows, and a forged `tenant_id = B` write
 //!   fails `WITH CHECK`.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 
@@ -252,6 +252,8 @@ async fn dev_state(db: &common::TestDb) -> AppState {
     // the state already models — the same shape `AppState::connect` builds.
     let (services, _warnings) = conveyor_api::services::Services::from_config(&config);
     let signup = conveyor_api::routes::signup::SignupRuntime::from_config(&config);
+    let tenant_services =
+        conveyor_api::routes::tenant_services::TenantServicesRuntime::from_config(&config);
     AppState {
         pool: db.runtime.clone(),
         listen: conveyor_store::EventListen::connect(&db.runtime_url)
@@ -261,6 +263,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
         auth: Arc::new(Authenticator::new(AuthConfig::development()).expect("dev authenticator")),
         services,
         signup,
+        tenant_services,
         design: Default::default(),
         issues: Default::default(),
         record: Default::default(),

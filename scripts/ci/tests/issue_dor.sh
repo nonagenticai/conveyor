@@ -32,7 +32,7 @@ ${level} Programme
 |---|---|
 | Tranche | 1 |
 | Brief | project-brief-p0 |
-| ADM phase/plateau | — (no architecture change) |
+| ADM phase/plateau | none (no architecture change) |
 | Benefits | enabling — no direct benefit |
 
 ${level} References
@@ -132,6 +132,35 @@ if [ "$rc" -eq 1 ] && [[ "$out" == *"Tranche"* ]]; then
   ok "an empty Programme row exits 1 and names the field"
 else
   bad "an empty Programme row exited $rc: $out"
+fi
+
+# 3b. An annotated placeholder dash is not the shape a new unit must carry (#3285): the preview
+#     refuses it and names the field. The template's own honest-none form is `none (reason)`.
+body="$tmp/annotated-programme.md"
+write_body "###" "$body" && sed -i.bak 's#| ADM phase/plateau | none (no architecture change) |#| ADM phase/plateau | — (no architecture change) |#' "$body"
+rc=0
+out=$($B --contract-body "$body" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"ADM phase/plateau"* ]]; then
+  ok "an annotated placeholder dash exits 1 and names the field"
+else
+  bad "an annotated placeholder dash exited $rc: $out"
+fi
+
+# @verify=PROGVAL.6
+# 3c. A `to fill` Programme row is not the shape a new unit must carry (#3320): aligned with
+#     UNDONE_DOD_CELLS, the preview refuses it and names the field.
+body="$tmp/to-fill-programme.md"
+write_body "###" "$body" && sed -i.bak 's#| Tranche | 1 |#| Tranche | to fill |#' "$body"
+rc=0
+out=$($B --contract-body "$body" 2>&1) || rc=$?
+# The verdict line carries the verify id, the way board.sh's PROGVAL fixtures do: the scenario
+# attestation reads `ok: <id>` lines out of the declared harness (scripts/ci/scenario_attest.py),
+# so a fixture whose ok line names only what it checked is invisible to it — the scenario reports
+# unattested and the PR reds on a fixture that actually passed.
+if [ "$rc" -eq 1 ] && [[ "$out" == *"Tranche"* ]]; then
+  ok "PROGVAL.6 a to-fill programme row exits 1 and names the field"
+else
+  bad "PROGVAL.6 a to-fill programme row exited $rc: $out"
 fi
 
 # 4. A missing section is refused and names it.

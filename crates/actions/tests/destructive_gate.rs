@@ -10,7 +10,7 @@
 //! * a target is a **pure function of the input**: two calls with the same input authorise the
 //!   same object, so an approval cannot be satisfied by something that drifts.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
@@ -194,6 +194,10 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
         ("project_dependencies.delete", json!({ "id": id })),
         ("projects.close", json!({ "id": id })),
         ("projects.deliverable_delete", json!({ "id": id })),
+        (
+            "prompt_recipes.discard",
+            json!({ "key": "target_recipe", "version": 1 }),
+        ),
         ("registers.delete", json!({ "id": id })),
         ("repositories.delete", json!({ "id": id })),
         (
@@ -426,6 +430,48 @@ async fn the_target_binds_the_object_not_the_action() {
     }
 }
 
+/// SPEC_V2 §5.4 / TOGAF AP-03 — the executor of a destructive action cannot be an approver of
+/// the gate that authorises it. The check lives at the engine boundary (enforce_destructive_gate),
+/// so it covers every destructive action, not only the new prompt_recipes.discard.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_approver_cannot_execute_the_destructive_action_it_approved() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let task_id = Uuid::now_v7();
+    let input = json!({ "id": task_id });
+    let approval_id = approved(
+        &pg,
+        seeded.tenant,
+        "tasks.delete",
+        &format!("task/{task_id}"),
+    )
+    .await;
+
+    // Both approvers of the dual-control gate decided it; neither may execute it.
+    for approver in [
+        support::reviewer_id(&pg).await,
+        support::reviewer_two_id(&pg).await,
+    ] {
+        let mut req = request("tasks.delete", input.clone(), Some(approval_id));
+        req.actor_id = approver;
+        let error = invoke(&pg.runtime, registry(), seeded.tenant, req)
+            .await
+            .expect_err("the approver must not execute the gate it approved");
+        assert_eq!(error.status, 403, "{}", error.detail);
+        assert_eq!(error.code, "approver_cannot_execute", "{}", error.detail);
+    }
+
+    // A non-approver executor passes the gate and reaches the handler, which answers 404 for a
+    // task that does not exist — the separation check refuses only the gate's approvers.
+    let mut req = request("tasks.delete", input, Some(approval_id));
+    req.actor_id = seeded.user_id;
+    let error = invoke(&pg.runtime, registry(), seeded.tenant, req)
+        .await
+        .expect_err("the task does not exist");
+    assert_eq!(error.status, 404, "{}", error.detail);
+    assert_eq!(error.code, "not_found", "{}", error.detail);
+}
+
 /// P1.4 — the target is a pure function of the input, so it can never drift between the approval
 /// and the call it authorises.
 #[test]
@@ -528,3 +574,5 @@ async fn a_policy_requiring_two_decisions_still_binds_an_ops_write() {
     .expect_err("the unreachable backend still fails the real call");
     assert_ne!(error.code, "approval_below_policy", "{}", error.detail);
 }
+// @verify=PMF.7
+// @verify=PMF.11

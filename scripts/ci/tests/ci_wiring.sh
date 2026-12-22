@@ -19,8 +19,14 @@
 # @verify=ci-flow.policy-report.1 checks downloads the policy report only when policy ran
 # @verify=ci-flow.early-format.1 checks-early carries fmt and the cheap offline fixtures on ubuntu-latest, and checks-fast no longer does
 # @verify=ci-flow.early-format.6 wiring mutation controls refuse a weakened early gate
+# @verify=CI-LATENCY.1 docs-only merge_group classification and fail-closed full plan
+# @verify=CI-LATENCY.6 web/walk gate job owns classify; non-required path filters; required workflows unfiltered
+# @verify=CI-LATENCY.7 same-repo PR rust-cache saves are PR-scoped; forks never save; main key distinct
+# @verify=CI-LATENCY.8 conveyor-ci-flow skill documents the new CI contract
 # @verify=ci-followup.queue-alarm.1 the queue_sweep script, tests and queue-alarm sweep job are absent and a reappearance is refused
 # @verify=ci-followup.queue-alarm.4 merge_group runs are guarded from workflow concurrency cancellation, with mutation control
+# @verify=alarm-scope.1 the queue-alarm alarm job's write set is exactly its derived minimum and widening/narrowing mutants are refused
+# @verify=alarm-scope.2 every load-bearing write scope carries its per-action justification and stripping one is refused
 # @verify=ci-followup.classify.1 classify resolves to ubuntu-latest and never arc-medium, with mutation control
 # @verify=ci-followup.image-cost.1 the Dockerfile web stage caches dependencies before COPY . ., with mutation control
 # @verify=ci-followup.image-cost.2 push-main waits are removed with an ordered latest and image deploy lock, with mutation controls
@@ -33,9 +39,16 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 fail=0
+# Minimal-env classify fixtures still need the Rust toolchain homes (cargo metadata for
+# affected.py/shard_packages.py); preserve them when the caller has them.
+clean_env=(PATH="$PATH" HOME="$HOME")
+if [ -n "${RUSTUP_HOME:-}" ]; then clean_env+=("RUSTUP_HOME=$RUSTUP_HOME"); fi
+if [ -n "${CARGO_HOME:-}" ]; then clean_env+=("CARGO_HOME=$CARGO_HOME"); fi
+if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN"); fi
 # #2636: checks-fast runs this script, so the design-pack-publish main-only guard fixture is
 # wired into CI through it (ci-public.yml job bodies are owned by #2635).
 bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
+bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
 grep -q 'python3 -I .claude/hooks/tests/test-guards.py' .github/workflows/ci-public.yml \
@@ -154,11 +167,11 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
     && out+="checks-fast still runs cargo fmt; "
   grep -qF -- 'cargo fmt --all -- --check' <<<"$fast" \
     && out+="checks-fast still runs cargo fmt --all -- --check; "
-  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan]' <<<"$shard" \
+  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build]' <<<"$shard" \
     || out+="checks-shard needs checks-early; "
   grep -qF -- "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" <<<"$shard" \
     || out+="checks-shard does not gate on checks-early result; "
-  grep -qF -- 'needs: [classify, policy, checks-shard, checks-early, shard-plan]' <<<"$merge" \
+  grep -qF -- 'needs: [classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan]' <<<"$merge" \
     || out+="checks-merge needs checks-early; "
   grep -qF -- 'EARLY_RESULT: ${{ needs.checks-early.result }}' <<<"$merge" \
     || out+="checks-merge does not read checks-early result; "
@@ -200,8 +213,8 @@ staging_gaps() {
   # conflict hunk, so no conflict was raised.
   grep -q 'PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh' <<<"$policy" \
     || out+="the policy design-pack step lost PACK_CARRY_REGISTER=1 (#2005); "
-  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]' "$wf" \
-    || out+="checks-shard does not need design-precheck, checks-early and shard-plan; "
+  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]' "$wf" \
+    || out+="checks-shard does not need design-precheck, checks-early, shard-plan and checks-build; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
   grep -q 'needs.design-precheck.result' <<<"$checks_shard" || out+="checks-shard does not read design-precheck; "
@@ -211,8 +224,8 @@ staging_gaps() {
   # The queue's shards are expensive (a full package group compile). Gating the queue aggregate
   # on `policy` keeps the same fast-stop the shard has: a DCO/lint refusal in a queued entry
   # must not pay the compile. #2575: the aggregate also needs the four shards it reports on.
-  grep -q 'needs: \[classify, policy, checks-shard, checks-early, shard-plan\]' <<<"$(job_block checks-merge "$wf")" \
-    || out+="checks-merge does not need policy, checks-shard, checks-early and shard-plan (a policy- or early-red queue entry pays the whole gate); "
+  grep -q 'needs: \[classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan\]' <<<"$(job_block checks-merge "$wf")" \
+    || out+="checks-merge does not need policy, checks-build, checks-shard, checks-doc, checks-early and shard-plan (a policy- or early-red queue entry pays the whole gate); "
   grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
     || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
@@ -325,7 +338,7 @@ fi
 # Mutation (h): the merge gate loses its policy need -> the fast-stop case must fail.
 awk '
   /^  checks-merge:$/ {in_job=1; print; next}
-  in_job && /^    needs: \[classify, policy, checks-shard, checks-early, shard-plan\]$/ {print "    needs: classify"; next}
+  in_job && /^    needs: \[classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan\]$/ {print "    needs: classify"; next}
   in_job && /^  [A-Za-z0-9_-]+:$/ {in_job=0}
   {print}
 ' "$workflow" > "$tmpd/no-merge-gate.yml"
@@ -351,7 +364,7 @@ if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
   echo "FAIL: mutation control (j) was not refused"; fail=1
 fi
 # Mutation (k): the old serial pack need restored -> refused (#2657).
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]/needs: [classify, policy, no-private-refs, design-pack]/' \
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, design-pack]/' \
   "$workflow" > "$tmpd/old-serial-need.yml"
 if staging_gaps "$tmpd/old-serial-need.yml" >/dev/null; then
   echo "FAIL: mutation control (k) was not refused"; fail=1
@@ -393,14 +406,14 @@ if [ -z "$emut" ] || [[ "$emut" != *"ubuntu-latest"* ]]; then
   echo "FAIL: mutation control (checks-early arc-medium) was not refused with its assertion named"; fail=1
 fi
 # Mutation: checks-shard drops its checks-early need -> refused, naming the shard need.
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]/needs: [classify, policy, no-private-refs, design-precheck, shard-plan]/' \
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, design-precheck, shard-plan]/' \
   "$workflow" > "$tmpd/shard-no-early.yml"
 emut="$(early_gaps "$tmpd/shard-no-early.yml")"
 if [ -z "$emut" ] || [[ "$emut" != *"checks-shard needs checks-early"* ]]; then
   echo "FAIL: mutation control (checks-shard early need dropped) was not refused with its assertion named"; fail=1
 fi
 # Mutation: checks-merge drops its checks-early need -> refused, naming the merge need.
-sed 's/needs: \[classify, policy, checks-shard, checks-early, shard-plan\]/needs: [classify, policy, checks-shard, shard-plan]/' \
+sed 's/needs: \[classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan\]/needs: [classify, policy, checks-build, checks-shard, checks-doc, shard-plan]/' \
   "$workflow" > "$tmpd/merge-no-early.yml"
 emut="$(early_gaps "$tmpd/merge-no-early.yml")"
 if [ -z "$emut" ] || [[ "$emut" != *"checks-merge needs checks-early"* ]]; then
@@ -471,7 +484,7 @@ classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained
     C2="$(git rev-parse HEAD)"
     git update-ref refs/remotes/origin/main "$M"
     : > "$dir/out.txt"
-    env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+    env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
       MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
       bash "$dir/classify.sh"
   ) || return 1
@@ -500,6 +513,118 @@ c_mut="$(classify_fixture "$tmpd/old-mq-range.yml" "$tmpd/classify-mut")" || { e
 grep -qx 'generated_only=true' <<<"$c_mut" \
   || { echo "FAIL: mutation control did not reproduce the old single-entry classification: $c_mut"; fail=1; }
 echo "ok: ci-flow.queue-batch.6 merge_group classify diffs the whole HEADGREEN stack from the base branch"
+
+# ---- CI-LATENCY.1: docs-only merge_group classification and fail-closed full plan ----------
+mq_docs_fixture() { # <dir> <case> -> GITHUB_OUTPUT lines
+  local dir="$1" case_name="$2"
+  mkdir -p "$dir"
+  classify_script "$workflow" "$dir/classify.sh" || return 1
+  rm -rf "$dir/repo"
+  mkdir -p "$dir/repo/scripts/ci"
+  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py \
+     scripts/ci/affected.py scripts/ci/shard_packages.py "$dir/repo/scripts/ci/"
+  # Match the outer repository's pinned toolchain so cargo metadata works in the minimal env.
+  cp rust-toolchain.toml "$dir/repo/rust-toolchain.toml"
+  cat > "$dir/repo/Cargo.toml" <<'TOML'
+[workspace]
+members = ["crates/foo", "crates/bar", "crates/baz", "crates/qux"]
+resolver = "2"
+TOML
+  for crate in foo bar baz qux; do
+    mkdir -p "$dir/repo/crates/$crate/src"
+    cat > "$dir/repo/crates/$crate/Cargo.toml" <<TOML
+[package]
+name = "conveyor-$crate"
+version = "0.0.0"
+edition = "2021"
+TOML
+    echo 'pub fn x() {}' > "$dir/repo/crates/$crate/src/lib.rs"
+  done
+  (
+    cd "$dir/repo" || exit 1
+    git init -q
+    git config user.email t@example.invalid
+    git config user.name t
+    git add -A && git commit -qm "main"
+    M="$(git rev-parse HEAD)"
+    C1=""; C2=""
+    case "$case_name" in
+      docs-stack)
+        mkdir -p docs/plans docs/evidence
+        echo one > docs/plans/a.md
+        git add -A && git commit -qm "docs first entry (#100)"
+        C1="$(git rev-parse HEAD)"
+        echo '{"ok":true}' > docs/evidence/evidence.json
+        git add -A && git commit -qm "docs second entry (#101)"
+        C2="$(git rev-parse HEAD)"
+        ;;
+      code-change)
+        echo 'pub fn y() {}' >> crates/foo/src/lib.rs
+        git add -A && git commit -qm "code change (#100)"
+        C1="$(git rev-parse HEAD)"
+        C2="$C1"
+        ;;
+      unowned-path)
+        mkdir -p contract
+        echo '{}' > contract/example.json
+        git add -A && git commit -qm "unowned path (#100)"
+        C1="$(git rev-parse HEAD)"
+        C2="$C1"
+        ;;
+      ci-path)
+        mkdir -p .github/workflows
+        echo "name: ci" > .github/workflows/ci-public.yml
+        git add -A && git commit -qm "ci path (#100)"
+        C1="$(git rev-parse HEAD)"
+        C2="$C1"
+        ;;
+      empty-range)
+        echo 'pub fn z() {}' >> crates/foo/src/lib.rs
+        git add -A && git commit -qm "code (#100)"
+        C1="$(git rev-parse HEAD)"
+        C2="$C1"
+        ;;
+    esac
+    git update-ref refs/remotes/origin/main "$M"
+    : > "$dir/out.txt"
+    C1="${C1:-$M}"; C2="${C2:-$M}"
+    if [ "$case_name" = "empty-range" ]; then
+      env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+        MQ_BASE_REF=refs/heads/no-such-base GITHUB_OUTPUT="$dir/out.txt" \
+        bash "$dir/classify.sh"
+    else
+      env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+        MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
+        bash "$dir/classify.sh"
+    fi
+  ) || return 1
+  cat "$dir/out.txt"
+}
+
+out_last() { grep "^$2=" <<<"$1" | tail -1 | cut -d= -f2-; }
+mq_docs_out="$(mq_docs_fixture "$tmpd/mq-docs" docs-stack)" || { echo "FAIL: docs-only merge_group classify fixture did not run"; fail=1; }
+[ "$(out_last "$mq_docs_out" docs_only)" = "true" ] \
+  || { echo "FAIL: docs-only merge_group did not set docs_only=true: $mq_docs_out"; fail=1; }
+[ "$(out_last "$mq_docs_out" shard_plan)" = "docs-only" ] \
+  || { echo "FAIL: docs-only merge_group did not emit shard_plan=docs-only: $mq_docs_out"; fail=1; }
+[ "$(out_last "$mq_docs_out" shard_of)" = "8" ] \
+  || { echo "FAIL: docs-only merge_group lost shard_of=8: $mq_docs_out"; fail=1; }
+[ "$(out_last "$mq_docs_out" shard_plan_matrix)" = '{"include":[{"label":"docs-only"}]}' ] \
+  || { echo "FAIL: docs-only merge_group marker matrix is not docs-only: $mq_docs_out"; fail=1; }
+for spec in "code-change:full" "unowned-path:full" "ci-path:full" "empty-range:full"; do
+  name="${spec%%:*}"; want="${spec#*:}"
+  case_out="$(mq_docs_fixture "$tmpd/mq-$name" "$name")" || { echo "FAIL: $name classify fixture did not run"; fail=1; }
+  [ "$(out_last "$case_out" docs_only)" = "false" ] \
+    || { echo "FAIL: $name was misclassified docs_only: $case_out"; fail=1; }
+  if [ "$want" = "full" ]; then
+    [ "$(out_last "$case_out" shard_plan)" = "full" ] \
+      || { echo "FAIL: $name did not keep the fail-closed full plan: $case_out"; fail=1; }
+  else
+    [[ "$(out_last "$case_out" shard_plan)" == affected:* ]] \
+      || { echo "FAIL: $name did not get an affected plan: $case_out"; fail=1; }
+  fi
+done
+echo "ok: CI-LATENCY.1 docs-only merge_group uses the real queued diff and emits the docs-only marker; code/unowned/CI/unreadable diffs keep the full eight-shard plan"
 
 # The same HEADGREEN range rule applies to the walk classifier: a multi-entry group whose last
 # entry touches neither apps/walk must still run the gate when an EARLIER entry changed that
@@ -550,7 +675,7 @@ gate_fixture() { # <workflow> <dir> <code-path> <out-key>
     C2="$(git rev-parse HEAD)"
     git update-ref refs/remotes/origin/main "$M"
     : > "$dir/out.txt"
-    env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+    env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
       MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
       bash "$dir/classify.sh"
   ) || return 1
@@ -1117,6 +1242,179 @@ for name in ("web.yml", "walk.yml"):
         print(f"FAIL: ci-followup.queue-alarm.4 mutation control did not refuse {name} without merge_group guard")
         failures.append("ci-followup.queue-alarm.4")
 
+# ── alarm-scope.1/.2: the queue-alarm write token is its derived minimum, pinned (#3260) ─────
+# The #3260 review derived the minimum per action from the job's write surface: the repo token
+# writes PR/issue comments, PR labels, repository labels, one run rerun and the merge-queue
+# enqueue; it never pushes (the heal and the served-spec-lock publish run as the ci-bot App
+# token). Widening (a fifth scope, a workflow-level write) or narrowing (a demoted load-bearing
+# scope, a stripped justification) is refused here until the review re-runs.
+ALARM_SCOPE_MINIMUM = (
+    ("contents", "write"),
+    ("actions", "write"),
+    ("pull-requests", "write"),
+    ("issues", "write"),
+)
+ALARM_SCOPE_KEYWORDS = {
+    "contents": "enqueue",
+    "actions": "rerun",
+    "pull-requests": "gh pr comment",
+    "issues": "gh issue comment",
+}
+ALARM_SCOPE_LINE = re.compile(r"^      ([a-z][a-z-]*): (read|write)\s*(?:#.*)?$")
+
+
+def alarm_permission_lines(text: str) -> tuple[list[str], str | None]:
+    """The alarm job's job-level permissions block lines (comments kept), plus a read error."""
+    try:
+        block = job_block(text, "alarm")
+    except ValueError as exc:
+        return [], f"the alarm job block could not be read: {exc}"
+    out: list[str] = []
+    seen = False
+    for line in block:
+        if line.rstrip() == "    permissions:":
+            seen = True
+            continue
+        if not seen:
+            continue
+        if line.strip() and not line.startswith("      "):
+            break
+        out.append(line)
+    return out, None
+
+
+def alarm_scope_gaps(text: str) -> list[str]:
+    """alarm-scope.1: the job block equals the derived minimum; the workflow level stays read-only."""
+    gaps: list[str] = []
+    perms, read_error = alarm_permission_lines(text)
+    if read_error:
+        return [read_error]
+    if not perms:
+        gaps.append("the alarm job carries no job-level permissions block")
+    found: dict[str, str] = {}
+    for line in perms:
+        m = ALARM_SCOPE_LINE.match(line.rstrip("\n"))
+        if m:
+            if m.group(1) in found:
+                gaps.append(f"duplicate scope {m.group(1)!r} in the alarm job permissions block")
+            found[m.group(1)] = m.group(2)
+    for scope, level in ALARM_SCOPE_MINIMUM:
+        have = found.get(scope)
+        if have is None:
+            gaps.append(f"the alarm job permissions block is missing `{scope}: {level}` (load-bearing)")
+        elif have != level:
+            gaps.append(
+                f"`{scope}: {have}` in the alarm job permissions block; the derived minimum "
+                f"needs `{scope}: {level}`"
+            )
+    for scope, level in sorted(found.items()):
+        if (scope, level) not in ALARM_SCOPE_MINIMUM:
+            gaps.append(
+                f"unexpected `{scope}: {level}` in the alarm job permissions block — the "
+                "derived minimum names exactly "
+                + ", ".join(f"`{s}: {l}`" for s, l in ALARM_SCOPE_MINIMUM)
+            )
+    for line in top_block(text, "permissions"):
+        m = re.match(r"^  ([a-z][a-z-]*): (\w+)\s*$", line)
+        if m and m.group(2) == "write":
+            gaps.append(
+                f"workflow-level `{m.group(1)}: write` — writes belong to the job that needs "
+                "them (the zizmor excessive-permissions convention this repo follows)"
+            )
+    return gaps
+
+
+def alarm_scope_comment_gaps(text: str) -> list[str]:
+    """alarm-scope.2: every load-bearing write scope carries its per-action justification."""
+    gaps: list[str] = []
+    perms, read_error = alarm_permission_lines(text)
+    if read_error:
+        return [read_error]
+    for i, line in enumerate(perms):
+        m = ALARM_SCOPE_LINE.match(line.rstrip("\n"))
+        if not m:
+            continue
+        keyword = ALARM_SCOPE_KEYWORDS.get(m.group(1))
+        if keyword is None:
+            continue
+        trail = line.split("#", 1)[1] if "#" in line else ""
+        above: list[str] = []
+        j = i - 1
+        while j >= 0 and perms[j].lstrip().startswith("#"):
+            above.append(perms[j])
+            j -= 1
+        hay = (trail + "\n" + "\n".join(above)).lower()
+        if keyword.lower() not in hay:
+            gaps.append(
+                f"`{m.group(1)}: {m.group(2)}` carries no justification comment naming "
+                f"{keyword!r}"
+            )
+    return gaps
+
+
+def alarm_scope_mutate(text: str, op: str, scope: str = "") -> str:
+    """One mutant of the delivered workflow, built line by line (the anchor stays exact)."""
+    out: list[str] = []
+    for line in text.splitlines(keepends=True):
+        bare = line.rstrip("\n")
+        m = ALARM_SCOPE_LINE.match(bare)
+        if op == "demote" and m and m.group(1) == scope:
+            out.append(re.sub(r": (?:read|write)", ": read", bare) + "\n")
+            continue
+        if op == "drop" and m and m.group(1) == scope:
+            continue
+        if op == "extra" and m and m.group(1) == "issues":
+            out.append(line)
+            out.append("      checks: write\n")
+            continue
+        if op == "wf-write" and bare == "  contents: read":
+            out.append(line)
+            out.append("  pull-requests: write\n")
+            continue
+        if op == "strip-comments" and m and m.group(1) == scope:
+            while out and out[-1].lstrip().startswith("#"):
+                out.pop()
+        out.append(line)
+    return "".join(out)
+
+
+report(
+    "alarm-scope.1",
+    alarm_scope_gaps(alarm_text),
+    "the queue-alarm alarm job's write set is exactly the derived minimum (#3260) and the "
+    "workflow level stays read-only; widening and narrowing mutants are refused by name",
+)
+report(
+    "alarm-scope.2",
+    alarm_scope_comment_gaps(alarm_text),
+    "every load-bearing write scope carries its per-action justification comment; stripping a "
+    "justification is refused by name",
+)
+for mutant_name, mutant_op, mutant_scope, needle in (
+    ("a fifth write scope appears", "extra", "", "unexpected `checks: write`"),
+    ("contents is demoted to read", "demote", "contents", "contents"),
+    ("actions is dropped", "drop", "actions", "actions"),
+    ("pull-requests is demoted to read", "demote", "pull-requests", "pull-requests"),
+    ("issues is demoted to read", "demote", "issues", "issues"),
+    ("a write appears at the workflow level", "wf-write", "", "workflow-level"),
+):
+    mutant_gaps = alarm_scope_gaps(alarm_scope_mutate(alarm_text, mutant_op, mutant_scope))
+    if not mutant_gaps or not any(needle in g for g in mutant_gaps):
+        print(f"FAIL: alarm-scope.1 mutation control did not refuse {mutant_name}")
+        failures.append("alarm-scope.1")
+for mutant_name, mutant_scope, needle in (
+    ("the contents justification is stripped", "contents", "enqueue"),
+    ("the actions justification is stripped", "actions", "rerun"),
+    ("the pull-requests justification is stripped", "pull-requests", "gh pr comment"),
+    ("the issues justification is stripped", "issues", "gh issue comment"),
+):
+    mutant_gaps = alarm_scope_comment_gaps(
+        alarm_scope_mutate(alarm_text, "strip-comments", mutant_scope)
+    )
+    if not mutant_gaps or not any(needle in g for g in mutant_gaps):
+        print(f"FAIL: alarm-scope.2 mutation control did not refuse {mutant_name}")
+        failures.append("alarm-scope.2")
+
 # ── ci-followup.classify.1: classify resolves to ubuntu-latest, never arc-medium ────────────
 def classify_runner_gaps(text: str) -> list[str]:
     gaps = []
@@ -1179,9 +1477,9 @@ def classify_output_keys(text: str) -> set[str]:
 
 EXPECTED_CLASSIFY_OUTPUTS = {
     "merge_proven", "docs_only", "generated_only", "image_needed",
-    "service_image_needed", "design_needed", "lean_needed", "game_touch",
+    "service_image_needed", "design_needed", "surfaces_needed", "lean_needed", "game_touch",
     "service_matrix", "shard_plan", "shard_of", "shard_matrix",
-    "shard_plan_matrix", "shard_packages",
+    "shard_plan_matrix",
 }
 
 
@@ -1269,7 +1567,7 @@ for event in ("push", "pull_request"):
         c3_gaps.append(
             f"classify fixture for {event} emitted wrong keys: missing={sorted((EXPECTED_CLASSIFY_OUTPUTS - {'merge_proven'}) - set(values))}"
         )
-    for required in ("docs_only", "generated_only", "shard_plan", "shard_packages"):
+    for required in ("docs_only", "generated_only", "shard_plan", "shard_of", "shard_matrix"):
         if required not in values:
             c3_gaps.append(f"classify fixture for {event} lost output {required}")
 report(
@@ -1522,6 +1820,359 @@ for name, mgaps, keywords in mutants_c2:
     if not mgaps or not any(k in joined for k in keywords):
         print(f"FAIL: ci-followup.image-cost.2 mutation control did not refuse {name} by name (got {joined!r})")
         failures.append("ci-followup.image-cost.2")
+
+# ── CI-LATENCY.6: folded web/walk gate jobs, required workflows unfiltered, non-required filters ─
+def step_blocks(block_lines: list[str]) -> list[str]:
+    starts = [i for i, l in enumerate(block_lines) if re.match(r"^      - ", l)]
+    out = []
+    for idx, start in enumerate(starts):
+        end = starts[idx + 1] if idx + 1 < len(starts) else len(block_lines)
+        out.append("\n".join(block_lines[start:end]))
+    return out
+
+
+def yaml_field(step_text: str, key: str) -> str | None:
+    m = re.search(
+        rf"^[ \t]*(?:-[ \t]*)?{re.escape(key)}:[ \t]*(.*?)[ \t]*$",
+        step_text,
+        re.M,
+    )
+    return m.group(1) if m else None
+
+
+def jobs_of(text: str) -> list[str]:
+    jobs_block = top_block(text, "jobs")
+    return re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", "\n".join(jobs_block), re.M)
+
+
+def trigger_block(on_lines: list[str], name: str) -> list[str]:
+    for idx, line in enumerate(on_lines):
+        if re.match(rf"^  {re.escape(name)}:\s*$", line):
+            end = next(
+                (j for j in range(idx + 1, len(on_lines))
+                 if on_lines[j].strip() and not on_lines[j].startswith("    ")),
+                len(on_lines),
+            )
+            return on_lines[idx:end]
+    return []
+
+
+def required_trigger_gaps(name: str, text: str) -> list[str]:
+    gaps = []
+    on = top_block(text, "on")
+    if not on:
+        return [f"{name}: no on trigger block"]
+    for event in ("pull_request", "merge_group"):
+        block = trigger_block(on, event)
+        if not block:
+            gaps.append(f"{name}: no {event} trigger")
+        elif any(re.match(r"^\s+paths:\s*$", l) for l in block):
+            gaps.append(f"{name}: required-context workflow carries a paths filter under {event}")
+    return gaps
+
+
+def folded_web_gaps(text: str) -> list[str]:
+    gaps = []
+    jobs = jobs_of(text)
+    if jobs != ["web-gate"]:
+        gaps.append(f"web.yml jobs are {jobs}, want only the folded web-gate job")
+    if "  web-gate:\n" not in text:
+        return gaps + ["web-gate job missing"]
+    try:
+        block = job_block(text, "web-gate")
+    except ValueError as exc:
+        return gaps + [str(exc)]
+    body = "\n".join(block)
+    for needle, message in (
+        ("ui: ${{ steps.changed.outputs.ui }}", "web-gate lost the ui output"),
+        ("merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}",
+         "web-gate lost the merge_proven output"),
+        ("id: changed", "web-gate no longer classifies in the job"),
+        ("id: mergeproven", "web-gate lost the merge_proven classifier step"),
+        ("id: suite", "web-gate lost the Playwright suite step"),
+        ("if: ${{ always() }}", "web-gate decision step is not always-reporting"),
+        ("run: bash scripts/ci/web-gate-decision.sh", "web-gate decision script missing"),
+    ):
+        if needle not in body:
+            gaps.append(message)
+    for step in step_blocks(block):
+        if "Playwright suite" in step and not re.search(
+            r"steps\.changed\.outputs\.ui == 'true'", step
+        ):
+            gaps.append("web Playwright suite does not gate on the classified ui output")
+    return gaps
+
+
+def folded_walk_gaps(text: str) -> list[str]:
+    gaps = []
+    jobs = set(jobs_of(text))
+    if not {"walk-gate", "publish"} <= jobs:
+        gaps.append(f"walk.yml jobs are {sorted(jobs)}, want walk-gate and publish")
+    for extra in ("classify", "census", "walk"):
+        if extra in jobs:
+            gaps.append(f"walk.yml still has a separate {extra} job")
+    try:
+        gate = "\n".join(job_block(text, "walk-gate"))
+        publish = "\n".join(job_block(text, "publish"))
+    except ValueError as exc:
+        return gaps + [str(exc)]
+    for needle, message in (
+        ("walk: ${{ steps.changed.outputs.walk }}", "walk-gate lost the walk output"),
+        ("merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}",
+         "walk-gate lost the merge_proven output"),
+        ("id: changed", "walk-gate no longer classifies in the job"),
+        ("id: mergeproven", "walk-gate lost the merge_proven classifier step"),
+        ("id: census_runner", "walk-gate lost the census runner step"),
+        ("id: census_parity", "walk-gate lost the census parity step"),
+        ("id: census_grounding", "walk-gate lost the census grounding step"),
+        ("id: walk_suite", "walk-gate lost the walk suite step"),
+        ("if: ${{ always() }}", "walk-gate decision step is not always-reporting"),
+        ("run: bash scripts/ci/walk-gate-decision.sh", "walk-gate decision script missing"),
+    ):
+        if needle not in gate:
+            gaps.append(message)
+    for needle, message in (
+        ("needs: [walk-gate]", "walk publish does not depend on the folded walk-gate job"),
+        ("needs.walk-gate.outputs.walk == 'true'", "walk publish lost the walk output gate"),
+        ("needs.walk-gate.outputs.merge_proven != 'true'",
+         "walk publish lost the proven-push skip"),
+    ):
+        if needle not in publish:
+            gaps.append(message)
+    return gaps
+
+
+def nonrequired_filter_gaps(name: str, text: str, required_paths: tuple[str, ...]) -> list[str]:
+    gaps = []
+    on = top_block(text, "on")
+    block = trigger_block(on, "pull_request") if on else []
+    if not block:
+        return [f"{name}: no pull_request trigger"]
+    if not any(re.match(r"^\s+paths:\s*$", l) for l in block):
+        gaps.append(f"{name}: non-required pull_request trigger has no paths filter")
+    listed = set(re.findall(r'^\s+- "([^"]+)"\s*$', "\n".join(block), re.M))
+    for path in required_paths:
+        if path not in listed:
+            gaps.append(f"{name}: paths filter lacks {path}")
+    return gaps
+
+
+web_text = Path(".github/workflows/web.yml").read_text(encoding="utf-8")
+walk_text = Path(".github/workflows/walk.yml").read_text(encoding="utf-8")
+board_text = Path(".github/workflows/board.yml").read_text(encoding="utf-8")
+delivery_text = Path(".github/workflows/delivery.yml").read_text(encoding="utf-8")
+lat6 = []
+lat6 += required_trigger_gaps("ci-public.yml", wf_text)
+lat6 += required_trigger_gaps("web.yml", web_text)
+lat6 += required_trigger_gaps("walk.yml", walk_text)
+lat6 += folded_web_gaps(web_text)
+lat6 += folded_walk_gaps(walk_text)
+lat6 += nonrequired_filter_gaps(
+    "board.yml", board_text,
+    (".github/workflows/board.yml", "scripts/ci/board.py"),
+)
+lat6 += nonrequired_filter_gaps(
+    "delivery.yml", delivery_text,
+    (".github/workflows/delivery.yml", ".github/CODEOWNERS"),
+)
+lat6 += nonrequired_filter_gaps(
+    "queue-alarm.yml", alarm_text,
+    ("apps/**", "crates/**", "scripts/**", ".github/**"),
+)
+report(
+    "CI-LATENCY.6",
+    lat6,
+    "web-gate/walk-gate own classify+census+suite with outputs preserved; required workflows never path-filter pull_request/merge_group; non-required workflows carry safe paths filters",
+)
+# Mutation controls: a required paths filter, a regression to a separate classify job, and a
+# missing non-required filter must each be refused.
+web_paths_mut = web_text.replace(
+    "on:\n  pull_request:\n  merge_group:\n",
+    "on:\n  pull_request:\n    paths:\n      - \"apps/web/**\"\n  merge_group:\n",
+    1,
+)
+if web_paths_mut == web_text:
+    print("FAIL: CI-LATENCY.6 mutation anchor missing (web pull_request)")
+    failures.append("CI-LATENCY.6")
+elif not required_trigger_gaps("web.yml", web_paths_mut):
+    print("FAIL: CI-LATENCY.6 mutation control accepted a paths filter on a required workflow")
+    failures.append("CI-LATENCY.6")
+split_mut = web_text + "\n  classify:\n    runs-on: ubuntu-latest\n"
+if not folded_web_gaps(split_mut):
+    print("FAIL: CI-LATENCY.6 mutation control accepted a separate classify job beside web-gate")
+    failures.append("CI-LATENCY.6")
+board_unfiltered = re.sub(
+    r"  pull_request:\n(?:    .*\n)+", "  pull_request:\n", board_text, count=1
+)
+if not nonrequired_filter_gaps("board.yml", board_unfiltered, (".github/workflows/board.yml",)):
+    print("FAIL: CI-LATENCY.6 mutation control accepted board.yml without a paths filter")
+    failures.append("CI-LATENCY.6")
+
+# ── CI-LATENCY.7: PR-scoped rust-cache saves; forks never save; main key distinct ────────────
+def cache_contexts() -> dict[str, dict]:
+    base = {"github.repository": "nonagenticai/conveyor"}
+    return {
+        "same_repo_pr": {
+            **base,
+            "github.event_name": "pull_request",
+            "github.ref": "refs/pull/7/merge",
+            "github.event.pull_request.head.repo.full_name": "nonagenticai/conveyor",
+            "github.event.pull_request.number": 7,
+        },
+        "fork_pr": {
+            **base,
+            "github.event_name": "pull_request",
+            "github.ref": "refs/pull/7/merge",
+            "github.event.pull_request.head.repo.full_name": "fork/conveyor",
+            "github.event.pull_request.number": 7,
+        },
+        "push_main": {
+            **base,
+            "github.event_name": "push",
+            "github.ref": "refs/heads/main",
+            "github.event.pull_request.head.repo.full_name": "",
+            "github.event.pull_request.number": "",
+        },
+        "merge_group": {
+            **base,
+            "github.event_name": "merge_group",
+            "github.ref": "gh-readonly-queue/main/pr-7-abc",
+            "github.event.pull_request.head.repo.full_name": "",
+            "github.event.pull_request.number": "",
+        },
+    }
+
+
+def eval_gh_expr(value: str | None, ctx: dict):
+    if value is None:
+        return None
+    stripped = value.strip()
+    m = re.match(r"^\$\{\{\s*(.*?)\s*\}\}$", stripped)
+    inner = m.group(1) if m else stripped
+    return truthy(eval_expr(inner, ctx))
+
+
+def cache_gaps(ci_text: str) -> list[str]:
+    gaps = []
+    contexts = cache_contexts()
+    for job in ("checks-fast", "checks-build", "checks-doc"):
+        try:
+            block = job_block(ci_text, job)
+        except ValueError as exc:
+            gaps.append(str(exc))
+            continue
+        cache_steps = [s for s in step_blocks(block) if "Swatinem/rust-cache@" in s]
+        if len(cache_steps) != 2:
+            gaps.append(f"{job}: expected 2 rust-cache steps (PR scope + main), found {len(cache_steps)}")
+            continue
+        pr_steps = [s for s in cache_steps if "rust-cache PR scope" in s]
+        main_steps = [s for s in cache_steps if "rust-cache PR scope" not in s]
+        if len(pr_steps) != 1 or len(main_steps) != 1:
+            gaps.append(f"{job}: expected exactly one PR-scoped and one main rust-cache step")
+            continue
+        pr, main = pr_steps[0], main_steps[0]
+        pr_key = yaml_field(pr, "shared-key")
+        if pr_key != "checks-pr-${{ github.event.pull_request.number }}":
+            gaps.append(f"{job}: PR cache shared-key is {pr_key!r}, not checks-pr-<number>")
+        if pr_key is None or pr_key.strip() in ("", "checks") or "checks-pr-" not in pr_key:
+            gaps.append(f"{job}: PR cache key can collide with the main checks key")
+        pr_if = yaml_field(pr, "if")
+        pr_save = yaml_field(pr, "save-if")
+        try:
+            if not eval_gh_expr(pr_if, contexts["same_repo_pr"]):
+                gaps.append(f"{job}: PR cache step does not run for a same-repo PR")
+            for name in ("fork_pr", "push_main", "merge_group"):
+                if eval_gh_expr(pr_if, contexts[name]):
+                    gaps.append(f"{job}: PR cache step runs for {name}")
+                if eval_gh_expr(pr_save, contexts[name]):
+                    gaps.append(f"{job}: PR cache step saves for {name}")
+            if not eval_gh_expr(pr_save, contexts["same_repo_pr"]):
+                gaps.append(f"{job}: same-repo PR never saves its PR-scoped cache")
+            if eval_gh_expr(pr_save, contexts["fork_pr"]):
+                gaps.append(f"{job}: fork PR saves the base repository cache")
+        except (ValueError, TypeError) as exc:
+            gaps.append(f"{job}: unparseable PR cache condition ({exc})")
+        main_key = yaml_field(main, "shared-key")
+        if main_key != "checks":
+            gaps.append(f"{job}: main cache shared-key is {main_key!r}, not checks")
+        main_save = yaml_field(main, "save-if")
+        try:
+            for name in ("same_repo_pr", "fork_pr"):
+                if eval_gh_expr(main_save, contexts[name]):
+                    gaps.append(f"{job}: main cache can be saved on {name} (eviction risk)")
+            if not eval_gh_expr(main_save, contexts["push_main"]):
+                gaps.append(f"{job}: main cache is never saved on push to main")
+            if job in ("checks-build", "checks-doc") and not eval_gh_expr(
+                main_save, contexts["merge_group"]
+            ):
+                gaps.append(f"{job}: main cache is not saved on merge_group")
+        except (ValueError, TypeError) as exc:
+            gaps.append(f"{job}: unparseable main cache condition ({exc})")
+    return gaps
+
+
+lat7 = cache_gaps(wf_text)
+report(
+    "CI-LATENCY.7",
+    lat7,
+    "same-repo PR rust-cache saves use checks-pr-<n>; fork/non-PR runs never save it; main checks key stays distinct and PR runs never write it",
+)
+# Mutation controls: colliding PR key, fork-saving PR condition, and a PR-saving main step.
+if "shared-key: checks-pr-${{ github.event.pull_request.number }}" not in wf_text:
+    print("FAIL: CI-LATENCY.7 mutation anchor missing (PR shared-key)")
+    failures.append("CI-LATENCY.7")
+else:
+    for label, old, new in (
+        ("PR key collision",
+         "shared-key: checks-pr-${{ github.event.pull_request.number }}",
+         "shared-key: checks"),
+        ("fork save allowed",
+         "save-if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}",
+         "save-if: ${{ github.event_name == 'pull_request' }}"),
+        ("main saved by PR",
+         "save-if: ${{ github.ref == 'refs/heads/main' }}",
+         "save-if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}"),
+    ):
+        mutant = wf_text.replace(old, new, 1)
+        if mutant == wf_text or not cache_gaps(mutant):
+            print(f"FAIL: CI-LATENCY.7 mutation control did not refuse {label}")
+            failures.append("CI-LATENCY.7")
+
+# ── CI-LATENCY.8: skills document the new CI contract (and refuse a doc regression) ──────────
+def latency_skill_gaps(ci_flow: str, queue_ops: str) -> list[str]:
+    gaps = []
+    ci_needles = (
+        "docs-only", "merge_group", "design-data", "design-surfaces", "checks-doc",
+        "checks-pr-", "shard-plan (docs-only)", "measured nextest weights",
+        "web-gate", "walk-gate", "paths:",
+    )
+    for needle in ci_needles:
+        if needle not in ci_flow:
+            gaps.append(f"conveyor-ci-flow skill lacks {needle!r}")
+    queue_needles = (
+        "checks-doc", "design-data", "design-surfaces", "docs-only", "merge_group",
+        "web-gate", "walk-gate",
+    )
+    for needle in queue_needles:
+        if needle not in queue_ops:
+            gaps.append(f"queue-operations skill lacks {needle!r}")
+    return gaps
+
+
+ci_flow_skill = Path(".claude/skills/conveyor-ci-flow/SKILL.md").read_text(encoding="utf-8")
+queue_ops_skill = Path(".claude/skills/queue-operations/SKILL.md").read_text(encoding="utf-8")
+lat8 = latency_skill_gaps(ci_flow_skill, queue_ops_skill)
+report(
+    "CI-LATENCY.8",
+    lat8,
+    "conveyor-ci-flow and queue-operations document docs-only merge_group, parallel design-pack, checks-doc, folded gates, path filters and PR-scoped cache",
+)
+if not latency_skill_gaps(ci_flow_skill.replace("checks-doc", ""), queue_ops_skill):
+    print("FAIL: CI-LATENCY.8 mutation control accepted the skill without checks-doc")
+    failures.append("CI-LATENCY.8")
+if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("design-surfaces", "")):
+    print("FAIL: CI-LATENCY.8 mutation control accepted queue-operations without design-surfaces")
+    failures.append("CI-LATENCY.8")
 
 if failures:
     sys.exit(1)

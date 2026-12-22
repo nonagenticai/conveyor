@@ -135,8 +135,10 @@ pub struct BlogStartIn {
     /// The argument shape. Default [`SEVEN_BEAT_SHAPE`]; anything else is `needs_split`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
-    /// The publication date frozen into the run (`YYYY-MM-DD`). Absent takes the commission
-    /// date; the orchestration's `blog.contract_build` consumes this stored value, never a clock.
+    /// The planned publication date frozen into the run (`YYYY-MM-DD`). Absent takes the
+    /// commission date; the orchestration's `blog.contract_build` consumes this stored value and
+    /// advances it to the research hand-off's latest evidence date when the planned date is
+    /// earlier, never reading a clock.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub published: Option<String>,
     /// The spend ceiling (USD) forwarded as `run.inputs.limits.cost_budget_usd` to the research,
@@ -917,7 +919,9 @@ async fn blog_start(
     // The orchestration process addresses the brief through the run's inputs; the card is the
     // run's scope and already exists (0097). `rqs` stays an array (the research plan takes it
     // typed); `rqs_text` is its scalar rendering for the outline prompt; `published` freezes the
-    // contract date into the run so `blog.contract_build` is deterministic, never the clock.
+    // planned contract date into the run so `blog.contract_build` is deterministic, never the
+    // clock, and the contract advances it to the research hand-off's latest evidence date when a
+    // copied run input is stale.
     let cost_budget_usd = input
         .cost_budget_usd
         .unwrap_or(DEFAULT_ARTICLE_COST_BUDGET_USD);

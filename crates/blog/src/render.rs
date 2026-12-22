@@ -1186,7 +1186,16 @@ fn substitute_cites(escaped: &str) -> String {
         out.push_str("<span class=\"cite\">(");
         out.push_str(inner);
         out.push_str(")</span>");
-        rest = &after[end + 2..];
+        let after_marker = &after[end + 2..];
+        let without_spaces = after_marker.trim_start_matches([' ', '\t']);
+        rest = if matches!(
+            without_spaces.chars().next(),
+            Some(',' | '.' | ';' | ':' | '!' | '?' | ')' | ']' | '}')
+        ) {
+            without_spaces
+        } else {
+            after_marker
+        };
     }
     out.push_str(rest);
     out
@@ -1250,10 +1259,53 @@ fn strip_figure_markers(text: &str) -> String {
             out.push_str(&rest[start..]);
             return out;
         };
-        rest = &after[end + 2..];
+        let mut remaining = &after[end + 2..];
+        rejoin_around_removed_marker(&mut out, &mut remaining);
+        rest = remaining;
     }
     out.push_str(rest);
     out
+}
+
+/// Drop horizontal whitespace at the end of `out`.
+fn trim_trailing_horizontal(out: &mut String) {
+    while out.ends_with(' ') || out.ends_with('\t') {
+        out.pop();
+    }
+}
+
+/// Rejoin prose around a marker that has been stripped, so removing the marker never leaves a
+/// stray space before punctuation (`projection ,`) or a doubled space (`presence  and`).
+///
+/// Only the boundary the marker occupied is touched: no other whitespace in the prose changes,
+/// and a newline is never inserted or removed. `rest` is the text after the marker; the helper
+/// consumes the horizontal whitespace it absorbs.
+fn rejoin_around_removed_marker(out: &mut String, rest: &mut &str) {
+    let after_spaces = rest.trim_start_matches([' ', '\t']);
+    let had_left_space = out.ends_with(' ') || out.ends_with('\t');
+    let had_right_space = after_spaces.len() != rest.len();
+    let next = after_spaces.chars().next();
+    let before_punctuation = matches!(
+        next,
+        Some(',' | '.' | ';' | ':' | '!' | '?' | ')' | ']' | '}')
+    );
+    if before_punctuation {
+        trim_trailing_horizontal(out);
+        *rest = after_spaces;
+        return;
+    }
+    if had_left_space || had_right_space {
+        trim_trailing_horizontal(out);
+        *rest = after_spaces;
+        if let Some(next) = next
+            && next != '\n'
+            && !out.is_empty()
+            && !out.ends_with('\n')
+            && !out.ends_with(['(', '['])
+        {
+            out.push(' ');
+        }
+    }
 }
 
 /// The exact `<figure>` element for a spliced figure. `markup` is a committed, reviewed render and
@@ -1394,7 +1446,11 @@ fn strip_claim_markers(text: &str) -> String {
             _ => false,
         };
         match close {
-            Some(end) if closed_before_nested => rest = &after[end + 2..],
+            Some(end) if closed_before_nested => {
+                let mut remaining = &after[end + 2..];
+                rejoin_around_removed_marker(&mut out, &mut remaining);
+                rest = remaining;
+            }
             _ => {
                 out.push_str(&rest[start..]);
                 return out;

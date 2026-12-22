@@ -198,3 +198,25 @@ the broker construction proof (published version, probe, bound call with the sea
 - Issue 561 (research and Lean toolkits, first wave) remains open; `lean4` is a draft and outside
   the published-toolkit clause. `webscraper` is published by #1672.
 - T14 stays `active` by its acceptance manifest; closure is not part of this gate.
+
+## 2026-12-21 execution — T14 catalogue and receipt truth (#3187)
+
+The T14 catalogue and gate truth reconciliation ran against the deployed conveyor
+(`admin action invoke --tenant nonagentic`, the same engine as the action route):
+
+- **P1 catalogue.** `docs/evidence/t14/toolkit-catalogue.json` records one status or disposition
+  for every SPEC_V2 §12 T14 service and planned draft, including the `evidence_review` and planned
+  AHTAPol draft entries, the `video_compiler` (absorbed in `media_production`) and `w2v_orchestrator`
+  (out of scope) dispositions, and `discovery` as published after the 2026-12-07 probe and call.
+  `docs/evidence/t14/estate-toolkit-drafts.json` now matches the actual seed draft set
+  (`github`, `media_production`, `youtube`).
+- **P2 zero-use report.** `2026-12-21/02b-zero-use-after.json` is the live `tools.usage` answer
+  (`window_days: 30`, `since: 2026-11-21T16:22:22Z`): 150 rows covering all 12 published toolkits
+  and their published tool versions (37 zero-use).
+- **P3 external live call.** `2026-12-21/14-call-discovery.json` is a fresh live
+  `discovery.search` call through the broker (`input`, `envelope` and ledger row
+  `01a2996a-8f5c-79d4-9113-864499311510` filed beside it); the gate and receipt test now
+  content-verify every published external toolkit's destination answer and recorded request input.
+- **P4 outage call.** `2026-12-21/33-call-outage-2.json` records the structured 409 `tools.call`
+  refusal for `scientific.meta_analysis` (`refusal_class: tool_not_ready`, `field_code:
+  invalid_value`), tied to the outage probe `32-probe-outage-2.json` toolkit `scientific`.

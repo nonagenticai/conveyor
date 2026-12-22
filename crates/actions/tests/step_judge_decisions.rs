@@ -12,7 +12,7 @@
 //! grading, a laya outage) decides nothing and writes no decision; the re-entry that settles it
 //! writes exactly one.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::ListKind;
 use rust_decimal::Decimal;

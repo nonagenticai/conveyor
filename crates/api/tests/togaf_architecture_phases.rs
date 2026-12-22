@@ -2,10 +2,7 @@
 //!
 //! `rbuild -- test -p conveyor-api --test togaf_architecture_phases`.
 
-#[path = "architecture_support/mod.rs"]
-mod arch;
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::arch;
 
 use serde_json::json;
 

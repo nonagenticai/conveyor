@@ -21,6 +21,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
+use utoipa::ToSchema;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::service_endpoint::destination::{self, Host, Refusal};
@@ -45,7 +46,7 @@ const DESTINATION_NOT_ALLOWED: &str = "destination_not_allowed";
 const UNCONFIGURED: &str = "unconfigured";
 
 /// `service_endpoint.test`'s answer: what the destination did, never what the token is.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, ToSchema)]
 pub struct ServiceProbeOut {
     /// The canonical service key that was probed.
     pub service: String,
@@ -246,6 +247,16 @@ async fn test_endpoint(
     ctx: HandlerCtx,
     input: ServiceTestIn,
 ) -> Result<ServiceProbeOut, ActionError> {
+    test_endpoint_core(tx, ctx.tenant, ctx.action, input).await
+}
+
+/// The shared probe body: used by the action and the admin route (nothing is persisted).
+pub(crate) async fn test_endpoint_core(
+    conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    action: &'static str,
+    input: ServiceTestIn,
+) -> Result<ServiceProbeOut, ActionError> {
     let found = registrable(&input.service)?;
 
     // Validate a draft's closed fields before any socket work.
@@ -263,10 +274,10 @@ async fn test_endpoint(
         || input.token.is_some()
         || input.settings.is_some();
 
-    let record = registry::read_row(&mut *tx, ctx.tenant, found.key)
+    let record = registry::read_row(&mut *conn, tenant, found.key)
         .await
         .map_err(|error| {
-            tracing::error!(%error, service = found.key, action = ctx.action, "probe: read the endpoint");
+            tracing::error!(%error, service = found.key, action, "probe: read the endpoint");
             ActionError::internal()
         })?;
     let base_source = if record.is_some() {
@@ -320,13 +331,13 @@ async fn test_endpoint(
     {
         Some(token) => Some(token.to_owned()),
         None => {
-            match store::secret::open_named_tx(&mut *tx, ctx.tenant, &credential_name(found.key))
+            match store::secret::open_named_tx(&mut *conn, tenant, &credential_name(found.key))
                 .await
             {
                 Ok(bytes) => crate::invoke::bearer_from_secret(bytes),
                 Err(store::secret::SecretError::NotFound) => None,
                 Err(error) => {
-                    tracing::error!(%error, service = found.key, action = ctx.action, "probe: open the credential");
+                    tracing::error!(%error, service = found.key, action, "probe: open the credential");
                     return Err(ActionError::internal());
                 }
             }

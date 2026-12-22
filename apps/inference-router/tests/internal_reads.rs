@@ -4,7 +4,7 @@
 //! golden diff would only name: the window rules, NULL shares (never 0), grouping by
 //! `request_sha256`, the unhashed-call count, and the capture allowlist.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

@@ -5,8 +5,7 @@
 //! test command extracted from the eval script, and carries no `gold_patch` and no
 //! `pass_to_pass` (owner decision, 2026-12-06; CONTRACT §19).
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

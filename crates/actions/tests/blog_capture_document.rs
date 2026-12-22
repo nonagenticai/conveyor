@@ -7,8 +7,8 @@
 //! repository path only when exactly one stored capture document matches, and accept the stored
 //! capture UUID path.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use conveyor_actions::{ActionError, invoke, registry};
 use serde_json::{Value, json};
@@ -243,8 +243,10 @@ async fn capture_document_id_40hex_refused_and_uuid_accepted() {
 }
 
 /// `@verify=B023C.3` — a stored capture document's 40-hex git blob SHA, sha256 or repository path
-/// maps deterministically to that document's UUID in compose/merge; ambiguity and unmatched
-/// values refuse typed with no dossier stored; and `artefact_missing` from #3201 still holds.
+/// alias maps deterministically to that document's UUID in compose/merge for a captured published
+/// source URL; a repository-document capture URL or path refuses `source_capture_invalid`;
+/// ambiguity and unmatched values refuse typed with no dossier stored; and `artefact_missing`
+/// from #3201 still holds.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn capture_document_id_resolves_stored_hash_and_repo_path() {
     let pg = support::Pg::fresh().await;
@@ -255,8 +257,9 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
     let captured_id =
         store_capture(&pg, &seeded, captured_body, "https://example.test/captured").await;
     let captured_sha256 = conveyor_blog::sha256_hex(captured_body.as_bytes());
-    let repo_url =
-        "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-PRESENCE.md";
+    // A captured published source URL ending in the repository-path-shaped alias still
+    // resolves from that alias; the stored source itself is not a repository document.
+    let repo_url = "https://example.test/docs/design/GEMBA-WALK-PRESENCE.md";
     let repo_id = store_capture(&pg, &seeded, "# Presence\n\nLive run state.", repo_url).await;
 
     let simple_claim = || {
@@ -481,5 +484,76 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
         artefact_missing.code, "artefact_missing",
         "{}",
         artefact_missing.detail
+    );
+
+    // A stored capture whose URL is a repository document refuses at both compose and merge.
+    let repo_doc_url =
+        "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-PRESENCE.md";
+    let repo_doc_id =
+        store_capture(&pg, &seeded, "# Presence\n\nLive run state.", repo_doc_url).await;
+    let before_repo = dossier_count(&pg, seeded.tenant_id).await;
+    let repo_doc_merge = call(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        merge_input(
+            "msp-5",
+            json!({"document_id": repo_doc_id.to_string(), "url": repo_doc_url}),
+            simple_claim(),
+        ),
+    )
+    .await
+    .expect_err("merge refuses a repository-document capture url");
+    assert_eq!(repo_doc_merge.status, 422);
+    assert_eq!(
+        repo_doc_merge.code, "source_capture_invalid",
+        "{}",
+        repo_doc_merge.detail
+    );
+    let repo_doc_compose = call(
+        &pg,
+        &seeded,
+        "blog.research_compose",
+        json!({
+            "items": [model_item(
+                "msp-5",
+                json!({"document_id": repo_doc_id.to_string(), "url": repo_doc_url})
+            )]
+        }),
+    )
+    .await
+    .expect_err("compose refuses a repository-document capture url");
+    assert_eq!(repo_doc_compose.status, 422);
+    assert_eq!(
+        repo_doc_compose.code, "source_capture_invalid",
+        "{}",
+        repo_doc_compose.detail
+    );
+    assert_eq!(
+        dossier_count(&pg, seeded.tenant_id).await,
+        before_repo,
+        "a repository-document refusal stores no dossier"
+    );
+
+    // A stored capture whose URL is a bare repository path refuses as a source capture too.
+    let repo_path_url = "docs/design/REPO-ONLY.md";
+    let repo_path_id = store_capture(&pg, &seeded, "# Repo only\n", repo_path_url).await;
+    let repo_path_merge = call(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        merge_input(
+            "msp-5",
+            json!({"document_id": repo_path_id.to_string(), "url": repo_path_url}),
+            simple_claim(),
+        ),
+    )
+    .await
+    .expect_err("merge refuses a repository-path capture url");
+    assert_eq!(repo_path_merge.status, 422);
+    assert_eq!(
+        repo_path_merge.code, "source_capture_invalid",
+        "{}",
+        repo_path_merge.detail
     );
 }

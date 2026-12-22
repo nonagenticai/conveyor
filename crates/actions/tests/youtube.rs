@@ -11,7 +11,7 @@
 //! this module can produce is grepped for the secret it was given, and its JSON is walked for a
 //! field that could carry a token.
 
-mod support;
+use crate::support;
 
 use std::sync::{Mutex, Once, OnceLock};
 

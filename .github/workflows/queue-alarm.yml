@@ -46,6 +46,19 @@ on:
     types: [completed]
   pull_request:
     types: [synchronize]
+    # Slot-freeing path filter for a NON-required workflow: only code/CI changes can carry a
+    # merge-queue quarantine label; a docs-only synchronize does not need a clear run. The
+    # workflow_run trigger is never path-filtered and remains the alarm's primary path.
+    paths:
+      - "apps/**"
+      - "crates/**"
+      - "scripts/**"
+      - ".github/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "Dockerfile"
+      - ".dockerignore"
   workflow_dispatch:
     inputs:
       run_id:
@@ -91,11 +104,26 @@ jobs:
     # bounds a hang, not a cold build.
     timeout-minutes: 120
     permissions:
-      # `contents: write` is the repo token's write for the merge-queue enqueue call; the heal's
-      # push does NOT use it — see the app-token step below.
+      # The derived minimum for this job's write surface (#3260 security review): one scope per
+      # operation family the repo token actually writes. The repo token never pushes — the heal's
+      # `git push` and the served-spec-lock REST publish run as the ci-bot App token minted below.
+      # Pinned by scripts/ci/tests/ci_wiring.sh (alarm-scope.1/.2): widening (a fifth scope, a
+      # workflow-level write) or narrowing (a demoted load-bearing scope, a stripped
+      # justification) is refused until the review re-runs.
+      #
+      # contents: write — the merge-queue enqueue call (`enqueuePullRequest` in
+      # scripts/ci/queue_alarm.py; the infra-green re-enqueue). GitHub publishes no per-mutation
+      # scope requirement for it and the infra path has never fired in production, so the #2102
+      # delivery's documented requirement stands: dropping it would leave a green infra re-run
+      # unable to re-enqueue — a functional regression, not a tightening.
       contents: write
-      actions: write         # `gh run rerun --failed` for an infra flake
+      # actions: write — `gh run rerun --failed` for the infra-flake replay (queue_alarm.py).
+      actions: write
+      # pull-requests: write — `gh pr comment` alarm/heal comments and `gh pr edit --add-label`
+      # queue-red/queue-infra quarantine labels on PRs.
       pull-requests: write
+      # issues: write — `gh issue comment` on the linked closing issue and `gh label create` for
+      # the queue-red/queue-infra repository labels.
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

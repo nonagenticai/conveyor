@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 # The deck is the authoring truth: `plan_deck` reads its four v1 layouts and `slide_page`
@@ -22,3 +23,9 @@ serde_json = { workspace = true }
 # Both the seed and the hash are sha256: the w2v reference's exact construction.
 sha2 = { workspace = true }
 thiserror = { workspace = true }
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"

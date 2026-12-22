@@ -18,7 +18,7 @@
 //!
 //! `cargo test -p conveyor-actions --test c1`.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

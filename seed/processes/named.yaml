@@ -1995,6 +1995,9 @@ processes:
           sources: "{{run.inputs.sources}}"
           published: "{{run.inputs.published}}"
           updated: "{{run.inputs.published}}"
+          # The research hand-off's latest evidence date advances a stale planned published date
+          # (e.g. copied from an earlier run) so the manifest never precedes its captures/artefacts.
+          latest_evidence_date: "{{steps.2.output.child_output.latest_evidence_date}}"
       - position: 4
         kind: call
         actor: system

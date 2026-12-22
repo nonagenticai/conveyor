@@ -14,7 +14,7 @@
 //! how the engine attributes an action to a run; an HTTP invocation always carries `None`, so it
 //! cannot enter this gate.
 
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use conveyor_domain::executor::{ExecutorKind, Registry};

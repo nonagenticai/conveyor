@@ -12,10 +12,7 @@
 
 #![allow(dead_code)]
 
-#[path = "../../../../apps/server/tests/common/mod.rs"]
-mod harness;
-
-pub use harness::*;
+pub(crate) use crate::common::*;
 
 use sqlx::PgPool;
 use uuid::Uuid;

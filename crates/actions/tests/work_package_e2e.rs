@@ -9,7 +9,7 @@
 //!
 //! Run: `cargo test -p conveyor-actions --test work_package_e2e`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::Precondition;
 use conveyor_domain::executor::{ExecutorKind, Registry};

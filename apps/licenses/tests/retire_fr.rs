@@ -1,7 +1,7 @@
 //! The `0004_retire_fr` data migration: the retired FR app catalogue and owner leave no rows,
 //! live clients and tenants move to the surviving `platform` owner and surviving apps stay.
 
-mod common;
+use crate::common;
 
 use conveyor_licenses::db;
 use sqlx::PgPool;

@@ -83,8 +83,17 @@ use super::render;
 /// `documents.store_artifact` verified evidence storage and the `coding_jobs.artifacts` tool
 /// summary; and re-pinned for the conversation-surface lane: §6.9 the conversation surface and
 /// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
-/// is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "0d3390adc937d4988b6d0b187c3da8e1e0f11def52b0a780c5437a02a6a54e8e";
+/// is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again for #3188 and
+/// #3179: §10.5 now declares Execution and the development surfaces (Repository connect,
+/// Development project, Issue backlog); and for the prompt-management follow-up lane: §7.7 now
+/// states the manifest anchor kinds (`run`, `conversation_turn`, `eval_run`, `prompt_audit`) and
+/// eval slot attribution (migration 0238), the `inference_call.prompt_ref` pin-shape CHECK
+/// (migration 0237), the one compiler's callers and the closed manifest decision/budget
+/// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
+/// batch kind and its `coding.redundancy/1` structural-candidate document, and the
+/// `code_duplication_analysis` process's redundancy dispatch; the model is unchanged, so this
+/// is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "bd4c9b54acbff8f54dcffaf66dc777c4572789af37b06375b07d4a3413a67f87";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

@@ -1,7 +1,7 @@
 //! Guarded deterministic-hint enforce canary: guard decisions, deterministic sampling,
 //! kill switch, timeout/5xx/connect fallback and per-provider metrics/attribution.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicUsize, Ordering};

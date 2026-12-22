@@ -106,7 +106,7 @@ pub async fn upsert_row(
     tenant: TenantId,
     service: &str,
     write: EndpointWrite<'_>,
-    updated_by: Uuid,
+    updated_by: Option<Uuid>,
 ) -> Result<EndpointRecord, sqlx::Error> {
     sqlx::query_as::<_, EndpointRecord>(
         "INSERT INTO tenant_service_endpoint
@@ -119,7 +119,7 @@ pub async fn upsert_row(
                 api_format = COALESCE(excluded.api_format, tenant_service_endpoint.api_format),
                 model = COALESCE(excluded.model, tenant_service_endpoint.model),
                 settings = COALESCE(excluded.settings, tenant_service_endpoint.settings),
-                updated_by = excluded.updated_by,
+                updated_by = COALESCE(excluded.updated_by, tenant_service_endpoint.updated_by),
                 updated_at = now()
          RETURNING tenant_id, service, destination_url, provider, api_format, model,
                    settings, updated_by, created_at, updated_at",

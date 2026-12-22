@@ -17,12 +17,16 @@ pub mod probe;
 pub mod registry;
 pub mod service;
 
-use conveyor_domain::Version;
+use std::collections::BTreeMap;
+
+use conveyor_domain::{TenantId, Version};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
+use utoipa::ToSchema;
+use uuid::Uuid;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
@@ -50,7 +54,7 @@ pub fn credential_name(service: &str) -> String {
 }
 
 /// The stored shape of one service: what `get` returns and `list` repeats.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, ToSchema)]
 pub struct ServiceView {
     /// The canonical vocabulary key.
     pub service: String,
@@ -67,11 +71,12 @@ pub struct ServiceView {
     /// Whether the sealed `<canonical>.token` credential exists.
     pub token_present: bool,
     /// The closed provider settings object (`{}` when none).
+    #[schema(value_type = Object)]
     pub settings: Value,
 }
 
 /// One row per canonical service, in catalogue order.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, ToSchema)]
 pub struct ServiceListOut {
     /// The canonical services, in catalogue order.
     pub services: Vec<ServiceView>,
@@ -146,6 +151,218 @@ pub struct ServiceTestIn {
 pub type ServiceIn = ServiceKeyIn;
 /// Compatibility alias for the pre-v2 write input name.
 pub type SetServiceEndpointIn = ServiceWrite;
+
+/// One closed provider setting from the embedded catalogue (admin console shape).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, ToSchema)]
+pub struct SettingDefinition {
+    /// The setting key inside `settings`.
+    pub key: String,
+    /// `string` or `integer`.
+    pub kind: String,
+    /// Minimum characters for a string setting.
+    pub min_length: Option<usize>,
+    /// Maximum characters for a string setting.
+    pub max_length: Option<usize>,
+    /// Inclusive lower bound for an integer setting.
+    pub minimum: Option<i64>,
+    /// Inclusive upper bound for an integer setting, when one exists.
+    pub maximum: Option<i64>,
+    /// Closed string values, when the setting enumerates them.
+    pub closed: Vec<String>,
+}
+
+/// One canonical service definition for the admin console (from the embedded catalogue).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, ToSchema)]
+pub struct ServiceDefinition {
+    /// The canonical service key.
+    pub service: String,
+    /// The human label.
+    pub label: String,
+    /// The catalogue group.
+    pub group: String,
+    /// API formats the service accepts.
+    pub formats: Vec<String>,
+    /// Top-level write fields that are required.
+    pub required_fields: Vec<String>,
+    /// Top-level write fields that are optional.
+    pub optional_fields: Vec<String>,
+    /// For strata overrides: at least one of these must be supplied.
+    pub required_any_of: Vec<String>,
+    /// Closed value sets for top-level fields.
+    pub closed_field_values: BTreeMap<String, Vec<String>>,
+    /// Closed `settings` members.
+    pub settings: Vec<SettingDefinition>,
+    /// Default model, when declared.
+    pub default_model: Option<String>,
+    /// Default API format, when declared.
+    pub default_model_format: Option<String>,
+    /// Provider field label, when the service accepts a provider field.
+    pub provider_label: Option<String>,
+    /// Whether an absent row resolves to the deployment's standard dependency.
+    pub strata_standard_dependency: bool,
+}
+
+/// Every canonical service definition in catalogue order.
+pub fn catalogue() -> Vec<ServiceDefinition> {
+    service::registrable()
+        .map(|found| ServiceDefinition {
+            service: found.key.to_owned(),
+            label: found.label.to_owned(),
+            group: found.group.to_owned(),
+            formats: found
+                .formats
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect(),
+            required_fields: found
+                .required_fields
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect(),
+            optional_fields: found
+                .optional_fields
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect(),
+            required_any_of: found
+                .required_any_of
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect(),
+            closed_field_values: found
+                .closed_field_values
+                .iter()
+                .map(|(key, values)| {
+                    (
+                        (*key).to_owned(),
+                        values.iter().map(|value| (*value).to_owned()).collect(),
+                    )
+                })
+                .collect(),
+            settings: found
+                .setting_specs
+                .iter()
+                .map(|spec| match spec.kind {
+                    SettingKind::String {
+                        min_length,
+                        max_length,
+                    } => SettingDefinition {
+                        key: spec.key.to_owned(),
+                        kind: "string".to_owned(),
+                        min_length: Some(min_length),
+                        max_length: Some(max_length),
+                        minimum: None,
+                        maximum: None,
+                        closed: spec
+                            .closed
+                            .iter()
+                            .map(|value| (*value).to_owned())
+                            .collect(),
+                    },
+                    SettingKind::Integer { minimum, maximum } => SettingDefinition {
+                        key: spec.key.to_owned(),
+                        kind: "integer".to_owned(),
+                        min_length: None,
+                        max_length: None,
+                        minimum: Some(minimum),
+                        maximum,
+                        closed: Vec::new(),
+                    },
+                })
+                .collect(),
+            default_model: found.default_model.map(str::to_owned),
+            default_model_format: found.default_model_format.map(str::to_owned),
+            provider_label: found.provider_label.map(str::to_owned),
+            strata_standard_dependency: found.strata_standard_dependency,
+        })
+        .collect()
+}
+
+/// The admin PUT body (path carries the service key; no `service` field).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceWriteBody {
+    /// The base URL the engine appends the format path to. Required per service.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destination_url: Option<String>,
+    /// The provider label. Required per service (`llm_*`, `decision_model`, `video_gen`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
+    /// The API format. Required for the LLM tiers; defaults per service otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_format: Option<String>,
+    /// The model. `decision_model` + `systemone_jev` defaults to `jev-latest`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// The write-only credential. Omitted/null/blank preserves the stored token.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("x-secret" = true))]
+    pub token: Option<String>,
+    /// Delete the stored token; cannot combine with a non-blank token.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clear_token: Option<bool>,
+    /// The closed per-service settings object; omitted preserves the stored settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Object)]
+    pub settings: Option<Value>,
+}
+
+impl ServiceWriteBody {
+    /// Attach the path's service key and turn it into the action's input.
+    pub fn into_write(self, service: &str) -> ServiceWrite {
+        ServiceWrite {
+            service: service.to_owned(),
+            destination_url: self.destination_url,
+            provider: self.provider,
+            api_format: self.api_format,
+            model: self.model,
+            token: self.token,
+            clear_token: self.clear_token,
+            settings: self.settings,
+        }
+    }
+}
+
+/// The admin test body (path carries the service key; optional draft overrides).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceTestBody {
+    /// Optional draft override; omitted uses the stored registration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destination_url: Option<String>,
+    /// Optional draft provider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
+    /// Optional draft API format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_format: Option<String>,
+    /// Optional draft model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// Optional draft token; never persisted or echoed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("x-secret" = true))]
+    pub token: Option<String>,
+    /// Optional draft settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Object)]
+    pub settings: Option<Value>,
+}
+
+impl ServiceTestBody {
+    /// Attach the path's service key and turn it into the action's input.
+    pub fn into_test(self, service: &str) -> ServiceTestIn {
+        ServiceTestIn {
+            service: service.to_owned(),
+            destination_url: self.destination_url,
+            provider: self.provider,
+            api_format: self.api_format,
+            model: self.model,
+            token: self.token,
+            settings: self.settings,
+        }
+    }
+}
 
 /// Resolve a caller-named key to a canonical service row.
 pub(crate) fn registrable(raw: &str) -> Result<&'static Service, ActionError> {
@@ -395,65 +612,65 @@ async fn secret_record(
 /// Build one service's view by reading the row and the sealed token existence.
 async fn view(
     conn: &mut PgConnection,
-    ctx: &HandlerCtx,
+    tenant: TenantId,
+    action: &'static str,
     found: &Service,
 ) -> Result<ServiceView, ActionError> {
-    let record = registry::read_row(&mut *conn, ctx.tenant, found.key)
+    let record = registry::read_row(&mut *conn, tenant, found.key)
         .await
         .map_err(|error| {
-            tracing::error!(%error, service = found.key, action = ctx.action, "read the service endpoint");
+            tracing::error!(%error, service = found.key, action, "read the service endpoint");
             ActionError::internal()
         })?;
-    let token_present =
-        store::secret::exists_named_tx(&mut *conn, ctx.tenant, &credential_name(found.key))
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, service = found.key, action = ctx.action, "check the service credential");
-                ActionError::internal()
-            })?;
+    let token_present = store::secret::exists_named_tx(
+        &mut *conn,
+        tenant,
+        &credential_name(found.key),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, service = found.key, action, "check the service credential");
+        ActionError::internal()
+    })?;
     Ok(build_view(found, record.as_ref(), token_present))
 }
 
 /// A sealing failure is a refusal only when the credential raced another writer; everything else
 /// is ours and must not leak the value or the database message.
-fn seal_failure(error: store::secret::SecretError, service: &str, ctx: &HandlerCtx) -> ActionError {
+fn seal_failure(
+    error: store::secret::SecretError,
+    service: &str,
+    action: &'static str,
+) -> ActionError {
     match error {
         store::secret::SecretError::VersionMismatch { current } => {
             ActionError::precondition(format!("the credential moved to version {current}"))
         }
         other => {
-            tracing::error!(%other, service, action = ctx.action, "seal the service credential");
+            tracing::error!(%other, service, action, "seal the service credential");
             ActionError::internal()
         }
     }
 }
 
 /// Register or replace one service and its write-only credential.
-#[crate::action(
-    name = "service_endpoint.set",
-    version = 1,
-    kind = "internal",
-    scopes = ["tenants:write"],
-    idempotent = false,
-    timeout_ms = 30000,
-    effect = "write",
-    confirm = "none",
-    tenancy = "tenant"
-)]
-async fn set_endpoint(
-    tx: &mut PgConnection,
-    ctx: HandlerCtx,
+async fn set_endpoint_core(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    actor_id: Option<Uuid>,
+    actor_ref: Option<&str>,
+    action: &'static str,
     input: ServiceWrite,
-) -> Result<HandlerOutput<ServiceView>, ActionError> {
+) -> Result<ServiceView, ActionError> {
     let found = registrable(&input.service)?;
     let name = credential_name(found.key);
-    let existing_row = registry::read_row(&mut *tx, ctx.tenant, found.key)
+    let existing_row = registry::read_row(&mut *conn, tenant, found.key)
         .await
         .map_err(|error| {
-            tracing::error!(%error, service = found.key, action = ctx.action, "read the service endpoint");
+            tracing::error!(%error, service = found.key, action, "read the service endpoint");
             ActionError::internal()
         })?;
-    let existing_secret = secret_record(&mut *tx, ctx.tenant, &name, ctx.action).await?;
+    let existing_secret = secret_record(&mut *conn, tenant, &name, action).await?;
     let token_present_before = existing_secret.is_some();
 
     let token_supplied = input
@@ -598,32 +815,32 @@ async fn set_endpoint(
                 let version =
                     Version::new(record.version.max(1) as u64).unwrap_or(Version::INITIAL);
                 store::secret::rotate_secret_tx(
-                    &mut *tx,
-                    ctx.tenant,
+                    &mut *conn,
+                    tenant,
                     record.id,
                     version,
                     token.as_bytes(),
                 )
                 .await
-                .map_err(|error| seal_failure(error, found.key, &ctx))?;
+                .map_err(|error| seal_failure(error, found.key, action))?;
             }
             None => {
                 store::secret::create_secret_tx(
-                    &mut *tx,
-                    ctx.tenant,
+                    &mut *conn,
+                    tenant,
                     &name,
                     token.as_bytes(),
                     "tenant",
                 )
                 .await
-                .map_err(|error| seal_failure(error, found.key, &ctx))?;
+                .map_err(|error| seal_failure(error, found.key, action))?;
             }
         }
         token_updated = true;
     } else if clear_token {
         if let Some(record) = existing_secret {
             let version = Version::new(record.version.max(1) as u64).unwrap_or(Version::INITIAL);
-            store::secret::delete_secret_tx(&mut *tx, ctx.tenant, record.id, version)
+            store::secret::delete_secret_tx(&mut *conn, tenant, record.id, version)
                 .await
                 .map_err(|error| match error {
                     store::secret::SecretError::VersionMismatch { current } => {
@@ -632,7 +849,7 @@ async fn set_endpoint(
                         ))
                     }
                     other => {
-                        tracing::error!(%other, service = found.key, action = ctx.action, "clear the service credential");
+                        tracing::error!(%other, service = found.key, action, "clear the service credential");
                         ActionError::internal()
                     }
                 })?;
@@ -654,21 +871,17 @@ async fn set_endpoint(
         model: model.as_deref(),
         settings: settings.as_ref(),
     };
-    let record = registry::upsert_row(
-        &mut *tx,
-        ctx.tenant,
-        found.key,
-        write,
-        ctx.actor_id,
-    )
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, service = found.key, action = ctx.action, "write the service endpoint");
-        ActionError::internal()
-    })?;
+    let record = registry::upsert_row(&mut *conn, tenant, found.key, write, actor_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, service = found.key, action, "write the service endpoint");
+            ActionError::internal()
+        })?;
     emit_endpoint_event(
-        &mut *tx,
-        &ctx,
+        &mut *conn,
+        tenant,
+        action,
+        actor_ref,
         found.key,
         record.destination_url.as_deref(),
         record.provider.as_deref(),
@@ -680,11 +893,40 @@ async fn set_endpoint(
     )
     .await?;
 
-    Ok(HandlerOutput::ok(build_view(
-        found,
-        Some(&record),
-        token_present,
-    )))
+    Ok(build_view(found, Some(&record), token_present))
+}
+
+/// Register or replace one service and its write-only credential.
+#[crate::action(
+    name = "service_endpoint.set",
+    version = 1,
+    kind = "internal",
+    scopes = ["tenants:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn set_endpoint(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ServiceWrite,
+) -> Result<HandlerOutput<ServiceView>, ActionError> {
+    let view =
+        set_endpoint_core(tx, ctx.tenant, Some(ctx.actor_id), None, ctx.action, input).await?;
+    Ok(HandlerOutput::ok(view))
+}
+
+/// Read one service's registration.
+async fn get_endpoint_core(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    action: &'static str,
+    input: ServiceKeyIn,
+) -> Result<ServiceView, ActionError> {
+    let found = registrable(&input.service)?;
+    view(conn, tenant, action, found).await
 }
 
 /// Read one service's registration.
@@ -704,8 +946,35 @@ async fn get_endpoint(
     ctx: HandlerCtx,
     input: ServiceKeyIn,
 ) -> Result<ServiceView, ActionError> {
-    let found = registrable(&input.service)?;
-    view(&mut *tx, &ctx, found).await
+    get_endpoint_core(tx, ctx.tenant, ctx.action, input).await
+}
+
+/// Every canonical service, one row each, in catalogue order.
+async fn list_endpoints_core(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    action: &'static str,
+) -> Result<ServiceListOut, ActionError> {
+    let rows = registry::list_rows(&mut *conn, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "list the service endpoints");
+            ActionError::internal()
+        })?;
+    let sealed = store::secret::list_secrets_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "list the tenant's secrets");
+            ActionError::internal()
+        })?;
+    let mut services = Vec::new();
+    for found in service::registrable() {
+        let record = rows.iter().find(|row| row.service == found.key);
+        let name = credential_name(found.key);
+        let token_present = sealed.iter().any(|secret| secret.name == name);
+        services.push(build_view(found, record, token_present));
+    }
+    Ok(ServiceListOut { services })
 }
 
 /// Every canonical service, one row each, in catalogue order.
@@ -725,26 +994,41 @@ async fn list_endpoints(
     ctx: HandlerCtx,
     _input: crate::views::EmptyIn,
 ) -> Result<ServiceListOut, ActionError> {
-    let rows = registry::list_rows(&mut *tx, ctx.tenant)
+    list_endpoints_core(tx, ctx.tenant, ctx.action).await
+}
+
+/// Remove one registration: the row and the sealed `<canonical>.token`.
+async fn delete_endpoint_core(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    action: &'static str,
+    input: ServiceKeyIn,
+) -> Result<ServiceView, ActionError> {
+    let found = registrable(&input.service)?;
+    registry::delete_row(&mut *conn, tenant, found.key)
         .await
         .map_err(|error| {
-            tracing::error!(%error, action = ctx.action, "list the service endpoints");
+            tracing::error!(%error, service = found.key, action, "delete the service endpoint");
             ActionError::internal()
         })?;
-    let sealed = store::secret::list_secrets_tx(&mut *tx, ctx.tenant)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, action = ctx.action, "list the tenant's secrets");
-            ActionError::internal()
-        })?;
-    let mut services = Vec::new();
-    for found in service::registrable() {
-        let record = rows.iter().find(|row| row.service == found.key);
-        let name = credential_name(found.key);
-        let token_present = sealed.iter().any(|secret| secret.name == name);
-        services.push(build_view(found, record, token_present));
+    let name = credential_name(found.key);
+    if let Some(record) = secret_record(&mut *conn, tenant, &name, action).await? {
+        let version = Version::new(record.version.max(1) as u64).unwrap_or(Version::INITIAL);
+        store::secret::delete_secret_tx(&mut *conn, tenant, record.id, version)
+            .await
+            .map_err(|error| match error {
+                store::secret::SecretError::VersionMismatch { current } => {
+                    ActionError::precondition(format!(
+                        "the credential moved to version {current}"
+                    ))
+                }
+                other => {
+                    tracing::error!(%other, service = found.key, action, "delete the service credential");
+                    ActionError::internal()
+                }
+            })?;
     }
-    Ok(ServiceListOut { services })
+    Ok(build_view(found, None, false))
 }
 
 /// Remove one registration: the row and the sealed `<canonical>.token`.
@@ -764,31 +1048,117 @@ async fn delete_endpoint(
     ctx: HandlerCtx,
     input: ServiceKeyIn,
 ) -> Result<ServiceView, ActionError> {
-    let found = registrable(&input.service)?;
-    registry::delete_row(&mut *tx, ctx.tenant, found.key)
+    delete_endpoint_core(tx, ctx.tenant, ctx.action, input).await
+}
+
+fn begin_error(error: sqlx::Error, action: &'static str) -> ActionError {
+    tracing::error!(%error, action, "begin the tenant services admin transaction");
+    ActionError::internal()
+}
+
+fn commit_error(error: sqlx::Error, action: &'static str) -> ActionError {
+    tracing::error!(%error, action, "commit the tenant services admin transaction");
+    ActionError::internal()
+}
+
+/// Admin list for one tenant (the portal console's tenant-services proxy target).
+pub async fn admin_list(pool: &PgPool, tenant: TenantId) -> Result<ServiceListOut, ActionError> {
+    const ACTION: &str = "admin.service_endpoint.list";
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
         .await
-        .map_err(|error| {
-            tracing::error!(%error, service = found.key, action = ctx.action, "delete the service endpoint");
-            ActionError::internal()
-        })?;
-    let name = credential_name(found.key);
-    if let Some(record) = secret_record(&mut *tx, ctx.tenant, &name, ctx.action).await? {
-        let version = Version::new(record.version.max(1) as u64).unwrap_or(Version::INITIAL);
-        store::secret::delete_secret_tx(&mut *tx, ctx.tenant, record.id, version)
-            .await
-            .map_err(|error| match error {
-                store::secret::SecretError::VersionMismatch { current } => {
-                    ActionError::precondition(format!(
-                        "the credential moved to version {current}"
-                    ))
-                }
-                other => {
-                    tracing::error!(%other, service = found.key, action = ctx.action, "delete the service credential");
-                    ActionError::internal()
-                }
-            })?;
-    }
-    Ok(build_view(found, None, false))
+        .map_err(|error| begin_error(error, ACTION))?;
+    let out = list_endpoints_core(&mut tx, tenant, ACTION).await?;
+    tx.commit()
+        .await
+        .map_err(|error| commit_error(error, ACTION))?;
+    Ok(out)
+}
+
+/// Admin read for one tenant service.
+pub async fn admin_get(
+    pool: &PgPool,
+    tenant: TenantId,
+    service: &str,
+) -> Result<ServiceView, ActionError> {
+    const ACTION: &str = "admin.service_endpoint.get";
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| begin_error(error, ACTION))?;
+    let out = get_endpoint_core(
+        &mut tx,
+        tenant,
+        ACTION,
+        ServiceKeyIn {
+            service: service.to_owned(),
+        },
+    )
+    .await?;
+    tx.commit()
+        .await
+        .map_err(|error| commit_error(error, ACTION))?;
+    Ok(out)
+}
+
+/// Admin upsert for one tenant service, attributed by the portal actor's hash (never a raw
+/// subject) on the audit event; `updated_by` stays NULL because a portal user is not a conveyor
+/// `app_user` row.
+pub async fn admin_set(
+    pool: &PgPool,
+    tenant: TenantId,
+    actor_ref: &str,
+    input: ServiceWrite,
+) -> Result<ServiceView, ActionError> {
+    const ACTION: &str = "admin.service_endpoint.set";
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| begin_error(error, ACTION))?;
+    let out = set_endpoint_core(&mut tx, tenant, None, Some(actor_ref), ACTION, input).await?;
+    tx.commit()
+        .await
+        .map_err(|error| commit_error(error, ACTION))?;
+    Ok(out)
+}
+
+/// Admin delete for one tenant service: the row and its sealed credential.
+pub async fn admin_delete(
+    pool: &PgPool,
+    tenant: TenantId,
+    service: &str,
+) -> Result<ServiceView, ActionError> {
+    const ACTION: &str = "admin.service_endpoint.delete";
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| begin_error(error, ACTION))?;
+    let out = delete_endpoint_core(
+        &mut tx,
+        tenant,
+        ACTION,
+        ServiceKeyIn {
+            service: service.to_owned(),
+        },
+    )
+    .await?;
+    tx.commit()
+        .await
+        .map_err(|error| commit_error(error, ACTION))?;
+    Ok(out)
+}
+
+/// Admin live probe of one tenant service (draft overrides allowed; nothing persisted).
+pub async fn admin_test(
+    pool: &PgPool,
+    tenant: TenantId,
+    input: ServiceTestIn,
+) -> Result<ServiceProbeOut, ActionError> {
+    const ACTION: &str = "admin.service_endpoint.test";
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| begin_error(error, ACTION))?;
+    let out = probe::test_endpoint_core(&mut tx, tenant, ACTION, input).await?;
+    tx.commit()
+        .await
+        .map_err(|error| commit_error(error, ACTION))?;
+    Ok(out)
 }
 
 /// The audit event: the service, its configuration and whether token/settings moved — never the
@@ -796,7 +1166,9 @@ async fn delete_endpoint(
 #[allow(clippy::too_many_arguments)]
 async fn emit_endpoint_event(
     conn: &mut PgConnection,
-    ctx: &HandlerCtx,
+    tenant: TenantId,
+    action: &'static str,
+    actor_ref: Option<&str>,
     service: &str,
     destination_url: Option<&str>,
     provider: Option<&str>,
@@ -806,28 +1178,32 @@ async fn emit_endpoint_event(
     token_cleared: bool,
     settings_updated: bool,
 ) -> Result<(), ActionError> {
+    let mut payload = json!({
+        "service": service,
+        "destination_url": destination_url,
+        "provider": provider,
+        "api_format": api_format,
+        "model": model,
+        "token_updated": token_updated,
+        "token_cleared": token_cleared,
+        "settings_updated": settings_updated,
+    });
+    if let Some(actor_ref) = actor_ref {
+        payload["actor_ref"] = json!(actor_ref);
+    }
     let row = store::NewEvent {
-        topic: format!("tenant_service_endpoint:{}", ctx.tenant),
+        topic: format!("tenant_service_endpoint:{}", tenant),
         event_type: "service_endpoint.set".to_owned(),
         aggregate_type: "tenant_service_endpoint".to_owned(),
-        aggregate_id: ctx.tenant.as_uuid(),
-        payload: json!({
-            "service": service,
-            "destination_url": destination_url,
-            "provider": provider,
-            "api_format": api_format,
-            "model": model,
-            "token_updated": token_updated,
-            "token_cleared": token_cleared,
-            "settings_updated": settings_updated,
-        }),
+        aggregate_id: tenant.as_uuid(),
+        payload,
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append(&mut *conn, tenant, &row)
         .await
         .map_err(|error| {
-            tracing::error!(%error, action = ctx.action, "append service endpoint event");
+            tracing::error!(%error, action, "append service endpoint event");
             ActionError::internal()
         })?;
     Ok(())

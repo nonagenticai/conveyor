@@ -15,17 +15,16 @@
 //! A toolkit is "published" exactly as the manifest declares it; a draft toolkit is outside the
 //! clause (the gate names published toolkits).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use conveyor_actions::toolkits::manifests;
+use conveyor_actions::toolkits::{ToolkitManifest, manifests};
+use serde_json::{Value, json};
+
+const OUTAGE_PROBE: &str = "32-probe-outage-2.json";
 
 fn live_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/evidence/t14/live")
-}
-
-/// The 2026-11-26 gate run: the scale, zero-use and outage drills live in and beside it.
-fn day_dir() -> PathBuf {
-    live_dir().join("2026-11-26")
 }
 
 /// Every dated gate run, newest first. A new measurement is filed under its own date; an older
@@ -70,6 +69,1056 @@ fn read_json(path: &Path) -> serde_json::Value {
         .unwrap_or_else(|error| panic!("{} is not readable: {error}", path.display()));
     serde_json::from_str(&text)
         .unwrap_or_else(|error| panic!("{} is not JSON: {error}", path.display()))
+}
+
+fn non_empty(value: &Value) -> bool {
+    value.as_str().is_some_and(|text| !text.trim().is_empty())
+}
+
+fn ok_str(doc: &Value, key: &str) -> bool {
+    doc.get(key).is_some_and(non_empty)
+}
+
+fn ok_pos_int(doc: &Value, key: &str) -> bool {
+    doc.get(key).and_then(Value::as_i64).is_some_and(|n| n > 0)
+}
+
+fn ok_num(doc: &Value, key: &str) -> bool {
+    doc.get(key).and_then(Value::as_f64).is_some()
+}
+
+fn ok_pos_num(doc: &Value, key: &str) -> bool {
+    doc.get(key)
+        .and_then(Value::as_f64)
+        .is_some_and(|n| n > 0.0)
+}
+
+fn external_add(problems: &mut Vec<String>, key: &str, message: impl Into<String>) {
+    problems.push(format!(
+        "published external toolkit {key:?}: {}",
+        message.into()
+    ));
+}
+
+fn expected_external_tool(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "coding" => "coding.jobs_create",
+        "discovery" => "discovery.search",
+        "image_gen" => "image_gen.generate",
+        "media_discovery" => "media_discovery.search",
+        "retrieval" => "retrieval.query",
+        "scientific" => "scientific.meta_analysis",
+        "speech" => "speech.synthesize",
+        "transcription" => "transcription.transcribe",
+        "webscraper" => "webscraper.url_fetch",
+        "unlimited_svg" => "unlimited_svg.generate",
+        "lean4" => "lean4.check",
+        "github" => "github.issues_get",
+        _ => return None,
+    })
+}
+
+fn refusal_reason(doc: &Value) -> Option<String> {
+    if let Some(error) = doc.get("error") {
+        let benign =
+            error.is_null() || error.as_bool() == Some(false) || error.as_str() == Some("");
+        if !benign {
+            return Some(format!("error field {error}"));
+        }
+    }
+    if let Some(status) = doc.get("status").and_then(Value::as_str)
+        && matches!(
+            status.to_ascii_lowercase().as_str(),
+            "error" | "failed" | "failure" | "refused" | "denied" | "rejected"
+        )
+    {
+        return Some(format!("status {status:?}"));
+    }
+    if let Some(kind) = doc.get("type").and_then(Value::as_str) {
+        let lower = kind.to_ascii_lowercase();
+        if lower.contains("refus") || lower.contains("error") {
+            return Some(format!("type {kind:?}"));
+        }
+    }
+    None
+}
+
+fn external_success_problems(answer: &Value, key: &str, problems: &mut Vec<String>) {
+    match key {
+        "coding" => {
+            for field in ["id", "kind", "status"] {
+                if !ok_str(answer, field) {
+                    external_add(problems, key, format!("destination answer has no {field}"));
+                }
+            }
+        }
+        "discovery" => {
+            if !answer.get("results").is_some_and(Value::is_array) {
+                external_add(problems, key, "destination answer has no results list");
+            }
+            if !answer
+                .get("total")
+                .and_then(Value::as_i64)
+                .is_some_and(|total| total >= 0)
+            {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no non-negative total",
+                );
+            }
+            for field in ["sources_queried", "sources_failed"] {
+                if !answer.get(field).is_some_and(Value::is_array) {
+                    external_add(
+                        problems,
+                        key,
+                        format!("destination answer has no {field} list"),
+                    );
+                }
+            }
+        }
+        "image_gen" => {
+            let data = answer.get("data").and_then(Value::as_array);
+            match data {
+                Some(data) if !data.is_empty() => {
+                    let first = &data[0];
+                    if !ok_str(first, "b64_json") {
+                        external_add(problems, key, "generated image data has no b64_json");
+                    }
+                    for field in ["width", "height"] {
+                        if !ok_pos_int(first, field) {
+                            external_add(
+                                problems,
+                                key,
+                                format!("generated image data has no positive {field}"),
+                            );
+                        }
+                    }
+                }
+                _ => external_add(
+                    problems,
+                    key,
+                    "destination answer has no generated image data",
+                ),
+            }
+            if !answer
+                .get("document")
+                .is_some_and(|document| ok_str(document, "content_type"))
+            {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no stored document content_type",
+                );
+            }
+            if !ok_str(answer, "output_format") {
+                external_add(problems, key, "destination answer has no output_format");
+            }
+        }
+        "media_discovery" => {
+            if !answer
+                .get("total")
+                .and_then(Value::as_i64)
+                .is_some_and(|total| total >= 0)
+            {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no non-negative total",
+                );
+            }
+            for field in [
+                "results",
+                "sources_failed",
+                "sources_queried",
+                "sources_skipped",
+                "sources_unknown",
+            ] {
+                if !answer.get(field).is_some_and(Value::is_array) {
+                    external_add(
+                        problems,
+                        key,
+                        format!("destination answer has no {field} list"),
+                    );
+                }
+            }
+            if !answer
+                .get("search_time_ms")
+                .and_then(Value::as_f64)
+                .is_some_and(|ms| ms >= 0.0)
+            {
+                external_add(problems, key, "destination answer has no search_time_ms");
+            }
+        }
+        "retrieval" => {
+            if !answer.get("results").is_some_and(Value::is_array) {
+                external_add(problems, key, "destination answer has no results list");
+            }
+            let routing_ok = answer
+                .get("routing")
+                .is_some_and(|routing| ok_str(routing, "mode_used"));
+            if !routing_ok {
+                external_add(problems, key, "destination answer has no routing.mode_used");
+            }
+            if !answer
+                .get("timings_ms")
+                .and_then(Value::as_object)
+                .is_some_and(|timings| !timings.is_empty())
+            {
+                external_add(problems, key, "destination answer has no timings_ms");
+            }
+        }
+        "scientific" => {
+            for field in ["pooled_effect", "ci_lower", "ci_upper"] {
+                if !ok_num(answer, field) {
+                    external_add(
+                        problems,
+                        key,
+                        format!("destination answer has no numeric {field}"),
+                    );
+                }
+            }
+            if !ok_str(answer, "method") {
+                external_add(problems, key, "destination answer has no method");
+            }
+            if !answer
+                .get("study_weights")
+                .and_then(Value::as_array)
+                .is_some_and(|weights| !weights.is_empty())
+            {
+                external_add(problems, key, "destination answer has no study_weights");
+            }
+        }
+        "speech" => {
+            if !ok_str(answer, "audio_base64") {
+                external_add(problems, key, "destination answer has no audio_base64");
+            }
+            if !ok_pos_num(answer, "duration_sec") {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no positive duration_sec",
+                );
+            }
+            if !ok_str(answer, "format") {
+                external_add(problems, key, "destination answer has no audio format");
+            }
+            if !answer
+                .get("document")
+                .is_some_and(|document| ok_str(document, "content_type"))
+            {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no stored audio document content_type",
+                );
+            }
+        }
+        "transcription" => {
+            if !ok_str(answer, "text") {
+                external_add(problems, key, "destination answer has no transcript text");
+            }
+            if !answer
+                .get("document")
+                .is_some_and(|document| ok_str(document, "content_type"))
+            {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no transcript document content_type",
+                );
+            }
+            if !answer
+                .get("usage")
+                .and_then(Value::as_object)
+                .is_some_and(|usage| !usage.is_empty())
+            {
+                external_add(problems, key, "destination answer has no usage");
+            }
+        }
+        "webscraper" => {
+            if answer.get("status").and_then(Value::as_str) != Some("completed") {
+                external_add(
+                    problems,
+                    key,
+                    format!(
+                        "destination answer status is {:?}, not 'completed'",
+                        answer.get("status")
+                    ),
+                );
+            }
+            if answer.get("error").is_some_and(|error| !error.is_null()) {
+                external_add(problems, key, "destination answer carries an error");
+            }
+            if !["html_content", "text_content", "markdown_content"]
+                .iter()
+                .any(|field| ok_str(answer, field))
+            {
+                external_add(problems, key, "destination answer has no page content");
+            }
+            if !ok_str(answer, "url") {
+                external_add(problems, key, "destination answer has no url");
+            }
+            let status_200 = answer
+                .get("metadata")
+                .and_then(|metadata| metadata.get("status_code"))
+                .and_then(Value::as_i64)
+                == Some(200);
+            if !status_200 {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no metadata.status_code 200",
+                );
+            }
+        }
+        "unlimited_svg" => {
+            if !answer
+                .get("svg")
+                .and_then(Value::as_str)
+                .is_some_and(|svg| svg.starts_with("<svg"))
+            {
+                external_add(problems, key, "destination answer is not an SVG document");
+            }
+            if !ok_pos_int(answer, "bytes") {
+                external_add(problems, key, "destination answer has no positive bytes");
+            }
+            if !ok_pos_num(answer, "seconds") {
+                external_add(problems, key, "destination answer has no positive seconds");
+            }
+            let svg_document = answer
+                .get("document")
+                .and_then(|document| document.get("content_type"))
+                .and_then(Value::as_str)
+                == Some("image/svg+xml");
+            if !svg_document {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no image/svg+xml document",
+                );
+            }
+        }
+        "lean4" => {
+            if answer.get("valid").and_then(Value::as_bool) != Some(true) {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer does not carry valid: true",
+                );
+            }
+            if !ok_str(answer, "stdout") {
+                external_add(problems, key, "destination answer has no stdout");
+            }
+            if !answer.get("diagnostics").is_some_and(Value::is_array) {
+                external_add(problems, key, "destination answer has no diagnostics list");
+            }
+        }
+        "github" => {
+            if !ok_pos_int(answer, "number") {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no GitHub issue number",
+                );
+            }
+            if !ok_str(answer, "title") {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no GitHub issue title",
+                );
+            }
+            if !ok_str(answer, "state") {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no GitHub issue state",
+                );
+            }
+        }
+        _ => external_add(
+            problems,
+            key,
+            "gate mapping declares no destination-answer contract for this toolkit",
+        ),
+    }
+}
+
+fn external_request_problems(
+    manifest: &ToolkitManifest,
+    answer: &Value,
+    req: &Value,
+    payload: &Value,
+    problems: &mut Vec<String>,
+) {
+    let key = manifest.key.as_str();
+    let declared_tools: BTreeSet<&str> = manifest
+        .tools
+        .iter()
+        .map(|tool| tool.key.as_str())
+        .collect();
+    let declared_names: BTreeSet<String> = declared_tools
+        .iter()
+        .map(|tool| format!("{key}.{tool}"))
+        .collect();
+    let expected = expected_external_tool(key);
+    match expected {
+        Some(expected) if declared_names.contains(expected) => {}
+        _ => {
+            external_add(
+                problems,
+                key,
+                format!("gate mapping declares no valid expected tool for toolkit {key:?}"),
+            );
+            return;
+        }
+    }
+    if req.get("tool").is_some() {
+        let tool = req.get("tool").and_then(Value::as_str);
+        if !ok_str(req, "tool") {
+            external_add(problems, key, "recorded request names an empty tool");
+        } else if let Some(tool) = tool {
+            if !declared_names.contains(tool) {
+                external_add(
+                    problems,
+                    key,
+                    format!(
+                        "recorded request names tool {tool:?}, which is not a tool of toolkit {key:?}"
+                    ),
+                );
+            } else if Some(tool) != expected {
+                external_add(
+                    problems,
+                    key,
+                    format!("recorded request names tool {tool:?}, not the recorded {expected:?}"),
+                );
+            }
+        }
+        if !ok_str(req, "run_id") {
+            external_add(problems, key, "recorded request names no run_id");
+        }
+    }
+    match key {
+        "coding" => {
+            if !ok_str(payload, "kind") {
+                external_add(problems, key, "recorded request has no jobs kind");
+            } else if payload.get("kind") != answer.get("kind") {
+                external_add(
+                    problems,
+                    key,
+                    format!(
+                        "recorded request kind {:?} does not match answer kind {:?}",
+                        payload.get("kind"),
+                        answer.get("kind")
+                    ),
+                );
+            }
+            if !payload
+                .get("input")
+                .and_then(Value::as_object)
+                .is_some_and(|input| !input.is_empty())
+            {
+                external_add(
+                    problems,
+                    key,
+                    "recorded request carries no coding job input",
+                );
+            }
+        }
+        "discovery" => {
+            if !ok_str(payload, "query") {
+                external_add(problems, key, "recorded request carries no discovery query");
+            }
+        }
+        "image_gen" => {
+            if !ok_str(payload, "prompt") {
+                external_add(problems, key, "recorded request carries no image prompt");
+            }
+        }
+        "media_discovery" => {
+            if !ok_str(payload, "query") {
+                external_add(
+                    problems,
+                    key,
+                    "recorded request carries no media search query",
+                );
+            }
+        }
+        "retrieval" => {
+            if !ok_str(payload, "query") {
+                external_add(problems, key, "recorded request carries no retrieval query");
+            }
+        }
+        "scientific" => {
+            if !payload
+                .get("studies")
+                .and_then(Value::as_array)
+                .is_some_and(|studies| !studies.is_empty())
+            {
+                external_add(
+                    problems,
+                    key,
+                    "recorded request carries no meta-analysis studies",
+                );
+            }
+        }
+        "speech" => {
+            if !ok_str(payload, "text") {
+                external_add(problems, key, "recorded request carries no speech text");
+            }
+        }
+        "transcription" => {
+            if !ok_str(payload, "document") {
+                external_add(problems, key, "recorded request names no source document");
+            }
+        }
+        "webscraper" => {
+            let url = payload.get("url").and_then(Value::as_str);
+            match url {
+                Some(url) if !url.trim().is_empty() => {
+                    let wanted = url.trim_end_matches('/');
+                    let answer_url = answer
+                        .get("url")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim_end_matches('/');
+                    let final_url = answer
+                        .get("final_url")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim_end_matches('/');
+                    if wanted != answer_url && wanted != final_url {
+                        external_add(
+                            problems,
+                            key,
+                            format!(
+                                "recorded request url {url:?} does not match the answer url {:?}",
+                                answer.get("url")
+                            ),
+                        );
+                    }
+                }
+                _ => external_add(problems, key, "recorded request carries no scrape url"),
+            }
+        }
+        "unlimited_svg" => {
+            if !ok_str(payload, "document") {
+                external_add(problems, key, "recorded request names no source document");
+            }
+        }
+        "lean4" => {
+            if !ok_str(payload, "source") {
+                external_add(problems, key, "recorded request carries no Lean source");
+            }
+        }
+        "github" => {
+            let op = payload.get("op").and_then(Value::as_str);
+            match op {
+                Some(op) if declared_tools.contains(op) => {
+                    let expected_key =
+                        expected.and_then(|name| name.split_once('.').map(|(_, tool)| tool));
+                    if Some(op) != expected_key {
+                        external_add(
+                            problems,
+                            key,
+                            format!(
+                                "recorded request op {op:?} is not the recorded tool {expected:?}"
+                            ),
+                        );
+                    }
+                }
+                _ => external_add(
+                    problems,
+                    key,
+                    format!("recorded request op {op:?} is not a declared tool of toolkit {key:?}"),
+                ),
+            }
+            if !ok_str(payload, "repo") {
+                external_add(problems, key, "recorded request names no repository");
+            }
+            match payload.get("issue_number").and_then(Value::as_i64) {
+                Some(issue) if issue > 0 => {
+                    if let Some(number) = answer.get("number").and_then(Value::as_i64)
+                        && number != issue
+                    {
+                        external_add(
+                            problems,
+                            key,
+                            format!(
+                                "recorded request issue_number {issue} does not match answer number {number}"
+                            ),
+                        );
+                    }
+                }
+                _ => external_add(problems, key, "recorded request names no issue_number"),
+            }
+        }
+        _ => {}
+    }
+}
+
+fn external_receipt_problems(
+    manifest: &ToolkitManifest,
+    receipt: &Value,
+    request: Option<&Value>,
+    envelope: Option<&Value>,
+) -> Vec<String> {
+    let key = manifest.key.as_str();
+    let mut problems = Vec::new();
+    let receipt_object = receipt.as_object();
+    if !receipt_object.is_some_and(|object| !object.is_empty()) {
+        external_add(
+            &mut problems,
+            key,
+            "live-call receipt is not a non-empty JSON object",
+        );
+        return problems;
+    }
+    let mut answer = receipt;
+    let is_envelope = receipt.get("output").is_some_and(Value::is_object)
+        && (receipt.get("request_id").is_some() || receipt.get("duration_ms").is_some());
+    if is_envelope {
+        if let Some(reason) = refusal_reason(receipt) {
+            external_add(
+                &mut problems,
+                key,
+                format!("live-call receipt is an error/refusal envelope ({reason})"),
+            );
+        }
+        if !receipt.get("request_id").is_some_and(non_empty) {
+            external_add(&mut problems, key, "envelope carries no engine request_id");
+        }
+        if !receipt.get("duration_ms").is_some_and(ok_value_num) {
+            external_add(&mut problems, key, "envelope carries no engine duration_ms");
+        }
+        answer = &receipt["output"];
+    } else if let Some(reason) = refusal_reason(receipt) {
+        external_add(
+            &mut problems,
+            key,
+            format!("live-call receipt is an error/refusal document ({reason})"),
+        );
+    }
+    if !answer.as_object().is_some_and(|object| !object.is_empty()) {
+        external_add(
+            &mut problems,
+            key,
+            "destination answer is not a non-empty JSON object",
+        );
+        return problems;
+    }
+    if let Some(envelope) = envelope {
+        if !envelope.is_object() {
+            external_add(
+                &mut problems,
+                key,
+                "companion envelope is not a JSON object",
+            );
+        } else {
+            let has_id = envelope.get("request_id").is_some_and(non_empty)
+                || envelope.get("tool_call_id").is_some_and(non_empty);
+            if !has_id {
+                external_add(
+                    &mut problems,
+                    key,
+                    "companion envelope names no request_id or tool_call_id",
+                );
+            }
+            if !envelope.get("duration_ms").is_some_and(ok_value_num) {
+                external_add(
+                    &mut problems,
+                    key,
+                    "companion envelope carries no duration_ms",
+                );
+            }
+        }
+    }
+    let Some(request) = request else {
+        external_add(
+            &mut problems,
+            key,
+            "matching recorded request input (-input.json) is missing",
+        );
+        return problems;
+    };
+    if !request.as_object().is_some_and(|object| !object.is_empty()) {
+        external_add(
+            &mut problems,
+            key,
+            "recorded request input is not a non-empty JSON object",
+        );
+        return problems;
+    }
+    let req = if request.get("input").is_some_and(Value::is_object) {
+        &request["input"]
+    } else {
+        request
+    };
+    let payload = if req.get("input").is_some_and(Value::is_object) {
+        &req["input"]
+    } else {
+        req
+    };
+    if !payload.as_object().is_some_and(|object| !object.is_empty()) {
+        external_add(
+            &mut problems,
+            key,
+            "recorded request carries no input payload",
+        );
+        return problems;
+    }
+    external_success_problems(answer, key, &mut problems);
+    external_request_problems(manifest, answer, req, payload, &mut problems);
+    problems
+}
+
+fn ok_value_num(value: &Value) -> bool {
+    value.as_f64().is_some()
+}
+
+fn external_call_problems(manifest: &ToolkitManifest, day: &Path) -> Vec<String> {
+    let key = manifest.key.as_str();
+    let receipt_path = day.join(format!("14-call-{key}.json"));
+    let non_empty_file = std::fs::metadata(&receipt_path)
+        .map(|metadata| metadata.len() > 0)
+        .unwrap_or(false);
+    if !non_empty_file {
+        return vec![format!(
+            "published external toolkit {key:?} has no non-empty live-call receipt \
+             14-call-{key}.json in {}",
+            day.display()
+        )];
+    }
+    let receipt: Value = match std::fs::read_to_string(&receipt_path)
+        .map_err(|error| error.to_string())
+        .and_then(|text| serde_json::from_str(&text).map_err(|error| error.to_string()))
+    {
+        Ok(value) => value,
+        Err(error) => {
+            return vec![format!(
+                "published external toolkit {key:?}: live-call receipt is not JSON: {error}"
+            )];
+        }
+    };
+    let mut problems = Vec::new();
+    let input_path = day.join(format!("14-call-{key}-input.json"));
+    let request = if input_path.is_file()
+        && std::fs::metadata(&input_path).is_ok_and(|m| m.len() > 0)
+    {
+        match std::fs::read_to_string(&input_path)
+            .map_err(|error| error.to_string())
+            .and_then(|text| {
+                serde_json::from_str::<Value>(&text).map_err(|error| error.to_string())
+            }) {
+            Ok(value) => Some(value),
+            Err(error) => {
+                problems.push(format!(
+                    "published external toolkit {key:?}: recorded request input is not JSON: {error}"
+                ));
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let envelope_path = day.join(format!("14-call-{key}-envelope.json"));
+    let envelope = if envelope_path.is_file()
+        && std::fs::metadata(&envelope_path).is_ok_and(|m| m.len() > 0)
+    {
+        match std::fs::read_to_string(&envelope_path)
+            .map_err(|error| error.to_string())
+            .and_then(|text| {
+                serde_json::from_str::<Value>(&text).map_err(|error| error.to_string())
+            }) {
+            Ok(value) => Some(value),
+            Err(error) => {
+                problems.push(format!(
+                    "published external toolkit {key:?}: companion envelope is not JSON: {error}"
+                ));
+                None
+            }
+        }
+    } else {
+        None
+    };
+    problems.extend(external_receipt_problems(
+        manifest,
+        &receipt,
+        request.as_ref(),
+        envelope.as_ref(),
+    ));
+    problems
+}
+
+fn zero_use_problems(manifests: &[ToolkitManifest], report: &Value) -> Vec<String> {
+    let mut problems = Vec::new();
+    if !report.is_object() {
+        return vec!["the zero-use report is not a JSON object".to_owned()];
+    }
+    let window_ok = report
+        .get("window_days")
+        .and_then(Value::as_i64)
+        .is_some_and(|days| (1..=365).contains(&days));
+    if !window_ok {
+        problems.push("the zero-use report names no valid window_days (1..365)".to_owned());
+    }
+    if !report.get("since").is_some_and(non_empty) {
+        problems.push("the zero-use report names no window start (since)".to_owned());
+    }
+    let Some(rows) = report.get("rows").and_then(Value::as_array) else {
+        problems.push("the zero-use report carries no rows".to_owned());
+        return problems;
+    };
+    if rows.is_empty() {
+        problems.push("the zero-use report carries no rows".to_owned());
+        return problems;
+    }
+    let mut covered: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut seen: BTreeSet<(String, String, Option<i64>)> = BTreeSet::new();
+    let mut flags: Vec<(String, String, Option<i64>, bool)> = Vec::new();
+    for (index, row) in rows.iter().enumerate() {
+        if !row.is_object() {
+            problems.push(format!("zero-use row {index} is not an object"));
+            continue;
+        }
+        let toolkit = row.get("toolkit").and_then(Value::as_str).unwrap_or("");
+        let tool = row.get("tool").and_then(Value::as_str).unwrap_or("");
+        let label = format!("{toolkit:?} tool {tool:?}");
+        for field in ["toolkit", "tool", "owner"] {
+            if !row.get(field).is_some_and(non_empty) {
+                problems.push(format!(
+                    "zero-use row {label} is missing required field {field:?}"
+                ));
+            }
+        }
+        let version = row
+            .get("toolkit_version")
+            .and_then(Value::as_i64)
+            .filter(|version| *version >= 1);
+        if version.is_none() {
+            problems.push(format!(
+                "zero-use row {label} is missing a positive toolkit_version"
+            ));
+        }
+        let calls = row
+            .get("calls")
+            .and_then(Value::as_i64)
+            .filter(|calls| *calls >= 0);
+        if calls.is_none() {
+            problems.push(format!(
+                "zero-use row {label} has no non-negative integer calls"
+            ));
+        }
+        let zero_use = row.get("zero_use").and_then(Value::as_bool);
+        match zero_use {
+            Some(zero_use) => {
+                if let Some(calls) = calls
+                    && zero_use != (calls == 0)
+                {
+                    problems.push(format!(
+                        "zero-use row {label} has zero_use={zero_use} inconsistent with calls={calls}"
+                    ));
+                }
+            }
+            None => problems.push(format!("zero-use row {label} is missing boolean zero_use")),
+        }
+        if let Some(calls) = calls
+            && calls > 0
+            && !row.get("last_call_at").is_some_and(non_empty)
+        {
+            problems.push(format!(
+                "zero-use row {label} has calls={calls} without last_call_at"
+            ));
+        }
+        if !toolkit.is_empty() && !tool.is_empty() {
+            covered.insert((toolkit.to_owned(), tool.to_owned()));
+            let row_key = (toolkit.to_owned(), tool.to_owned(), version);
+            if !seen.insert(row_key.clone()) {
+                problems.push(format!("zero-use report repeats row {row_key:?}"));
+            }
+            flags.push((
+                toolkit.to_owned(),
+                tool.to_owned(),
+                version,
+                zero_use == Some(true),
+            ));
+        }
+    }
+    for manifest in manifests {
+        if manifest.status != "published" {
+            continue;
+        }
+        for tool in &manifest.tools {
+            if !covered.contains(&(manifest.key.clone(), tool.key.clone())) {
+                problems.push(format!(
+                    "zero-use report is missing published toolkit {:?} tool {:?}",
+                    manifest.key, tool.key
+                ));
+            }
+        }
+    }
+    if let Some(zero_list) = report.get("zero_use").and_then(Value::as_array) {
+        let expected: BTreeSet<(String, String, Option<i64>)> = flags
+            .iter()
+            .filter(|row| row.3)
+            .map(|row| (row.0.clone(), row.1.clone(), row.2))
+            .collect();
+        let actual: BTreeSet<(String, String, Option<i64>)> = zero_list
+            .iter()
+            .filter_map(|row| {
+                let toolkit = row.get("toolkit").and_then(Value::as_str)?;
+                let tool = row.get("tool").and_then(Value::as_str)?;
+                Some((
+                    toolkit.to_owned(),
+                    tool.to_owned(),
+                    row.get("toolkit_version").and_then(Value::as_i64),
+                ))
+            })
+            .collect();
+        if actual != expected {
+            problems.push(
+                "the zero-use report's zero_use set does not match the rows flagged zero_use"
+                    .to_owned(),
+            );
+        }
+    }
+    problems
+}
+
+fn outage_call_problems(
+    manifests: &[ToolkitManifest],
+    receipt: &Value,
+    probe: &Value,
+) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut add = |message: String| {
+        problems.push(format!("clause-4 outage call receipt: {message}"));
+    };
+    if !receipt.is_object() || receipt.as_object().is_some_and(|o| o.is_empty()) {
+        return vec![
+            "clause-4 outage call receipt is missing, empty or not a structured JSON object"
+                .to_owned(),
+        ];
+    }
+    if receipt.get("schema").and_then(Value::as_str) != Some("t14-outage-call/v1") {
+        add(format!(
+            "schema is {:?}, not 't14-outage-call/v1'",
+            receipt.get("schema")
+        ));
+    }
+    let toolkit = receipt.get("toolkit").and_then(Value::as_str).unwrap_or("");
+    let tool = receipt.get("tool").and_then(Value::as_str).unwrap_or("");
+    if !receipt.get("toolkit").is_some_and(non_empty) {
+        add("records no toolkit".to_owned());
+    }
+    if !receipt.get("tool").is_some_and(non_empty) {
+        add("records no tool".to_owned());
+    }
+    if !receipt.get("run_id").is_some_and(non_empty) {
+        add("records no run_id".to_owned());
+    }
+    if receipt.get("status").and_then(Value::as_i64) != Some(409) {
+        add(format!(
+            "status is {:?}, not the 409 refusal",
+            receipt.get("status")
+        ));
+    }
+    if !receipt.get("refusal_class").is_some_and(non_empty) {
+        add("records no refusal_class".to_owned());
+    }
+    if !receipt.get("reason").is_some_and(non_empty) {
+        add("records no refusal reason".to_owned());
+    }
+    if !toolkit.is_empty() && !tool.is_empty() {
+        match manifests.iter().find(|manifest| manifest.key == toolkit) {
+            None => add(format!(
+                "toolkit {toolkit:?} is not a seed/toolkits manifest"
+            )),
+            Some(manifest) => {
+                let declared = manifest.tools.iter().any(|entry| {
+                    let canonical = format!("{toolkit}.{}", entry.key);
+                    canonical.as_str() == tool || entry.action == tool
+                });
+                if !declared {
+                    add(format!(
+                        "tool {tool:?} is not a declared tool of toolkit {toolkit:?}"
+                    ));
+                }
+            }
+        }
+    }
+    match receipt.get("probe_receipt").and_then(Value::as_str) {
+        Some(probe_ref) if !probe_ref.trim().is_empty() => {
+            if !probe_ref.ends_with(OUTAGE_PROBE) {
+                add(format!(
+                    "probe_receipt {probe_ref:?} is not the outage probe receipt"
+                ));
+            }
+        }
+        _ => add("records no probe_receipt reference".to_owned()),
+    }
+    let unreachable = probe
+        .get("toolkits")
+        .and_then(Value::as_array)
+        .and_then(|rows| {
+            let mut fallback = None;
+            for row in rows {
+                if row.get("probe").and_then(Value::as_str) != Some("unreachable") {
+                    continue;
+                }
+                let disabled = row
+                    .get("bindings_disabled")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0);
+                if disabled < 1 {
+                    continue;
+                }
+                if !toolkit.is_empty() && row.get("key").and_then(Value::as_str) == Some(toolkit) {
+                    return Some(row);
+                }
+                if fallback.is_none() {
+                    fallback = Some(row);
+                }
+            }
+            fallback
+        });
+    match unreachable {
+        None => add(
+            "the outage probe receipt records no unreachable toolkit whose bindings were disabled"
+                .to_owned(),
+        ),
+        Some(row) => {
+            let probe_toolkit = row.get("key").and_then(Value::as_str).unwrap_or("");
+            if !toolkit.is_empty() && probe_toolkit != toolkit {
+                add(format!(
+                    "probe unreachable toolkit is {probe_toolkit:?}, not {toolkit:?}"
+                ));
+            }
+            if let Some(named) = receipt.get("probe_toolkit").and_then(Value::as_str)
+                && named != probe_toolkit
+            {
+                add(format!(
+                    "probe_toolkit is {named:?}, not the probe's {probe_toolkit:?}"
+                ));
+            }
+            if let Some(disabled) = receipt
+                .get("probe_bindings_disabled")
+                .and_then(Value::as_i64)
+            {
+                let actual = row
+                    .get("bindings_disabled")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0);
+                if disabled != actual {
+                    add(format!(
+                        "probe_bindings_disabled is {disabled}, not the probe's {actual}"
+                    ));
+                }
+            }
+        }
+    }
+    problems
 }
 
 /// Clause (a): for every published toolkit, one live probe and one live-call receipt. The probe
@@ -122,20 +1171,118 @@ fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
             live_dir().display()
         );
 
-        let called = days.iter().any(|day| {
-            read_json_if_present(&day.join(format!("14-call-{}.json", manifest.key)))
-                .is_some_and(|call| call.as_object().is_some_and(|object| !object.is_empty()))
-        });
+        let mut call_problems: Vec<String> = Vec::new();
+        let mut called = false;
+        for day in &days {
+            let problems = external_call_problems(manifest, day);
+            if problems.is_empty() {
+                called = true;
+                break;
+            }
+            if call_problems.is_empty()
+                || call_problems
+                    .iter()
+                    .all(|problem| problem.contains("no non-empty live-call receipt"))
+            {
+                call_problems = problems;
+            }
+        }
         assert!(
             called,
-            "published toolkit {:?} has no non-empty live-call receipt in any dated gate run under {}",
+            "published toolkit {:?} has no content-verified live-call receipt in any dated gate run under {}: {}",
             manifest.key,
-            live_dir().display()
+            live_dir().display(),
+            call_problems.join("; ")
         );
     }
     assert!(
         published > 0,
         "the manifests declare no published toolkit; the gate would be vacuous"
+    );
+
+    // Negative fixtures: a hollow object, an arbitrary object, an error/refusal document, a
+    // wrong tool and a mismatched request are refused naming the toolkit.
+    let embedded = manifests().expect("the embedded toolkit manifests parse");
+    let coding = embedded
+        .iter()
+        .find(|manifest| manifest.key == "coding")
+        .expect("coding manifest");
+    let hollow = external_receipt_problems(coding, &json!({}), None, None);
+    assert!(
+        hollow
+            .iter()
+            .any(|problem| problem.contains("coding") && problem.contains("non-empty JSON object")),
+        "an empty receipt must be refused naming coding: {hollow:?}"
+    );
+    let arbitrary = external_receipt_problems(
+        coding,
+        &json!({"foo": 1}),
+        Some(
+            &json!({"input": {"run_id": "r", "tool": "coding.jobs_create", "input": {"kind": "check", "input": {}}}}),
+        ),
+        None,
+    );
+    assert!(
+        arbitrary.iter().any(|problem| problem.contains("coding")
+            && problem.contains("destination answer has no id")),
+        "an arbitrary object must be refused as missing destination-answer evidence: {arbitrary:?}"
+    );
+    let error_doc = external_receipt_problems(coding, &json!({"error": "boom"}), None, None);
+    assert!(
+        error_doc
+            .iter()
+            .any(|problem| problem.contains("coding") && problem.contains("error/refusal")),
+        "an error document must be refused naming coding: {error_doc:?}"
+    );
+    let speech = embedded
+        .iter()
+        .find(|manifest| manifest.key == "speech")
+        .expect("speech manifest");
+    let wrong_tool = external_receipt_problems(
+        speech,
+        &json!({
+            "audio_base64": "UklGRg==",
+            "duration_sec": 1.0,
+            "format": "wav",
+            "document": {"content_type": "audio/wav"}
+        }),
+        Some(
+            &json!({"input": {"run_id": "r", "tool": "coding.jobs_get", "input": {"text": "hello"}}}),
+        ),
+        None,
+    );
+    assert!(
+        wrong_tool
+            .iter()
+            .any(|problem| problem.contains("speech")
+                && problem.contains("recorded request names tool")),
+        "a receipt for another toolkit/tool must be refused naming speech: {wrong_tool:?}"
+    );
+    let webscraper = embedded
+        .iter()
+        .find(|manifest| manifest.key == "webscraper")
+        .expect("webscraper manifest");
+    let scraped = json!({
+        "status": "completed",
+        "error": null,
+        "html_content": "<html>Example</html>",
+        "url": "https://example.com",
+        "final_url": "https://example.com/",
+        "metadata": {"status_code": 200}
+    });
+    let good_input = json!({"input": {"run_id": "r", "tool": "webscraper.url_fetch", "input": {"url": "https://example.com"}}});
+    let good = external_receipt_problems(webscraper, &scraped, Some(&good_input), None);
+    assert!(
+        good.is_empty(),
+        "a valid webscraper receipt must pass: {good:?}"
+    );
+    let bad_input = json!({"input": {"run_id": "r", "tool": "webscraper.url_fetch", "input": {"url": "https://other.example"}}});
+    let mismatch = external_receipt_problems(webscraper, &scraped, Some(&bad_input), None);
+    assert!(
+        mismatch
+            .iter()
+            .any(|problem| problem.contains("webscraper") && problem.contains("does not match")),
+        "a mismatched request input must be refused naming webscraper: {mismatch:?}"
     );
 }
 
@@ -163,14 +1310,136 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
         );
     }
 
-    let usage = read_json(&day_dir().join("02b-zero-use-after.json"));
-    let rows = usage
-        .get("rows")
-        .and_then(serde_json::Value::as_array)
-        .unwrap_or_else(|| panic!("the zero-use report has no rows: {usage}"));
+    let embedded = manifests().expect("the embedded toolkit manifests parse");
+    let days = dated_dirs();
+    let usage_path = days
+        .iter()
+        .map(|day| day.join("02b-zero-use-after.json"))
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| {
+            panic!(
+                "no checked-in zero-use report (02b-zero-use-after.json) in any dated gate run under {}",
+                live_dir().display()
+            )
+        });
+    let usage = read_json(&usage_path);
+    let problems = zero_use_problems(embedded, &usage);
     assert!(
-        !rows.is_empty(),
-        "the zero-use report must name every published tool version"
+        problems.is_empty(),
+        "{}: {}",
+        usage_path.display(),
+        problems.join("; ")
+    );
+
+    // Negative fixtures: an incomplete report and a malformed row each name the toolkit/tool/field.
+    let mut incomplete = usage.clone();
+    incomplete["rows"]
+        .as_array_mut()
+        .expect("rows")
+        .retain(|row| row["toolkit"] != "webscraper");
+    let missing = zero_use_problems(embedded, &incomplete);
+    assert!(
+        missing.iter().any(|problem| problem.contains("webscraper")),
+        "a missing published toolkit must be named: {missing:?}"
+    );
+    let mut malformed = usage.clone();
+    let row = malformed["rows"]
+        .as_array_mut()
+        .expect("rows")
+        .first_mut()
+        .expect("row");
+    let _ = row.as_object_mut().expect("row").remove("owner");
+    let malformed_problems = zero_use_problems(embedded, &malformed);
+    assert!(
+        malformed_problems
+            .iter()
+            .any(|problem| problem.contains("owner")),
+        "a missing row field must be named: {malformed_problems:?}"
+    );
+    let mut inconsistent = usage.clone();
+    let zero_row = inconsistent["rows"]
+        .as_array_mut()
+        .expect("rows")
+        .iter_mut()
+        .find(|row| row["calls"].as_i64() == Some(0))
+        .expect("a zero-use row");
+    zero_row["zero_use"] = json!(false);
+    let inconsistent_problems = zero_use_problems(embedded, &inconsistent);
+    assert!(
+        inconsistent_problems
+            .iter()
+            .any(|problem| problem.contains("inconsistent")),
+        "inconsistent zero_use must be refused: {inconsistent_problems:?}"
+    );
+    let mut no_window = usage.clone();
+    let _ = no_window
+        .as_object_mut()
+        .expect("report")
+        .remove("window_days");
+    let no_window_problems = zero_use_problems(embedded, &no_window);
+    assert!(
+        no_window_problems
+            .iter()
+            .any(|problem| problem.contains("window_days")),
+        "a missing window must be refused: {no_window_problems:?}"
+    );
+
+    // Clause 4: the structured 409 tools.call refusal tied to the outage probe.
+    let probe = read_json(&live_dir().join(OUTAGE_PROBE));
+    let outage_path = days
+        .iter()
+        .map(|day| day.join("33-call-outage-2.json"))
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| {
+            panic!(
+                "clause-4 outage call receipt (33-call-outage-2.json) is missing from every dated gate run under {}",
+                live_dir().display()
+            )
+        });
+    let outage = read_json(&outage_path);
+    let outage_problems = outage_call_problems(embedded, &outage, &probe);
+    assert!(
+        outage_problems.is_empty(),
+        "{}: {}",
+        outage_path.display(),
+        outage_problems.join("; ")
+    );
+
+    // Negative fixtures: empty, plain non-structured, wrong toolkit/tool and no-409 are refused.
+    let empty = outage_call_problems(embedded, &Value::Null, &probe);
+    assert!(
+        empty.iter().any(|problem| problem.contains("clause-4")),
+        "an empty outage receipt must name clause-4 evidence: {empty:?}"
+    );
+    let plain_problems = outage_call_problems(
+        embedded,
+        &json!({"plain": "error: tools.call refused (409)"}),
+        &probe,
+    );
+    assert!(
+        plain_problems
+            .iter()
+            .any(|problem| problem.contains("schema")),
+        "a hollow plain object must be refused: {plain_problems:?}"
+    );
+    let mut wrong_tool = outage.clone();
+    wrong_tool["toolkit"] = json!("coding");
+    wrong_tool["tool"] = json!("coding.jobs_get");
+    let wrong = outage_call_problems(embedded, &wrong_tool, &probe);
+    assert!(
+        wrong
+            .iter()
+            .any(|problem| problem.contains("coding") && problem.contains("probe")),
+        "a wrong toolkit/tool must be named: {wrong:?}"
+    );
+    let mut no_409 = outage.clone();
+    no_409["status"] = json!(500);
+    let no_409_problems = outage_call_problems(embedded, &no_409, &probe);
+    assert!(
+        no_409_problems
+            .iter()
+            .any(|problem| problem.contains("409")),
+        "a receipt without the 409 refusal must be refused: {no_409_problems:?}"
     );
 }
 

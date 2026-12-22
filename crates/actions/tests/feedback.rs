@@ -2,7 +2,7 @@
 //!
 //! `cargo test -p conveyor-actions --test feedback`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, UsageContext, invoke, registry};
 use conveyor_auth::Role;

@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 # cargo-leptos builds the CSR bundle from this lib's `#[wasm_bindgen(start)]`. `rlib` is what
 # keeps the HOST-target build (`cargo check -p conveyor-web`, and therefore
@@ -104,3 +105,9 @@ lib-default-features = true
 leptos_router = { workspace = true }
 console_error_panic_hook = { workspace = true }
 sha2 = { workspace = true }
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"

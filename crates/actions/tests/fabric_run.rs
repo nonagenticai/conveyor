@@ -9,7 +9,7 @@
 //! procedure compiles to a `procedure` node carrying its key and caller input, while an unbound
 //! phase stays an `action` node (`crates/produce/src/define.rs`).
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

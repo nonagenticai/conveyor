@@ -10,8 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-store --test process_seed -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::process_seed::{self, ProcessSeedError, SeedCounts};
@@ -1228,6 +1227,31 @@ fn blog_article_process_fetches_vocabulary_before_research() {
         step(3).input_template["manifest"],
         serde_json::json!("{{steps.2.output.child_output.manifest}}"),
         "contract build reads the research child's manifest"
+    );
+}
+
+/// `@verify=BLOGDATE.4` — the shipped `blog_article.article` process threads the research
+/// hand-off's latest evidence date into `blog.contract_build` so a stale copied planned date is
+/// advanced to the evidence the run recorded.
+#[test]
+fn blog_article_process_threads_latest_evidence_date() {
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+    let named = catalogue.named.as_ref().expect("named.yaml is embedded");
+    let process = named
+        .processes
+        .iter()
+        .find(|process| process.key == "blog_article.article")
+        .expect("blog_article.article is embedded");
+    let step = process
+        .steps
+        .iter()
+        .find(|step| step.position == 3)
+        .expect("blog_article.article has a step 3");
+    assert_eq!(
+        step.input_template["latest_evidence_date"],
+        serde_json::json!("{{steps.2.output.child_output.latest_evidence_date}}"),
+        "contract build receives the research hand-off's latest evidence date: {}",
+        step.input_template
     );
 }
 

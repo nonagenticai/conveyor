@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-store --test privileges -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 #[tokio::test]
 async fn the_runtime_role_cannot_rewrite_facts_or_delete_the_anchor() {

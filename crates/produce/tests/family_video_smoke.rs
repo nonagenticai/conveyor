@@ -4,7 +4,7 @@
 //! and works: `action_reel` loads from its committed blueprint, compiles through the shared
 //! helper, and the workflow crate's publish validator accepts the definition.
 
-mod family_support;
+use crate::family_support;
 
 use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
 

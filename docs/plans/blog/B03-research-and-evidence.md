@@ -136,6 +136,11 @@ The value of this area is in what it refuses, not in what it wraps.
 - **Rejected: a substitute source.** A blog post summarising a book is not the book; a secondary
   source must be labelled as one in the text. The tools must make the substitute path unavailable
   rather than convenient.
+- **Rejected: a repository document as a source capture.** A conveyor code path is an artefact
+  (`kind = repo_path`), never a source id or a captured secondary source; `research.web_capture`
+  of a GitHub blob/raw/tree/edit URL, raw host URL or repository path is refused by compose,
+  merge and publish (`source_capture_invalid`). A retired book source cites a captured published
+  secondary source by its own section heading or capture URL, never by a repository-path section.
 - **The shelf's completeness is unresolved.** The strata shelf is private, and a 393-page PDF ingest
   was OOM-killed. That is an open question about capacity and coverage, not a proven defect of the
   integration and not a licence to cite a summary instead. The action reports what the shelf returns;

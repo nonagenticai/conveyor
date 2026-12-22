@@ -543,7 +543,59 @@ async fn read_merged_dossier(
     let document = Dossier::parse_toml(&text)
         .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?;
     let meta = document.meta.clone();
-    Ok(dossier_from_rows(meta, &rows, &document))
+    let dossier = dossier_from_rows(meta, &rows, &document);
+    enrich_capture_metadata(&mut *tx, ctx, dossier).await
+}
+
+/// Attach each source capture document's own status/date metadata (`Status: design, 2026-12-02`)
+/// to the dossier artefacts that rest on it.
+///
+/// The stored capture document the source names is the authority; a missing or body-less capture
+/// is skipped rather than refused so older dossiers still read. A source whose metadata is
+/// already recorded in the artefact note is idempotently rewritten to the same canonical note.
+async fn enrich_capture_metadata(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    mut dossier: Dossier,
+) -> Result<Dossier, ActionError> {
+    let mut metadata_by_source: BTreeMap<String, conveyor_blog::CaptureMetadata> = BTreeMap::new();
+    let mut seen_documents: BTreeMap<String, conveyor_blog::CaptureMetadata> = BTreeMap::new();
+    for source in &dossier.source {
+        let Some(document_id) = source
+            .document_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+        else {
+            continue;
+        };
+        if let Some(metadata) = seen_documents.get(document_id) {
+            if !metadata.is_empty() {
+                metadata_by_source.insert(source.id.clone(), metadata.clone());
+            }
+            continue;
+        }
+        let Ok(id) = Uuid::parse_str(document_id) else {
+            continue;
+        };
+        let document = get_document_tx(&mut *tx, ctx.tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read a source capture document for status metadata");
+                ActionError::internal()
+            })?;
+        let metadata = document
+            .as_ref()
+            .and_then(|document| document.body.as_deref())
+            .map(conveyor_blog::parse_capture_metadata)
+            .unwrap_or_default();
+        if !metadata.is_empty() {
+            metadata_by_source.insert(source.id.clone(), metadata.clone());
+        }
+        seen_documents.insert(document_id.to_owned(), metadata);
+    }
+    conveyor_blog::apply_to_dossier(&mut dossier, &metadata_by_source);
+    Ok(dossier)
 }
 
 /// Rebuild the pure [`Dossier`] the evidence rows record.
@@ -784,6 +836,10 @@ pub struct ArtefactIn {
     pub reference: String,
     /// The observation date, ISO `YYYY-MM-DD`.
     pub date: String,
+    /// Optional note carried into the dossier artefact; capture status/date metadata is merged
+    /// deterministically from the stored capture document body.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 /// A typed research reference, built from a `research.*` result rather than hand-written TOML.
@@ -827,6 +883,12 @@ pub struct DossierMergeIn {
     /// The title of the stored merged dossier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// The pinned vocabulary fetched before the research child, when supplied. Its
+    /// `sources_metadata` tells the merge whether a source id is a captured secondary source
+    /// (including a retired book id), so a conveyor repository-path claim set cannot be
+    /// attributed to it without a claim from the captured secondary source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
 }
 
 /// One conflict, as the action returns it.
@@ -1265,7 +1327,7 @@ async fn blog_dossier_merge(
                 ),
             ));
         }
-        let (url, document_id) = match reference.capture.as_ref() {
+        let (url, document_id, capture_metadata) = match reference.capture.as_ref() {
             None => {
                 return Err(bad(
                     "source_uncaptured",
@@ -1311,9 +1373,31 @@ async fn blog_dossier_merge(
                 // (`external_ref` / `meta.url`); derive it so the merged secondary claim
                 // carries the captured url the ledger requires.
                 if url.is_none() {
-                    url = document_url;
+                    url = document_url.clone();
                 }
-                (url, Some(document_id.to_string()))
+                // SOURCE-MAP: a conveyor code path is not a source; a repository blob/raw URL
+                // is an artefact, never the captured published secondary source for a source id.
+                let repository_capture = document_url
+                    .as_deref()
+                    .is_some_and(conveyor_blog::is_repository_document_reference)
+                    || url
+                        .as_deref()
+                        .is_some_and(conveyor_blog::is_repository_document_reference);
+                if repository_capture {
+                    return Err(bad(
+                        "source_capture_invalid",
+                        format!(
+                            "research source '{}' names repository document capture {url:?}; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source — capture the published secondary source for the source id instead",
+                            reference.source_id
+                        ),
+                    ));
+                }
+                let metadata = captured
+                    .body
+                    .as_deref()
+                    .map(conveyor_blog::parse_capture_metadata)
+                    .unwrap_or_default();
+                (url, Some(document_id.to_string()), metadata)
             }
         };
 
@@ -1340,6 +1424,23 @@ async fn blog_dossier_merge(
                     "research source '{}' has kind '{}'; §4 accepts only a captured secondary \
                      source (kind = \"secondary\")",
                     reference.source_id, reference.kind
+                ),
+            ));
+        }
+
+        // When the pinned vocabulary is supplied it is the registry authority: a source id must
+        // exist in sources.toml.
+        if let Some(vocabulary) = input.vocabulary.as_ref()
+            && !vocabulary.sources.contains(&reference.source_id)
+            && !vocabulary
+                .sources_metadata
+                .contains_key(&reference.source_id)
+        {
+            return Err(bad(
+                "source_id_invalid",
+                format!(
+                    "research source '{}' is not a source id in docs/blog/sources.toml",
+                    reference.source_id
                 ),
             ));
         }
@@ -1408,6 +1509,25 @@ async fn blog_dossier_merge(
             }
         }
 
+        // SOURCE-MAP: a conveyor code path is not a source. Every research source — book,
+        // secondary, primary — needs at least one claim from the captured published source it
+        // names (a section heading or capture URL locator), not only repository-path claims. This
+        // is unconditional: the registry's kind label never makes a misattributed source valid.
+        if !reference.claims.iter().any(|claim| {
+            let locator = claim.locator.trim();
+            !locator.is_empty()
+                && repo_path_locator(locator).is_none()
+                && !conveyor_blog::is_repository_document_reference(locator)
+        }) {
+            return Err(bad(
+                "source_misattributed",
+                format!(
+                    "research source '{}' has only conveyor repository-path claims; a source needs at least one claim from its captured published source (a section heading or capture URL locator), not a conveyor repository document",
+                    reference.source_id
+                ),
+            ));
+        }
+
         // B04 (§5): an artefact names one of this source's own claims by exact text, carries a kind
         // from the closed set, a non-empty ref and an ISO date. Refusing in the typed path names the
         // field before the merge assigns ids; `merged_rows` would only refuse the date, after the
@@ -1463,7 +1583,7 @@ async fn blog_dossier_merge(
                 kind: Some(artefact.kind.clone()),
                 reference: artefact.reference.clone(),
                 date: artefact.date.clone(),
-                note: None,
+                note: conveyor_blog::annotate_note(artefact.note.as_deref(), &capture_metadata),
             });
         }
 
@@ -1517,7 +1637,8 @@ async fn blog_dossier_merge(
             }
         }
     }
-    let merged = merge(&dossiers);
+    let mut merged = merge(&dossiers);
+    merged.dossier = enrich_capture_metadata(&mut *tx, &ctx, merged.dossier).await?;
     let toml = merged
         .dossier
         .to_toml()
@@ -1619,6 +1740,26 @@ fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
 
     let mut artefacts = Vec::with_capacity(dossier.artefact.len());
     for artefact in &dossier.artefact {
+        let kind = artefact.kind.as_deref().map(str::trim).unwrap_or("");
+        if !conveyor_blog::ARTEFACT_KINDS.contains(&kind) {
+            return Err(bad(
+                "artefact_kind_invalid",
+                format!(
+                    "artefact '{}' carries kind {kind:?}; §5 accepts one of {}",
+                    artefact.reference,
+                    conveyor_blog::ARTEFACT_KINDS.join(", ")
+                ),
+            ));
+        }
+        if artefact.reference.trim().is_empty() {
+            return Err(bad(
+                "artefact_reference_missing",
+                format!(
+                    "artefact for claim '{}' has no ref; §5 requires a repo path, pull request, migration, metric or deployment",
+                    artefact.claim
+                ),
+            ));
+        }
         let observed_date =
             NaiveDate::parse_from_str(&artefact.date, "%Y-%m-%d").map_err(|_| {
                 bad(
@@ -1629,9 +1770,26 @@ fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
                     ),
                 )
             })?;
+        let resolved_claim = claims
+            .iter()
+            .find(|claim| {
+                claim.stable_id == artefact.claim
+                    || conveyor_blog::normalize(&claim.claim_text)
+                        == conveyor_blog::normalize(&artefact.claim)
+            })
+            .map(|claim| claim.stable_id.clone());
+        let Some(claim_stable_id) = resolved_claim else {
+            return Err(bad(
+                "artefact_claim_unresolved",
+                format!(
+                    "artefact names claim {:?}, which the merged dossier does not carry as a stable id or claim text",
+                    artefact.claim
+                ),
+            ));
+        };
         artefacts.push(NewArtefact {
-            claim_stable_id: artefact.claim.clone(),
-            kind: artefact.kind.clone().unwrap_or_default(),
+            claim_stable_id,
+            kind: kind.to_owned(),
             reference: artefact.reference.clone(),
             observed_date,
             note: artefact.note.clone(),
@@ -2149,6 +2307,12 @@ pub struct BeatSlicesOut {
     /// The captured evidence documents the dossier names, in source order.
     #[serde(default)]
     pub captures: Vec<CaptureOut>,
+    /// The latest evidence observation date (`YYYY-MM-DD`) across the merged dossier's artefact
+    /// dates and the captures' `fetched_at` date prefixes; null when the dossier records none.
+    ///
+    /// `blog.contract_build` consumes this so a stale planned `published` date copied from an
+    /// earlier run cannot precede evidence this run actually recorded.
+    pub latest_evidence_date: Option<String>,
     /// The approved outline, passed through untouched.
     pub outline: String,
     /// The manifest keys the outline planner proposed, when it returned them.
@@ -2288,6 +2452,18 @@ async fn blog_beat_slices(
     let dossier_claim_ids = conveyor_blog::slice::claim_ids(&dossier);
     normalize_beat_claims(&mut outline, &dossier_claim_ids)?;
     let captures = capture_summaries(&mut *tx, &ctx, &dossier).await?;
+    let mut latest_evidence: Option<NaiveDate> = None;
+    for artefact in &dossier.artefact {
+        if let Ok(date) = NaiveDate::parse_from_str(artefact.date.trim(), "%Y-%m-%d") {
+            latest_evidence = Some(latest_evidence.map_or(date, |current| current.max(date)));
+        }
+    }
+    for capture in &captures {
+        if let Some(date) = iso_date_prefix(&capture.fetched_at) {
+            latest_evidence = Some(latest_evidence.map_or(date, |current| current.max(date)));
+        }
+    }
+    let latest_evidence_date = latest_evidence.map(|date| date.format("%Y-%m-%d").to_string());
 
     let mut beat_slices = BTreeMap::new();
     let mut claim_ids = BTreeMap::new();
@@ -2317,9 +2493,17 @@ async fn blog_beat_slices(
             toml: merged_toml,
         },
         captures,
+        latest_evidence_date,
         outline: outline.outline,
         manifest: outline.manifest,
     }))
+}
+
+/// The leading `YYYY-MM-DD` date of a timestamp string, when it parses.
+fn iso_date_prefix(value: &str) -> Option<NaiveDate> {
+    let trimmed = value.trim();
+    let candidate = trimmed.get(..10).unwrap_or(trimmed);
+    NaiveDate::parse_from_str(candidate, "%Y-%m-%d").ok()
 }
 
 /// The capture metadata for every source in `dossier` that names a stored capture document.
@@ -3884,7 +4068,12 @@ fn derive_review_target(
             "the editor returned unverifiable; no beat can be derived and no fixer runs".to_owned(),
         )),
         conveyor_blog::Verdict::Fail => {
-            let beat = verdict.row.structural_beat().to_owned();
+            // The editor quotes the exact sentence it judged; locate that quote in the authored
+            // beats first (a leak or status failure can sit in any beat), then fall back to the
+            // row's fixed structural beat.
+            let beat = conveyor_blog::beat_for_text(sections, &verdict.quote)
+                .filter(|beat| sections.beats.contains_key(beat))
+                .unwrap_or_else(|| verdict.row.structural_beat().to_owned());
             if !sections.beats.contains_key(&beat) {
                 return Err(bad(
                     "review_target_underivable",
@@ -4790,12 +4979,26 @@ async fn normalize_research_captures_tx(
             "document_id".to_owned(),
             Value::String(document.id.to_string()),
         );
-        if let Some(supplied) = capture_object.get("url").and_then(Value::as_str)
-            && let Some(stored) = capture_document_url(&document)
-            && supplied.trim() != stored.as_str()
+        let stored_url = capture_document_url(&document);
+        if stored_url
+            .as_deref()
+            .is_some_and(conveyor_blog::is_repository_document_reference)
         {
-            if capture_url_matches(supplied, &stored) {
-                capture_object.insert("url".to_owned(), Value::String(stored));
+            return Err(bad(
+                "source_capture_invalid",
+                format!(
+                    "research source '{source_id}' capture document {} names repository document {:?}; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source",
+                    document.id,
+                    stored_url.as_deref().unwrap_or("")
+                ),
+            ));
+        }
+        if let Some(supplied) = capture_object.get("url").and_then(Value::as_str)
+            && let Some(stored) = stored_url.as_deref()
+            && supplied.trim() != stored
+        {
+            if capture_url_matches(supplied, stored) {
+                capture_object.insert("url".to_owned(), Value::String(stored.to_owned()));
             } else {
                 return Err(bad(
                     "capture_url_mismatch",
@@ -4805,6 +5008,23 @@ async fn normalize_research_captures_tx(
                     ),
                 ));
             }
+        }
+        let final_url = capture_object
+            .get("url")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .or_else(|| stored_url.clone());
+        if final_url
+            .as_deref()
+            .is_some_and(conveyor_blog::is_repository_document_reference)
+        {
+            return Err(bad(
+                "source_capture_invalid",
+                format!(
+                    "research source '{source_id}' names repository document capture {:?}; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source",
+                    final_url.as_deref().or(stored_url.as_deref()).unwrap_or("")
+                ),
+            ));
         }
     }
     Ok(research)
@@ -4980,11 +5200,14 @@ async fn blog_vocabulary_fetch(
 }
 
 /// `blog.contract_build` input: the pinned vocabulary, the outline planner's manifest keys, the
-/// brief fields, and the explicit publication dates.
+/// brief fields, the explicit publication dates and the research hand-off's latest evidence date.
 ///
 /// The action is pure and deterministic — no clock, no network, no row. `published` and `updated`
-/// are explicit inputs frozen into the run by `blog.start`, so a replay renders the same contract
-/// bytes.
+/// are explicit inputs frozen into the run by `blog.start`; when the research hand-off's
+/// `latest_evidence_date` is later than `published`, the contract advances `published` (and
+/// `updated` when earlier) to that evidence date, so a stale planned date copied from an earlier
+/// run never precedes evidence this run recorded. The same explicit inputs replay to the same
+/// contract bytes.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContractBuildIn {
@@ -5011,6 +5234,11 @@ pub struct ContractBuildIn {
     pub published: String,
     /// The article's last-updated date, `YYYY-MM-DD` (not earlier than `published`).
     pub updated: String,
+    /// The latest evidence observation date (`YYYY-MM-DD`) from the research hand-off: the max
+    /// of the merged dossier's artefact dates and the captures' `fetched_at` date prefixes.
+    /// When later than `published`, the contract advances `published` and `updated` to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latest_evidence_date: Option<String>,
 }
 
 fn contract_error(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
@@ -5358,7 +5586,7 @@ async fn blog_contract_build(
         sources.join(", ")
     };
 
-    let published =
+    let mut published =
         NaiveDate::parse_from_str(input.published.trim(), "%Y-%m-%d").map_err(|_| {
             contract_error(
                 "published",
@@ -5366,19 +5594,43 @@ async fn blog_contract_build(
                 format!("published {:?} is not YYYY-MM-DD", input.published),
             )
         })?;
-    let updated = NaiveDate::parse_from_str(input.updated.trim(), "%Y-%m-%d").map_err(|_| {
-        contract_error(
-            "updated",
-            "date_format",
-            format!("updated {:?} is not YYYY-MM-DD", input.updated),
-        )
-    })?;
+    let mut updated =
+        NaiveDate::parse_from_str(input.updated.trim(), "%Y-%m-%d").map_err(|_| {
+            contract_error(
+                "updated",
+                "date_format",
+                format!("updated {:?} is not YYYY-MM-DD", input.updated),
+            )
+        })?;
     if updated < published {
         return Err(contract_error(
             "updated",
             "date_order",
             "updated is earlier than published",
         ));
+    }
+    // A stale planned date copied from an earlier run must not precede the evidence this run
+    // recorded: advance the publication/updated dates to the research hand-off's latest
+    // evidence date. The action stays deterministic; the evidence date is an explicit input.
+    if let Some(raw) = input
+        .latest_evidence_date
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        let evidence = NaiveDate::parse_from_str(raw, "%Y-%m-%d").map_err(|_| {
+            contract_error(
+                "latest_evidence_date",
+                "date_format",
+                format!("latest_evidence_date {raw:?} is not YYYY-MM-DD"),
+            )
+        })?;
+        if evidence > published {
+            published = evidence;
+        }
+        if updated < published {
+            updated = published;
+        }
     }
 
     let join_pairs = |pairs: &[(String, String)]| -> String {

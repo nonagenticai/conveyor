@@ -23,8 +23,19 @@
 //! * [`TokenSource::Byo`] — the tenant's own token, stored **raw**. The engine accepts both
 //!   shapes; a mint never overwrites a raw row (only this command rewrites a row, explicitly).
 //!
-//! The value is never printed and never logged; the report names the secret, its source and (for
-//! a mint) its expiry.
+//! # Canonical and legacy rows
+//!
+//! conveyor#3209's v2 service registry resolves the engine's canonical `<service>.token` rows
+//! first (`llm_medium.token`, `decision_model.token`, …), while actions still declare legacy
+//! aliases (`inference.token`, `laya.token`). Migration 0232 copied the aliases to the canonical
+//! rows once at migration time, so the refresh and fill must write **every managed row** of a
+//! service together: a minted canonical row left behind the refreshed alias expires and the
+//! engine answers 403 `token_invalid`. The scheduled refresh is the idempotent reconciliation
+//! path for stale canonical copies; `conveyor admin upstream-token --service inference --mint`
+//! reconciles one tenant immediately.
+//!
+//! The value is never printed and never logged; the report names the secrets, their source and
+//! (for a mint) the expiry.
 
 use chrono::{DateTime, Utc};
 use conveyor_auth::LicenceSyncClient;
@@ -49,6 +60,10 @@ pub const ASR_TOKEN_SECRET: &str = "asr.token";
 pub const VLM_TOKEN_SECRET: &str = "vlm.token";
 /// The sealed secret the service_endpoint `ocr` row carries (`analyse.ocr`).
 pub const OCR_TOKEN_SECRET: &str = "ocr.token";
+/// The canonical sealed secret the v2 registry names for the `llm_medium` tier.
+pub const LLM_MEDIUM_TOKEN_SECRET: &str = "llm_medium.token";
+/// The canonical sealed secret the v2 registry names for the `decision_model` service.
+pub const DECISION_MODEL_TOKEN_SECRET: &str = "decision_model.token";
 
 /// The upstream services whose tenant credential the conveyor sends as the bearer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -118,7 +133,9 @@ impl UpstreamService {
         UpstreamService::Ocr,
     ];
 
-    /// The sealed secret's name — the key the engine's `auth` (or a binding alias) names.
+    /// The sealed secret's declared name — the key the engine's `auth` (or a binding alias)
+    /// names. This is the legacy alias for `laya` and `inference`; use [`Self::managed_secrets`]
+    /// for the full set of rows a service owns.
     pub fn secret(self) -> &'static str {
         match self {
             Self::Laya => conveyor_actions::process::judge::LAYA_TOKEN_SECRET,
@@ -131,6 +148,31 @@ impl UpstreamService {
             Self::Asr => ASR_TOKEN_SECRET,
             Self::Vlm => VLM_TOKEN_SECRET,
             Self::Ocr => OCR_TOKEN_SECRET,
+        }
+    }
+
+    /// Every sealed row this service's credential lives in: the canonical `<service>.token`
+    /// row first (the v2 registry's engine-read credential), then any legacy alias the actions
+    /// still declare. `laya` and `inference` own two rows from migration 0232; every other
+    /// service owns its single declared row.
+    pub fn managed_secrets(self) -> &'static [&'static str] {
+        match self {
+            Self::Laya => &[
+                DECISION_MODEL_TOKEN_SECRET,
+                conveyor_actions::process::judge::LAYA_TOKEN_SECRET,
+            ],
+            Self::Inference => &[
+                LLM_MEDIUM_TOKEN_SECRET,
+                conveyor_actions::integrations::inference::INFERENCE_TOKEN_SECRET,
+            ],
+            Self::Speech => &[SPEECH_TOKEN_SECRET],
+            Self::Strata => &[STRATA_TOKEN_SECRET],
+            Self::Lean4 => &[conveyor_actions::integrations::lean4::LEAN4_TOKEN_SECRET],
+            Self::ImageGen => &[IMAGE_GEN_TOKEN_SECRET],
+            Self::Tts => &[TTS_TOKEN_SECRET],
+            Self::Asr => &[ASR_TOKEN_SECRET],
+            Self::Vlm => &[VLM_TOKEN_SECRET],
+            Self::Ocr => &[OCR_TOKEN_SECRET],
         }
     }
 
@@ -169,8 +211,10 @@ pub enum TokenSource {
 /// What was written — never the token.
 #[derive(Debug)]
 pub struct Filled {
-    /// The secret's name.
+    /// The service's declared secret name (the legacy alias for `laya` and `inference`).
     pub secret: &'static str,
+    /// Every sealed row written by this fill: the canonical row first, then any legacy alias.
+    pub secrets: Vec<&'static str>,
     /// `byo` (raw) or `licences` (minted).
     pub source: &'static str,
     /// The minted token's expiry, when the licences service named one.
@@ -258,6 +302,108 @@ async fn mint_token(
         .map_err(|error| format!("licences mint: {error}"))
 }
 
+/// Produce the sealed value for `service` from `source` — a minted licences envelope or the raw
+/// BYO token — without writing any row yet. The value never leaves this process and is never
+/// logged.
+async fn seal_value(
+    clients: MintClients<'_>,
+    tenant_id: TenantId,
+    tenant_slug: &str,
+    service: UpstreamService,
+    source: TokenSource,
+) -> Result<(Vec<u8>, &'static str, Option<String>), String> {
+    match source {
+        TokenSource::Mint => {
+            let minted = mint_token(clients, tenant_id, tenant_slug, service).await?;
+            let expires_at = minted.expires_at.clone();
+            let envelope = json!({
+                "token": minted.token,
+                "expires_at": expires_at,
+                "source": "licences",
+                "licence_id": minted.license_id,
+            });
+            let bytes = serde_json::to_vec(&envelope)
+                .map_err(|error| format!("encode the minted envelope: {error}"))?;
+            Ok((bytes, "licences", Some(expires_at)))
+        }
+        TokenSource::Byo(raw) => {
+            if raw.is_empty() {
+                return Err("the token read from stdin is empty".to_owned());
+            }
+            Ok((raw, "byo", None))
+        }
+    }
+}
+
+/// How [`write_managed_rows`] treats an existing sealed row.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WritePolicy {
+    /// Explicit admin fill: rotate or create every managed row.
+    All,
+    /// Refresh: rotate an existing minted envelope and create an absent row; leave a raw BYO
+    /// row byte-identical and report it skipped.
+    MintedOrAbsent,
+}
+
+/// Write `value` to every managed secret row of a service in one tenant transaction.
+///
+/// Returns `(written, skipped)`: the rows rotated or created, and the existing raw rows left
+/// alone under [`WritePolicy::MintedOrAbsent`]. The transaction commits only after every eligible
+/// row is written, so a failure never leaves a half-synchronised credential behind.
+async fn write_managed_rows(
+    pool: &PgPool,
+    tenant_id: TenantId,
+    names: &'static [&'static str],
+    value: &[u8],
+    policy: WritePolicy,
+) -> Result<(Vec<&'static str>, Vec<&'static str>), String> {
+    let mut tx = store::begin_scoped(pool, tenant_id)
+        .await
+        .map_err(|error| format!("begin the tenant transaction: {error}"))?;
+    let mut written = Vec::new();
+    let mut skipped = Vec::new();
+    for &name in names {
+        let existing: Option<(Uuid, i64)> =
+            sqlx::query_as("SELECT id, version FROM secret WHERE tenant_id = $1 AND name = $2")
+                .bind(tenant_id.as_uuid())
+                .bind(name)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|error| format!("read the {name} secret: {error}"))?;
+        match existing {
+            Some((id, version)) => {
+                if policy == WritePolicy::MintedOrAbsent {
+                    let current = store::secret::open_named_tx(&mut tx, tenant_id, name)
+                        .await
+                        .map_err(|error| format!("open {name}: {error}"))?;
+                    if !is_minted_envelope(&current) {
+                        skipped.push(name);
+                        continue;
+                    }
+                }
+                let version = u64::try_from(version)
+                    .ok()
+                    .and_then(|value| Version::new(value).ok())
+                    .ok_or_else(|| format!("the {name} secret carries an unusable version"))?;
+                store::secret::rotate_secret_tx(&mut tx, tenant_id, id, version, value)
+                    .await
+                    .map_err(|error| format!("rotate {name}: {error}"))?;
+                written.push(name);
+            }
+            None => {
+                store::secret::create_secret_tx(&mut tx, tenant_id, name, value, "tenant")
+                    .await
+                    .map_err(|error| format!("create {name}: {error}"))?;
+                written.push(name);
+            }
+        }
+    }
+    tx.commit()
+        .await
+        .map_err(|error| format!("commit the tenant secrets: {error}"))?;
+    Ok((written, skipped))
+}
+
 /// Seal the tenant's token for `service`.
 ///
 /// `clients` are the licences clients the deployment configured — `conveyor-bundle-minter`
@@ -265,7 +411,9 @@ async fn mint_token(
 /// the backend's credential. A [`TokenSource::Byo`] fill needs no client; a mint without the
 /// one the service needs is refused before any HTTP call and before any row is written.
 ///
-/// A row that already exists is rotated — the old value does not survive, by design.
+/// Every managed row for `service` — the canonical `<service>.token` and any legacy alias — is
+/// written or rotated in one transaction. A row that already exists is rotated: the old value
+/// does not survive, by design.
 pub async fn fill(
     pool: &PgPool,
     clients: MintClients<'_>,
@@ -278,60 +426,19 @@ pub async fn fill(
         .map_err(|error| format!("read tenant {tenant_slug:?}: {error}"))?
         .ok_or_else(|| format!("no tenant {tenant_slug:?}"))?;
 
-    let (value, source_name, expires_at) = match source {
-        TokenSource::Mint => {
-            let minted = mint_token(clients, tenant_id, tenant_slug, service).await?;
-            let expires_at = minted.expires_at.clone();
-            let envelope = json!({
-                "token": minted.token,
-                "expires_at": expires_at,
-                "source": "licences",
-                "licence_id": minted.license_id,
-            });
-            let bytes = serde_json::to_vec(&envelope)
-                .map_err(|error| format!("encode the minted envelope: {error}"))?;
-            (bytes, "licences", Some(expires_at))
-        }
-        TokenSource::Byo(raw) => {
-            if raw.is_empty() {
-                return Err("the token read from stdin is empty".to_owned());
-            }
-            (raw, "byo", None)
-        }
-    };
-
-    let name = service.secret();
-    let mut tx = store::begin_scoped(pool, tenant_id)
-        .await
-        .map_err(|error| format!("begin the tenant transaction: {error}"))?;
-    let existing: Option<(Uuid, i64)> =
-        sqlx::query_as("SELECT id, version FROM secret WHERE tenant_id = $1 AND name = $2")
-            .bind(tenant_id.as_uuid())
-            .bind(name)
-            .fetch_optional(&mut *tx)
-            .await
-            .map_err(|error| format!("read the {name} secret: {error}"))?;
-    match existing {
-        Some((id, version)) => {
-            let version = u64::try_from(version)
-                .ok()
-                .and_then(|value| Version::new(value).ok())
-                .ok_or_else(|| format!("the {name} secret carries an unusable version"))?;
-            store::secret::rotate_secret_tx(&mut tx, tenant_id, id, version, &value)
-                .await
-                .map_err(|error| format!("rotate {name}: {error}"))?;
-        }
-        None => {
-            store::secret::create_secret_tx(&mut tx, tenant_id, name, &value, "tenant")
-                .await
-                .map_err(|error| format!("create {name}: {error}"))?;
-        }
-    }
-    tx.commit()
-        .await
-        .map_err(|error| format!("commit {name}: {error}"))?;
+    let (value, source_name, expires_at) =
+        seal_value(clients, tenant_id, tenant_slug, service, source).await?;
+    let (written, _skipped) = write_managed_rows(
+        pool,
+        tenant_id,
+        service.managed_secrets(),
+        &value,
+        WritePolicy::All,
+    )
+    .await?;
     Ok(Filled {
-        secret: name,
+        secret: service.secret(),
+        secrets: written,
         source: source_name,
         expires_at,
     })
@@ -352,9 +459,13 @@ pub struct RefreshReport {
 
 /// Refresh every minted upstream secret the tenant already has (#1768).
 ///
-/// A row is refreshed only when it exists **and** its value is a `source: "licences"` envelope;
-/// a BYO/raw row is never rewritten and an absent row is never created. The mint goes through
-/// the service's own licences app, so rotating lean4 cannot touch inference.
+/// Each service's managed rows are refreshed as one credential: a row is refreshed only when it
+/// exists **and** its value is a `source: "licences"` envelope; a BYO/raw row is never rewritten
+/// and a service with no minted row is never minted. When one managed row is minted, the single
+/// mint writes every minted row and creates any absent managed row, so the canonical
+/// `llm_medium.token` / `decision_model.token` copies migration 0232 made are brought back in
+/// step with the refreshed legacy aliases. The mint goes through the service's own licences app,
+/// so rotating lean4 cannot touch inference.
 ///
 /// The bundle-token mint has a hard 60-minute cap (`apps/licenses`' route accepts `ttl_minutes`
 /// 1..=60), so the worker runs this every 15 minutes and re-mints those rows each tick. The
@@ -385,31 +496,75 @@ pub async fn refresh_minted_tokens(
     };
     let now = Utc::now();
     for service in UpstreamService::ALL {
-        let name = service.secret();
-        let value = match read_secret(pool, tenant, name).await {
-            Ok(Some(value)) => value,
-            // Absent is the tenant never using the service: never create a row for it.
-            Ok(None) => continue,
-            Err(error) => {
-                report.failed.push((name, error));
-                continue;
+        let names = service.managed_secrets();
+        let mut minted: Vec<&'static str> = Vec::new();
+        let mut raw: Vec<&'static str> = Vec::new();
+        let mut minted_value: Option<Vec<u8>> = None;
+        let mut read_failed = false;
+        for &name in names {
+            match read_secret(pool, tenant, name).await {
+                Ok(Some(value)) => {
+                    if is_minted_envelope(&value) {
+                        minted.push(name);
+                        if minted_value.is_none() {
+                            minted_value = Some(value);
+                        }
+                    } else {
+                        raw.push(name);
+                    }
+                }
+                // Absent: a service with no row at all is never used; a missing alias beside a
+                // minted row is created by the write below.
+                Ok(None) => {}
+                Err(error) => {
+                    report.failed.push((name, error));
+                    read_failed = true;
+                }
             }
-        };
-        if !is_minted_envelope(&value) {
-            report.skipped.push(name);
+        }
+        if read_failed {
+            continue;
+        }
+        report.skipped.extend(raw);
+        if minted.is_empty() {
             continue;
         }
         if service.uses_active_licence()
-            && envelope_expires_at(&value).is_some_and(|expires_at| {
-                (expires_at - now).num_seconds() > LICENCE_TOKEN_REFRESH_WINDOW_SECS
-            })
+            && minted_value
+                .as_deref()
+                .and_then(envelope_expires_at)
+                .is_some_and(|expires_at| {
+                    (expires_at - now).num_seconds() > LICENCE_TOKEN_REFRESH_WINDOW_SECS
+                })
         {
-            report.kept.push(name);
+            report.kept.extend(minted);
             continue;
         }
-        match fill(pool, clients, &slug, service, TokenSource::Mint).await {
-            Ok(filled) => report.refreshed.push(filled),
-            Err(error) => report.failed.push((name, error)),
+        let (value, source_name, expires_at) =
+            match seal_value(clients, tenant, &slug, service, TokenSource::Mint).await {
+                Ok(sealed) => sealed,
+                Err(error) => {
+                    report.failed.push((service.secret(), error));
+                    continue;
+                }
+            };
+        match write_managed_rows(pool, tenant, names, &value, WritePolicy::MintedOrAbsent).await {
+            Ok((written, skipped_now)) => {
+                for name in skipped_now {
+                    if !report.skipped.contains(&name) {
+                        report.skipped.push(name);
+                    }
+                }
+                if !written.is_empty() {
+                    report.refreshed.push(Filled {
+                        secret: service.secret(),
+                        secrets: written,
+                        source: source_name,
+                        expires_at,
+                    });
+                }
+            }
+            Err(error) => report.failed.push((service.secret(), error)),
         }
     }
     report

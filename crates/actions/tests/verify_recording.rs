@@ -4,7 +4,7 @@
 //!
 //! `cargo test -p conveyor-actions --test verify_recording`.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

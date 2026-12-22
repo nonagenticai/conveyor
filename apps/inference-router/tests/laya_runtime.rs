@@ -5,7 +5,7 @@
 //! Every external endpoint is an axum stub on an ephemeral localhost port; each test gets a fresh
 //! migrated Postgres database from `common`.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -996,7 +996,8 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
     assert_eq!(stored, 0, "a held lease must skip the pass");
     assert!(cache.is_empty());
 
-    // Expire the other holder's lease: the next pass derives, stores and caches version 2.
+    // Expire the other holder's lease: the next pass sees fewer than 20 judged candidate
+    // samples, preserves the stored policy and stores nothing.
     sqlx::query(
         "UPDATE inference_laya_lease SET expires_at = now() - interval '1 second'
           WHERE worker = 'policy_updater'",
@@ -1007,16 +1008,15 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
     let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
         .await
         .expect("updater pass");
-    assert_eq!(stored, 1);
+    assert_eq!(
+        stored, 0,
+        "insufficient judged samples must store no version"
+    );
     let loaded = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeLong)
         .await
         .expect("load policy")
         .expect("policy exists");
-    assert_eq!(loaded.version, 2);
-    assert!(
-        !loaded.same_routing_as(&previous),
-        "derived thresholds must differ from the shadow default"
-    );
+    assert_eq!(loaded, previous);
     assert_eq!(
         cache
             .get(tenant(), TrafficClass::ToolFreeLong)
@@ -1032,17 +1032,17 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
     .fetch_one(&db.pool)
     .await
     .expect("policy history count");
-    assert_eq!(history, 2, "each stored version is audited");
+    assert_eq!(history, 1, "the seeded version is the only audited row");
     let body = scrape_metrics().await;
     assert!(
         (metric_value(
             &body,
             "inference_router_laya_policy_version",
             &[("traffic_class", "tool_free_long")],
-        ) - 2.0)
+        ) - 1.0)
             .abs()
             < 1e-9,
-        "the policy version gauge must reflect version 2:\n{body}"
+        "the policy version gauge must reflect version 1:\n{body}"
     );
     assert!(
         (metric_value(
@@ -1067,7 +1067,7 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
         .await
         .expect("load policy")
         .expect("policy exists");
-    assert_eq!(loaded_again.version, 2);
+    assert_eq!(loaded_again.version, 1);
     let history: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM inference_laya_policy_history
           WHERE tenant_id = $1 AND traffic_class = $2",
@@ -1077,7 +1077,7 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
     .fetch_one(&db.pool)
     .await
     .expect("policy history count");
-    assert_eq!(history, 2);
+    assert_eq!(history, 1);
 
     // Low judged quality under an enabled enforce policy triggers a backoff to off.
     let mut enforced = LayaPolicy::shadow_default(tenant_b(), TrafficClass::ToolBearing);
@@ -2553,21 +2553,23 @@ async fn quality_floor_uses_disjoint_bucket_samples_and_min_n() {
         .await
         .expect("insufficient-sample updater pass");
     assert_eq!(
-        stored, 1,
-        "tenant B threshold update; tenant A off policy is untouched"
+        stored, 0,
+        "19 judged candidate samples must neither breach nor rewrite tenant B; tenant A off is untouched"
     );
     let maintained = load_policy(&db.pool, tenant_b(), TrafficClass::ToolFreeLong)
         .await
         .expect("load policy")
         .expect("policy exists");
+    assert_eq!(
+        maintained, second,
+        "insufficient samples preserve the seeded policy unchanged"
+    );
+    assert_eq!(maintained.version, 1);
     assert_eq!(maintained.mode, PolicyMode::Enforce);
     assert!(maintained.enabled);
-    assert_eq!(maintained.evidence["backoff"], json!(false));
-    assert_eq!(
-        maintained.evidence["quality"]["outcome"],
-        "insufficient_candidate_samples"
-    );
-    assert_eq!(maintained.evidence["quality"]["candidate_samples"], 19);
+    assert_eq!(maintained.small_safe_min_probability, 0.7);
+    assert_eq!(maintained.corroborating_min_probability, 0.7);
+    assert_eq!(maintained.min_margin, 0.1);
     let tenant_a = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeLong)
         .await
         .expect("load policy")
@@ -3369,4 +3371,148 @@ default_chain: [stub-openai]
     );
     assert_eq!(canary.seen(), vec!["canary-catalog-model".to_owned()]);
     assert_eq!(normal.hits(), 0, "the normal provider is not dialled");
+}
+
+struct SlowRouteProvider {
+    address: SocketAddr,
+    hits: Arc<AtomicUsize>,
+}
+
+impl SlowRouteProvider {
+    fn hits(&self) -> usize {
+        self.hits.load(Ordering::SeqCst)
+    }
+}
+
+async fn start_slow_route_provider(delay: Duration, content: &'static str) -> SlowRouteProvider {
+    #[derive(Clone)]
+    struct SlowRouteState {
+        hits: Arc<AtomicUsize>,
+        delay: Duration,
+        content: &'static str,
+    }
+    async fn handler(State(state): State<SlowRouteState>, Json(body): Json<Value>) -> Response {
+        state.hits.fetch_add(1, Ordering::SeqCst);
+        tokio::time::sleep(state.delay).await;
+        if body.get("stream").and_then(Value::as_bool).unwrap_or(false) {
+            let first = json!({
+                "id": "chatcmpl-slow-route",
+                "object": "chat.completion.chunk",
+                "created": 0,
+                "model": "local-llm",
+                "choices": [{
+                    "index": 0,
+                    "delta": {"role": "assistant", "content": state.content},
+                    "finish_reason": null
+                }]
+            });
+            let last = json!({
+                "id": "chatcmpl-slow-route",
+                "object": "chat.completion.chunk",
+                "created": 0,
+                "model": "local-llm",
+                "choices": [{
+                    "index": 0,
+                    "delta": {},
+                    "finish_reason": "stop"
+                }],
+                "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10}
+            });
+            let stream = format!("data: {first}\n\ndata: {last}\n\ndata: [DONE]\n\n");
+            return Response::builder()
+                .status(200)
+                .header("content-type", "text/event-stream")
+                .body(axum::body::Body::from(stream))
+                .expect("SSE response");
+        }
+        Json(json!({
+            "id": "chatcmpl-slow-route",
+            "model": "local-llm",
+            "served_model": "local-llm",
+            "choices": [{
+                "index": 0,
+                "message": {"role": "assistant", "content": state.content},
+                "finish_reason": "stop"
+            }],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10}
+        }))
+        .into_response()
+    }
+    let hits = Arc::new(AtomicUsize::new(0));
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(SlowRouteState {
+            hits: Arc::clone(&hits),
+            delay,
+            content,
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind slow route provider");
+    let address = listener.local_addr().expect("slow route address");
+    tokio::spawn(async move { axum::serve(listener, app).await.expect("slow route serves") });
+    SlowRouteProvider { address, hits }
+}
+
+/// @verify=LAYAGR-4.2
+#[tokio::test]
+async fn laya_small_route_uses_small_timeout_for_buffered_and_streaming_dispatch() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let normal = start_provider().await;
+    let slow_small =
+        start_slow_route_provider(Duration::from_millis(1500), "small completion").await;
+    let laya = start_laya(LayaBehavior::Answer {
+        small_safe: true,
+        corroborating_safe: true,
+        probability: 0.9,
+        delay_ms: 0,
+    })
+    .await;
+    let mut policy = enforce_policy(tenant(), TrafficClass::ToolFreeShort);
+    policy.holdout_percent = 0.0;
+    store_policy(&db.pool, &policy).await.expect("store policy");
+    let cache = Arc::new(LayaPolicyCache::new());
+    cache.replace_all(vec![policy]);
+    let config = gate_config(
+        &format!("http://{}", laya.address),
+        "3000",
+        &[("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS", "150")],
+    );
+    assert_eq!(config.laya_timeout_ms, 3000);
+    assert_eq!(config.laya_small_timeout_ms, 150);
+    let state = state_for(config, &db.pool, normal.address, slow_small.address, cache);
+
+    let buffered_body = chat_body("small timeout buffered probe", Some(8));
+    let (status, response) = post_completion(state.clone(), &buffered_body).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    assert_eq!(
+        response["served_provider"], "stub-openai",
+        "buffered completion must fall back when the small budget expires: {response}"
+    );
+    assert_eq!(
+        slow_small.hits(),
+        1,
+        "the small provider was attempted once and timed out"
+    );
+    assert_eq!(
+        normal.hits(),
+        1,
+        "the normal provider served after the small timeout"
+    );
+
+    let mut streaming_body = chat_body("small timeout streaming probe", Some(8));
+    streaming_body["stream"] = json!(true);
+    let (status, text) = post_stream_completion(state, &streaming_body).await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(
+        text.contains("stub completion"),
+        "streaming completion must fall back when the small budget expires: {text}"
+    );
+    assert!(
+        !text.contains("small completion"),
+        "the slow small stream must not serve: {text}"
+    );
+    assert_eq!(slow_small.hits(), 2);
+    assert_eq!(normal.hits(), 2);
 }

@@ -18,9 +18,10 @@ use serde::Deserialize;
 use serde_json::json;
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, Tile, age, fmt_int, short_id};
 use crate::models::{BenchmarkCase, BenchmarkCompare, BenchmarkRun, BenchmarkSuite};
+use crate::screens::v2_data::read_all_items;
 use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
@@ -54,32 +55,22 @@ fn load_index(
         let _tenant = ctx.tenant.get();
         let chosen = suite.get();
         let client = ctx.client();
-        let suites: Page<BenchmarkSuite> = parse(
-            client
-                .invoke(
-                    "benchmark_suites.list",
-                    json!({"limit": 25}),
-                    InvokeOptions::default(),
-                )
-                .await?
-                .output,
-            "benchmark suites",
-        )?;
-        let shown = chosen.or_else(|| suites.items.first().map(|row| row.id.clone()));
+        let suites: Vec<BenchmarkSuite> = read_all_items::<BenchmarkSuite>(
+            &client,
+            "benchmark_suites.list",
+            json!({"limit": 25}),
+        )
+        .await?;
+        let shown = chosen.or_else(|| suites.first().map(|row| row.id.clone()));
         let input = match &shown {
             Some(id) => json!({"suite_id": id, "limit": 50}),
             None => json!({"limit": 50}),
         };
-        let runs: Page<BenchmarkRun> = parse(
-            client
-                .invoke("benchmark_runs.list", input, InvokeOptions::default())
-                .await?
-                .output,
-            "benchmark runs",
-        )?;
+        let runs: Vec<BenchmarkRun> =
+            read_all_items::<BenchmarkRun>(&client, "benchmark_runs.list", input).await?;
         Ok(IndexData {
-            suites: suites.items,
-            runs: runs.items,
+            suites,
+            runs,
             shown_suite: shown,
         })
     })
@@ -331,17 +322,8 @@ fn StartControlForm(
     let agents = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         async move {
-            let page: Page<Agent> = parse(
-                ctx.invoke(
-                    "capability_agents.list",
-                    json!({"limit": 200}),
-                    InvokeOptions::default(),
-                )
-                .await?
-                .output,
-                "capability agents",
-            )?;
-            Ok::<_, ApiError>(page.items)
+            let client = ctx.client();
+            read_all_items::<Agent>(&client, "capability_agents.list", json!({"limit": 200})).await
         }
     });
     let label = RwSignal::new(String::new());
@@ -555,38 +537,21 @@ where
                     .output,
                 "benchmark run",
             )?;
-            let suites: Page<BenchmarkSuite> = parse(
-                client
-                    .invoke(
-                        "benchmark_suites.list",
-                        json!({"limit": 25}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "benchmark suites",
-            )?;
-            let suite = suites
-                .items
-                .iter()
-                .find(|row| row.id == run.suite_id)
-                .cloned();
-            let runs: Page<BenchmarkRun> = parse(
-                client
-                    .invoke(
-                        "benchmark_runs.list",
-                        json!({"suite_id": run.suite_id, "limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "benchmark runs",
-            )?;
-            let others: Vec<BenchmarkRun> = runs
-                .items
-                .into_iter()
-                .filter(|row| row.id != run.id)
-                .collect();
+            let suites: Vec<BenchmarkSuite> = read_all_items::<BenchmarkSuite>(
+                &client,
+                "benchmark_suites.list",
+                json!({"limit": 25}),
+            )
+            .await?;
+            let suite = suites.iter().find(|row| row.id == run.suite_id).cloned();
+            let runs: Vec<BenchmarkRun> = read_all_items::<BenchmarkRun>(
+                &client,
+                "benchmark_runs.list",
+                json!({"suite_id": run.suite_id, "limit": 50}),
+            )
+            .await?;
+            let others: Vec<BenchmarkRun> =
+                runs.into_iter().filter(|row| row.id != run.id).collect();
             let compare_to = chosen.or_else(|| others.first().map(|row| row.id.clone()));
             let compare = match &compare_to {
                 Some(other) => Some(if !can_compare {
@@ -647,18 +612,12 @@ async fn fetch_cases(
     client: &crate::api::Client,
     run_id: &str,
 ) -> Result<Vec<BenchmarkCase>, ApiError> {
-    let page: Page<BenchmarkCase> = parse(
-        client
-            .invoke(
-                "benchmark_cases.list",
-                json!({"run_id": run_id, "limit": 200}),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output,
-        "benchmark cases",
-    )?;
-    Ok(page.items)
+    read_all_items::<BenchmarkCase>(
+        client,
+        "benchmark_cases.list",
+        json!({"run_id": run_id, "limit": 200}),
+    )
+    .await
 }
 
 #[component]

@@ -32,6 +32,7 @@
 //! the built-output rows ([`index_check::index_check`]) and the L2 verdict / fixer-scope /
 //! bounded-recheck contract ([`review`]).
 
+pub mod capture_status;
 pub mod context;
 pub mod contract;
 pub mod export;
@@ -54,6 +55,10 @@ pub mod index_check;
 pub mod render;
 pub mod review;
 
+pub use capture_status::{
+    CAPTURE_DATE_KEY, CAPTURE_STATUS_KEY, CaptureMetadata, annotate_note, apply_to_dossier,
+    is_unbuilt_status, parse_capture_metadata,
+};
 pub use check::{CheckEvidence, CheckInput, CheckReport, check, dossier_ledger_path};
 pub use claim_map::{
     Candidate, ClaimMapError, ClaimMapInput, ClaimMapResult, ClaimState, DatedArtefact,
@@ -95,6 +100,92 @@ pub enum BlogError {
     /// The dossier cannot be rendered.
     #[error("the dossier cannot be rendered: {0}")]
     Render(#[from] toml::ser::Error),
+}
+
+/// The file extensions a conveyor repository path locator may carry.
+const REPO_LOCATOR_EXTENSIONS: [&str; 25] = [
+    "md", "markdown", "rs", "toml", "yaml", "yml", "json", "ts", "tsx", "js", "jsx", "py", "sql",
+    "sh", "html", "htm", "css", "bpmn", "mmd", "csv", "txt", "png", "svg", "lock", "pdf",
+];
+
+/// Whether `url` is a captured repository-document URL (GitHub blob/raw/tree/edit or a raw host).
+///
+/// A repository file is a conveyor artefact path, never a captured published secondary source
+/// (SOURCE-MAP: "a conveyor code path is not a source"). A source capture whose URL is a
+/// repository document is refused by the research/merge/publish gates.
+pub fn is_repository_document_url(url: &str) -> bool {
+    let lowered = url.trim().to_ascii_lowercase();
+    let without_suffix = lowered.split(['?', '#']).next().unwrap_or(&lowered);
+    let Some(rest) = without_suffix
+        .strip_prefix("https://")
+        .or_else(|| without_suffix.strip_prefix("http://"))
+    else {
+        return false;
+    };
+    let segments: Vec<&str> = rest.split('/').filter(|part| !part.is_empty()).collect();
+    if matches!(
+        segments.first(),
+        Some(&"raw.githubusercontent.com") | Some(&"raw.github.com")
+    ) {
+        return segments.len() >= 5;
+    }
+    segments.first() == Some(&"github.com")
+        && segments
+            .get(3)
+            .is_some_and(|part| matches!(*part, "blob" | "raw" | "tree" | "edit"))
+        && segments.len() >= 5
+}
+
+/// Whether `value` is a repository-document reference in any of its forms: a GitHub blob/raw/tree/
+/// edit URL, a raw host URL, or a repository path locator (`docs/...md §heading`). One predicate
+/// for the research, merge, ledger and publish gates.
+pub fn is_repository_document_reference(value: &str) -> bool {
+    is_repository_document_url(value) || is_repository_locator(value)
+}
+
+/// Whether `text` names a conveyor repository path (for example
+/// `docs/design/GEMBA-WALK-PRESENCE.md §1 Presence`) rather than a section heading or URL of a
+/// captured external source. A repository path is an artefact locator, not a citation section.
+pub fn is_repository_locator(text: &str) -> bool {
+    for raw in text.split_whitespace() {
+        let token = raw.trim_matches(|character: char| {
+            matches!(
+                character,
+                '`' | '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';' | '.'
+            )
+        });
+        if token.is_empty() {
+            continue;
+        }
+        let lower = token.to_ascii_lowercase();
+        if is_repository_document_url(token)
+            || (lower.contains("github.com/")
+                && is_repository_document_url(&format!("https://{lower}")))
+        {
+            return true;
+        }
+        if lower.starts_with("http://")
+            || lower.starts_with("https://")
+            || lower.starts_with("www.")
+            || lower.starts_with("doi:")
+            || lower.starts_with("10.")
+        {
+            continue;
+        }
+        let path = token
+            .split(['#', ':'])
+            .next()
+            .unwrap_or(token)
+            .trim_end_matches('.');
+        let Some((stem, extension)) = path.rsplit_once('.') else {
+            continue;
+        };
+        let extension = extension.to_ascii_lowercase();
+        if !stem.is_empty() && REPO_LOCATOR_EXTENSIONS.contains(&extension.as_str()) {
+            return true;
+        }
+    }
+    false
 }
 
 /// The sha256 of `bytes`, lowercase hex.

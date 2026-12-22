@@ -72,9 +72,9 @@ pub const RESEARCH_TOOLS: [&str; 7] = [
 ];
 
 /// The researcher's system instruction.
-pub const RESEARCHER_SYSTEM: &str = r#"You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: capture the published review, summary or talk with research.web_capture and record it as the source's capture; never query a retired book shelf. Use at most 10 tool calls in total for this item. Before every tool call, check the calls you already made: never repeat an identical tool call and never re-capture a URL you already captured; reuse the document_id and evidence already returned. When a tool returns a typed unavailable, stop retrying it, record an open question for that gap and move on. Once you have enough evidence, stop calling tools and return the JSON research reference immediately with open_questions for every gap. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The "source_id" MUST be exactly one of the candidate source ids listed in the user message, never the research item id (such as "research-1"). The capture records the document_id research.web_capture returned and the url it captured. The capture.document_id MUST be the exact 36-character UUID string returned by research.web_capture (for example 393493aa-0172-50ec-915b-77ebe9bb40f6); NEVER put a git blob SHA (a repo_read or repo_snapshot blob_sha), a content_sha256 or text_sha256 hash, a commit SHA or a repository path in capture.document_id. For every claim taken from a repository document, if you have no stored document_id returned by research.web_capture for that document, capture that repository document with research.web_capture before returning and use the document_id it returns; never reuse a repo_read blob_sha, a content hash, a commit SHA or a repository path as document_id; if the capture is unavailable, record an open question. Never fabricate a document_id. An artefact names one of this source's claims by exact text and records a dated conveyor output. For EVERY claim whose locator names a conveyor repository path (for example docs/...md § heading or crates/... section), you MUST include a matching entry in artefacts with kind "repo_path", ref set to that repository path without the section suffix, date the observation date YYYY-MM-DD, and claim equal to the claim's exact text; never omit the artefact for a claim taken from a repository file. A claim drawn only from an external source (a chapter/page locator or a captured URL) is a secondary citation and needs no conveyor artefact. A missing capture or a typed unavailable becomes an open question. Choose exactly ONE candidate source id from the user message list, never a comma-separated list of two or more candidate ids. Return ONLY the JSON object with no prose before or after it and no markdown code fence."#;
+pub const RESEARCHER_SYSTEM: &str = r#"You are a blog researcher. Answer only the one research question you are given, using only the candidate source ids and candidate artefacts listed. Never read or cite a source outside that list. The candidate source ids are the article's registry sources (for example imai-gemba-kaizen); candidate artefacts are conveyor repository paths, PRs, metrics or URLs and are NOT source ids. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: for a retired book source id, capture the published review, summary, talk or framework page with research.web_capture and record it as the source's capture; never query a retired book shelf. The capture MUST be the captured published secondary source for that source_id, and claims drawn from it carry its own section heading or capture URL as locator. NEVER capture a conveyor repository document as the source capture and never use a GitHub blob or raw file URL as a capture: a conveyor repository path is an artefact, recorded in artefacts with kind "repo_path", ref equal to the repository path without the section suffix and date YYYY-MM-DD, not a source claim. Cite the captured secondary source by its own section heading or capture URL, never by a conveyor repository path. Use at most 10 tool calls in total for this item. Before every tool call, check the calls you already made: never repeat an identical tool call and never re-capture a URL you already captured; reuse the document_id and evidence already returned. When a tool returns a typed unavailable, stop retrying it, record an open question for that gap and move on. Once you have enough evidence, stop calling tools and return the JSON research reference immediately with open_questions for every gap. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The "source_id" MUST be exactly one candidate source id listed in the user message; never the research item id (such as "research-1"), and never an artefact, repository path or URL. The capture records the document_id research.web_capture returned and the url it captured. The capture.document_id MUST be the exact 36-character UUID string returned by research.web_capture (for example 393493aa-0172-50ec-915b-77ebe9bb40f6); NEVER put a git blob SHA (a repo_read or repo_snapshot blob_sha), a content_sha256 or text_sha256 hash, a commit SHA or a repository path in capture.document_id. Never fabricate a document_id. An artefact names one of this source's claims by exact text and records a dated conveyor output. For EVERY claim whose locator names a conveyor repository path (for example docs/...md § heading or crates/... section), you MUST include a matching entry in artefacts with kind "repo_path", ref set to that repository path without the section suffix, date the observation date YYYY-MM-DD, and claim equal to the claim's exact text; never omit the artefact for a claim taken from a repository file. A claim drawn only from an external source (a chapter/page locator or a captured URL) is a secondary citation and needs no conveyor artefact. A missing capture or a typed unavailable becomes an open question. Choose exactly ONE candidate source id from the user message list, never a comma-separated list of two or more candidate ids. Return ONLY the JSON object with no prose before or after it and no markdown code fence."#;
 /// The researcher's user prompt: it binds exactly this iteration's item.
-pub const RESEARCHER_USER: &str = r#"Research item id {{loops.research.item.id}} (an item id, not a source id). Question: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these candidate sources; set `source_id` to one of these candidate source ids exactly, never the item id. Use at most 10 tool calls, never repeat an identical call or re-capture a URL you already captured, stop retrying a typed unavailable and record an open question, and return one JSON research reference immediately when you have enough evidence with `source_id`, `capture` ({"document_id": the exact 36-character UUID returned by research.web_capture, "url"}), `kind`, `claims`, `artefacts` (for EVERY claim whose locator names a conveyor repository path, include a matching kind "repo_path" artefact with ref = that path without the section suffix, date YYYY-MM-DD and claim = the claim's exact text) and `open_questions` (include every gap). Never put a git blob SHA, content hash, commit SHA or repository path in capture.document_id; if a claim comes from a repository document with no stored capture, capture that repository document with research.web_capture first and use the UUID it returns. Set `source_id` to exactly ONE candidate source id, never a comma-separated list of two or more candidate ids. Return ONLY the JSON object with no prose before or after and no markdown code fence."#;
+pub const RESEARCHER_USER: &str = r#"Research item id {{loops.research.item.id}} (an item id, not a source id). Question: {{loops.research.item.question}}. Candidate source ids: {{loops.research.item.sources}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these candidate sources and candidate artefacts; set `source_id` to one of the candidate source ids exactly, never the item id, never an artefact, repository path or URL. Candidate artefacts: {{loops.research.item.artefacts}}. The capture MUST be a published secondary source captured for that source_id with research.web_capture, never a conveyor repository document or a GitHub repository file URL; repository paths belong in `artefacts` with kind "repo_path". Cite the captured secondary source by its own section heading or capture URL. Use at most 10 tool calls, never repeat an identical call or re-capture a URL you already captured, stop retrying a typed unavailable and record an open question, and return one JSON research reference immediately when you have enough evidence with `source_id`, `capture` ({"document_id": the exact 36-character UUID returned by research.web_capture, "url"}), `kind`, `claims`, `artefacts` (for EVERY claim whose locator names a conveyor repository path, include a matching kind "repo_path" artefact with ref = that path without the section suffix, date YYYY-MM-DD and claim = the claim's exact text) and `open_questions` (include every gap). Never put a git blob SHA, content hash, commit SHA or repository path in capture.document_id. Set `source_id` to exactly ONE candidate source id, never a comma-separated list of two or more candidate ids. Return ONLY the JSON object with no prose before or after and no markdown code fence."#;
 
 /// The researcher's cap profile: 24 turns, 50 tool calls, 600 s (the live v6 working profile after
 /// the prompt stopped local-llm repetition loops at 5 turns / 7 calls).
@@ -93,7 +93,7 @@ pub const OUTLINE_TIMEOUT_MS: i64 = 300_000;
 
 /// The outline planner's system instruction: partition the merged dossier's stable claim ids across
 /// the beats and return one JSON object carrying the outline and the beat→claim-id map.
-pub const OUTLINE_SYSTEM: &str = r#"You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target), the merged dossier TOML and the exact allowed vocabulary ids, partition the dossier's stable claim ids across the beats and write the article outline plus the manifest keys the article contract needs. Return ONLY one JSON object with no prose. In "beat_claims", the allowed keys are ONLY "claim", "classical", "transfer", "mechanism", "evidence", "frontier" and "action". The four core beat keys "claim", "transfer", "mechanism" and "frontier" are MANDATORY: include all four keys and give each a non-empty array of stable claim ids present in the dossier; never omit a core key, never leave it empty and never rename it. The optional keys "classical", "evidence" and "action" may be included only when the dossier supports them (an empty array or omission is fine). Use only stable claim ids present in the dossier; a beat slice must not name every claim in the dossier. The manifest "topics" MUST be 2-5 ids copied EXACTLY from the allowed topic ids in the user message; the manifest "evidence" MUST be exactly one id copied from the allowed evidence ids; the manifest "roles" MUST use only role ids and relevance ids from the allowed lists. Never invent, translate or paraphrase a taxonomy, evidence, role or relevance id. Required JSON shape with every field present: {"outline": string, "beat_claims": {"claim": [ids], "classical": [ids], "transfer": [ids], "mechanism": [ids], "evidence": [ids], "frontier": [ids], "action": [ids]}, "manifest": {"title": string (10-60 chars, no ": "; aim for 40-55 and count characters), "description": string (110-160 chars; aim for 130-150, one line, no double quote, and count characters), "roles": "role-id:primary|secondary|context, ..." using only allowed role ids, at most three primary, "topics": "2-5 comma-separated ids from the allowed topic ids only", "evidence": exactly one id from the allowed evidence ids, "share_text": standalone share copy (<=200 chars; aim under 190, count characters, max 2 hashtags, never "this article")}}. Example JSON (replace each id with a dossier stable claim id): {"outline": "1. Claim: a bounded queue sets the pace. 2. Classical: the named account. 3. Transfer: what does not transfer. 4. Mechanism: the queue bound in code. 5. Evidence: the dated measurement. 6. Frontier: the falsifier. 7. Action: measure the queue.", "beat_claims": {"claim": ["c0123456789ab"], "classical": ["c0123456789ac"], "transfer": ["c0123456789ad"], "mechanism": ["c0123456789ae"], "evidence": ["c0123456789af"], "frontier": ["c0123456789b0"], "action": ["c0123456789ab"]}, "manifest": {"title": "How a bounded queue sets the pace of the whole line", "description": "A measured development note on how a bounded queue sets the pace of the whole line and which local efficiencies do not transfer to it.", "roles": "principal-admin:primary", "topics": "throughput, determinism", "evidence": "measured", "share_text": "A bounded queue sets the pace of the whole line. #throughput"}}."#;
+pub const OUTLINE_SYSTEM: &str = r#"You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target), the merged dossier TOML and the exact allowed vocabulary ids, partition the dossier's stable claim ids across the beats and write the article outline plus the manifest keys the article contract needs. Return ONLY one JSON object with no prose. In "beat_claims", the allowed keys are ONLY "claim", "classical", "transfer", "mechanism", "evidence", "frontier" and "action". The four core beat keys "claim", "transfer", "mechanism" and "frontier" are MANDATORY: include all four keys and give each a non-empty array of stable claim ids present in the dossier; never omit a core key, never leave it empty and never rename it. The optional keys "classical", "evidence" and "action" may be included only when the dossier supports them (an empty array or omission is fine). Use only stable claim ids present in the dossier; a beat slice must not name every claim in the dossier. The manifest "topics" MUST be 2-5 ids copied EXACTLY from the allowed topic ids in the user message; the manifest "evidence" MUST be exactly one id copied from the allowed evidence ids; the manifest "roles" MUST use only role ids and relevance ids from the allowed lists. Never invent, translate or paraphrase a taxonomy, evidence, role or relevance id. Manifest evidence must be coherent with the brief rqs stances and the evidence actually present: hypothesis means argued from theory or design intent with no measurement; demonstrated means observed at least once with a dated artefact; measured means quantified on a stated population and method. If the brief rqs includes supports or refutes, do not set hypothesis; choose demonstrated or measured only when the dossier carries the dated artefact that shows it, otherwise say so in the outline. Never include process commentary, truncation notes, word counts or internal spec identifiers (SPEC_V2.md, BLOG-SPEC) in the outline. Required JSON shape with every field present: {"outline": string, "beat_claims": {"claim": [ids], "classical": [ids], "transfer": [ids], "mechanism": [ids], "evidence": [ids], "frontier": [ids], "action": [ids]}, "manifest": {"title": string (10-60 chars, no ": "; aim for 40-55 and count characters), "description": string (110-160 chars; aim for 130-150, one line, no double quote, and count characters), "roles": "role-id:primary|secondary|context, ..." using only allowed role ids, at most three primary, "topics": "2-5 comma-separated ids from the allowed topic ids only", "evidence": exactly one id from the allowed evidence ids, "share_text": standalone share copy (<=200 chars; aim under 190, count characters, max 2 hashtags, never "this article")}}. Example JSON (replace each id with a dossier stable claim id): {"outline": "1. Claim: a bounded queue sets the pace. 2. Classical: the named account. 3. Transfer: what does not transfer. 4. Mechanism: the queue bound in code. 5. Evidence: the dated measurement. 6. Frontier: the falsifier. 7. Action: measure the queue.", "beat_claims": {"claim": ["c0123456789ab"], "classical": ["c0123456789ac"], "transfer": ["c0123456789ad"], "mechanism": ["c0123456789ae"], "evidence": ["c0123456789af"], "frontier": ["c0123456789b0"], "action": ["c0123456789ab"]}, "manifest": {"title": "How a bounded queue sets the pace of the whole line", "description": "A measured development note on how a bounded queue sets the pace of the whole line and which local efficiencies do not transfer to it.", "roles": "principal-admin:primary", "topics": "throughput, determinism", "evidence": "measured", "share_text": "A bounded queue sets the pace of the whole line. #throughput"}}."#;
 
 /// The outline planner's user prompt: the brief fields and the merged dossier TOML. The template
 /// engine refuses an embedded array, so `rqs_text` carries the brief's research questions as the
@@ -153,18 +153,25 @@ pub struct ResearchPlanIn {
     pub max_items: Option<u32>,
 }
 
-/// One research item: one question and only its own candidate source ids.
+/// One research item: one question and only its own candidate source ids and artefacts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ResearchItem {
     /// The deterministic item id (`research-1` … `research-8`).
     pub id: String,
     /// The question this researcher answers.
     pub question: String,
-    /// The candidate source/artefact ids only this item may read.
+    /// The candidate source ids from the brief's `sources` that only this item may claim.
     pub source_ids: Vec<String>,
+    /// The candidate conveyor artefacts from the brief's `artefacts` this item may record; they
+    /// are never valid `source_id` values.
+    #[serde(default)]
+    pub artefact_ids: Vec<String>,
     /// `source_ids` joined for the prompt: a template cannot embed an array into a string, so the
     /// researcher's user message names this scalar rendering.
     pub sources: String,
+    /// `artefact_ids` joined for the prompt, the scalar rendering of the candidate artefacts.
+    #[serde(default)]
+    pub artefacts: String,
 }
 
 /// The plan result: a plan, a typed split, or a typed refusal.
@@ -204,25 +211,39 @@ pub fn research_tool_permitted(name: &str) -> bool {
 
 /// Partition a brief into at most [`RESEARCH_ITEM_CAP`] research items, deterministically.
 ///
-/// * The source pool is `sources ++ artefacts`, trimmed, de-duplicated and stably sorted, so the
-///   same input always yields the same assignment regardless of map order.
+/// * The combined pool is `sources ++ artefacts`, trimmed, de-duplicated and stably sorted, so
+///   the same input always yields the same assignment regardless of map order; the assigned ids
+///   are split into candidate `source_ids` (brief `sources` only) and `artefact_ids` (brief
+///   `artefacts` only), so a repository path can never be offered as a candidate source id.
 /// * The question set is the explicit `questions`, else `rqs`, else the single `claim`.
-/// * More questions than the cap, or than distinct sources, is a typed split naming the unplaced
-///   questions; it never drops or groups one silently.
+/// * More questions than the cap, or than distinct candidates, is a typed split naming the
+///   unplaced questions; it never drops or groups one silently.
 pub fn research_plan(input: &ResearchPlanIn) -> ResearchPlanResult {
     let cap = input
         .max_items
         .unwrap_or(RESEARCH_ITEM_CAP)
         .clamp(1, RESEARCH_ITEM_CAP) as usize;
 
-    let mut pool: Vec<String> = input
+    let mut sources: Vec<String> = input
         .sources
         .iter()
-        .chain(input.artefacts.iter())
         .map(|id| id.trim())
         .filter(|id| !id.is_empty())
         .map(str::to_owned)
         .collect();
+    sources.sort();
+    sources.dedup();
+    let mut artefacts: Vec<String> = input
+        .artefacts
+        .iter()
+        .map(|id| id.trim())
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
+        .collect();
+    artefacts.sort();
+    artefacts.dedup();
+    let source_set: BTreeSet<&str> = sources.iter().map(String::as_str).collect();
+    let mut pool: Vec<String> = sources.iter().chain(artefacts.iter()).cloned().collect();
     pool.sort();
     pool.dedup();
     if pool.is_empty() {
@@ -269,19 +290,28 @@ pub fn research_plan(input: &ResearchPlanIn) -> ResearchPlanResult {
         .iter()
         .enumerate()
         .map(|(index, question)| {
-            // Round-robin over the sorted pool: each source id lands in exactly one item, and
-            // `pool.len() >= n` guarantees every item gets at least one.
-            let source_ids: Vec<String> = pool
-                .iter()
-                .enumerate()
-                .filter(|(slot, _)| slot % n == index)
-                .map(|(_, id)| id.clone())
-                .collect();
+            // Round-robin over the sorted combined pool keeps the partition deterministic and
+            // places every brief id exactly once; the assigned ids are then split so only brief
+            // `sources` ids are candidate source ids and only `artefacts` ids are artefacts.
+            let mut source_ids: Vec<String> = Vec::new();
+            let mut artefact_ids: Vec<String> = Vec::new();
+            for (slot, id) in pool.iter().enumerate() {
+                if slot % n != index {
+                    continue;
+                }
+                if source_set.contains(id.as_str()) {
+                    source_ids.push(id.clone());
+                } else {
+                    artefact_ids.push(id.clone());
+                }
+            }
             ResearchItem {
                 id: research_item_id(index),
                 question: question.clone(),
                 sources: source_ids.join(", "),
                 source_ids,
+                artefacts: artefact_ids.join(", "),
+                artefact_ids,
             }
         })
         .collect::<Vec<_>>();
@@ -290,7 +320,6 @@ pub fn research_plan(input: &ResearchPlanIn) -> ResearchPlanResult {
         items,
     }
 }
-
 // ── composing the loop's collected outputs (`blog.research_compose`) ─────────────────────────
 
 /// A refused research composition: the collected item that is not a typed research reference.
@@ -566,7 +595,8 @@ pub fn definition() -> Definition {
                     "title": "{{run.inputs.claim}}",
                     "series": "{{run.inputs.series}}",
                     "rqs": "{{run.inputs.rqs}}"
-                }
+                },
+                "vocabulary": "{{run.inputs.vocabulary}}"
             }),
         ),
         // The hand-off chain: the merged dossier feeds the outline planner, and `slices` (the
@@ -744,6 +774,20 @@ pub fn compose_research_with_plan(
     compose_research(&mapped_items)
 }
 
+fn looks_like_artefact_id(id: &str) -> bool {
+    let trimmed = id.trim();
+    trimmed.starts_with("http://")
+        || trimmed.starts_with("https://")
+        || trimmed.starts_with("www.")
+        || trimmed.contains(" §")
+        || trimmed.contains("docs/")
+        || trimmed.contains("crates/")
+        || trimmed.contains("seed/")
+        || trimmed
+            .split(',')
+            .any(|part| conveyor_blog::is_repository_locator(part.trim()))
+}
+
 /// Whether `source_id` is a comma-separated list of two or more exact candidate source ids of
 /// `plan_item`.
 ///
@@ -785,21 +829,34 @@ fn map_research_source_ids(
             let Some(plan_item) = plan_item else {
                 return Ok(Value::Object(object));
             };
+            if brief.contains(source_id.as_str()) {
+                return Ok(Value::Object(object));
+            }
             let is_loop_id = plan.iter().any(|item| item.id == source_id);
             let is_candidate = plan_item
                 .source_ids
                 .iter()
                 .any(|candidate| candidate == &source_id);
+            let is_artefact = plan_item
+                .artefact_ids
+                .iter()
+                .any(|candidate| candidate == &source_id)
+                || looks_like_artefact_id(&source_id);
             let is_joined_candidates =
                 !is_candidate && is_joined_candidate_list(&source_id, plan_item);
-            if brief.contains(source_id.as_str()) {
-                return Ok(Value::Object(object));
+            if is_artefact && !is_candidate && !is_loop_id && !is_joined_candidates {
+                return Err(refuse(
+                    index,
+                    format!(
+                        "research item {index} names artifact candidate {source_id:?} as source_id; a repository path, URL or artefact is not a source id — record it in artefacts and use one of the candidate source ids"
+                    ),
+                ));
             }
             if !is_loop_id && !is_candidate && !is_joined_candidates {
                 return Err(refuse(
                     index,
                     format!(
-                        "research item {index} names source id {source_id:?}, which is not one of the candidate source ids for this item"
+                        "research item {index} names source id {source_id:?}, which is not one of the candidate source ids for this item (an artefact or repository path is not a source id)"
                     ),
                 ));
             }
