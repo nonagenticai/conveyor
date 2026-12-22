@@ -122,10 +122,12 @@ ref = json.load(
         timeout=30,
     )
 )
-served_numbers = sorted(row.get("number") for row in served.get("issues", []))
-ref_numbers = sorted(row.get("number") for row in ref.get("issues", []))
+served_rows = served.get("issues", [])
+ref_rows = ref.get("issues", []) if isinstance(ref, dict) else ref
+served_numbers = sorted(row.get("number") for row in served_rows)
+ref_numbers = sorted(row.get("number") for row in ref_rows)
 receipt = {
-    "rows": len(served_numbers),
+    "rows": len(served_rows),
     "max_number": max(served_numbers) if served_numbers else None,
     "source": served.get("source"),
     "stale": served.get("stale"),
@@ -137,6 +139,17 @@ if served_numbers != ref_numbers:
         f"the design-pack-live rows ({len(ref_numbers)}, "
         f"max {max(ref_numbers) if ref_numbers else None}); receipt={receipt}"
     )
+def canonical(rows):
+    return sorted(json.dumps(row, sort_keys=True) for row in rows)
+if canonical(served_rows) != canonical(ref_rows):
+    sys.exit(
+        "DATAISSUES.5: served rows differ from the design-pack-live rows beyond the issue "
+        f"numbers; receipt={receipt}"
+    )
+if served.get("source") not in ("file", "github"):
+    sys.exit(f"DATAISSUES.5: source {served.get('source')!r} is not file or github; receipt={receipt}")
+if not isinstance(served.get("stale"), bool):
+    sys.exit(f"DATAISSUES.5: stale {served.get('stale')!r} is not a boolean; receipt={receipt}")
 age = served.get("age_seconds")
 if not isinstance(age, int) or age > 120:
     sys.exit(f"DATAISSUES.5: age_seconds {age!r} exceeds 120; receipt={receipt}")
