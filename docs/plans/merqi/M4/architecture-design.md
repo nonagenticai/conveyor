@@ -59,6 +59,44 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   and records; it introduces no new store, queue, client or external publishing path (D7's
   documents-only boundary).
 
+## Local implementation — target discovery/enrichment recording (WP-M5B-M4)
+
+Status: locally built source, preflight pending, live-pending. Runtime/compile verdict belongs
+to preflight/CI and is not claimed here; no live discovery run is claimed.
+
+- **Prepared procedure definition.** `docs/plans/merqi/M4/discovery-procedure.json` prepares the
+  database-resident procedure `merqi.marketing.target_discovery`: step 1 `research.web_capture`
+  captures the target page as an active tenant evidence document, step 2 `analyse.site`
+  analyses that stored evidence, step 3 `discovery.record` records the typed cards citing the
+  evidence document. It also names the related existing actions (`webscraper.scrape_url|
+  scrape_bulk`, `company.create`, `contact.create`, `lead.capture`). No `seed/**` file is
+  edited by this work package; the main-thread integration pass wires the definition into the
+  process seed.
+- **Action family.** `crates/actions/src/discovery.rs` registers `discovery.record` (write,
+  `cards:write`), `discovery.get` and `discovery.list` (read, `cards:read`), all internal and
+  tenant-scoped with closed input schemas. `discovery.record` validates the campaign, the ICP
+  target profile (refusing a campaign anchored to a different profile), the active owner and
+  every cited evidence document before writing, then writes typed `crm_company` / `crm_contact`
+  cards and rows through the existing `sales_pipeline` store path, links a contact to its
+  company (`contact_company_link`), writes `campaign -> card` and `card -> document` trace
+  links, and appends one `discovery_record` row in the same transaction. It makes no external
+  call of its own.
+- **Evidence, consent and no bought lists.** Every company and contact must cite at least one
+  active tenant `document` with `category = 'evidence'` and a content hash or body. The source
+  kind vocabulary is closed (`web_capture`, `research_evidence`, `site_analysis`,
+  `consent_record`); a bought list is not a kind and has no evidence-document path. A contact
+  claiming `explicit_consent` must cite a `consent_record` source; every other basis records
+  `consent_to_contact = false`, and outreach still enforces recorded lead consent at
+  `sequence.enroll` / handover.
+- **Schema and store.** `migrations/0261_campaign_performance_discovery.sql` adds the
+  expand-only `discovery_record` table (tenant-scoped FKs, ENABLE + FORCE RLS, one
+  `tenant_isolation` policy, append-only trigger refusing UPDATE/DELETE with SQLSTATE 23514)
+  and the additive `document_tenant_id_key`; `crates/store/src/discovery.rs` holds the
+  tenant-bound insert/get/list queries.
+- **Tests and harness.** `crates/actions/tests/discovery.rs` binds `@verify=DISC.1`–`DISC.3`;
+  `scripts/ci/tests/merqi_discovery.sh` is the offline harness for `DISC.1`–`DISC.3` with
+  negative fixtures. The acceptance record is `docs/plans/merqi/M4/discovery.md`.
+
 ## Sources
 
 - `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`
@@ -83,13 +121,23 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
 - `migrations/0208_campaign_lead_sales.sql`
 - `migrations/0212_lead_qualification_handover.sql`
 - `docs/plans/merqi/M4/acceptance/handover.md`
+- `docs/plans/merqi/M4/discovery.md`
+- `docs/plans/merqi/M4/discovery-procedure.json`
+- `crates/actions/src/discovery.rs`
+- `crates/store/src/discovery.rs`
+- `crates/actions/tests/discovery.rs`
+- `scripts/ci/tests/merqi_discovery.sh`
+- `migrations/0261_campaign_performance_discovery.sql`
 
 ## Evidence status
 
 The cited source modules, migrations, tests and decisions exist in the repository at this
-revision. Their compile and runtime verdict belongs to the repository's preflight/CI gate and is
-not claimed by this document. The end-to-end discovery procedure and its live read-back are not
-executed here.
+revision, including the local `discovery.record` / `discovery.get` / `discovery.list` family,
+the `discovery_record` table, the prepared procedure definition and the `DISC.1`–`DISC.3`
+tests and harness. Their compile and runtime verdict belongs to the repository's preflight/CI
+gate and is not claimed by this document. The end-to-end discovery procedure and its live
+read-back are not executed here; the discovery recording surface is locally built source,
+preflight pending, live-pending.
 
 ## Live clauses
 
@@ -98,3 +146,4 @@ executed here.
 | A live target-profile discovery run records company and contact cards with typed fields and sources in a deployed tenant | live-pending |
 | The run and its evidence are visible in both deployed clients (operator app and walk Portfolio & plan destinations) | live-pending |
 | Enrichment proceeds only within the recorded consent, suppression and licence/budget gates on a live deployment | live-pending |
+| The prepared discovery procedure is seeded and runs end to end on a deployed build | live-pending |
