@@ -369,7 +369,7 @@ async fn emit(
     event_type: &str,
     status: &str,
 ) -> Result<(), ActionError> {
-    store::outbox::append(
+    store::outbox::append_occurrence(
         &mut *conn,
         ctx.tenant,
         &store::NewEvent {
@@ -2468,7 +2468,7 @@ async fn kata_adopt(
         tracing::error!(%error, "kata.adopt: record the adoption decision");
         ActionError::internal()
     })?;
-    store::outbox::append(
+    store::outbox::append_occurrence(
         &mut *tx,
         ctx.tenant,
         &store::NewEvent {

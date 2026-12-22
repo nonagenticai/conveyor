@@ -241,9 +241,9 @@ async fn tools_retire(
     if toolkit.status == "retired" {
         return Err(ActionError::new(
             409,
-            "toolkit_already_retired",
+            "invalid_state",
             format!(
-                "toolkit {:?} version {} is already retired",
+                "toolkit {:?} version {} is retired; retirement is terminal",
                 toolkit.key, toolkit.toolkit_version
             ),
         ));
@@ -273,22 +273,41 @@ async fn tools_retire(
             ),
         ));
     }
-    let bindings_disabled = store::tool::disable_bindings(&mut *tx, ctx.tenant, toolkit.id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "retire: disable the bindings");
+    // P2 (#3356): refusing a referenced toolkit BEFORE any write; the retire transaction then
+    // tears down toolkit-scoped secrets and disables any remaining one-off run binding.
+    let retired = store::authoring_retire::retire_toolkit_tx(
+        &mut *tx,
+        ctx.tenant,
+        toolkit.id,
+        ctx.actor_id,
+        input.decision_ref,
+    )
+    .await
+    .map_err(|error| match error {
+        store::authoring_retire::AuthoringRetireError::NotFound(_) => ActionError::new(
+            404,
+            "toolkit_not_found",
+            format!("no toolkit {:?} at that version", input.toolkit_key),
+        ),
+        store::authoring_retire::AuthoringRetireError::InUse { .. } => {
+            ActionError::new(409, "in_use", error.to_string())
+        }
+        store::authoring_retire::AuthoringRetireError::Terminal { .. } => {
+            ActionError::new(409, "invalid_state", error.to_string())
+        }
+        store::authoring_retire::AuthoringRetireError::Secret(error) => {
+            tracing::error!(%error, "retire: toolkit secret teardown");
             ActionError::internal()
-        })?;
-    store::tool::set_toolkit_status(&mut *tx, ctx.tenant, toolkit.id, "retired")
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "retire: set the toolkit status");
+        }
+        store::authoring_retire::AuthoringRetireError::Database(error) => {
+            tracing::error!(%error, "retire: retire the toolkit");
             ActionError::internal()
-        })?;
+        }
+    })?;
     Ok(ToolsRetireOut {
-        toolkit: toolkit.key,
-        toolkit_version: toolkit.toolkit_version,
+        toolkit: retired.key,
+        toolkit_version: retired.toolkit_version,
         calls,
-        bindings_disabled,
+        bindings_disabled: retired.bindings_disabled,
     })
 }

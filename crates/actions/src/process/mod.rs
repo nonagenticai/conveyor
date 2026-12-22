@@ -565,7 +565,7 @@ pub(crate) async fn emit_process_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             // The outbox insert shares the mutation's transaction, so this rolls the change back: a

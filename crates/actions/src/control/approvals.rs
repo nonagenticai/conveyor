@@ -233,6 +233,24 @@ async fn approvals_decide(
         .map_err(|error| project_request_error(error, "approvals.decide"))?;
     }
 
+    // #3353 P2: an authoring question is a question and therefore an approval (§6.6 rule 3).
+    // When the `authoring.question` gate resolves as an approve decision, the answer recorded on
+    // the decision updates the `authoring_question` row in this same transaction, so a refused
+    // answer rolls the decision back instead of committing an answer that changed nothing.
+    if approval.status == ApprovalStatus::Approved
+        && approval.kind == store::authoring::questions::QUESTION_GATE
+        && kind.stored() == DecisionKind::Approve
+    {
+        store::authoring::questions::apply_question_answer_for_approval_tx(
+            &mut *tx,
+            ctx.tenant,
+            approval.id,
+            ctx.actor_id,
+        )
+        .await
+        .map_err(|error| crate::authoring::authoring_error(error, "approvals.decide"))?;
+    }
+
     // T3: an approved PM gate moves the row it names — the charter, the baseline or the change
     // request — and leaves a trace edge from each typed evidence item to the project. The
     // effect rides the decision's transaction, so a failed effect rolls the decision back.
@@ -2466,7 +2484,11 @@ async fn settle_run(
 ) -> Result<bool, ActionError> {
     match store::run::transition_run_tx(conn, tenant, run_id, to).await {
         Ok(_) => Ok(true),
-        Err(store::RunStoreError::Illegal(_) | store::RunStoreError::NotFound) => Ok(false),
+        Err(
+            store::RunStoreError::Illegal(_)
+            | store::RunStoreError::RunAbandoned
+            | store::RunStoreError::NotFound,
+        ) => Ok(false),
         Err(error) => {
             tracing::error!(%error, "resolve the run behind a decided gate");
             Err(ActionError::internal())

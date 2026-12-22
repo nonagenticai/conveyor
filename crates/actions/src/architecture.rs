@@ -67,7 +67,7 @@ async fn emit_lifecycle(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &event)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &event)
         .await
         .map(|_row| ())
         .map_err(|error| {

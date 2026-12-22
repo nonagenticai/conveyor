@@ -171,7 +171,7 @@ pub(crate) async fn publish_from_event_tx(
             tracing::error!(%error, run = %run_id, "presence: read the driving lease");
             ActionError::internal()
         })?;
-    store::outbox::append(
+    store::outbox::append_occurrence(
         &mut *conn,
         tenant,
         &store::NewEvent {

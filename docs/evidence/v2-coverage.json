@@ -59,7 +59,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE job_release",
-        "migrations: V2 shape present (9 columns, primary key, tenant_id)"
+        "migrations: V2 shape present (11 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE job_release ADD COLUMN withdrawn_reason, withdrawn_at"
       ]
     },
     {

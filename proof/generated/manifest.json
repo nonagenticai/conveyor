@@ -12,8 +12,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "8c355fdfb93eb563526968dc6a6a2c2f72049e2845e4edb741a38cbb3ab952bb",
-      "extracted_sha256": "b9df72acbda4c921eaa3665bde6e43be9d8d684c1c3477192012b8770e3025e5"
+      "lean_sha256": "2b4c4468f70438e38e81adcfb377f39e181fbf06db83114bfaac8dec78d78a49",
+      "extracted_sha256": "6b9a0e46b15e64f0f835bc55b13e33335319357a1a54472f5a79094ad7e14ddf"
     },
     {
       "verify": "PROOF-ORDER",
@@ -26,8 +26,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "8c355fdfb93eb563526968dc6a6a2c2f72049e2845e4edb741a38cbb3ab952bb",
-      "extracted_sha256": "b9df72acbda4c921eaa3665bde6e43be9d8d684c1c3477192012b8770e3025e5"
+      "lean_sha256": "2b4c4468f70438e38e81adcfb377f39e181fbf06db83114bfaac8dec78d78a49",
+      "extracted_sha256": "6b9a0e46b15e64f0f835bc55b13e33335319357a1a54472f5a79094ad7e14ddf"
     },
     {
       "verify": "WAVE1-APPROVAL",
@@ -40,8 +40,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "8c355fdfb93eb563526968dc6a6a2c2f72049e2845e4edb741a38cbb3ab952bb",
-      "extracted_sha256": "b9df72acbda4c921eaa3665bde6e43be9d8d684c1c3477192012b8770e3025e5"
+      "lean_sha256": "2b4c4468f70438e38e81adcfb377f39e181fbf06db83114bfaac8dec78d78a49",
+      "extracted_sha256": "6b9a0e46b15e64f0f835bc55b13e33335319357a1a54472f5a79094ad7e14ddf"
     },
     {
       "verify": "WAVE1-RUN-STATUS",
@@ -54,8 +54,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "8c355fdfb93eb563526968dc6a6a2c2f72049e2845e4edb741a38cbb3ab952bb",
-      "extracted_sha256": "b9df72acbda4c921eaa3665bde6e43be9d8d684c1c3477192012b8770e3025e5"
+      "lean_sha256": "2b4c4468f70438e38e81adcfb377f39e181fbf06db83114bfaac8dec78d78a49",
+      "extracted_sha256": "6b9a0e46b15e64f0f835bc55b13e33335319357a1a54472f5a79094ad7e14ddf"
     },
     {
       "verify": "WAVE1-VERSION",
@@ -68,8 +68,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "8c355fdfb93eb563526968dc6a6a2c2f72049e2845e4edb741a38cbb3ab952bb",
-      "extracted_sha256": "b9df72acbda4c921eaa3665bde6e43be9d8d684c1c3477192012b8770e3025e5"
+      "lean_sha256": "2b4c4468f70438e38e81adcfb377f39e181fbf06db83114bfaac8dec78d78a49",
+      "extracted_sha256": "6b9a0e46b15e64f0f835bc55b13e33335319357a1a54472f5a79094ad7e14ddf"
     },
     {
       "verify": "WAVE2-EFFECT",
@@ -82,8 +82,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "8c355fdfb93eb563526968dc6a6a2c2f72049e2845e4edb741a38cbb3ab952bb",
-      "extracted_sha256": "b9df72acbda4c921eaa3665bde6e43be9d8d684c1c3477192012b8770e3025e5"
+      "lean_sha256": "2b4c4468f70438e38e81adcfb377f39e181fbf06db83114bfaac8dec78d78a49",
+      "extracted_sha256": "6b9a0e46b15e64f0f835bc55b13e33335319357a1a54472f5a79094ad7e14ddf"
     },
     {
       "verify": "WAVE2-SCOPE",
@@ -96,8 +96,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "8c355fdfb93eb563526968dc6a6a2c2f72049e2845e4edb741a38cbb3ab952bb",
-      "extracted_sha256": "b9df72acbda4c921eaa3665bde6e43be9d8d684c1c3477192012b8770e3025e5"
+      "lean_sha256": "2b4c4468f70438e38e81adcfb377f39e181fbf06db83114bfaac8dec78d78a49",
+      "extracted_sha256": "6b9a0e46b15e64f0f835bc55b13e33335319357a1a54472f5a79094ad7e14ddf"
     },
     {
       "verify": "WAVE2-WIP",
@@ -110,8 +110,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "8c355fdfb93eb563526968dc6a6a2c2f72049e2845e4edb741a38cbb3ab952bb",
-      "extracted_sha256": "b9df72acbda4c921eaa3665bde6e43be9d8d684c1c3477192012b8770e3025e5"
+      "lean_sha256": "2b4c4468f70438e38e81adcfb377f39e181fbf06db83114bfaac8dec78d78a49",
+      "extracted_sha256": "6b9a0e46b15e64f0f835bc55b13e33335319357a1a54472f5a79094ad7e14ddf"
     }
   ],
   "gaps": [

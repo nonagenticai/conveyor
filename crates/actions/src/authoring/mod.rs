@@ -29,8 +29,28 @@ use crate::views::{Page, PageIn};
 
 use store::authoring::{AssetRecord, AuthoringError, AuthoringStoreError, IntakeRecord};
 
+pub mod classify;
+pub mod questions;
+pub mod sources;
+
+/// Require a person for a human-scoped authoring action.
+///
+/// The authoring assistant's seat runs as an agent principal; answer, waive and proposal.accept
+/// are human acts and never a model's.
+pub(crate) fn require_human(ctx: &HandlerCtx, action: &str) -> Result<(), ActionError> {
+    if ctx.actor_kind == "user" {
+        Ok(())
+    } else {
+        Err(ActionError::new(
+            403,
+            "human_required",
+            format!("{action}: this action is a human decision, not a machine call"),
+        ))
+    }
+}
+
 /// A store failure as the status and field error the caller can act on.
-fn authoring_error(error: AuthoringStoreError, action: &str) -> ActionError {
+pub(crate) fn authoring_error(error: AuthoringStoreError, action: &str) -> ActionError {
     match error {
         AuthoringStoreError::NotFound(what) => ActionError::resource_not_found(what),
         AuthoringStoreError::Illegal(AuthoringError::MissingBrief) => {
@@ -131,6 +151,48 @@ fn authoring_error(error: AuthoringStoreError, action: &str) -> ActionError {
             "no_assets_named",
             "the brief names no tenant asset to draft",
         ),
+        AuthoringStoreError::Illegal(AuthoringError::QuestionOpen { question_ids }) => {
+            let named = question_ids
+                .iter()
+                .map(Uuid::to_string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            ActionError::new(
+                409,
+                "authoring_question_open",
+                format!("blocking authoring question(s) still open on the asset's intake: {named}"),
+            )
+        }
+        AuthoringStoreError::Illegal(AuthoringError::TooManyQuestions { max }) => ActionError::new(
+            409,
+            "authoring_question_limit",
+            format!("the intake already has {max} open authoring questions"),
+        ),
+        AuthoringStoreError::Illegal(AuthoringError::QuestionNotOpen { state }) => {
+            ActionError::new(
+                409,
+                "authoring_question_settled",
+                format!("the authoring question is {state}, not open"),
+            )
+        }
+        AuthoringStoreError::Illegal(AuthoringError::AnswerMissing) => invalid(
+            "answer",
+            "required",
+            "an authoring question answer must not be empty",
+        ),
+        AuthoringStoreError::Illegal(AuthoringError::ApprovalNotQuestion) => ActionError::new(
+            422,
+            "authoring_question_approval_invalid",
+            "the approval does not name an authoring question",
+        ),
+        AuthoringStoreError::Illegal(AuthoringError::SuggestionUndraftable { field_path }) => {
+            ActionError::new(
+                422,
+                "authoring_suggestion_undraftable",
+                format!("the suggestion field {field_path:?} cannot be drafted as an asset"),
+            )
+        }
+        AuthoringStoreError::Approval(error) => crate::control::approval_error(error, action),
         AuthoringStoreError::Database(error) => store_error(error, action),
     }
 }

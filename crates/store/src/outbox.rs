@@ -16,10 +16,19 @@
 //! [`TenantId`] and runs on the caller's already-scoped connection, so its row joins the
 //! caller's transaction. The grammar checks ([`valid_event_type`], [`valid_topic`]) and
 //! [`id_of`] touch no database at all.
+//!
+//! **Payload-hash idempotency (MECH.3.1).** Every [`append`] computes an
+//! [`idempotency_key`] from the write's scope (tenant, topic, event type, aggregate type/id,
+//! correlation and causation) and the canonical SHA-256 hash of its serialized payload. The
+//! key is stored on the row and guarded by the tenant-scoped partial unique index
+//! `uq_event_idempotency`. An identical retry hits `ON CONFLICT DO NOTHING`, returns the
+//! existing row (same `id` and `seq`) and rings no second doorbell; a changed payload hashes
+//! to a different key and inserts a new row.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::{Id, IdError, TenantId};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -157,14 +166,132 @@ pub fn valid_topic(topic: &str) -> bool {
     }
 }
 
+/// Recursively normalise a JSON document so equal values serialise to the same bytes: object
+/// keys are sorted, arrays keep their order, scalars are unchanged.
+///
+/// The payload hash must not depend on how a caller built its `serde_json::Map`; canonical
+/// ordering is what makes an identical retry hash to the identical key.
+pub fn canonical_json(value: &Value) -> Value {
+    match value {
+        Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            let mut out = serde_json::Map::new();
+            for key in keys {
+                out.insert(key.clone(), canonical_json(&map[key]));
+            }
+            Value::Object(out)
+        }
+        Value::Array(items) => Value::Array(items.iter().map(canonical_json).collect()),
+        other => other.clone(),
+    }
+}
+
+/// The payload-hash idempotency key for an event: SHA-256 (lowercase hex) over a
+/// length-unambiguous encoding of the write's scope and the canonical serialization of its
+/// payload.
+///
+/// The scope is `tenant + topic + event_type + aggregate_type + aggregate_id + correlation_id +
+/// causation_id`; two writes with the same scope and the same payload value share a key, and
+/// any change to the payload (or to the scope) yields a different key.
+pub fn idempotency_key(tenant: TenantId, event: &NewEvent) -> Result<String, OutboxError> {
+    idempotency_key_with(tenant, event, None)
+}
+
+/// The idempotency key with an optional discriminator appended to the hashed payload.
+///
+/// Board events carry their post- and pre-mutation documents beside the compact event payload;
+/// the discriminator lets the key distinguish legitimate repeated writes of the same event
+/// document (for example two value changes on one card) while an identical retry still dedupes.
+fn idempotency_key_with(
+    tenant: TenantId,
+    event: &NewEvent,
+    discriminator: Option<&Value>,
+) -> Result<String, OutboxError> {
+    let canonical = canonical_json(&event.payload);
+    let payload = serde_json::to_vec(&canonical)
+        .map_err(|e| OutboxError::Database(sqlx::Error::Encode(Box::new(e))))?;
+    let mut hasher = Sha256::new();
+    hasher.update(b"conveyor.event.idempotency.v1\0");
+    hasher.update(tenant.as_uuid().as_bytes());
+    hasher.update(b"\0");
+    hasher.update(event.topic.as_bytes());
+    hasher.update(b"\0");
+    hasher.update(event.event_type.as_bytes());
+    hasher.update(b"\0");
+    hasher.update(event.aggregate_type.as_bytes());
+    hasher.update(b"\0");
+    hasher.update(event.aggregate_id.as_bytes());
+    hasher.update(b"\0");
+    match event.correlation_id {
+        Some(id) => hasher.update(id.as_bytes()),
+        None => hasher.update(b"-"),
+    };
+    hasher.update(b"\0");
+    match event.causation_id {
+        Some(id) => hasher.update(id.as_bytes()),
+        None => hasher.update(b"-"),
+    };
+    hasher.update(b"\0");
+    hasher.update(&payload);
+    if let Some(extra) = discriminator {
+        let canonical = canonical_json(extra);
+        let bytes = serde_json::to_vec(&canonical)
+            .map_err(|e| OutboxError::Database(sqlx::Error::Encode(Box::new(e))))?;
+        hasher.update(b"\0");
+        hasher.update(&bytes);
+    }
+    let digest = hasher.finalize();
+    let mut out = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    Ok(out)
+}
+
 /// Append an event and ring the doorbell — both inside the caller's transaction.
 ///
 /// The caller passes the transaction's connection, so the row and every mutation of the
 /// same request commit or roll back together. `seq` comes back for the SSE id.
+///
+/// Idempotent by payload hash: an identical retry (same scope and payload) finds the existing
+/// row through `uq_event_idempotency`, returns it unchanged (same `id` and `seq`) and rings no
+/// second doorbell. A changed payload produces a different key and inserts a new row.
 pub async fn append(
     conn: &mut PgConnection,
     tenant: TenantId,
     event: &NewEvent,
+) -> Result<EventRow, OutboxError> {
+    append_with_discriminator(conn, tenant, event, None).await
+}
+
+/// Append an action-emitted event whose compact payload is not a complete occurrence key.
+///
+/// Every application event still carries a payload-hash idempotency key, but two legitimate
+/// occurrences of the same event shape on one aggregate (for example two separate updates of
+/// the same portfolio entity) differ only by when they happened. Each emission folds its own
+/// occurrence id into the key so the second write inserts its own row; callers that retry one
+/// logical write use [`append_with_discriminator`] with a stable discriminator instead.
+pub async fn append_occurrence(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    event: &NewEvent,
+) -> Result<EventRow, OutboxError> {
+    let occurrence = serde_json::json!({ "occurrence": Uuid::now_v7() });
+    append_with_discriminator(conn, tenant, event, Some(&occurrence)).await
+}
+
+/// [`append`] with an optional discriminator folded into the payload-hash idempotency key
+/// without changing the stored payload.
+///
+/// Board events pass their `data`/`prevData` documents here: the compact `event.payload` is
+/// the same for two value changes on one card, while the full delivered event differs, so the
+/// discriminator keeps legitimate repeats distinct and still dedupes an identical retry.
+pub async fn append_with_discriminator(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    event: &NewEvent,
+    discriminator: Option<&Value>,
 ) -> Result<EventRow, OutboxError> {
     if !valid_event_type(&event.event_type) {
         return Err(OutboxError::InvalidEventType(event.event_type.clone()));
@@ -180,12 +307,15 @@ pub async fn append(
             max: MAX_PAYLOAD_BYTES,
         });
     }
+    let key = idempotency_key_with(tenant, event, discriminator)?;
 
-    let row: EventRow = sqlx::query_as(
+    let inserted: Option<EventRow> = sqlx::query_as(
         "INSERT INTO event
              (tenant_id, topic, type, aggregate_type, aggregate_id, payload,
-              correlation_id, causation_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+              correlation_id, causation_id, idempotency_key)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (tenant_id, idempotency_key) WHERE idempotency_key IS NOT NULL
+         DO NOTHING
          RETURNING seq, id, tenant_id, topic, type, aggregate_type, aggregate_id, payload,
                    correlation_id, causation_id, created_at",
     )
@@ -197,8 +327,24 @@ pub async fn append(
     .bind(&event.payload)
     .bind(event.correlation_id)
     .bind(event.causation_id)
-    .fetch_one(&mut *conn)
+    .bind(&key)
+    .fetch_optional(&mut *conn)
     .await?;
+
+    let Some(row) = inserted else {
+        // The identical write already exists: return that row and ring no second doorbell.
+        let existing: EventRow = sqlx::query_as(
+            "SELECT seq, id, tenant_id, topic, type, aggregate_type, aggregate_id, payload,
+                    correlation_id, causation_id, created_at
+               FROM event
+              WHERE tenant_id = $1 AND idempotency_key = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&key)
+        .fetch_one(&mut *conn)
+        .await?;
+        return Ok(existing);
+    };
 
     // The doorbell. `seq::text` only: the payload cap is 8,000 bytes and a JSON payload
     // would fail exactly when events get large.

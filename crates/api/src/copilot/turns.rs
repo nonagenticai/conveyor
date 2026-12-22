@@ -422,7 +422,7 @@ async fn finish_turn(
         tx.rollback().await?;
         return Err(ApiError::conflict("the turn was already finished"));
     };
-    outbox::append(
+    outbox::append_occurrence(
         &mut tx,
         tenant,
         &NewEvent {
@@ -1802,7 +1802,7 @@ pub async fn reap(
         .await
         .map_err(|error| format!("reap: {error}"))?;
     for turn in &rows {
-        outbox::append(
+        outbox::append_occurrence(
             &mut tx,
             tenant,
             &NewEvent {
