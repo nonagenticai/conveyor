@@ -740,3 +740,72 @@ session.
   GitHub claim/DoD/comment writes, all live acts (migrations, approvals, tenant-A authoring,
   Wave D runs); `CLAUDE.md` `strategy-architect` row owner confirmation (above). The concurrent
   session refreshed `served-spec.lock.json` locally (`a966064cfb`) — not yet verified by this lane.
+
+### Session 13 addendum (concurrent session) — WP-12 build, gate blockers, live reads
+
+Owner answers this session (2026-12-22): (Q1) build **WP-12 #3162 C-U7**; (Q2) **no push** — no
+git push, PR or GitHub writes, signed local lane commits only; (Q3) **fix all** gate-affected
+check-1b blockers on the lane; (Q4) **add read-only live checks** (no live writes); (Q5) **owner
+directs adding** the `strategy-architect` row to repo `CLAUDE.md` § Roles in a local lane commit
+(this answers the open-for-owner row above — the edit is owner-directed); (Q6) refresh
+`served-spec.lock.json` via the sanctioned `cargo-guard.py` writer route.
+
+- **WP-12 #3162 (this session)**: `38932b3617` initial — `.claude/skills/strategy-architect/SKILL.md`
+  (52 machine-grantable actions across the 10 required families, no approve/decide), viewpoints
+  pack, `crates/domain/tests/profile_viewpoints.rs`, allowlist tests in
+  `crates/actions/tests/skill_allowlists.rs` (`cu6_strategy_architect_allowlist`,
+  `cu6_forbidden_approval_rejected`), `harness_role_skills.rs`, harness
+  `scripts/ci/tests/arch_strategy_architect.sh` CU7.1–CU7.4, `CLAUDE.md` § Roles row,
+  harness-only page. `5bcd8f98b6` round-1 `validator-deep` FAIL findings closed (pinned
+  `capability -[realization]-> course_of_action`, machine-floor parse, Viewpoints section
+  scoping, 36-skill page). `79d86c3f64` round-2 low findings (machine-denied scopes, pinned
+  value-stream direction; swept the concurrent session's staged endpoint-legality tests + the
+  `business_service -[realization]-> capability` edge). `validator-deep` round 2 =
+  PASS-WITH-FINDINGS (all five findings closed). The concurrent session additionally moved the
+  strategy-architect viewpoint keys into `### Viewpoints — strategy-architect keys` so
+  `check-modelling-skills.py --all` keeps `### Viewpoints` = the 18 seeded diagram keys (seed
+  coverage 18/18; `--all` 0); added the 5 architecture skills to `ROLE_SKILLS`/`ROLE_PLAYBOOKS`
+  (checked 36 skills / 4 agents, 0 failures).
+- **Gate blockers fixed on the lane**:
+  - `f9760e0735`: `SPEC_V2_SHA256` corrected to sha256 of the merged `docs/SPEC_V2.md`
+    (`5853015e…55`; merge `8989f08cc2` had pinned `3ea32638…`, which matched no commit); closure
+    carriers #3191/#3192 (closed 2026-12-21) re-pointed to open catch-all #3069 per #3042
+    (precedent #3193); `design_pack.sh` part-balance literal updated (220 DATA commands after
+    #3146 added `check-principles.sh`; the concurrent session later expanded DATA to the
+    231-command list with the WP-11/WP-12 scenario commands).
+  - `a966064cfb`: `served-spec.lock.json` refreshed via `cargo-guard.py build --locked -q -p
+    conveyor-server --bin conveyor` + `scripts/ci/served-spec-lock.sh --write` (1253 ops,
+    +14/−10; adds `architecture.assessments_remove`, `benefits.trace`, `campaign.get`,
+    `campaign.list`); `--check` against the built binary = 0.
+  - `fad4f12825`: `docs/evidence/walk-exemptions.json` gains exemptions for the lane's new
+    served actions (`architecture.assessments_remove` plan #3154; `benefits.trace` web-only
+    #3163; `campaign.get`/`campaign.list` server-side #3159; `model_elements.list` web-only
+    #3163) — fixes `walk_grounding.sh` and `build-walk-coverage.py --print`/`walk_coverage.sh`.
+  - `9d930dc9d1`: `docs/evidence/rework/GEMBA-WALK-gate.json` re-recorded (`check-gemba-walk-gate.py
+    --run` exit 0, 55/55 named checks; local harness: fresh postgres:19 + redis containers +
+    published image `latest@sha256:4f9f9ca…` on 8930, dev-seed + test-tenant, serve+worker; walk
+    wasm package copied from the peer worktree for the world spec; browser lease held; harness
+    containers stopped after). `--check` = 0.
+  - `99630c9956`: read-only live evidence `docs/evidence/architecture-buildout/live-reads-2026-12-22/`;
+    home-directory paths removed from the lane docs (fixes `check-docs.cjs`).
+  - `build-docs.py` regenerated (2328 sources) → `check-docs.cjs` 0, `programme_progress_docs.sh
+    all` 0. Verified at HEAD: `msp_plan_artefacts.sh` 0, `closure_reviews.sh` 0,
+    `closure_item_owner.sh` 0, `t17_gate.sh` 0, `standing_gates.sh` 0, `design_pack.sh` 43/0,
+    `walk_grounding.sh` 0, `walk_coverage.sh` 0; **`bash scripts/ci/design-pack.sh --data`
+    (220-command list) exit 0 in 436 s**. (The concurrent session's 231-command DATA expansion
+    needs its own data run; not yet run here.)
+- **Read-only live checks** (tenant `nonagentic`, deployed pod `conveyor admin action invoke`,
+  image `latest@sha256:4f9f9ca…`; no writes; evidence in `live-reads-2026-12-22/`):
+  - WP-11 open question: the live approved, non-superseded v5 `principles_catalog` row
+    `01a29265-dc42-7a32-9421-fda93f18518e` (PLATFORM project `01a1d039-0d39-79ce-84b6-1173b94bc67f`,
+    v2, supersedes `01a26a20-…` v4) carries **no `meta.snapshot_sha256`** (meta keys: author,
+    crosswalk, reissue, related_initiative, review_date, reviewer, status, version); its 33
+    entries are exactly `AP-01…AP-33` and match `docs/architecture/principles/catalogue.v5.json`
+    on statement/rationale/implications/short_name/enforcement/category/origin (0 mismatches).
+    The lane's entry-content verification path accepts it.
+  - Tranche 17 `authorised` v2 (`authorised_at 2026-12-21T20:42:25.957917Z`, review
+    `01a29a57-6339-7860-bf80-284235ea0fd9`), tranche 16 `closed` v3; five ARCH projects `active`
+    v3; WBS 11 milestones / 28 work packages, 0 unparented.
+- **Unchanged**: no push (origin/lane still `48822b2de1`; local lane ahead); Rust compile/runtime
+  for WP-11/WP-12/WP-13 Rust tests waits for preflight; GitHub claim/DoD writes held; all live
+  acts pending.
