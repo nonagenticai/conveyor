@@ -94,6 +94,9 @@ pub mod catalogue;
 pub mod channel;
 pub mod coach;
 pub mod halt;
+// The derived programme hierarchy (tranche → project → work package), published as
+// `msp.hierarchy` in every snapshot.
+pub mod hierarchy;
 // T20 U4 (#1169, SPEC_V2 §4.7, §10.3): the collaboration layer — structured requests, the
 // card/approval-anchored threads and the seat-addressed notes over S06's `message`.
 pub mod collaboration;

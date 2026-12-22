@@ -659,6 +659,17 @@ jobs:
       - name: issue-dor dispatchable trigger fixture
         run: bash scripts/ci/tests/issue_dor_dispatch.sh
 
+      # The generic tranche -> project -> work package hierarchy resolver (two independently
+      # named programme fixtures + the snapshot/seed shapes) and its gap classes.
+      - name: programme hierarchy fixtures
+        run: python3 -I scripts/ci/tests/test_programme_hierarchy.py
+
+      # The closure and hierarchy-binding gate: every closure class, idempotent comments,
+      # forward-only hierarchy gaps, the reopen-premature dry-run/apply matrix and the workflow
+      # contract (job-scoped issues: write, pinned actions, no run-block interpolation).
+      - name: issue integrity gate fixtures
+        run: python3 -I scripts/ci/tests/test_issue_integrity.py
+
       # #3041: the committed registry is the fallback every gate reads; its scheduled refresh
       # must exist and the file must be fresh, carry every open issue and name no dead workflow.
       - name: issue registry freshness

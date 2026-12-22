@@ -140,9 +140,19 @@ requests** panel lists every draft whose author asked for publication
 `documents.publish` action as the register's, and there is no separate approve/deny action.
 
 **The delivery view** renders the work model at four levels from the same published snapshot.
-**Portfolio** draws a Gantt of every in-flight programme — rolled up from its projects, counting
-the completed ones — plus every standalone change initiative; a programme row opens the
-programme's own Gantt at `#portfolio/<programmeId>`. **Programme** groups its projects by their
+**Portfolio** is the public L1 dashboard: programme duration and activity coverage, evidence-based
+completion, **Programme progress — tranche → project → work package**, portfolio-level issues and
+prioritised action items; a programme link opens the programme's own Gantt at
+`#portfolio/<programmeId>`. The progress panel derives the declared hierarchy from
+`programme.projects` grouped by `meta.tranche` under `msp.tranches` (or a published
+`programme.hierarchy` section when present, normalised), with an Unassigned bucket and never an
+invented tranche; each project lists its `msp.wbs_nodes` work packages, the
+`work.progress.project`/`card` evidence `done/total` with exact scenario/spec denominators,
+linked issue phase counts, and each work package's WBS status, card progress and issue links. No
+work packages renders **no work packages**, absent progress renders **unmeasured**, and the panel
+never authors a percentage; its gaps section counts projects with no work packages, work packages
+with no issue, projects without a tranche, programme-level issues and malformed/orphan `wp:`
+labels, with samples. **Programme** groups its projects by their
 MSP tranche (`project.meta.tranche`) under the tranche rail, the benefit rail (measured vs
 unmeasured baseline, never "realised" without a transition) and the SAFe cadence / TOGAF
 capability line. **Projects** draws the selected project's board as a kanban at

@@ -974,6 +974,10 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
+                // Prompt-management follow-up: active `project_tranche_membership` rows
+                // backfilled from pre-existing `project.tranche_id` assignments
+                // (0239_project_tranche_membership_backfill.sql).
+                (239, "project tranche membership backfill".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

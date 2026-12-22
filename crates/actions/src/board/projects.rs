@@ -354,6 +354,17 @@ async fn create_project_tx(
     .await
     .map_err(|error| project_store_error(error, action))?;
 
+    if let Some(tranche_id) = spec.tranche_id {
+        // The matrix reads `project_tranche_membership` and the start gate reads the `tranche_id`
+        // column, so a project born in a tranche opens its active membership in the same
+        // transaction; a rollback leaves neither row behind.
+        store::portfolio::assign_project_tranche_tx(
+            &mut *tx, ctx.tenant, project.id, tranche_id, None,
+        )
+        .await
+        .map_err(|error| crate::portfolio::portfolio_error(error, action))?;
+    }
+
     if let Some(parent_id) = spec.parent_project_id {
         store::project::set_project_parent_tx(&mut *tx, ctx.tenant, project.id, Some(parent_id))
             .await
@@ -2044,6 +2055,19 @@ fn programme_tranche_number(value: &serde_json::Value) -> Option<i32> {
     }
 }
 
+/// Read a project's `tranche_id` column inside the caller's transaction.
+async fn project_tranche_id_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_one(&mut *tx)
+        .await
+}
+
 /// Resolve the `tranche_id` column a `projects.programme_meta` `meta.tranche` write assigns.
 ///
 /// The start gate (`project_tranche_state_tx`) prefers the `tranche_id` column over the legacy
@@ -2191,9 +2215,9 @@ async fn replace_meta_depends_on_blocks_tx(
 ///
 /// Two programme-owned keys feed gates, so the write maintains the typed rows those gates read:
 /// `meta.depends_on` replaces the project's `meta.depends_on`-derived `blocks` edges with the
-/// supplied list (edges from other sources stay), and `meta.tranche` writes the `tranche_id`
-/// column to the programme's tranche row of that number (or NULL when no row matches) while
-/// keeping the meta key for display.
+/// supplied list (edges from other sources stay), and `meta.tranche` keeps the `tranche_id`
+/// column and the active `project_tranche_membership` in step with the programme's tranche row
+/// of that number (or clears both when no row matches) while keeping the meta key for display.
 #[crate::action(
     name = "projects.programme_meta",
     version = 1,
@@ -2331,9 +2355,41 @@ async fn projects_programme_meta(
         }
     })?;
     if let Some(tranche_id) = tranche_change {
-        store::project::set_project_tranche_tx(&mut *tx, ctx.tenant, updated.id, tranche_id)
+        let current_tranche = project_tranche_id_tx(&mut *tx, ctx.tenant, updated.id)
             .await
             .map_err(|error| store_error(error, action))?;
+        match tranche_id {
+            // `assign_project_tranche_tx` closes any open membership into history, opens the
+            // new one and syncs the `tranche_id` column the start gate reads.
+            Some(tranche_id) if current_tranche != Some(tranche_id) => {
+                store::portfolio::assign_project_tranche_tx(
+                    &mut *tx, ctx.tenant, updated.id, tranche_id, None,
+                )
+                .await
+                .map_err(|error| crate::portfolio::portfolio_error(error, action))?;
+            }
+            // Unchanged: no new membership history row, no column write.
+            Some(_) => {}
+            // `null`, or a tranche number with no matching row: close the active membership
+            // (which also clears the column), and clear a stray column when none was open.
+            None => match store::portfolio::unassign_project_tranche_tx(
+                &mut *tx, ctx.tenant, updated.id,
+            )
+            .await
+            {
+                Ok(()) => {}
+                Err(store::portfolio::PortfolioStoreError::NoActiveMembership { .. }) => {
+                    if current_tranche.is_some() {
+                        store::project::set_project_tranche_tx(
+                            &mut *tx, ctx.tenant, updated.id, None,
+                        )
+                        .await
+                        .map_err(|error| store_error(error, action))?;
+                    }
+                }
+                Err(error) => return Err(crate::portfolio::portfolio_error(error, action)),
+            },
+        }
     }
     if let Some(extra) = meta_extra
         && let Some(raw) = extra.get("depends_on")
@@ -2410,6 +2466,18 @@ async fn projects_clone(
     )
     .await
     .map_err(|error| project_store_error(error, action))?;
+    let cloned_tranche = project_tranche_id_tx(&mut *tx, ctx.tenant, cloned.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    if let Some(tranche_id) = cloned_tranche {
+        // `clone_project_tx` copies the source's `tranche_id` column; open the matching active
+        // membership in this transaction so the matrix and the column agree on the clone.
+        store::portfolio::assign_project_tranche_tx(
+            &mut *tx, ctx.tenant, cloned.id, tranche_id, None,
+        )
+        .await
+        .map_err(|error| crate::portfolio::portfolio_error(error, action))?;
+    }
     insert_board_from_template(&mut *tx, &ctx, cloned.id, None).await?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, cloned.id)
         .await

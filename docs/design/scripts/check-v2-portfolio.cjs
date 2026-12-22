@@ -436,8 +436,9 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
       (await page.locator('#main [data-pf="duration"]').count()) === 1 &&
         (await page.locator('#main [data-pf="completion"]').count()) === 1 &&
         (await page.locator('#main [data-pf="issues"]').count()) === 1 &&
-        (await page.locator('#main [data-pf="actions"]').count()) === 1,
-      "PORTFOLIO.1 the portfolio page renders the four dashboard panels",
+        (await page.locator('#main [data-pf="actions"]').count()) === 1 &&
+        (await page.locator('#main [data-pf="hierarchy"]').count()) === 1,
+      "PORTFOLIO.1 the portfolio page renders the four dashboard panels and the programme hierarchy panel",
     );
     const membershipShape = await page.evaluate(() => ({
       gantts: document.querySelectorAll("#main .gantt").length,
@@ -478,6 +479,7 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
     const legacyShape = await page.evaluate(() => ({
       gantts: document.querySelectorAll("#main .gantt").length,
       groups: document.querySelectorAll("#main .gantt-group").length,
+      hierarchy: document.querySelectorAll('#main [data-pf="hierarchy"]').length,
       text: document.querySelector("#main")?.innerText || "",
       panels: ["duration", "completion", "issues", "actions"].filter(
         (key) => document.querySelectorAll(`#main [data-pf="${key}"]`).length === 1,
@@ -487,10 +489,243 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
       legacyShape.gantts === 0 &&
         legacyShape.groups === 0 &&
         legacyShape.panels === 4 &&
+        legacyShape.hierarchy === 1 &&
         legacyShape.text.includes("2 of 2 projects carry observed activity") &&
         legacyShape.text.includes("Membership programme"),
       "a snapshot without membership renders the same dashboard without inventing a group: " +
         JSON.stringify(legacyShape.groups),
+    );
+    const emptyHierarchy = await page.locator('#main [data-pf="hierarchy"]').innerText();
+    check(
+      emptyHierarchy.includes("Programme progress — tranche → project → work package") &&
+        emptyHierarchy.includes("no work packages") &&
+        emptyHierarchy.includes("2 projects") &&
+        emptyHierarchy.includes("0 work packages") &&
+        !emptyHierarchy.includes("%"),
+      "PORTFOLIO.8 an empty hierarchy renders honest no-work-packages text and no percentage",
+    );
+
+    // 11c. The hierarchy panel: the published snapshot's tranche -> project -> work package
+    // structure with evidence progress denominators and concrete gaps. The fixture carries two
+    // declared tranches, an unassigned project, a project with work packages (one linked,
+    // one linked to a completed issue, one without an issue), an unmeasured project, a project
+    // with no work packages, a card progress row, a programme-level issue and a malformed label.
+    const PH_PROG = "41414141-4141-4414-8414-414141414141";
+    const PH_T1P1 = "42424242-4242-4424-8424-424242424241";
+    const PH_T2P2 = "42424242-4242-4424-8424-424242424242";
+    const PH_T2P3 = "42424242-4242-4424-8424-424242424243";
+    const PH_LOOSE = "42424242-4242-4424-8424-424242424244";
+    const PH_WP1 = "43434343-4343-4434-8434-434343434341";
+    const PH_WP2 = "43434343-4343-4434-8434-434343434342";
+    const PH_WP3 = "43434343-4343-4434-8434-434343434343";
+    const PH_WP4 = "43434343-4343-4434-8434-434343434344";
+    const PH_CARD = "44444444-4444-4444-8444-444444444444";
+    const hierarchyFixture = {
+      schema: "design-snapshot/v1",
+      tenant: "nonagentic",
+      generated_at: "2026-12-21T12:00:00Z",
+      git_sha: "c".repeat(40),
+      payload_sha256: "d".repeat(64),
+      programme: {
+        programme: [{ id: PH_PROG, name: "Hierarchy programme", status: "active" }],
+        projects: [
+          {
+            id: PH_T1P1,
+            key: "PH1A",
+            name: "Hierarchy project one",
+            programme_id: PH_PROG,
+            status: "active",
+            meta: { tranche: 1, issues: [] },
+          },
+          {
+            id: PH_T2P2,
+            key: "PH2B",
+            name: "Hierarchy project two",
+            programme_id: PH_PROG,
+            status: "paused",
+            meta: { tranche: 2, issues: [] },
+          },
+          {
+            id: PH_T2P3,
+            key: "PH2C",
+            name: "Hierarchy unmeasured project",
+            programme_id: PH_PROG,
+            status: "active",
+            meta: { tranche: 2, issues: [] },
+          },
+          {
+            id: PH_LOOSE,
+            key: "PHU",
+            name: "Hierarchy loose project",
+            programme_id: PH_PROG,
+            status: "active",
+            meta: {},
+          },
+        ],
+        issue_registry: {
+          issues: [
+            { number: 7001, state: "OPEN", title: "Hierarchy issue one", labels: [{ name: `wp:${PH_WP1}` }, { name: "PH1A" }], prs: [] },
+            { number: 7002, state: "CLOSED", state_reason: "completed", title: "Hierarchy issue two", labels: [{ name: `wp:${PH_WP2}` }, { name: "PH1A" }], prs: [] },
+            { number: 7003, state: "OPEN", title: "Programme-level issue", labels: [], prs: [] },
+            { number: 7004, state: "OPEN", title: "Malformed label issue", labels: [{ name: "wp:not-a-uuid" }], prs: [] },
+            { number: 7005, state: "OPEN", title: "Project-level issue", labels: [{ name: "PH1A" }], prs: [] },
+          ],
+        },
+      },
+      work: {
+        boards: [],
+        lists: [],
+        cards: [],
+        project_activity: [],
+        progress: {
+          portfolio: {
+            done: 1,
+            total: 2,
+            state: "in_progress",
+            scenarios: { evidenced: 1, total: 2 },
+            specs: { authored: 1, total: 1 },
+            unproven: 1,
+            inconsistent: 0,
+          },
+          project: {
+            [PH_T1P1]: {
+              done: 1,
+              total: 2,
+              state: "in_progress",
+              scenarios: { evidenced: 1, total: 2 },
+              specs: { authored: 1, total: 1 },
+              unproven: 1,
+              inconsistent: 0,
+            },
+            [PH_T2P2]: {
+              done: 0,
+              total: 0,
+              state: "empty",
+              scenarios: { evidenced: 0, total: 0 },
+              specs: { authored: 0, total: 0 },
+              unproven: 0,
+              inconsistent: 0,
+            },
+          },
+          card: {
+            [PH_CARD]: {
+              done: 1,
+              total: 1,
+              state: "done",
+              scenarios: { evidenced: 1, total: 1 },
+              specs: { authored: 1, total: 1 },
+              unproven: 0,
+              inconsistent: 0,
+            },
+          },
+        },
+      },
+      msp: {
+        tranches: [
+          { id: "ph-tr-2", programme_id: PH_PROG, number: 2, name: "Tranche 2", state: "planned" },
+          { id: "ph-tr-1", programme_id: PH_PROG, number: 1, name: "Tranche 1", state: "active", review_at: "2026-12-20T00:00:00Z" },
+        ],
+        wbs_nodes: [
+          { id: PH_WP1, project_id: PH_T1P1, kind: "work_package", title: "Hierarchy work package one", status: "accepted", card_id: PH_CARD },
+          { id: PH_WP2, project_id: PH_T1P1, kind: "work_package", title: "Hierarchy work package two", status: "open", card_id: null },
+          { id: PH_WP3, project_id: PH_T2P2, kind: "work_package", title: "Hierarchy work package without issue", status: "open", card_id: null },
+          { id: PH_WP4, project_id: PH_T1P1, kind: "deliverable", title: "Hierarchy deliverable", status: "accepted", card_id: null },
+        ],
+      },
+      organisation: {},
+      measure: {},
+    };
+    await installSnapshot(hierarchyFixture);
+    await nav("portfolio");
+    await waitForText("Hierarchy project one");
+    const hState = await page.evaluate(() => {
+      const panel = document.querySelector('#main [data-pf="hierarchy"]');
+      const text = panel?.innerText || "";
+      const rows = [...document.querySelectorAll('#main [data-pf="hierarchy"] [data-pf-hierarchy-project]')];
+      const rowOf = (key) => rows.find((row) => row.getAttribute("data-pf-hierarchy-project") === key);
+      return {
+        panels: ["duration", "completion", "issues", "actions", "hierarchy"].map((key) => ({
+          key,
+          count: document.querySelectorAll(`#main [data-pf="${key}"]`).length,
+        })),
+        gantts: document.querySelectorAll("#main .gantt").length,
+        groups: document.querySelectorAll("#main .gantt-group").length,
+        header: panel?.querySelector("h2")?.innerText || "",
+        text,
+        tranches: [...document.querySelectorAll('#main [data-pf="hierarchy"] [data-pf-hierarchy-tranche]')].map((node) => ({
+          marker: node.getAttribute("data-pf-hierarchy-tranche"),
+          heading: node.querySelector("h3")?.innerText || "",
+          projects: [...node.querySelectorAll("[data-pf-hierarchy-project]")].map((row) => row.getAttribute("data-pf-hierarchy-project")),
+        })),
+        projectKeys: rows.map((row) => row.getAttribute("data-pf-hierarchy-project")),
+        rowText: Object.fromEntries(rows.map((row) => [row.getAttribute("data-pf-hierarchy-project"), row.innerText])),
+        projectLink: rowOf("PH1A")?.querySelector('a[href^="#projects/"]')?.getAttribute("href") || "",
+        wpCount: document.querySelectorAll('#main [data-pf="hierarchy"] [data-pf-hierarchy-wp]').length,
+        wpText: [...document.querySelectorAll('#main [data-pf="hierarchy"] [data-pf-hierarchy-wp]')].map((node) => node.innerText),
+        gaps: Object.fromEntries(
+          [...document.querySelectorAll('#main [data-pf="hierarchy"] [data-pf-hierarchy-gap]')].map((node) => [
+            node.getAttribute("data-pf-hierarchy-gap"),
+            node.textContent.trim(),
+          ]),
+        ),
+        summary: panel?.querySelector("[data-pf-hierarchy-summary]")?.innerText || "",
+      };
+    });
+    check(
+      hState.panels.every((panel) => panel.count === 1) &&
+        hState.gantts === 0 &&
+        hState.groups === 0,
+      "PORTFOLIO.1 the hierarchy fixture renders exactly one hierarchy panel and the four existing panels, with no Gantt or membership groups: " +
+        JSON.stringify(hState.panels),
+    );
+    check(
+      hState.header === "Programme progress — tranche → project → work package" &&
+        hState.tranches.map((row) => row.marker).join(",") === "1,2,unassigned" &&
+        hState.tranches.map((row) => row.heading).join("|") === "Tranche 1|Tranche 2|Unassigned" &&
+        hState.tranches[0].projects.join(",") === "PH1A" &&
+        hState.tranches[1].projects.join(",") === "PH2B,PH2C" &&
+        hState.tranches[2].projects.join(",") === "PHU",
+      "PORTFOLIO.8 the hierarchy groups projects under ordered tranches and an unassigned bucket: " +
+        JSON.stringify(hState.tranches),
+    );
+    check(
+      hState.projectLink === `#projects/${PH_T1P1}` &&
+        hState.rowText.PH1A.includes("1/2 accepted") &&
+        hState.rowText.PH1A.includes("1/2 evidenced") &&
+        hState.rowText.PH1A.includes("1/2 scenarios evidenced") &&
+        hState.rowText.PH1A.includes("Open 2") &&
+        hState.rowText.PH1A.includes("Completed 1") &&
+        hState.rowText.PH2B.includes("unmeasured") &&
+        hState.rowText.PH2C.includes("no work packages") &&
+        hState.rowText.PHU.includes("Unassigned"),
+      "PORTFOLIO.8 each project row shows status, tranche, accepted/total, exact evidence denominators, linked issue phases and honest empty text",
+    );
+    check(
+      hState.wpCount === 3 &&
+        hState.wpText.some((text) => text.includes("Hierarchy work package one") && text.includes("accepted") && text.includes("card 1/1 done") && text.includes("#7001") && text.includes("Open")) &&
+        hState.wpText.some((text) => text.includes("Hierarchy work package two") && text.includes("open") && text.includes("#7002") && text.includes("Completed")) &&
+        hState.wpText.some((text) => text.includes("Hierarchy work package without issue") && text.includes("no issue")),
+      "PORTFOLIO.8 work packages show title, WBS status, card progress and linked issue numbers/phases or no issue: " +
+        JSON.stringify(hState.wpText),
+    );
+    check(
+      hState.gaps.noWorkPackages?.includes(": 2") &&
+        hState.gaps.workPackagesWithoutIssue?.includes(": 1") &&
+        hState.gaps.projectsWithoutTranche?.includes(": 1") &&
+        hState.gaps.issuesWithoutProject?.includes(": 1") &&
+        hState.gaps.issuesWithoutProject?.includes("#7003") &&
+        hState.gaps.malformedWpLabels?.includes(": 1") &&
+        hState.gaps.malformedWpLabels?.includes("#7004") &&
+        hState.summary.includes("2 tranches") &&
+        hState.summary.includes("4 projects") &&
+        hState.summary.includes("3 work packages") &&
+        hState.summary.includes("6 gaps"),
+      "PORTFOLIO.8 the gaps section counts every concrete class with samples and the summary carries the totals: " +
+        JSON.stringify(hState.gaps),
+    );
+    check(
+      !(await page.locator('#main [data-pf="hierarchy"]').innerText()).includes("%"),
+      "PORTFOLIO.8 the hierarchy panel never renders a percentage (no work packages/unmeasured is authoritative)",
     );
 
     // 12. #1848: the programme view's roll-up board. The board is a VIEW over the live member

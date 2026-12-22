@@ -624,6 +624,358 @@ async fn programme_meta_stale_if_match() {
 // The offline suite cannot reach the network; the live Verify is the action invoke + the served
 // msp.json read.
 
+async fn project_etag(running: &support::Running, project: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let version = output(&body)["project"]["version"]
+        .as_i64()
+        .expect("project version");
+    format!("\"{version}\"")
+}
+
+async fn project_tranche_column(pg: &support::Pg, tenant: Uuid, project: &str) -> Option<Uuid> {
+    sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant)
+        .bind(Uuid::parse_str(project).expect("project id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read project tranche_id")
+}
+
+/// The project's active and closed `project_tranche_membership` tranche ids.
+async fn tranche_memberships(
+    pg: &support::Pg,
+    tenant: Uuid,
+    project: &str,
+) -> (Vec<Uuid>, Vec<Uuid>) {
+    let id = Uuid::parse_str(project).expect("project id");
+    let active: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT tranche_id FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL",
+    )
+    .bind(tenant)
+    .bind(id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read active tranche memberships");
+    let closed: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT tranche_id FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NOT NULL",
+    )
+    .bind(tenant)
+    .bind(id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read closed tranche memberships");
+    (active, closed)
+}
+
+async fn programme_meta_tranche(
+    running: &support::Running,
+    project: &str,
+    tranche: Value,
+) -> (u16, Value) {
+    let etag = project_etag(running, project).await;
+    running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project, "meta": {"tranche": tranche}}),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await
+}
+
+#[tokio::test]
+async fn create_with_tranche_opens_one_active_membership() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Tranched creation").await;
+    let tranche = create_tranche(&running, &programme, 1).await;
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({
+                "title": "Tranched project",
+                "project_type_code": "delivery",
+                "programme_id": programme,
+                "tranche_id": tranche,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let project = text(output(&body), "id");
+    let tranche_uuid = Uuid::parse_str(&tranche).expect("tranche id");
+    let (active, closed) = tranche_memberships(&pg, seeded.tenant_id, &project).await;
+    assert_eq!(active, vec![tranche_uuid], "one active membership");
+    assert!(closed.is_empty(), "a fresh project has no closed history");
+    assert_eq!(
+        project_tranche_column(&pg, seeded.tenant_id, &project).await,
+        Some(tranche_uuid),
+        "the tranche column names the same tranche"
+    );
+}
+
+#[tokio::test]
+async fn clone_with_tranche_opens_active_membership() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Clone tranche programme").await;
+    let tranche = create_tranche(&running, &programme, 1).await;
+    let source = create_project(&running, "Source tranched", Some(&programme)).await;
+    let (status, body) = programme_meta_tranche(&running, &source, json!(1)).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "projects.clone",
+            TOKEN,
+            json!({"id": source, "name": "Cloned tranched"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let cloned = text(output(&body), "id");
+    let tranche_uuid = Uuid::parse_str(&tranche).expect("tranche id");
+    assert_eq!(
+        project_tranche_column(&pg, seeded.tenant_id, &cloned).await,
+        Some(tranche_uuid),
+        "the clone copies the tranche column"
+    );
+    let (active, closed) = tranche_memberships(&pg, seeded.tenant_id, &cloned).await;
+    assert_eq!(
+        active,
+        vec![tranche_uuid],
+        "the clone opens its own membership"
+    );
+    assert!(closed.is_empty(), "the clone starts with no history");
+    let (source_active, _) = tranche_memberships(&pg, seeded.tenant_id, &source).await;
+    assert_eq!(
+        source_active,
+        vec![tranche_uuid],
+        "the source membership is untouched"
+    );
+}
+
+#[tokio::test]
+async fn programme_meta_tranche_creates_and_moves_membership() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Tranche move programme").await;
+    let tranche_one = create_tranche(&running, &programme, 1).await;
+    let tranche_two = create_tranche(&running, &programme, 2).await;
+    let project = create_project(&running, "Moved project", Some(&programme)).await;
+    let one = Uuid::parse_str(&tranche_one).expect("tranche one");
+    let two = Uuid::parse_str(&tranche_two).expect("tranche two");
+
+    let (status, body) = programme_meta_tranche(&running, &project, json!(1)).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        project_tranche_column(&pg, seeded.tenant_id, &project).await,
+        Some(one),
+        "meta.tranche writes the column"
+    );
+    let (active, closed) = tranche_memberships(&pg, seeded.tenant_id, &project).await;
+    assert_eq!(active, vec![one], "the first tranche membership is active");
+    assert!(closed.is_empty(), "the first assignment has no history");
+
+    let (status, body) = programme_meta_tranche(&running, &project, json!(2)).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        project_tranche_column(&pg, seeded.tenant_id, &project).await,
+        Some(two),
+        "moving tranches writes the column"
+    );
+    let (active, closed) = tranche_memberships(&pg, seeded.tenant_id, &project).await;
+    assert_eq!(active, vec![two], "the new tranche membership is active");
+    assert_eq!(
+        closed,
+        vec![one],
+        "the old membership is closed into history"
+    );
+    let total: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&project).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count tranche memberships");
+    assert_eq!(total, 2, "move wrote one history row and one active row");
+}
+
+#[tokio::test]
+async fn programme_meta_tranche_replay_adds_no_history_row() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Replay programme").await;
+    let tranche = create_tranche(&running, &programme, 1).await;
+    let project = create_project(&running, "Replayed project", Some(&programme)).await;
+    let tranche_uuid = Uuid::parse_str(&tranche).expect("tranche id");
+
+    let (status, body) = programme_meta_tranche(&running, &project, json!(1)).await;
+    assert_eq!(status, 200, "{body}");
+    let before: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&project).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count memberships before replay");
+    assert_eq!(before, 1);
+
+    let (status, body) = programme_meta_tranche(&running, &project, json!(1)).await;
+    assert_eq!(status, 200, "{body}");
+    let after: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&project).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count memberships after replay");
+    assert_eq!(after, before, "replaying the same tranche adds no row");
+    let (active, closed) = tranche_memberships(&pg, seeded.tenant_id, &project).await;
+    assert_eq!(active, vec![tranche_uuid]);
+    assert!(closed.is_empty(), "no history row is added on replay");
+}
+
+#[tokio::test]
+async fn programme_meta_tranche_clear_closes_membership() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Clear programme").await;
+    let tranche = create_tranche(&running, &programme, 1).await;
+    let project = create_project(&running, "Cleared project", Some(&programme)).await;
+    let tranche_uuid = Uuid::parse_str(&tranche).expect("tranche id");
+    let (status, body) = programme_meta_tranche(&running, &project, json!(1)).await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = programme_meta_tranche(&running, &project, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        project_tranche_column(&pg, seeded.tenant_id, &project).await,
+        None,
+        "clearing meta.tranche clears the column"
+    );
+    let (active, closed) = tranche_memberships(&pg, seeded.tenant_id, &project).await;
+    assert!(active.is_empty(), "clearing closes the active membership");
+    assert_eq!(
+        closed,
+        vec![tranche_uuid],
+        "the closed row stays in history"
+    );
+
+    // Replaying the clear is a no-op: no error, no extra history row.
+    let (status, body) = programme_meta_tranche(&running, &project, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    let (active, closed) = tranche_memberships(&pg, seeded.tenant_id, &project).await;
+    assert!(active.is_empty());
+    assert_eq!(closed, vec![tranche_uuid], "the clear replay adds no row");
+    let total: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&project).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count memberships after clear replay");
+    assert_eq!(total, 1);
+}
+
+#[tokio::test]
+async fn project_tranche_validation_refusals_are_preserved() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Validation programme").await;
+    let other_programme = create_programme(&running, "Other programme").await;
+    let other_tranche = create_tranche(&running, &other_programme, 1).await;
+
+    // A tranche without a programme is refused at create, exactly as before.
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({
+                "title": "No programme tranche",
+                "project_type_code": "delivery",
+                "tranche_id": other_tranche,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(error_code(&body), "invalid_value", "{body}");
+
+    // A tranche of another programme is refused and creates no project or membership.
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({
+                "title": "Foreign programme tranche",
+                "project_type_code": "delivery",
+                "programme_id": programme,
+                "tranche_id": other_tranche,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(error_code(&body), "invalid_value", "{body}");
+    let created: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1 AND name = $2")
+            .bind(seeded.tenant_id)
+            .bind("Foreign programme tranche")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count refused projects");
+    assert_eq!(created, 0, "a refused create writes no project");
+    let memberships: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership WHERE tenant_id = $1 AND tranche_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&other_tranche).expect("tranche id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count tranche memberships");
+    assert_eq!(memberships, 0, "a refused create writes no membership");
+
+    // The programme-owned key guard on the edit path is unchanged.
+    let project = create_project(&running, "Protected meta", None).await;
+    let (status, body) = running
+        .invoke(
+            "projects.update",
+            TOKEN,
+            json!({"id": project, "meta": {"tranche": 1}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(error_code(&body), "meta_key_protected", "{body}");
+}
+
 // ── B. contract requester identity ───────────────────────────────────────────────────────
 
 #[tokio::test]

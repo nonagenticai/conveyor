@@ -1596,13 +1596,14 @@ pub async fn assign_project_tranche_tx(
     tranche_id: Uuid,
     effective_from: Option<NaiveDate>,
 ) -> Result<TrancheMembershipRecord, PortfolioStoreError> {
-    let project_programme: Option<Option<Uuid>> =
-        sqlx::query_scalar("SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(project_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    let Some(project_programme) = project_programme else {
+    let project: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT programme_id, tranche_id FROM project WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((project_programme, project_tranche)) = project else {
         return Err(PortfolioStoreError::Parent(ParentError::NotFound {
             parent: Parent::Project,
         }));
@@ -1632,6 +1633,17 @@ pub async fn assign_project_tranche_tx(
     .await?;
     if let Some((membership_id, current_tranche)) = active {
         if current_tranche == tranche_id {
+            // The membership is already open; keep the project's tranche column pointing at
+            // the same row it names (the start gate reads the column, the matrix the history).
+            if project_tranche != Some(tranche_id) {
+                crate::project::set_project_tranche_tx(
+                    &mut *conn,
+                    tenant,
+                    project_id,
+                    Some(tranche_id),
+                )
+                .await?;
+            }
             return active_tranche_membership_tx(&mut *conn, tenant, project_id).await;
         }
         sqlx::query(
@@ -1656,6 +1668,11 @@ pub async fn assign_project_tranche_tx(
     .bind(start)
     .execute(&mut *conn)
     .await?;
+    // Keep the denormalized column consistent with the active membership the matrix reads.
+    if project_tranche != Some(tranche_id) {
+        crate::project::set_project_tranche_tx(&mut *conn, tenant, project_id, Some(tranche_id))
+            .await?;
+    }
     active_tranche_membership_tx(&mut *conn, tenant, project_id).await
 }
 
@@ -1676,7 +1693,7 @@ pub async fn active_tranche_membership_tx(
     row.ok_or(PortfolioStoreError::NoActiveMembership { what: "tranche" })
 }
 
-/// Close the project's active tranche membership.
+/// Close the project's active tranche membership and clear its tranche column.
 pub async fn unassign_project_tranche_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1696,6 +1713,9 @@ pub async fn unassign_project_tranche_tx(
     if removed == 0 {
         return Err(PortfolioStoreError::NoActiveMembership { what: "tranche" });
     }
+    // No active membership means no tranche assignment: clearing the column keeps the start
+    // gate (which prefers it) in step with the matrix (which reads memberships).
+    crate::project::set_project_tranche_tx(&mut *conn, tenant, project_id, None).await?;
     Ok(())
 }
 

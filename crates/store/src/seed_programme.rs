@@ -305,7 +305,8 @@ async fn seed_export_tx(
     ensure_seeded_proof_policy(&mut *conn, tenant, tenant_id).await?;
     seed_definition(&mut *conn, tenant_id, programme_id, definition, &mut counts).await?;
     // The projects were upserted before the tranches existed, and a tenant seeded after 0134
-    // never saw that migration's backfill: this is the seed's half of the same link.
+    // never saw that migration's backfill (nor 0239's membership backfill): this is the seed's
+    // half of the same link.
     bind_project_tranches(&mut *conn, tenant_id, programme_id).await?;
     // #2604: the seed's declared `meta.depends_on` becomes typed `blocks` edges, the one
     // dependency authority every start path reads; the backfill is idempotent on re-seed.
@@ -444,7 +445,10 @@ async fn ensure_seeded_proof_policy(
 /// Link every seeded project to the tranche its `meta.tranche` names.
 ///
 /// A project whose `meta.tranche` is not a number, or names no tranche of this programme, keeps
-/// a null `tranche_id` — the same rule the migration's backfill applies to pre-existing rows.
+/// a null `tranche_id` — the same rule migration 0144's backfill applies to pre-existing rows.
+/// The active `project_tranche_membership` row follows `project.tranche_id` (migration 0239's
+/// backfill shape): a stale active membership is closed with history and a missing one is
+/// inserted, so the stream × tranche matrix reads the same assignment as the start gate.
 async fn bind_project_tranches(
     conn: &mut PgConnection,
     tenant_id: Uuid,
@@ -463,6 +467,47 @@ async fn bind_project_tranches(
                  ELSE NULL
                END
             AND p.tranche_id IS DISTINCT FROM t.id",
+    )
+    .bind(tenant_id)
+    .bind(programme_id)
+    .execute(&mut *conn)
+    .await?;
+    // Close an active membership that disagrees with the project's tranche column (the seed
+    // re-bound a project, or a stale row predates the column), preserving the history row.
+    sqlx::query(
+        "UPDATE project_tranche_membership m
+            SET effective_to = GREATEST(current_date, m.effective_from),
+                version = m.version + 1, updated_at = now()
+           FROM project p
+          WHERE p.tenant_id = $1
+            AND p.programme_id = $2
+            AND p.tranche_id IS NOT NULL
+            AND m.tenant_id = p.tenant_id
+            AND m.project_id = p.id
+            AND m.effective_to IS NULL
+            AND m.tranche_id IS DISTINCT FROM p.tranche_id",
+    )
+    .bind(tenant_id)
+    .bind(programme_id)
+    .execute(&mut *conn)
+    .await?;
+    // The same idempotent insert-select as 0239: only projects with no active membership.
+    sqlx::query(
+        "INSERT INTO project_tranche_membership
+             (tenant_id, project_id, tranche_id, effective_from)
+         SELECT p.tenant_id, p.id, p.tranche_id, current_date
+           FROM project p
+          WHERE p.tenant_id = $1
+            AND p.programme_id = $2
+            AND p.tranche_id IS NOT NULL
+            AND NOT EXISTS (
+                SELECT 1
+                  FROM project_tranche_membership m
+                 WHERE m.tenant_id = p.tenant_id
+                   AND m.project_id = p.id
+                   AND m.effective_to IS NULL
+            )
+         ON CONFLICT DO NOTHING",
     )
     .bind(tenant_id)
     .bind(programme_id)

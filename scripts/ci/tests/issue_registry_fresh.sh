@@ -12,6 +12,9 @@
 #   # @verify=REGC.1 — the refresh workflow runs verify-claims.py --projects and stages
 #   #                  docs/evidence/claims.json with the registry in one commit (#3125).
 #   # @verify=REGC.2 — a workflow copy without the claims refresh is refused (#3125).
+#   # @verify=REG.4 — the registry transform requests stateReason and the pull sweep and
+#   #                  publishes state_reason/stateReason, merged/mergedAt and linked `prs`
+#   #                  (exercised offline by scripts/ci/tests/fetch_issues_transform.sh).
 #
 # Run: bash scripts/ci/tests/issue_registry_fresh.sh
 set -uo pipefail
@@ -244,6 +247,37 @@ for file in scripts/fetch-issues.sh .github/workflows/delivery.yml; do
 done
 if [ "$found" -eq 0 ]; then
   bad "REG.3 no workflow reference was read from the headers"
+fi
+
+# ── REG.4 — the transform carries stateReason and linked PR facts ───────────────────────────
+if python3 -I - scripts/fetch-issues.sh <<'PY'
+import sys
+
+script = open(sys.argv[1], encoding="utf-8").read()
+needed = [
+    "stateReason",
+    '"state_reason"',
+    '"stateReason"',
+    "mergedAt",
+    "headRefName",
+    '"prs"',
+    "gh pr list",
+    "gh issue list",
+]
+missing = [token for token in needed if token not in script]
+if missing:
+    print("fetch-issues.sh does not carry: " + ", ".join(missing))
+    sys.exit(1)
+PY
+then
+  ok "REG.4 fetch-issues.sh requests stateReason and PR links and publishes both key shapes"
+else
+  bad "REG.4 fetch-issues.sh drops stateReason or linked PR facts"
+fi
+if transform_out="$(bash scripts/ci/tests/fetch_issues_transform.sh 2>&1)"; then
+  ok "REG.4 the offline transform fixtures pass (stateReason, prs, mergedAt, merged)"
+else
+  bad "REG.4 the offline transform fixtures fail: $transform_out"
 fi
 
 echo "issue_registry_fresh: $pass passed, $fail failed"

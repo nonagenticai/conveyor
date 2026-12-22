@@ -7767,6 +7767,283 @@ window.installV2 = function (api, enterprise) {
         : B(`${completionPct}%`, completionPct === 100 ? "green" : "amber"),
     );
 
+    /* ----------------------------------------------------- Programme hierarchy */
+    const hierarchy = PORTFOLIO && PORTFOLIO.programmeHierarchy
+      ? PORTFOLIO.programmeHierarchy(
+          {
+            programme: live.programme || {},
+            msp: Object.assign({}, live.msp || {}, {
+              tranches: list((live.msp || {}).tranches).length
+                ? (live.msp || {}).tranches
+                : list(mspSource().tranches),
+              wbs_nodes: list((live.msp || {}).wbs_nodes).length
+                ? (live.msp || {}).wbs_nodes
+                : list(mspSource().wbs),
+              hierarchy: (live.msp || {}).hierarchy || undefined,
+            }),
+            work: live.work || {},
+          },
+          issues,
+        )
+      : null;
+    const hPhaseText = (counts) => {
+      const parts = [];
+      ["Open", "Claimed", "In review", "Completed", "Not planned"].forEach((word) => {
+        const count = Number((counts && counts[word]) || 0);
+        if (count > 0) parts.push(`${word} ${pfNum(count)}`);
+      });
+      return parts.length ? parts.join(" · ") : "no linked issues";
+    };
+    const hProjectRow = (project) => {
+      const key = project.key || project.id || "project";
+      const projectCell =
+        project.id != null && project.id !== ""
+          ? `<a class="e-project-link" href="#projects/${E(project.id)}"><strong>${E(key)}</strong></a>`
+          : `<strong>${E(key)}</strong>`;
+      const gapBits = [];
+      if (project.gaps && project.gaps.noWorkPackages) gapBits.push("no work packages");
+      if (project.gaps && project.gaps.workPackagesWithoutIssue) {
+        gapBits.push(
+          `${pfNum(project.gaps.workPackagesWithoutIssue)} work package${
+            project.gaps.workPackagesWithoutIssue === 1 ? "" : "s"
+          } with no issue`,
+        );
+      }
+      const status = pfStatus(project.status);
+      const wpText = !project.workPackagesTotal
+        ? "no work packages"
+        : `${pfNum(project.workPackagesAccepted)}/${pfNum(project.workPackagesTotal)} accepted`;
+      const wpSmall = project.workPackagesTotal
+        ? `<small>${pfNum(project.workPackagesOpen)} open</small>`
+        : "";
+      let evidenceCell;
+      if (!project.workPackagesTotal) {
+        evidenceCell = "no work packages";
+      } else if (!project.measured || !project.progress) {
+        evidenceCell = "unmeasured";
+      } else {
+        const prog = project.progress;
+        const extras = [];
+        if (prog.scenarios && prog.scenarios.total != null) {
+          extras.push(
+            `${pfNum(prog.scenarios.evidenced)}/${pfNum(prog.scenarios.total)} scenarios evidenced`,
+          );
+        }
+        if (prog.specs && prog.specs.total != null) {
+          extras.push(`${pfNum(prog.specs.authored)}/${pfNum(prog.specs.total)} specs authored`);
+        }
+        if (prog.unproven) extras.push(`${pfNum(prog.unproven)} unproven`);
+        if (prog.inconsistent) extras.push(`${pfNum(prog.inconsistent)} inconsistent`);
+        evidenceCell = `<span data-pf-hierarchy-evidence="${E(key)}">${pfNum(
+          prog.done,
+        )}/${pfNum(prog.total)} evidenced</span> · ${E(prog.state)}${
+          extras.length ? `<small>${E(extras.join(" · "))}</small>` : ""
+        }`;
+      }
+      return `<tr data-pf-hierarchy-project="${E(key)}"><td>${projectCell}<small class="muted">${E(
+        project.name || "",
+      )}</small>${
+        gapBits.length ? `<small class="muted">gaps: ${E(gapBits.join(", "))}</small>` : ""
+      }</td><td>${B(
+        project.status || "no status",
+        status === "active" ? "green" : status === "paused" || status === "draft" ? "amber" : "",
+      )}</td><td>${
+        project.unassigned ? "Unassigned" : `T${E(project.tranche)}`
+      }</td><td>${E(wpText)}${wpSmall}</td><td>${evidenceCell}</td><td><small>${E(
+        hPhaseText(project.issueCounts),
+      )}</small></td></tr>`;
+    };
+    const hProjectDetail = (project) => {
+      if (!project.workPackages.length) return "";
+      const key = project.key || project.id || "";
+      const openAttr = project.workPackages.length <= 5 ? " open" : "";
+      const items = project.workPackages
+        .map((wp) => {
+          let cardText = "no card";
+          if (wp.card_id != null) {
+            if (wp.cardProgress && wp.cardProgress.measured) {
+              cardText = `card ${pfNum(wp.cardProgress.done)}/${pfNum(
+                wp.cardProgress.total,
+              )} ${wp.cardProgress.state}`;
+            } else {
+              cardText = "card unmeasured";
+            }
+          }
+          const issueText = wp.issues.length
+            ? wp.issues
+                .map((issue) => {
+                  const href = pfIssueLink(issue);
+                  const number = `#${E(issue.number)}`;
+                  const anchor = href
+                    ? `<a href="${E(href)}" target="_blank" rel="noopener">${number} ↗</a>`
+                    : number;
+                  return `${anchor} <small>(${E(issue.phase)})</small>`;
+                })
+                .join(" · ")
+            : "no issue";
+          return `<li data-pf-hierarchy-wp="${E(wp.id || "")}"><strong>${E(
+            wp.title || "(untitled work package)",
+          )}</strong> · WBS <span class="mono">${E(wp.status)}</span> · ${E(
+            cardText,
+          )} · ${issueText}</li>`;
+        })
+        .join("");
+      return `<tr data-pf-hierarchy-detail="${E(key)}"><td colspan="6"><details${openAttr}><summary>${pfNum(
+        project.workPackages.length,
+      )} work package${project.workPackages.length === 1 ? "" : "s"} — ${pfNum(
+        project.workPackagesAccepted,
+      )} accepted, ${pfNum(
+        project.workPackagesOpen,
+      )} open</summary><ul class="pf-list">${items}</ul></details></td></tr>`;
+    };
+    const hTrancheGroup = (bucket) => {
+      const marker = bucket.unassigned ? "unassigned" : String(bucket.number);
+      const t = bucket.totals;
+      const metaBits = [];
+      if (bucket.state) metaBits.push(`<span class="mono">${E(bucket.state)}</span>`);
+      if (bucket.review_at) {
+        metaBits.push(`<small class="muted">review ${E(pfDate(bucket.review_at))}</small>`);
+      }
+      const head = `<h3>${E(
+        bucket.name || (bucket.unassigned ? "Unassigned" : `Tranche ${bucket.number}`),
+      )}</h3>${
+        bucket.number != null ? `<small class="mono muted">T${E(bucket.number)}</small>` : ""
+      }${metaBits.join(" · ")}${
+        bucket.projects.length
+          ? B(
+              `${pfNum(t.projects)} project${t.projects === 1 ? "" : "s"} · ${pfNum(
+                t.workPackages,
+              )} WP`,
+            )
+          : ""
+      }`;
+      const summary = bucket.projects.length
+        ? `<p class="muted" data-pf-hierarchy-tranche-summary="${E(marker)}"><small>${pfNum(
+            t.workPackagesAccepted,
+          )}/${pfNum(t.workPackages)} work packages accepted · ${pfNum(
+            t.measuredProjects,
+          )}/${pfNum(t.projects)} projects measured${
+            t.workPackagesWithoutIssue
+              ? ` · ${pfNum(t.workPackagesWithoutIssue)} work packages with no issue`
+              : ""
+          }</small></p>`
+        : "";
+      const rows = bucket.projects
+        .map((project) => [hProjectRow(project), hProjectDetail(project)].filter(Boolean))
+        .flat();
+      const body = bucket.projects.length
+        ? table(
+            [
+              "Project",
+              "Status",
+              "Tranche",
+              "Work packages",
+              "Evidence progress",
+              "Linked issues",
+            ],
+            rows,
+          )
+        : note("No project in this tranche bucket.");
+      return `<div class="pf-group" data-pf-hierarchy-tranche="${E(
+        marker,
+      )}"><div class="pf-group-head">${head}</div>${summary}${body}</div>`;
+    };
+    const hierarchyBody = (() => {
+      if (!hierarchy) {
+        return note("The pure portfolio module is not loaded; the programme hierarchy is not rendered.");
+      }
+      const h = hierarchy;
+      const tot = h.totals;
+      let evidenceSummary;
+      if (tot.workPackages === 0) {
+        evidenceSummary = "Evidence progress: no work packages.";
+      } else if (tot.evidenceTotal === 0 || tot.measuredProjects === 0) {
+        evidenceSummary = `Evidence progress: unmeasured (${pfNum(
+          tot.unmeasuredProjects,
+        )} of ${pfNum(tot.projects)} projects unmeasured; ${pfNum(
+          tot.projectsWithoutWorkPackages,
+        )} projects with no work packages).`;
+      } else {
+        evidenceSummary = `Evidence progress: ${pfNum(tot.evidenceDone)} / ${pfNum(
+          tot.evidenceTotal,
+        )} work packages across ${pfNum(tot.measuredProjects)} of ${pfNum(
+          tot.projects,
+        )} measured projects; ${pfNum(tot.unmeasuredProjects)} unmeasured; ${pfNum(
+          tot.projectsWithoutWorkPackages,
+        )} projects with no work packages; ${pfNum(
+          tot.workPackagesWithoutIssue,
+        )} work packages with no issue${
+          tot.unassignedProjects
+            ? `; ${pfNum(tot.unassignedProjects)} project${
+                tot.unassignedProjects === 1 ? "" : "s"
+              } unassigned`
+            : ""
+        }.`;
+      }
+      const summary = `<div data-pf-hierarchy-summary><p><strong>${pfNum(
+        tot.tranches,
+      )} tranche${tot.tranches === 1 ? "" : "s"} · ${pfNum(tot.projects)} project${
+        tot.projects === 1 ? "" : "s"
+      } · ${pfNum(tot.workPackages)} work package${
+        tot.workPackages === 1 ? "" : "s"
+      } (${pfNum(tot.workPackagesAccepted)} accepted, ${pfNum(
+        tot.workPackagesOpen,
+      )} open) · ${pfNum(tot.gaps)} gap${tot.gaps === 1 ? "" : "s"}</strong></p><p class="muted" data-pf-hierarchy-evidence-summary>${E(
+        evidenceSummary,
+      )}</p></div>`;
+      const groups = h.tranches.length
+        ? h.tranches.map(hTrancheGroup).join("")
+        : note(
+            tot.projects
+              ? "No tranche is recorded for the published projects."
+              : "No project or tranche is published in the snapshot; the hierarchy and progress are unmeasured.",
+          );
+      const gapList = `<ul class="pf-list">${h.gapClasses
+        .map(
+          (cls) =>
+            `<li data-pf-hierarchy-gap="${E(cls.key)}"><strong>${E(cls.label)}</strong>: ${pfNum(
+              cls.count,
+            )}${
+              cls.count && cls.samples.length
+                ? ` <small class="muted">samples: ${E(cls.samples.join(", "))}${
+                    cls.count > cls.samples.length
+                      ? ` (+${pfNum(cls.count - cls.samples.length)} more)`
+                      : ""
+                  }</small>`
+                : ""
+            }</li>`,
+        )
+        .join("")}</ul>`;
+      const gaps = `${
+        tot.gaps === 0
+          ? note(
+              "No hierarchy gap: every project has a tranche, every work package has an issue, and no issue or label is orphaned.",
+            )
+          : ""
+      }${gapList}`;
+      return `${summary}${groups}${pfGroup(
+        "hierarchy-gaps",
+        "Gaps",
+        B(
+          tot.gaps ? `${pfNum(tot.gaps)} gap${tot.gaps === 1 ? "" : "s"}` : "none",
+          tot.gaps ? "amber" : "green",
+        ),
+        gaps,
+      )}`;
+    })();
+    const hierarchyPanel = `<section class="e-panel" data-pf="hierarchy"><div class="e-panel-head"><h2>${E(
+      "Programme progress — tranche → project → work package",
+    )}</h2>${
+      hierarchy
+        ? B(
+            hierarchy.totals.gaps
+              ? `${pfNum(hierarchy.totals.gaps)} gap${hierarchy.totals.gaps === 1 ? "" : "s"}`
+              : "no gaps",
+            hierarchy.totals.gaps ? "amber" : "green",
+          )
+        : ""
+    }</div><div class="v2-panel-body">${hierarchyBody}</div></section>`;
+
     /* ------------------------------------------------------------------ Issues */
     const issueTable = (rows) =>
       table(
@@ -8543,16 +8820,16 @@ window.installV2 = function (api, enterprise) {
 
     return `<div class="page enterprise">${heading(
       "Portfolio",
-      "The conveyor programme's duration, completion, portfolio-level issues and action items, read from the published snapshot.",
+      "The conveyor programme's duration, completion, tranche → project → work package progress, portfolio-level issues and action items, read from the published snapshot.",
       `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
     )}${consoleRibbon(
 
       `The published programme snapshot${
         programme.name ? ` · ${E(programme.name)}` : ""
-      }: duration, completion, portfolio issues and action items.`,
+      }: duration, completion, programme hierarchy progress, portfolio issues and action items.`,
       projectRows.length > 0,
-    )}${unknownProgramme}${provenanceBlock}${durationPanel}${completionPanel}${issuesPanel}${actionsPanel}</div>`;
+    )}${unknownProgramme}${provenanceBlock}${durationPanel}${completionPanel}${hierarchyPanel}${issuesPanel}${actionsPanel}</div>`;
 
   }
 

@@ -131,6 +131,19 @@ pub struct DevelopmentCharterIn {
     /// pinned specification and its Definition of done stays advisory.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proof_policy: Option<DevelopmentProofPolicyIn>,
+    /// The programme the delivery project rolls up to. When `parent_project_id` is supplied
+    /// the new project inherits the parent's programme and tranche; an explicit value that
+    /// contradicts the parent is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// The programme tranche (the ART) the delivery project belongs to; it must be a tranche
+    /// of the named programme. Inherited from `parent_project_id` when supplied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tranche_id: Option<Uuid>,
+    /// A parent project in this tenant; the new project is created as its child and inherits
+    /// its programme and tranche.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_project_id: Option<Uuid>,
 }
 
 /// The unit certificate's policy, as the charter writes it.
@@ -556,6 +569,50 @@ fn development_error(error: DevelopmentStoreError, action: &str) -> ActionError 
     }
 }
 
+fn charter_project_store_error(
+    error: store::project::ProjectStoreError,
+    action: &str,
+) -> ActionError {
+    match error {
+        store::project::ProjectStoreError::Parent(parent) => {
+            crate::control::parent_error(parent, action)
+        }
+        store::project::ProjectStoreError::TrancheWithoutProgramme => invalid(
+            "tranche_id",
+            "invalid_value",
+            "a tranche belongs to a programme; name the programme too",
+        ),
+        store::project::ProjectStoreError::TrancheNotInProgramme { .. } => invalid(
+            "tranche_id",
+            "invalid_value",
+            "the tranche is not a tranche of the named programme",
+        ),
+        store::project::ProjectStoreError::PortfolioMismatch {
+            explicit,
+            programme,
+        } => invalid(
+            "portfolio_id",
+            "invalid_value",
+            format!("portfolio {explicit} is not the programme's portfolio {programme}"),
+        ),
+        store::project::ProjectStoreError::ParentCycle => ActionError::new(
+            409,
+            "parent_cycle",
+            "the parent assignment would form a cycle among projects",
+        ),
+        store::project::ProjectStoreError::KeyExhausted { .. } => ActionError::new(
+            409,
+            "conflict",
+            "every derived key for this title is taken; supply an explicit `key`",
+        ),
+        store::project::ProjectStoreError::Database(database) => store_error(database, action),
+        other => {
+            tracing::error!(error = %other, action, "charter the development project row");
+            ActionError::internal()
+        }
+    }
+}
+
 fn policy_from_row(row: &DevelopmentProjectRow) -> DevelopmentProjectOut {
     DevelopmentProjectOut {
         id: row.id.to_string(),
@@ -889,6 +946,132 @@ fn ci_verdict(evidence: &Value) -> Option<CiVerdict> {
 
 // ── development_projects.charter ────────────────────────────────────────────────────────
 
+/// The programme hierarchy a charter asks the delivery project to sit in.
+struct CharterHierarchy {
+    programme_id: Option<Uuid>,
+    tranche_id: Option<Uuid>,
+    parent_project_id: Option<Uuid>,
+}
+
+fn describe_optional_id(id: Option<Uuid>) -> String {
+    id.map_or_else(|| "none".to_owned(), |id| id.to_string())
+}
+
+/// Resolve the delivery project's programme, tranche and parent.
+///
+/// A `parent_project_id` inherits the parent's `programme_id` and `tranche_id`; an explicit
+/// value that contradicts the parent is a `409 hierarchy_conflict`. Without a parent the
+/// explicit values stand. References must exist in the tenant and a tranche must belong to
+/// the programme that owns it.
+async fn resolve_charter_hierarchy(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    action: &str,
+    input: &DevelopmentCharterIn,
+) -> Result<CharterHierarchy, ActionError> {
+    let (programme_id, tranche_id) = match input.parent_project_id {
+        Some(parent_id) => {
+            let parent: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+                "SELECT programme_id, tranche_id
+                   FROM project
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(parent_id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "read the parent project for a charter");
+                ActionError::internal()
+            })?;
+            let Some((parent_programme, parent_tranche)) = parent else {
+                return Err(ActionError::resource_not_found("such parent project"));
+            };
+            if let Some(explicit) = input.programme_id
+                && Some(explicit) != parent_programme
+            {
+                return Err(ActionError::new(
+                    409,
+                    "hierarchy_conflict",
+                    format!(
+                        "{action}: programme_id {explicit} contradicts the parent project's \
+                         programme {}",
+                        describe_optional_id(parent_programme)
+                    ),
+                ));
+            }
+            if let Some(explicit) = input.tranche_id
+                && Some(explicit) != parent_tranche
+            {
+                return Err(ActionError::new(
+                    409,
+                    "hierarchy_conflict",
+                    format!(
+                        "{action}: tranche_id {explicit} contradicts the parent project's \
+                         tranche {}",
+                        describe_optional_id(parent_tranche)
+                    ),
+                ));
+            }
+            (parent_programme, parent_tranche)
+        }
+        None => (input.programme_id, input.tranche_id),
+    };
+    if let Some(programme_id) = programme_id {
+        let present: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM programme WHERE tenant_id = $1 AND id = $2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "validate the charter programme");
+            ActionError::internal()
+        })?;
+        if !present {
+            return Err(ActionError::resource_not_found("such programme"));
+        }
+    }
+    if let Some(tranche_id) = tranche_id {
+        let Some(programme_id) = programme_id else {
+            return Err(invalid(
+                "tranche_id",
+                "invalid_value",
+                "a tranche belongs to a programme; name the programme too",
+            ));
+        };
+        let belongs: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                 SELECT 1
+                   FROM programme_tranche
+                  WHERE tenant_id = $1 AND programme_id = $2 AND id = $3
+             )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(tranche_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "validate the charter tranche");
+            ActionError::internal()
+        })?;
+        if !belongs {
+            return Err(invalid(
+                "tranche_id",
+                "invalid_value",
+                "the tranche is not a tranche of the named programme",
+            ));
+        }
+    }
+    Ok(CharterHierarchy {
+        programme_id,
+        tranche_id,
+        parent_project_id: input.parent_project_id,
+    })
+}
+
 /// Charter a development project: one repo, one lane, before any branch (§6.4, §9.1 1).
 #[crate::action(
     name = "development_projects.charter",
@@ -1048,6 +1231,10 @@ async fn development_projects_charter(
         }
     };
 
+    let hierarchy =
+        resolve_charter_hierarchy(&mut *tx, ctx.tenant, "development_projects.charter", &input)
+            .await?;
+
     let key = match input.key.as_deref() {
         Some(raw) => {
             let key = conveyor_domain::Code::parse(raw)
@@ -1093,6 +1280,32 @@ async fn development_projects_charter(
                 }
                 if issue_ref.is_some() && existing.issue_ref != issue_ref {
                     mismatched.push("issue_ref");
+                }
+                let (existing_programme, existing_tranche, existing_parent): (
+                    Option<Uuid>,
+                    Option<Uuid>,
+                    Option<Uuid>,
+                ) = sqlx::query_as(
+                    "SELECT programme_id, tranche_id, parent_project_id
+                       FROM project
+                      WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(project.id)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "read the development project hierarchy");
+                    ActionError::internal()
+                })?;
+                if existing_programme != hierarchy.programme_id {
+                    mismatched.push("programme_id");
+                }
+                if existing_tranche != hierarchy.tranche_id {
+                    mismatched.push("tranche_id");
+                }
+                if existing_parent != hierarchy.parent_project_id {
+                    mismatched.push("parent_project_id");
                 }
                 let existing_policy =
                     store::development::proof_policy_tx(&mut *tx, ctx.tenant, existing.id)
@@ -1156,9 +1369,9 @@ async fn development_projects_charter(
             name: title.to_owned(),
             description: input.description.unwrap_or_default(),
             status: Some("active".to_owned()),
-            programme_id: None,
+            programme_id: hierarchy.programme_id,
             portfolio_id: None,
-            tranche_id: None,
+            tranche_id: hierarchy.tranche_id,
             project_type_code: Some("development".to_owned()),
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),
@@ -1167,10 +1380,24 @@ async fn development_projects_charter(
         },
     )
     .await
-    .map_err(|error| {
-        tracing::error!(%error, "insert the development project row");
-        ActionError::internal()
-    })?;
+    .map_err(|error| charter_project_store_error(error, "development_projects.charter"))?;
+
+    if let Some(parent_id) = hierarchy.parent_project_id {
+        store::project::set_project_parent_tx(&mut *tx, ctx.tenant, project.id, Some(parent_id))
+            .await
+            .map_err(|error| charter_project_store_error(error, "development_projects.charter"))?;
+    }
+    if let Some(tranche_id) = hierarchy.tranche_id {
+        // A chartered delivery unit carries the same active membership history as any other
+        // project assigned to a tranche; the matrix reads memberships, not the column.
+        store::portfolio::assign_project_tranche_tx(
+            &mut *tx, ctx.tenant, project.id, tranche_id, None,
+        )
+        .await
+        .map_err(|error| {
+            crate::portfolio::portfolio_error(error, "development_projects.charter")
+        })?;
+    }
 
     let row = store::development::insert_tx(
         &mut *tx,
