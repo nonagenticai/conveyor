@@ -1760,3 +1760,76 @@ static gates + harnesses + audit. Local only: no push/PR/GitHub/live writes. Sha
   non-draft lane PR.
 - **NOT THIS LANE**: MSP and SAFe build-outs (after architecture); book product (ruling 29); M2
   fabric-run lifecycle (ADR 0037).
+
+### Session 23 (2026-12-22) — `architecture-buildout`: modelling-surface hardening, diagram-development procedures, docs/skills alignment, count-pin refresh to `9c0b2c321e`
+
+Owner direction (2026-12-22): use more fresh agents to fully finish the TOGAF/ArchiMate implementation
+features; ensure ArchiMate/UML/BPMN/BDD artefacts are aligned; the repo can create/update/analyse/relate
+those diagrams; diagram development follows standardised processes naming which diagram is created when
+and by whom. Local only: no push/PR/GitHub/live writes. Shared worktree with
+`conveyor-architecture-gtm-buildout` (session 23 peer: Merqi/strategy/coverage WPs, migrations
+0258–0265, 1327 actions, 357-table catalogue); disjoint files, explicit-path commits (peer's staged
+DIAG wiring swept into `a80c54f2ed` acknowledged).
+
+- **Modelling-surface hardening (Rust) — `a80c54f2ed`, `91f6dfbb26`:**
+  - `crates/domain/src/profile/viewpoints.rs` (25 registry viewpoints + 5 authored strategy viewpoints,
+    `is_known_viewpoint`), exported; `crates/domain/tests/profile_viewpoints.rs`.
+  - `crates/domain/src/validate.rs`: FindingCodes `UnknownViewpoint`, `ViewObjectMissingElement`,
+    `ViewObjectMissingParent`, `FlowEndpointNotFlowNode`, `DiagramElementNotInFamily` with tests.
+  - XMI view metadata carried as a schema-legal XML comment
+    `<!-- conveyor-view: viewpoint=...; metamodel=... -->` (percent-encoded) parsed for ArchiMate/UML
+    (`crates/render/src/xmi.rs`, `xmi_roundtrip.rs`).
+  - `RenderError::XmiLanguage` → typed 422 `wrong_language` with `errors[]` field/code/detail
+    (`model/exchange.rs`, `crates/api/src/models.rs`, `model_render.rs`); `binding_report` is
+    ArchiMate-only (`not_applicable_bindings`; `model_bpmn.rs`).
+  - Compile/clippy/tests pending preflight (no local compile gate). A guarded build run by
+    `knowledge_read_models.sh U4.1` surfaced 10 compile errors in the peer's files; peer fixed them in
+    `b6a8506005` (not my code).
+- **Diagram-development procedures — `a565fa627e`:** new
+  `docs/plans/procedures/diagram-development-procedures.md` (24 seeded diagram keys matrix: family,
+  seeded phase/plateau, mandatory, when/trigger, lead role, skill, PR-DIAG route, gate; PR-DIAG-01
+  ArchiMate 11-step lifecycle, PR-DIAG-02 UML, PR-DIAG-03 BPMN model+procedure routes, PR-DIAG-04 BDD;
+  Gherkin `@verify=DIAG.1…6`); new `scripts/ci/tests/diagram_development_process.sh` with fail-closed
+  fixtures; LMA/CMA AS-1 cross-refs.
+- **Docs/skills alignment and audit fixes — `fdf4182385`:** modeller skills (`archimate-modeller`,
+  `uml-modeller`, `bpmn-modeller`, `bdd-delivery`), role skills (strategic/enterprise/domain/system/
+  solution/programme/strategy-architect, artifact-taxonomy), `architecture-roles-and-capabilities.md`,
+  `artifact-taxonomy-and-metadata.md`, `preliminary-phase-assessment.md`, `harness-role-skills.md`,
+  `capability-model.md`, procedures (architecture-and-pm, LMA, CMA, diagram-development),
+  `scripts/ci/check-modelling-skills.py`; three fresh-agent audits (Rust, docs/skills alignment, gate
+  sweep) drove fixes: empty-entries and distinct-approver false statements, §10.2→§10.1, seed-growth
+  wording, mandatory-coverage rule in `check_adm_phases.py` + ADMC.6 negative fixtures, Verify lines in
+  the LMA/CMA scenarios.
+- **Count pins refreshed to HEAD `9c0b2c321e` — `fdf4182385`:** ADM-PHASE-ARTEFACTS.json, ADM-PHASES.md,
+  `check_adm_phases.py`, 05-model README, ARCHITECTURE-VISION/GLOSSARY/TRACEABILITY, package rebuilt
+  (`build_package.py`, 33 entries / 31 documents): 357 tables / 13 contexts / 4438 columns / 1704
+  glossary terms / 344 force-RLS / 865 FK on 319 entities / lifecycle 238-110-9 / classification
+  232-112-12-1 / retention 246-99-10-2 / work 86 knowledge 46 / 260 migrations highest
+  `0265_tenant_composite_document_and_board_list_fks.sql` (vector pin 265, next free 0266); gap register
+  53 rows (32 closed / 21 live-pending); `current-state.md`, `data-architecture-review.md` (notes on 58
+  tables; 74 `COMMENT ON` statements across 25 migrations), `data-maturity-roadmap.md`,
+  `plateau-plan.md`, `future-state.md`, TOGAF inventory (1327 actions / 220 prefixes),
+  `architecture-and-pm-procedures.md` 1327; harness pins `adm_phase_coverage.sh` and
+  `data_architecture_review.sh`; ledger pin checks tolerate rustfmt-wrapped vector tuples.
+  `6298dcb6df`: TOGAF inventory §8 session-23 update.
+- **Verified local gates (exit 0):** `check_package.py`; `check_adm_phases.py`; ADMC.1–6; MATR.1; PU3.5;
+  ARCH3100.1–2; KPI.1–3; WFK.1–2; SKLAS.1–2; MAT.1; SKL.1; ARCHVP.1–3; ARCHPROF.1–4; ARCHMTX.1–2;
+  ARCHTECH.1–4; CU6.1–12; CU7.1–4; ARCHROLE.1–4/LMA.1–4/CMA.1–3; DIAG.1–6; `data_architecture_review.sh`
+  (10/10); check_model; check_business_model; check_kpi_heatmap_view; check_strategy_artefacts;
+  check-modelling-skills `--all`/`--self-test`; check-skills (40/4); check-principles;
+  check-registry-invariants; check-migration-ledger (260); check-data-architecture (357/4438 clean);
+  verify_id_audit; `build-docs.py` (2427 documents) + `check-docs.cjs` (13 checks, 0 failures);
+  early-gate OK; `git diff --check`.
+- **OPEN / BLOCKED:** preflight compile/clippy/runtime tests after `91f6dfbb26` pending; CU1.12 walk
+  grounding red (54 new census actions absent from `served-spec.lock.json`; needs a binary build +
+  `served-spec-lock.sh --write`); peer-scope reds reported to `conveyor-architecture-gtm-buildout`:
+  `c1_baseline_model_decision.sh` C1BL.1 negative fixture, `studio_roadmap.sh` REM.2 scope.js drift,
+  `architecture_record_invariants.sh` default-pack supersession row `01a25035-037d-7e7c-a58a-9317d5faa1df`;
+  21 live-pending ADM gap rows; no push/PR/GitHub/live writes.
+- **DONE:** session-23 streams committed on `lane/architecture-buildout` (`a80c54f2ed`, `91f6dfbb26`,
+  `fdf4182385`, `6298dcb6df`); my working files clean; no push.
+- **NEXT (this lane):** owner approval to push; preflight compile/clippy/tests; served-spec rebuild for
+  the 54 new actions + walk grounding CU1.12; peer's C1BL.1/REM.2/record_invariants fixes;
+  `gate-affected.sh`; one non-draft lane PR.
+- **NOT THIS LANE:** peer's Merqi web-console wiring (uncommitted in the shared worktree at my session
+  end); MSP and SAFe build-outs; live publishes/approvals/re-seed.
