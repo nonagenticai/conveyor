@@ -106,6 +106,17 @@ fn budget_error(
             "that campaign budget approval is not approved; only a person's approved gate \
              authorises a budget increase",
         ),
+        E::ApprovalAlreadyLinked => ActionError::new(
+            409,
+            "budget_approval_already_linked",
+            "that approval is already linked to a campaign budget crossing",
+        ),
+        E::ApprovalAlreadyApplied => ActionError::new(
+            409,
+            "budget_approval_already_applied",
+            "that campaign budget approval has already been applied to the base ceiling; \
+             raising the ceiling again requires a new approved approval",
+        ),
     }
 }
 
@@ -452,6 +463,16 @@ async fn campaign_budget_set(
                     campaign.id,
                     ceiling,
                     &target,
+                    approval_id,
+                )
+                .await
+                .map_err(|error| budget_error(error, action))?;
+                // The approved increase is consumed exactly once; the application stamp on
+                // the approval row's meta stops the link raising the effective ceiling after a
+                // later lowering.
+                store::campaign_budget::consume_budget_increase_approval_tx(
+                    &mut *tx,
+                    ctx.tenant,
                     approval_id,
                 )
                 .await

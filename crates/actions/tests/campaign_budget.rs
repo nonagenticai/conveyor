@@ -805,6 +805,11 @@ async fn a_budget_crossing_routes_to_a_persons_approval_and_the_requester_cannot
     assert_eq!(raised.status, 200, "{}", raised.body);
     assert_eq!(output(&raised.body)["ceiling_usd"].as_f64(), Some(5.0));
     assert_eq!(output(&raised.body)["state"], json!("within_budget"));
+    assert!(
+        output(&raised.body)["approved_approval_id"].is_null(),
+        "the applied approval is consumed: {}",
+        raised.body
+    );
 
     // The approved increase admits the paid call, which reaches the model and is metered.
     let admitted = fixture
@@ -818,6 +823,37 @@ async fn a_budget_crossing_routes_to_a_persons_approval_and_the_requester_cannot
         "the admitted call reaches the model"
     );
     assert_eq!(fixture.inference_call_count().await, 2);
+
+    // The consumed approval neither pins the effective ceiling nor applies twice: lowering
+    // takes effect immediately and reusing the old approval to raise again is refused.
+    let lowered = fixture
+        .call_as_user(
+            "campaign.budget_set",
+            json!({"campaign_id": fixture.campaign_id, "ceiling_usd": 1.0}),
+        )
+        .await
+        .expect("lowering the base ceiling needs no approval");
+    assert_eq!(lowered.status, 200, "{}", lowered.body);
+    let lowered_out = output(&lowered.body);
+    assert_eq!(lowered_out["ceiling_usd"].as_f64(), Some(1.0));
+    assert_eq!(lowered_out["effective_ceiling_usd"].as_f64(), Some(1.0));
+    assert!(
+        lowered_out["approved_approval_id"].is_null(),
+        "{lowered_out}"
+    );
+    let reuse = fixture
+        .call_as_user(
+            "campaign.budget_set",
+            json!({
+                "campaign_id": fixture.campaign_id,
+                "ceiling_usd": 5.0,
+                "approval_id": approval_id
+            }),
+        )
+        .await
+        .expect_err("the consumed approval cannot raise the ceiling a second time");
+    assert_eq!(reuse.status, 409, "{reuse:?}");
+    assert_eq!(reuse.code, "budget_approval_already_applied", "{reuse:?}");
 }
 
 /// @verify=CBUDGET.2 — an earlier threshold requires approval before the ceiling is reached.

@@ -18,8 +18,12 @@
 //! A crossing opens an existing `approval` gate (`gate = 'campaign.budget'`, kind `budget`) and
 //! records the append-only link in `campaign_budget_approval`. The approval row's status is the
 //! one approval state: an approved link whose target matches the proposed ceiling raises the
-//! effective ceiling at read time. Nothing here decides an approval or writes an approved status
-//! — a person decides through `approvals.decide`, and the store refuses the requester there.
+//! effective ceiling at read time until it is applied once through `campaign.budget_set`. The
+//! application is recorded on the approval row's `meta` (`campaign_budget_applied_at`), guarded
+//! in the UPDATE itself so one approval cannot be applied twice, and the consumed link no longer
+//! raises the effective ceiling (so a later lowering takes effect and cannot be undone by the
+//! old approval). Nothing here decides an approval or writes an approved status — a person
+//! decides through `approvals.decide`, and the store refuses the requester there.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -56,6 +60,12 @@ pub enum CampaignBudgetStoreError {
     /// The linked approval exists but has not been approved.
     #[error("the linked campaign budget approval is not approved")]
     ApprovalNotApproved,
+    /// The approval is already linked to a campaign budget crossing link.
+    #[error("the approval is already linked to a campaign budget crossing")]
+    ApprovalAlreadyLinked,
+    /// The approved increase was already applied to the base ceiling once.
+    #[error("the linked campaign budget approval has already been applied")]
+    ApprovalAlreadyApplied,
 }
 
 fn constraint_is(error: &sqlx::Error, constraint: &str) -> bool {
@@ -522,10 +532,12 @@ pub async fn assess_budget_tx(
         status: String,
         proposed_ceiling_usd: Decimal,
         target_matches: bool,
+        applied: bool,
     }
     let links: Vec<LinkRow> = sqlx::query_as(
         "SELECT ca.approval_id, a.status, ca.proposed_ceiling_usd,
-                (a.meta->>'target' = ca.target) AS target_matches
+                (a.meta->>'target' = ca.target) AS target_matches,
+                (a.meta ? 'campaign_budget_applied_at') AS applied
            FROM campaign_budget_approval ca
            JOIN approval a ON a.tenant_id = ca.tenant_id AND a.id = ca.approval_id
           WHERE ca.tenant_id = $1 AND ca.budget_id = $2
@@ -543,6 +555,7 @@ pub async fn assess_budget_tx(
             pending_approval_id = Some(link.approval_id);
         }
         if link.status == "approved"
+            && !link.applied
             && link.target_matches
             && approved_ceiling_usd.is_none_or(|current| link.proposed_ceiling_usd > current)
         {
@@ -636,7 +649,7 @@ pub async fn insert_budget_approval_tx(
         .await
         .map_err(|error| {
             if constraint_is(&error, "campaign_budget_approval_approval_key") {
-                CampaignBudgetStoreError::Exists
+                CampaignBudgetStoreError::ApprovalAlreadyLinked
             } else {
                 CampaignBudgetStoreError::Database(error)
             }
@@ -708,9 +721,11 @@ pub async fn validate_budget_increase_approval_tx(
         status: String,
         gate: String,
         target: Option<String>,
+        applied: bool,
     }
     let row: Option<Row> = sqlx::query_as(
-        "SELECT status, gate, meta->>'target' AS target
+        "SELECT status, gate, meta->>'target' AS target,
+                (meta ? 'campaign_budget_applied_at') AS applied
            FROM approval
           WHERE tenant_id = $1 AND id = $2",
     )
@@ -729,6 +744,38 @@ pub async fn validate_budget_increase_approval_tx(
     }
     if row.status != "approved" {
         return Err(CampaignBudgetStoreError::ApprovalNotApproved);
+    }
+    if row.applied {
+        return Err(CampaignBudgetStoreError::ApprovalAlreadyApplied);
+    }
+    Ok(())
+}
+
+/// Mark one approved campaign budget increase as applied exactly once.
+///
+/// The application stamp lives on the existing approval row's `meta`
+/// (`campaign_budget_applied_at`), so no second table or column duplicates approval state. The
+/// UPDATE is status- and flag-guarded: a concurrent second application affects zero rows and
+/// is refused as already applied. The approval row's `version` advances with the stamp.
+pub async fn consume_budget_increase_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<(), CampaignBudgetStoreError> {
+    let result = sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object('campaign_budget_applied_at', now()),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND status = 'approved'
+            AND NOT (meta ? 'campaign_budget_applied_at')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .execute(&mut *conn)
+    .await?;
+    if result.rows_affected() == 0 {
+        return Err(CampaignBudgetStoreError::ApprovalAlreadyApplied);
     }
     Ok(())
 }

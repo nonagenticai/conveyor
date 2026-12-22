@@ -363,7 +363,7 @@ async fn eval_subject_kind_check_carries_prompt_and_the_pin_rule() {
 /// `scripts/check-migration-ledger.py`; this test is not a second copy, so a stale tree cannot red
 /// the queue on a frozen vector here.
 #[tokio::test]
-async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
+async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
     let db = support::TestDb::fresh().await;
 
     let versions: Vec<i64> =
