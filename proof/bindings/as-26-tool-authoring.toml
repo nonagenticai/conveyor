@@ -41,7 +41,7 @@ pattern = "a published tenant toolkit"
 kind = "precondition"
 name = "published_tenant_toolkit"
 [step.emit.args]
-scope = "tenant"
+tenancy = "tenant"
 
 [[step]]
 kind = "when"

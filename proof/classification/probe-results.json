@@ -1,17 +1,4 @@
 {
-  "probes": {
-    "svc-31.2": {
-      "command": "python3 proof/audit/witnesses/proof_bridge.py svc-31.2",
-      "digests": {
-        "actions_registry_sha256": "33c8628a067f2f7c1520b54044bd37f6517e0ef100c81622ed572cce1aa1ae65",
-        "contract_sha256": "33abba5f174e1691e3ee024d4d5422d024abdb660c12c2389e6a295e526b5f8f",
-        "witness_runner_sha256": "250e2fa93dccfb4dbdebbafb633e7dc35eae30aae6e4b697c1aef0b35cb5dc62",
-        "witness_test_sha256": "180384a974eb5f70621dbd88a6739ba92c5847cafe010f279d1cd00d8f0c44af"
-      },
-      "exit": 1,
-      "expect_exit": 1,
-      "marker_seen": true
-    }
-  },
+  "probes": {},
   "schema": "conveyor.classification-probes/v1"
 }

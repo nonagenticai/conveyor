@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Derive the service-acceptance conformance corpus from the AS-*.md documents (#2581 P1).
 
-The 18 service architecture documents under `docs/plans/architecture/services/` carry their
+The 44 service architecture documents under `docs/plans/architecture/services/` carry their
 acceptance criteria as fenced Gherkin blocks (one `Scenario:` per `@verify=svc-*` tag) and a
 `## Verification` table naming the command that checks each one. This script parses both into one
 deterministic document at `proof/audit/corpus.json`:

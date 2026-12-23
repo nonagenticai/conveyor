@@ -3,8 +3,18 @@
   "sources": [
     {
       "path": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "sha256": "159c93f531543ff6b22df9003a268c332f2a31ba67196f18215227d9bbe741b6",
       "scenarios": 5
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
+      "sha256": "f4c793f3b0c6eb459321fa0f50a52a901e46d2a84cf916334ff20647085602db",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-03-wbs-baseline-register.md",
+      "sha256": "a3a6727f7cbb1a951e5dc42b8453092cc737a1d472e5abb6e414c50c6e34337e",
+      "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-04-benefits.md",
@@ -18,7 +28,7 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "sha256": "6204768e4940560ef7b42e896e22b41e2492b1b596725e3e8a4c89958cc707ae",
       "scenarios": 4
     },
     {
@@ -28,17 +38,37 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "sha256": "8e5af03fe3e7b1af41ab3255d16b6dada0e815f138ca823fa7f36da20b08c298",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
+      "sha256": "5fdcdc092b4287f16c59c25f070551688fcb2436246edde76f32cf1243710ad9",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "sha256": "425cf15278c5b5f741de24bbdcc49903853b19e9dd45f625a1578dc72cfa2b16",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-11-run.md",
+      "sha256": "b7b2ff04b3842fb21fd22dac715fa505fe1279c84d1cb993dca161bad815a187",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-12-approval.md",
+      "sha256": "148352b16db55052842e0aab3f47535f2a7f7818377bdf4563360976e7dc540b",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-13-proof-and-evidence.md",
+      "sha256": "cef4c14a8d18b8e630a2c23f496946a212419dbd2e12e06b3e40e66aed13c089",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-14-meeting.md",
-      "sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "sha256": "34bee674f8b85bb38bb931f803f5bb00598dba9cfa9e9717aa44b196523f9011",
       "scenarios": 4
     },
     {
@@ -48,47 +78,147 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "sha256": "4a495d9535c6f5f3d3c3d72ef7a082d76d729ae99f6505ccd2ad3d6c6d255f4b",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-17-raci.md",
+      "sha256": "3e045fb07facb857167d7a1dcf0bd75edc7bcc08f4b39e2ad785648b6a45c31e",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
+      "sha256": "f0dc29586ff5aca9790d0436ab288ae84429816df2f7bca94a1c3d1016be1a1b",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-19-queues.md",
+      "sha256": "2b2b6c2bbb3098a0a16fbdbb6add5ac6b5c6960b354a709c76bf3ab75666374a",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "sha256": "1e8f24cbf776e20215082c9f6a18fabdac5d9908fd43f864c929c3521a7d0e71",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
+      "sha256": "4b1e582d35c22346d377f1a8f6a9844b17662a4e85ab5a6b16bdd8f4c1f143ba",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-22-coach.md",
+      "sha256": "6ee65cf9aa425534f18135af3ec03a2311e4935ce927e7cb166109425caa0a40",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-23-kata.md",
+      "sha256": "75586fdab61f7cc770fb853e0719a6119b6d7b81affbcd507ce75ca8451e44c7",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-24-lessons.md",
+      "sha256": "64c070aa4eec726f1f1dc4e50c4f0cb517900b7c6defedeef2adbb35446bdc26",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "sha256": "5efd1df45227a03d13cfe146d3a933b8e641315cff10cb3908c7e7c432a9f617",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-26-tool-authoring.md",
+      "sha256": "c2050c7a8f2ef2b516b50103917c624dd55496195de7f28522152e9e8c16ed8d",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
+      "sha256": "746db41f29aa0df3cc1f03b9d509179f1731a6a366e13d7d078b1219324e1ff9",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
+      "sha256": "415d565ccc1b272894bc43164a40640477a4dc80bfcef62a2a4b10b4b1602b42",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-30-operations.md",
+      "sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "sha256": "eafe2a1f944eb206a0f3319b55efde6fff0096ceac3d74c62b5bcff8d37bde66",
+      "sha256": "c6271afddc865d8b05ae467c9277798d999369a7ebca061ca453a383205f8e9f",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-32-blog.md",
+      "sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "sha256": "171ff150b7aaa045cad54b93c58a08bba380c9a40b0d0d44f44728c680d85ea8",
+      "sha256": "fe4e8b53b48626b60f5c2ba26abf673ecfa2f71e7a9487d9b5539bacb86057c8",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-34-production.md",
+      "sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-35-media-and-studio.md",
+      "sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-36-documents.md",
+      "sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
+      "sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-38-analysis.md",
+      "sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
+      "sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-40-publication-seam.md",
-      "sha256": "9bfab3b136b79308dd2198236367d5b1ddd8c3063b8892308dec7743eceeacde",
+      "sha256": "5a1b0efa8bae10cc1fcb3817195989ff3a1979c0798e147008a959044a939e46",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "sha256": "2b83ee397ebc0d3d91a9aa82fd5a4d670c8cd5283116bd8b82c478b1ac33ee6d",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-42-memory.md",
+      "sha256": "3797f7bd9331f1d960f11ff130d07945bd0ce32a3f2c1c584149d0ce85d9e81d",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "sha256": "aaf83e9bf4b2e76bff3767b8f3a7eda10f90d20342d7167fe7ae06d9baa6edff",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md",
+      "sha256": "fd1233f41068f699bdd5e7308ec94045c112d3cf1b3a835114a59a9e3761e2a9",
       "scenarios": 4
     }
   ],
@@ -99,7 +229,7 @@
       "feature": "Portfolio and in-flight read",
       "scenario": "a portfolio is created once",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verification": "cargo test -p conveyor-actions --test integration portfolio",
       "action": "portfolios.create",
       "actions": [
         "portfolios.create"
@@ -140,7 +270,7 @@
       "feature": "Portfolio and in-flight read",
       "scenario": "a duplicate portfolio is refused",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verification": "cargo test -p conveyor-actions --test integration portfolio",
       "action": "portfolios.create",
       "actions": [
         "portfolios.create"
@@ -178,7 +308,7 @@
       "feature": "Portfolio and in-flight read",
       "scenario": "an update without its precondition is refused",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verification": "cargo test -p conveyor-actions --test integration portfolio",
       "action": "portfolios.update",
       "actions": [
         "portfolios.update"
@@ -217,7 +347,7 @@
       "feature": "Portfolio and in-flight read",
       "scenario": "the in-flight set is one scoped read",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verification": "cargo test -p conveyor-actions --test integration portfolio",
       "action": "portfolio.in_flight",
       "actions": [
         "portfolio.in_flight"
@@ -259,7 +389,7 @@
       "feature": "Portfolio and in-flight read",
       "scenario": "a cross-tenant read is refused",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "verification": "cargo test -p conveyor-store --test portfolio",
+      "verification": "cargo test -p conveyor-store --test integration portfolio",
       "action": "portfolios.get",
       "actions": [
         "portfolios.get"
@@ -279,6 +409,364 @@
           "kind": "clause",
           "name": "refused_no_row",
           "args": {}
+        }
+      ]
+    },
+    {
+      "verify": "svc-02.1",
+      "service": "AS-02",
+      "feature": "Programme, tranche and cadence",
+      "scenario": "a stream is created, assigned and read back on the stream × tranche matrix",
+      "source": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
+      "verification": "cargo test -p conveyor-actions --test integration programme_streams",
+      "action": "programmes.stream_create",
+      "actions": [
+        "programmes.stream_create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_seat",
+          "args": {
+            "role": "admin",
+            "scope": "portfolio:write",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "stream_programme_mismatch",
+            "names": "programme_id",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "action": "programmes.stream_matrix",
+            "cells": "every_stream_tranche",
+            "unassigned": "included"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-02.2",
+      "service": "AS-02",
+      "feature": "Programme, tranche and cadence",
+      "scenario": "a tranche retires only with a reason and never while under review",
+      "source": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
+      "verification": "cargo test -p conveyor-actions --test integration tranche_retire",
+      "action": "tranches.retire",
+      "actions": [
+        "tranches.retire"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "tranche_planned",
+          "args": {
+            "state": "planned"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "tranche_under_review",
+            "state": "unchanged",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "tranche",
+            "field": "state",
+            "plan_view": "excluded",
+            "reason": "recorded",
+            "value": "retired"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-02.3",
+      "service": "AS-02",
+      "feature": "Programme, tranche and cadence",
+      "scenario": "the shared programme configuration is written under its version precondition",
+      "source": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
+      "verification": "cargo test -p conveyor-actions --test integration named_verbs",
+      "action": "programme_config.set",
+      "actions": [
+        "programme_config.set"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "programme_version",
+          "args": {
+            "version": "1"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "programme_config",
+            "field": "version",
+            "stale_status": "412",
+            "value": "2"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "shared_config_invalid",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "tenant_scoped",
+          "args": {
+            "action": "programme_config.get",
+            "entity": "programme_config",
+            "visibility": "own_tenant_only"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-02.4",
+      "service": "AS-02",
+      "feature": "Programme, tranche and cadence",
+      "scenario": "a cadence demo writes one approval record and a retro writes evidenced lessons",
+      "source": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
+      "verification": "cargo test -p conveyor-actions --test integration cadence_execution",
+      "action": "cadences.demo",
+      "actions": [
+        "cadences.demo"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "cadence_evidenced_deliverable",
+          "args": {
+            "accepted": true,
+            "evidenced": true
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "approval_id": "same",
+            "count": 1,
+            "entity": "approval_decision"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "rescored",
+          "args": {
+            "metric": "wsjf",
+            "prior_score": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-03.1",
+      "service": "AS-03",
+      "feature": "WBS, baseline, register and dependency",
+      "scenario": "a WBS edit after a baseline requires an approved change",
+      "source": "docs/plans/architecture/services/AS-03-wbs-baseline-register.md",
+      "verification": "cargo test -p conveyor-actions --test integration plan_spine",
+      "action": "wbs.update",
+      "actions": [
+        "wbs.update"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "project_baseline_with_wbs_node",
+          "args": {
+            "baseline": "approved",
+            "wbs_nodes": "1"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "rebaseline_requires_change",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_unchanged",
+          "args": {
+            "entity": "wbs_node",
+            "fields": [
+              "version",
+              "title"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-03.2",
+      "service": "AS-03",
+      "feature": "WBS, baseline, register and dependency",
+      "scenario": "a second baseline lands only through an approved change request",
+      "source": "docs/plans/architecture/services/AS-03-wbs-baseline-register.md",
+      "verification": "cargo test -p conveyor-api --test integration pm_baseline_change",
+      "action": "baselines.take",
+      "actions": [
+        "baselines.take"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "project_scope_baseline",
+          "args": {
+            "baselines": "1"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "change_request_required",
+            "entity": "baseline",
+            "row_unchanged": true,
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "baseline_recorded",
+          "args": {
+            "action": "baselines.take",
+            "change_id": "named",
+            "impact": "present",
+            "meta": "baseline_id"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-03.3",
+      "service": "AS-03",
+      "feature": "WBS, baseline, register and dependency",
+      "scenario": "a register change cannot be born approved or written approved",
+      "source": "docs/plans/architecture/services/AS-03-wbs-baseline-register.md",
+      "verification": "cargo test -p conveyor-actions --test integration spine_gates",
+      "action": "registers.create",
+      "actions": [
+        "registers.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "project_baseline_open_change",
+          "args": {
+            "baseline": "approved",
+            "change": "open"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "approval_gate_only",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "change_impact_missing",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-03.4",
+      "service": "AS-03",
+      "feature": "WBS, baseline, register and dependency",
+      "scenario": "a project dependency cycle is refused and leaves no edge",
+      "source": "docs/plans/architecture/services/AS-03-wbs-baseline-register.md",
+      "verification": "cargo test -p conveyor-actions --test integration plan_spine",
+      "action": "project_dependencies.create",
+      "actions": [
+        "project_dependencies.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "project_dependency_pair",
+          "args": {
+            "edge": "blocks",
+            "from": "A",
+            "to": "B"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "cycle_closing": true,
+            "entity": "project_dependency"
+          }
         }
       ]
     },
@@ -590,7 +1078,7 @@
       "feature": "Architecture repository and ADM",
       "scenario": "an artefact is created with its type and approved",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "verification": "cargo test -p conveyor-actions --test architecture_artifacts",
+      "verification": "cargo test -p conveyor-actions --test integration architecture_artifacts",
       "action": "architecture.artifacts_create",
       "actions": [
         "architecture.artifacts_create",
@@ -633,7 +1121,7 @@
       "feature": "Architecture repository and ADM",
       "scenario": "a phase advance missing a mandatory artefact is refused",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "verification": "cargo test -p conveyor-actions --test togaf_phase_g",
+      "verification": "cargo test -p conveyor-actions --test integration togaf_phase_g",
       "action": "architecture.phases_advance",
       "actions": [
         "architecture.phases_advance"
@@ -668,7 +1156,7 @@
       "feature": "Architecture repository and ADM",
       "scenario": "a contract with incomplete metadata is refused",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "verification": "cargo test -p conveyor-actions --test architecture_contracts",
+      "verification": "cargo test -p conveyor-actions --test integration architecture_contracts",
       "action": "architecture.contracts_request",
       "actions": [
         "architecture.contracts_request"
@@ -710,7 +1198,7 @@
       "feature": "Architecture repository and ADM",
       "scenario": "a superseded artefact keeps its identity",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "verification": "cargo test -p conveyor-actions --test architecture_supersede_entries",
+      "verification": "cargo test -p conveyor-actions --test integration architecture_supersede_entries",
       "action": "architecture.artifacts_supersede",
       "actions": [
         "architecture.artifacts_supersede"
@@ -901,7 +1389,7 @@
       "feature": "Project lifecycle and PM",
       "scenario": "a project is chartered once",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "verification": "cargo test -p conveyor-actions --test project_types",
+      "verification": "cargo test -p conveyor-actions --test integration project_types",
       "action": "pm.charter",
       "actions": [
         "pm.charter"
@@ -943,7 +1431,7 @@
       "feature": "Project lifecycle and PM",
       "scenario": "the executor cannot approve its own gate",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "verification": "cargo test -p conveyor-actions --test pm_gate_proof",
+      "verification": "cargo test -p conveyor-actions --test integration pm_gate_proof",
       "action": "approvals.decide",
       "actions": [
         "approvals.decide"
@@ -980,7 +1468,7 @@
       "feature": "Project lifecycle and PM",
       "scenario": "a baseline change needs a change request",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "verification": "cargo test -p conveyor-actions --test pm_gate_unit_proof",
+      "verification": "cargo test -p conveyor-actions --test integration pm_gate_unit_proof",
       "action": "projects.baseline",
       "actions": [
         "projects.baseline"
@@ -1015,7 +1503,7 @@
       "feature": "Project lifecycle and PM",
       "scenario": "closure with an open item is refused",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "verification": "cargo test -p conveyor-actions --test close_gate",
+      "verification": "cargo test -p conveyor-actions --test integration close_gate",
       "action": "projects.close",
       "actions": [
         "projects.close"
@@ -1046,12 +1534,170 @@
       ]
     },
     {
+      "verify": "svc-09.1",
+      "service": "AS-09",
+      "feature": "Delivery project record",
+      "scenario": "a development project records every step in order and refuses a skipped step",
+      "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
+      "verification": "cargo test -p conveyor-actions --test integration development_project",
+      "action": "development_projects.record_step",
+      "actions": [
+        "development_projects.record_step"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "development_project_chartered",
+          "args": {
+            "repo": "nonagenticai/conveyor"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "step_out_of_order",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "action": "development_projects.close",
+            "code": "steps_missing",
+            "names": "missing_steps",
+            "status": "409"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-09.2",
+      "service": "AS-09",
+      "feature": "Delivery project record",
+      "scenario": "a red CI run refuses the merge gate",
+      "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
+      "verification": "cargo test -p conveyor-actions --test integration development_project",
+      "action": "development_projects.merge_gate",
+      "actions": [
+        "development_projects.merge_gate"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "development_project_red_ci",
+          "args": {
+            "branch": true,
+            "ci": "red",
+            "pull_request": true
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "ci_red",
+            "status": "409"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-09.3",
+      "service": "AS-09",
+      "feature": "Delivery project record",
+      "scenario": "the implementer cannot decide its own merge gate",
+      "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
+      "verification": "cargo test -p conveyor-actions --test integration development_project",
+      "action": "approvals.decide",
+      "actions": [
+        "approvals.decide"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "development_project_green_review",
+          "args": {
+            "pipeline": "green",
+            "review": "approved"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "implementer_cannot_decide",
+            "status": "403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "approval_decision",
+            "gate_status": "pending"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-09.4",
+      "service": "AS-09",
+      "feature": "Delivery project record",
+      "scenario": "closure resolves the CI run and merge sha and refuses a fabricated run",
+      "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
+      "verification": "cargo test -p conveyor-actions --test integration development_closure_receipt",
+      "action": "development_projects.close",
+      "actions": [
+        "development_projects.close"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "development_project_run_unresolved",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "ci_run_unresolved",
+            "entity": "closure",
+            "row_count": 0,
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "closure",
+            "fields": [
+              "ci_run_id",
+              "merge_sha"
+            ],
+            "resolved": "on_main"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-10.1",
       "service": "AS-10",
       "feature": "Board and card",
       "scenario": "a card is created in a board",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "verification": "cargo test -p conveyor-actions --test board",
+      "verification": "cargo test -p conveyor-actions --test integration board",
       "action": "cards.create",
       "actions": [
         "cards.create"
@@ -1092,7 +1738,7 @@
       "feature": "Board and card",
       "scenario": "an invalid transition is refused",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "verification": "cargo test -p conveyor-actions --test board",
+      "verification": "cargo test -p conveyor-actions --test integration board",
       "action": "cards.move",
       "actions": [
         "cards.move"
@@ -1164,7 +1810,7 @@
       "feature": "Board and card",
       "scenario": "completion without evidence is refused",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "verification": "cargo test -p conveyor-actions --test card_done_gate",
+      "verification": "cargo test -p conveyor-actions --test integration card_done_gate",
       "action": "cards.move",
       "actions": [
         "cards.move"
@@ -1196,12 +1842,540 @@
       ]
     },
     {
+      "verify": "svc-11.1",
+      "service": "AS-11",
+      "feature": "Run",
+      "scenario": "a run records its executor and binding pin at creation",
+      "source": "docs/plans/architecture/services/AS-11-run.md",
+      "verification": "cargo test -p conveyor-actions --test integration runs",
+      "action": "runs.create",
+      "actions": [
+        "runs.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "card_active_lane_seeded_binding",
+          "args": {
+            "job_binding": "seeded",
+            "lane": "active"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "run",
+            "fields": [
+              "executor_kind",
+              "job_binding_id",
+              "release_hash"
+            ],
+            "visible_in": [
+              "runs.get",
+              "runs.list"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_unchanged",
+          "args": {
+            "after": "binding_edit",
+            "entity": "run",
+            "fields": [
+              "job_binding_id",
+              "release_hash"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-11.2",
+      "service": "AS-11",
+      "feature": "Run",
+      "scenario": "a finished run refuses a nudge and writes no nudge row",
+      "source": "docs/plans/architecture/services/AS-11-run.md",
+      "verification": "cargo test -p conveyor-actions --test integration runs_nudge",
+      "action": "runs.nudge",
+      "actions": [
+        "runs.nudge"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "run_finished_succeeded",
+          "args": {
+            "started": true,
+            "state": "succeeded"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "run_not_live",
+            "names": "state",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "run_nudge"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-11.3",
+      "service": "AS-11",
+      "feature": "Run",
+      "scenario": "runs.get names the driving job or returns null",
+      "source": "docs/plans/architecture/services/AS-11-run.md",
+      "verification": "cargo test -p conveyor-actions --test integration runs_job_link",
+      "action": "runs.get",
+      "actions": [
+        "runs.get"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "run_job_claimed",
+          "args": {
+            "kind": "run.execute"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "run",
+            "field": "job",
+            "fields": [
+              "id",
+              "kind",
+              "status",
+              "attempts",
+              "lease_until"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "run",
+            "field": "job",
+            "rendered": [
+              "run",
+              "steps"
+            ],
+            "value": "null"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-11.4",
+      "service": "AS-11",
+      "feature": "Run",
+      "scenario": "a checkpoint edit is versioned and a stale edit writes nothing",
+      "source": "docs/plans/architecture/services/AS-11-run.md",
+      "verification": "cargo test -p conveyor-actions --test integration runs",
+      "action": "runs.checkpoints_edit",
+      "actions": [
+        "runs.checkpoints_edit"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "run_checkpoint_version",
+          "args": {
+            "version": "3"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "run_checkpoint",
+            "field": "version",
+            "value": "4"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "precondition-failed",
+            "status": "412"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "preview_only",
+          "args": {
+            "action": "runs.restart_plan",
+            "entity": "run",
+            "mutated": false
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-12.1",
+      "service": "AS-12",
+      "feature": "Approval",
+      "scenario": "a standalone gate authorises exactly the call it names",
+      "source": "docs/plans/architecture/services/AS-12-approval.md",
+      "verification": "cargo test -p conveyor-actions --test integration approval_standalone",
+      "action": "approvals.request",
+      "actions": [
+        "approvals.request"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "destructive_action_input",
+          "args": {
+            "destructive": true,
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "target_computed",
+          "args": {
+            "caller_typed": false,
+            "source": "action"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "approval_not_approved",
+            "state": "pending"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "call_passes",
+          "args": {
+            "gate_named": true,
+            "principals": "distinct"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-12.2",
+      "service": "AS-12",
+      "feature": "Approval",
+      "scenario": "the requester cannot decide the gate that judges their own request",
+      "source": "docs/plans/architecture/services/AS-12-approval.md",
+      "verification": "cargo test -p conveyor-actions --test integration approval_standalone",
+      "action": "approvals.decide",
+      "actions": [
+        "approvals.decide"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "gate_requested_by_one",
+          "args": {
+            "principals": "1"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "conflict",
+            "names": "requester_rule",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "decider": "second_principal",
+            "entity": "approval_gate",
+            "field": "status",
+            "tenancy": "same",
+            "value": "approved"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-12.3",
+      "service": "AS-12",
+      "feature": "Approval",
+      "scenario": "a destructive gate refuses an evidence-less request unless a waiver is recorded",
+      "source": "docs/plans/architecture/services/AS-12-approval.md",
+      "verification": "cargo test -p conveyor-actions --test integration approval_evidence",
+      "action": "approvals.request",
+      "actions": [
+        "approvals.request"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "destructive_action_policy_registered",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "gate_evidence_missing",
+            "entity": "approval_decision",
+            "row_count": 0,
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "approval_gate",
+            "field": "meta.evidence_waiver",
+            "gate": "open",
+            "value": "evidence_waiver_reason"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-13.1",
+      "service": "AS-13",
+      "feature": "Proof and evidence",
+      "scenario": "a caller-supplied verdict is ignored by proofs.record",
+      "source": "docs/plans/architecture/services/AS-13-proof-and-evidence.md",
+      "verification": "cargo test -p conveyor-actions --test integration proofs_record",
+      "action": "proofs.record",
+      "actions": [
+        "proofs.record"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "lean4_check_declared_stub_false",
+          "args": {
+            "prover": "stub",
+            "valid": "false"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "proof",
+            "field": "verdict",
+            "prover_timing": "recorded",
+            "value": "unproven"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "caller_value_ignored",
+          "args": {
+            "field": "facts_sha256"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "proof_source_not_rendered",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-13.2",
+      "service": "AS-13",
+      "feature": "Proof and evidence",
+      "scenario": "proofs.attest derives a unit's facts and writes no certificate",
+      "source": "docs/plans/architecture/services/AS-13-proof-and-evidence.md",
+      "verification": "cargo test -p conveyor-actions --test integration proofs_attest",
+      "action": "proofs.attest",
+      "actions": [
+        "proofs.attest"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "unit_chartered_live_verify",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "derived": true,
+            "entity": "proof_facts",
+            "fields": [
+              "issue_ref",
+              "lane",
+              "pull_number",
+              "gates"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "proof"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "proof_project_not_found",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-13.3",
+      "service": "AS-13",
+      "feature": "Proof and evidence",
+      "scenario": "a certificate re-verifies unchanged and a tampered source is refused",
+      "source": "docs/plans/architecture/services/AS-13-proof-and-evidence.md",
+      "verification": "cargo test -p conveyor-actions --test integration proofs_reverify",
+      "action": "proofs.reverify",
+      "actions": [
+        "proofs.reverify"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "recorded_certificate_fresh_check",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "proof",
+            "field": "certificate_sha256",
+            "new_rows": 0,
+            "value": "same"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "proof_digest_mismatch",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "proof_reverify_same_invocation",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-13.4",
+      "service": "AS-13",
+      "feature": "Proof and evidence",
+      "scenario": "the proofs catalogue lists only the tenant's recorded rows and names a missing index",
+      "source": "docs/plans/architecture/services/AS-13-proof-and-evidence.md",
+      "verification": "cargo test -p conveyor-actions --test integration proofs_catalogue",
+      "action": "proofs.catalogue",
+      "actions": [
+        "proofs.catalogue"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "proof_rows_two_tenants",
+          "args": {
+            "tenant_a": "3",
+            "tenant_b": "1"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "catalogue_rows",
+          "args": {
+            "count": 2,
+            "fields": [
+              "link_grade",
+              "link",
+              "certificate_sha256"
+            ],
+            "newest": true,
+            "tenant": "A"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "proof",
+            "tenant": "B"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "catalogue_gaps",
+          "args": {
+            "count": 1,
+            "extractions": 0,
+            "gap": "EXTRACTION-INDEX"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-14.1",
       "service": "AS-14",
       "feature": "Meeting",
       "scenario": "a qualifying item is decided by the meeting's rule",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
-      "verification": "cargo test -p conveyor-api --test meetings_decision",
+      "verification": "cargo test -p conveyor-api --test integration meetings_decision",
       "action": "meetings.close_item",
       "actions": [
         "meetings.close_item"
@@ -1242,7 +2416,7 @@
       "feature": "Meeting",
       "scenario": "an item missing a required department is deferred",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
-      "verification": "cargo test -p conveyor-api --test meetings_attendance",
+      "verification": "cargo test -p conveyor-api --test integration meetings_attendance",
       "action": "meetings.close_item",
       "actions": [
         "meetings.close_item"
@@ -1278,7 +2452,7 @@
       "feature": "Meeting",
       "scenario": "a meeting cannot lower a linked approval's control",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
-      "verification": "cargo test -p conveyor-api --test meetings_policy",
+      "verification": "cargo test -p conveyor-api --test integration meetings_policy",
       "action": "meetings.close_item",
       "actions": [
         "meetings.close_item"
@@ -1316,7 +2490,7 @@
       "feature": "Meeting",
       "scenario": "an asynchronous seat decision is recorded as the meeting's",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
-      "verification": "cargo test -p conveyor-api --test meetings_human_seat",
+      "verification": "cargo test -p conveyor-api --test integration meetings_human_seat",
       "action": "meetings.close_item",
       "actions": [
         "meetings.close_item"
@@ -1498,7 +2672,7 @@
       "feature": "Position and authority",
       "scenario": "a position is created and charted once",
       "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "verification": "cargo test -p conveyor-actions --test positions",
+      "verification": "cargo test -p conveyor-actions --test integration positions",
       "action": "positions.create",
       "actions": [
         "positions.create"
@@ -1539,7 +2713,7 @@
       "feature": "Position and authority",
       "scenario": "an escalation with no holder in the chain is refused",
       "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "verification": "cargo test -p conveyor-actions --test positions",
+      "verification": "cargo test -p conveyor-actions --test integration positions",
       "action": "positions.escalate_for",
       "actions": [
         "positions.escalate_for"
@@ -1576,7 +2750,7 @@
       "feature": "Position and authority",
       "scenario": "a lapsed delegation stops resolving on its date",
       "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "verification": "cargo test -p conveyor-actions --test job_authority",
+      "verification": "cargo test -p conveyor-actions --test integration job_authority",
       "action": "authority.resolve",
       "actions": [
         "authority.resolve"
@@ -1613,7 +2787,7 @@
       "feature": "Position and authority",
       "scenario": "authority resolves to the lowest ancestor holding it",
       "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "verification": "cargo test -p conveyor-actions --test positions",
+      "verification": "cargo test -p conveyor-actions --test integration positions",
       "action": "positions.escalate_for",
       "actions": [
         "positions.escalate_for"
@@ -1644,12 +2818,503 @@
       ]
     },
     {
+      "verify": "svc-17.1",
+      "service": "AS-17",
+      "feature": "RACI",
+      "scenario": "the four RACI letters round-trip and the matrix reports completeness",
+      "source": "docs/plans/architecture/services/AS-17-raci.md",
+      "verification": "cargo test -p conveyor-actions --test integration raci::raci_letters_round_trip_and_matrix_reports_completeness",
+      "action": "raci.assign",
+      "actions": [
+        "raci.assign",
+        "raci.list"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_admin_project_subject",
+          "args": {
+            "role": "admin",
+            "subject": "project",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "action": "raci.list",
+            "matrix_cells": 4,
+            "matrix_complete": true,
+            "rows": 4
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "revoked_versioned",
+          "args": {
+            "action": "raci.revoke",
+            "replay_status": "404",
+            "versioned": true
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-17.2",
+      "service": "AS-17",
+      "feature": "RACI",
+      "scenario": "a second accountable is refused",
+      "source": "docs/plans/architecture/services/AS-17-raci.md",
+      "verification": "cargo test -p conveyor-actions --test integration raci::a_second_accountable_is_refused",
+      "action": "raci.assign",
+      "actions": [
+        "raci.assign"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "subject_with_accountable_seat",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "accountable_exists",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "raci_assignment",
+            "letter": "A"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-17.3",
+      "service": "AS-17",
+      "feature": "RACI",
+      "scenario": "a responsible seat without an accountable is refused",
+      "source": "docs/plans/architecture/services/AS-17-raci.md",
+      "verification": "cargo test -p conveyor-actions --test integration raci::a_responsible_without_an_accountable_is_refused",
+      "action": "raci.assign",
+      "actions": [
+        "raci.assign"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "subject_no_accountable_seat",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "responsible_required",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "raci_assignment"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-17.4",
+      "service": "AS-17",
+      "feature": "RACI",
+      "scenario": "one holder cannot be both accountable and responsible",
+      "source": "docs/plans/architecture/services/AS-17-raci.md",
+      "verification": "cargo test -p conveyor-actions --test integration raci::one_holder_as_accountable_and_responsible_is_refused",
+      "action": "raci.assign",
+      "actions": [
+        "raci.assign"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "accountable_seat_held_by_member",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "dual_control_same_holder",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "raci_assignment",
+            "letter": "R"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-18.1",
+      "service": "AS-18",
+      "feature": "Collaboration and messaging",
+      "scenario": "a review request round-trips and records one verdict",
+      "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
+      "verification": "cargo test -p conveyor-actions --test integration collaboration::a_request_round_trips_and_one_verdict_is_recorded",
+      "action": "collaboration.request",
+      "actions": [
+        "collaboration.request"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "two_held_seats_and_card",
+          "args": {
+            "seats": 2,
+            "subject": "card",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "verdict_recorded",
+          "args": {
+            "approval_decision_rows": 0,
+            "verdict": "accept"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "collaboration_already_answered",
+            "replay_same_version": true,
+            "status": "409"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-18.2",
+      "service": "AS-18",
+      "feature": "Collaboration and messaging",
+      "scenario": "a consultation writes the addressee's C row and a non-RACI subject is refused",
+      "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
+      "verification": "cargo test -p conveyor-actions --test integration collaboration::a_consultation_writes_the_c_row_and_a_non_raci_subject_is_refused",
+      "action": "collaboration.request",
+      "actions": [
+        "collaboration.request"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "two_held_seats_and_raci_subject",
+          "args": {
+            "raci_capable": true,
+            "seats": 2,
+            "subject": "project"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "raci_letter_recorded",
+          "args": {
+            "entity": "raci_assignment",
+            "letter": "C",
+            "listed_in": "raci.list"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "rolled_back": true,
+            "row_count": 0,
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-18.3",
+      "service": "AS-18",
+      "feature": "Collaboration and messaging",
+      "scenario": "a thread log lists its notes and resolves into its card",
+      "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
+      "verification": "cargo test -p conveyor-actions --test integration messages::a_thread_log_lists_its_notes_and_resolves_into_its_card",
+      "action": "messages.list",
+      "actions": [
+        "messages.list"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "open_thread_two_notes",
+          "args": {
+            "notes": 2,
+            "subject": "card"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "notes_in_posting_order",
+          "args": {
+            "count": 2,
+            "decision_rows": 0,
+            "order": "posting"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "thread_resolved_and_closed",
+          "args": {
+            "later_note_code": "thread_closed",
+            "later_note_status": "409",
+            "resolved_to": "card"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-18.4",
+      "service": "AS-18",
+      "feature": "Collaboration and messaging",
+      "scenario": "a note to a vacant seat and an invalid thread subject or resolution are refused",
+      "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
+      "verification": "cargo test -p conveyor-actions --test integration messages::messages_refuse_a_vacant_seat_a_bad_subject_and_a_bad_resolution",
+      "action": "messages.post",
+      "actions": [
+        "messages.post",
+        "messages.open_thread"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "vacant_seat_and_sender",
+          "args": {
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "position_vacant",
+            "message_rows": 0,
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "collaboration_invalid_subject",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-19.1",
+      "service": "AS-19",
+      "feature": "Queues",
+      "scenario": "the position queue lists the seat's assigned live cards in board order",
+      "source": "docs/plans/architecture/services/AS-19-queues.md",
+      "verification": "cargo test -p conveyor-actions --test integration queues::the_three_queues_follow_one_predicate",
+      "action": "queues.position",
+      "actions": [
+        "queues.position"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "root_seat_assigned_cards",
+          "args": {
+            "archived": 1,
+            "done": 1,
+            "leased": 1,
+            "live_run": 1
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "fields": [
+              "leased",
+              "run_status"
+            ],
+            "order": "board"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "excluded",
+          "args": {
+            "archived": true,
+            "done": true
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-19.2",
+      "service": "AS-19",
+      "feature": "Queues",
+      "scenario": "the working set narrows the queue to leased or running cards",
+      "source": "docs/plans/architecture/services/AS-19-queues.md",
+      "verification": "cargo test -p conveyor-store --test integration collaboration_graph::the_queues_are_three_reads_of_one_predicate",
+      "action": "queues.working_set",
+      "actions": [
+        "queues.working_set"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "root_seat_leased_and_live_run",
+          "args": {
+            "leased": 1,
+            "live_run": 1
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "only": true,
+            "predicate": "leased_or_live_run"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "order_leads",
+          "args": {
+            "card": "leased"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-19.3",
+      "service": "AS-19",
+      "feature": "Queues",
+      "scenario": "the team queue reaches command-chain descendants and the R/A overlay",
+      "source": "docs/plans/architecture/services/AS-19-queues.md",
+      "verification": "cargo test -p conveyor-actions --test integration queues::the_three_queues_follow_one_predicate",
+      "action": "queues.team",
+      "actions": [
+        "queues.team"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "team_descendants_hold_cards",
+          "args": {
+            "overlay": "R/A"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "order": "depth_first",
+            "overlay": "R/A",
+            "scope": "descendants"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "include_vacant_gates_vacant_rows",
+          "args": {
+            "default": false,
+            "param": "include_vacant"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-19.4",
+      "service": "AS-19",
+      "feature": "Queues",
+      "scenario": "a queue for an unknown seat or team root is not found",
+      "source": "docs/plans/architecture/services/AS-19-queues.md",
+      "verification": "cargo test -p conveyor-actions --test integration queues::a_queue_for_an_unknown_seat_is_not_found",
+      "action": "queues.position",
+      "actions": [
+        "queues.position"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "unknown_position_and_team_root",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "actions": [
+              "queues.position",
+              "queues.working_set",
+              "queues.team"
+            ],
+            "status": "404"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "queue"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-20.1",
       "service": "AS-20",
       "feature": "Metrics and metering",
       "scenario": "a flow metric recomputes from rows",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verification": "cargo test -p conveyor-actions --test integration metrics",
       "action": "metrics.flow",
       "actions": [
         "metrics.flow"
@@ -1692,7 +3357,7 @@
       "feature": "Metrics and metering",
       "scenario": "a threshold change without measured evidence is refused",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verification": "cargo test -p conveyor-actions --test integration metrics",
       "action": "metrics.threshold_update",
       "actions": [
         "metrics.threshold_update"
@@ -1729,7 +3394,7 @@
       "feature": "Metrics and metering",
       "scenario": "a billing mismatch opens an incident",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verification": "cargo test -p conveyor-actions --test integration metrics",
       "action": "metrics.reconcile",
       "actions": [
         "metrics.reconcile"
@@ -1762,7 +3427,7 @@
       "feature": "Metrics and metering",
       "scenario": "a usage read is tenant-scoped",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "verification": "cargo test -p conveyor-store --test metrics_",
+      "verification": "cargo test -p conveyor-store --test integration metrics_",
       "action": "metrics.usage",
       "actions": [
         "metrics.usage"
@@ -1786,12 +3451,654 @@
       ]
     },
     {
+      "verify": "svc-21.1",
+      "service": "AS-21",
+      "feature": "Eval and benchmark",
+      "scenario": "an eval definition is one tenant-scoped draft with one event per transition",
+      "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
+      "verification": "cargo test -p conveyor-actions --test integration evals",
+      "action": "evals.create",
+      "actions": [
+        "evals.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_member",
+          "args": {
+            "role": "member",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "eval",
+            "event": "eval.created",
+            "event_count": 1,
+            "state": "draft"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "cross_tenant_status": "404",
+            "role": "viewer",
+            "status": "any"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-21.2",
+      "service": "AS-21",
+      "feature": "Eval and benchmark",
+      "scenario": "an eval case never returns its gold answer key",
+      "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
+      "verification": "cargo test -p conveyor-actions --test integration eval_cases",
+      "action": "eval_cases.create",
+      "actions": [
+        "eval_cases.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "eval_version_case_with_answer",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_omits",
+          "args": {
+            "action": "eval_cases.create",
+            "field": "answer_key"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "response_omits",
+          "args": {
+            "action": "eval_cases.list",
+            "field": "answer_key"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-21.3",
+      "service": "AS-21",
+      "feature": "Eval and benchmark",
+      "scenario": "an eval is ready only with both sign-offs, a metric and a locked split",
+      "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
+      "verification": "cargo test -p conveyor-actions --test integration eval_signoff_gate",
+      "action": "eval_signoffs.request",
+      "actions": [
+        "eval_signoffs.request"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "eval_version_cases_metric_locked_split",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "readiness",
+            "field": "status",
+            "missing_gates": 0,
+            "value": "ready"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "signoffs_voided",
+          "args": {
+            "count": 2,
+            "split_locked": true
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-21.4",
+      "service": "AS-21",
+      "feature": "Eval and benchmark",
+      "scenario": "a benchmark sandbox cannot be forged outside its trusted case and path jail",
+      "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
+      "verification": "cargo test -p conveyor-actions --test integration benchmark_sandbox",
+      "action": "benchmark_sandbox.read_file",
+      "actions": [
+        "benchmark_sandbox.read_file"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "benchmark_run_session_executor",
+          "args": {
+            "cases": 2
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "before": "exec",
+            "status": "422 or 403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "403",
+            "subject": "test_patch_write"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-22.1",
+      "service": "AS-22",
+      "feature": "Coach",
+      "scenario": "an interruption yields one coach card, one triage and one remedy",
+      "source": "docs/plans/architecture/services/AS-22-coach.md",
+      "verification": "cargo test -p conveyor-actions --test integration coach::an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
+      "action": "coach.interrupt",
+      "actions": [
+        "coach.interrupt"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "published_coach_process_failed_run",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "coach_card",
+            "remedy_count": 1,
+            "triage_count": 1
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "interruption_state": "remedied",
+            "name": "remedied",
+            "remedy": "applied"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-22.2",
+      "service": "AS-22",
+      "feature": "Coach",
+      "scenario": "a low-confidence triage routes to ask and opens a human gate",
+      "source": "docs/plans/architecture/services/AS-22-coach.md",
+      "verification": "cargo test -p conveyor-actions --test integration coach::a_low_confidence_triage_routes_to_ask",
+      "action": "coach.triage",
+      "actions": [
+        "coach.triage"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "open_interruption_below_confidence_floor",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "remedy": "retry",
+            "remedy_rows": 0,
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "derived_remedy",
+          "args": {
+            "approval": "coach.ask",
+            "approval_count": 1,
+            "remedy": "ask",
+            "run": "ask_fr"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-22.3",
+      "service": "AS-22",
+      "feature": "Coach",
+      "scenario": "a repeat signature escalates instead of opening a second card",
+      "source": "docs/plans/architecture/services/AS-22-coach.md",
+      "verification": "cargo test -p conveyor-actions --test integration coach::a_repeat_signature_escalates_instead_of_a_second_card",
+      "action": "coach.interrupt",
+      "actions": [
+        "coach.interrupt"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "card_interruption_with_signature",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "coach_skipped",
+          "args": {
+            "coach_card_count": 1,
+            "skipped": true
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "approval": true,
+            "name": "escalated",
+            "remedy_count": 0,
+            "state": "escalated"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-22.4",
+      "service": "AS-22",
+      "feature": "Coach",
+      "scenario": "a systemic class opens one measured kata",
+      "source": "docs/plans/architecture/services/AS-22-coach.md",
+      "verification": "cargo test -p conveyor-actions --test integration coach::a_systemic_class_opens_one_measured_kata",
+      "action": "coach.remedy",
+      "actions": [
+        "coach.remedy"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "systemic_class_policy_pinned_instrument",
+          "args": {
+            "class": "systemic",
+            "instrument": "pinned",
+            "threshold": "pinned"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "kata",
+            "instrument": "pinned",
+            "signature": "repeat"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "effect_records",
+          "args": {
+            "effect": "remedy",
+            "field": "kata_id"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-23.1",
+      "service": "AS-23",
+      "feature": "Kata",
+      "scenario": "an unmeasurable kata is not opened and a second open signature is refused",
+      "source": "docs/plans/architecture/services/AS-23-kata.md",
+      "verification": "cargo test -p conveyor-actions --test integration kata_open::a_kata_without_an_instrument_is_not_opened",
+      "action": "kata.open",
+      "actions": [
+        "kata.open"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "kata_tenant_instrument_no_threshold",
+          "args": {
+            "instrument": true,
+            "threshold": false
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "kata_not_measurable",
+            "kata_rows": 0,
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "kata_signature_open",
+            "status": "409"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-23.2",
+      "service": "AS-23",
+      "feature": "Kata",
+      "scenario": "the prediction is recorded before the measurement",
+      "source": "docs/plans/architecture/services/AS-23-kata.md",
+      "verification": "cargo test -p conveyor-actions --test integration kata_gets::the_prediction_is_recorded_before_the_measurement",
+      "action": "kata.measure",
+      "actions": [
+        "kata.measure"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "open_kata_named_instrument",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "prediction_missing",
+            "row_count": 0,
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "hypothesis_recorded",
+          "args": {
+            "get": "hypothesise",
+            "instrument_version": true,
+            "prediction": true,
+            "second_code": "get_out_of_order",
+            "second_status": "409"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-23.3",
+      "service": "AS-23",
+      "feature": "Kata",
+      "scenario": "a procedure change is measured on the held-out split",
+      "source": "docs/plans/architecture/services/AS-23-kata.md",
+      "verification": "cargo test -p conveyor-actions --test integration kata_measure::a_procedure_change_is_measured_on_the_held_out_split",
+      "action": "kata.measure",
+      "actions": [
+        "kata.measure"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "proposed_candidate_preregistered_instrument",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "measurement_names",
+          "args": {
+            "instrument": "preregistered",
+            "split": "test"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "computed_equals",
+          "args": {
+            "over": "stored_kata",
+            "split": "held_out",
+            "subject": "measurement"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-23.4",
+      "service": "AS-23",
+      "feature": "Kata",
+      "scenario": "the kata cannot approve its own adoption",
+      "source": "docs/plans/architecture/services/AS-23-kata.md",
+      "verification": "cargo test -p conveyor-actions --test integration kata_adopt::the_kata_cannot_approve_its_own_adoption",
+      "action": "kata.adopt",
+      "actions": [
+        "kata.adopt"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "measured_adoptable_kata_reviewer",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "codes": [
+              "approval_required",
+              "kata_self_approval"
+            ],
+            "status": "403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "adoption_requires_human",
+          "args": {
+            "decided_by": "different_human",
+            "state": "unadopted"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-24.1",
+      "service": "AS-24",
+      "feature": "Lessons",
+      "scenario": "a lesson needs two independent evidence references",
+      "source": "docs/plans/architecture/services/AS-24-lessons.md",
+      "verification": "cargo test -p conveyor-actions --test integration lessons::one_evidence_ref_is_refused",
+      "action": "lessons.propose",
+      "actions": [
+        "lessons.propose"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_proposer",
+          "args": {
+            "role": "admin",
+            "scope": "lessons:write",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "lesson_evidence_insufficient",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "lesson"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-24.2",
+      "service": "AS-24",
+      "feature": "Lessons",
+      "scenario": "two independent references and a human review promote a source draft",
+      "source": "docs/plans/architecture/services/AS-24-lessons.md",
+      "verification": "cargo test -p conveyor-actions --test integration lessons::two_independent_refs_and_a_human_review_promote_a_source_draft",
+      "action": "lessons.review",
+      "actions": [
+        "lessons.review"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "proposed_lesson_two_independent_refs",
+          "args": {
+            "independent": true,
+            "references": 2
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "name": "promoted",
+            "projection": "reviewed_source_draft",
+            "state": "promoted"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_unchanged",
+          "args": {
+            "entity": "capability_knowledge_pin",
+            "model_calls": 0
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-24.3",
+      "service": "AS-24",
+      "feature": "Lessons",
+      "scenario": "the proposing job cannot review its own lesson",
+      "source": "docs/plans/architecture/services/AS-24-lessons.md",
+      "verification": "cargo test -p conveyor-actions --test integration lessons::the_proposing_job_cannot_review_its_own_lesson",
+      "action": "lessons.review",
+      "actions": [
+        "lessons.review"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "lesson_proposed_by_machine_principal",
+          "args": {
+            "actor": "machine_executor"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "action-forbidden",
+            "status": "403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "actor": "person",
+            "name": "human_review_allowed"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-24.4",
+      "service": "AS-24",
+      "feature": "Lessons",
+      "scenario": "a rejected lesson needs new independent evidence to reopen",
+      "source": "docs/plans/architecture/services/AS-24-lessons.md",
+      "verification": "cargo test -p conveyor-actions --test integration lessons::a_rejected_lesson_needs_new_independent_evidence",
+      "action": "lessons.propose",
+      "actions": [
+        "lessons.propose"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "lesson_rejected",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "lesson_rejected",
+            "second_row": false,
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "reopened",
+          "args": {
+            "entity": "lesson",
+            "new_reference_independent": true,
+            "same_row": true,
+            "state": "proposed"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-25.1",
       "service": "AS-25",
       "feature": "Tool estate and broker",
       "scenario": "a governed call resolves, validates and is ledgered",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "verification": "cargo test -p conveyor-actions --test tool_platform",
+      "verification": "cargo test -p conveyor-actions --test integration tool_platform",
       "action": "tools.call",
       "actions": [
         "tools.call"
@@ -1831,7 +4138,7 @@
       "feature": "Tool estate and broker",
       "scenario": "schema-invalid input is refused before the backend",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "verification": "cargo test -p conveyor-actions --test tool_input_schema",
+      "verification": "cargo test -p conveyor-actions --test integration tool_input_schema",
       "action": "tools.call",
       "actions": [
         "tools.call"
@@ -1869,7 +4176,7 @@
       "feature": "Tool estate and broker",
       "scenario": "a destructive call without approval is refused",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "verification": "cargo test -p conveyor-actions --test tool_execution_destructive",
+      "verification": "cargo test -p conveyor-actions --test integration tool_execution_destructive",
       "action": "tools.call",
       "actions": [
         "tools.call"
@@ -1910,7 +4217,7 @@
       "feature": "Tool estate and broker",
       "scenario": "a missing credential alias fails closed",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "verification": "cargo test -p conveyor-actions --test tool_credentials",
+      "verification": "cargo test -p conveyor-actions --test integration tool_credentials",
       "action": "tools.call",
       "actions": [
         "tools.call"
@@ -1940,12 +4247,521 @@
       ]
     },
     {
+      "verify": "svc-26.1",
+      "service": "AS-26",
+      "feature": "Tool authoring",
+      "scenario": "a tool draft from a spec is validated and replayed before publication",
+      "source": "docs/plans/architecture/services/AS-26-tool-authoring.md",
+      "verification": "cargo test -p conveyor-actions --test integration tool_authoring",
+      "action": "tool_authoring.validate",
+      "actions": [
+        "tool_authoring.validate"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "openapi_tool_draft",
+          "args": {
+            "source": "openapi",
+            "state": "draft",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "draft_validated",
+          "args": {
+            "effect_ceiling": "reported"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "toolkit_version_written",
+          "args": {
+            "after": "human_approval",
+            "count": 1,
+            "immutable": true
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "bound_tool_call",
+          "args": {
+            "calls": 1,
+            "entity": "tool_call",
+            "events": 1,
+            "rows": 1
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-26.2",
+      "service": "AS-26",
+      "feature": "Tool authoring",
+      "scenario": "publication refuses a draft with no passing recorded replay",
+      "source": "docs/plans/architecture/services/AS-26-tool-authoring.md",
+      "verification": "cargo test -p conveyor-actions --test integration tool_authoring",
+      "action": "tools.publish",
+      "actions": [
+        "tools.publish"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "draft_without_replay",
+          "args": {
+            "test_replay": "absent",
+            "validated": true
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "contract_test_required",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "no_effect",
+          "args": {
+            "effects": [
+              "toolkit_version",
+              "approval_gate"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-26.3",
+      "service": "AS-26",
+      "feature": "Tool authoring",
+      "scenario": "a write-bound publishing job cannot publish a destructive tool",
+      "source": "docs/plans/architecture/services/AS-26-tool-authoring.md",
+      "verification": "cargo test -p conveyor-actions --test integration tool_authoring",
+      "action": "tools.publish",
+      "actions": [
+        "tools.publish"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "destructive_draft_reviewed_replayed",
+          "args": {
+            "approver": "named",
+            "effect_class": "destructive",
+            "replay": "passing"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "effect_ceiling",
+            "status": "403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "no_version_and_refusal",
+          "args": {
+            "code": "binding_required",
+            "count": 0,
+            "entity": "toolkit_version",
+            "status": "422",
+            "when": "binding_omitted"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-26.4",
+      "service": "AS-26",
+      "feature": "Tool authoring",
+      "scenario": "promotion of a tenant toolkit needs platform review",
+      "source": "docs/plans/architecture/services/AS-26-tool-authoring.md",
+      "verification": "cargo test -p conveyor-actions --test integration tool_authoring",
+      "action": "tool_authoring.promote",
+      "actions": [
+        "tool_authoring.promote"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "published_tenant_toolkit",
+          "args": {
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "platform_review_required",
+            "status": "403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "promotion"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-27.1",
+      "service": "AS-27",
+      "feature": "Credentials and endpoints",
+      "scenario": "a secret is written, read and rotated without ever being returned",
+      "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
+      "verification": "cargo test -p conveyor-api --test integration secrets_never_revealed",
+      "action": "secrets.create",
+      "actions": [
+        "secrets.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_seat",
+          "args": {
+            "role": "admin",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "metadata_only",
+          "args": {
+            "excludes": [
+              "plaintext",
+              "ciphertext"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "sealed_and_cross_tenant_404",
+          "args": {
+            "other_tenant_status": "404",
+            "sealed": true
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-27.2",
+      "service": "AS-27",
+      "feature": "Credentials and endpoints",
+      "scenario": "only a tenant admin registers a service endpoint and its credential",
+      "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
+      "verification": "cargo test -p conveyor-actions --test integration service_endpoint_registration",
+      "action": "service_endpoint.set",
+      "actions": [
+        "service_endpoint.set"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "admin_and_member",
+          "args": {
+            "same_tenant": true
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "service_endpoint",
+            "field": "token_present",
+            "token": "omitted",
+            "value": true
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused_row_unchanged",
+          "args": {
+            "actor": "member",
+            "entity": "service_endpoint",
+            "status": "any"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-27.3",
+      "service": "AS-27",
+      "feature": "Credentials and endpoints",
+      "scenario": "an unset model endpoint is a typed refusal with no fallback",
+      "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
+      "verification": "cargo test -p conveyor-actions --test integration service_endpoint_truthfulness",
+      "action": "authoring.classify",
+      "actions": [
+        "authoring.classify"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "no_llm_medium_endpoint",
+          "args": {
+            "service": "llm_medium"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "unconfigured",
+            "status": "503"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "effect_count",
+          "args": {
+            "count": 0,
+            "effect": "platform_default_request"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-27.4",
+      "service": "AS-27",
+      "feature": "Credentials and endpoints",
+      "scenario": "a service probe follows the format contract and refuses unsafe destinations",
+      "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
+      "verification": "cargo test -p conveyor-actions --test integration service_endpoint_probe",
+      "action": "service_endpoint.test",
+      "actions": [
+        "service_endpoint.test"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "service_endpoint_registered",
+          "args": {
+            "format": "supported"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "format_contract",
+          "args": {
+            "header": "format_token_header",
+            "path": "format_path"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "unsafe_destination_refused",
+          "args": {
+            "before": "socket",
+            "status": "any",
+            "targets": [
+              "loopback",
+              "link_local",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-28.1",
+      "service": "AS-28",
+      "feature": "Procedures and asset authoring",
+      "scenario": "a procedure is created, updated with If-Match, published and retired over HTTP",
+      "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
+      "verification": "cargo test -p conveyor-actions --test integration procedures",
+      "action": "procedures.create",
+      "actions": [
+        "procedures.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_caller_judgeable_procedure",
+          "args": {
+            "draft": "judgeable",
+            "role": "admin",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_and_event",
+          "args": {
+            "count": 1,
+            "entity": "procedure",
+            "events": 1
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "412"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-28.2",
+      "service": "AS-28",
+      "feature": "Procedures and asset authoring",
+      "scenario": "one published procedure per key and only one draft per key",
+      "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
+      "verification": "cargo test -p conveyor-actions --test integration procedures",
+      "action": "procedures.create",
+      "actions": [
+        "procedures.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "published_procedure_v1",
+          "args": {
+            "state": "published",
+            "version": 1
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "procedure.draft_exists",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "prior_version_retired",
+          "args": {
+            "published_version": 2,
+            "retired_version": 1
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-28.3",
+      "service": "AS-28",
+      "feature": "Procedures and asset authoring",
+      "scenario": "the authoring job cannot review or publish its own asset",
+      "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
+      "verification": "cargo test -p conveyor-actions --test integration asset_review",
+      "action": "authoring.review",
+      "actions": [
+        "authoring.review"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authoring_asset_draft",
+          "args": {
+            "state": "draft"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "action": "authoring.review",
+            "reason": "non_human_decision",
+            "status": "any"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused_and_unchanged",
+          "args": {
+            "action": "authoring.publish",
+            "code": "asset_not_reviewed",
+            "entity": "authoring_asset",
+            "state": "draft",
+            "status": "409"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-28.4",
+      "service": "AS-28",
+      "feature": "Procedures and asset authoring",
+      "scenario": "an open blocking question refuses asset review",
+      "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
+      "verification": "cargo test -p conveyor-actions --test integration authoring_assistant",
+      "action": "authoring.review",
+      "actions": [
+        "authoring.review"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authoring_asset_open_blocking_question",
+          "args": {
+            "blocking": true,
+            "question": "open"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "authoring_question_open",
+            "names": "question",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "unchanged_and_unconsumed",
+          "args": {
+            "approval": "unconsumed",
+            "entity": "authoring_asset",
+            "state": "draft"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-29.1",
       "service": "AS-29",
       "feature": "Development execution",
       "scenario": "a unit is merged only after its gate is green",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verification": "cargo test -p conveyor-actions --test integration dev_family",
       "action": "dev.verify",
       "actions": [
         "dev.verify",
@@ -1983,7 +4799,7 @@
       "feature": "Development execution",
       "scenario": "a merge before a green verdict is refused",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verification": "cargo test -p conveyor-actions --test integration dev_family",
       "action": "dev.merge",
       "actions": [
         "dev.merge"
@@ -2052,7 +4868,7 @@
       "feature": "Development execution",
       "scenario": "opening a lane without a claimed unit is refused",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verification": "cargo test -p conveyor-actions --test integration dev_family",
       "action": "dev.open",
       "actions": [
         "dev.open"
@@ -2083,12 +4899,179 @@
       ]
     },
     {
+      "verify": "svc-30.1",
+      "service": "AS-30",
+      "feature": "Operations",
+      "scenario": "an incident is triaged with no cluster write",
+      "source": "docs/plans/architecture/services/AS-30-operations.md",
+      "verification": "cargo test -p conveyor-actions --test integration ops",
+      "action": "ops.triage",
+      "actions": [
+        "ops.triage"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "open_incident_published_runbook",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "incident_triaged",
+          "args": {
+            "fields": [
+              "severity",
+              "triage_time",
+              "runbook_procedure_id"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "effect_count",
+          "args": {
+            "count": 0,
+            "effect": "cluster_request"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-30.2",
+      "service": "AS-30",
+      "feature": "Operations",
+      "scenario": "a destructive cluster write without its approval is refused",
+      "source": "docs/plans/architecture/services/AS-30-operations.md",
+      "verification": "cargo test -p conveyor-actions --test integration ops_write",
+      "action": "ops.k8s_restart",
+      "actions": [
+        "ops.k8s_restart"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "k8s_restart_without_approval",
+          "args": {
+            "action": "ops.k8s_restart",
+            "approval": "none"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "before": "client_built",
+            "code": "approval_required",
+            "status": "403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "approval_wrong_target",
+            "status": "403",
+            "target": "other"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-30.3",
+      "service": "AS-30",
+      "feature": "Operations",
+      "scenario": "an incident resolves with one linked postmortem and a systemic finding opens one kata",
+      "source": "docs/plans/architecture/services/AS-30-operations.md",
+      "verification": "cargo test -p conveyor-actions --test integration ops",
+      "action": "ops.postmortem",
+      "actions": [
+        "ops.postmortem"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "mitigated_incident",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "postmortem_linked",
+          "args": {
+            "count": 1,
+            "entity": "postmortem_governed_asset",
+            "incident_state": "resolved"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "systemic_kata_and_duplicate_refused",
+          "args": {
+            "duplicate_actions": [
+              "ops.postmortem",
+              "ops.resolve"
+            ],
+            "duplicate_status": "409",
+            "finding": "systemic",
+            "kata_candidates": 1
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-30.4",
+      "service": "AS-30",
+      "feature": "Operations",
+      "scenario": "cluster reads are broker-only and unconfigured clients fail closed",
+      "source": "docs/plans/architecture/services/AS-30-operations.md",
+      "verification": "cargo test -p conveyor-actions --test integration ops_read",
+      "action": "ops.k8s_pods",
+      "actions": [
+        "ops.k8s_pods"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "direct_caller_cluster_read",
+          "args": {
+            "action": "ops.k8s_pods",
+            "caller": "direct"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "internal_action",
+            "status": "403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "action-service-unconfigured",
+            "lane": "engine",
+            "missing": "cluster_address_or_credential",
+            "status": "503"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-31.1",
       "service": "AS-31",
       "feature": "Marketing campaign and lead intake",
       "scenario": "a brief becomes one campaign and one typed lead",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead`",
+      "verification": "cargo test -p conveyor-actions --test integration campaign_lead::a_brief_writes_one_campaign_and_one_typed_lead",
       "action": "campaign.create",
       "actions": [
         "campaign.create"
@@ -2131,7 +5114,7 @@
       "feature": "Marketing campaign and lead intake",
       "scenario": "a lead without a recorded consent or owner is refused",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused`",
+      "verification": "cargo test -p conveyor-actions --test integration campaign_lead::a_lead_without_consent_or_owner_is_refused",
       "action": "lead.intake",
       "actions": [
         "lead.intake"
@@ -2167,7 +5150,7 @@
       "feature": "Marketing campaign and lead intake",
       "scenario": "a campaign with no contract fails closed",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_missing_campaign_contract_fails_closed`",
+      "verification": "cargo test -p conveyor-actions --test integration campaign_lead::a_missing_campaign_contract_fails_closed",
       "action": "campaign.create",
       "actions": [
         "campaign.create"
@@ -2202,7 +5185,7 @@
       "feature": "Marketing campaign and lead intake",
       "scenario": "intake is pull-based",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "verification": "to create at `crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused`",
+      "verification": "cargo test -p conveyor-actions --test integration campaign_lead::an_unconsented_outbound_step_is_refused",
       "action": "messages.send",
       "actions": [
         "messages.send"
@@ -2233,12 +5216,179 @@
       ]
     },
     {
+      "verify": "svc-32.1",
+      "service": "AS-32",
+      "feature": "Blog",
+      "scenario": "starting a commissioned row writes one brief and replays idempotently",
+      "source": "docs/plans/architecture/services/AS-32-blog.md",
+      "verification": "cargo test -p conveyor-actions --test integration blog_start",
+      "action": "blog.start",
+      "actions": [
+        "blog.start"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "commissioned_blog_row_no_claim",
+          "args": {
+            "claim_signal": "none"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "rows_written",
+          "args": {
+            "count_each": 1,
+            "entities": [
+              "project",
+              "card",
+              "brief_document",
+              "run"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "idempotent_replay",
+          "args": {
+            "outcome": "replayed",
+            "same_ids": true
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-32.2",
+      "service": "AS-32",
+      "feature": "Blog",
+      "scenario": "a draft renders into the article shape and refuses an unregistered citation",
+      "source": "docs/plans/architecture/services/AS-32-blog.md",
+      "verification": "cargo test -p conveyor-actions --test integration blog_render",
+      "action": "blog.render",
+      "actions": [
+        "blog.render"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authored_draft_seven_beats_claim_contract",
+          "args": {
+            "beats": 7,
+            "contract": "claim"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "article_document_stored",
+          "args": {
+            "count": 1,
+            "media_type": "text/html",
+            "order": "fixed",
+            "sections": 7
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "citation_unregistered",
+            "status": "any"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-32.3",
+      "service": "AS-32",
+      "feature": "Blog",
+      "scenario": "publication opens one branch, one commit and one pull request, never a merge",
+      "source": "docs/plans/architecture/services/AS-32-blog.md",
+      "verification": "cargo test -p conveyor-actions --test integration blog_publish",
+      "action": "blog.publish",
+      "actions": [
+        "blog.publish"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "certified_dossier_publish_plan",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "one_of_each",
+          "args": {
+            "count": 1,
+            "entities": [
+              "branch",
+              "commit",
+              "pull_request"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "no_merge_and_dco",
+          "args": {
+            "merge_calls": 0,
+            "signoff": "transport_identity"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-32.4",
+      "service": "AS-32",
+      "feature": "Blog",
+      "scenario": "retrieval verification refuses an unmerged pull request",
+      "source": "docs/plans/architecture/services/AS-32-blog.md",
+      "verification": "cargo test -p conveyor-actions --test integration blog_verify_retrieval",
+      "action": "blog.verify_retrieval",
+      "actions": [
+        "blog.verify_retrieval"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "blog_pr_unmerged",
+          "args": {
+            "merged": false
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "pr_not_merged",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "name": "unverified",
+            "pass": false,
+            "resync": "running"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-33.1",
       "service": "AS-33",
       "feature": "Sales lead-to-order",
       "scenario": "a qualified lead advances to an order",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "verification": "to create at `crates/actions/tests/sales_lead_order.rs::a_qualified_lead_advances_to_an_order`",
+      "verification": "cargo test -p conveyor-actions --test integration sales_lead_order::a_qualified_lead_advances_to_an_order",
       "action": "sales.advance",
       "actions": [
         "sales.advance"
@@ -2281,7 +5431,7 @@
       "feature": "Sales lead-to-order",
       "scenario": "an unqualified lead cannot become an order",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "verification": "to create at `crates/actions/tests/sales_lead_order.rs::an_unqualified_lead_cannot_reach_the_order_step`",
+      "verification": "cargo test -p conveyor-actions --test integration sales_lead_order::an_unqualified_lead_cannot_reach_the_order_step",
       "action": "sales.advance",
       "actions": [
         "sales.advance"
@@ -2316,7 +5466,7 @@
       "feature": "Sales lead-to-order",
       "scenario": "the executor cannot approve its own sale",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "verification": "to create at `crates/actions/tests/sales_lead_order.rs::a_job_cannot_approve_its_own_sale`",
+      "verification": "cargo test -p conveyor-actions --test integration sales_lead_order::a_job_cannot_approve_its_own_sale",
       "action": "sales.approve",
       "actions": [
         "sales.approve"
@@ -2352,7 +5502,7 @@
       "feature": "Sales lead-to-order",
       "scenario": "a missing sales procedure fails closed",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "verification": "to create at `crates/actions/tests/sales_lead_order.rs::a_missing_sales_procedure_fails_closed`",
+      "verification": "cargo test -p conveyor-actions --test integration sales_lead_order::a_missing_sales_procedure_fails_closed",
       "action": "sales.advance",
       "actions": [
         "sales.advance"
@@ -2382,12 +5532,1018 @@
       ]
     },
     {
+      "verify": "svc-34.1",
+      "service": "AS-34",
+      "feature": "Production",
+      "scenario": "a blueprint starts a run whose steps follow the blueprint",
+      "source": "docs/plans/architecture/services/AS-34-production.md",
+      "verification": "cargo test -p conveyor-actions --test integration produce_run",
+      "action": "produce.run",
+      "actions": [
+        "produce.run"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "project_committed_blueprint_inputs",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "workflow_and_run",
+          "args": {
+            "order": "blueprint",
+            "runs": 1,
+            "state": "running",
+            "workflows": 1
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused_no_row",
+          "args": {
+            "count": 0,
+            "entity": "run",
+            "reasons": [
+              "unknown_blueprint",
+              "missing_phase_input"
+            ],
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-34.2",
+      "service": "AS-34",
+      "feature": "Production",
+      "scenario": "a QC fail verdict fails the step and the run",
+      "source": "docs/plans/architecture/services/AS-34-production.md",
+      "verification": "cargo test -p conveyor-actions --test integration produce_procedures",
+      "action": "produce.qc",
+      "actions": [
+        "produce.qc"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "probe_job_below_duration_floor",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "qc_fail_verdict",
+          "args": {
+            "finding": "duration_below_min",
+            "verdict": "fail"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "run_failed",
+          "args": {
+            "delivery_step": "not_reached",
+            "state": "failed"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-34.3",
+      "service": "AS-34",
+      "feature": "Production",
+      "scenario": "a drifted or secret-bearing package is refused",
+      "source": "docs/plans/architecture/services/AS-34-production.md",
+      "verification": "cargo test -p conveyor-actions --test integration produce_package",
+      "action": "produce.package",
+      "actions": [
+        "produce.package"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "package_input_fields",
+          "args": {
+            "fields": [
+              "file_map",
+              "selector_totals",
+              "readiness_reasons"
+            ]
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "names": "field_or_scan_finding",
+            "status": "422",
+            "typed": true
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entities": [
+              "manifest",
+              "package_document",
+              "archive"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-34.4",
+      "service": "AS-34",
+      "feature": "Production",
+      "scenario": "a still enqueues a PNG render and refuses a non-image background",
+      "source": "docs/plans/architecture/services/AS-34-production.md",
+      "verification": "cargo test -p conveyor-actions --test integration produce_still",
+      "action": "produce.still",
+      "actions": [
+        "produce.still"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "stored_png_background_title",
+          "args": {
+            "background": "png",
+            "title": true
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "media_job_enqueued",
+          "args": {
+            "action": "media.render_html",
+            "background": "input",
+            "count": 1,
+            "format": "png",
+            "html": "composed"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused_no_job",
+          "args": {
+            "job_count": 0,
+            "reason": "non_image_background",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-35.1",
+      "service": "AS-35",
+      "feature": "Media and studio",
+      "scenario": "captions map transcript segments to shot-local cues",
+      "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
+      "verification": "cargo test -p conveyor-actions --test integration media_captions",
+      "action": "media.captions",
+      "actions": [
+        "media.captions"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "audio_with_shot_windows",
+          "args": {
+            "asr": "tenant",
+            "stored": "audio",
+            "windows": "shot"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "shot_local_cues",
+          "args": {
+            "cues": "shot_local",
+            "export": "stored"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "entity": "document",
+            "status": "422",
+            "writes": "none"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-35.2",
+      "service": "AS-35",
+      "feature": "Media and studio",
+      "scenario": "inspect_app enqueues one browser job and refuses bad input",
+      "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
+      "verification": "cargo test -p conveyor-actions --test integration media_inspect",
+      "action": "media.inspect_app",
+      "actions": [
+        "media.inspect_app"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "absolute_http_url",
+          "args": {
+            "scheme": "http_or_https"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "carries": [
+              "url",
+              "budget"
+            ],
+            "count": 1,
+            "declares": "screenshot_archive",
+            "entity": "browser_job"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "enqueued": 0,
+            "entity": "browser_job",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-35.3",
+      "service": "AS-35",
+      "feature": "Media and studio",
+      "scenario": "a video project opens with one revision-1 timeline and is tenant isolated",
+      "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
+      "verification": "cargo test -p conveyor-actions --test integration studio_media",
+      "action": "studio.project_create",
+      "actions": [
+        "studio.project_create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "board_lane_and_project_name",
+          "args": {
+            "lane": "board",
+            "name": "present"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "project_with_timeline_written",
+          "args": {
+            "card": "video_project",
+            "count": 1,
+            "document": "studio.timeline/1",
+            "revision": 1
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "code": "timeline_exists",
+            "cross_tenant_rows": 0,
+            "name": "timeline_exists",
+            "status": "409"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-35.4",
+      "service": "AS-35",
+      "feature": "Media and studio",
+      "scenario": "timeline edits write revisions and refuse stale or locked patches",
+      "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
+      "verification": "cargo test -p conveyor-actions --test integration studio_timeline",
+      "action": "studio.timeline_apply",
+      "actions": [
+        "studio.timeline_apply"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "revisioned_studio_timeline",
+          "args": {
+            "clips": "media"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "timeline_revision",
+            "undo_redo": "exact_bodies"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "conditions": [
+              "stale_version",
+              "locked_track",
+              "failed_test"
+            ],
+            "status": "any",
+            "writes": "none"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-36.1",
+      "service": "AS-36",
+      "feature": "Documents",
+      "scenario": "a publish records the approval that decided it",
+      "source": "docs/plans/architecture/services/AS-36-documents.md",
+      "verification": "cargo test -p conveyor-actions --test integration document_gate",
+      "action": "documents.publish",
+      "actions": [
+        "documents.publish"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "document_draft_approved_gate",
+          "args": {
+            "draft": "composed",
+            "gate": "approved",
+            "subject": "document/<id>"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "document",
+            "field": "meta.gate",
+            "value": "approval_id",
+            "window": "public"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "approval_required",
+            "entity": "document",
+            "status": "409",
+            "writes": "none"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-36.2",
+      "service": "AS-36",
+      "feature": "Documents",
+      "scenario": "a document with no content cannot publish",
+      "source": "docs/plans/architecture/services/AS-36-documents.md",
+      "verification": "cargo test -p conveyor-actions --test integration documents_bodyless_publish",
+      "action": "documents.publish",
+      "actions": [
+        "documents.publish"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "document_bodyless",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "text_body_missing",
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "document",
+            "field": "published_at",
+            "value": "null"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-36.3",
+      "service": "AS-36",
+      "feature": "Documents",
+      "scenario": "a generated draft cannot attach to a card through compose",
+      "source": "docs/plans/architecture/services/AS-36-documents.md",
+      "verification": "cargo test -p conveyor-actions --test integration documents_compose_gate",
+      "action": "documents.compose",
+      "actions": [
+        "documents.compose"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "compose_request_generated",
+          "args": {
+            "attribution": "model_or_generated_true"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "draft_requires_gate",
+            "entity": "document",
+            "status": "409",
+            "writes": "none"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "person_authored_attaches",
+          "args": {
+            "attaches": true,
+            "entity": "document"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-36.4",
+      "service": "AS-36",
+      "feature": "Documents",
+      "scenario": "an HTML document round-trips and a binary body is refused",
+      "source": "docs/plans/architecture/services/AS-36-documents.md",
+      "verification": "cargo test -p conveyor-actions --test integration documents_html",
+      "action": "documents.create",
+      "actions": [
+        "documents.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "utf8_html_body_under_cap",
+          "args": {
+            "content_type": "text/html",
+            "encoding": "utf-8",
+            "size": "under_cap"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "bytes_roundtrip",
+          "args": {
+            "content_type": "text/html",
+            "identical": true
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "body": "binary",
+            "content_type": "text/html",
+            "status": "any"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-37.1",
+      "service": "AS-37",
+      "feature": "Decks, sheets, music and speech",
+      "scenario": "an animated deck renders clips per slide and degrades a failed clip to a still",
+      "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
+      "verification": "cargo test -p conveyor-actions --test integration deck_animate",
+      "action": "decks.animate",
+      "actions": [
+        "decks.animate"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "deck_and_motion_spec",
+          "args": {
+            "deck": "present",
+            "slide_durations": "present"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "clips_assembled",
+          "args": {
+            "clip_action": "media.produce_video",
+            "count": 1,
+            "document": "video",
+            "per": "slide"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "degraded_to_still",
+          "args": {
+            "degraded_field": "degraded_slides",
+            "video": "produced"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-37.2",
+      "service": "AS-37",
+      "feature": "Decks, sheets, music and speech",
+      "scenario": "a workbook export imports and re-exports to the same bytes",
+      "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
+      "verification": "cargo test -p conveyor-actions --test integration sheets",
+      "action": "sheets.export",
+      "actions": [
+        "sheets.export"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "workbook_matrix",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "bytes_roundtrip",
+          "args": {
+            "format": "xlsx",
+            "reexport": "identical",
+            "sha256": "present"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "document",
+            "object_count": 1
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-37.3",
+      "service": "AS-37",
+      "feature": "Decks, sheets, music and speech",
+      "scenario": "a music track needs an attestation and is tenant scoped",
+      "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
+      "verification": "cargo test -p conveyor-actions --test integration music_library",
+      "action": "music.register",
+      "actions": [
+        "music.register"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "audio_with_attestation",
+          "args": {
+            "attestation": "non_empty",
+            "stored": "audio"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "music_track",
+            "names": [
+              "document",
+              "attestation",
+              "acting_user"
+            ],
+            "tenancy": "tenant"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "cross_tenant_code": "not_found",
+            "cross_tenant_status": "404",
+            "name": "attestation_required_and_tenant_scoped",
+            "status": "422",
+            "writes": "none"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-37.4",
+      "service": "AS-37",
+      "feature": "Decks, sheets, music and speech",
+      "scenario": "the speech voices read returns one catalogue with a closed input schema",
+      "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
+      "verification": "cargo test -p conveyor-actions --test integration speech_voices",
+      "action": "speech.voices",
+      "actions": [
+        "speech.voices"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "qwen3_tts_catalogue",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "speaker_catalogue",
+          "args": {
+            "default_count": 1,
+            "language": "BCP-47",
+            "speakers": 9
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "reason": "undeclared_member",
+            "schema": "closed",
+            "status": "any"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-38.1",
+      "service": "AS-38",
+      "feature": "Analysis",
+      "scenario": "page-reading analysis runs on stored evidence and writes no row",
+      "source": "docs/plans/architecture/services/AS-38-analysis.md",
+      "verification": "cargo test -p conveyor-actions --test integration analyse_actions",
+      "action": "analyse.site",
+      "actions": [
+        "analyse.site"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "stored_active_page",
+          "args": {
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "job",
+            "returns": "typed_report"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "reason": "cross_tenant",
+            "status": "404"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-38.2",
+      "service": "AS-38",
+      "feature": "Analysis",
+      "scenario": "two stored analyses compare and incomparable ids are refused",
+      "source": "docs/plans/architecture/services/AS-38-analysis.md",
+      "verification": "cargo test -p conveyor-actions --test integration analyse_actions",
+      "action": "analyse.compare",
+      "actions": [
+        "analyse.compare"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "two_analyses_same_kind",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "comparison_diff",
+          "args": {
+            "deltas": "score",
+            "dimensions": "shared",
+            "findings": "diffed"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "kinds_status": "409",
+            "name": "incomparable_refused",
+            "unknown_code": "not_found",
+            "unknown_status": "404",
+            "writes": "none"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-38.3",
+      "service": "AS-38",
+      "feature": "Analysis",
+      "scenario": "a stored critique exports a PDF and an unknown id writes nothing",
+      "source": "docs/plans/architecture/services/AS-38-analysis.md",
+      "verification": "cargo test -p conveyor-actions --test integration analyse_actions",
+      "action": "analyse.report_pdf",
+      "actions": [
+        "analyse.report_pdf"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "stored_critique_analysis",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "pdf_report",
+          "args": {
+            "fields": [
+              "base64",
+              "byte_count",
+              "sha256"
+            ],
+            "pages": "per_report_section"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "not_found",
+            "status": "404",
+            "writes": "none"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-38.4",
+      "service": "AS-38",
+      "feature": "Analysis",
+      "scenario": "the website_review scan runs on stored evidence and refuses an unknown stage action",
+      "source": "docs/plans/architecture/services/AS-38-analysis.md",
+      "verification": "cargo test -p conveyor-actions --test integration analysis_scan_run",
+      "action": "produce.run",
+      "actions": [
+        "produce.run"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "blueprint_and_stored_page",
+          "args": {
+            "blueprint": "website_review",
+            "page": "stored"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "phases_complete",
+          "args": {
+            "findings": "stored",
+            "phases": [
+              "capture",
+              "analyse",
+              "slide_plan",
+              "slides",
+              "report",
+              "store"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "before": "dispatch",
+            "status": "422",
+            "writes": "none"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-39.1",
+      "service": "AS-39",
+      "feature": "Web design and scrape",
+      "scenario": "a redesign stores a new HTML document",
+      "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
+      "verification": "cargo test -p conveyor-actions --test integration webdesign",
+      "action": "webdesign.redesign",
+      "actions": [
+        "webdesign.redesign"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "stored_html_source_page",
+          "args": {
+            "content_type": "text/html"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "byte_count": "positive",
+            "content": "model_html",
+            "content_type": "text/html",
+            "count": 1,
+            "entity": "document"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "readable",
+          "args": {
+            "via": [
+              "documents.get",
+              "documents.download"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-39.2",
+      "service": "AS-39",
+      "feature": "Web design and scrape",
+      "scenario": "an unusable redesign answer is refused",
+      "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
+      "verification": "cargo test -p conveyor-actions --test integration webdesign",
+      "action": "webdesign.redesign",
+      "actions": [
+        "webdesign.redesign"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "stored_source_page",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "html-invalid",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-39.3",
+      "service": "AS-39",
+      "feature": "Web design and scrape",
+      "scenario": "scraper actions reach their declared paths and refuse unknown fields",
+      "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
+      "verification": "cargo test -p conveyor-actions --test integration research_tools",
+      "action": "webscraper.scrape_url",
+      "actions": [
+        "webscraper.scrape_url"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "webscraper_destination_configured",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "backend_paths_hit",
+          "args": {
+            "paths": [
+              "/api/scrape/url",
+              "/api/scrape/bulk"
+            ],
+            "per_path": 1
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "backend_calls": 0,
+            "before": "backend_call",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-39.4",
+      "service": "AS-39",
+      "feature": "Web design and scrape",
+      "scenario": "an unset scraper destination is a typed refusal",
+      "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
+      "verification": "cargo test -p conveyor-actions --test integration research_tools",
+      "action": "webscraper.scrape_url",
+      "actions": [
+        "webscraper.scrape_url"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "webscraper_destination_unset",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "action-service-unconfigured",
+            "status": "503"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "effect_count",
+          "args": {
+            "count": 0,
+            "effect": "http_call"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-40.1",
       "service": "AS-40",
       "feature": "Publication seam",
       "scenario": "a reviewed page spec publishes as a new version",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
-      "verification": "cargo test -p conveyor-api --test publish_action",
+      "verification": "cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned",
       "action": "site.publish_page",
       "actions": [
         "site.publish_page"
@@ -2422,7 +6578,7 @@
       "feature": "Publication seam",
       "scenario": "an unreviewed page spec is refused",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
-      "verification": "cargo test -p conveyor-api --test publish_action",
+      "verification": "cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned",
       "action": "site.publish_page",
       "actions": [
         "site.publish_page"
@@ -2458,7 +6614,7 @@
       "feature": "Publication seam",
       "scenario": "a harness failure is reported, not half-published",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
-      "verification": "to create at `crates/api/tests/publish_action.rs::a_harness_failure_is_reported_not_half_published`",
+      "verification": "cargo test -p conveyor-api --test integration publish_action::a_harness_failure_is_reported_not_half_published",
       "action": "site.publish_page",
       "actions": [
         "site.publish_page"
@@ -2494,7 +6650,7 @@
       "feature": "Publication seam",
       "scenario": "republishing keeps the prior version",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
-      "verification": "cargo test -p conveyor-api --test publish_action",
+      "verification": "cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned",
       "action": "site.publish_page",
       "actions": [
         "site.publish_page"
@@ -2529,7 +6685,7 @@
       "feature": "Knowledge query",
       "scenario": "a bound capability returns a hit carrying its pack and layer",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "verification": "cargo test -p conveyor-actions --test knowledge_binding",
+      "verification": "cargo test -p conveyor-actions --test integration knowledge_binding",
       "action": "knowledge.query",
       "actions": [
         "knowledge.query"
@@ -2568,7 +6724,7 @@
       "feature": "Knowledge query",
       "scenario": "an unbound capability is refused",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "verification": "cargo test -p conveyor-actions --test knowledge_binding",
+      "verification": "cargo test -p conveyor-actions --test integration knowledge_binding",
       "action": "knowledge.query",
       "actions": [
         "knowledge.query"
@@ -2604,7 +6760,7 @@
       "feature": "Knowledge query",
       "scenario": "an unavailable knowledge service fails closed",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "verification": "cargo test -p conveyor-actions --test strata_live_action",
+      "verification": "cargo test -p conveyor-actions --test integration strata_live_action",
       "action": "knowledge.query",
       "actions": [
         "knowledge.query"
@@ -2639,7 +6795,7 @@
       "feature": "Knowledge query",
       "scenario": "another tenant's pack is not reachable",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "verification": "cargo test -p conveyor-store --test capability",
+      "verification": "cargo test -p conveyor-store --test integration capability",
       "action": "knowledge.query",
       "actions": [
         "knowledge.query"
@@ -2669,12 +6825,176 @@
       ]
     },
     {
+      "verify": "svc-42.1",
+      "service": "AS-42",
+      "feature": "Memory",
+      "scenario": "a superseded memory keeps history and recall honours the exclusion",
+      "source": "docs/plans/architecture/services/AS-42-memory.md",
+      "verification": "cargo test -p conveyor-actions --test integration knowledge_read_models",
+      "action": "memory.remember",
+      "actions": [
+        "memory.remember"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "work_package_card",
+          "args": {
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "recorded_not_erased",
+          "args": {
+            "entity": "memory_record",
+            "reason": "exclusion_recorded"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "recall_result",
+          "args": {
+            "hides": "original",
+            "returns": "successor"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-42.2",
+      "service": "AS-42",
+      "feature": "Memory",
+      "scenario": "an expired memory is hidden from recall while history keeps it",
+      "source": "docs/plans/architecture/services/AS-42-memory.md",
+      "verification": "cargo test -p conveyor-actions --test integration knowledge_read_models",
+      "action": "memory.record_expire",
+      "actions": [
+        "memory.record_expire"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "memory_record_on_card",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "expiry_effect",
+          "args": {
+            "history": "kept",
+            "recall": "hidden",
+            "status": "expired"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-42.3",
+      "service": "AS-42",
+      "feature": "Memory",
+      "scenario": "a digest rebuild is a dry run until confirmed and a repeat is a no-op",
+      "source": "docs/plans/architecture/services/AS-42-memory.md",
+      "verification": "cargo test -p conveyor-actions --test integration knowledge_read_models",
+      "action": "memory.digest_rebuild",
+      "actions": [
+        "memory.digest_rebuild"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "card_with_active_memory",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "dry_run_report",
+          "args": {
+            "changed": true,
+            "digest_rows": 0,
+            "written": false
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "digest",
+            "repeat": "noop"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-42.4",
+      "service": "AS-42",
+      "feature": "Memory",
+      "scenario": "memory rows are tenant-scoped and a supersede is same-card only",
+      "source": "docs/plans/architecture/services/AS-42-memory.md",
+      "verification": "cargo test -p conveyor-store --test integration memory",
+      "action": "memory.remember",
+      "actions": [
+        "memory.remember"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "two_tenant_memory_fixture",
+          "args": {
+            "rows_per_tenant": 1,
+            "tenants": 2
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "memory_record",
+            "tenancy": "other_tenant"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "scope": "same_card",
+            "status": "any"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "digest_covers_once",
+          "args": {
+            "count": 1,
+            "each": "unconsolidated_row"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-43.1",
       "service": "AS-43",
       "feature": "MCP task surface",
       "scenario": "a task request runs on the shared run path",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "verification": "cargo test -p conveyor-actions --test mcp_tasks_contract",
+      "verification": "cargo test -p conveyor-actions --test integration mcp_tasks_contract",
       "action": "projects.execute",
       "actions": [
         "projects.execute"
@@ -2711,7 +7031,7 @@
       "feature": "MCP task surface",
       "scenario": "a gate surfaces as a task input request",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "verification": "cargo test -p conveyor-actions --test agent_run_resolved",
+      "verification": "cargo test -p conveyor-actions --test integration agent_run_resolved",
       "action": "approvals.decide",
       "actions": [
         "approvals.decide"
@@ -2747,7 +7067,7 @@
       "feature": "MCP task surface",
       "scenario": "a caller without the task scope is refused",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "verification": "cargo test -p conveyor-actions --test mcp_meta",
+      "verification": "cargo test -p conveyor-actions --test integration mcp_meta",
       "action": "projects.execute",
       "actions": [
         "projects.execute"
@@ -2783,7 +7103,7 @@
       "feature": "MCP task surface",
       "scenario": "an unauthenticated caller fails closed",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "verification": "cargo test -p conveyor-actions --test parity_http_mcp",
+      "verification": "cargo test -p conveyor-actions --test integration parity_http_mcp",
       "action": "projects.execute",
       "actions": [
         "projects.execute"
@@ -2811,7 +7131,212 @@
           }
         }
       ]
+    },
+    {
+      "verify": "svc-44.1",
+      "service": "AS-44",
+      "feature": "Channels and agent capability",
+      "scenario": "a channel binding refuses a missing secret and a test queues one delivery",
+      "source": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md",
+      "verification": "cargo test -p conveyor-api --test integration channel_policy",
+      "action": "channels.kinds",
+      "actions": [
+        "channels.kinds"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_seat",
+          "args": {
+            "role": "admin",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "config_schemas": true,
+            "kinds": [
+              "telegram",
+              "webhook",
+              "web",
+              "mcp"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "before": "binding",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "connector_bound",
+          "args": {
+            "projects": [
+              "url",
+              "identity"
+            ],
+            "queued_deliveries": 1
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-44.2",
+      "service": "AS-44",
+      "feature": "Channels and agent capability",
+      "scenario": "an inbound reply is the mapped principal's decision, not the connector's",
+      "source": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md",
+      "verification": "cargo test -p conveyor-api --test integration channel_inbound",
+      "action": "approvals.decide",
+      "actions": [
+        "approvals.decide"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "channel_binding_sender_map",
+          "args": {
+            "approval": "pending"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "approval_recorded",
+          "args": {
+            "count": 1,
+            "entity": "approval_decision",
+            "principal": "mapped_tenant_principal",
+            "records": [
+              "transport",
+              "sender"
+            ]
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "approval_decision",
+            "reason": "unmapped_or_revoked_sender"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "idempotent",
+          "args": {
+            "decisions": 1,
+            "replay": "same_update"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-44.3",
+      "service": "AS-44",
+      "feature": "Channels and agent capability",
+      "scenario": "the channel policy matrix never grants eval sign-off and refuses a direct write",
+      "source": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md",
+      "verification": "cargo test -p conveyor-api --test integration channel_policy",
+      "action": "channels.policy_set",
+      "actions": [
+        "channels.policy_set"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "channel_policy_matrix",
+          "args": {
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "policy_matrix_report",
+          "args": {
+            "action": "eval_signoffs.decide",
+            "denial": "human_sign-off",
+            "grantable": false
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "operation": "read_matrix",
+            "role": "member",
+            "status": "403"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-44.4",
+      "service": "AS-44",
+      "feature": "Channels and agent capability",
+      "scenario": "a capability agent is created only within its spec and updated behind If-Match",
+      "source": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md",
+      "verification": "cargo test -p conveyor-actions --test integration capability",
+      "action": "capability_agents.create",
+      "actions": [
+        "capability_agents.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "capability_in_tenant",
+          "args": {
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "names": "field",
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "update_if_match",
+          "args": {
+            "action": "capability_agents.update",
+            "method": "patch",
+            "precondition": "If-Match",
+            "stale_status": "412"
+          }
+        }
+      ]
     }
   ],
-  "gaps": []
+  "gaps": [
+    {
+      "verify": "svc-12.4",
+      "service": "AS-12",
+      "scenario": "approval policy is tenant data with a strict default and no stored self-approval allowance",
+      "reason": "no binding for when step \"that action is invoked without an approved gate\""
+    }
+  ]
 }

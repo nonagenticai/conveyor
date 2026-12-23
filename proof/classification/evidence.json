@@ -1,11 +1,5 @@
 {
-  "contradicted": {
-    "svc-31.2": {
-      "command": "python3 proof/audit/witnesses/proof_bridge.py svc-31.2",
-      "observed": "lead.capture accepts the lead (201) and writes the lead card and lead_capture row; no consent/owner field or 422 refusal",
-      "required": "a lead with no consent record or accountable owner is refused 422 and no campaign or lead row is written"
-    }
-  },
+  "contradicted": {},
   "extraction_wall": {
     "svc-01.1": {
       "blocker": "Postgres transaction + outbox insert (async sqlx)",
@@ -26,6 +20,38 @@
     "svc-01.5": {
       "blocker": "Postgres RLS/scoped transaction + SQL tenant predicate",
       "next_leaf": "none: tenancy guard is the DB predicate"
+    },
+    "svc-02.1": {
+      "blocker": "Postgres transaction + stream/membership inserts and outbox event (async sqlx)",
+      "next_leaf": "none: stream code uniqueness is the DB constraint and the matrix is a SQL read (crates/store/src/portfolio.rs:1886-1966)"
+    },
+    "svc-02.2": {
+      "blocker": "Postgres transaction + tranche state guard/update and outbox event (async sqlx)",
+      "next_leaf": "none: the under-review guard and retirement are persistence state transitions"
+    },
+    "svc-02.3": {
+      "blocker": "Postgres precondition update + shared_config JSON validation (async sqlx)",
+      "next_leaf": "shared_config_value document validation (crates/actions/src/portfolio/programmes.rs:131-175)"
+    },
+    "svc-02.4": {
+      "blocker": "Postgres transaction + approval, lesson and WSJF history rows (async sqlx)",
+      "next_leaf": "demo_record_tx idempotent approval writer (crates/actions/src/spine/mod.rs:6362-6392)"
+    },
+    "svc-03.1": {
+      "blocker": "Postgres transaction + baseline/change lookup guard (async sqlx)",
+      "next_leaf": "wbs_change_guard decision over approved change_id and baseline existence (crates/actions/src/spine/mod.rs:1736-1769)"
+    },
+    "svc-03.2": {
+      "blocker": "Postgres transaction + approved-change gate read (async sqlx)",
+      "next_leaf": "baseline_change_guard approved-change decision (crates/actions/src/spine/mod.rs:2132-2183)"
+    },
+    "svc-03.3": {
+      "blocker": "Postgres transaction + change impact and approval-gate validation (async sqlx)",
+      "next_leaf": "register approval-gate and impact checks in registers_create/update (crates/actions/src/spine/mod.rs:2558-2883)"
+    },
+    "svc-03.4": {
+      "blocker": "Postgres transaction + recursive dependency cycle check (async sqlx)",
+      "next_leaf": "cycle reachability query in insert_dependency_tx (crates/store/src/spine.rs:1230-1294)"
     },
     "svc-04.1": {
       "blocker": "Postgres transaction + outbox insert (async sqlx)",
@@ -103,6 +129,22 @@
       "blocker": "Postgres published-document read + async transaction",
       "next_leaf": "closure_review_open_items / closure_review_items_are_none (crates/actions/src/programme.rs:293,320; String/Vec parsing blocker)"
     },
+    "svc-09.1": {
+      "blocker": "Postgres transaction + development step and gate rows (async sqlx)",
+      "next_leaf": "none: step ordering and closure completeness are queries over recorded development_step rows"
+    },
+    "svc-09.2": {
+      "blocker": "Postgres transaction + CI step verdict read (async sqlx)",
+      "next_leaf": "none: the CI verdict is read from the persisted development_step row"
+    },
+    "svc-09.3": {
+      "blocker": "Postgres transaction + approval decision separation guard (async sqlx)",
+      "next_leaf": "decide_separation over implementer/requester/sole-holder (crates/store/src/approval.rs:1806-1840)"
+    },
+    "svc-09.4": {
+      "blocker": "Postgres transaction + GitHub CI run/merge resolution and closure rows (async sqlx)",
+      "next_leaf": "none: closure receipt requires external CI/merge resolution and persistence"
+    },
     "svc-10.1": {
       "blocker": "sqlx transaction insert + outbox event async",
       "next_leaf": "none substantial; owner/assignee is absent from CardCreateIn (summary)"
@@ -114,6 +156,54 @@
     "svc-10.4": {
       "blocker": "Postgres transaction + board decision kernel + gate reads (async sqlx)",
       "next_leaf": "conveyor_proof_core::board::decide_move (crates/proof-core/src/board.rs)"
+    },
+    "svc-11.1": {
+      "blocker": "Postgres transaction + run and driving job rows (async sqlx)",
+      "next_leaf": "none: the binding pin is persisted on the run row at creation"
+    },
+    "svc-11.2": {
+      "blocker": "Postgres transaction + run state read and nudge row insert (async sqlx)",
+      "next_leaf": "none: the live-state gate is a persisted run status check"
+    },
+    "svc-11.3": {
+      "blocker": "Postgres read of run, steps and job row (async sqlx)",
+      "next_leaf": "none: the driving-job link is a dedupe-key read"
+    },
+    "svc-11.4": {
+      "blocker": "Postgres precondition update + checkpoint rows (async sqlx)",
+      "next_leaf": "none: checkpoint versioning is a persistence precondition"
+    },
+    "svc-12.1": {
+      "blocker": "Postgres approval rows + canonical target computation (async sqlx)",
+      "next_leaf": "canonical approval target computation in approvals.request (crates/actions/src/control/approvals.rs:601-928)"
+    },
+    "svc-12.2": {
+      "blocker": "Postgres transaction + approval decision separation guard (async sqlx)",
+      "next_leaf": "decide_separation requester rule (crates/store/src/approval.rs:1806-1840)"
+    },
+    "svc-12.3": {
+      "blocker": "Postgres approval insert + destructive-gate evidence resolution (async sqlx)",
+      "next_leaf": "destructive-gate evidence/waiver resolution in approvals.request (crates/actions/src/control/approvals.rs:780-900)"
+    },
+    "svc-12.4": {
+      "blocker": "Postgres approval policy row + RBAC scope check (async sqlx)",
+      "next_leaf": "self_approval invalid_value refusal in approval_policies_set (crates/actions/src/control/policies.rs:205-245)"
+    },
+    "svc-13.1": {
+      "blocker": "Postgres certificate row + internal proof facts/render derivation (async sqlx)",
+      "next_leaf": "proof_source_not_rendered render check in proofs.record (crates/actions/src/proof/mod.rs:660-700)"
+    },
+    "svc-13.2": {
+      "blocker": "Postgres development_project/step/gate reads + canonical fact derivation",
+      "next_leaf": "derive_unit_record facts derivation (crates/actions/src/proof/facts.rs:82-120)"
+    },
+    "svc-13.3": {
+      "blocker": "Postgres certificate row + fresh lean4.check invocation comparison",
+      "next_leaf": "proof_digest_mismatch and same-invocation checks in proofs.reverify (crates/actions/src/proof/mod.rs:757-887)"
+    },
+    "svc-13.4": {
+      "blocker": "Postgres proof row read + generated extraction index read",
+      "next_leaf": "EXTRACTION-INDEX gap assembly in extraction_index_sections (crates/actions/src/proof/mod.rs:1057-1100)"
     },
     "svc-14.1": {
       "blocker": "Postgres/sqlx transaction and async handler",
@@ -163,6 +253,54 @@
       "blocker": "async DB recursive view + SQL walk",
       "next_leaf": "class-holding predicate position_holds_class_tx (crates/store/src/positions.rs:917-940)"
     },
+    "svc-17.1": {
+      "blocker": "Postgres RACI row write/read and matrix query (async sqlx)",
+      "next_leaf": "none: RACI uniqueness and matrix completeness are store constraints/queries"
+    },
+    "svc-17.2": {
+      "blocker": "Postgres transaction + one-accountable-per-subject guard (async sqlx)",
+      "next_leaf": "none: one accountable per subject is the store guard/unique index"
+    },
+    "svc-17.3": {
+      "blocker": "Postgres transaction + accountable presence check (async sqlx)",
+      "next_leaf": "none: the R-needs-A rule is checked in raci_assign_tx"
+    },
+    "svc-17.4": {
+      "blocker": "Postgres transaction + holder-level separation check (async sqlx)",
+      "next_leaf": "none: the holder-level A/R separation is checked in raci_assign_tx"
+    },
+    "svc-18.1": {
+      "blocker": "Postgres transaction + collaboration request row (async sqlx)",
+      "next_leaf": "none: verdict replay/conflict state is persisted on the collaboration request row"
+    },
+    "svc-18.2": {
+      "blocker": "Postgres transaction + collaboration request and RACI C-row write (async sqlx)",
+      "next_leaf": "consultation C-row write in collaboration_request (crates/actions/src/collaboration.rs:572-633)"
+    },
+    "svc-18.3": {
+      "blocker": "Postgres transaction + message thread/note rows (async sqlx)",
+      "next_leaf": "thread note listing and resolution in messages list/resolve (crates/actions/src/collaboration.rs:831-954)"
+    },
+    "svc-18.4": {
+      "blocker": "Postgres transaction + seat vacancy and thread-subject checks (async sqlx)",
+      "next_leaf": "vacant-seat and subject-kind refusal in message_thread_open_tx/message_post_tx (crates/store/src/collaboration.rs:369-460)"
+    },
+    "svc-19.1": {
+      "blocker": "Postgres read over the position_queue view (async sqlx)",
+      "next_leaf": "none: the queue predicate is a SQL view query"
+    },
+    "svc-19.2": {
+      "blocker": "Postgres read over the working_set view (async sqlx)",
+      "next_leaf": "none: the working set is a SQL view read with lease-first ordering"
+    },
+    "svc-19.3": {
+      "blocker": "Postgres recursive chain_of_command read + R/A overlay (async sqlx)",
+      "next_leaf": "none: the team queue is a recursive SQL read"
+    },
+    "svc-19.4": {
+      "blocker": "Postgres existence lookup before the queue read (async sqlx)",
+      "next_leaf": "none: unknown seat/team root is a store NotFound"
+    },
     "svc-20.1": {
       "blocker": "async SQL aggregation in flow_tx",
       "next_leaf": "read-time rate ratio arithmetic in the handler (crates/actions/src/metrics/mod.rs:799)"
@@ -178,6 +316,70 @@
     "svc-20.4": {
       "blocker": "async SQL aggregation + Postgres RLS/scoped transaction",
       "next_leaf": "none: tenant scoping is a SQL predicate"
+    },
+    "svc-21.1": {
+      "blocker": "Postgres eval row insert + event outbox (async sqlx)",
+      "next_leaf": "none: eval creation and event emission are transactional persistence"
+    },
+    "svc-21.2": {
+      "blocker": "Postgres eval case rows + response projection (async sqlx)",
+      "next_leaf": "answer-key omission in the case projection (crates/actions/src/eval/cases.rs:170-194)"
+    },
+    "svc-21.3": {
+      "blocker": "Postgres eval versions/cases/metric/signoff approval rows (async sqlx)",
+      "next_leaf": "readiness derivation over cases, metric, locked split and signoffs (crates/actions/src/eval/signoffs.rs:79-140)"
+    },
+    "svc-21.4": {
+      "blocker": "Pod exec session + /testbed path jail and case binding (async)",
+      "next_leaf": "case_binding and path-jail checks in sandbox_read_file (crates/actions/src/benchmark_sandbox.rs:390-440)"
+    },
+    "svc-22.1": {
+      "blocker": "Postgres transaction + coach card/interruption/triage/remedy rows (async sqlx)",
+      "next_leaf": "remedy derivation and application in coach_remedy (crates/actions/src/coach.rs:1534-1844)"
+    },
+    "svc-22.2": {
+      "blocker": "Postgres transaction + coach.ask approval and ask_fr run start (async sqlx)",
+      "next_leaf": "confidence-floor ask routing in coach_remedy (crates/actions/src/coach.rs:1534-1844)"
+    },
+    "svc-22.3": {
+      "blocker": "Postgres transaction + repeat-signature lookup and escalation approval (async sqlx)",
+      "next_leaf": "repeat-signature escalation in coach_interrupt (crates/actions/src/coach.rs:822-1162)"
+    },
+    "svc-22.4": {
+      "blocker": "Postgres transaction + kata.open invocation and remedy effect write (async sqlx)",
+      "next_leaf": "systemic-class kata.open call in coach_remedy (crates/actions/src/coach.rs:1534-1844)"
+    },
+    "svc-23.1": {
+      "blocker": "Postgres transaction + kata measurability and open-signature uniqueness (async sqlx)",
+      "next_leaf": "none: measurability fields and the open-signature unique guard are persistence checks"
+    },
+    "svc-23.2": {
+      "blocker": "Postgres transaction + kata Get rows and pre-registration ordering (async sqlx)",
+      "next_leaf": "pre-registration ordering in kata_hypothesise and kata_measure (crates/actions/src/kata.rs:1252-1341)"
+    },
+    "svc-23.3": {
+      "blocker": "Postgres measurements and instrument split reads (async sqlx)",
+      "next_leaf": "held-out split measurement computation in kata_measure (crates/actions/src/kata.rs:1577-1810)"
+    },
+    "svc-23.4": {
+      "blocker": "Postgres transaction + approval separation and kata adoption row (async sqlx)",
+      "next_leaf": "adoption approval check in kata_adopt (crates/actions/src/kata.rs:2292-2496)"
+    },
+    "svc-24.1": {
+      "blocker": "Postgres transaction + evidence reference resolution and independent count (async sqlx)",
+      "next_leaf": "independent evidence count in lessons_propose (crates/actions/src/lesson.rs:390-420)"
+    },
+    "svc-24.2": {
+      "blocker": "Postgres transaction + lesson state and source-passage projection (async sqlx)",
+      "next_leaf": "promotion source projection in lessons_promote (crates/actions/src/lesson.rs:609-650)"
+    },
+    "svc-24.3": {
+      "blocker": "Postgres transaction + principal/role check on review (async sqlx)",
+      "next_leaf": "non-human self-review refusal in lessons_review (crates/actions/src/lesson.rs:520-591)"
+    },
+    "svc-24.4": {
+      "blocker": "Postgres transaction + lesson state and evidence merge (async sqlx)",
+      "next_leaf": "reopen evidence merge in lessons_propose (crates/actions/src/lesson.rs:302-320)"
     },
     "svc-25.1": {
       "blocker": "async Postgres resolve/ledger/outbox + HTTP destination dispatch",
@@ -195,6 +397,54 @@
       "blocker": "async Postgres tool resolution + HTTP dispatch",
       "next_leaf": "credential candidate precedence loop (crates/actions/src/invoke.rs:2882-2958)"
     },
+    "svc-26.1": {
+      "blocker": "Postgres tool draft/replay/toolkit version rows + approval gate (async sqlx)",
+      "next_leaf": "replay check and toolkit version insert in tools.publish (crates/actions/src/tool_authoring.rs:1778-2189)"
+    },
+    "svc-26.2": {
+      "blocker": "Postgres tool draft/replay lookup before publication (async sqlx)",
+      "next_leaf": "contract_test_required refusal in tools.publish (crates/actions/src/tool_authoring.rs:615-640)"
+    },
+    "svc-26.3": {
+      "blocker": "Postgres binding effect-ceiling read + tool draft publication (async sqlx)",
+      "next_leaf": "binding_required and effect_ceiling checks in tools.publish (crates/actions/src/tool_authoring.rs:1785-1840)"
+    },
+    "svc-26.4": {
+      "blocker": "Postgres promotion request and platform review check (async sqlx)",
+      "next_leaf": "platform_review_required check in tool_authoring_promote (crates/actions/src/tool_authoring.rs:2522-2604)"
+    },
+    "svc-27.1": {
+      "blocker": "Postgres sealed secret row + metadata-only response projection (async sqlx)",
+      "next_leaf": "sealed secret write and metadata-only projection (crates/actions/src/documents/secrets.rs:85-251)"
+    },
+    "svc-27.2": {
+      "blocker": "Postgres endpoint row + RBAC admin check and sealed token write (async sqlx)",
+      "next_leaf": "tenant admin check and sealed token write in set_endpoint_core (crates/actions/src/service_endpoint/mod.rs:657-897)"
+    },
+    "svc-27.3": {
+      "blocker": "Postgres endpoint resolution + model gateway call (async)",
+      "next_leaf": "GatewayError::MissingModel mapping to 503 unconfigured (crates/actions/src/service_endpoint/gateway.rs:158-172)"
+    },
+    "svc-27.4": {
+      "blocker": "HTTP probe + destination policy check + sealed secret resolution (async)",
+      "next_leaf": "destination policy refusals in destination.rs (crates/actions/src/service_endpoint/destination.rs:80-140)"
+    },
+    "svc-28.1": {
+      "blocker": "Postgres transaction + procedure row and event outbox (async sqlx)",
+      "next_leaf": "none: procedure lifecycle transitions and events are transactional persistence"
+    },
+    "svc-28.2": {
+      "blocker": "Postgres unique index over procedure key and status (async sqlx)",
+      "next_leaf": "none: one draft/published per key is enforced by the store's unique index"
+    },
+    "svc-28.3": {
+      "blocker": "Postgres assets/approval rows + human principal check (async sqlx)",
+      "next_leaf": "require_human and asset_not_reviewed checks in authoring (crates/actions/src/authoring/mod.rs:40-110)"
+    },
+    "svc-28.4": {
+      "blocker": "Postgres authoring question read + review transaction (async sqlx)",
+      "next_leaf": "authoring_question_open check in authoring review (crates/actions/src/authoring/mod.rs:130-175)"
+    },
     "svc-29.1": {
       "blocker": "Postgres transaction + development step store (async sqlx)",
       "next_leaf": "none: step/gate persistence is transactional"
@@ -211,9 +461,29 @@
       "blocker": "Postgres transaction + charter insert (async sqlx)",
       "next_leaf": "none: claim check is string parsing plus DB uniqueness"
     },
+    "svc-30.1": {
+      "blocker": "Postgres card/meta update + published runbook read (async sqlx)",
+      "next_leaf": "none: triage writes card meta only and makes no cluster call"
+    },
+    "svc-30.2": {
+      "blocker": "approval gate read before Kubernetes client construction (async sqlx)",
+      "next_leaf": "approval target check in require_approval_tx (crates/actions/src/control/approvals.rs:1945-2010)"
+    },
+    "svc-30.3": {
+      "blocker": "Postgres transaction + governed asset row and kata.open call (async sqlx)",
+      "next_leaf": "postmortem link and systemic kata candidate in ops_postmortem (crates/actions/src/ops/incidents.rs:886-1007)"
+    },
+    "svc-30.4": {
+      "blocker": "transport-lane visibility filter + Kubernetes client configuration read",
+      "next_leaf": "internal_action lane refusal in invoke (crates/actions/src/invoke.rs:1720-1750)"
+    },
     "svc-31.1": {
       "blocker": "Postgres transaction + outbox insert (async sqlx)",
       "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
+    "svc-31.2": {
+      "blocker": "Postgres transaction + typed lead row and lead card writes (async sqlx)",
+      "next_leaf": "consent and accountable-seat refusal gate in lead_intake (crates/actions/src/campaign.rs:899-930)"
     },
     "svc-31.3": {
       "blocker": "Postgres transaction + outbox insert (async sqlx)",
@@ -222,6 +492,22 @@
     "svc-31.4": {
       "blocker": "Postgres transaction + outbox insert (async sqlx)",
       "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
+    "svc-32.1": {
+      "blocker": "Postgres project/card/brief/run rows + claim signals (async sqlx)",
+      "next_leaf": "idempotent replay lookup and start writes in blog_start (crates/actions/src/blog_start.rs:606-1037)"
+    },
+    "svc-32.2": {
+      "blocker": "Postgres document write + renderer validation (async sqlx)",
+      "next_leaf": "renderer citation validation in blog_render (crates/actions/src/blog/render.rs:88-181)"
+    },
+    "svc-32.3": {
+      "blocker": "GitHub branch/commit/PR transport + Postgres dossier reads (async)",
+      "next_leaf": "one-branch/one-commit/one-PR publish transport in blog_publish (crates/actions/src/blog/publish.rs:1550-2369)"
+    },
+    "svc-32.4": {
+      "blocker": "GitHub PR merge read + resync run lookup (async HTTP/Postgres)",
+      "next_leaf": "pr_not_merged refusal and unverified resync result in verify_retrieval_core (crates/actions/src/blog/verify.rs:808-1033)"
     },
     "svc-33.1": {
       "blocker": "Postgres transaction + outbox insert (async sqlx)",
@@ -238,6 +524,102 @@
     "svc-33.4": {
       "blocker": "Postgres transaction + outbox insert (async sqlx)",
       "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
+    "svc-34.1": {
+      "blocker": "Postgres workflow/run rows + blueprint validation against the live registry (async sqlx)",
+      "next_leaf": "blueprint validation and workflow publish in produce_run (crates/actions/src/produce/run.rs:213-333)"
+    },
+    "svc-34.2": {
+      "blocker": "Postgres job result reads + pure QC verdict (async sqlx)",
+      "next_leaf": "pure QC verdict over measurements in produce_qc (crates/actions/src/produce/qc.rs:187-305)"
+    },
+    "svc-34.3": {
+      "blocker": "Postgres document/archive writes + content scan (async sqlx)",
+      "next_leaf": "drift and secret scan refusals in produce_package (crates/actions/src/produce/package.rs:280-410)"
+    },
+    "svc-34.4": {
+      "blocker": "Postgres background document read + job enqueue (async sqlx)",
+      "next_leaf": "image background validation and render_html enqueue in produce_still (crates/actions/src/produce/still.rs:141-213)"
+    },
+    "svc-35.1": {
+      "blocker": "ASR HTTP call + Postgres export document write (async)",
+      "next_leaf": "shot-local cue mapping in media_captions (crates/actions/src/captions.rs:383-543)"
+    },
+    "svc-35.2": {
+      "blocker": "Postgres job enqueue for the browser worker (async sqlx)",
+      "next_leaf": "parameter validation and job enqueue for inspect_app (crates/actions/src/media.rs:2062-2100)"
+    },
+    "svc-35.3": {
+      "blocker": "Postgres card + timeline document revision write (async sqlx)",
+      "next_leaf": "revision-1 timeline creation in studio_project_create (crates/actions/src/studio/project.rs:241-360)"
+    },
+    "svc-35.4": {
+      "blocker": "Postgres timeline patch/revision write + optimistic version guard (async sqlx)",
+      "next_leaf": "patch application and revision write in studio_timeline_apply (crates/actions/src/studio/timeline.rs:2024-2262)"
+    },
+    "svc-36.1": {
+      "blocker": "Postgres document update + approved gate lookup (async sqlx)",
+      "next_leaf": "approval gate check in documents_publish (crates/actions/src/documents/revisions.rs:61-180)"
+    },
+    "svc-36.2": {
+      "blocker": "Postgres document read + public-content completeness check (async sqlx)",
+      "next_leaf": "require_public_content text_body_missing refusal (crates/actions/src/documents/mod.rs:195-215)"
+    },
+    "svc-36.3": {
+      "blocker": "Postgres document insert + model attribution check (async sqlx)",
+      "next_leaf": "generated-draft refusal in documents_compose (crates/actions/src/documents/actions.rs:600-630)"
+    },
+    "svc-36.4": {
+      "blocker": "Postgres document bytes store + text/binary content check (async sqlx)",
+      "next_leaf": "content-type content check in documents create (crates/actions/src/documents/actions.rs:1460-1490)"
+    },
+    "svc-37.1": {
+      "blocker": "media.produce_video jobs + media.compile_video + Postgres document stores (async)",
+      "next_leaf": "clip render, still fallback and assembly in decks.animate (crates/actions/src/deck_animate.rs:894-1110)"
+    },
+    "svc-37.2": {
+      "blocker": "XLSX serialization/parse + optional document store write (async sqlx)",
+      "next_leaf": "workbook matrix to OOXML bytes in sheets_export (crates/actions/src/sheets.rs:120-129)"
+    },
+    "svc-37.3": {
+      "blocker": "Postgres track row + stored audio document read (async sqlx)",
+      "next_leaf": "attestation validation and track insert in music_register (crates/actions/src/music.rs:815-891)"
+    },
+    "svc-37.4": {
+      "blocker": "closed input schema + serde projection over a static voice catalogue (no extracted pure leaf)",
+      "next_leaf": "none: the nine-speaker catalogue is static data behind a closed input schema (crates/actions/src/produce/speech_voices.rs:83-99)"
+    },
+    "svc-38.1": {
+      "blocker": "Postgres stored document/evidence reads + model calls (async)",
+      "next_leaf": "page-reading analysis over stored evidence (crates/actions/src/analysis/assess.rs:219-229)"
+    },
+    "svc-38.2": {
+      "blocker": "Postgres stored analysis job reads + comparison (async sqlx)",
+      "next_leaf": "same-kind comparison and diff in analyse_compare (crates/actions/src/analysis/critique.rs:232-289)"
+    },
+    "svc-38.3": {
+      "blocker": "Postgres analysis read + SVG-to-PDF render (async sqlx)",
+      "next_leaf": "report sections to PDF pages in analyse_report_pdf (crates/actions/src/analysis/critique.rs:483-529)"
+    },
+    "svc-38.4": {
+      "blocker": "workflow run/step execution + registry validation (async sqlx)",
+      "next_leaf": "stage action registry validation in produce.run (crates/actions/src/produce/run.rs:105-160)"
+    },
+    "svc-39.1": {
+      "blocker": "model HTTP call + Postgres document store write (async)",
+      "next_leaf": "HTML answer validation and document store in webdesign (crates/actions/src/produce/webdesign.rs:160-230)"
+    },
+    "svc-39.2": {
+      "blocker": "model HTTP call + HTML validation (async)",
+      "next_leaf": "html-invalid refusal in webdesign (crates/actions/src/produce/webdesign.rs:170-200)"
+    },
+    "svc-39.3": {
+      "blocker": "HTTP client dispatch to the webscraper destination + closed input schema validation",
+      "next_leaf": "closed input schema and declared path spec in integrations/research.rs (crates/actions/src/integrations/research.rs:245-265)"
+    },
+    "svc-39.4": {
+      "blocker": "tenant endpoint resolution before outbound HTTP (async sqlx)",
+      "next_leaf": "action-service-unconfigured refusal when the destination is unset (crates/actions/src/invoke.rs:780-800)"
     },
     "svc-40.1": {
       "blocker": "Postgres documents/approval reads + HTTP harness publish (async sqlx, reqwest)",
@@ -267,6 +649,22 @@
       "blocker": "reqwest HTTP to strata + Postgres binding resolution (async)",
       "next_leaf": "required-vs-optional degradation decision (crates/actions/src/knowledge/retrieval.rs:142-215)"
     },
+    "svc-42.1": {
+      "blocker": "Postgres transaction + memory rows and recall read (async sqlx)",
+      "next_leaf": "supersede transition and recall filter in memory records/recall (crates/actions/src/memory/records.rs:524-628)"
+    },
+    "svc-42.2": {
+      "blocker": "Postgres transaction + memory validity/status update (async sqlx)",
+      "next_leaf": "reason and validity validation in memory_record_expire (crates/actions/src/memory/records.rs:692-772)"
+    },
+    "svc-42.3": {
+      "blocker": "Postgres active rows read + digest row write under confirm (async sqlx)",
+      "next_leaf": "dry-run/confirm branching in memory_digest_rebuild (crates/actions/src/memory/digest_rebuild.rs:81-228)"
+    },
+    "svc-42.4": {
+      "blocker": "Postgres tenant-scoped memory rows + same-card supersede constraint + digest build (async sqlx)",
+      "next_leaf": "none: tenant RLS, same-card supersede and digest coverage are store constraints/queries"
+    },
     "svc-43.1": {
       "blocker": "Postgres run/job rows + async handler + axum/rmcp transport",
       "next_leaf": "start_result (crates/actions/src/mcp/tasks.rs:81-95) and output_run_id (crates/actions/src/mcp/tasks.rs:63-68); task updates read the shared run rows"
@@ -282,6 +680,22 @@
     "svc-43.4": {
       "blocker": "axum middleware + async auth/DB identity lookup + HTTP licence introspection + JWKS fetch/JWT verification",
       "next_leaf": "mcp middleware runs before projects.execute; AuthError::code (crates/auth/src/error.rs:57-74), is_asymmetric (crates/auth/src/jwks.rs:318), is_jwt_shaped (crates/auth/src/machine.rs:67)"
+    },
+    "svc-44.1": {
+      "blocker": "Postgres channel binding/secret/delivery rows (async sqlx)",
+      "next_leaf": "secret-name check and binding upsert in channels_bind (crates/actions/src/control/channels.rs:118-180)"
+    },
+    "svc-44.2": {
+      "blocker": "HTTP channel callback + sender map lookup + approvals.decide transaction (async)",
+      "next_leaf": "sender identity mapping and approvals.decide in channel_inbound (crates/api/src/routes/channels.rs:58-244)"
+    },
+    "svc-44.3": {
+      "blocker": "Postgres policy matrix + RBAC scope check (async sqlx)",
+      "next_leaf": "human-sign-off denial floor in channels policy (crates/actions/src/control/channels.rs:513-530)"
+    },
+    "svc-44.4": {
+      "blocker": "Postgres capability agent row + If-Match version guard (async sqlx)",
+      "next_leaf": "spec ceiling validation and If-Match update in capability agents (crates/actions/src/capability/agents.rs:60-256)"
     }
   },
   "schema": "conveyor.classification-evidence/v1",

@@ -6,7 +6,7 @@
       "scenario": "a portfolio is created once",
       "service": "AS-01",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "source_sha256": "159c93f531543ff6b22df9003a268c332f2a31ba67196f18215227d9bbe741b6",
       "steps": [
         {
           "kind": "Given",
@@ -25,7 +25,7 @@
           "text": "exactly one event is recorded for the creation"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verification": "cargo test -p conveyor-actions --test integration portfolio",
       "verify": "svc-01.1"
     },
     {
@@ -33,7 +33,7 @@
       "scenario": "a duplicate portfolio is refused",
       "service": "AS-01",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "source_sha256": "159c93f531543ff6b22df9003a268c332f2a31ba67196f18215227d9bbe741b6",
       "steps": [
         {
           "kind": "Given",
@@ -52,7 +52,7 @@
           "text": "no second row is written"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verification": "cargo test -p conveyor-actions --test integration portfolio",
       "verify": "svc-01.2"
     },
     {
@@ -60,7 +60,7 @@
       "scenario": "an update without its precondition is refused",
       "service": "AS-01",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "source_sha256": "159c93f531543ff6b22df9003a268c332f2a31ba67196f18215227d9bbe741b6",
       "steps": [
         {
           "kind": "Given",
@@ -79,7 +79,7 @@
           "text": "the stored row keeps version 3"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verification": "cargo test -p conveyor-actions --test integration portfolio",
       "verify": "svc-01.3"
     },
     {
@@ -87,7 +87,7 @@
       "scenario": "the in-flight set is one scoped read",
       "service": "AS-01",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "source_sha256": "159c93f531543ff6b22df9003a268c332f2a31ba67196f18215227d9bbe741b6",
       "steps": [
         {
           "kind": "Given",
@@ -106,7 +106,7 @@
           "text": "no row is copied; each item carries its pinned id"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verification": "cargo test -p conveyor-actions --test integration portfolio",
       "verify": "svc-01.4"
     },
     {
@@ -114,7 +114,7 @@
       "scenario": "a cross-tenant read is refused",
       "service": "AS-01",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "source_sha256": "159c93f531543ff6b22df9003a268c332f2a31ba67196f18215227d9bbe741b6",
       "steps": [
         {
           "kind": "Given",
@@ -129,7 +129,7 @@
           "text": "the call is refused and returns no row"
         }
       ],
-      "verification": "cargo test -p conveyor-store --test portfolio",
+      "verification": "cargo test -p conveyor-store --test integration portfolio",
       "verify": "svc-01.5"
     },
     {
@@ -585,7 +585,7 @@
       "scenario": "an artefact is created with its type and approved",
       "service": "AS-06",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "source_sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "source_sha256": "6204768e4940560ef7b42e896e22b41e2492b1b596725e3e8a4c89958cc707ae",
       "steps": [
         {
           "kind": "Given",
@@ -608,7 +608,7 @@
           "text": "its status records the approval"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test architecture_artifacts",
+      "verification": "cargo test -p conveyor-actions --test integration architecture_artifacts",
       "verify": "svc-06.1"
     },
     {
@@ -616,7 +616,7 @@
       "scenario": "a phase advance missing a mandatory artefact is refused",
       "service": "AS-06",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "source_sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "source_sha256": "6204768e4940560ef7b42e896e22b41e2492b1b596725e3e8a4c89958cc707ae",
       "steps": [
         {
           "kind": "Given",
@@ -635,7 +635,7 @@
           "text": "the phase row is not advanced"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test togaf_phase_g",
+      "verification": "cargo test -p conveyor-actions --test integration togaf_phase_g",
       "verify": "svc-06.2"
     },
     {
@@ -643,7 +643,7 @@
       "scenario": "a contract with incomplete metadata is refused",
       "service": "AS-06",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "source_sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "source_sha256": "6204768e4940560ef7b42e896e22b41e2492b1b596725e3e8a4c89958cc707ae",
       "steps": [
         {
           "kind": "Given",
@@ -662,7 +662,7 @@
           "text": "no contract row is written"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test architecture_contracts",
+      "verification": "cargo test -p conveyor-actions --test integration architecture_contracts",
       "verify": "svc-06.3"
     },
     {
@@ -670,7 +670,7 @@
       "scenario": "a superseded artefact keeps its identity",
       "service": "AS-06",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "source_sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "source_sha256": "6204768e4940560ef7b42e896e22b41e2492b1b596725e3e8a4c89958cc707ae",
       "steps": [
         {
           "kind": "Given",
@@ -689,7 +689,7 @@
           "text": "the predecessor row and version are unchanged"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test architecture_supersede_entries",
+      "verification": "cargo test -p conveyor-actions --test integration architecture_supersede_entries",
       "verify": "svc-06.4"
     },
     {
@@ -809,7 +809,7 @@
       "scenario": "a project is chartered once",
       "service": "AS-08",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "source_sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "source_sha256": "8e5af03fe3e7b1af41ab3255d16b6dada0e815f138ca823fa7f36da20b08c298",
       "steps": [
         {
           "kind": "Given",
@@ -828,7 +828,7 @@
           "text": "its charter artefact is linked by pinned id"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test project_types",
+      "verification": "cargo test -p conveyor-actions --test integration project_types",
       "verify": "svc-08.1"
     },
     {
@@ -836,7 +836,7 @@
       "scenario": "the executor cannot approve its own gate",
       "service": "AS-08",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "source_sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "source_sha256": "8e5af03fe3e7b1af41ab3255d16b6dada0e815f138ca823fa7f36da20b08c298",
       "steps": [
         {
           "kind": "Given",
@@ -855,7 +855,7 @@
           "text": "no approval row is written"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test pm_gate_proof",
+      "verification": "cargo test -p conveyor-actions --test integration pm_gate_proof",
       "verify": "svc-08.2"
     },
     {
@@ -863,7 +863,7 @@
       "scenario": "a baseline change needs a change request",
       "service": "AS-08",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "source_sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "source_sha256": "8e5af03fe3e7b1af41ab3255d16b6dada0e815f138ca823fa7f36da20b08c298",
       "steps": [
         {
           "kind": "Given",
@@ -882,7 +882,7 @@
           "text": "the baseline row is unchanged"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test pm_gate_unit_proof",
+      "verification": "cargo test -p conveyor-actions --test integration pm_gate_unit_proof",
       "verify": "svc-08.3"
     },
     {
@@ -890,7 +890,7 @@
       "scenario": "closure with an open item is refused",
       "service": "AS-08",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "source_sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "source_sha256": "8e5af03fe3e7b1af41ab3255d16b6dada0e815f138ca823fa7f36da20b08c298",
       "steps": [
         {
           "kind": "Given",
@@ -909,7 +909,7 @@
           "text": "the project stays open"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test close_gate",
+      "verification": "cargo test -p conveyor-actions --test integration close_gate",
       "verify": "svc-08.4"
     },
     {
@@ -1021,7 +1021,7 @@
       "scenario": "a card is created in a board",
       "service": "AS-10",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "source_sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "source_sha256": "425cf15278c5b5f741de24bbdcc49903853b19e9dd45f625a1578dc72cfa2b16",
       "steps": [
         {
           "kind": "Given",
@@ -1040,7 +1040,7 @@
           "text": "exactly one event records the creation"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test board",
+      "verification": "cargo test -p conveyor-actions --test integration board",
       "verify": "svc-10.1"
     },
     {
@@ -1048,7 +1048,7 @@
       "scenario": "an invalid transition is refused",
       "service": "AS-10",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "source_sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "source_sha256": "425cf15278c5b5f741de24bbdcc49903853b19e9dd45f625a1578dc72cfa2b16",
       "steps": [
         {
           "kind": "Given",
@@ -1067,7 +1067,7 @@
           "text": "the card keeps its state"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test board",
+      "verification": "cargo test -p conveyor-actions --test integration board",
       "verify": "svc-10.2"
     },
     {
@@ -1075,7 +1075,7 @@
       "scenario": "a spec missing the delivery-item shape is refused",
       "service": "AS-10",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "source_sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "source_sha256": "425cf15278c5b5f741de24bbdcc49903853b19e9dd45f625a1578dc72cfa2b16",
       "steps": [
         {
           "kind": "Given",
@@ -1102,7 +1102,7 @@
       "scenario": "completion without evidence is refused",
       "service": "AS-10",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "source_sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "source_sha256": "425cf15278c5b5f741de24bbdcc49903853b19e9dd45f625a1578dc72cfa2b16",
       "steps": [
         {
           "kind": "Given",
@@ -1121,7 +1121,7 @@
           "text": "the card is not marked done"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test card_done_gate",
+      "verification": "cargo test -p conveyor-actions --test integration card_done_gate",
       "verify": "svc-10.4"
     },
     {
@@ -1481,7 +1481,7 @@
       "scenario": "a qualifying item is decided by the meeting's rule",
       "service": "AS-14",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
-      "source_sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "source_sha256": "34bee674f8b85bb38bb931f803f5bb00598dba9cfa9e9717aa44b196523f9011",
       "steps": [
         {
           "kind": "Given",
@@ -1504,7 +1504,7 @@
           "text": "the item outcome is derived by the type's rule"
         }
       ],
-      "verification": "cargo test -p conveyor-api --test meetings_decision",
+      "verification": "cargo test -p conveyor-api --test integration meetings_decision",
       "verify": "svc-14.1"
     },
     {
@@ -1512,7 +1512,7 @@
       "scenario": "an item missing a required department is deferred",
       "service": "AS-14",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
-      "source_sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "source_sha256": "34bee674f8b85bb38bb931f803f5bb00598dba9cfa9e9717aa44b196523f9011",
       "steps": [
         {
           "kind": "Given",
@@ -1531,7 +1531,7 @@
           "text": "no decision row is written"
         }
       ],
-      "verification": "cargo test -p conveyor-api --test meetings_attendance",
+      "verification": "cargo test -p conveyor-api --test integration meetings_attendance",
       "verify": "svc-14.2"
     },
     {
@@ -1539,7 +1539,7 @@
       "scenario": "a meeting cannot lower a linked approval's control",
       "service": "AS-14",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
-      "source_sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "source_sha256": "34bee674f8b85bb38bb931f803f5bb00598dba9cfa9e9717aa44b196523f9011",
       "steps": [
         {
           "kind": "Given",
@@ -1558,7 +1558,7 @@
           "text": "the approval's policy is unchanged"
         }
       ],
-      "verification": "cargo test -p conveyor-api --test meetings_policy",
+      "verification": "cargo test -p conveyor-api --test integration meetings_policy",
       "verify": "svc-14.3"
     },
     {
@@ -1566,7 +1566,7 @@
       "scenario": "an asynchronous seat decision is recorded as the meeting's",
       "service": "AS-14",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
-      "source_sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "source_sha256": "34bee674f8b85bb38bb931f803f5bb00598dba9cfa9e9717aa44b196523f9011",
       "steps": [
         {
           "kind": "Given",
@@ -1585,7 +1585,7 @@
           "text": "the item's arithmetic is recomputed"
         }
       ],
-      "verification": "cargo test -p conveyor-api --test meetings_human_seat",
+      "verification": "cargo test -p conveyor-api --test integration meetings_human_seat",
       "verify": "svc-14.4"
     },
     {
@@ -1705,7 +1705,7 @@
       "scenario": "a position is created and charted once",
       "service": "AS-16",
       "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "source_sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "source_sha256": "4a495d9535c6f5f3d3c3d72ef7a082d76d729ae99f6505ccd2ad3d6c6d255f4b",
       "steps": [
         {
           "kind": "Given",
@@ -1724,7 +1724,7 @@
           "text": "positions.chart returns it in the graph at that scope"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test positions",
+      "verification": "cargo test -p conveyor-actions --test integration positions",
       "verify": "svc-16.1"
     },
     {
@@ -1732,7 +1732,7 @@
       "scenario": "an escalation with no holder in the chain is refused",
       "service": "AS-16",
       "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "source_sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "source_sha256": "4a495d9535c6f5f3d3c3d72ef7a082d76d729ae99f6505ccd2ad3d6c6d255f4b",
       "steps": [
         {
           "kind": "Given",
@@ -1751,7 +1751,7 @@
           "text": "no delegation or approval row is written"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test positions",
+      "verification": "cargo test -p conveyor-actions --test integration positions",
       "verify": "svc-16.2"
     },
     {
@@ -1759,7 +1759,7 @@
       "scenario": "a lapsed delegation stops resolving on its date",
       "service": "AS-16",
       "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "source_sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "source_sha256": "4a495d9535c6f5f3d3c3d72ef7a082d76d729ae99f6505ccd2ad3d6c6d255f4b",
       "steps": [
         {
           "kind": "Given",
@@ -1778,7 +1778,7 @@
           "text": "the expiry is not silently extended"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test job_authority",
+      "verification": "cargo test -p conveyor-actions --test integration job_authority",
       "verify": "svc-16.3"
     },
     {
@@ -1786,7 +1786,7 @@
       "scenario": "authority resolves to the lowest ancestor holding it",
       "service": "AS-16",
       "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
-      "source_sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "source_sha256": "4a495d9535c6f5f3d3c3d72ef7a082d76d729ae99f6505ccd2ad3d6c6d255f4b",
       "steps": [
         {
           "kind": "Given",
@@ -1805,7 +1805,7 @@
           "text": "no copy of the authority is written"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test positions",
+      "verification": "cargo test -p conveyor-actions --test integration positions",
       "verify": "svc-16.4"
     },
     {
@@ -2145,7 +2145,7 @@
       "scenario": "a flow metric recomputes from rows",
       "service": "AS-20",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "source_sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "source_sha256": "1e8f24cbf776e20215082c9f6a18fabdac5d9908fd43f864c929c3521a7d0e71",
       "steps": [
         {
           "kind": "Given",
@@ -2164,7 +2164,7 @@
           "text": "no aggregate row is written"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verification": "cargo test -p conveyor-actions --test integration metrics",
       "verify": "svc-20.1"
     },
     {
@@ -2172,7 +2172,7 @@
       "scenario": "a threshold change without measured evidence is refused",
       "service": "AS-20",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "source_sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "source_sha256": "1e8f24cbf776e20215082c9f6a18fabdac5d9908fd43f864c929c3521a7d0e71",
       "steps": [
         {
           "kind": "Given",
@@ -2191,7 +2191,7 @@
           "text": "the stored threshold is unchanged"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verification": "cargo test -p conveyor-actions --test integration metrics",
       "verify": "svc-20.2"
     },
     {
@@ -2199,7 +2199,7 @@
       "scenario": "a billing mismatch opens an incident",
       "service": "AS-20",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "source_sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "source_sha256": "1e8f24cbf776e20215082c9f6a18fabdac5d9908fd43f864c929c3521a7d0e71",
       "steps": [
         {
           "kind": "Given",
@@ -2218,7 +2218,7 @@
           "text": "an incident is opened rather than silently adjusted"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verification": "cargo test -p conveyor-actions --test integration metrics",
       "verify": "svc-20.3"
     },
     {
@@ -2226,7 +2226,7 @@
       "scenario": "a usage read is tenant-scoped",
       "service": "AS-20",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "source_sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "source_sha256": "1e8f24cbf776e20215082c9f6a18fabdac5d9908fd43f864c929c3521a7d0e71",
       "steps": [
         {
           "kind": "Given",
@@ -2241,7 +2241,7 @@
           "text": "only that tenant's rows are counted"
         }
       ],
-      "verification": "cargo test -p conveyor-store --test metrics_",
+      "verification": "cargo test -p conveyor-store --test integration metrics_",
       "verify": "svc-20.4"
     },
     {
@@ -2681,7 +2681,7 @@
       "scenario": "a governed call resolves, validates and is ledgered",
       "service": "AS-25",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "source_sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "source_sha256": "5efd1df45227a03d13cfe146d3a933b8e641315cff10cb3908c7e7c432a9f617",
       "steps": [
         {
           "kind": "Given",
@@ -2700,7 +2700,7 @@
           "text": "exactly one tool_call row and one event are recorded"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test tool_platform",
+      "verification": "cargo test -p conveyor-actions --test integration tool_platform",
       "verify": "svc-25.1"
     },
     {
@@ -2708,7 +2708,7 @@
       "scenario": "schema-invalid input is refused before the backend",
       "service": "AS-25",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "source_sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "source_sha256": "5efd1df45227a03d13cfe146d3a933b8e641315cff10cb3908c7e7c432a9f617",
       "steps": [
         {
           "kind": "Given",
@@ -2727,7 +2727,7 @@
           "text": "no backend call and no tool_call row occur"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test tool_input_schema",
+      "verification": "cargo test -p conveyor-actions --test integration tool_input_schema",
       "verify": "svc-25.2"
     },
     {
@@ -2735,7 +2735,7 @@
       "scenario": "a destructive call without approval is refused",
       "service": "AS-25",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "source_sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "source_sha256": "5efd1df45227a03d13cfe146d3a933b8e641315cff10cb3908c7e7c432a9f617",
       "steps": [
         {
           "kind": "Given",
@@ -2758,7 +2758,7 @@
           "text": "no backend call is made"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test tool_execution_destructive",
+      "verification": "cargo test -p conveyor-actions --test integration tool_execution_destructive",
       "verify": "svc-25.3"
     },
     {
@@ -2766,7 +2766,7 @@
       "scenario": "a missing credential alias fails closed",
       "service": "AS-25",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "source_sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "source_sha256": "5efd1df45227a03d13cfe146d3a933b8e641315cff10cb3908c7e7c432a9f617",
       "steps": [
         {
           "kind": "Given",
@@ -2785,7 +2785,7 @@
           "text": "the error names the missing alias"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test tool_credentials",
+      "verification": "cargo test -p conveyor-actions --test integration tool_credentials",
       "verify": "svc-25.4"
     },
     {
@@ -2793,7 +2793,7 @@
       "scenario": "a tool draft from a spec is validated and replayed before publication",
       "service": "AS-26",
       "source": "docs/plans/architecture/services/AS-26-tool-authoring.md",
-      "source_sha256": "25b006527fe7948c452752b2940b6202acd209e5b65fdc30f28d5d0b037f7bcc",
+      "source_sha256": "c2050c7a8f2ef2b516b50103917c624dd55496195de7f28522152e9e8c16ed8d",
       "steps": [
         {
           "kind": "Given",
@@ -2816,7 +2816,7 @@
           "text": "a bound run calls the published tool once with one tool_call row and one event"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test tool_authoring",
+      "verification": "cargo test -p conveyor-actions --test integration tool_authoring",
       "verify": "svc-26.1"
     },
     {
@@ -2824,7 +2824,7 @@
       "scenario": "publication refuses a draft with no passing recorded replay",
       "service": "AS-26",
       "source": "docs/plans/architecture/services/AS-26-tool-authoring.md",
-      "source_sha256": "25b006527fe7948c452752b2940b6202acd209e5b65fdc30f28d5d0b037f7bcc",
+      "source_sha256": "c2050c7a8f2ef2b516b50103917c624dd55496195de7f28522152e9e8c16ed8d",
       "steps": [
         {
           "kind": "Given",
@@ -2843,7 +2843,7 @@
           "text": "no toolkit version is written and no approval gate is opened"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test tool_authoring",
+      "verification": "cargo test -p conveyor-actions --test integration tool_authoring",
       "verify": "svc-26.2"
     },
     {
@@ -2851,7 +2851,7 @@
       "scenario": "a write-bound publishing job cannot publish a destructive tool",
       "service": "AS-26",
       "source": "docs/plans/architecture/services/AS-26-tool-authoring.md",
-      "source_sha256": "25b006527fe7948c452752b2940b6202acd209e5b65fdc30f28d5d0b037f7bcc",
+      "source_sha256": "c2050c7a8f2ef2b516b50103917c624dd55496195de7f28522152e9e8c16ed8d",
       "steps": [
         {
           "kind": "Given",
@@ -2870,7 +2870,7 @@
           "text": "no toolkit version is written, and omitting the binding is refused with 422 binding_required"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test tool_authoring",
+      "verification": "cargo test -p conveyor-actions --test integration tool_authoring",
       "verify": "svc-26.3"
     },
     {
@@ -2878,7 +2878,7 @@
       "scenario": "promotion of a tenant toolkit needs platform review",
       "service": "AS-26",
       "source": "docs/plans/architecture/services/AS-26-tool-authoring.md",
-      "source_sha256": "25b006527fe7948c452752b2940b6202acd209e5b65fdc30f28d5d0b037f7bcc",
+      "source_sha256": "c2050c7a8f2ef2b516b50103917c624dd55496195de7f28522152e9e8c16ed8d",
       "steps": [
         {
           "kind": "Given",
@@ -2897,7 +2897,7 @@
           "text": "no promotion is recorded"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test tool_authoring",
+      "verification": "cargo test -p conveyor-actions --test integration tool_authoring",
       "verify": "svc-26.4"
     },
     {
@@ -2905,7 +2905,7 @@
       "scenario": "a secret is written, read and rotated without ever being returned",
       "service": "AS-27",
       "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
-      "source_sha256": "fee1bd92f967df8123c95abe20e0ec1437e4c7b8f8e24719ce3436ec7c2cafea",
+      "source_sha256": "746db41f29aa0df3cc1f03b9d509179f1731a6a366e13d7d078b1219324e1ff9",
       "steps": [
         {
           "kind": "Given",
@@ -2924,7 +2924,7 @@
           "text": "the stored row is sealed and another tenant's read is a 404"
         }
       ],
-      "verification": "cargo test -p conveyor-api --test secrets_never_revealed",
+      "verification": "cargo test -p conveyor-api --test integration secrets_never_revealed",
       "verify": "svc-27.1"
     },
     {
@@ -2932,7 +2932,7 @@
       "scenario": "only a tenant admin registers a service endpoint and its credential",
       "service": "AS-27",
       "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
-      "source_sha256": "fee1bd92f967df8123c95abe20e0ec1437e4c7b8f8e24719ce3436ec7c2cafea",
+      "source_sha256": "746db41f29aa0df3cc1f03b9d509179f1731a6a366e13d7d078b1219324e1ff9",
       "steps": [
         {
           "kind": "Given",
@@ -2951,7 +2951,7 @@
           "text": "the member's write is refused and leaves the row untouched"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test service_endpoint_registration",
+      "verification": "cargo test -p conveyor-actions --test integration service_endpoint_registration",
       "verify": "svc-27.2"
     },
     {
@@ -2959,7 +2959,7 @@
       "scenario": "an unset model endpoint is a typed refusal with no fallback",
       "service": "AS-27",
       "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
-      "source_sha256": "fee1bd92f967df8123c95abe20e0ec1437e4c7b8f8e24719ce3436ec7c2cafea",
+      "source_sha256": "746db41f29aa0df3cc1f03b9d509179f1731a6a366e13d7d078b1219324e1ff9",
       "steps": [
         {
           "kind": "Given",
@@ -2978,7 +2978,7 @@
           "text": "no request reaches any platform-default environment destination"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test service_endpoint_truthfulness",
+      "verification": "cargo test -p conveyor-actions --test integration service_endpoint_truthfulness",
       "verify": "svc-27.3"
     },
     {
@@ -2986,7 +2986,7 @@
       "scenario": "a service probe follows the format contract and refuses unsafe destinations",
       "service": "AS-27",
       "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
-      "source_sha256": "fee1bd92f967df8123c95abe20e0ec1437e4c7b8f8e24719ce3436ec7c2cafea",
+      "source_sha256": "746db41f29aa0df3cc1f03b9d509179f1731a6a366e13d7d078b1219324e1ff9",
       "steps": [
         {
           "kind": "Given",
@@ -3005,7 +3005,7 @@
           "text": "loopback, link-local and metadata destinations are refused before any socket opens"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test service_endpoint_probe",
+      "verification": "cargo test -p conveyor-actions --test integration service_endpoint_probe",
       "verify": "svc-27.4"
     },
     {
@@ -3013,7 +3013,7 @@
       "scenario": "a procedure is created, updated with If-Match, published and retired over HTTP",
       "service": "AS-28",
       "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
-      "source_sha256": "57bd367216288eccadcec0db952e9e762f79b8362fb08f8990848cf013f5bf66",
+      "source_sha256": "415d565ccc1b272894bc43164a40640477a4dc80bfcef62a2a4b10b4b1602b42",
       "steps": [
         {
           "kind": "Given",
@@ -3032,7 +3032,7 @@
           "text": "an update without a matching If-Match is refused with 412"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test procedures",
+      "verification": "cargo test -p conveyor-actions --test integration procedures",
       "verify": "svc-28.1"
     },
     {
@@ -3040,7 +3040,7 @@
       "scenario": "one published procedure per key and only one draft per key",
       "service": "AS-28",
       "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
-      "source_sha256": "57bd367216288eccadcec0db952e9e762f79b8362fb08f8990848cf013f5bf66",
+      "source_sha256": "415d565ccc1b272894bc43164a40640477a4dc80bfcef62a2a4b10b4b1602b42",
       "steps": [
         {
           "kind": "Given",
@@ -3059,7 +3059,7 @@
           "text": "publishing version 2 retires version 1"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test procedures",
+      "verification": "cargo test -p conveyor-actions --test integration procedures",
       "verify": "svc-28.2"
     },
     {
@@ -3067,7 +3067,7 @@
       "scenario": "the authoring job cannot review or publish its own asset",
       "service": "AS-28",
       "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
-      "source_sha256": "57bd367216288eccadcec0db952e9e762f79b8362fb08f8990848cf013f5bf66",
+      "source_sha256": "415d565ccc1b272894bc43164a40640477a4dc80bfcef62a2a4b10b4b1602b42",
       "steps": [
         {
           "kind": "Given",
@@ -3086,7 +3086,7 @@
           "text": "authoring.publish is refused with 409 asset_not_reviewed and the asset stays draft"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test asset_review",
+      "verification": "cargo test -p conveyor-actions --test integration asset_review",
       "verify": "svc-28.3"
     },
     {
@@ -3094,7 +3094,7 @@
       "scenario": "an open blocking question refuses asset review",
       "service": "AS-28",
       "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
-      "source_sha256": "57bd367216288eccadcec0db952e9e762f79b8362fb08f8990848cf013f5bf66",
+      "source_sha256": "415d565ccc1b272894bc43164a40640477a4dc80bfcef62a2a4b10b4b1602b42",
       "steps": [
         {
           "kind": "Given",
@@ -3113,7 +3113,7 @@
           "text": "the asset stays draft and the approval is not consumed"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test authoring_assistant",
+      "verification": "cargo test -p conveyor-actions --test integration authoring_assistant",
       "verify": "svc-28.4"
     },
     {
@@ -3121,7 +3121,7 @@
       "scenario": "a unit is merged only after its gate is green",
       "service": "AS-29",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "source_sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "source_sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
       "steps": [
         {
           "kind": "Given",
@@ -3144,7 +3144,7 @@
           "text": "the unit's evidence names the verdict"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verification": "cargo test -p conveyor-actions --test integration dev_family",
       "verify": "svc-29.1"
     },
     {
@@ -3152,7 +3152,7 @@
       "scenario": "a merge before a green verdict is refused",
       "service": "AS-29",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "source_sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "source_sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
       "steps": [
         {
           "kind": "Given",
@@ -3171,7 +3171,7 @@
           "text": "no merge row is written"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verification": "cargo test -p conveyor-actions --test integration dev_family",
       "verify": "svc-29.2"
     },
     {
@@ -3179,7 +3179,7 @@
       "scenario": "a failed deploy is rolled back",
       "service": "AS-29",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "source_sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "source_sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
       "steps": [
         {
           "kind": "Given",
@@ -3206,7 +3206,7 @@
       "scenario": "opening a lane without a claimed unit is refused",
       "service": "AS-29",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "source_sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "source_sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
       "steps": [
         {
           "kind": "Given",
@@ -3225,7 +3225,7 @@
           "text": "no lane or claim row is written"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verification": "cargo test -p conveyor-actions --test integration dev_family",
       "verify": "svc-29.4"
     },
     {
@@ -3233,7 +3233,7 @@
       "scenario": "an incident is triaged with no cluster write",
       "service": "AS-30",
       "source": "docs/plans/architecture/services/AS-30-operations.md",
-      "source_sha256": "5d9145f3b24ab7f3b4b9c94ce88f6354d694dcd43e12253145fabf8480925d76",
+      "source_sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
       "steps": [
         {
           "kind": "Given",
@@ -3252,7 +3252,7 @@
           "text": "no cluster request is made"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test ops",
+      "verification": "cargo test -p conveyor-actions --test integration ops",
       "verify": "svc-30.1"
     },
     {
@@ -3260,7 +3260,7 @@
       "scenario": "a destructive cluster write without its approval is refused",
       "service": "AS-30",
       "source": "docs/plans/architecture/services/AS-30-operations.md",
-      "source_sha256": "5d9145f3b24ab7f3b4b9c94ce88f6354d694dcd43e12253145fabf8480925d76",
+      "source_sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
       "steps": [
         {
           "kind": "Given",
@@ -3279,7 +3279,7 @@
           "text": "an approval opened for another target is refused with 403 approval_wrong_target"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test ops_write",
+      "verification": "cargo test -p conveyor-actions --test integration ops_write",
       "verify": "svc-30.2"
     },
     {
@@ -3287,7 +3287,7 @@
       "scenario": "an incident resolves with one linked postmortem and a systemic finding opens one kata",
       "service": "AS-30",
       "source": "docs/plans/architecture/services/AS-30-operations.md",
-      "source_sha256": "5d9145f3b24ab7f3b4b9c94ce88f6354d694dcd43e12253145fabf8480925d76",
+      "source_sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
       "steps": [
         {
           "kind": "Given",
@@ -3306,7 +3306,7 @@
           "text": "a systemic finding opens exactly one kata candidate while a second postmortem or resolve is refused with 409"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test ops",
+      "verification": "cargo test -p conveyor-actions --test integration ops",
       "verify": "svc-30.3"
     },
     {
@@ -3314,7 +3314,7 @@
       "scenario": "cluster reads are broker-only and unconfigured clients fail closed",
       "service": "AS-30",
       "source": "docs/plans/architecture/services/AS-30-operations.md",
-      "source_sha256": "5d9145f3b24ab7f3b4b9c94ce88f6354d694dcd43e12253145fabf8480925d76",
+      "source_sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
       "steps": [
         {
           "kind": "Given",
@@ -3333,7 +3333,7 @@
           "text": "an engine-lane call with no cluster address or credential is refused with 503 action-service-unconfigured"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test ops_read",
+      "verification": "cargo test -p conveyor-actions --test integration ops_read",
       "verify": "svc-30.4"
     },
     {
@@ -3449,7 +3449,7 @@
       "scenario": "starting a commissioned row writes one brief and replays idempotently",
       "service": "AS-32",
       "source": "docs/plans/architecture/services/AS-32-blog.md",
-      "source_sha256": "d31ae17844b4a90eef434c9cab77f90eae08f04b4c69cfad116d61e471800f7a",
+      "source_sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
       "steps": [
         {
           "kind": "Given",
@@ -3476,7 +3476,7 @@
       "scenario": "a draft renders into the article shape and refuses an unregistered citation",
       "service": "AS-32",
       "source": "docs/plans/architecture/services/AS-32-blog.md",
-      "source_sha256": "d31ae17844b4a90eef434c9cab77f90eae08f04b4c69cfad116d61e471800f7a",
+      "source_sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
       "steps": [
         {
           "kind": "Given",
@@ -3503,7 +3503,7 @@
       "scenario": "publication opens one branch, one commit and one pull request, never a merge",
       "service": "AS-32",
       "source": "docs/plans/architecture/services/AS-32-blog.md",
-      "source_sha256": "d31ae17844b4a90eef434c9cab77f90eae08f04b4c69cfad116d61e471800f7a",
+      "source_sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
       "steps": [
         {
           "kind": "Given",
@@ -3530,7 +3530,7 @@
       "scenario": "retrieval verification refuses an unmerged pull request",
       "service": "AS-32",
       "source": "docs/plans/architecture/services/AS-32-blog.md",
-      "source_sha256": "d31ae17844b4a90eef434c9cab77f90eae08f04b4c69cfad116d61e471800f7a",
+      "source_sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
       "steps": [
         {
           "kind": "Given",
@@ -3669,7 +3669,7 @@
       "scenario": "a blueprint starts a run whose steps follow the blueprint",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
-      "source_sha256": "86500236bb2016155a849ae82994f27c1fc5df6c08e82e5f35f5540b74fe7e89",
+      "source_sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
       "steps": [
         {
           "kind": "Given",
@@ -3696,7 +3696,7 @@
       "scenario": "a QC fail verdict fails the step and the run",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
-      "source_sha256": "86500236bb2016155a849ae82994f27c1fc5df6c08e82e5f35f5540b74fe7e89",
+      "source_sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
       "steps": [
         {
           "kind": "Given",
@@ -3723,7 +3723,7 @@
       "scenario": "a drifted or secret-bearing package is refused",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
-      "source_sha256": "86500236bb2016155a849ae82994f27c1fc5df6c08e82e5f35f5540b74fe7e89",
+      "source_sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
       "steps": [
         {
           "kind": "Given",
@@ -3750,7 +3750,7 @@
       "scenario": "a still enqueues a PNG render and refuses a non-image background",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
-      "source_sha256": "86500236bb2016155a849ae82994f27c1fc5df6c08e82e5f35f5540b74fe7e89",
+      "source_sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
       "steps": [
         {
           "kind": "Given",
@@ -3777,7 +3777,7 @@
       "scenario": "captions map transcript segments to shot-local cues",
       "service": "AS-35",
       "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "source_sha256": "7c89d270ba3af5a98d5c14f623e5065714170611a8e18cbd7dfe63410cbc67bd",
+      "source_sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
       "steps": [
         {
           "kind": "Given",
@@ -3804,7 +3804,7 @@
       "scenario": "inspect_app enqueues one browser job and refuses bad input",
       "service": "AS-35",
       "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "source_sha256": "7c89d270ba3af5a98d5c14f623e5065714170611a8e18cbd7dfe63410cbc67bd",
+      "source_sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
       "steps": [
         {
           "kind": "Given",
@@ -3831,7 +3831,7 @@
       "scenario": "a video project opens with one revision-1 timeline and is tenant isolated",
       "service": "AS-35",
       "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "source_sha256": "7c89d270ba3af5a98d5c14f623e5065714170611a8e18cbd7dfe63410cbc67bd",
+      "source_sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
       "steps": [
         {
           "kind": "Given",
@@ -3858,7 +3858,7 @@
       "scenario": "timeline edits write revisions and refuse stale or locked patches",
       "service": "AS-35",
       "source": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "source_sha256": "7c89d270ba3af5a98d5c14f623e5065714170611a8e18cbd7dfe63410cbc67bd",
+      "source_sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
       "steps": [
         {
           "kind": "Given",
@@ -3885,7 +3885,7 @@
       "scenario": "a publish records the approval that decided it",
       "service": "AS-36",
       "source": "docs/plans/architecture/services/AS-36-documents.md",
-      "source_sha256": "1ac7012681b0dbf3f061414b0b3a327a0109f35e87dfa3dfdc2fa3b3a6fcf323",
+      "source_sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
       "steps": [
         {
           "kind": "Given",
@@ -3912,7 +3912,7 @@
       "scenario": "a document with no content cannot publish",
       "service": "AS-36",
       "source": "docs/plans/architecture/services/AS-36-documents.md",
-      "source_sha256": "1ac7012681b0dbf3f061414b0b3a327a0109f35e87dfa3dfdc2fa3b3a6fcf323",
+      "source_sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
       "steps": [
         {
           "kind": "Given",
@@ -3939,7 +3939,7 @@
       "scenario": "a generated draft cannot attach to a card through compose",
       "service": "AS-36",
       "source": "docs/plans/architecture/services/AS-36-documents.md",
-      "source_sha256": "1ac7012681b0dbf3f061414b0b3a327a0109f35e87dfa3dfdc2fa3b3a6fcf323",
+      "source_sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
       "steps": [
         {
           "kind": "Given",
@@ -3966,7 +3966,7 @@
       "scenario": "an HTML document round-trips and a binary body is refused",
       "service": "AS-36",
       "source": "docs/plans/architecture/services/AS-36-documents.md",
-      "source_sha256": "1ac7012681b0dbf3f061414b0b3a327a0109f35e87dfa3dfdc2fa3b3a6fcf323",
+      "source_sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
       "steps": [
         {
           "kind": "Given",
@@ -3993,7 +3993,7 @@
       "scenario": "an animated deck renders clips per slide and degrades a failed clip to a still",
       "service": "AS-37",
       "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "source_sha256": "680521cbed8dd90a0d6d4784f43aea568621888d0de2ed58b3efb6e8cc3ffef8",
+      "source_sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
       "steps": [
         {
           "kind": "Given",
@@ -4020,7 +4020,7 @@
       "scenario": "a workbook export imports and re-exports to the same bytes",
       "service": "AS-37",
       "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "source_sha256": "680521cbed8dd90a0d6d4784f43aea568621888d0de2ed58b3efb6e8cc3ffef8",
+      "source_sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
       "steps": [
         {
           "kind": "Given",
@@ -4047,7 +4047,7 @@
       "scenario": "a music track needs an attestation and is tenant scoped",
       "service": "AS-37",
       "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "source_sha256": "680521cbed8dd90a0d6d4784f43aea568621888d0de2ed58b3efb6e8cc3ffef8",
+      "source_sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
       "steps": [
         {
           "kind": "Given",
@@ -4074,7 +4074,7 @@
       "scenario": "the speech voices read returns one catalogue with a closed input schema",
       "service": "AS-37",
       "source": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "source_sha256": "680521cbed8dd90a0d6d4784f43aea568621888d0de2ed58b3efb6e8cc3ffef8",
+      "source_sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
       "steps": [
         {
           "kind": "Given",
@@ -4101,7 +4101,7 @@
       "scenario": "page-reading analysis runs on stored evidence and writes no row",
       "service": "AS-38",
       "source": "docs/plans/architecture/services/AS-38-analysis.md",
-      "source_sha256": "2d00160f70a3e8ff73f342b4a15dd4975531ae57483459dbc1f2e83a8289d2bd",
+      "source_sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
       "steps": [
         {
           "kind": "Given",
@@ -4128,7 +4128,7 @@
       "scenario": "two stored analyses compare and incomparable ids are refused",
       "service": "AS-38",
       "source": "docs/plans/architecture/services/AS-38-analysis.md",
-      "source_sha256": "2d00160f70a3e8ff73f342b4a15dd4975531ae57483459dbc1f2e83a8289d2bd",
+      "source_sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
       "steps": [
         {
           "kind": "Given",
@@ -4155,7 +4155,7 @@
       "scenario": "a stored critique exports a PDF and an unknown id writes nothing",
       "service": "AS-38",
       "source": "docs/plans/architecture/services/AS-38-analysis.md",
-      "source_sha256": "2d00160f70a3e8ff73f342b4a15dd4975531ae57483459dbc1f2e83a8289d2bd",
+      "source_sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
       "steps": [
         {
           "kind": "Given",
@@ -4182,7 +4182,7 @@
       "scenario": "the website_review scan runs on stored evidence and refuses an unknown stage action",
       "service": "AS-38",
       "source": "docs/plans/architecture/services/AS-38-analysis.md",
-      "source_sha256": "2d00160f70a3e8ff73f342b4a15dd4975531ae57483459dbc1f2e83a8289d2bd",
+      "source_sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
       "steps": [
         {
           "kind": "Given",
@@ -4209,7 +4209,7 @@
       "scenario": "a redesign stores a new HTML document",
       "service": "AS-39",
       "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "source_sha256": "29fc06bb43d59ea3566f712a4fc3a5735b45e43ce3b5641fe48f676e2bdfa8a5",
+      "source_sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
       "steps": [
         {
           "kind": "Given",
@@ -4236,7 +4236,7 @@
       "scenario": "an unusable redesign answer is refused",
       "service": "AS-39",
       "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "source_sha256": "29fc06bb43d59ea3566f712a4fc3a5735b45e43ce3b5641fe48f676e2bdfa8a5",
+      "source_sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
       "steps": [
         {
           "kind": "Given",
@@ -4259,7 +4259,7 @@
       "scenario": "scraper actions reach their declared paths and refuse unknown fields",
       "service": "AS-39",
       "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "source_sha256": "29fc06bb43d59ea3566f712a4fc3a5735b45e43ce3b5641fe48f676e2bdfa8a5",
+      "source_sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
       "steps": [
         {
           "kind": "Given",
@@ -4286,7 +4286,7 @@
       "scenario": "an unset scraper destination is a typed refusal",
       "service": "AS-39",
       "source": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "source_sha256": "29fc06bb43d59ea3566f712a4fc3a5735b45e43ce3b5641fe48f676e2bdfa8a5",
+      "source_sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
       "steps": [
         {
           "kind": "Given",
@@ -4421,7 +4421,7 @@
       "scenario": "a bound capability returns a hit carrying its pack and layer",
       "service": "AS-41",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "source_sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "source_sha256": "2b83ee397ebc0d3d91a9aa82fd5a4d670c8cd5283116bd8b82c478b1ac33ee6d",
       "steps": [
         {
           "kind": "Given",
@@ -4440,7 +4440,7 @@
           "text": "the upstream hit is returned unchanged"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test knowledge_binding",
+      "verification": "cargo test -p conveyor-actions --test integration knowledge_binding",
       "verify": "svc-41.1"
     },
     {
@@ -4448,7 +4448,7 @@
       "scenario": "an unbound capability is refused",
       "service": "AS-41",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "source_sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "source_sha256": "2b83ee397ebc0d3d91a9aa82fd5a4d670c8cd5283116bd8b82c478b1ac33ee6d",
       "steps": [
         {
           "kind": "Given",
@@ -4467,7 +4467,7 @@
           "text": "no query reaches the knowledge service"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test knowledge_binding",
+      "verification": "cargo test -p conveyor-actions --test integration knowledge_binding",
       "verify": "svc-41.2"
     },
     {
@@ -4475,7 +4475,7 @@
       "scenario": "an unavailable knowledge service fails closed",
       "service": "AS-41",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "source_sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "source_sha256": "2b83ee397ebc0d3d91a9aa82fd5a4d670c8cd5283116bd8b82c478b1ac33ee6d",
       "steps": [
         {
           "kind": "Given",
@@ -4494,7 +4494,7 @@
           "text": "the error names the missing endpoint or credential"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test strata_live_action",
+      "verification": "cargo test -p conveyor-actions --test integration strata_live_action",
       "verify": "svc-41.3"
     },
     {
@@ -4502,7 +4502,7 @@
       "scenario": "another tenant's pack is not reachable",
       "service": "AS-41",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "source_sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "source_sha256": "2b83ee397ebc0d3d91a9aa82fd5a4d670c8cd5283116bd8b82c478b1ac33ee6d",
       "steps": [
         {
           "kind": "Given",
@@ -4521,7 +4521,7 @@
           "text": "no bytes from that pack are returned"
         }
       ],
-      "verification": "cargo test -p conveyor-store --test capability",
+      "verification": "cargo test -p conveyor-store --test integration capability",
       "verify": "svc-41.4"
     },
     {
@@ -4641,7 +4641,7 @@
       "scenario": "a task request runs on the shared run path",
       "service": "AS-43",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "source_sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "source_sha256": "aaf83e9bf4b2e76bff3767b8f3a7eda10f90d20342d7167fe7ae06d9baa6edff",
       "steps": [
         {
           "kind": "Given",
@@ -4660,7 +4660,7 @@
           "text": "its progress is reported as task updates"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test mcp_tasks_contract",
+      "verification": "cargo test -p conveyor-actions --test integration mcp_tasks_contract",
       "verify": "svc-43.1"
     },
     {
@@ -4668,7 +4668,7 @@
       "scenario": "a gate surfaces as a task input request",
       "service": "AS-43",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "source_sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "source_sha256": "aaf83e9bf4b2e76bff3767b8f3a7eda10f90d20342d7167fe7ae06d9baa6edff",
       "steps": [
         {
           "kind": "Given",
@@ -4687,7 +4687,7 @@
           "text": "the decision is recorded as one approval row"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test agent_run_resolved",
+      "verification": "cargo test -p conveyor-actions --test integration agent_run_resolved",
       "verify": "svc-43.2"
     },
     {
@@ -4695,7 +4695,7 @@
       "scenario": "a caller without the task scope is refused",
       "service": "AS-43",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "source_sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "source_sha256": "aaf83e9bf4b2e76bff3767b8f3a7eda10f90d20342d7167fe7ae06d9baa6edff",
       "steps": [
         {
           "kind": "Given",
@@ -4714,7 +4714,7 @@
           "text": "no run is created"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test mcp_meta",
+      "verification": "cargo test -p conveyor-actions --test integration mcp_meta",
       "verify": "svc-43.3"
     },
     {
@@ -4722,7 +4722,7 @@
       "scenario": "an unauthenticated caller fails closed",
       "service": "AS-43",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
-      "source_sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "source_sha256": "aaf83e9bf4b2e76bff3767b8f3a7eda10f90d20342d7167fe7ae06d9baa6edff",
       "steps": [
         {
           "kind": "Given",
@@ -4741,7 +4741,7 @@
           "text": "the error names the identity failure"
         }
       ],
-      "verification": "cargo test -p conveyor-actions --test parity_http_mcp",
+      "verification": "cargo test -p conveyor-actions --test integration parity_http_mcp",
       "verify": "svc-43.4"
     },
     {
@@ -4871,7 +4871,7 @@
     {
       "path": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
       "scenarios": 5,
-      "sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363"
+      "sha256": "159c93f531543ff6b22df9003a268c332f2a31ba67196f18215227d9bbe741b6"
     },
     {
       "path": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
@@ -4896,7 +4896,7 @@
     {
       "path": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
       "scenarios": 4,
-      "sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f"
+      "sha256": "6204768e4940560ef7b42e896e22b41e2492b1b596725e3e8a4c89958cc707ae"
     },
     {
       "path": "docs/plans/architecture/services/AS-07-models-and-views.md",
@@ -4906,7 +4906,7 @@
     {
       "path": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
       "scenarios": 4,
-      "sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e"
+      "sha256": "8e5af03fe3e7b1af41ab3255d16b6dada0e815f138ca823fa7f36da20b08c298"
     },
     {
       "path": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
@@ -4916,7 +4916,7 @@
     {
       "path": "docs/plans/architecture/services/AS-10-board-and-card.md",
       "scenarios": 4,
-      "sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15"
+      "sha256": "425cf15278c5b5f741de24bbdcc49903853b19e9dd45f625a1578dc72cfa2b16"
     },
     {
       "path": "docs/plans/architecture/services/AS-11-run.md",
@@ -4936,7 +4936,7 @@
     {
       "path": "docs/plans/architecture/services/AS-14-meeting.md",
       "scenarios": 4,
-      "sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337"
+      "sha256": "34bee674f8b85bb38bb931f803f5bb00598dba9cfa9e9717aa44b196523f9011"
     },
     {
       "path": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
@@ -4946,7 +4946,7 @@
     {
       "path": "docs/plans/architecture/services/AS-16-position-and-authority.md",
       "scenarios": 4,
-      "sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c"
+      "sha256": "4a495d9535c6f5f3d3c3d72ef7a082d76d729ae99f6505ccd2ad3d6c6d255f4b"
     },
     {
       "path": "docs/plans/architecture/services/AS-17-raci.md",
@@ -4966,7 +4966,7 @@
     {
       "path": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
       "scenarios": 4,
-      "sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a"
+      "sha256": "1e8f24cbf776e20215082c9f6a18fabdac5d9908fd43f864c929c3521a7d0e71"
     },
     {
       "path": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
@@ -4991,32 +4991,32 @@
     {
       "path": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
       "scenarios": 4,
-      "sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6"
+      "sha256": "5efd1df45227a03d13cfe146d3a933b8e641315cff10cb3908c7e7c432a9f617"
     },
     {
       "path": "docs/plans/architecture/services/AS-26-tool-authoring.md",
       "scenarios": 4,
-      "sha256": "25b006527fe7948c452752b2940b6202acd209e5b65fdc30f28d5d0b037f7bcc"
+      "sha256": "c2050c7a8f2ef2b516b50103917c624dd55496195de7f28522152e9e8c16ed8d"
     },
     {
       "path": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
       "scenarios": 4,
-      "sha256": "fee1bd92f967df8123c95abe20e0ec1437e4c7b8f8e24719ce3436ec7c2cafea"
+      "sha256": "746db41f29aa0df3cc1f03b9d509179f1731a6a366e13d7d078b1219324e1ff9"
     },
     {
       "path": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
       "scenarios": 4,
-      "sha256": "57bd367216288eccadcec0db952e9e762f79b8362fb08f8990848cf013f5bf66"
+      "sha256": "415d565ccc1b272894bc43164a40640477a4dc80bfcef62a2a4b10b4b1602b42"
     },
     {
       "path": "docs/plans/architecture/services/AS-29-development-execution.md",
       "scenarios": 4,
-      "sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a"
+      "sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa"
     },
     {
       "path": "docs/plans/architecture/services/AS-30-operations.md",
       "scenarios": 4,
-      "sha256": "5d9145f3b24ab7f3b4b9c94ce88f6354d694dcd43e12253145fabf8480925d76"
+      "sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94"
     },
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
@@ -5026,7 +5026,7 @@
     {
       "path": "docs/plans/architecture/services/AS-32-blog.md",
       "scenarios": 4,
-      "sha256": "d31ae17844b4a90eef434c9cab77f90eae08f04b4c69cfad116d61e471800f7a"
+      "sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0"
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
@@ -5036,32 +5036,32 @@
     {
       "path": "docs/plans/architecture/services/AS-34-production.md",
       "scenarios": 4,
-      "sha256": "86500236bb2016155a849ae82994f27c1fc5df6c08e82e5f35f5540b74fe7e89"
+      "sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037"
     },
     {
       "path": "docs/plans/architecture/services/AS-35-media-and-studio.md",
       "scenarios": 4,
-      "sha256": "7c89d270ba3af5a98d5c14f623e5065714170611a8e18cbd7dfe63410cbc67bd"
+      "sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660"
     },
     {
       "path": "docs/plans/architecture/services/AS-36-documents.md",
       "scenarios": 4,
-      "sha256": "1ac7012681b0dbf3f061414b0b3a327a0109f35e87dfa3dfdc2fa3b3a6fcf323"
+      "sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64"
     },
     {
       "path": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
       "scenarios": 4,
-      "sha256": "680521cbed8dd90a0d6d4784f43aea568621888d0de2ed58b3efb6e8cc3ffef8"
+      "sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc"
     },
     {
       "path": "docs/plans/architecture/services/AS-38-analysis.md",
       "scenarios": 4,
-      "sha256": "2d00160f70a3e8ff73f342b4a15dd4975531ae57483459dbc1f2e83a8289d2bd"
+      "sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b"
     },
     {
       "path": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
       "scenarios": 4,
-      "sha256": "29fc06bb43d59ea3566f712a4fc3a5735b45e43ce3b5641fe48f676e2bdfa8a5"
+      "sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed"
     },
     {
       "path": "docs/plans/architecture/services/AS-40-publication-seam.md",
@@ -5071,7 +5071,7 @@
     {
       "path": "docs/plans/architecture/services/AS-41-knowledge-query.md",
       "scenarios": 4,
-      "sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408"
+      "sha256": "2b83ee397ebc0d3d91a9aa82fd5a4d670c8cd5283116bd8b82c478b1ac33ee6d"
     },
     {
       "path": "docs/plans/architecture/services/AS-42-memory.md",
@@ -5081,7 +5081,7 @@
     {
       "path": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
       "scenarios": 4,
-      "sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2"
+      "sha256": "aaf83e9bf4b2e76bff3767b8f3a7eda10f90d20342d7167fe7ae06d9baa6edff"
     },
     {
       "path": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md",

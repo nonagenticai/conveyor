@@ -3,7 +3,7 @@
 #
 # Runs the verdict schema check plus every contradiction witness and every unimplemented
 # absence check recorded in proof/audit/verdicts.json. Exits 0 only when:
-#   * the corpus is current (73 scenarios from the 18 AS documents),
+#   * the corpus is current (every AS document scenario, matching the verdicts document),
 #   * every corpus verify id has exactly one verdict matching conformance.json,
 #   * each `contradicted` witness exists and FAILS exactly as recorded (exit code and marker),
 #   * each `unimplemented` absence command REPRODUCES (exit code and marker).
@@ -40,8 +40,11 @@ for row in verdicts:
     by_verify[verify] = row
 
 corpus_ids = {row["verify"] for row in corpus_rows}
-if len(corpus_rows) != 73:
-    errors.append(f"corpus has {len(corpus_rows)} scenarios, expected 73")
+expected_total = sum(int(value) for value in verdicts_doc.get("counts", {}).values())
+if len(corpus_rows) != expected_total:
+    errors.append(
+        f"corpus has {len(corpus_rows)} scenarios, expected {expected_total} from verdicts.json"
+    )
 if set(by_verify) != corpus_ids:
     errors.append(
         f"verdict ids differ from corpus: missing={sorted(corpus_ids - set(by_verify))} "
@@ -91,8 +94,10 @@ if counts != verdicts_doc.get("counts"):
 
 # conformance.json must mirror the verdicts that extraction-index.py publishes.
 conf_rows = conformance.get("scenarios") or []
-if len(conf_rows) != 73:
-    errors.append(f"conformance.json has {len(conf_rows)} rows, expected 73")
+if len(conf_rows) != expected_total:
+    errors.append(
+        f"conformance.json has {len(conf_rows)} rows, expected {expected_total}"
+    )
 conf_by_verify = {row.get("verify"): row for row in conf_rows}
 if set(conf_by_verify) != corpus_ids:
     errors.append("conformance.json verify ids differ from corpus")
@@ -187,7 +192,7 @@ if errors:
     sys.exit(1)
 
 print(
-    "AUDIT-VERDICTS: 73 verdicts "
+    f"AUDIT-VERDICTS: {len(by_verify)} verdicts "
     f"({counts['proven']} proven, {counts['extraction-wall']} extraction-wall, "
     f"{counts['unimplemented']} unimplemented, {counts['contradicted']} contradicted); "
     f"{counts['contradicted']} witness(es) failed as recorded; "

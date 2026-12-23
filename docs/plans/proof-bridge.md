@@ -7,12 +7,13 @@ machine-checked Lean certificate, for any language, Rust first.
 
 The proof tier proves pure leaves extracted with Charon → Aeneas, and the trace tier checks
 hand-written predicates over one observed run. Neither originally took the service acceptance
-criteria (`docs/plans/architecture/services/AS-*.md`, 73 `@verify=svc-*` scenarios) as input:
-`proof/vocabulary.toml` matched exact sentences and carried a hand-written Lean statement per
-scenario. The computed classification on this tree (`proof/classification.json`,
-`scripts/proof/bridge-report.py --check`) is **proved 2** (`svc-08.2`, `svc-10.2`),
-**extraction-wall 69**, **contradicted 1** (`svc-31.2`), **spec-mismatch 1** (`svc-41.4`),
-**traced 0**, unimplemented 0, unformalised 0 — all 73 scenarios. The trace tier exists and the
+criteria (`docs/plans/architecture/services/AS-*.md`, 44 documents with 177 `@verify=svc-*`
+scenarios) as input: `proof/vocabulary.toml` matched exact sentences and carried a hand-written
+Lean statement per scenario. The computed classification on this tree
+(`proof/classification.json`, `scripts/proof/bridge-report.py --check`) is **proved 2**
+(`svc-08.2`, `svc-10.2`), **extraction-wall 173**, **contradicted 0**, **spec-mismatch 1**
+(`svc-41.4`), **traced 0**, unimplemented 0, unformalised 1 (`svc-12.4`, a named binding gap) —
+all 177 scenarios. The trace tier exists and the
 `svc-10.2` pilot trace is recorded, but no traced certificate row is claimed here; `svc-10.2`
 is classified `proved` at the stronger `extracted` grade.
 
@@ -134,15 +135,16 @@ witness), `unimplemented` (no action/handler), `extraction-wall` (no adapter cov
 `unformalised` (binding/theory gap) or `spec-mismatch` (theory does not entail the contract).
 The committed classification is `proof/classification.json`; `scripts/proof/bridge-report.py
 --check` recomputes it and fails a stale or hand-edited file. Measured here: proved 2
-(`svc-08.2`, `svc-10.2`), extraction-wall 69, contradicted 1 (`svc-31.2`), spec-mismatch 1
-(`svc-41.4`), traced 0, unimplemented 0, unformalised 0. A `traced` status is reserved for a
+(`svc-08.2`, `svc-10.2`), extraction-wall 173, contradicted 0 (`svc-31.2` is now
+extraction-wall), spec-mismatch 1 (`svc-41.4`), traced 0, unimplemented 0, unformalised 1
+(`svc-12.4`, a named binding gap). A `traced` status is reserved for a
 scenario whose only certificate is a trace certificate; the pilot's `svc-10.2` already carries
 the stronger extracted proof, so it stays `proved` and the `traced` count is zero.
 
 ## Build order
 
 S0 (#2649) contract compiler + Lean contract kernel + verifier controls · S1 Rust vertical
-slice (first proven `svc-*`) · S2 effects + observed runs · S3 classification over the 57
+slice (first proven `svc-*`) · S2 effects + observed runs · S3 classification over the 177
 corpus · S4 generated-rules and a non-Rust demonstration (#2912: `proof/links/*.toml`
 descriptors drive extraction, `spec-ir rules` compiles decision tables to Lean and Python,
 `verify_route` is emitted from the table and certified, and `svc-08.2` is proved over the

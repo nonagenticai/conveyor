@@ -2,7 +2,7 @@
 
 Three `@verify` scenarios:
 
-- `AUDIT-CORPUS` — the 18 AS documents parse to 73 scenarios with unique verify ids and their
+- `AUDIT-CORPUS` — the 44 AS documents parse to 177 scenarios with unique verify ids and their
   Verification commands; a second write is byte-identical and a hand edit fails `--check`.
 - `AUDIT-VERDICTS` — every corpus scenario has exactly one verdict with its evidence; each
   `contradicted` verdict carries a witness that fails at the head, each `unimplemented` verdict
@@ -68,16 +68,16 @@ def _fixture_doc(root: pathlib.Path, name: str, verify: str, command: str = "car
 # ── AUDIT-CORPUS ────────────────────────────────────────────────────────────────────────────
 
 
-def test_corpus_is_73_unique_scenarios_with_their_verification_commands():
+def test_corpus_is_177_unique_scenarios_with_their_verification_commands():
     """@verify=AUDIT-CORPUS — every AS scenario parsed once with its Verify command."""
     document = corpus.build(ROOT)
     assert document["schema"] == corpus.SCHEMA
-    assert document["source_count"] == 18, "the 18 service architecture documents"
-    assert document["scenario_count"] == 73, "73 @verify=svc-* scenarios"
+    assert document["source_count"] == 44, "the 44 service architecture documents"
+    assert document["scenario_count"] == 177, "177 @verify=svc-* scenarios"
     rows = document["scenarios"]
-    assert len(rows) == 73
+    assert len(rows) == 177
     ids = [row["verify"] for row in rows]
-    assert len(set(ids)) == 73, "verify ids are unique"
+    assert len(set(ids)) == 177, "verify ids are unique"
     assert all(verify.startswith("svc-") for verify in ids)
 
     for row in rows:
@@ -90,13 +90,15 @@ def test_corpus_is_73_unique_scenarios_with_their_verification_commands():
         kinds = [step["kind"] for step in row["steps"]]
         assert "Given" in kinds and "When" in kinds and "Then" in kinds, row["verify"]
 
-    # Both forms of the Verification cell survive: a backticked cargo command, and a
-    # "to create at ..." prose cell whose backticks wrap only the path.
+    # Both command forms of the Verification cell survive: a backticked cargo command, and a
+    # backticked bash harness command.
     by_id = {row["verify"]: row for row in rows}
-    assert by_id["svc-10.1"]["verification"] == "cargo test -p conveyor-actions --test board"
-    assert by_id["svc-31.1"]["verification"].startswith(
-        "to create at `crates/actions/tests/campaign_lead.rs::"
+    assert by_id["svc-10.1"]["verification"] == "cargo test -p conveyor-actions --test integration board"
+    assert by_id["svc-31.1"]["verification"] == (
+        "cargo test -p conveyor-actions --test integration "
+        "campaign_lead::a_brief_writes_one_campaign_and_one_typed_lead"
     )
+    assert by_id["svc-04.3"]["verification"] == "bash scripts/ci/tests/arch_benefits_trace.sh CU5.2"
 
     # Every source sha256 is the digest of the document on disk at the lane head.
     for source in document["sources"]:
@@ -159,7 +161,7 @@ def test_every_scenario_has_one_evidence_backed_verdict():
     rows = verdict_doc["verdicts"]
     corpus_ids = [row["verify"] for row in corpus_doc["scenarios"]]
     verdict_ids = [row["verify"] for row in rows]
-    assert len(verdict_ids) == len(set(verdict_ids)) == 73
+    assert len(verdict_ids) == len(set(verdict_ids)) == 177
     assert set(verdict_ids) == set(corpus_ids)
 
     for row in rows:
@@ -181,7 +183,7 @@ def test_every_scenario_has_one_evidence_backed_verdict():
 
     counts = {kind: sum(1 for row in rows if row["classification"] == kind) for kind in CLASSES}
     assert verdict_doc["counts"] == counts
-    assert sum(counts.values()) == 73
+    assert sum(counts.values()) == 177
 
 
 def test_witness_suite_passes():
@@ -272,7 +274,7 @@ def test_committed_conformance_publishes_every_scenario_as_a_typed_gap():
     assert result.check(ROOT) == (True, "current"), "conformance.json is derived from verdicts.json"
     conformance = _conformance()
     rows = conformance["scenarios"]
-    assert len(rows) == 73
+    assert len(rows) == 177
     for row in rows:
         for field in ei.AUDIT_GAP_FIELDS:
             assert field in row, (row.get("verify"), field)
@@ -281,7 +283,7 @@ def test_committed_conformance_publishes_every_scenario_as_a_typed_gap():
     document = ei.build(ROOT, environ={})
     proven_ids = {row["verify"] for row in document["extractions"]}
     gaps_by_verify = {gap["verify"]: gap for gap in document["gaps"] if gap.get("kind") is not None}
-    assert len(gaps_by_verify) == 73, "each audited scenario appears once as a typed gap"
+    assert len(gaps_by_verify) == 177, "each audited scenario appears once as a typed gap"
     for row in rows:
         gap = gaps_by_verify[row["verify"]]
         for field in ei.AUDIT_GAP_FIELDS:
@@ -333,7 +335,7 @@ def test_absence_probe_is_contract_derived():
 
 if __name__ == "__main__":
     tests = [
-        test_corpus_is_73_unique_scenarios_with_their_verification_commands,
+        test_corpus_is_177_unique_scenarios_with_their_verification_commands,
         test_corpus_write_is_deterministic_and_check_refuses_hand_edits,
         test_every_scenario_has_one_evidence_backed_verdict,
         test_witness_suite_passes,
