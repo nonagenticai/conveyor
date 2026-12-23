@@ -89,6 +89,43 @@ pub fn coherent_stance(stance: &str, effective_evidence: &str) -> String {
     }
 }
 
+/// The effective RQ entries a dossier should declare for the evidence it itself justifies.
+///
+/// Each `RQ-n:stance` entry is normalized with [`coherent_stance`] against [`max_evidence_level`],
+/// so a design-only dossier records `context` instead of the brief's `supports`/`refutes`. Entries
+/// without a `:stance` pair are preserved (trimmed), and an empty list stays empty.
+pub fn coherent_dossier_rqs(dossier: &Dossier) -> Vec<String> {
+    let effective = max_evidence_level(dossier);
+    dossier
+        .meta
+        .rqs
+        .iter()
+        .map(|entry| entry.trim())
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| match entry.split_once(':') {
+            Some((id, stance)) => {
+                let id = id.trim();
+                let stance = coherent_stance(stance, effective);
+                if id.is_empty() {
+                    entry.to_owned()
+                } else {
+                    format!("{id}:{stance}")
+                }
+            }
+            None => entry.to_owned(),
+        })
+        .collect()
+}
+
+/// Rewrite a dossier's `[meta].rqs` to the coherent stances its evidence justifies.
+///
+/// Called by `blog.dossier_merge` after capture metadata is attached and before the merged
+/// document is written, so the merged dossier the review certifies and publish ships agrees with
+/// `blog.contract_build`'s effective RQ stances without a second document rewrite.
+pub fn normalize_dossier_rqs(dossier: &mut Dossier) {
+    dossier.meta.rqs = coherent_dossier_rqs(dossier);
+}
+
 /// Whether an external source claim asserts conveyor implementation detail its capture does not
 /// contain.
 ///

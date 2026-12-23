@@ -155,7 +155,11 @@ open_questions, dropped}}`. Dedupe key: `(source_id, normalized chapters, pages,
 case-folded quote)`. The first occurrence in document order wins; a second row with the same key but
 a different `text` or `pages` becomes a conflict entry, never a silent choice. `stable_id` is
 `c` + 12 hex of SHA-256 over `(dossier_slug, source_id, chapters, pages, normalized quote/text)`.
-Re-running on the same inputs is byte-identical.
+Re-running on the same inputs is byte-identical. `[meta].rqs` is normalized against the evidence
+the merged dossier justifies (`coherent_dossier_rqs`: design-only evidence downgrades `supports`/
+`refutes` to `context`), so the merged dossier the review certifies and `blog.publish` ships agrees
+with `blog.contract_build`'s effective RQ stances; `blog.contract_build` refuses a supplied dossier
+whose `[meta].rqs` differs from the effective contract rqs with `dossier_rqs_incoherent`.
 
 **`blog.dossier_validate`** — in `{dossier: document_id | inline, article?: {citations, declared_sources},
 sources_registry?: document_id}`; out `{ok, errors[], warnings[], coverage: {cited_then_claimed,
