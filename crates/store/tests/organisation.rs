@@ -851,8 +851,8 @@ async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
     assert_eq!(first.len(), 1, "one tenant targeted");
     assert_eq!(first[0].0, "AHTAPol");
     assert_eq!(
-        first[0].1.created, 19,
-        "1 industry + 4 departments + 14 jobs (nine activated, five added)"
+        first[0].1.created, 33,
+        "1 industry + 4 departments + 14 jobs (nine activated, five added) + 14 research seats"
     );
     assert_eq!(
         first[0].1.releases_published, 14,

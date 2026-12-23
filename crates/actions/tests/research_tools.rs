@@ -242,7 +242,8 @@ async fn an_unset_scraper_destination_is_a_typed_refusal() {
 // ── R8 (#3423) — the research toolkit and its tools ────────────────────────────────────────
 
 /// R8.1 — every research toolkit tool names a registered internal action with a closed input
-/// schema and a declared effect class, and the toolkit binds all ten tools.
+/// schema and a declared effect class, and the toolkit binds all thirteen tools (the ten R8
+/// tools plus the three R15 tools).
 ///
 /// @verify=R8.1
 #[test]
@@ -261,9 +262,13 @@ fn research_toolkit_declares_closed_schemas_and_effect_classes() {
         toolkit.status, "draft",
         "draft until a live probe receipt exists"
     );
-    assert_eq!(toolkit.tools.len(), 10, "all ten research tools are bound");
+    assert_eq!(
+        toolkit.tools.len(),
+        13,
+        "all thirteen research tools are bound"
+    );
 
-    let expected: [(&str, &str, Effect); 10] = [
+    let expected: [(&str, &str, Effect); 13] = [
         ("source_resolve", "research.source_resolve", Effect::Write),
         ("source_capture", "research.source_capture", Effect::Write),
         ("citation_verify", "research.citation_verify", Effect::Read),
@@ -274,6 +279,13 @@ fn research_toolkit_declares_closed_schemas_and_effect_classes() {
         ("dedupe_cluster", "research.dedupe_cluster", Effect::Write),
         ("manifest_build", "research.manifest_build", Effect::Read),
         ("snapshot_verify", "research.snapshot_verify", Effect::Read),
+        ("repo_capture", "research.repo_capture", Effect::Write),
+        (
+            "guideline_register",
+            "research.guideline_register",
+            Effect::Write,
+        ),
+        ("output_signoff", "research.output_signoff", Effect::Write),
     ];
     for (key, action, effect) in expected {
         let tool = toolkit

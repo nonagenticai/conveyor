@@ -2539,6 +2539,181 @@
         {"action": "research.interpretation_accept", "decision_class": "approve", "allowed": true},
         {"action": "research.regulatory_adr_accept", "decision_class": "approve", "allowed": true}
       ]
+    },
+    {
+      "title": "Information specialist",
+      "industry": "research",
+      "department": "discovery",
+      "job": "information_specialist",
+      "authority": []
+    },
+    {
+      "title": "Screening reviewer",
+      "industry": "research",
+      "department": "discovery",
+      "job": "screening_reviewer",
+      "authority": []
+    },
+    {
+      "title": "Systematic reviewer",
+      "industry": "research",
+      "department": "evidence",
+      "job": "systematic_reviewer",
+      "authority": []
+    },
+    {
+      "title": "Data extractor",
+      "industry": "research",
+      "department": "evidence",
+      "job": "data_extractor",
+      "authority": []
+    },
+    {
+      "title": "Appraiser",
+      "industry": "research",
+      "department": "evidence",
+      "job": "appraiser",
+      "authority": []
+    },
+    {
+      "title": "Methodologist",
+      "industry": "research",
+      "department": "synthesis",
+      "job": "methodologist",
+      "authority": []
+    },
+    {
+      "title": "Statistician",
+      "industry": "research",
+      "department": "synthesis",
+      "job": "statistician",
+      "authority": []
+    },
+    {
+      "title": "Synthesis author",
+      "industry": "research",
+      "department": "synthesis",
+      "job": "synthesis_author",
+      "authority": []
+    },
+    {
+      "title": "Legal analyst",
+      "industry": "research",
+      "department": "legal",
+      "job": "legal_analyst",
+      "authority": []
+    },
+    {
+      "title": "Terminology curator",
+      "industry": "research",
+      "department": "legal",
+      "job": "terminology_curator",
+      "authority": []
+    },
+    {
+      "title": "Report author",
+      "industry": "research",
+      "department": "output",
+      "job": "report_author",
+      "authority": []
+    },
+    {
+      "title": "Publication manager",
+      "industry": "research",
+      "department": "output",
+      "job": "publication_manager",
+      "authority": []
+    },
+    {
+      "title": "Information specialist",
+      "industry": "health-technology-assessment",
+      "department": "evidence",
+      "job": "information_specialist",
+      "authority": []
+    },
+    {
+      "title": "Screening reviewer",
+      "industry": "health-technology-assessment",
+      "department": "evidence",
+      "job": "screening_reviewer",
+      "authority": []
+    },
+    {
+      "title": "Systematic reviewer",
+      "industry": "health-technology-assessment",
+      "department": "evidence",
+      "job": "systematic_reviewer",
+      "authority": []
+    },
+    {
+      "title": "Data extractor",
+      "industry": "health-technology-assessment",
+      "department": "evidence",
+      "job": "data_extractor",
+      "authority": []
+    },
+    {
+      "title": "Appraiser",
+      "industry": "health-technology-assessment",
+      "department": "evidence",
+      "job": "appraiser",
+      "authority": []
+    },
+    {
+      "title": "Health economist",
+      "industry": "health-technology-assessment",
+      "department": "health economics",
+      "job": "health_economist",
+      "authority": []
+    },
+    {
+      "title": "Biostatistician",
+      "industry": "health-technology-assessment",
+      "department": "health economics",
+      "job": "biostatistician",
+      "authority": []
+    },
+    {
+      "title": "HTA analyst",
+      "industry": "health-technology-assessment",
+      "department": "assessment",
+      "job": "hta_analyst",
+      "authority": []
+    },
+    {
+      "title": "Report author",
+      "industry": "health-technology-assessment",
+      "department": "assessment",
+      "job": "report_author",
+      "authority": []
+    },
+    {
+      "title": "Research lead",
+      "industry": "health-technology-assessment",
+      "department": "assessment",
+      "job": "research_lead",
+      "authority": [{"action": "research.protocol_lock", "decision_class": "approve", "allowed": true}]
+    },
+    {
+      "title": "Legal analyst",
+      "industry": "health-technology-assessment",
+      "department": "assessment",
+      "job": "legal_analyst",
+      "authority": []
+    },
+    {
+      "title": "Guideline methodologist",
+      "industry": "health-technology-assessment",
+      "department": "guidelines",
+      "job": "guideline_methodologist",
+      "authority": []
+    },
+    {
+      "title": "Terminology curator",
+      "industry": "health-technology-assessment",
+      "department": "guidelines",
+      "job": "terminology_curator",
+      "authority": []
     }
   ]
 }

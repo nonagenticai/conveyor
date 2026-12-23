@@ -580,13 +580,12 @@ async fn seed_research_governance(
     department_ids: &[(String, Uuid)],
     job_ids: &[(String, Uuid)],
 ) -> Result<(), SeedError> {
-    let Some(department_id) = department_ids
+    if !department_ids
         .iter()
-        .find(|(name, _)| name == RESEARCH_GOVERNANCE_DEPARTMENT)
-        .map(|(_, id)| *id)
-    else {
+        .any(|(name, _)| name == RESEARCH_GOVERNANCE_DEPARTMENT)
+    {
         return Ok(());
-    };
+    }
     sqlx::query(
         "INSERT INTO meeting_type
              (tenant_id, key, name, purpose, quorum, decision_rule, status, version)
@@ -615,36 +614,57 @@ async fn seed_research_governance(
     .bind(RESEARCH_GOVERNANCE_MEETING_TYPE_KEY)
     .execute(&mut *conn)
     .await?;
-    let Some(lead_job_id) = job_ids
-        .iter()
-        .find(|(key, _)| key == "research_lead")
-        .map(|(_, id)| *id)
-    else {
-        return Ok(());
-    };
-    let seat: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM position
-          WHERE tenant_id = $1 AND chain = 'line' AND scope_kind = 'department'
-            AND department_id = $2 AND job_id = $3 AND parent_position_id IS NULL",
-    )
-    .bind(tenant_id)
-    .bind(department_id)
-    .bind(lead_job_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let Some(position_id) = seat else {
-        return Ok(());
-    };
-    sqlx::query(
-        "INSERT INTO raci_assignment (tenant_id, subject_kind, subject_id, letter, position_id)
-         VALUES ($1, 'department', $2, 'A', $3)
-         ON CONFLICT DO NOTHING",
-    )
-    .bind(tenant_id)
-    .bind(department_id)
-    .bind(position_id)
-    .execute(&mut *conn)
-    .await?;
+    // R15-E: every research department carries one RACI accountable row naming its lead seat —
+    // the research governance department keeps `research_lead`, the other departments name
+    // their principal seat (`information_specialist`, `systematic_reviewer`, `methodologist`,
+    // `legal_analyst`, `publication_manager`). Every seat is vacant by construction, so an
+    // accountable exists with no holder until a tenant seats one.
+    for (department_name, job_key) in [
+        (RESEARCH_GOVERNANCE_DEPARTMENT, "research_lead"),
+        ("discovery", "information_specialist"),
+        ("evidence", "systematic_reviewer"),
+        ("synthesis", "methodologist"),
+        ("legal", "legal_analyst"),
+        ("output", "publication_manager"),
+    ] {
+        let Some(department_id) = department_ids
+            .iter()
+            .find(|(name, _)| name == department_name)
+            .map(|(_, id)| *id)
+        else {
+            continue;
+        };
+        let Some(job_id) = job_ids
+            .iter()
+            .find(|(key, _)| key == job_key)
+            .map(|(_, id)| *id)
+        else {
+            continue;
+        };
+        let seat: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM position
+              WHERE tenant_id = $1 AND chain = 'line' AND scope_kind = 'department'
+                AND department_id = $2 AND job_id = $3 AND parent_position_id IS NULL",
+        )
+        .bind(tenant_id)
+        .bind(department_id)
+        .bind(job_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some(position_id) = seat else {
+            continue;
+        };
+        sqlx::query(
+            "INSERT INTO raci_assignment (tenant_id, subject_kind, subject_id, letter, position_id)
+             VALUES ($1, 'department', $2, 'A', $3)
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(tenant_id)
+        .bind(department_id)
+        .bind(position_id)
+        .execute(&mut *conn)
+        .await?;
+    }
     Ok(())
 }
 

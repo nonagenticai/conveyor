@@ -235,8 +235,8 @@
       "status": "draft",
       "toolkit": "research",
       "governing_decision": "conveyor#3423 R8 (research capability tools; PLAN.md \u00a7 R8)",
-      "carried_by": "seed/toolkits/research.json (draft; 10 research_* tools)",
-      "evidence": "seed/toolkits/research.json; docs/plans/research-capability/PLAN.md \u00a7 R8"
+      "carried_by": "seed/toolkits/research.json (draft; 13 research_* tools)",
+      "evidence": "seed/toolkits/research.json; docs/plans/research-capability/PLAN.md \u00a7 R8, \u00a7 R15"
     }
   ]
 }

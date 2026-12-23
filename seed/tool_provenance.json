@@ -61,7 +61,7 @@
       "label": "conveyor-research",
       "status": "live",
       "services": ["research"],
-      "evidence": "crates/actions/src/research.rs (R8 research tools); seed/toolkits/research.json"
+      "evidence": "crates/actions/src/research.rs (R8 + R15 research tools); seed/toolkits/research.json"
     },
     {
       "label": "conveyor-operations",
@@ -1052,6 +1052,15 @@
     { "source": "conveyor-research", "operation": "research.snapshot_verify", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
       "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
       "disposition": "ALREADY-PRESENT", "target": "tool:research.snapshot_verify" },
+    { "source": "conveyor-research", "operation": "research.repo_capture", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_repo_capture.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.repo_capture" },
+    { "source": "conveyor-research", "operation": "research.guideline_register", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_profile_schema.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.guideline_register" },
+    { "source": "conveyor-research", "operation": "research.output_signoff", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_profile_schema.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.output_signoff" },
     { "source": "conveyor-operations", "operation": "ops.k8s_pods", "method": "GET", "path": "/api/v1/namespaces/{namespace}/pods",
       "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
       "disposition": "ALREADY-PRESENT", "target": "tool:ops.pods" },
