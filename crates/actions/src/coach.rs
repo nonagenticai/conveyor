@@ -1390,22 +1390,15 @@ async fn coach_triage(
     ctx: HandlerCtx,
     input: CoachTriageIn,
 ) -> Result<HandlerOutput<InterruptionOut>, ActionError> {
-    let triage_class = input.triage_class.trim();
-    if !store::coach::TRIAGE_CLASSES.contains(&triage_class) {
+    let provided_class = input.triage_class.trim();
+    if !store::coach::TRIAGE_CLASSES.contains(&provided_class) {
         return Err(invalid(
             "triage_class",
             "invalid_value",
             format!(
-                "{triage_class:?} is not one of {}",
+                "{provided_class:?} is not one of {}",
                 store::coach::TRIAGE_CLASSES.join(", ")
             ),
-        ));
-    }
-    if !(0.0..=1.0).contains(&input.confidence) {
-        return Err(invalid(
-            "confidence",
-            "out_of_range",
-            "confidence is a number between 0 and 1",
         ));
     }
     let narrative = input.narrative.trim();
@@ -1416,13 +1409,75 @@ async fn coach_triage(
             "the triage owes the human a diagnosis",
         ));
     }
-    let confidence = Decimal::try_from(input.confidence)
+    let interruption =
+        store::coach::get_interruption_tx(&mut *tx, ctx.tenant, input.interruption_id)
+            .await
+            .map_err(|error| store_failure("coach.triage: read the interruption", error))?
+            .ok_or_else(|| ActionError::resource_not_found("coach interruption"))?;
+    // SPEC_V2 §7.3: the triage class is a laya decision over the closed option set when the
+    // tenant has an effective `coach.triage` policy; the caller/agent-supplied class is never
+    // the decision (it is only accepted as a legacy input when no policy exists).
+    let facts = json!({
+        "signature": interruption.signature,
+        "state": interruption.state,
+        "narrative": narrative,
+    });
+    let (triage_class, confidence_value) = match crate::decision_case::decide(
+        &mut *tx,
+        &ctx,
+        crate::decision_case::CaseInput {
+            kind: "coach.triage",
+            gate: None,
+            question: "Which triage class fits this interruption?",
+            facts: &facts,
+            project_id: None,
+            card_id: Some(interruption.coach_card_id),
+            meta: Some(json!({"interruption_id": input.interruption_id})),
+        },
+    )
+    .await?
+    {
+        Some(decision) => {
+            if !decision.accepted() {
+                return Err(crate::decision_case::refusal("coach.triage", &decision));
+            }
+            let answer = decision.answer.trim().to_owned();
+            if !store::coach::TRIAGE_CLASSES.contains(&answer.as_str()) {
+                return Err(ActionError::new(
+                    503,
+                    "gate_unavailable",
+                    format!(
+                        "the coach.triage decision answered {answer:?}, outside the closed triage set"
+                    ),
+                ));
+            }
+            (answer, decision.confidence.unwrap_or(0.0))
+        }
+        None => {
+            if !(0.0..=1.0).contains(&input.confidence) {
+                return Err(invalid(
+                    "confidence",
+                    "out_of_range",
+                    "confidence is a number between 0 and 1",
+                ));
+            }
+            (provided_class.to_owned(), input.confidence)
+        }
+    };
+    if !(0.0..=1.0).contains(&confidence_value) {
+        return Err(invalid(
+            "confidence",
+            "out_of_range",
+            "confidence is a number between 0 and 1",
+        ));
+    }
+    let confidence = Decimal::try_from(confidence_value)
         .map_err(|error| store_failure("coach.triage: convert the confidence", error))?;
     let interruption = store::coach::record_triage_tx(
         &mut *tx,
         ctx.tenant,
         input.interruption_id,
-        triage_class,
+        &triage_class,
         confidence,
         narrative,
     )
@@ -1446,7 +1501,7 @@ async fn coach_triage(
         json!({
             "interruption_id": interruption.id,
             "triage_class": interruption.triage_class,
-            "confidence": input.confidence,
+            "confidence": confidence_value,
         }),
     )
     .await?;
@@ -1526,8 +1581,8 @@ async fn coach_remedy(
         .confidence
         .map(|value| value.to_string().parse::<f64>().unwrap_or(0.0))
         .unwrap_or(0.0);
-    let named = input.remedy_class.as_deref().map(str::trim);
-    if let Some(remedy) = named
+    let named_input = input.remedy_class.as_deref().map(str::trim);
+    if let Some(remedy) = named_input
         && !store::coach::REMEDY_CLASSES.contains(&remedy)
     {
         return Err(invalid(
@@ -1539,6 +1594,47 @@ async fn coach_remedy(
             ),
         ));
     }
+    // SPEC_V2 §7.3: when an effective `coach.remedy` policy exists the remedy class is the
+    // laya decision over the closed remedy set, never the caller/agent-supplied class.
+    let remedy_facts = json!({
+        "triage_class": triage_class,
+        "confidence": confidence,
+        "signature": interruption.signature,
+    });
+    let decided_remedy = match crate::decision_case::decide(
+        &mut *tx,
+        &ctx,
+        crate::decision_case::CaseInput {
+            kind: "coach.remedy",
+            gate: None,
+            question: "Which remedy fits this interruption?",
+            facts: &remedy_facts,
+            project_id: None,
+            card_id: Some(interruption.coach_card_id),
+            meta: Some(json!({"interruption_id": interruption.id})),
+        },
+    )
+    .await?
+    {
+        Some(decision) => {
+            if !decision.accepted() {
+                return Err(crate::decision_case::refusal("coach.remedy", &decision));
+            }
+            let answer = decision.answer.trim().to_owned();
+            if !store::coach::REMEDY_CLASSES.contains(&answer.as_str()) {
+                return Err(ActionError::new(
+                    503,
+                    "gate_unavailable",
+                    format!(
+                        "the coach.remedy decision answered {answer:?}, outside the closed remedy set"
+                    ),
+                ));
+            }
+            Some(answer)
+        }
+        None => None,
+    };
+    let named = decided_remedy.as_deref().or(named_input);
     // T4-AM-01: after the closed set, the class→remedy matrix and the confidence floor are the
     // only gates. A refused cell is a typed refusal naming the cell; below the floor the coach
     // asks a human, never acts (P1.1, P1.2).

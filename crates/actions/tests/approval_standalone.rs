@@ -21,7 +21,7 @@ use uuid::Uuid;
 
 /// A request as an admin caller (holds `approvals:write` and `ops:write`) in the engine's lane.
 ///
-/// T7 (#958): `ops.scale` is broker-only, so these gate/authorisation tests carry the authority
+/// T7 (#958): `ops.k8s_scale` is broker-only, so these gate/authorisation tests carry the authority
 /// the broker passes ([`conveyor_actions::Authority::Internal`]) rather than a direct one.
 fn request_as(actor: Uuid, action: &str, input: Value, approval_id: Option<Uuid>) -> InvokeRequest {
     InvokeRequest {
@@ -91,11 +91,11 @@ async fn a_standalone_gate_authorises_the_call_it_names() {
             seeded.user_id,
             "approvals.request",
             json!({
-                "gate": "ops.scale",
+                "gate": "ops.k8s_scale",
                 "kind": "action",
-                "action": "ops.scale",
+                "action": "ops.k8s_scale",
                 "input": scale_input(),
-                // T7 / v1-w1b-4: ops.scale is in the §6.5 dual-control set, so the gate opens
+                // T7 / v1-w1b-4: ops.k8s_scale is in the §6.5 dual-control set, so the gate opens
                 // with a two-decision quorum and two distinct humans have to decide it.
                 "required_decisions": 2,
                 "description": "scale conveyor to 3",
@@ -139,7 +139,7 @@ async fn a_standalone_gate_authorises_the_call_it_names() {
         seeded.tenant,
         request_as(
             seeded.user_id,
-            "ops.scale",
+            "ops.k8s_scale",
             scale_input(),
             Some(Uuid::parse_str(&approval_id).expect("uuid")),
         ),
@@ -192,7 +192,7 @@ async fn a_standalone_gate_authorises_the_call_it_names() {
         seeded.tenant,
         request_as(
             seeded.user_id,
-            "ops.scale",
+            "ops.k8s_scale",
             scale_input(),
             Some(Uuid::parse_str(&approval_id).expect("uuid")),
         ),
@@ -217,9 +217,9 @@ async fn a_second_principal_decides_a_gate_the_first_requested() {
             seeded.user_id,
             "approvals.request",
             json!({
-                "gate": "ops.scale",
+                "gate": "ops.k8s_scale",
                 "kind": "action",
-                "action": "ops.scale",
+                "action": "ops.k8s_scale",
                 "input": scale_input(),
                 "description": "scale conveyor to 3",
                 // This test is about the computed target and the requester, not evidence;
@@ -328,9 +328,9 @@ async fn a_gate_whose_target_cannot_be_computed_is_refused() {
             seeded.user_id,
             "approvals.request",
             json!({
-                "gate": "ops.restart",
+                "gate": "ops.k8s_restart",
                 "kind": "action",
-                "action": "ops.restart",
+                "action": "ops.k8s_restart",
                 // `target_restart` refuses a blank namespace before any cluster call.
                 "input": {"namespace": "", "deployment": "conveyor"},
             }),
@@ -352,13 +352,13 @@ async fn a_waived_action_needs_no_gate_at_all() {
     support::set_env("OPS_API_URL", "http://127.0.0.1:1");
     support::set_env("OPS_TOKEN", "");
 
-    seed_earned_waiver(&pg, seeded.tenant, "ops.scale").await;
+    seed_earned_waiver(&pg, seeded.tenant, "ops.k8s_scale").await;
 
     let outcome = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request_as(seeded.user_id, "ops.scale", scale_input(), None),
+        request_as(seeded.user_id, "ops.k8s_scale", scale_input(), None),
     )
     .await
     .expect("a waived action runs with no gate");

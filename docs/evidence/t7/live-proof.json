@@ -1,0 +1,81 @@
+{
+  "approval": {
+    "decided_at": "2026-12-21T07:26:31.241363Z",
+    "decided_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "decided_by_kind": "human",
+    "decided_by_label": "conveyor-approver",
+    "gate": "ops.mitigate",
+    "id": "01a2977e-95fa-7f6f-813d-4954a25aa967",
+    "requester": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    "requester_label": "FR Test",
+    "target": "incident/01a2977e-6125-79c9-b37e-da7666832af2/nonagentic-ops/deployment/ops-proof/restart"
+  },
+  "cleanup": {
+    "deleted": true,
+    "deployment": "ops-proof",
+    "namespace": "nonagentic-ops",
+    "read_back": "deployment not found (kubectl -n nonagentic-ops get deployment ops-proof -> NotFound)"
+  },
+  "executed_at": "2026-12-21T07:31:16.290027Z",
+  "incident": {
+    "card_id": "01a2977e-6125-79c9-b37e-da7666832af2",
+    "detected_at": "2026-12-21T07:26:10.872550+00:00",
+    "mitigated_at": "2026-12-21T07:30:31.803405+00:00",
+    "postmortem_asset_id": "01a29782-7f84-7e67-a3e5-5ad4c99139c0",
+    "resolved_at": "2026-12-21T07:30:46.728585+00:00",
+    "service": "ops-proof",
+    "states": [
+      "open",
+      "triaged",
+      "mitigated",
+      "resolved"
+    ],
+    "triaged_at": "2026-12-21T07:26:20.976147+00:00"
+  },
+  "mitigation": {
+    "action": "ops.k8s_restart",
+    "approval_id": "01a2977e-95fa-7f6f-813d-4954a25aa967",
+    "read_back": {
+      "approval_id": "01a2977e-95fa-7f6f-813d-4954a25aa967",
+      "checks": [
+        {
+          "detail": "spec.template.metadata.annotations[kubectl.kubernetes.io/restartedAt] = \"2026-12-21T07:30:31.142494+00:00\"",
+          "name": "restarted_at_annotation",
+          "ok": true
+        }
+      ],
+      "deployment": "ops-proof",
+      "dry_run": false,
+      "namespace": "nonagentic-ops",
+      "operation": "restart",
+      "request": {
+        "body": {
+          "spec": {
+            "template": {
+              "metadata": {
+                "annotations": {
+                  "kubectl.kubernetes.io/restartedAt": "2026-12-21T07:30:31.142494+00:00"
+                }
+              }
+            }
+          }
+        },
+        "method": "PATCH",
+        "path": "/apis/apps/v1/namespaces/nonagentic-ops/deployments/ops-proof",
+        "query": []
+      },
+      "target": "nonagentic-ops/deployment/ops-proof/restart"
+    },
+    "target": "nonagentic-ops/deployment/ops-proof/restart"
+  },
+  "postmortem": {
+    "asset_id": "01a29782-7f84-7e67-a3e5-5ad4c99139c0",
+    "linked": true
+  },
+  "schema": "conveyor-t7-live-proof/v1",
+  "tenant": "nonagentic",
+  "triage": {
+    "narrative": "The injected workload exits 1 on start; the runbook restarts it and reads the rollout back.",
+    "runbook_procedure_id": "01a1f7f4-73c9-7048-b522-a456390a7434"
+  }
+}

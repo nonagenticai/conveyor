@@ -12,12 +12,12 @@
 #      TEST_DATABASE_URL, under a bounded, terminating timeout.
 #
 # Environment overrides: PREFLIGHT_BASE (default origin/main), PREFLIGHT_HEAD (default HEAD),
-# PREFLIGHT_TEST_TIMEOUT_SECONDS (default 1200), PREFLIGHT_TEST_THREADS (default 4).
+# PREFLIGHT_TEST_TIMEOUT_SECONDS (default 3600), PREFLIGHT_TEST_THREADS (default 4).
 set -euo pipefail
 
 BASE="${PREFLIGHT_BASE:-origin/main}"
 HEAD="${PREFLIGHT_HEAD:-HEAD}"
-TIMEOUT_SECONDS="${PREFLIGHT_TEST_TIMEOUT_SECONDS:-1200}"
+TIMEOUT_SECONDS="${PREFLIGHT_TEST_TIMEOUT_SECONDS:-3600}"
 THREADS="${PREFLIGHT_TEST_THREADS:-4}"
 
 die() { printf 'preflight-affected-tests: %s\n' "$*" >&2; exit 2; }

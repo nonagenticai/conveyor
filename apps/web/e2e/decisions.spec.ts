@@ -9,7 +9,7 @@ test("the decisions destination renders the ladder and policy reads", async ({ p
   await expect(page.getByRole("heading", { name: "Recorded decisions" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Decision policies" })).toBeVisible();
 
-  const rows = page.locator("table.table tbody tr");
+  const rows = page.locator('[data-testid="decisions-table"] tbody tr');
   const ladderEmpty = page.getByText("No ladder decision in this tenant yet.");
   const policyEmpty = page.getByText("No decision policy in this tenant yet.");
   await expect(rows.first().or(ladderEmpty)).toBeVisible();

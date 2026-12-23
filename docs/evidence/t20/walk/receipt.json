@@ -1,24 +1,25 @@
 {
   "schema": "t20-walk-proof/v1",
   "unit": "conveyor#3191",
-  "recorded_at": "2026-12-21T08:09:24Z",
-  "head_sha": "f40b53d5137c69f430e5a74c0ef097727632ee6a",
-  "branch": "issue/3191-t20-walk-organisation-view-preset",
+  "recorded_at": "2026-12-22T05:50:02Z",
+  "head_sha": "8ed44b4319ad69ba4ebb911df863a6e70c476134",
+  "branch": "issue/3133-wave2-completion",
   "run": {
     "kind": "local",
     "run_id": null,
-    "command": "PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice E2E_PRESENCE_CLAIM=1 BASE_URL=http://127.0.0.1:18932 WALK_REPORT=/tmp/walk3191-report.json npx playwright test e2e/portfolio-organisation/org-chart.spec.ts e2e/portfolio-organisation/raci.spec.ts e2e/portfolio-organisation/seat.spec.ts",
+    "command": "PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice E2E_PRESENCE_CLAIM=1 BASE_URL=http://127.0.0.1:18941 WALK_REPORT=/tmp/t20walk-report.json npx playwright test e2e/portfolio-organisation/org-chart.spec.ts e2e/portfolio-organisation/raci.spec.ts e2e/portfolio-organisation/seat.spec.ts",
     "cwd": "apps/walk",
     "workflow_route": ".github/workflows/walk.yml:349-358 (the walk Playwright suite step: npx playwright test in apps/walk with PLAYWRIGHT_CHANNEL=chromium and DEV_AUTH_TOKEN=dev:alice)",
-    "started_at": "2026-12-21T08:09:11.063Z",
-    "duration_ms": 13387.203,
+    "started_at": "2026-12-22T05:49:37.966Z",
+    "duration_ms": 14175.846,
     "server": {
       "binary": "/private/tmp/t18-3141-bin/conveyor",
       "bytes": 327535592,
+      "sha256": "238b9ae3914f11e554b4cfad56ab458d272454cd526471821f5b29c4be9b4ab8",
       "built_at": "2026-12-21T07:03:00+01:00",
-      "provenance": "prebuilt local main binary; git diff ae6c9ae6f5..6f9428ac72 -- crates apps/server apps/walk migrations Cargo.toml Cargo.lock fixtures scripts/db-roles.sql is empty, and the delivery base 6f9428ac72 is the parent of head_sha"
+      "provenance": "prebuilt local binary from main 6f9428 (server actions for the organisation routes unchanged); walk app served from the branch worktree at head_sha"
     },
-    "walk_app": "served directly from the worktree at head_sha (apps/walk/dev-server.mjs static files, no build step)"
+    "walk_app": "served directly from the worktree at head_sha (apps/walk/dev-server.mjs static files, no build step); loopback backend ports 18940/18941"
   },
   "result": "pass",
   "summary": {
@@ -36,22 +37,22 @@
         {
           "name": "the chart renders the graph and a node is a URL",
           "status": "passed",
-          "duration_ms": 1556
+          "duration_ms": 1752
         },
         {
           "name": "a scope with no seat says what would create one",
           "status": "passed",
-          "duration_ms": 966
+          "duration_ms": 1117
         },
         {
           "name": "a malformed scope is the server's 422 naming scope_id",
           "status": "passed",
-          "duration_ms": 1052
+          "duration_ms": 1000
         },
         {
           "name": "a failed chart read is the problem panel",
           "status": "passed",
-          "duration_ms": 962
+          "duration_ms": 955
         }
       ]
     },
@@ -62,17 +63,17 @@
         {
           "name": "the matrix renders and a second A is refused with the server's code",
           "status": "passed",
-          "duration_ms": 2141
+          "duration_ms": 1341
         },
         {
           "name": "an empty matrix is the exact message",
           "status": "passed",
-          "duration_ms": 949
+          "duration_ms": 1215
         },
         {
           "name": "a failed matrix read is the problem panel",
           "status": "passed",
-          "duration_ms": 936
+          "duration_ms": 976
         }
       ]
     },
@@ -83,12 +84,12 @@
         {
           "name": "a seat page shows its chain and an unknown id is a not-found state",
           "status": "passed",
-          "duration_ms": 1833
+          "duration_ms": 2091
         },
         {
           "name": "entering a seat changes the view preset only, never a privilege",
           "status": "passed",
-          "duration_ms": 1820
+          "duration_ms": 2256
         }
       ]
     }
@@ -99,7 +100,7 @@
     "apps/walk/e2e/portfolio-organisation/seat.spec.ts": "30f98acb5c9a691d7adc78e7dca299a00974028747e1b8ecb29b3d051847d577",
     "apps/walk/src/destinations/org-chart.js": "1cd15282dd6727ba51da7b4287815a4fb0144f511d4e6eb411589d5fb83b35a2",
     "apps/walk/src/destinations/seat.js": "23ba8a108e43a528fa88f5e21c90590ccce60f49dc31fb81500940d63769b949",
-    "apps/walk/src/router/routes/portfolio-organisation.js": "58e391781daf60341f581713f3ac3b0a33a373f5dbe920e2d9e516e8437ff8b4",
+    "apps/walk/src/router/routes/portfolio-organisation.js": "fb9b99ecfcd13f3bb0607df1c6bbe9c7751843630e036a66735b2fe7c7c79c1a",
     "apps/walk/features/organisation.feature": "1bb2743875782ceb84a47df9f385e25416d69d494e0e5380a2dcc8b869b5b4f8"
   },
   "route_parity": [

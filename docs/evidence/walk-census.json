@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-22",
-    "git_sha": "67bc04b28da6a46ee3e20d8fc7f507c26477d329",
+    "date": "2026-12-23",
+    "git_sha": "a20ff8acdcd7a1ff90eaae474979d8a635005137",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 82,
-    "actions": 1252,
-    "attrs": 1136,
+    "routes": 83,
+    "actions": 1255,
+    "attrs": 1139,
     "manual": 116
   },
   "provenance": {
-    "app_sha256": "93dfc121a41fff246429676c7e58129bcce2cce8e43be4fe1431f43407e17082",
-    "actions_sha256": "2ffabde7e57687739ab251524fa59d27db2432e14f8f2ae0cd9d8d112724c269",
-    "actions_json_sha256": "b87871c813a3aa261474c5d26394f46876420abe0698f81da7cfc3faedd39a04",
+    "app_sha256": "8cefe28f3c0e504dd33b23509a0be397b90a490692cb8a70589e4ecfe44703be",
+    "actions_sha256": "88563e6074d1e7d33fd53fb955c85e51671eaf55abe0187d8fcd9fd0ed3ad4c9",
+    "actions_json_sha256": "dc5559aecf45cd7898c3b32da5418bace07fefffcc633f2063bc9faa6161e305",
     "scope_map_entries": 85
   },
   "routes": [
@@ -566,6 +566,15 @@
       "pattern": "/projects/:project_id",
       "walk": "/projects/:project_id",
       "view": "ProjectWorkspace",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/portfolio/projects.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/projects/:project_id/wp/:card_id",
+      "walk": "/projects/:project_id/wp/:card_id",
+      "view": "WorkPackageBoardScreen",
       "room": "portfolio",
       "owner": "T18",
       "spec": "e2e/portfolio/projects.spec.ts",
@@ -2842,13 +2851,13 @@
       "name": "benefits.realization_plan",
       "source": "attr",
       "kind": "internal",
-      "effect": "read",
+      "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
-      "idempotent": true,
+      "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
-        "portfolio:read"
+        "portfolio:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -6763,6 +6772,21 @@
       "status": "absent"
     },
     {
+      "name": "development_projects.deploy",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "development_projects.deploy_gate",
       "source": "attr",
       "kind": "internal",
@@ -6824,6 +6848,21 @@
       "status": "absent"
     },
     {
+      "name": "development_projects.live_verify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "development_projects.merge_gate",
       "source": "attr",
       "kind": "internal",
@@ -6878,7 +6917,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 30000,
+      "timeout_ms": 75000,
       "scopes": [
         "projects:write"
       ],
@@ -12326,21 +12365,6 @@
       "status": "absent"
     },
     {
-      "name": "ops.ci_status",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
       "name": "ops.dependency_health",
       "source": "attr",
       "kind": "internal",
@@ -12356,52 +12380,7 @@
       "status": "absent"
     },
     {
-      "name": "ops.deployments",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.events",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.flag_flip",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "destructive",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.flux_status",
+      "name": "ops.git_ci_status",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -12492,7 +12471,67 @@
       "status": "absent"
     },
     {
-      "name": "ops.logs",
+      "name": "ops.k8s_deployments",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_events",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_flag_flip",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_flux_status",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_logs",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -12502,6 +12541,81 @@
       "timeout_ms": 60000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_pods",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_restart",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_rollback",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_scale",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.metrics",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -12518,21 +12632,6 @@
       "scopes": [
         "cards:write",
         "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.pods",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -12565,51 +12664,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "cards:write",
-        "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.restart",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "destructive",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.rollback",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "destructive",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.scale",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "destructive",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
         "ops:write"
       ],
       "metadata_complete": true,

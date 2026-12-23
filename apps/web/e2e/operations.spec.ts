@@ -49,12 +49,12 @@ function notice(page: Page) {
 }
 
 test("[four-state][refusal] a destructive write needs the approvals", async ({ page, request }) => {
-  await setPolicy(request, "ops.flag_flip", "required", "forbidden");
+  await setPolicy(request, "ops.k8s_flag_flip", "required", "forbidden");
   // SPEC_V2 §5.4: a destructive gate refuses to open with no typed evidence. This fixture's
   // subject is the gate, not a document, so the operator records the explicit audited waiver
   // reason in the shared picker and the gate opens — the write is still blocked behind it.
   const prompt = answerWaiverPrompt(page);
-  const before = (await pendingGates(request)).filter((gate) => gate.gate === "ops.flag_flip");
+  const before = (await pendingGates(request)).filter((gate) => gate.gate === "ops.k8s_flag_flip");
 
   await page.goto("/operations");
   await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
@@ -76,7 +76,7 @@ test("[four-state][refusal] a destructive write needs the approvals", async ({ p
   await expect(notice(page)).not.toContainText("The flag was flipped");
 
   // The gate exists, names the flag action and its target — the write is waiting, not done.
-  const after = (await pendingGates(request)).filter((gate) => gate.gate === "ops.flag_flip");
+  const after = (await pendingGates(request)).filter((gate) => gate.gate === "ops.k8s_flag_flip");
   expect(after.length).toBeGreaterThan(before.length);
   const opened = after.find((gate) => !before.some((old) => old.id === gate.id));
   expect(opened, "the attempt opened exactly one new gate").toBeTruthy();
@@ -87,7 +87,7 @@ test("[four-state][refusal] a destructive write needs the approvals", async ({ p
 // records what it resolved, and the approver reads it on the row. The evidence is the record the
 // gate protects, not a free-text paraphrase.
 test("a destructive gate records the evidence the operator attached", async ({ page, request }) => {
-  await setPolicy(request, "ops.flag_flip", "required", "forbidden");
+  await setPolicy(request, "ops.k8s_flag_flip", "required", "forbidden");
 
   // One approved governed asset, unique enough to search and rank first.
   const title = `Console evidence ${Date.now()}`;
@@ -112,12 +112,12 @@ test("a destructive gate records the evidence the operator attached", async ({ p
   await hit.getByRole("button", { name: "Attach" }).click();
   await expect(page.getByTestId("evidence-attached")).toContainText(asset.id);
 
-  const before = (await pendingGates(request)).filter((gate) => gate.gate === "ops.flag_flip");
+  const before = (await pendingGates(request)).filter((gate) => gate.gate === "ops.k8s_flag_flip");
   await page.getByRole("button", { name: "Flip the flag" }).click();
   await expect(notice(page)).toContainText("Blocked: a gate");
 
   // The gate carries the evidence the operator attached, resolved by the action.
-  const after = (await pendingGates(request)).filter((gate) => gate.gate === "ops.flag_flip");
+  const after = (await pendingGates(request)).filter((gate) => gate.gate === "ops.k8s_flag_flip");
   const opened = after.find((gate) => !before.some((old) => old.id === gate.id));
   expect(opened, "the attempt opened exactly one new gate").toBeTruthy();
   expect(opened!.evidence).toEqual([{ kind: "governed_asset", id: asset.id }]);
@@ -191,7 +191,7 @@ test("a refused cluster read shows the server's own problem panel", async ({ pag
   // The server's own sentence, not a loose keyword: a 403 renders as `not permitted: <detail>
   // [internal_action]`, and the detail is the refusal's own.
   await expect(panel).toContainText(
-    "not permitted: ops.pods is a cluster operation dispatched through tools.call",
+    "not permitted: ops.k8s_pods is a cluster operation dispatched through tools.call",
   );
 });
 
@@ -377,7 +377,7 @@ test("the host metrics, the dependency health and the stack render", async ({ pa
           pods: {
             state: "withheld",
             reason:
-              "no cluster credential in this process; ops.pods is dispatched through tools.call under a run's binding (#958)",
+              "no cluster credential in this process; ops.k8s_pods is dispatched through tools.call under a run's binding (#958)",
           },
           dependencies: {
             tier: "platform",
@@ -515,8 +515,8 @@ test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook 
     "documents.list",
     "review.inbox",
     "presence.list",
-    "ops.events",
-    "ops.ci_status",
+    "ops.k8s_events",
+    "ops.git_ci_status",
   ]);
   const invoked: string[] = [];
   page.on("request", (request) => {
@@ -538,8 +538,8 @@ test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook 
     "notifications.list",
     "positions.list",
     "review.inbox",
-    "ops.ci_status",
-    "ops.events",
+    "ops.git_ci_status",
+    "ops.k8s_events",
   ]);
   const previewActions = () => invoked.filter((name) => !shellReads.has(name));
 
@@ -612,10 +612,10 @@ test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook 
       "ops.mitigate",
       "ops.postmortem",
       "ops.resolve",
-      "ops.restart",
-      "ops.scale",
-      "ops.rollback",
-      "ops.flag_flip",
+      "ops.k8s_restart",
+      "ops.k8s_scale",
+      "ops.k8s_rollback",
+      "ops.k8s_flag_flip",
     ].includes(name),
   );
   expect(writes, "the dry-run preview executes no write").toEqual([]);

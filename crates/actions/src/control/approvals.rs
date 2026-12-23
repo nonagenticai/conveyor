@@ -550,6 +550,29 @@ async fn approvals_list(
     })
 }
 
+/// The required-decisions floor declared by a project's effective policy configuration
+/// (`values.policy.required_decisions` or `values.policy.<gate>.required_decisions`).
+fn policy_floor_from_config(document: &Value, gate: &str) -> Option<u16> {
+    let policy = document.get("values")?.get("policy")?;
+    let parse = |value: &Value| {
+        value
+            .as_u64()
+            .or_else(|| value.get("required_decisions").and_then(Value::as_u64))
+    };
+    let mut candidates = Vec::new();
+    if let Some(count) = parse(policy) {
+        candidates.push(count);
+    }
+    if let Some(count) = policy.get(gate).and_then(parse) {
+        candidates.push(count);
+    }
+    candidates
+        .into_iter()
+        .filter_map(|count| u16::try_from(count).ok())
+        .filter(|count| (1..=255).contains(count))
+        .max()
+}
+
 /// Pose a question for a human to decide (S06b §5).
 ///
 /// The agent's only path to a person. This cannot be `open_gate_tx`: that primitive requires a
@@ -605,6 +628,23 @@ async fn approvals_request(
             return Err(ActionError::internal());
         }
     };
+    // SPEC_V2 §5.1: a project's effective configuration inherits its programme's
+    // `approval_policy_defaults` (`values.policy`); the resolved floor can only strengthen
+    // the tenant's stored gate policy, never lower it.
+    let effective_floor = match input.project_id {
+        Some(project_id) => store::portfolio::policy_effective_config_tx(
+            &mut *tx, ctx.tenant, project_id,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "approvals.request: resolve the effective policy config");
+            ActionError::internal()
+        })?
+        .as_ref()
+        .and_then(|document| policy_floor_from_config(document, gate)),
+        None => None,
+    };
+    let floor = effective_floor.map_or(floor, |extra| floor.max(extra));
     // ⛔ A caller may raise the quorum, never lower the tenant's floor.
     let required_decisions = input.required_decisions.unwrap_or(floor).max(floor);
     // The same bound the process gate parser applies (`process/step.rs`): a quorum above 255
@@ -1897,7 +1937,7 @@ async fn step_proves_scenario(
 /// SPEC_V2 §11.4: `destructive` = approval + dry-run; the tenant policy's decision count is the
 /// only quorum (owner ruling 2026-12-04 removed the hard-coded two-human floor). The approval row is the
 /// control-plane primitive this crate already owns; this function is the one place a handler
-/// asks it, so `ops.restart`, `ops.scale` and `ops.rollback` cannot disagree about what an
+/// asks it, so `ops.k8s_restart`, `ops.k8s_scale` and `ops.k8s_rollback` cannot disagree about what an
 /// approval authorises. It runs in the caller's transaction and **before any cluster call**.
 /// A write action may declare its own `approval_target` and call this too (`tranches.review`,
 /// `kata.adopt`): the gate is then that action's rule, not §11.4's.
@@ -2042,10 +2082,10 @@ pub(crate) async fn refuse_approver_execution_tx(
 /// The four cluster writes and the incident mitigation wrapper. `ops.host_restart_unit` is a
 /// host-unit verb outside this set; the dry-run check does not apply to it.
 const OPS_CONTROLLED: &[&str] = &[
-    "ops.restart",
-    "ops.scale",
-    "ops.rollback",
-    "ops.flag_flip",
+    "ops.k8s_restart",
+    "ops.k8s_scale",
+    "ops.k8s_rollback",
+    "ops.k8s_flag_flip",
     "ops.mitigate",
 ];
 
