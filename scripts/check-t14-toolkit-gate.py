@@ -1035,10 +1035,17 @@ def receipt_problems() -> list[str]:
                     continue
                 if not isinstance(receipt, dict) or not isinstance(request, dict):
                     continue
+                # #3286: a tool's action name and its canonical broker name
+                # (<toolkit>.<tool key>) are both valid `tools.call` names; `ops` happens to
+                # spell both the same, `media_production` does not.
                 actions = {
                     str(tool.get("action"))
                     for tool in toolkit.get("tools") or []
                     if isinstance(tool, dict)
+                } | {
+                    f"{key}.{tool.get('key')}"
+                    for tool in toolkit.get("tools") or []
+                    if isinstance(tool, dict) and tool.get("key")
                 }
                 envelope = (
                     receipt.get("route") == "serve"
