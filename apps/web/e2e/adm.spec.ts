@@ -278,11 +278,13 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
         subject_id: created.id,
       });
     }
+    // AP-03 dual control: the artefact is approved by a distinct approver, never its author.
     await invoke(
       request,
       "architecture.artifacts_approve",
       { id: created.id },
       created.version,
+      "reviewer",
     );
   }
   const approvalId = await phaseAdvanceApproval(request, row.id, "preliminary");
