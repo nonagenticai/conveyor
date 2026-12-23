@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-23",
-    "git_sha": "8878981caf0d1b552f984ef51644542eac561372",
+    "git_sha": "c5c0915675",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 89,
-    "actions": 1339,
-    "attrs": 1223,
+    "actions": 1342,
+    "attrs": 1226,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "f8bb4c427819dea01e7588231f2d39a0cf44e2427eb85d827a507877dab2a7ad",
-    "actions_sha256": "57703320a3e1d99e4771f7cef03643d203d6d360901ad151db2af659399c2211",
-    "actions_json_sha256": "7e18e25d97ffd2e7e70928df6a08cec15e7fa5af4cbb4ee5abe5e3a45cad4291",
+    "actions_sha256": "6a11b55af1f30afc6e2e6f34f0d21c3da6d2353c22b92fd42a3ed6db29392bca",
+    "actions_json_sha256": "fb465fc18bb6291714108d0ccc88907f26d20c4627045abf4b3df50330054127",
     "scope_map_entries": 87
   },
   "routes": [
@@ -16305,6 +16305,36 @@
       "status": "absent"
     },
     {
+      "name": "research.mapping_for_term",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.mapping_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "research.mapping_list",
       "source": "attr",
       "kind": "internal",
@@ -18618,6 +18648,22 @@
         "documents:write",
         "research:read",
         "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.claim_by_research",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "documents:read",
+        "research:read"
       ],
       "metadata_complete": true,
       "status": "absent"

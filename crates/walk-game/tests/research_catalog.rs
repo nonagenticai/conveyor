@@ -1,5 +1,5 @@
 //! @verify=R10.1 — the research room's catalog (R10, conveyor#3423): the six research
-//! destinations parse, every one of the 90 `research.*` actions is named explicitly on a
+//! destinations parse, every one of the 92 `research.*` actions is named explicitly on a
 //! screen's reads or actions, and the room's destination rows match the census.
 
 use walk_game::destinations::screens;
@@ -13,7 +13,7 @@ const RESEARCH_PATHS: [&str; 6] = [
     "/research/outputs",
 ];
 
-const RESEARCH_ACTIONS: [&str; 90] = [
+const RESEARCH_ACTIONS: [&str; 92] = [
     "research.analysis_get",
     "research.analysis_run",
     "research.analysis_spec",
@@ -50,6 +50,8 @@ const RESEARCH_ACTIONS: [&str; 90] = [
     "research.import_get",
     "research.manifest_build",
     "research.mapping_accept",
+    "research.mapping_for_term",
+    "research.mapping_get",
     "research.mapping_list",
     "research.mapping_propose",
     "research.media_search",

@@ -6212,6 +6212,16 @@
           "input": {}
         },
         {
+          "action": "research.mapping_get",
+          "label": "Mapping",
+          "input": {}
+        },
+        {
+          "action": "research.mapping_for_term",
+          "label": "Mappings for term",
+          "input": {}
+        },
+        {
           "action": "research.evidence_snapshot",
           "label": "Snapshot evidence spine",
           "input": {}

@@ -716,6 +716,55 @@ actions; the stale migration numbers and counters in docs were corrected.
 
 ---
 
+## R14 — Business consumer wiring, AHTAPol healthcare depth, legal inside the gate
+
+**Status (2026-12-23): R14-A, R14-B and R14-C implemented on `lane/research-capability`,
+committed locally; static gates green; validation recorded in `NEXT-SESSION.md`.**
+Owner decisions at pickup: all three domains in one session; deep validation of R13 first;
+`served-spec.lock.json` regenerated when compiling; no push, no PR.
+
+- **R14-A business consumer wiring** — `strategy.claim_by_research` (registry 1339 → 1340)
+  reads every strategy claim citing a research claim back through a new store query
+  (`list_strategy_claims_by_research_claim_tx`) joining `strategy_claim` and `strategy_set`,
+  carrying the strategy claim's approval columns and an optional `evidence_id` filter;
+  `business-research` gains marketing/sales question and outcome fields and the
+  `experiment_outcome` extraction schema, and enables the new built-in `market-research` pack
+  (catalogue 7 → 8); walk exemption for the strategy action (API-only consumer link).
+- **R14-B AHTAPol healthcare depth** — migration `0261_research_analysis_methods_2.sql` widens
+  the method CHECK (expand-only) to fourteen; `ANALYSIS_METHODS` 11 → 14 with three
+  deterministic in-process engines in `research.analysis_run`: `cost_effectiveness` (ICER, NMB
+  at a declared WTP, CE-plane quadrant), `budget_impact` (yearly treated/cost rows, discounted
+  total) and `rate_meta` (logit / Freeman-Tukey pooling with Cochran's Q and I²); `ahtapol-hta`
+  enables the three engines.
+- **R14-C legal research inside the gate** — `legal-research` declares its closed jurisdiction
+  and authority-type vocabularies under `terminology_bindings` (data only; no canonical
+  regulatory table); `research.mapping_get` (by mapping id or mapping claim id) and
+  `research.mapping_for_term` (by one term side, with claim-state filter) read the existing
+  R7 mapping primitive (registry 1341 → 1342); acceptance stays on the human-only
+  `research.claim.accept` gate, and a mapping-kind claim carrying an interpretation state above
+  `machine_proposed` is refused while the legal-governance seat is vacant.
+- Derived artefacts regenerated: migration ledger 257, registry 1342 (1237 internal), data
+  architecture 356 tables, walk census 89 routes / 1342 actions, web/walk surfaces.
+
+**Acceptance.**
+- `@verify=R14.1` `strategy.claim_by_research` lists the strategy claims citing a research
+  claim with their approval columns, filters by evidence id and stays tenant-scoped — the
+  enriched business profile enables `market-research` and validates the `experiment_outcome`
+  schema — `crates/store/tests/research_consumers.rs`,
+  `crates/actions/tests/strategy_capability.rs`, `crates/store/tests/research_profiles.rs`,
+  `crates/store/tests/research_pack.rs`.
+- `@verify=R14.2` `cost_effectiveness`, `budget_impact` and `rate_meta` run in-process
+  deterministically with the expected figures and identical result/manifest hashes on re-run —
+  `crates/store/tests/research_analysis.rs`,
+  `crates/actions/tests/research_analysis_engines.rs`.
+- `@verify=R14.3` mappings read by term side, mapping id and mapping claim id with their claim
+  state and reviewer; acceptance through the human-only gate flips the state while the seat is
+  vacant; a mapping-kind claim above `machine_proposed` is refused — the legal profile
+  declares its jurisdiction and authority-type vocabularies — `crates/store/tests/research_legal.rs`,
+  `crates/actions/tests/research_mapping.rs`.
+
+---
+
 ## Open questions (defaults recorded at capture)
 
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the

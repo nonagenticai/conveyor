@@ -2394,6 +2394,8 @@
         "research.evidence_snapshot_get",
         "research.evidence_snapshot_list",
         "research.mapping_accept",
+        "research.mapping_for_term",
+        "research.mapping_get",
         "research.mapping_list",
         "research.mapping_propose",
         "research.object_revise",

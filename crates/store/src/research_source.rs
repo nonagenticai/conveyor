@@ -108,10 +108,6 @@ pub fn source_content_hash(input: &NewResearchSource) -> String {
     }))
 }
 
-/// Register one bibliographic source record in the caller's tenant.
-///
-/// The linked `source` and `document` rows must exist in the same tenant — a cross-tenant id
-/// is a `404`, never a silent link. The record is append-only: there is no update.
 /// The canonical identity hash of a knowledge `source` row, shared by the evidence spine and
 /// the corpus seal so one `source` row has one identity hash everywhere.
 pub fn source_identity_hash(
@@ -132,6 +128,10 @@ pub fn source_identity_hash(
     }))
 }
 
+/// Register one bibliographic source record in the caller's tenant.
+///
+/// The linked `source` and `document` rows must exist in the same tenant — a cross-tenant id
+/// is a `404`, never a silent link. The record is append-only: there is no update.
 pub async fn source_register_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

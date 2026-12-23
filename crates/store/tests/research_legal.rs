@@ -36,8 +36,8 @@ use conveyor_store::research_protocol::{
 };
 use conveyor_store::research_source::{NewResearchSource, source_register_tx};
 use conveyor_store::research_terminology_mapping::{
-    MAPPING_RELATIONS, NewResearchMapping, ResearchMappingStoreError, mapping_get_tx,
-    mapping_list_tx, mapping_propose_tx,
+    MAPPING_RELATIONS, NewResearchMapping, ResearchMappingStoreError, mapping_for_term_tx,
+    mapping_get_by_claim_tx, mapping_get_tx, mapping_list_tx, mapping_propose_tx,
 };
 use conveyor_store::seed_organisation::{
     LEGAL_RESEARCH_PROFILE_KEY, legal_research_profile_definition, seed_legal_research_profile,
@@ -739,4 +739,303 @@ async fn a_terminology_mapping_is_proposed_accepted_and_immutable() {
         missing,
         Err(ResearchMappingStoreError::NotFound("project"))
     ));
+}
+
+/// R14.3 — mappings read back by term side and by mapping claim, with their claim state and
+/// reviewer; invalid pairs, states and cross-tenant reads are refused or empty.
+#[tokio::test]
+async fn a_mapping_is_read_by_term_and_claim_with_state() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-legal-term").await;
+    let other_seed = support::seed_tenant(&db.super_pool, "research-legal-term-other").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    member(&db, other_seed.tenant, other_seed.user).await;
+    let tenant = tenant_of(&seeded);
+    let other_tenant = tenant_of(&other_seed);
+    let user = seeded.user;
+
+    let document_id = seed_document(
+        &db,
+        seeded.tenant,
+        "Terminology note",
+        Some(&"44".repeat(32)),
+    )
+    .await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let protocol = protocol_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocol {
+            key: "legal-term".to_owned(),
+            title: "Legal terminology".to_owned(),
+            description: String::new(),
+            project_id: Some(seeded.project),
+            meta: json!({}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the protocol");
+    let protocol_version = protocol_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: json!({"question": {"text": "which terms align"}}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the protocol version");
+    let evidence = capture_document_evidence(&mut tx, tenant, document_id, user).await;
+
+    let (first_claim, first_row) = mapping_propose_tx(
+        &mut tx,
+        tenant,
+        &new_mapping(protocol_version.id, seeded.project, "C1", "S1"),
+    )
+    .await
+    .expect("propose the first mapping");
+    link(&mut tx, tenant, first_claim.id, evidence.id, user).await;
+    let (second_claim, _second_row) = mapping_propose_tx(
+        &mut tx,
+        tenant,
+        &new_mapping(protocol_version.id, seeded.project, "C1", "S2"),
+    )
+    .await
+    .expect("propose the second mapping");
+
+    // Accept the first mapping claim through the human-only gate.
+    let pending = seed_pending_approval(&db, seeded.tenant, "research.claim.accept").await;
+    let decision = Decision::approve(user);
+    record_decision_tx(&mut tx, tenant, pending, &decision, false)
+        .await
+        .expect("approve the mapping claim");
+    apply_claim_accept_tx(&mut tx, tenant, first_claim.id, pending, Some(user))
+        .await
+        .expect("accept the mapping claim");
+
+    // By claim id: the mapping row carries the claim state and the reviewer.
+    let view = mapping_get_by_claim_tx(&mut tx, tenant, first_claim.id)
+        .await
+        .expect("read the mapping by claim id");
+    assert_eq!(view.id, first_row.id);
+    assert_eq!(view.claim_state, "accepted");
+    assert_eq!(view.reviewer_user_id, Some(user));
+    assert!(view.reviewed_at.is_some());
+
+    // By term side: both mappings share the from term; the to term narrows to one.
+    let by_from = mapping_for_term_tx(
+        &mut tx,
+        tenant,
+        seeded.project,
+        Some("icd11"),
+        Some("C1"),
+        None,
+        None,
+        None,
+        50,
+    )
+    .await
+    .expect("from-side lookup");
+    assert_eq!(by_from.len(), 2);
+    let accepted_only = mapping_for_term_tx(
+        &mut tx,
+        tenant,
+        seeded.project,
+        Some("icd11"),
+        Some("C1"),
+        None,
+        None,
+        Some("accepted"),
+        50,
+    )
+    .await
+    .expect("accepted-only lookup");
+    assert_eq!(accepted_only.len(), 1);
+    assert_eq!(accepted_only[0].claim_id, first_claim.id);
+    let by_to = mapping_for_term_tx(
+        &mut tx,
+        tenant,
+        seeded.project,
+        None,
+        None,
+        Some("snomed"),
+        Some("S2"),
+        None,
+        50,
+    )
+    .await
+    .expect("to-side lookup");
+    assert_eq!(by_to.len(), 1);
+    assert_eq!(by_to[0].claim_id, second_claim.id);
+
+    // Wrong project and another tenant return nothing.
+    let wrong_project = mapping_for_term_tx(
+        &mut tx,
+        tenant,
+        Uuid::now_v7(),
+        Some("icd11"),
+        Some("C1"),
+        None,
+        None,
+        None,
+        50,
+    )
+    .await
+    .expect("wrong project lookup");
+    assert!(wrong_project.is_empty());
+    let mut other_tx = begin_scoped(&db.runtime, other_tenant)
+        .await
+        .expect("scope");
+    let cross_tenant = mapping_for_term_tx(
+        &mut other_tx,
+        other_tenant,
+        seeded.project,
+        Some("icd11"),
+        Some("C1"),
+        None,
+        None,
+        None,
+        50,
+    )
+    .await
+    .expect("cross-tenant lookup");
+    assert!(cross_tenant.is_empty());
+    assert!(matches!(
+        mapping_get_by_claim_tx(&mut other_tx, other_tenant, first_claim.id).await,
+        Err(ResearchMappingStoreError::NotFound(_))
+    ));
+
+    // Invalid pairs and states are refused before any query.
+    for (from_vocab, from_code, to_vocab, to_code, state) in [
+        (Some("icd11"), None, None, None, None),
+        (Some("icd11"), Some("C1"), Some("snomed"), Some("S1"), None),
+        (None, None, None, None, None),
+        (Some("icd11"), Some("C1"), None, None, Some("unknown")),
+    ] {
+        let refused = mapping_for_term_tx(
+            &mut tx,
+            tenant,
+            seeded.project,
+            from_vocab,
+            from_code,
+            to_vocab,
+            to_code,
+            state,
+            50,
+        )
+        .await;
+        assert!(
+            matches!(refused, Err(ResearchMappingStoreError::Invalid(_))),
+            "invalid lookup refused: {from_vocab:?} {from_code:?} {to_vocab:?} {to_code:?} {state:?}"
+        );
+    }
+}
+
+/// R14.3 — the legal profile carries its closed jurisdiction and authority-type vocabularies
+/// (data only; no canonical regulatory table), and a mapping-kind claim that carries an
+/// interpretation state above `machine_proposed` is refused while the seat is vacant.
+#[tokio::test]
+async fn legal_profile_vocabularies_and_mapping_kind_ceiling() {
+    let definition = legal_research_profile_definition();
+    let bindings = &definition["terminology_bindings"];
+    for key in ["jurisdictions", "authority_types"] {
+        let list = bindings[key]
+            .as_array()
+            .unwrap_or_else(|| panic!("{key} array"));
+        assert!(!list.is_empty(), "{key} is a non-empty vocabulary");
+        for entry in list {
+            let text = entry.as_str().expect("a vocabulary string");
+            assert!(!text.trim().is_empty(), "{key} entry is non-empty");
+        }
+    }
+    assert!(
+        find_denied_identifier(&definition).is_none(),
+        "the legal profile names no denylisted regulatory identifier"
+    );
+
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-legal-ceiling-map").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    seed_research_organisation(&db.super_pool, "research-legal-ceiling-map")
+        .await
+        .expect("install the research organisation");
+    seed_legal_research_profile(&db.super_pool, "research-legal-ceiling-map")
+        .await
+        .expect("install the legal profile");
+    let document_id = seed_document(
+        &db,
+        seeded.tenant,
+        "Regulation 2024/2",
+        Some(&"45".repeat(32)),
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let profile = profile_get_by_key_tx(&mut tx, tenant, LEGAL_RESEARCH_PROFILE_KEY)
+        .await
+        .expect("the legal profile");
+    let active = profile_active_version_tx(&mut tx, tenant, profile.id)
+        .await
+        .expect("active version")
+        .expect("active version");
+    profile_pin_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfilePin {
+            project_id: seeded.project,
+            profile_version_id: active.id,
+            pinned_by: Some(user),
+        },
+    )
+    .await
+    .expect("pin the project to the legal profile");
+    let protocol = protocol_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocol {
+            key: "legal-ceiling-map".to_owned(),
+            title: "Legal ceiling".to_owned(),
+            description: String::new(),
+            project_id: Some(seeded.project),
+            meta: json!({}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the protocol");
+    let protocol_version = protocol_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: json!({"question": {"text": "ceiling"}}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the protocol version");
+    let evidence = capture_document_evidence(&mut tx, tenant, document_id, user).await;
+
+    let mut mapping_claim = new_claim("mapping", "C1 maps to S1");
+    mapping_claim.protocol_version_id = Some(protocol_version.id);
+    mapping_claim.assertion_basis = "expert_assertion".to_owned();
+    mapping_claim.basis_text = "expert basis".to_owned();
+    mapping_claim.interpretation_state = Some("non_authoritative_summary".to_owned());
+    let claim = claim_propose_tx(&mut tx, tenant, &mapping_claim)
+        .await
+        .expect("propose the mapping-kind claim");
+    link(&mut tx, tenant, claim.id, evidence.id, user).await;
+    let refused = claim_accept_check_tx(&mut tx, tenant, claim.id).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ResearchClaimStoreError::AboveCeiling { ref state, ref ceiling, seat_vacant: true })
+                if state == "non_authoritative_summary" && ceiling == "machine_proposed"
+        ),
+        "a mapping-kind claim above machine_proposed is refused while the seat is vacant: {refused:?}"
+    );
 }

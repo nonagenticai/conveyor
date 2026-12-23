@@ -25,7 +25,8 @@ use conveyor_store::research_evidence::{NewResearchEvidence, evidence_capture_tx
 use conveyor_store::strategy_research::NewStrategyResearchCite;
 use conveyor_store::strategy_research::{
     StrategyResearchStoreError, cite_research_tx, ensure_accepted_tx, list_by_research_claim_tx,
-    list_by_strategy_claim_tx, validate_research_cites_tx,
+    list_by_strategy_claim_tx, list_strategy_claims_by_research_claim_tx,
+    validate_research_cites_tx,
 };
 use serde_json::json;
 use sqlx::{PgConnection, PgPool};
@@ -570,4 +571,111 @@ async fn citations_are_append_only_guarded_and_tenant_scoped() {
             .expect("count");
     assert_eq!(visible, 0, "RLS hides the citation from another tenant");
     other_tx.commit().await.expect("commit");
+}
+
+/// R14.1 — the reverse lookup lists every strategy claim citing a research claim, carries the
+/// strategy claim's approval columns, filters by evidence id and stays tenant-scoped.
+#[tokio::test]
+async fn reverse_lookup_lists_strategy_claims_with_approval_and_evidence_filter() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-reverse").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+
+    let document_id = seed_document(&db, seeded.tenant, "Market report", &"61".repeat(32)).await;
+    let first_claim = seed_strategy_claim(&db.super_pool, seeded.tenant, document_id).await;
+    let second_claim = seed_strategy_claim(&db.super_pool, seeded.tenant, document_id).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (accepted_id, evidence_id) = accepted_claim(
+        &db,
+        &mut tx,
+        tenant,
+        seeded.tenant,
+        document_id,
+        "Demand rose twelve percent.",
+        user,
+    )
+    .await;
+    cite_research_tx(
+        &mut tx,
+        tenant,
+        first_claim,
+        Some(user),
+        &[cite(accepted_id, Some(evidence_id), Some("supports"))],
+    )
+    .await
+    .expect("cite with evidence");
+    cite_research_tx(
+        &mut tx,
+        tenant,
+        second_claim,
+        Some(user),
+        &[cite(accepted_id, None, Some("context"))],
+    )
+    .await
+    .expect("cite without evidence");
+
+    let rows = list_strategy_claims_by_research_claim_tx(&mut tx, tenant, accepted_id, None)
+        .await
+        .expect("reverse lookup");
+    assert_eq!(rows.len(), 2, "both citing strategy claims are listed");
+    for row in &rows {
+        assert_eq!(row.research_claim_id, accepted_id);
+        assert_eq!(row.research_claim_state, "accepted");
+        assert_eq!(row.subject, "conveyor");
+        assert!(!row.set_title.is_empty());
+        assert_eq!(row.status, "draft");
+        assert!(row.approval_id.is_none());
+    }
+    assert!(
+        rows.iter()
+            .any(|row| row.relation == "supports" && row.research_evidence_id == Some(evidence_id))
+    );
+    assert!(
+        rows.iter()
+            .any(|row| row.relation == "context" && row.research_evidence_id.is_none())
+    );
+
+    let filtered =
+        list_strategy_claims_by_research_claim_tx(&mut tx, tenant, accepted_id, Some(evidence_id))
+            .await
+            .expect("filtered lookup");
+    assert_eq!(filtered.len(), 1);
+    assert_eq!(filtered[0].strategy_claim_id, first_claim);
+
+    // Approve the first strategy claim; the reverse lookup reflects its approval columns.
+    let approval_id = seed_pending_approval(&db, seeded.tenant, "strategy.claim.approve").await;
+    sqlx::query(
+        "UPDATE strategy_claim
+            SET status = 'approved', approval_id = $2, approved_by = $3,
+                approved_version = 1, approved_at = now()
+          WHERE tenant_id = $1 AND id = $4",
+    )
+    .bind(seeded.tenant)
+    .bind(approval_id)
+    .bind(user)
+    .bind(first_claim)
+    .execute(&db.super_pool)
+    .await
+    .expect("approve the strategy claim");
+    let rows = list_strategy_claims_by_research_claim_tx(&mut tx, tenant, accepted_id, None)
+        .await
+        .expect("reverse lookup after approval");
+    let approved = rows
+        .iter()
+        .find(|row| row.strategy_claim_id == first_claim)
+        .expect("the approved claim row");
+    assert_eq!(approved.status, "approved");
+    assert_eq!(approved.approval_id, Some(approval_id));
+    assert_eq!(approved.approved_by, Some(user));
+    assert_eq!(approved.approved_version, Some(1));
+    assert!(approved.approved_at.is_some());
+
+    // An unknown research claim lists nothing.
+    let empty = list_strategy_claims_by_research_claim_tx(&mut tx, tenant, Uuid::now_v7(), None)
+        .await
+        .expect("unknown claim lookup");
+    assert!(empty.is_empty());
 }

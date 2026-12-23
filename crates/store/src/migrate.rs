@@ -1048,6 +1048,10 @@ mod tests {
                 // vocabulary — diagnostic accuracy, decision tree, Markov cohort and experiment
                 // engines (0260_research_analysis_methods.sql).
                 (260, "research analysis methods".to_owned()),
+                // R14-B of the research capability (conveyor#3423): the AHTAPol healthcare
+                // depth — cost-effectiveness, budget-impact and rate-meta engines
+                // (0261_research_analysis_methods_2.sql).
+                (261, "research analysis methods 2".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

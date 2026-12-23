@@ -932,3 +932,65 @@ async fn a_stale_active_profile_version_is_refreshed_by_the_seed() {
     .expect("re-seed");
     assert!(again.skipped && !again.version_created);
 }
+
+/// R14.1 — the enriched business profile enables the `market-research` pack, declares the
+/// marketing/sales question and outcome fields and validates an experiment outcome against the
+/// new `experiment_outcome` extraction schema.
+#[test]
+fn business_profile_enables_market_research_and_experiment_outcome() {
+    use conveyor_store::research_pack::research_pack_spec;
+    use conveyor_store::research_profile::validate_extraction_fields;
+
+    let business = business_research_profile_definition();
+    let packs = business["enabled_packs"].as_array().expect("enabled_packs");
+    assert!(
+        packs.iter().any(|pack| pack == "market-research"),
+        "the business profile enables the market-research pack: {packs:?}"
+    );
+    for pack in packs {
+        let key = pack.as_str().expect("pack key");
+        assert!(
+            research_pack_spec(key).is_some(),
+            "enabled pack {key} exists in the catalogue"
+        );
+    }
+    let market = research_pack_spec("market-research").expect("the market-research pack");
+    assert_eq!(market.key, "market-research");
+    assert!(
+        conveyor_store::research_denylist::find_denied_identifier(&market.definition).is_none(),
+        "the market-research pack names no denied regulatory identifier"
+    );
+    for field in ["function", "market", "segment", "channel", "sales_motion"] {
+        assert!(
+            business["question"][field].is_object(),
+            "the business question declares {field}"
+        );
+    }
+    for field in ["market_outcomes", "sales_outcomes", "experiment_outcomes"] {
+        assert!(
+            business["outcome"][field].is_object(),
+            "the business outcome declares {field}"
+        );
+    }
+    let valid = json!({
+        "arm": "treatment",
+        "metric": "conversion",
+        "n": 1200,
+        "mean": 0.041,
+        "sd": 0.012,
+        "relative_lift": 0.08,
+    });
+    assert!(
+        validate_extraction_fields(&business, "experiment_outcome", &valid).is_ok(),
+        "a well-formed experiment outcome validates"
+    );
+    assert!(
+        validate_extraction_fields(
+            &business,
+            "experiment_outcome",
+            &json!({"arm": "treatment", "metric": "conversion"}),
+        )
+        .is_err(),
+        "missing required experiment outcome fields are refused"
+    );
+}

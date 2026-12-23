@@ -21,6 +21,8 @@ const ACTIONS = [
   ["research.mapping_propose", "Propose mapping"],
   ["research.mapping_accept", "Accept mapping"],
   ["research.mapping_list", "Mappings"],
+  ["research.mapping_get", "Mapping"],
+  ["research.mapping_for_term", "Mappings for term"],
 ];
 
 /**

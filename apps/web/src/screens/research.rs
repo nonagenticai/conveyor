@@ -1303,7 +1303,7 @@ fn ScreeningBody(
 
 // ── evidence, observations and claims ────────────────────────────────────────────────────────
 
-const EVIDENCE_ACTIONS: [(&str, &str); 14] = [
+const EVIDENCE_ACTIONS: [(&str, &str); 16] = [
     ("research.evidence_capture", "Capture evidence"),
     ("research.evidence_snapshot", "Snapshot evidence spine"),
     ("research.object_revise", "Revise object"),
@@ -1318,6 +1318,8 @@ const EVIDENCE_ACTIONS: [(&str, &str); 14] = [
     ("research.claim_link_evidence", "Link evidence"),
     ("research.mapping_propose", "Propose mapping"),
     ("research.mapping_accept", "Accept mapping"),
+    ("research.mapping_get", "Mapping"),
+    ("research.mapping_for_term", "Mappings for term"),
 ];
 
 #[component]

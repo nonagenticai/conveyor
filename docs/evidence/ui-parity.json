@@ -29,7 +29,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs:981"
+        "apps/web/src/app.rs:982"
       ],
       "id": "game-link",
       "note": "",
@@ -140,9 +140,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:523",
+        "apps/web/src/screens/v2.rs:714",
         "apps/web/e2e/portfolio-read.spec.ts",
-        "44 action literal(s) in apps/web/src/screens/v2.rs"
+        "45 action literal(s) in apps/web/src/screens/v2.rs"
       ],
       "id": "delivery",
       "note": "",
@@ -348,9 +348,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:523",
+        "apps/web/src/screens/v2.rs:714",
         "apps/web/e2e/portfolio-read.spec.ts",
-        "44 action literal(s) in apps/web/src/screens/v2.rs"
+        "45 action literal(s) in apps/web/src/screens/v2.rs"
       ],
       "id": "portfolio",
       "note": "",
@@ -374,9 +374,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:2833",
+        "apps/web/src/screens/v2.rs:3545",
         "apps/web/e2e/acceptance.spec.ts",
-        "44 action literal(s) in apps/web/src/screens/v2.rs"
+        "45 action literal(s) in apps/web/src/screens/v2.rs"
       ],
       "id": "programme",
       "note": "",
@@ -426,9 +426,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:2833",
+        "apps/web/src/screens/v2.rs:3545",
         "apps/web/e2e/acceptance.spec.ts",
-        "44 action literal(s) in apps/web/src/screens/v2.rs"
+        "45 action literal(s) in apps/web/src/screens/v2.rs"
       ],
       "id": "scope",
       "note": "",

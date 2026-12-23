@@ -728,6 +728,8 @@ mod research_compat;
 mod research_evidence;
 #[path = "research_governance.rs"]
 mod research_governance;
+#[path = "research_mapping.rs"]
+mod research_mapping;
 #[path = "research_pack.rs"]
 mod research_pack;
 #[path = "research_profile_schema.rs"]

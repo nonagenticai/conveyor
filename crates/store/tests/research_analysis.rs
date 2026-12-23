@@ -687,6 +687,23 @@ fn analysis_methods_include_the_wider_engines_with_numeric_tolerance() {
             "{method} has a numeric tolerance: {tolerance:?}"
         );
     }
-    assert_eq!(ANALYSIS_METHODS.len(), 11);
+    assert_eq!(ANALYSIS_METHODS.len(), 14);
     assert_eq!(default_tolerance("lean4_prove").relative, 0.0);
+}
+
+/// R14.2 — the three AHTAPol healthcare engines are in the closed method vocabulary and carry
+/// a numeric tolerance (they return floats).
+#[test]
+fn analysis_methods_include_the_healthcare_engines_with_numeric_tolerance() {
+    for method in ["cost_effectiveness", "budget_impact", "rate_meta"] {
+        assert!(
+            ANALYSIS_METHODS.contains(&method),
+            "{method} is a registered analysis method"
+        );
+        let tolerance = default_tolerance(method);
+        assert!(
+            tolerance.relative > 0.0 && tolerance.absolute > 0.0,
+            "{method} has a numeric tolerance: {tolerance:?}"
+        );
+    }
 }

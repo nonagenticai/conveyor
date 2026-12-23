@@ -380,3 +380,113 @@ pub async fn mapping_list_tx(
         .await?;
     Ok(rows)
 }
+
+/// Read one mapping by the mapping claim it is anchored to, in the caller's tenant (`R14-C`).
+pub async fn mapping_get_by_claim_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    claim_id: Uuid,
+) -> Result<ResearchMappingViewRow, ResearchMappingStoreError> {
+    let sql = format!(
+        "SELECT {VIEW_COLUMNS}
+           FROM research_terminology_mapping m
+           JOIN research_claim c ON c.tenant_id = m.tenant_id AND c.id = m.claim_id
+          WHERE m.tenant_id = $1 AND m.claim_id = $2"
+    );
+    let row: Option<ResearchMappingViewRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(claim_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(ResearchMappingStoreError::NotFound(
+        "research terminology mapping",
+    ))
+}
+
+/// List the mappings for one term side in a project, newest first (`R14-C`). Exactly one
+/// complete `(vocabulary, code)` pair is supplied: the `from` term or the `to` term.
+#[allow(clippy::too_many_arguments)]
+pub async fn mapping_for_term_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    from_vocabulary: Option<&str>,
+    from_code: Option<&str>,
+    to_vocabulary: Option<&str>,
+    to_code: Option<&str>,
+    claim_state: Option<&str>,
+    limit: i64,
+) -> Result<Vec<ResearchMappingViewRow>, ResearchMappingStoreError> {
+    let has_from = match (from_vocabulary, from_code) {
+        (Some(vocabulary), Some(code)) => {
+            if vocabulary.trim().is_empty() || code.trim().is_empty() {
+                return Err(ResearchMappingStoreError::Invalid(
+                    "the mapping term vocabulary and code must not be empty",
+                ));
+            }
+            true
+        }
+        (None, None) => false,
+        _ => {
+            return Err(ResearchMappingStoreError::Invalid(
+                "supply both the from_vocabulary and the from_code, or neither",
+            ));
+        }
+    };
+    let has_to = match (to_vocabulary, to_code) {
+        (Some(vocabulary), Some(code)) => {
+            if vocabulary.trim().is_empty() || code.trim().is_empty() {
+                return Err(ResearchMappingStoreError::Invalid(
+                    "the mapping term vocabulary and code must not be empty",
+                ));
+            }
+            true
+        }
+        (None, None) => false,
+        _ => {
+            return Err(ResearchMappingStoreError::Invalid(
+                "supply both the to_vocabulary and the to_code, or neither",
+            ));
+        }
+    };
+    if has_from == has_to {
+        return Err(ResearchMappingStoreError::Invalid(
+            "supply exactly one term: the from pair or the to pair",
+        ));
+    }
+    if let Some(state) = claim_state
+        && !["proposed", "accepted", "rejected", "superseded"].contains(&state)
+    {
+        return Err(ResearchMappingStoreError::Invalid(
+            "claim_state is proposed, accepted, rejected or superseded",
+        ));
+    }
+    let from_vocabulary = from_vocabulary.unwrap_or("");
+    let from_code = from_code.unwrap_or("");
+    let to_vocabulary = to_vocabulary.unwrap_or("");
+    let to_code = to_code.unwrap_or("");
+    let sql = format!(
+        "SELECT {VIEW_COLUMNS}
+           FROM research_terminology_mapping m
+           JOIN research_claim c ON c.tenant_id = m.tenant_id AND c.id = m.claim_id
+          WHERE m.tenant_id = $1
+            AND m.project_id = $2
+            AND ($3 = '' OR (m.from_vocabulary = $3 AND m.from_code = $4))
+            AND ($5 = '' OR (m.to_vocabulary = $5 AND m.to_code = $6))
+            AND ($7::text IS NULL OR c.state = $7)
+          ORDER BY m.created_at DESC, m.id DESC
+          LIMIT $8"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(from_vocabulary)
+        .bind(from_code)
+        .bind(to_vocabulary)
+        .bind(to_code)
+        .bind(claim_state)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}

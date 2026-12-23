@@ -37,6 +37,7 @@ const ACTION_SET_GET: &str = "strategy.set_get";
 const ACTION_CLAIM_ADD: &str = "strategy.claim_add";
 const ACTION_CLAIM_USE: &str = "strategy.claim_use";
 const ACTION_CLAIM_RESEARCH: &str = "strategy.claim_research";
+const ACTION_CLAIM_BY_RESEARCH: &str = "strategy.claim_by_research";
 const ACTION_CLAIM_CITE_RESEARCH: &str = "strategy.claim_cite_research";
 const ACTION_BRAND_IDENTITY_SET: &str = "strategy.brand_identity_set";
 
@@ -160,6 +161,59 @@ pub struct ResearchCiteOut {
     pub relation: String,
     /// When the citation was recorded.
     pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.claim_by_research` input (`R14-A`): the research claim (and optional evidence row)
+/// whose citing strategy claims to list.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimByResearchIn {
+    /// The research claim id.
+    pub claim_id: Uuid,
+    /// Optional evidence-row filter within that research claim.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+}
+
+/// One strategy claim citing a research claim.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyClaimByResearchOut {
+    /// The strategy claim id.
+    pub id: Uuid,
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// The strategy set's subject.
+    pub subject: String,
+    /// The strategy set's title.
+    pub set_title: String,
+    /// The strategy claim's text.
+    pub text: String,
+    /// `draft | approved`.
+    pub status: String,
+    /// The approval that approved the claim, when approved.
+    pub approval_id: Option<Uuid>,
+    /// The approving human, when approved.
+    pub approved_by: Option<Uuid>,
+    /// The approved claim version, when approved.
+    pub approved_version: Option<i64>,
+    /// When the claim was approved, when approved.
+    pub approved_at: Option<DateTime<Utc>>,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The research claim's current state.
+    pub research_claim_state: String,
+    /// The cited evidence row, when one was named.
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.claim_by_research` output: every strategy claim citing the research claim.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimByResearchOut {
+    /// The citing strategy claims, newest citation first.
+    pub claims: Vec<StrategyClaimByResearchOut>,
 }
 
 /// `strategy.claim_research` input.
@@ -1222,6 +1276,56 @@ async fn strategy_claim_research(
         .ok_or_else(|| ActionError::resource_not_found("such strategy claim"))?;
     let out = claim_out_tx(&mut *tx, ctx.tenant, &row, action).await?;
     Ok(HandlerOutput::ok(out))
+}
+
+/// List the strategy claims citing one research claim, with their approval state (`R14-A`).
+#[crate::action(
+    name = "strategy.claim_by_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "research:read"],
+    idempotent = true,
+    timeout_ms = 15000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_claim_by_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimByResearchIn,
+) -> Result<HandlerOutput<ClaimByResearchOut>, ActionError> {
+    let action = ACTION_CLAIM_BY_RESEARCH;
+    let rows = store::strategy_research::list_strategy_claims_by_research_claim_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.claim_id,
+        input.evidence_id,
+    )
+    .await
+    .map_err(|error| research_cite_error(error, action))?;
+    Ok(HandlerOutput::ok(ClaimByResearchOut {
+        claims: rows
+            .into_iter()
+            .map(|row| StrategyClaimByResearchOut {
+                id: row.strategy_claim_id,
+                strategy_set_id: row.strategy_set_id,
+                subject: row.subject,
+                set_title: row.set_title,
+                text: row.text,
+                status: row.status,
+                approval_id: row.approval_id,
+                approved_by: row.approved_by,
+                approved_version: row.approved_version,
+                approved_at: row.approved_at,
+                research_claim_id: row.research_claim_id,
+                research_claim_state: row.research_claim_state,
+                evidence_id: row.research_evidence_id,
+                relation: row.relation,
+                created_at: row.cited_at,
+            })
+            .collect(),
+    }))
 }
 
 /// Cite accepted research claims (and optional evidence rows) from a draft strategy claim.

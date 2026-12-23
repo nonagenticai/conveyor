@@ -507,12 +507,12 @@ fn validate_schema_fields(schema: &Value, fields: &Value, context: &str) -> Resu
             }
             None => None,
         };
-        if let Some(expected_type) = expected_type {
-            if !PROFILE_FIELD_TYPES.contains(&expected_type) {
-                return Err(format!(
-                    "{context}: field {name:?} declares unknown type {expected_type:?}"
-                ));
-            }
+        if let Some(expected_type) = expected_type
+            && !PROFILE_FIELD_TYPES.contains(&expected_type)
+        {
+            return Err(format!(
+                "{context}: field {name:?} declares unknown type {expected_type:?}"
+            ));
         }
         match fields.get(name) {
             None | Some(Value::Null) => {

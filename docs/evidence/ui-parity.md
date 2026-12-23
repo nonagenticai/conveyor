@@ -10,7 +10,7 @@ Verdicts — exempt: 2, live: 44, pack-only: 1.
 |---|---|---|---|---|---|
 | game-feature | `andon-cord` | `live` | — | apps/web/src/status.rs:702 |  |
 | game-feature | `building-directory` | `live` | — | apps/web/src/status.rs:58 |  |
-| game-feature | `game-link` | `live` | — | apps/web/src/app.rs:981 |  |
+| game-feature | `game-link` | `live` | — | apps/web/src/app.rs:982 |  |
 | game-feature | `queues` | `live` | — | apps/web/src/status.rs:337 |  |
 | studio-page | `constraints` | `pack-only` | — | docs/design/v2.js:6484 | the mock's own banner: a design-pack study, not a console destination |
 | studio-page | `adm` | `live` | — | apps/web/src/screens/architecture.rs:212<br>apps/web/e2e/adm.spec.ts<br>18 action literal(s) in apps/web/src/screens/architecture.rs |  |
@@ -19,7 +19,7 @@ Verdicts — exempt: 2, live: 44, pack-only: 1.
 | studio-page | `authoring` | `live` | — | apps/web/src/screens/authoring.rs:427<br>apps/web/e2e/authoring.spec.ts<br>8 action literal(s) in apps/web/src/screens/authoring.rs |  |
 | studio-page | `contribute` | `live` | — | apps/web/src/screens/plan.rs:123<br>apps/web/e2e/acceptance.spec.ts<br>12 action literal(s) in apps/web/src/screens/plan.rs |  |
 | studio-page | `control` | `live` | — | apps/web/src/screens/validation.rs:203<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
-| studio-page | `delivery` | `live` | — | apps/web/src/screens/v2.rs:523<br>apps/web/e2e/portfolio-read.spec.ts<br>44 action literal(s) in apps/web/src/screens/v2.rs |  |
+| studio-page | `delivery` | `live` | — | apps/web/src/screens/v2.rs:714<br>apps/web/e2e/portfolio-read.spec.ts<br>45 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `documents` | `live` | — | apps/web/src/screens/documents.rs:98<br>apps/web/e2e/documents.spec.ts<br>14 action literal(s) in apps/web/src/screens/documents.rs |  |
 | studio-page | `execution` | `live` | — | apps/web/src/screens/execution.rs:76<br>apps/web/e2e/execution.spec.ts<br>4 action literal(s) in apps/web/src/screens/execution.rs |  |
 | studio-page | `governance` | `live` | — | apps/web/src/screens/governance.rs:4226<br>apps/web/e2e/governance.spec.ts<br>35 action literal(s) in apps/web/src/screens/governance.rs |  |
@@ -35,13 +35,13 @@ Verdicts — exempt: 2, live: 44, pack-only: 1.
 | studio-page | `outputs` | `live` | — | apps/web/src/screens/outputs.rs:198<br>apps/web/e2e/intake.spec.ts<br>19 action literal(s) in apps/web/src/screens/outputs.rs |  |
 | studio-page | `overview` | `live` | — | apps/web/src/screens/today.rs:112<br>apps/web/e2e/action-sheet.spec.ts<br>6 action literal(s) in apps/web/src/screens/today.rs |  |
 | studio-page | `plan` | `live` | — | apps/web/src/screens/plan.rs:123<br>apps/web/e2e/acceptance.spec.ts<br>12 action literal(s) in apps/web/src/screens/plan.rs |  |
-| studio-page | `portfolio` | `live` | — | apps/web/src/screens/v2.rs:523<br>apps/web/e2e/portfolio-read.spec.ts<br>44 action literal(s) in apps/web/src/screens/v2.rs |  |
+| studio-page | `portfolio` | `live` | — | apps/web/src/screens/v2.rs:714<br>apps/web/e2e/portfolio-read.spec.ts<br>45 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `procedures` | `live` | — | apps/web/src/screens/procedures.rs:240<br>apps/web/e2e/knowledge.spec.ts<br>14 action literal(s) in apps/web/src/screens/procedures.rs |  |
-| studio-page | `programme` | `live` | — | apps/web/src/screens/v2.rs:2833<br>apps/web/e2e/acceptance.spec.ts<br>44 action literal(s) in apps/web/src/screens/v2.rs |  |
+| studio-page | `programme` | `live` | — | apps/web/src/screens/v2.rs:3545<br>apps/web/e2e/acceptance.spec.ts<br>45 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `projects` | `live` | — | apps/web/src/screens/projects.rs:77<br>apps/web/e2e/projects.spec.ts<br>11 action literal(s) in apps/web/src/screens/projects.rs |  |
 | studio-page | `proofs` | `live` | — | apps/web/src/screens/proofs.rs:85<br>apps/web/e2e/proofs.spec.ts<br>1 action literal(s) in apps/web/src/screens/proofs.rs |  |
 | studio-page | `risk` | `live` | — | apps/web/src/screens/risks.rs:431<br>apps/web/e2e/risks.spec.ts<br>8 action literal(s) in apps/web/src/screens/risks.rs |  |
-| studio-page | `scope` | `live` | — | apps/web/src/screens/v2.rs:2833<br>apps/web/e2e/acceptance.spec.ts<br>44 action literal(s) in apps/web/src/screens/v2.rs |  |
+| studio-page | `scope` | `live` | — | apps/web/src/screens/v2.rs:3545<br>apps/web/e2e/acceptance.spec.ts<br>45 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `standards` | `live` | — | apps/web/src/screens/documents.rs:98<br>apps/web/e2e/documents.spec.ts<br>14 action literal(s) in apps/web/src/screens/documents.rs |  |
 | studio-page | `toolkits` | `live` | — | apps/web/src/screens/tools.rs:321<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
 | studio-page | `tools` | `live` | — | apps/web/src/screens/tools.rs:321<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |

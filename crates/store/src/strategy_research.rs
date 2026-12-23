@@ -287,6 +287,76 @@ pub async fn list_by_research_claim_tx(
     Ok(rows)
 }
 
+/// One strategy claim citing a research claim, with the strategy claim's own approval columns
+/// (`R14-A`).
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct StrategyResearchUseRow {
+    /// The citing strategy claim.
+    pub strategy_claim_id: Uuid,
+    /// The strategy set the claim belongs to.
+    pub strategy_set_id: Uuid,
+    /// The strategy set's subject.
+    pub subject: String,
+    /// The strategy set's title.
+    pub set_title: String,
+    /// The strategy claim's text.
+    pub text: String,
+    /// `draft | approved`.
+    pub status: String,
+    /// The approval that approved the strategy claim, when approved.
+    pub approval_id: Option<Uuid>,
+    /// The approving human, when approved.
+    pub approved_by: Option<Uuid>,
+    /// The claim version that was approved, when approved.
+    pub approved_version: Option<i64>,
+    /// When the claim was approved, when approved.
+    pub approved_at: Option<DateTime<Utc>>,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The research claim's current state (`accepted | superseded | ...`).
+    pub research_claim_state: String,
+    /// The cited evidence row, when one was named.
+    pub research_evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub cited_at: DateTime<Utc>,
+}
+
+/// Every strategy claim citing one research claim, newest citation first, with the strategy
+/// claim's approval state (`R14-A` reverse lookup). An optional evidence id narrows the result
+/// to citations of that evidence row.
+pub async fn list_strategy_claims_by_research_claim_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    research_claim_id: Uuid,
+    evidence_id: Option<Uuid>,
+) -> Result<Vec<StrategyResearchUseRow>, StrategyResearchStoreError> {
+    let rows = sqlx::query_as(
+        "SELECT s.id AS strategy_claim_id, s.strategy_set_id, ss.subject,
+                ss.title AS set_title, s.text, s.status, s.approval_id, s.approved_by,
+                s.approved_version, s.approved_at, r.research_claim_id,
+                c.state AS research_claim_state, r.research_evidence_id, r.relation,
+                r.created_at AS cited_at
+           FROM strategy_claim_research r
+           JOIN strategy_claim s
+             ON s.tenant_id = r.tenant_id AND s.id = r.strategy_claim_id
+           JOIN strategy_set ss
+             ON ss.tenant_id = s.tenant_id AND ss.id = s.strategy_set_id
+           JOIN research_claim c
+             ON c.tenant_id = r.tenant_id AND c.id = r.research_claim_id
+          WHERE r.tenant_id = $1 AND r.research_claim_id = $2
+            AND ($3::uuid IS NULL OR r.research_evidence_id = $3)
+          ORDER BY r.created_at DESC, r.id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(research_claim_id)
+    .bind(evidence_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Refuse when any research claim one strategy claim cites is no longer accepted (a superseded
 /// or rejected basis cannot be used).
 pub async fn ensure_accepted_tx(

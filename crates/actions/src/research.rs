@@ -5882,6 +5882,54 @@ struct MarkovCohortParams {
     comparator: Option<MarkovModelParam>,
 }
 
+/// `research.analysis_run` parameters for `cost_effectiveness` (R14-B): one arm's cost and
+/// effect.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CostEffectivenessArmParam {
+    cost: f64,
+    effect: f64,
+}
+
+/// `research.analysis_run` parameters for `cost_effectiveness` (R14-B).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CostEffectivenessParams {
+    comparator: CostEffectivenessArmParam,
+    intervention: CostEffectivenessArmParam,
+    willingness_to_pay: f64,
+}
+
+/// `research.analysis_run` parameters for `budget_impact` (R14-B).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BudgetImpactParams {
+    years: i64,
+    population: f64,
+    uptake: Vec<f64>,
+    annual_cost: f64,
+    #[serde(default)]
+    discount_rate: Option<f64>,
+}
+
+/// One study of a `rate_meta` pool (R14-B).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RateMetaStudyParam {
+    events: i64,
+    n: i64,
+}
+
+/// `research.analysis_run` parameters for `rate_meta` (R14-B).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RateMetaParams {
+    studies: Vec<RateMetaStudyParam>,
+    transform: String,
+    #[serde(default)]
+    confidence_level: Option<f64>,
+}
+
 /// The two-sided p-value of a standard-normal statistic `z`: `erfc(|z| / √2)`.
 ///
 /// Abramowitz & Stegun 7.1.26 rational approximation of the complementary error function (max
@@ -6096,6 +6144,7 @@ fn run_decision_tree(parameters: &Value) -> Result<Value, ActionError> {
 }
 
 /// The discounted total cost and QALYs of one cohort Markov model.
+#[allow(clippy::too_many_arguments)]
 fn markov_model_totals(
     states: &[String],
     cycles: i64,
@@ -6275,6 +6324,255 @@ fn run_markov_cohort(parameters: &Value) -> Result<Value, ActionError> {
     Ok(out)
 }
 
+/// R14-B — cost-effectiveness: incremental cost, effect, ICER, net monetary benefit and the
+/// cost-effectiveness plane quadrant of one intervention against a comparator.
+fn run_cost_effectiveness(parameters: &Value) -> Result<Value, ActionError> {
+    let params: CostEffectivenessParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("cost_effectiveness parameters: {error}")))?;
+    for (label, value) in [
+        ("comparator.cost", params.comparator.cost),
+        ("comparator.effect", params.comparator.effect),
+        ("intervention.cost", params.intervention.cost),
+        ("intervention.effect", params.intervention.effect),
+        ("willingness_to_pay", params.willingness_to_pay),
+    ] {
+        if !value.is_finite() {
+            return Err(bad_parameter(format!("{label} must be a finite number")));
+        }
+    }
+    if params.willingness_to_pay < 0.0 {
+        return Err(bad_parameter("willingness_to_pay must be zero or greater"));
+    }
+    let incremental_cost = params.intervention.cost - params.comparator.cost;
+    let incremental_effect = params.intervention.effect - params.comparator.effect;
+    let icer = if incremental_effect.abs() > 1e-12 {
+        Some(incremental_cost / incremental_effect)
+    } else {
+        None
+    };
+    if let Some(icer) = icer
+        && !icer.is_finite()
+    {
+        return Err(bad_parameter("the ICER is not a finite number"));
+    }
+    let comparator_nmb =
+        params.willingness_to_pay * params.comparator.effect - params.comparator.cost;
+    let intervention_nmb =
+        params.willingness_to_pay * params.intervention.effect - params.intervention.cost;
+    let net_monetary_benefit = intervention_nmb - comparator_nmb;
+    if !net_monetary_benefit.is_finite() {
+        return Err(bad_parameter("net monetary benefit is not a finite number"));
+    }
+    let quadrant = if incremental_cost < 0.0 && incremental_effect > 0.0 {
+        "dominant"
+    } else if incremental_cost > 0.0 && incremental_effect < 0.0 {
+        "dominated"
+    } else if net_monetary_benefit >= 0.0 {
+        "cost_effective"
+    } else {
+        "cost_ineffective"
+    };
+    Ok(json!({
+        "comparator_cost": params.comparator.cost,
+        "comparator_effect": params.comparator.effect,
+        "intervention_cost": params.intervention.cost,
+        "intervention_effect": params.intervention.effect,
+        "incremental_cost": incremental_cost,
+        "incremental_effect": incremental_effect,
+        "icer": icer,
+        "willingness_to_pay": params.willingness_to_pay,
+        "net_monetary_benefit": net_monetary_benefit,
+        "net_monetary_benefit_comparator": comparator_nmb,
+        "net_monetary_benefit_intervention": intervention_nmb,
+        "quadrant": quadrant,
+    }))
+}
+
+/// R14-B — budget impact: yearly treated population, yearly cost and the discounted total.
+fn run_budget_impact(parameters: &Value) -> Result<Value, ActionError> {
+    let params: BudgetImpactParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("budget_impact parameters: {error}")))?;
+    if !(1..=30).contains(&params.years) {
+        return Err(bad_parameter("years must be between 1 and 30"));
+    }
+    if params.uptake.len() != params.years as usize {
+        return Err(bad_parameter(
+            "uptake must carry one entry per year (years entries)",
+        ));
+    }
+    if !params.population.is_finite() || params.population <= 0.0 {
+        return Err(bad_parameter("population must be a finite positive number"));
+    }
+    if !params.annual_cost.is_finite() || params.annual_cost < 0.0 {
+        return Err(bad_parameter(
+            "annual_cost must be a finite number zero or greater",
+        ));
+    }
+    let discount_rate = params.discount_rate.unwrap_or(0.0);
+    if !discount_rate.is_finite() || !(0.0..1.0).contains(&discount_rate) {
+        return Err(bad_parameter("discount_rate must be in [0, 1)"));
+    }
+    let mut yearly = Vec::with_capacity(params.years as usize);
+    let mut total_cost = 0.0;
+    let mut discounted_total_cost = 0.0;
+    for (index, uptake) in params.uptake.iter().enumerate() {
+        if !uptake.is_finite() || !(0.0..=1.0).contains(uptake) {
+            return Err(bad_parameter("every uptake entry must be in [0, 1]"));
+        }
+        let year = index as i64 + 1;
+        let treated = params.population * uptake;
+        let cost = treated * params.annual_cost;
+        if !cost.is_finite() {
+            return Err(bad_parameter("yearly cost is not a finite number"));
+        }
+        total_cost += cost;
+        discounted_total_cost += cost / (1.0 + discount_rate).powi(index as i32);
+        yearly.push(json!({
+            "year": year,
+            "uptake": uptake,
+            "treated": treated,
+            "cost": cost,
+        }));
+    }
+    if !total_cost.is_finite() || !discounted_total_cost.is_finite() {
+        return Err(bad_parameter("total cost is not a finite number"));
+    }
+    Ok(json!({
+        "years": params.years,
+        "population": params.population,
+        "annual_cost": params.annual_cost,
+        "discount_rate": discount_rate,
+        "total_cost": total_cost,
+        "discounted_total_cost": discounted_total_cost,
+        "yearly": yearly,
+    }))
+}
+
+fn rate_meta_logistic(x: f64) -> f64 {
+    1.0 / (1.0 + (-x).exp())
+}
+
+/// Back-transform a double-arcsine (Freeman-Tukey) value to a proportion using the harmonic
+/// mean of the study sizes (`n_eff = k / Σ (1 / n_i)`).
+fn rate_meta_freeman_tukey_inverse(value: f64, n_eff: f64) -> f64 {
+    let s = value.sin();
+    let c = value.cos();
+    if s.abs() < 1e-12 {
+        return if c < 0.0 { 1.0 } else { 0.0 };
+    }
+    let inner = s + (s - 1.0 / s) / (4.0 * n_eff);
+    let rad = (1.0 - inner * inner).clamp(0.0, 1.0).sqrt();
+    (1.0 - (if c >= 0.0 { 1.0 } else { -1.0 }) * rad) / 2.0
+}
+
+/// R14-B — rate meta-analysis: pool study proportions on the logit or Freeman-Tukey scale by
+/// inverse-variance fixed effects, with Cochran's Q and I².
+fn run_rate_meta(parameters: &Value) -> Result<Value, ActionError> {
+    let params: RateMetaParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("rate_meta parameters: {error}")))?;
+    if !(2..=500).contains(&params.studies.len()) {
+        return Err(bad_parameter(
+            "studies must contain between 2 and 500 entries",
+        ));
+    }
+    if !matches!(params.transform.as_str(), "logit" | "freeman_tukey") {
+        return Err(bad_parameter("transform is logit or freeman_tukey"));
+    }
+    let confidence_level = params.confidence_level.unwrap_or(0.95);
+    if !confidence_level.is_finite() || !(0.0..1.0).contains(&confidence_level) {
+        return Err(bad_parameter("confidence_level must be between 0 and 1"));
+    }
+    let mut ys = Vec::with_capacity(params.studies.len());
+    let mut vars = Vec::with_capacity(params.studies.len());
+    let mut harmonic_denominator = 0.0;
+    for study in &params.studies {
+        if study.n < 1 {
+            return Err(bad_parameter("every study needs n >= 1"));
+        }
+        if study.events < 0 || study.events > study.n {
+            return Err(bad_parameter("every study needs 0 <= events <= n"));
+        }
+        let n = study.n as f64;
+        harmonic_denominator += 1.0 / n;
+        let (y, var) = if params.transform == "logit" {
+            let mut e = study.events as f64;
+            let mut n_adj = n;
+            if study.events == 0 || study.events == study.n {
+                e += 0.5;
+                n_adj += 1.0;
+            }
+            ((e / (n_adj - e)).ln(), 1.0 / e + 1.0 / (n_adj - e))
+        } else {
+            let e = study.events as f64;
+            let y = (e / (n + 1.0)).sqrt().asin() + ((e + 1.0) / (n + 1.0)).sqrt().asin();
+            (y, 1.0 / (n + 0.5))
+        };
+        if !y.is_finite() || !var.is_finite() || var <= 0.0 {
+            return Err(bad_parameter(
+                "a study produced a non-finite effect or variance",
+            ));
+        }
+        ys.push(y);
+        vars.push(var);
+    }
+    let weights: Vec<f64> = vars.iter().map(|v| 1.0 / v).collect();
+    let weight_sum: f64 = weights.iter().sum();
+    let theta: f64 = ys.iter().zip(&weights).map(|(y, w)| w * y).sum::<f64>() / weight_sum;
+    let se = (1.0 / weight_sum).sqrt();
+    let z = conveyor_scientific::stats::z_critical(confidence_level);
+    let low_t = theta - z * se;
+    let high_t = theta + z * se;
+    let k = params.studies.len();
+    let df = k - 1;
+    let q: f64 = ys
+        .iter()
+        .zip(&weights)
+        .map(|(y, w)| w * (y - theta) * (y - theta))
+        .sum();
+    let i_squared = if q > 0.0 {
+        ((q - df as f64) / q).max(0.0)
+    } else {
+        0.0
+    };
+    let n_eff = k as f64 / harmonic_denominator;
+    let back = |value: f64| -> f64 {
+        if params.transform == "logit" {
+            rate_meta_logistic(value)
+        } else {
+            rate_meta_freeman_tukey_inverse(value, n_eff)
+        }
+    };
+    let pooled_proportion = back(theta);
+    let ci_lower = back(low_t);
+    let ci_upper = back(high_t);
+    for (label, value) in [
+        ("pooled_proportion", pooled_proportion),
+        ("ci_lower", ci_lower),
+        ("ci_upper", ci_upper),
+        ("heterogeneity_q", q),
+        ("heterogeneity_i_squared", i_squared),
+    ] {
+        if !value.is_finite() {
+            return Err(bad_parameter(format!("{label} is not a finite number")));
+        }
+    }
+    let study_weights: Vec<f64> = weights.iter().map(|w| w / weight_sum).collect();
+    Ok(json!({
+        "transform": params.transform,
+        "k": k,
+        "df": df,
+        "pooled_proportion": pooled_proportion,
+        "ci_lower": ci_lower,
+        "ci_upper": ci_upper,
+        "confidence_level": confidence_level,
+        "heterogeneity_q": q,
+        "heterogeneity_i_squared": i_squared,
+        "pooled_transformed": theta,
+        "standard_error": se,
+        "study_weights": study_weights,
+    }))
+}
+
 /// Run one statistics method in-process through the `conveyor_scientific::stats` library. The
 /// result is deterministic: it carries no timing or other wall-clock field.
 fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, ActionError> {
@@ -6411,6 +6709,9 @@ fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, Actio
         "decision_tree" => run_decision_tree(parameters),
         "markov_cohort" => run_markov_cohort(parameters),
         "experiment" => run_experiment(parameters),
+        "cost_effectiveness" => run_cost_effectiveness(parameters),
+        "budget_impact" => run_budget_impact(parameters),
+        "rate_meta" => run_rate_meta(parameters),
         _ => Err(ActionError::internal()),
     }
 }
@@ -6618,7 +6919,10 @@ async fn research_analysis_run(
             | "diagnostic_accuracy"
             | "decision_tree"
             | "markov_cohort"
-            | "experiment" => {
+            | "experiment"
+            | "cost_effectiveness"
+            | "budget_impact"
+            | "rate_meta" => {
                 let result = run_in_process_stats(&spec.method, &spec.parameters)?;
                 let seed = (spec.method == "confidence_interval").then_some(42_i64);
                 (
@@ -7612,14 +7916,14 @@ async fn research_output_get(
             "limit is between 1 and 200",
         ));
     }
-    if let Some(status) = input.status.as_deref() {
-        if !matches!(status, "prepared" | "compiled" | "published") {
-            return Err(invalid(
-                "status",
-                "invalid_value",
-                "status is prepared, compiled or published",
-            ));
-        }
+    if let Some(status) = input.status.as_deref()
+        && !matches!(status, "prepared" | "compiled" | "published")
+    {
+        return Err(invalid(
+            "status",
+            "invalid_value",
+            "status is prepared, compiled or published",
+        ));
     }
     let rows = store::research_output::output_list_tx(
         &mut *tx,
@@ -7743,6 +8047,51 @@ pub struct MappingProposeOut {
 pub struct MappingAcceptIn {
     /// The mapping to accept (through its mapping claim's acceptance gate).
     pub mapping_id: Uuid,
+}
+
+/// `research.mapping_get` input (`R14-C`): exactly one of the mapping id or its claim id.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MappingGetIn {
+    /// The mapping row id.
+    #[serde(default)]
+    pub mapping_id: Option<Uuid>,
+    /// The mapping claim id.
+    #[serde(default)]
+    pub claim_id: Option<Uuid>,
+}
+
+/// `research.mapping_for_term` input (`R14-C`): one term side of a mapping in a project.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MappingForTermIn {
+    /// The project to search mappings in.
+    pub project_id: Uuid,
+    /// The vocabulary the `from` term belongs to.
+    #[serde(default)]
+    pub from_vocabulary: Option<String>,
+    /// The `from` term's code.
+    #[serde(default)]
+    pub from_code: Option<String>,
+    /// The vocabulary the `to` term belongs to.
+    #[serde(default)]
+    pub to_vocabulary: Option<String>,
+    /// The `to` term's code.
+    #[serde(default)]
+    pub to_code: Option<String>,
+    /// Filter by the mapping claim's state.
+    #[serde(default)]
+    pub claim_state: Option<String>,
+    /// Maximum rows (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.mapping_for_term` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MappingForTermOut {
+    /// The matching mappings, newest first.
+    pub mappings: Vec<MappingOut>,
 }
 
 /// `research.mapping_list` input.
@@ -7998,6 +8347,91 @@ async fn research_mapping_list(
     .await
     .map_err(|error| mapping_error(error, action))?;
     Ok(MappingListOut {
+        mappings: rows.iter().map(mapping_view).collect(),
+    })
+}
+
+/// Read one terminology mapping by its mapping id or mapping claim id (`R14-C`).
+#[crate::action(
+    name = "research.mapping_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_mapping_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MappingGetIn,
+) -> Result<MappingOut, ActionError> {
+    let action = "research.mapping_get";
+    let row = match (input.mapping_id, input.claim_id) {
+        (Some(mapping_id), None) => {
+            store::research_terminology_mapping::mapping_get_tx(&mut *tx, ctx.tenant, mapping_id)
+                .await
+        }
+        (None, Some(claim_id)) => {
+            store::research_terminology_mapping::mapping_get_by_claim_tx(
+                &mut *tx, ctx.tenant, claim_id,
+            )
+            .await
+        }
+        _ => {
+            return Err(invalid(
+                "mapping_id",
+                "invalid_value",
+                "supply exactly one of mapping_id or claim_id",
+            ));
+        }
+    }
+    .map_err(|error| mapping_error(error, action))?;
+    Ok(mapping_view(&row))
+}
+
+/// List the mappings for one term side in a project, newest first (`R14-C`).
+#[crate::action(
+    name = "research.mapping_for_term",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_mapping_for_term(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MappingForTermIn,
+) -> Result<MappingForTermOut, ActionError> {
+    let action = "research.mapping_for_term";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows = store::research_terminology_mapping::mapping_for_term_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.from_vocabulary.as_deref(),
+        input.from_code.as_deref(),
+        input.to_vocabulary.as_deref(),
+        input.to_code.as_deref(),
+        input.claim_state.as_deref(),
+        limit,
+    )
+    .await
+    .map_err(|error| mapping_error(error, action))?;
+    Ok(MappingForTermOut {
         mappings: rows.iter().map(mapping_view).collect(),
     })
 }
@@ -9303,12 +9737,11 @@ async fn research_extract_propose(
             canonical_sha256(&canonical),
         )
     };
-    if let Some(definition) = &pinned_definition {
-        if let Err(detail) =
+    if let Some(definition) = &pinned_definition
+        && let Err(detail) =
             store::research_profile::validate_extraction_fields(definition, &schema_key, &fields)
-        {
-            return Err(invalid("fields", "invalid_value", detail));
-        }
+    {
+        return Err(invalid("fields", "invalid_value", detail));
     }
     let row = store::research_tooling::extraction_proposal_create_tx(
         &mut *tx,
@@ -9456,12 +9889,11 @@ async fn research_appraise_draft(
     }
     let pinned_definition =
         pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?;
-    if let Some(definition) = &pinned_definition {
-        if let Err(detail) =
+    if let Some(definition) = &pinned_definition
+        && let Err(detail) =
             store::research_profile::check_appraisal_framework(definition, &framework)
-        {
-            return Err(invalid("framework", "invalid_value", detail));
-        }
+    {
+        return Err(invalid("framework", "invalid_value", detail));
     }
     let generated = input.generate.unwrap_or(false);
     let (judgements, rationale, method, model, prompt_version) = if generated {
@@ -9576,14 +10008,14 @@ async fn research_appraise_draft(
             String::new(),
         )
     };
-    if let Some(definition) = &pinned_definition {
-        if let Err(detail) = store::research_profile::validate_appraisal_judgements(
+    if let Some(definition) = &pinned_definition
+        && let Err(detail) = store::research_profile::validate_appraisal_judgements(
             definition,
             &framework,
             &judgements,
-        ) {
-            return Err(invalid("judgements", "invalid_value", detail));
-        }
+        )
+    {
+        return Err(invalid("judgements", "invalid_value", detail));
     }
     let row = store::research_tooling::appraisal_draft_create_tx(
         &mut *tx,

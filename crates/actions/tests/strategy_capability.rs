@@ -266,8 +266,8 @@ async fn strategy_set_carries_elements() {
         .collect();
     assert_eq!(
         strategy_actions.len(),
-        7,
-        "seven strategy actions are registered"
+        8,
+        "eight strategy actions are registered"
     );
     let mut tx = store::begin_scoped(&pg.runtime, tenant)
         .await
@@ -1000,4 +1000,105 @@ async fn strategy_claim_cites_only_accepted_research_claims() {
             .map(Vec::len),
         Some(2)
     );
+}
+
+/// @verify=R14.1 — `strategy.claim_by_research` lists every strategy claim citing a research
+/// claim with its approval state, filters by evidence id and answers empty for an unknown claim.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn strategy_claim_by_research_lists_consumers_with_approval() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let source_id = publish_source(&running, "Research-backed evidence").await;
+    let set = create_set(&running, TOKEN, "conveyor", "Conveyor strategy").await;
+    let set_id = set["id"].as_str().expect("set id").to_owned();
+    let accepted_id =
+        seed_research_claim(&pg, &seeded, "Accepted finding.", true, &"74".repeat(32)).await;
+
+    let (status, first) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Customers value governed speed",
+                "source_id": source_id,
+                "research_claims": [{"claim_id": accepted_id, "relation": "supports"}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.claim_add: {first}");
+    let first_id = output(&first)["id"].as_str().expect("claim id").to_owned();
+    let (status, second) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Governed speed wins the enterprise",
+                "source_id": source_id,
+                "research_claims": [{"claim_id": accepted_id, "relation": "context"}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "second strategy.claim_add: {second}");
+
+    let (status, listed) = running
+        .invoke(
+            "strategy.claim_by_research",
+            TOKEN,
+            json!({"claim_id": accepted_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.claim_by_research: {listed}");
+    let out = output(&listed);
+    let claims = out["claims"].as_array().expect("claims");
+    assert_eq!(claims.len(), 2, "both citing claims are listed: {out}");
+    for claim in claims {
+        assert_eq!(claim["research_claim_id"], json!(accepted_id));
+        assert_eq!(claim["research_claim_state"], json!("accepted"));
+        assert_eq!(claim["status"], json!("draft"));
+        assert!(claim["approval_id"].is_null());
+        assert_eq!(claim["subject"], json!("conveyor"));
+        assert_eq!(claim["set_title"], json!("Conveyor strategy"));
+    }
+    assert!(claims.iter().any(|claim| claim["id"] == json!(first_id)));
+
+    let (status, filtered) = running
+        .invoke(
+            "strategy.claim_by_research",
+            TOKEN,
+            json!({"claim_id": accepted_id, "evidence_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "evidence-filtered lookup: {filtered}");
+    assert_eq!(
+        output(&filtered)["claims"].as_array().map(Vec::len),
+        Some(0)
+    );
+
+    let (status, unknown) = running
+        .invoke(
+            "strategy.claim_by_research",
+            TOKEN,
+            json!({"claim_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "unknown claim lookup: {unknown}");
+    assert_eq!(output(&unknown)["claims"].as_array().map(Vec::len), Some(0));
 }

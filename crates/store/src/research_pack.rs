@@ -7,7 +7,7 @@
 //! schemas and primitives a tenant installs by key (`research.pack_install`). A solution
 //! profile's `enabled_packs` names the packs it enables (R13-D).
 //!
-//! Seven built-in packs ship in this catalogue:
+//! Eight built-in packs ship in this catalogue:
 //!
 //! * `systematic-review` — PRISMA identification, screening and duplicate handling;
 //! * `evidence-synthesis` — the evidence spine, observations/claims and the meta-analysis
@@ -17,7 +17,9 @@
 //! * `health-economics` — economic-model inputs and cost-effectiveness analysis;
 //! * `guideline-intelligence` — guideline extraction and appraisal (ordinary guideline
 //!   sources; no canonical regulatory entity);
-//! * `terminology-mapping` — cross-vocabulary mapping claims and their relation vocabulary.
+//! * `terminology-mapping` — cross-vocabulary mapping claims and their relation vocabulary;
+//! * `market-research` — business market/customer evidence, experiment outcomes and the
+//!   applicability appraisal (R14-A).
 //!
 //! An installed pack is one append-only tenant row (`research_pack`): installing is an insert
 //! (idempotent by key), and there is no edit or uninstall. The definitions name no canonical
@@ -29,7 +31,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 /// The closed built-in capability-pack key vocabulary (the order of the catalogue).
-pub const RESEARCH_PACK_KEYS: [&str; 7] = [
+pub const RESEARCH_PACK_KEYS: [&str; 8] = [
     "systematic-review",
     "evidence-synthesis",
     "appraisal",
@@ -37,6 +39,7 @@ pub const RESEARCH_PACK_KEYS: [&str; 7] = [
     "health-economics",
     "guideline-intelligence",
     "terminology-mapping",
+    "market-research",
 ];
 
 /// One built-in capability pack: its identity, description and definition.
@@ -226,6 +229,26 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
                     "frameworks": ["exact", "broader", "narrower", "related", "not_equivalent"],
                     "schemas": ["terminology_mapping"],
                     "primitives": ["research_claim", "research_terminology_mapping"]
+                }
+            }),
+        }),
+        "market-research" => Some(ResearchPackSpec {
+            key: "market-research",
+            name: "Market research",
+            description: "Market, customer and competitor research: evidence extraction, \
+                          experiment outcomes and the applicability appraisal for strategy, \
+                          marketing and sales.",
+            definition: json!({
+                "layer": "capability_pack",
+                "version": 1,
+                "provides": {
+                    "methods": ["experiment", "trend", "confidence_interval"],
+                    "frameworks": ["applicability"],
+                    "schemas": ["market_evidence", "customer_evidence", "experiment_outcome"],
+                    "primitives": [
+                        "research_source", "research_evidence", "research_observation",
+                        "research_claim", "research_analysis_spec", "research_analysis_run"
+                    ]
                 }
             }),
         }),

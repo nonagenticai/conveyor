@@ -838,7 +838,9 @@ pub fn legal_research_profile_definition() -> Value {
             "methods": ["manual", "algorithmic", "dictionary", "embedding", "expert_panel"],
             "min_confidence": 0.0,
             "max_confidence": 1.0,
-            "bilingual_review": false
+            "bilingual_review": false,
+            "jurisdictions": ["international", "EU", "US", "UK", "PL"],
+            "authority_types": ["statute", "regulation", "guideline", "case_law", "secondary"]
         },
         "rights": {
             "default_display": "restricted",
@@ -895,7 +897,12 @@ pub fn business_research_profile_definition() -> Value {
             "offering": {"type": "string", "required": false},
             "comparator": {"type": "string", "required": false},
             "outcomes": {"type": "array", "required": true},
-            "timeframe": {"type": "string", "required": false}
+            "timeframe": {"type": "string", "required": false},
+            "function": {"type": "string", "required": false},
+            "market": {"type": "string", "required": false},
+            "segment": {"type": "string", "required": false},
+            "channel": {"type": "string", "required": false},
+            "sales_motion": {"type": "string", "required": false}
         },
         "eligibility": {
             "include": {"type": "array", "required": true},
@@ -919,6 +926,17 @@ pub fn business_research_profile_definition() -> Value {
                         "need": {"type": "string", "required": true},
                         "evidence": {"type": "string", "required": false}
                     }
+                },
+                "experiment_outcome": {
+                    "additional": false,
+                    "fields": {
+                        "arm": {"type": "string", "required": true},
+                        "metric": {"type": "string", "required": true},
+                        "n": {"type": "number", "required": true},
+                        "mean": {"type": "number", "required": true},
+                        "sd": {"type": "number", "required": true},
+                        "relative_lift": {"type": "number", "required": false}
+                    }
                 }
             }
         },
@@ -936,10 +954,13 @@ pub fn business_research_profile_definition() -> Value {
         "outcome": {
             "findings": {"type": "array", "required": true},
             "recommendations": {"type": "array", "required": false},
-            "risks": {"type": "array", "required": false}
+            "risks": {"type": "array", "required": false},
+            "market_outcomes": {"type": "array", "required": false},
+            "sales_outcomes": {"type": "array", "required": false},
+            "experiment_outcomes": {"type": "array", "required": false}
         },
-        "enabled_packs": ["systematic-review", "appraisal"],
-        "enabled_methods": ["meta_analysis", "confidence_interval", "experiment"],
+        "enabled_packs": ["systematic-review", "appraisal", "market-research"],
+        "enabled_methods": ["meta_analysis", "confidence_interval", "trend", "experiment"],
         "rights": {
             "default_display": "internal",
             "store": true,
@@ -1089,7 +1110,8 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         ],
         "enabled_methods": [
             "meta_analysis", "confidence_interval", "trend", "diagnostic_accuracy",
-            "decision_tree", "markov_cohort", "experiment"
+            "decision_tree", "markov_cohort", "experiment", "cost_effectiveness",
+            "budget_impact", "rate_meta"
         ],
         "terminology_bindings": {
             "vocabularies": ["icd10", "icd11", "snomed", "atc"],

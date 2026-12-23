@@ -331,7 +331,11 @@ the manifest is a projection over them.
 
 - **Business** — strategy/marketing/sales research uses the same primitives; `strategy_claim` (0200)
   is a consumer of accepted `research_claim` + evidence through the append-only
-  `strategy_claim_research` link (0255; citing an unaccepted research claim is refused).
+  `strategy_claim_research` link (0255; citing an unaccepted research claim is refused). R14-A
+  adds the reverse read `strategy.claim_by_research` (strategy claims citing a research claim,
+  with their approval state), the `market-research` capability pack and the enriched
+  `business-research` profile (marketing/sales question and outcome fields, `experiment_outcome`
+  extraction schema).
 - **Blog** — **not** part of the research capability (owner decision 2026-12-22): blogs, videos
   and other artefacts are *outputs* of research; the blog evidence ledger (0167) stays the blog's
   own ledger and no unification with the research ledger is done.
@@ -344,7 +348,9 @@ the manifest is a projection over them.
   second run creates nothing.
 - **AHTAPol** — profile `ahtapol-hta` over the kernel: PICOTS, PRISMA, RoB, GRADE, AGREE,
   economic-model requirements, Polish report templates, terminology bindings, bilingual review,
-  sign-off gates. The `apps/scientific` evidence-review contract is **kept and enhanced** (owner
+  sign-off gates. R14-B adds the `cost_effectiveness`, `budget_impact` and `rate_meta`
+  deterministic analysis engines to the `ahtapol-hta` profile. The `apps/scientific`
+  evidence-review contract is **kept and enhanced** (owner
   decision 2026-12-22, never retired) and mapped onto the research primitives in
   `SCIENTIFIC-COMPAT.md`; R12 closed the remaining four `partial` families (`stages`,
   `research-objects`, `evidence-snapshots`, `deduplication-runs`) as `covered` (migration 0257,
@@ -353,7 +359,10 @@ the manifest is a projection over them.
   `research.dedupe_runs`, `research.object_revise`), so every route family is now `covered` or
   `app-only by design`.
 - **Legal** — legal research profile with the interpretation ceiling and the legal-governance seat;
-  guideline registry and terminology broker re-homed as gated primitives/packs.
+  guideline registry and terminology broker re-homed as gated primitives/packs. R14-C adds the
+  mapping reads `research.mapping_get` / `research.mapping_for_term` and the profile's closed
+  jurisdiction and authority-type vocabularies; acceptance stays on the human-only claim gate
+  and the seat stays vacant.
 - **CS** — literature and experiment tracking (analysis runs, formal verification via lean4, repos
   via `research.repo_*`).
 

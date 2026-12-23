@@ -58463,9 +58463,9 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (method IN ( 'meta_analysis', 'confidence_interval', 'trend', 'formal_translate', 'formal_verify', 'lean4_check', 'lean4_prove', 'diagnostic_accuracy', 'decision_tree', 'markov_cohort', 'experiment' ))"
+            "check: (method IN ( 'meta_analysis', 'confidence_interval', 'trend', 'formal_translate', 'formal_verify', 'lean4_check', 'lean4_prove', 'diagnostic_accuracy', 'decision_tree', 'markov_cohort', 'experiment', 'cost_effectiveness', 'budget_impact', 'rate_meta' ))"
           ],
-          "definition": "The analysis method: meta_analysis, confidence_interval, trend, formal_translate, formal_verify, lean4_check, lean4_prove, diagnostic_accuracy, decision_tree, markov_cohort or experiment (widened expand-only in 0260).",
+          "definition": "The analysis method: meta_analysis, confidence_interval, trend, formal_translate, formal_verify, lean4_check, lean4_prove, diagnostic_accuracy, decision_tree, markov_cohort, experiment, cost_effectiveness, budget_impact or rate_meta (widened expand-only in 0260 and 0261).",
           "glossary_term": "method",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
