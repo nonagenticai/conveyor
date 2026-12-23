@@ -10,12 +10,16 @@
 //!
 //! The helper runs the three actions through the engine on the caller's pool — the same seam
 //! `approvals.escalate`'s `card_done` evaluation uses — because the external `laya.classify`
-//! call cannot run inside a decision transaction. An unavailable or low-confidence answer is
-//! recorded by `ladder.evaluate` (the outage is a rule-rung decision pinning the fail policy),
-//! and the returned [`CaseDecision`] carries the fail policy's outcome so the caller applies
-//! it: `accepted` proceeds, `refused`/`escalated` refuses or routes to a human per policy.
+//! call cannot run inside a decision transaction. A low-confidence answer or a recorded call
+//! that completed without a readable answer is recorded by `ladder.evaluate` (the outage is a
+//! rule-rung decision pinning the fail policy); a `laya.classify` that left no completed
+//! exchange is refused there `422 laya_call_unverified` with no decision row, so this helper
+//! applies the policy directly. The returned [`CaseDecision`] carries the fail policy's outcome
+//! so the caller applies it: `accepted` proceeds, `refused`/`escalated` refuses or routes to a
+//! human per policy.
 
 use conveyor_auth::Role;
+use conveyor_domain::ladder::{FailAction, FailPolicy, unavailable};
 use conveyor_store as store;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
@@ -176,14 +180,10 @@ pub async fn decide(
             ),
         ));
     }
-    let fail_policy = effective
-        .fail_policy()
-        .map(|policy| policy.as_str().to_owned())
-        .unwrap_or_else(|_| effective.policy.fail_policy.clone());
-    let action_name = effective
-        .action()
-        .map(|action| action.as_str().to_owned())
-        .unwrap_or_else(|_| effective.policy.action.clone());
+    let fail_policy_enum = effective.fail_policy().unwrap_or(FailPolicy::Closed);
+    let action_enum = effective.action().unwrap_or(FailAction::Handover);
+    let fail_policy = fail_policy_enum.as_str().to_owned();
+    let action_name = action_enum.as_str().to_owned();
     let timeout_ms = effective
         .laya_config
         .as_ref()
@@ -228,6 +228,34 @@ pub async fn decide(
         format!("decision:{}:{token}:classify", case.kind),
     )
     .await;
+    // A failed `laya.classify` leaves no completed exchange, so the call key cannot be
+    // verified: `ladder.evaluate` refuses it `422 laya_call_unverified` and writes no
+    // decision row (issue #656 P1.4, P3). The caller applies the policy's fail behaviour
+    // here, as an outage that recorded nothing.
+    if let Err(classify_error) = &classified {
+        tracing::warn!(
+            code = %classify_error.code,
+            kind = case.kind,
+            "decision_case: the laya classify call left no completed exchange; the fail policy applied"
+        );
+        let pins = effective.pins();
+        return Ok(Some(CaseDecision {
+            answer: "unavailable".to_owned(),
+            confidence: None,
+            outcome: unavailable(fail_policy_enum, action_enum)
+                .as_str()
+                .to_owned(),
+            decision_id: None,
+            policy_id: effective.policy.id,
+            policy_version: pins.policy_version,
+            refinement_version: pins.refinement_version,
+            laya_config_version: pins.laya_config_version,
+            option_set_id: None,
+            option_set_version: None,
+            fail_policy,
+            action: action_name,
+        }));
+    }
     let meta = case.meta.unwrap_or_else(|| json!({}));
     let evaluated = dispatch(
         ctx,
