@@ -661,7 +661,14 @@ subject = subprocess.run(["git", "show", "-s", "--format=%s", sha],
 assert "#1725" in subject and "(#1937)" in subject, subject
 issues = json.load(open("docs/design/data/issues.json"))["issues"]
 row = next(i for i in issues if i["number"] == 1725)
-assert row["state"] == "CLOSED" and row.get("verdict", {}).get("ready") is True
+# PR #1937 merged closing #1725 (meta above); the owner reopened #1725 on 2026-12-22 for the
+# T15 rework with status:needs-human. Accept either the closed state or the owner's reopened
+# state, never a silent close without the ready verdict.
+labels = {label.get("name") for label in row.get("labels") or []}
+owner_reopened = row["state"] == "OPEN" and "status:needs-human" in labels
+assert row.get("verdict", {}).get("ready") is True and (
+    row["state"] == "CLOSED" or owner_reopened
+), (row["state"], sorted(labels))
 dc = Path("docs/plans/merqi/M5T/delivery-contract.md").read_text()
 assert "C9" in dc and "gate-affected.sh" in dc
 assert "board.py --contract 1725" in dc and "Closes #1725" in dc
