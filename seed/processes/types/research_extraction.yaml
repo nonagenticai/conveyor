@@ -1,0 +1,158 @@
+# research_extraction — Research extraction (extraction phase of the research project type; R12 of the
+# research capability, conveyor#3423; schema: seed/processes/README.md).
+#
+# the extraction card captures located, hashed evidence and proposes observations for the human acceptance gate. A machine draft is a proposal;
+# acceptance is an approval row (the kernel's human-only gates), and the card requests
+# the gate — it never writes the approval itself.
+card_type: research_extraction
+capability: research
+outputs:
+  - draft_artifact_id
+  - reviewed_artifact_id
+  - published_artifact_id
+
+agent:
+  key: research_extraction
+  role: process_agent
+  prompt: agent
+  model: local-llm
+  max_iterations: 12
+  timeout_secs: 300
+  allowed_actions: [research.evidence_capture, research.evidence_get, research.evidence_list, research.extract_propose, research.observation_propose, research.observation_list, research.observation_accept, research.observation_reject, research.observation_supersede, research.source_get, documents.compose, documents.get, documents.list, cards.get, cards.comment]
+
+sops:
+  - key: research_extraction.ready
+    title: "Research extraction — definition of ready"
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: [included_sources_pinned]}
+    acceptance_criteria:
+      - {name: included_sources_pinned, text: "Extraction names the protocol version and the included sources of the sealed corpus version; a record the screening excluded is not extracted."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: research_extraction.doing
+    title: "Research extraction — definition of doing"
+    definition_of_ready: {checks: [included_sources_pinned]}
+    definition_of_done: {checks: [evidence_located_and_hashed, observations_proposed]}
+    acceptance_criteria:
+      - {name: evidence_located_and_hashed, text: "Every extraction rests on a research_evidence row captured through research.evidence_capture with a locator (page, section, selector or quote) and the content hash of the source document; a value with no locator is not evidence. A source may not be cited through an evidence row whose rights snapshot forbids the use."}
+      - {name: observations_proposed, text: "Extracted values are recorded as research_observation proposals (research.observation_propose, optionally drafted through research.extract_propose). The card proposes; acceptance is the human-only research.observation.accept gate (research.observation_accept), and a rejected or superseded observation is never silently rewritten."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: [draft_artifact_id]
+
+  - key: research_extraction.qa
+    title: "Research extraction — definition of QA"
+    definition_of_ready: {checks: [evidence_located_and_hashed, observations_proposed]}
+    definition_of_done: {checks: [every_value_traces_to_evidence, capability_acceptance_met]}
+    acceptance_criteria:
+      - {name: every_value_traces_to_evidence, text: "Every proposed observation resolves to its evidence row, source and document hash through research.observation_list and research.evidence_get; the human gate's decisions are recorded by the gate, not performed by the card."}
+      - {name: capability_acceptance_met, text: "The card meets every acceptance statement the research_extraction card type declares for READY, DOING and QA."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: [reviewed_artifact_id]
+
+  - key: research_extraction.done
+    title: "Research extraction — definition of done"
+    definition_of_ready: {checks: [capability_acceptance_met]}
+    definition_of_done: {checks: [artifact_is_qa_version]}
+    acceptance_criteria:
+      - {name: artifact_is_qa_version, text: "The output published to the card is the exact revision QA reviewed; no claim, evidence row, protocol field or recommendation was added, cut or reworded after the review."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: [published_artifact_id]
+
+  - key: research_extraction.system
+    title: "Research extraction — a computed move has no quality question"
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
+processes:
+  - key: research_extraction.READY
+    list: ready
+    title: "Research extraction — ready"
+    outputs: []
+    steps:
+      - position: 1
+        kind: agent
+        actor: process_agent
+        action: agent.run
+        process_agent: research_extraction
+        sop: research_extraction.ready
+        on_result: fail
+        max_attempts: 1
+        input_template: {stage: ready, phase: readying}
+      - position: 2
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: research_extraction.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.active}}"
+          _version: "{{card.version}}"
+
+  - key: research_extraction.DOING
+    list: doing
+    title: "Research extraction — doing"
+    outputs: [draft_artifact_id]
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: research_extraction.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.waiting}}"
+          _version: "{{card.version}}"
+
+  - key: research_extraction.QA
+    list: qa
+    title: "Research extraction — qa"
+    outputs: [reviewed_artifact_id]
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: research_extraction.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.done}}"
+          _version: "{{card.version}}"
+
+  - key: research_extraction.DONE
+    list: done
+    title: "Research extraction — done"
+    outputs: [published_artifact_id]
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: research_extraction, sop: research_extraction.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: research_extraction.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.archive}}"
+          _version: "{{card.version}}"

@@ -144,6 +144,8 @@ mod research_evidence;
 mod research_governance;
 #[path = "research_legal.rs"]
 mod research_legal;
+#[path = "research_orchestration.rs"]
+mod research_orchestration;
 #[path = "research_output.rs"]
 mod research_output;
 #[path = "research_profile.rs"]

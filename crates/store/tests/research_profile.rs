@@ -500,6 +500,37 @@ async fn the_research_project_type_declares_nine_phases_and_five_gates() {
         card_types.contains(&"project_start_request_analysis"),
         "the entry card type is declared: {card_types:?}"
     );
+    // R12 (conveyor#3423): one research card type per phase (protocol..publication); `close`
+    // keeps `project_closure` and `analysis` also carries `research_spike`.
+    for (code, phase) in [
+        ("research_protocol", "protocol"),
+        ("research_corpus_curation", "corpus"),
+        ("research_screening", "screening"),
+        ("research_extraction", "extraction"),
+        ("research_appraisal", "appraisal"),
+        ("research_synthesis", "synthesis"),
+        ("research_analysis_run", "analysis"),
+        ("research_publication", "publication"),
+    ] {
+        let row = meta["card_types"]
+            .as_array()
+            .expect("card_types is an array")
+            .iter()
+            .find(|row| row["code"].as_str() == Some(code))
+            .unwrap_or_else(|| {
+                panic!("the {code} card type is declared in the research project type")
+            });
+        assert_eq!(
+            row["phase"].as_str(),
+            Some(phase),
+            "{code} sits in its phase"
+        );
+        assert_eq!(
+            row["is_entry"].as_bool(),
+            Some(false),
+            "{code} is not the entry card"
+        );
+    }
     let matrix = meta["matrix"].as_object().expect("matrix is an object");
     for code in &card_types {
         assert!(

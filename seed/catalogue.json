@@ -453,32 +453,6 @@
       }
     },
     {
-      "code": "tool_request",
-      "label": "Tool request",
-      "definition": {
-        "rules": [
-          "one_live_card_per_operation_and_procedure",
-          "the_sop_grants_nothing",
-          "a_published_toolkit_version_rebinds_the_step",
-          "the_card_names_the_operation_the_process_and_its_steps"
-        ],
-        "inputs": [],
-        "outputs": [
-          "tool",
-          "process_id",
-          "steps",
-          "pin"
-        ],
-        "acceptance": [
-          "READY: the_missing_operation_is_named_with_its_process_and_steps",
-          "DOING: a_development_job_implements_the_tool",
-          "QA: the_publication_is_gated_and_the_toolkit_version_immutable",
-          "DONE: the_step_resolves_to_the_published_pin"
-        ],
-        "human_task": false
-      }
-    },
-    {
       "code": "code_duplication_analysis",
       "label": "Code duplication analysis",
       "definition": {
@@ -599,6 +573,39 @@
           "QA: capability_acceptance_met",
           "DONE: artifact_is_qa_version"
         ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "crm_company",
+      "label": "CRM company",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [],
+        "acceptance": [],
+        "human_task": false
+      }
+    },
+    {
+      "code": "crm_contact",
+      "label": "CRM contact",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [],
+        "acceptance": [],
+        "human_task": false
+      }
+    },
+    {
+      "code": "crm_lead",
+      "label": "CRM lead",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [],
+        "acceptance": [],
         "human_task": false
       }
     },
@@ -1091,6 +1098,25 @@
       }
     },
     {
+      "code": "incident",
+      "label": "Incident",
+      "definition": {
+        "rules": [
+          "an incident is opened from a detected failure or difference; it is not a planning card"
+        ],
+        "inputs": [],
+        "outputs": [
+          "incident_resolution"
+        ],
+        "acceptance": [
+          "READY: service_severity_and_timestamps_recorded",
+          "DOING: mitigation_after_a_dry_run",
+          "QA: resolution_cites_its_evidence"
+        ],
+        "human_task": false
+      }
+    },
+    {
       "code": "library_refactoring",
       "label": "Library refactoring",
       "definition": {
@@ -1117,6 +1143,47 @@
           "QA: capability_acceptance_met"
         ],
         "human_task": false
+      }
+    },
+    {
+      "code": "meeting",
+      "label": "Meeting",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "meeting_id",
+          "minutes_asset_id"
+        ],
+        "acceptance": [
+          "READY: agenda_has_evidence",
+          "DOING: positions_recorded_per_seat",
+          "QA: every_agenda_item_closed_with_an_outcome",
+          "DONE: minutes_published"
+        ],
+        "human_task": true,
+        "definition_of_done": "agenda_closed_and_minutes_published"
+      }
+    },
+    {
+      "code": "meeting_action",
+      "label": "Meeting action",
+      "definition": {
+        "rules": [],
+        "inputs": [
+          "meeting_id",
+          "agenda_item_id"
+        ],
+        "outputs": [
+          "card_id"
+        ],
+        "acceptance": [
+          "READY: owner_and_due_named",
+          "QA: closed_with_evidence",
+          "DONE: card_closed"
+        ],
+        "human_task": true,
+        "definition_of_done": "card_closed"
       }
     },
     {
@@ -1434,6 +1501,160 @@
       }
     },
     {
+      "code": "research_analysis_run",
+      "label": "Research analysis run",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: analysis_inputs_pinned",
+          "DOING: spec_hashed_and_run_recorded",
+          "DOING: manifest_built_and_verified",
+          "QA: result_reproducible_from_manifest",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "research_appraisal",
+      "label": "Research appraisal",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: appraisal_framework_named",
+          "DOING: appraisal_drafts_recorded",
+          "DOING: judgement_left_to_human",
+          "QA: drafts_cover_evidence",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "research_corpus_curation",
+      "label": "Research corpus curation",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: search_strategy_named",
+          "DOING: sources_resolved_and_captured",
+          "DOING: corpus_version_sealed",
+          "QA: corpus_matches_strategy",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "research_extraction",
+      "label": "Research extraction",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: included_sources_pinned",
+          "DOING: evidence_located_and_hashed",
+          "DOING: observations_proposed",
+          "QA: every_value_traces_to_evidence",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "research_protocol",
+      "label": "Research protocol",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: protocol_question_stated",
+          "DOING: protocol_version_recorded",
+          "DOING: protocol_lock_requested",
+          "QA: protocol_matches_profile",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "research_publication",
+      "label": "Research output publication",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: approved_snapshot_named",
+          "DOING: output_compiled_hash_pinned",
+          "DOING: publication_gate_requested",
+          "QA: output_traceable_to_claims",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "research_screening",
+      "label": "Research screening",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: protocol_version_and_corpus_pinned",
+          "DOING: screen_decisions_recorded_blind",
+          "DOING: conflicts_adjudicated",
+          "QA: flow_equals_decisions",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
       "code": "research_spike",
       "label": "Research spike",
       "definition": {
@@ -1449,6 +1670,28 @@
           "DOING: every_claim_cites_a_source",
           "DOING: every_cited_source_exists",
           "QA: no_unsupported_claims",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "research_synthesis",
+      "label": "Research synthesis",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: accepted_evidence_named",
+          "DOING: claims_proposed_with_evidence",
+          "DOING: claims_submitted_to_acceptance",
+          "QA: every_claim_traces_to_source",
           "QA: capability_acceptance_met",
           "DONE: artifact_is_qa_version"
         ],
@@ -1866,6 +2109,64 @@
       }
     },
     {
+      "code": "tool_request",
+      "label": "Tool request",
+      "definition": {
+        "rules": [
+          "one_live_card_per_operation_and_procedure",
+          "the_sop_grants_nothing",
+          "a_published_toolkit_version_rebinds_the_step",
+          "the_card_names_the_operation_the_process_and_its_steps"
+        ],
+        "inputs": [],
+        "outputs": [
+          "tool",
+          "process_id",
+          "steps",
+          "pin"
+        ],
+        "acceptance": [
+          "READY: the_missing_operation_is_named_with_its_process_and_steps",
+          "DOING: a_development_job_implements_the_tool",
+          "QA: the_publication_is_gated_and_the_toolkit_version_immutable",
+          "DONE: the_step_resolves_to_the_published_pin"
+        ],
+        "human_task": false
+      }
+    },
+    {
+      "code": "video_project",
+      "label": "Video project",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "timeline_document_id",
+          "render_document_id",
+          "manifest_document_id"
+        ],
+        "acceptance": [],
+        "human_task": false,
+        "studio": {
+          "default_track_preset": "standard",
+          "project": {
+            "schema": "studio.project/1",
+            "fps": [
+              30000,
+              1001
+            ],
+            "width": 1920,
+            "height": 1080,
+            "sample_rate": 48000,
+            "loudness_lufs": -14.0,
+            "true_peak_db": -1.0,
+            "default_transition": "fade",
+            "segment_max_ticks": 2700000
+          }
+        }
+      }
+    },
+    {
       "code": "wf_andon_scope",
       "label": "Wf andon scope",
       "definition": {
@@ -1973,131 +2274,6 @@
           "QA: confirmation_quotes_the_evidence",
           "DONE: root_cause_class_is_one_of_the_enum"
         ],
-        "human_task": false
-      }
-    },
-    {
-      "code": "incident",
-      "label": "Incident",
-      "definition": {
-        "rules": [
-          "an incident is opened from a detected failure or difference; it is not a planning card"
-        ],
-        "inputs": [],
-        "outputs": [
-          "incident_resolution"
-        ],
-        "acceptance": [
-          "READY: service_severity_and_timestamps_recorded",
-          "DOING: mitigation_after_a_dry_run",
-          "QA: resolution_cites_its_evidence"
-        ],
-        "human_task": false
-      }
-    },
-    {
-      "code": "meeting",
-      "label": "Meeting",
-      "definition": {
-        "rules": [],
-        "inputs": [],
-        "outputs": [
-          "meeting_id",
-          "minutes_asset_id"
-        ],
-        "acceptance": [
-          "READY: agenda_has_evidence",
-          "DOING: positions_recorded_per_seat",
-          "QA: every_agenda_item_closed_with_an_outcome",
-          "DONE: minutes_published"
-        ],
-        "human_task": true,
-        "definition_of_done": "agenda_closed_and_minutes_published"
-      }
-    },
-    {
-      "code": "meeting_action",
-      "label": "Meeting action",
-      "definition": {
-        "rules": [],
-        "inputs": [
-          "meeting_id",
-          "agenda_item_id"
-        ],
-        "outputs": [
-          "card_id"
-        ],
-        "acceptance": [
-          "READY: owner_and_due_named",
-          "QA: closed_with_evidence",
-          "DONE: card_closed"
-        ],
-        "human_task": true,
-        "definition_of_done": "card_closed"
-      }
-    },
-    {
-      "code": "video_project",
-      "label": "Video project",
-      "definition": {
-        "rules": [],
-        "inputs": [],
-        "outputs": [
-          "timeline_document_id",
-          "render_document_id",
-          "manifest_document_id"
-        ],
-        "acceptance": [],
-        "human_task": false,
-        "studio": {
-          "default_track_preset": "standard",
-          "project": {
-            "schema": "studio.project/1",
-            "fps": [
-              30000,
-              1001
-            ],
-            "width": 1920,
-            "height": 1080,
-            "sample_rate": 48000,
-            "loudness_lufs": -14.0,
-            "true_peak_db": -1.0,
-            "default_transition": "fade",
-            "segment_max_ticks": 2700000
-          }
-        }
-      }
-    },
-    {
-      "code": "crm_company",
-      "label": "CRM company",
-      "definition": {
-        "rules": [],
-        "inputs": [],
-        "outputs": [],
-        "acceptance": [],
-        "human_task": false
-      }
-    },
-    {
-      "code": "crm_contact",
-      "label": "CRM contact",
-      "definition": {
-        "rules": [],
-        "inputs": [],
-        "outputs": [],
-        "acceptance": [],
-        "human_task": false
-      }
-    },
-    {
-      "code": "crm_lead",
-      "label": "CRM lead",
-      "definition": {
-        "rules": [],
-        "inputs": [],
-        "outputs": [],
-        "acceptance": [],
         "human_task": false
       }
     }
@@ -5896,8 +6072,48 @@
             "is_entry": true
           },
           {
+            "code": "research_protocol",
+            "phase": "protocol",
+            "is_entry": false
+          },
+          {
+            "code": "research_corpus_curation",
+            "phase": "corpus",
+            "is_entry": false
+          },
+          {
+            "code": "research_screening",
+            "phase": "screening",
+            "is_entry": false
+          },
+          {
+            "code": "research_extraction",
+            "phase": "extraction",
+            "is_entry": false
+          },
+          {
+            "code": "research_appraisal",
+            "phase": "appraisal",
+            "is_entry": false
+          },
+          {
+            "code": "research_synthesis",
+            "phase": "synthesis",
+            "is_entry": false
+          },
+          {
+            "code": "research_analysis_run",
+            "phase": "analysis",
+            "is_entry": false
+          },
+          {
             "code": "research_spike",
             "phase": "analysis",
+            "is_entry": false
+          },
+          {
+            "code": "research_publication",
+            "phase": "publication",
             "is_entry": false
           },
           {
@@ -5928,7 +6144,175 @@
               "intake"
             ]
           },
+          "research_protocol": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "research_corpus_curation": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "research_screening": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "research_extraction": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "research_appraisal": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "research_synthesis": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "research_analysis_run": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
           "research_spike": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "research_publication": {
             "intake": [
               "active",
               "archive"

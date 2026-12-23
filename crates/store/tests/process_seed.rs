@@ -424,7 +424,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     assert!(first.sops >= 5, "created: {first:?}");
     assert!(first.agents >= 1, "created: {first:?}");
     assert!(first.card_types >= 1, "created: {first:?}");
-    assert_eq!(first.maps, 3, "maps.yaml ships three maps: {first:?}");
+    assert_eq!(first.maps, 4, "maps.yaml ships four maps: {first:?}");
 
     let process_ids: Vec<Uuid> =
         sqlx::query_scalar("SELECT id FROM process WHERE tenant_id = $1 ORDER BY id")
@@ -557,11 +557,11 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     .fetch_all(&db.super_pool)
     .await
     .expect("the published process maps");
-    assert_eq!(maps.len(), 3, "maps.yaml ships exactly three maps");
+    assert_eq!(maps.len(), 4, "maps.yaml ships exactly four maps");
 
     // The key, its project type and the exact phase sequence, in order — the loader resolved
     // every node against the project type's `meta.phases`, so a silent drift shows here. The
-    // catalogue now carries every SPEC project type; only the three the maps bind are expected.
+    // catalogue now carries every SPEC project type; only the four the maps bind are expected.
     let map_keys: Vec<&str> = maps.iter().map(|(_, key, _, _, _)| key.as_str()).collect();
     let mut expected: Vec<(String, Vec<String>)> = catalogue_project_types()
         .into_iter()
@@ -647,7 +647,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
             .fetch_all(&db.super_pool)
             .await
             .expect("re-read the map ids");
-    assert_eq!(maps_after.len(), 3, "the second run creates no map");
+    assert_eq!(maps_after.len(), 4, "the second run creates no map");
     map_ids.sort_unstable();
     assert_eq!(maps_after, map_ids, "the second run changes no map id");
 
@@ -923,12 +923,13 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
     }
 }
 
-/// The generated `manifest.yaml` is the reviewed index of the 292 — and nothing else asserts it.
+/// The generated `manifest.yaml` is the reviewed index of the 324 — and nothing else asserts it.
 /// A hand-added or hand-deleted entry, or a file renamed without regenerating, would leave the
 /// index lying about what the loader will apply.
 ///
 /// @verify=COD-DUP5-MANIFEST — the index includes code_duplication_analysis's four processes
-/// exactly and the embedded catalogue counts 73 types × 4 = 292.
+/// exactly and the embedded catalogue counts 81 types × 4 = 324 (73 software types plus the
+/// eight research phase card types of R12, conveyor#3423).
 #[test]
 fn the_manifest_matches_the_type_files_exactly() {
     #[derive(serde::Deserialize)]
@@ -963,8 +964,8 @@ fn the_manifest_matches_the_type_files_exactly() {
 
     assert_eq!(
         expected.len(),
-        292,
-        "four processes for each of the 73 types"
+        324,
+        "four processes for each of the 81 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
 }
@@ -1006,8 +1007,8 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
                 assert_eq!(manifest.version, 1);
                 assert_eq!(
                     manifest.processes.len(),
-                    292,
-                    "the reviewed index of the 292"
+                    324,
+                    "the reviewed index of the 324"
                 );
                 for process in &manifest.processes {
                     assert!(!process.key.is_empty(), "a manifest entry has no key");
@@ -1038,21 +1039,21 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
     }
     assert_eq!(
         files.len(),
-        77,
-        "three top-level, 73 type and one workflow file"
+        85,
+        "three top-level, 81 type and one workflow file"
     );
-    assert_eq!(manifests, 292, "the manifest indexes the 292");
+    assert_eq!(manifests, 324, "the manifest indexes the 324");
 
     let catalogue = process_seed::catalogue().expect("the embedded catalogue builds");
-    assert_eq!(catalogue.types.len(), 73, "one file per card type");
+    assert_eq!(catalogue.types.len(), 81, "one file per card type");
     assert_eq!(
         catalogue
             .types
             .iter()
             .map(|file| file.processes.len())
             .sum::<usize>(),
-        292,
-        "four processes for each of the 73 types"
+        324,
+        "four processes for each of the 81 types"
     );
 }
 
