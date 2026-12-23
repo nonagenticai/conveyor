@@ -261,6 +261,7 @@ test("@verify=GEMBA-TOUCH.3 the walk HUD keeps navigation and display controls r
 
   await clickNode(page, "hud.settings");
   await waitUi(page, { modal: "controls", focus: "controls.close" });
+  await expect.poll(async () => (await snapshot(page)).texts["controls.guide"]).toBe("Campus guide");
   await clickNode(page, "hud.view");
   await expect.poll(async () => (await state(page)).firstPerson).toBe(true);
   await clickNode(page, "hud.zoom-in");
