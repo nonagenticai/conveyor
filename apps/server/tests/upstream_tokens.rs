@@ -886,7 +886,7 @@ async fn filling_strata_seals_the_canonical_row_and_resolves_its_token() {
     let previous = std::env::var(env_key).ok();
     // SAFETY: `upstream_tokens.rs` is its own test binary and no sibling test reads this
     // variable; the previous value is restored before the test returns.
-    unsafe { std::env::set_var(env_key, "https://deployment-rag.internal:8092") };
+    unsafe { std::env::set_var(env_key, "https://deployment-rag.example.com:8092") };
     let resolved = {
         let mut tx = store::begin_scoped(&db.runtime, tenant_id)
             .await
@@ -908,7 +908,10 @@ async fn filling_strata_seals_the_canonical_row_and_resolves_its_token() {
     }
     let dependency =
         resolved.expect("the filled strata_rag.token resolves under the deployment URL");
-    assert_eq!(dependency.base_url, "https://deployment-rag.internal:8092");
+    assert_eq!(
+        dependency.base_url,
+        "https://deployment-rag.example.com:8092"
+    );
     assert_eq!(dependency.token, "byo-strata-token");
     assert_eq!(
         dependency.token_origin,
