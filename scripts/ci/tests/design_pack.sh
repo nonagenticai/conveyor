@@ -41,8 +41,8 @@ chk "no data command is copied into the workflow" \
 # Every listed command's script exists (delegates to the list owner's own check).
 bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
-chk "the three data parts are balanced 73/73/73 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "73/73/73" ] && echo yes || echo "$part_sizes")" "yes"
+chk "the three data parts are balanced and partition DATA" \
+  "$(p1=$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' '); p2=$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' '); p3=$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' '); total=$(bash scripts/ci/design-pack.sh --list --data | wc -l | tr -d ' '); max="$p1"; min="$p1"; for n in "$p2" "$p3"; do [ "$n" -gt "$max" ] && max="$n"; [ "$n" -lt "$min" ] && min="$n"; done; [ "$((max - min))" -le 1 ] && [ "$((p1 + p2 + p3))" -eq "$total" ] && echo yes || echo "$p1/$p2/$p3")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 chk "the data list names the coverage check" \
