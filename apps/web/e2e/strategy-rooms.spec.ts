@@ -318,27 +318,31 @@ test("[four-state][refusal] a refused strategy read shows the server's sentence 
   await stubAction(page, "models.list", 200, { output: { items: [] } });
   await stubAction(page, "campaign.list", 403, {
     status: 403,
-    detail: "not permitted: campaign read denied",
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "campaign.list" declares',
   });
   await stubAction(page, "strategy.artefact_list", 403, {
     status: 403,
-    detail: "not permitted: artefact read denied",
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "strategy.artefact_list" declares',
   });
   await stubAction(page, "strategy.icp_list", 403, {
     status: 403,
-    detail: "not permitted: icp read denied",
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "strategy.icp_list" declares',
   });
   await stubAction(page, "strategy.set_get", 404, {
     status: 404,
-    detail: "such strategy set",
+    type: "not_found",
+    detail: "no such strategy set in this tenant",
   });
 
   await page.goto("/strategy/business-model-canvas");
   await expect(page.getByTestId("strategy-artefacts-error")).toContainText(
-    "Refused · 403: not permitted: artefact read denied",
+    'Refused · 403: ' + 'the caller\'s role does not hold the scopes "strategy.artefact_list" declares' + ' [action-forbidden]',
   );
   await expect(page.getByTestId("strategy-icp-profiles-error")).toContainText(
-    "Refused · 403: not permitted: icp read denied",
+    'Refused · 403: ' + 'the caller\'s role does not hold the scopes "strategy.icp_list" declares' + ' [action-forbidden]',
   );
   await page
     .getByTestId("strategy-set-lookup")
@@ -346,12 +350,12 @@ test("[four-state][refusal] a refused strategy read shows the server's sentence 
     .fill("00000000-0000-0000-0000-000000000002");
   await page.getByTestId("strategy-set-read").click();
   await expect(page.getByTestId("strategy-set-refusal")).toContainText(
-    "Refused · 404: such strategy set",
+    "Refused · 404: no such strategy set in this tenant",
   );
 
   await page.goto("/strategy/go-to-market");
   await expect(page.getByTestId("strategy-gtm-campaigns-error")).toContainText(
-    "Refused · 403: not permitted: campaign read denied",
+    'Refused · 403: ' + 'the caller\'s role does not hold the scopes "campaign.list" declares' + ' [action-forbidden]',
   );
 });
 
@@ -382,26 +386,27 @@ test("[four-state][refusal] a refused artefact detail and ICP match show the ser
   });
   await stubAction(page, "strategy.artefact_get", 404, {
     status: 404,
-    detail: "such strategy artefact",
+    type: "not_found",
+    detail: "no such strategy artefact in this tenant",
   });
   await stubAction(page, "strategy.icp_list", 200, { output: { items: [ICP_PROFILE] } });
   await stubAction(page, "strategy.icp_get", 200, { output: ICP_DETAIL });
-  await stubAction(page, "strategy.icp_match", 422, {
-    status: 422,
-    detail: "evidence_not_analyse_icp",
-    errors: [],
+  await stubAction(page, "strategy.icp_match", 404, {
+    status: 404,
+    type: "not_found",
+    detail: "no such ICP profile in this tenant",
   });
 
   await page.goto("/strategy/business-model-canvas");
   await page.getByTestId("strategy-artefact-read").click();
   await expect(page.getByTestId("strategy-artefact-refusal")).toContainText(
-    "strategy.artefact_get refused: 404: such strategy artefact",
+    "strategy.artefact_get refused: 404: no such strategy artefact in this tenant",
   );
 
   await page.getByTestId("strategy-icp-open").click();
   await expect(page.getByTestId("strategy-icp-detail")).toContainText("Operator teams");
   await page.getByTestId("strategy-icp-match-read").click();
   await expect(page.getByTestId("strategy-icp-match-refusal")).toContainText(
-    "strategy.icp_match refused: 422: evidence_not_analyse_icp",
+    "strategy.icp_match refused: 404: no such ICP profile in this tenant",
   );
 });

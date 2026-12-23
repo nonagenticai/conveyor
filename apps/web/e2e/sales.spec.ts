@@ -221,36 +221,40 @@ test("[four-state][refusal] a refused sales read shows the server's sentence ver
   page,
 }) => {
   await stubAction(page, "sdr.policy_get", 200, { output: POLICY_OUTPUT });
-  await stubAction(page, "lead.handover_list", 404, {
-    status: 404,
-    detail: "such handover list",
+  await stubAction(page, "lead.handover_list", 403, {
+    status: 403,
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "lead.handover_list" declares',
   });
   await stubAction(page, "strategy.icp_list", 403, {
     status: 403,
-    detail: "not permitted: icp read denied",
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "strategy.icp_list" declares',
   });
   await stubAction(page, "strategy.icp_get", 404, {
     status: 404,
-    detail: "such ICP profile",
+    type: "not_found",
+    detail: "no such ICP profile in this tenant",
   });
   await stubAction(page, "pipeline.get", 403, {
     status: 403,
-    detail: "not permitted: pipeline read denied",
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "pipeline.get" declares',
   });
 
   await page.goto("/sales");
   await expect(page.getByTestId("sales-handovers-error")).toContainText(
-    "Refused · 404: such handover list",
+    'Refused · 403: ' + 'the caller\'s role does not hold the scopes "lead.handover_list" declares' + ' [action-forbidden]',
   );
   await expect(page.getByTestId("sales-icp-profiles-error")).toContainText(
-    "Refused · 403: not permitted: icp read denied",
+    'Refused · 403: ' + 'the caller\'s role does not hold the scopes "strategy.icp_list" declares' + ' [action-forbidden]',
   );
 
   await page.getByLabel("Sales record action").selectOption("pipeline.get");
   await page.getByLabel("Sales record id").fill("00000000-0000-0000-0000-000000000002");
   await page.getByTestId("sales-lookup-read").click();
   await expect(page.getByTestId("sales-lookup-refusal")).toContainText(
-    "pipeline.get refused: 403: not permitted: pipeline read denied",
+    'pipeline.get refused: 403: ' + 'the caller\'s role does not hold the scopes "pipeline.get" declares' + ' [action-forbidden]',
   );
 });
 
@@ -262,12 +266,13 @@ test("[four-state][refusal] a refused ICP profile read shows the server's senten
   await stubAction(page, "strategy.icp_list", 200, { output: { items: [ICP_PROFILE] } });
   await stubAction(page, "strategy.icp_get", 404, {
     status: 404,
-    detail: "such ICP profile",
+    type: "not_found",
+    detail: "no such ICP profile in this tenant",
   });
 
   await page.goto("/sales");
   await page.getByTestId("sales-icp-open").click();
   await expect(page.getByTestId("sales-icp-detail-refusal")).toContainText(
-    "strategy.icp_get refused: 404: such ICP profile",
+    "strategy.icp_get refused: 404: no such ICP profile in this tenant",
   );
 });

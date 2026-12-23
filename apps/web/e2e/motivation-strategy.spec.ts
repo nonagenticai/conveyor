@@ -496,7 +496,7 @@ test("[four-state][refusal] a refused benefit trace shows the server's refusal v
     route.fulfill({
       status: 404,
       contentType: "application/problem+json",
-      body: JSON.stringify({ status: 404, detail: "such benefit profile" }),
+      body: JSON.stringify({ status: 404, type: "not_found", detail: "no such benefit profile in this tenant" }),
     }),
   );
 
@@ -506,7 +506,7 @@ test("[four-state][refusal] a refused benefit trace shows the server's refusal v
     `[data-testid="programme-benefit-trace"][data-benefit-reference="${reference}"]`,
   );
   await expect(cell).toContainText("Refused");
-  await expect(cell).toContainText("such benefit profile");
+  await expect(cell).toContainText("no such benefit profile in this tenant");
   await expect(cell).not.toContainText("unlinked");
   await expect(cell).not.toContainText("linked");
 });

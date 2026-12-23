@@ -1,6 +1,25 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type APIRequestContext } from "./fixture";
 
-import { decideAsReviewer, isDevAuth, invoke } from "./helpers";
+import { decideAsReviewer, isDevAuth, invoke, repoRoot } from "./helpers";
+
+/** The embedded PF-1 v5 principles snapshot (`crates/store/src/architecture.rs` includes it):
+ * the preliminary phase gate validates an approved `principles_catalog` against its 33 entries. */
+type PrinciplesSnapshot = {
+  snapshot_sha256: string;
+  entries: { id: string; short_name: string; [key: string]: unknown }[];
+};
+
+function principlesSnapshot(): PrinciplesSnapshot {
+  return JSON.parse(
+    readFileSync(
+      join(repoRoot(), "docs", "architecture", "principles", "catalogue.v5.json"),
+      "utf8",
+    ),
+  ) as PrinciplesSnapshot;
+}
 
 // #566 T18-5 (W5) — the ADM capability is the real T9 screen at its measured destination
 // (`/design/adm` in SPEC_V2 §10.5), not a "not yet live" gate. The fixtures go through the real
@@ -193,6 +212,10 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
     publishable: false,
   });
   const boardId = await completeBoard(request);
+  // The preliminary gate validates the approved catalogue against the embedded PF-1 v5
+  // snapshot: all 33 AP-01…AP-33 entries with the snapshot's statement, rationale,
+  // implications and short_name.
+  const principles = principlesSnapshot();
   // Approval refuses an artefact missing the mandatory metadata of the taxonomy (§4) and, for
   // a principles catalogue, its published document plus entries; every piece carries all four.
   const metadata = {
@@ -208,7 +231,13 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
       title: unique("e2e principles catalog"),
       ...metadata,
       document_id: document.id,
-      entries: [{ axis_a: "P1", axis_b: "value", value: "present" }],
+      meta: { snapshot_sha256: principles.snapshot_sha256 },
+      entries: principles.entries.map((entry, position) => ({
+        axis_a: entry.id,
+        axis_b: entry.short_name,
+        value: entry,
+        position,
+      })),
     },
     {
       artifact_type_id: typeId("principle_derivation"),

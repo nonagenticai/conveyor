@@ -584,46 +584,52 @@ test("[four-state][refusal] a refused marketing read and write shows the server'
   await stubEmptyPages(page, ["campaign.list"]);
   await stubAction(page, "campaign.list", 403, {
     status: 403,
-    detail: "not permitted: campaign read denied",
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "campaign.list" declares',
   });
   await stubAction(page, "gtm.plan_get", 404, {
     status: 404,
-    detail: "such GTM plan",
+    type: "not_found",
+    detail: "no such GTM plan in this tenant",
   });
   await stubAction(page, "campaign.lifecycle_get", 403, {
     status: 403,
-    detail: "not permitted: lifecycle read denied",
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "campaign.lifecycle_get" declares',
   });
   await stubAction(page, "campaign.budget_get", 403, {
     status: 403,
-    detail: "not permitted: budget read denied",
+    type: "action-forbidden",
+    detail: 'the caller\'s role does not hold the scopes "campaign.budget_get" declares',
   });
   await stubAction(page, "campaign.pause", 409, {
     status: 409,
+    type: "campaign_status_transition_refused",
     detail: "campaign campaign-1 is closed; pause is not an allowed transition",
   });
   await stubAction(page, "campaign.budget_set", 403, {
     status: 403,
+    type: "budget_approval_required",
     detail: "raising campaign campaign-1 budget from 100 to 200 USD requires a person's approved approval; open one with campaign.budget_approval_request and name it in approval_id",
   });
 
   await page.goto("/marketing");
   await expect(page.getByTestId("marketing-campaigns-error")).toContainText(
-    "Refused · 403: not permitted: campaign read denied",
+    'Refused · 403: ' + 'the caller\'s role does not hold the scopes "campaign.list" declares' + ' [action-forbidden]',
   );
 
   await page.getByLabel("Campaign management id").fill("campaign-1");
   await page.getByTestId("marketing-management-read").click();
   await expect(page.getByTestId("marketing-lifecycle-error")).toContainText(
-    "Refused · 403: not permitted: lifecycle read denied",
+    'Refused · 403: ' + 'the caller\'s role does not hold the scopes "campaign.lifecycle_get" declares' + ' [action-forbidden]',
   );
   await expect(page.getByTestId("marketing-budget-error")).toContainText(
-    "Refused · 403: not permitted: budget read denied",
+    'Refused · 403: ' + 'the caller\'s role does not hold the scopes "campaign.budget_get" declares' + ' [action-forbidden]',
   );
 
   await page.getByTestId("marketing-control-pause").click();
   await expect(page.getByTestId("marketing-management-refusal")).toContainText(
-    "campaign.pause refused: 409: campaign campaign-1 is closed; pause is not an allowed transition",
+    "campaign.pause refused: 409: campaign campaign-1 is closed; pause is not an allowed transition [campaign_status_transition_refused]",
   );
 
   await page.getByLabel("Budget ceiling USD").fill("200");
@@ -639,6 +645,6 @@ test("[four-state][refusal] a refused marketing read and write shows the server'
   await page.getByLabel("Marketing record id").fill("missing-plan");
   await page.getByTestId("marketing-lookup-read").click();
   await expect(page.getByTestId("marketing-lookup-refusal")).toContainText(
-    "gtm.plan_get refused: 404: such GTM plan",
+    "gtm.plan_get refused: 404: no such GTM plan in this tenant",
   );
 });
