@@ -1224,7 +1224,11 @@ class WriteProofs(unittest.TestCase):
             # main's #3177 and the agent-platform adoption lane (#3353-#3356), which adds 31
             # authoring/ERP/release/run write actions and 3 ERP payment spend actions:
             # 654 writes, 45 destructive, 32 spend, one send.
-            {"write": 654, "destructive": 45, "spend": 32, "send": 1},
+            # Re-measured 2026-12-23 from the post-deploy live read sweep (#3461): the deployed
+            # manifest serves `authoring.draft_catalogue` as write (the pre-deploy row carried no
+            # measured effect), adding one write claim: 655 writes, 45 destructive, 32 spend,
+            # one send.
+            {"write": 655, "destructive": 45, "spend": 32, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
