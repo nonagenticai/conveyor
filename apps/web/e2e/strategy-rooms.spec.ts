@@ -350,7 +350,7 @@ test("[four-state][refusal] a refused strategy read shows the server's sentence 
     .fill("00000000-0000-0000-0000-000000000002");
   await page.getByTestId("strategy-set-read").click();
   await expect(page.getByTestId("strategy-set-refusal")).toContainText(
-    "Refused · 404: no such strategy set in this tenant",
+    "strategy.set_get refused: 404: no such strategy set in this tenant",
   );
 
   await page.goto("/strategy/go-to-market");
@@ -391,6 +391,8 @@ test("[four-state][refusal] a refused artefact detail and ICP match show the ser
   });
   await stubAction(page, "strategy.icp_list", 200, { output: { items: [ICP_PROFILE] } });
   await stubAction(page, "strategy.icp_get", 200, { output: ICP_DETAIL });
+  // The match read answers the handler's own 404 sentence (strategy_icp_match returns
+  // resource_not_found("such ICP profile") for a profile that no longer exists).
   await stubAction(page, "strategy.icp_match", 404, {
     status: 404,
     type: "not_found",
