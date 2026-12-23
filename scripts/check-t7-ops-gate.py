@@ -9,7 +9,11 @@
 
 This script binds every clause of that gate to the named tests in the repository that prove
 it, proves the ops action registry carries the named lifecycle actions, the four destructive
-write verbs and the live-proof procedure, and can validate the recorded fresh-evidence receipt.
+write verbs and the live-proof procedure, content-verifies the committed injected pod-failure
+live-proof receipt (`docs/evidence/t7/live-proof.json`: lifecycle states, distinct human/rule
+approver, destructive-write mitigation with passing read-back, matching linked postmortem and
+fixture cleanup), and can validate the recorded fresh-evidence receipt. Reconciled with the
+#3136 evidence on 2026-12-23 (issue #3479).
 
 Modes:
   --self-test  assert every manifest gate clause maps to named existing tests, every named
@@ -410,15 +414,27 @@ def live_proof_problems(path: Path | None = None) -> list[str]:
             f"{label}: approval.decided_by equals approval.requester; the deciding approver "
             "must be distinct from the requester"
         )
-    if not _non_empty_string(approval.get("decided_by_kind")):
+    decided_by_kind = approval.get("decided_by_kind")
+    if not _non_empty_string(decided_by_kind):
         problems.append(f"{label}: approval.decided_by_kind is missing")
+    elif decided_by_kind not in ("human", "rule"):
+        problems.append(
+            f"{label}: approval.decided_by_kind is {decided_by_kind!r}; a service/agent "
+            "self-approval cannot satisfy the T7 approval gate"
+        )
 
     mitigation = receipt.get("mitigation")
     if not isinstance(mitigation, dict):
         problems.append(f"{label}: no mitigation record")
         mitigation = {}
-    if not _non_empty_string(mitigation.get("action")):
+    action = mitigation.get("action")
+    if not _non_empty_string(action):
         problems.append(f"{label}: mitigation.action is missing")
+    elif action not in WRITE_VERBS:
+        problems.append(
+            f"{label}: mitigation.action {action!r} is not one of the destructive write verbs "
+            f"{list(WRITE_VERBS)}"
+        )
     read_back = mitigation.get("read_back")
     checks = read_back.get("checks") if isinstance(read_back, dict) else None
     if not isinstance(checks, list) or not checks:
@@ -442,6 +458,15 @@ def live_proof_problems(path: Path | None = None) -> list[str]:
         postmortem.get("asset_id")
     ):
         problems.append(f"{label}: resolved incident carries no linked postmortem")
+    elif (
+        _non_empty_string(incident.get("postmortem_asset_id"))
+        and _non_empty_string(postmortem.get("asset_id"))
+        and incident.get("postmortem_asset_id") != postmortem.get("asset_id")
+    ):
+        problems.append(
+            f"{label}: incident.postmortem_asset_id {incident.get('postmortem_asset_id')!r} "
+            f"does not match postmortem.asset_id {postmortem.get('asset_id')!r}"
+        )
 
     cleanup = receipt.get("cleanup")
     if not isinstance(cleanup, dict):
@@ -528,6 +553,30 @@ def live_proof_self_test() -> list[str]:
         if not live_proof_problems(same):
             problems.append(
                 "T7 live-proof fixture: a receipt whose approver equals its requester was accepted"
+            )
+        agent = base / "agent-decided.json"
+        payload = json.loads(valid.read_text(encoding="utf-8"))
+        payload["approval"]["decided_by_kind"] = "agent"
+        agent.write_text(json.dumps(payload), encoding="utf-8")
+        if not live_proof_problems(agent):
+            problems.append(
+                "T7 live-proof fixture: a receipt decided by an agent was accepted as the approval"
+            )
+        wrong_action = base / "wrong-action.json"
+        payload = json.loads(valid.read_text(encoding="utf-8"))
+        payload["mitigation"]["action"] = "ops.k8s_pods"
+        wrong_action.write_text(json.dumps(payload), encoding="utf-8")
+        if not live_proof_problems(wrong_action):
+            problems.append(
+                "T7 live-proof fixture: a mitigation that is not a destructive write verb was accepted"
+            )
+        mismatched_postmortem = base / "mismatched-postmortem.json"
+        payload = json.loads(valid.read_text(encoding="utf-8"))
+        payload["incident"]["postmortem_asset_id"] = "p-other"
+        mismatched_postmortem.write_text(json.dumps(payload), encoding="utf-8")
+        if not live_proof_problems(mismatched_postmortem):
+            problems.append(
+                "T7 live-proof fixture: an incident linked to a different postmortem asset was accepted"
             )
     return problems
 

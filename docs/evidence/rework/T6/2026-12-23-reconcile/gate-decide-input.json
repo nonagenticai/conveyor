@@ -1,0 +1,6 @@
+{
+  "approval_id": "<gate-request-approval-id>",
+  "decision": "approve",
+  "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: publish the T6 closure review recording the 2026-12-23 reconciliation of the 2026-12-14 open items (two discharged; the destructive-migration boundary live exercise remains residual) (issue #3479).",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+}
