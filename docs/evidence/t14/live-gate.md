@@ -220,3 +220,26 @@ The T14 catalogue and gate truth reconciliation ran against the deployed conveyo
 - **P4 outage call.** `2026-12-21/33-call-outage-2.json` records the structured 409 `tools.call`
   refusal for `scientific.meta_analysis` (`refusal_class: tool_not_ready`, `field_code:
   invalid_value`), tied to the outage probe `32-probe-outage-2.json` toolkit `scientific`.
+
+
+## 2026-12-23 execution — the `jeveration` toolkit (#3439)
+
+`jeveration` is published by this run after #3431 deploys `tools.probe`'s BYO endpoint resolution.
+The tenant registers its Jeveration destination and sealed `jeveration.token`; the render is an
+external action, which the admin CLI refuses, so the live call went through the deployed action
+route (`POST /api/actions/media.jeveration_text_to_image/invocations`) as a tenant bearer; the
+`mcp` channel override set was snapshotted before the call, applied identically, and verified equal
+after it.
+
+| Clause | Result | Receipt |
+|---|---|---|
+| a live probe for `jeveration` | **PASS** — `tools.probe {"toolkit":"jeveration","dry_run":true}` → `probe: live`, HTTP 200, 286 ms, toolkit v1, service `jeveration` | `2026-12-23/01-probe.json` |
+| one live call for `jeveration` | **PASS** — `media.jeveration_text_to_image {"prompt":"A lighthouse on a rocky coast at blue hour, watercolour illustration","seed":21}` → 512×512 PNG (385 220 bytes, sha256 `b1930f4fe98d4c2d78e3520cdb1cf58c2e4596400cda5e8d545b3333fe4eff93`), stored document `01a2a116-a4fa-75a7-8753-68d4b787fbb7` (`image/png`), engine `duration_ms` 4190, request `01a2a116-8d39-777d-a725-0836435c9607`, answer `seed` 21 | `2026-12-23/14-call-jeveration.json` (input and envelope beside it) |
+
+The live `toolkits.publish` runs **after** this merge deploys (the embedded manifest carries
+`published`), followed by the post-merge probe and zero-use read; the post-merge publish plus probe
+is the row's proof.
+
+The zero-use report `2026-12-23/02b-zero-use-after.json` is the live `tools.usage` answer
+(`window_days: 30`, `since: 2026-11-23T04:09:41.223568607Z`) plus the two toolkit versions this
+merge publishes (`media_production` v3, `jeveration` v2), recorded with zero calls in the window.
