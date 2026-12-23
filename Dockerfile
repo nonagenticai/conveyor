@@ -213,6 +213,12 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     && cp -a web/index.html web/platform.js web/boot.js web/game.css web/assets web/pkg \
          /out/site/game/
 
+# Preserve the identity representation for clients without gzip. The game
+# host streams these sidecars without recompressing on every cold start.
+RUN gzip -n -9 -k -f /out/site/game/pkg/walk_game_bg.wasm /out/site/game/pkg/walk_game.js \
+        /out/site/game/boot.js /out/site/game/platform.js /out/site/game/game.css \
+        /out/site/game/assets/models/*.glb
+
 # The PATH binaries above are what cargo-leptos must use; it creates this directory only when
 # it downloads a tool (0.3.11 Executable::get). Non-empty after the build means the
 # build-time fetch has silently returned.
