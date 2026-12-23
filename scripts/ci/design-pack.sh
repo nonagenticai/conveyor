@@ -839,9 +839,10 @@ run_parallel_list() {
 #   PACK_DATA_PIN=1 is the PR-gate mode (#3463): resolve the immutable
 #     refs/tags/design-pack-data-at/<sha> tag at or below the base ($PACK_BASE_SHA, or the
 #     merge-base with origin/main) and install that commit. A tag never moves, so a concurrent
-#     publish cannot change the snapshot this checkout is validated against. The shared staging
-#     branch is never read in pin mode; with no tag published yet the build carries the
-#     workflow-published ref's data half (bootstrap).
+#     publish cannot change the snapshot this checkout is validated against. With no tag yet at
+#     or below the base (bootstrap before the first publisher run), install the staging bundle
+#     refs/heads/design-pack-data exactly as the pre-#3463 gates did, so the branch's regenerated
+#     evidence and the pinned snapshot describe the same live record.
 # A no-op returns 0: the caller's fetch already carried the published ref's data half.
 materialise_design_pack_data() {
   if [ -n "${PACK_DATA_REF:-}" ]; then
@@ -859,7 +860,9 @@ materialise_design_pack_data() {
       echo "design-pack: resolve-design-pack-data.sh failed (exit $rc)" >&2
       return "$rc"
     fi
-    echo "design-pack: no design-pack-data-at tag at or before the base — carrying the published ref's data half" >&2
+    echo "design-pack: no design-pack-data-at tag at or before the base — installing the staging bundle refs/heads/design-pack-data as bootstrap" >&2
+    PACK_DATA_PIN=0 bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+    return $?
   fi
   return 0
 }
