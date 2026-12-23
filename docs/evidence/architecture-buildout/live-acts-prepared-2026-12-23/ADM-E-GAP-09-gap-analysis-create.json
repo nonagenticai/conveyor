@@ -130,7 +130,7 @@
         "value": {
           "gap": "The model layer is underused for the programme's own strategy: no committed programme-level Motivation+Strategy model covers the value streams and courses of action.",
           "evidence": "01-prior/02 §5 G-10",
-          "disposition": "C-U9 publishes the programme Motivation/Strategy model core; C-U6 binds rows and keeps the mirror; the package drafts the model in 05-model/conveyor-target.archimate.json (143 elements, 263 relationships, 4 views, DRAFT).",
+          "disposition": "C-U9 publishes the programme Motivation/Strategy model core; C-U6 binds rows and keeps the mirror; the package drafts the model in 05-model/conveyor-target.archimate.json (143 elements, 270 relationships, 4 views, DRAFT).",
           "status": "DECIDED — draft authored; live publish pending (C-U9)",
           "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md"
         },

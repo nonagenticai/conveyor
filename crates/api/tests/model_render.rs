@@ -442,7 +442,7 @@ async fn an_out_of_profile_construct_is_reported_and_the_rest_imports() {
     assert_eq!(
         unsupported.len(),
         1,
-        "the equipment is reported, not dropped"
+        "the unknown construct is reported, not dropped"
     );
     assert_eq!(unsupported[0]["construct"], "element");
     assert!(

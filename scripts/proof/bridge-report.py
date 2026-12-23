@@ -283,8 +283,11 @@ def build_classification(root: Path) -> tuple[dict, list[str]]:
     contracts = {c["verify"]: c for c in contracts_doc.get("contracts", [])}
     gaps = {g["verify"]: g for g in contracts_doc.get("gaps", [])}
     all_ids = sorted(set(contracts) | set(gaps))
-    expected = sum(int(source.get("scenarios", 0)) for source in contracts_doc.get("sources", []))
-    if expected and len(all_ids) != expected:
+    sources = contracts_doc.get("sources", [])
+    expected = sum(int(source.get("scenarios", 0)) for source in sources)
+    if not sources or expected <= 0:
+        errors.append("the contracts document carries no source scenarios to count")
+    elif len(all_ids) != expected:
         errors.append(
             f"expected {expected} scenarios from the contracts sources, found {len(all_ids)}"
         )
