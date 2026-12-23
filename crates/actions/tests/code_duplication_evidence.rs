@@ -447,7 +447,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )

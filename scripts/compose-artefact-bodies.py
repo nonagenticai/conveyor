@@ -126,6 +126,30 @@ def pick_subject(snapshot: dict[str, Any], kind: str, key: str) -> dict[str, Any
             "programme_id": str(row.get("programme_id") or ""),
             "meta": row,
         }
+    if kind == "capability":
+        # The generator synthesizes one capability subject per programme: its id and key are
+        # the programme id and its title is "Architecture capability — <programme name>"
+        # (generate-standards.py::build_subjects). Mirror that subject so a `subject_kind:
+        # capability` template (architecture-governance-log) composes instead of refusing
+        # UNKNOWN_SUBJECT.
+        rows = (snapshot.get("programme") or {}).get("programme") or []
+        row = next(
+            (item for item in rows
+             if isinstance(item, dict)
+             and key in {str(item.get("id") or ""), str(item.get("key") or "")}),
+            None,
+        )
+        if row is None or not row.get("id"):
+            return None
+        programme_id = str(row["id"])
+        return {
+            "kind": "capability",
+            "id": programme_id,
+            "key": programme_id,
+            "title": f"Architecture capability — {row.get('name') or programme_id}",
+            "programme_id": programme_id,
+            "meta": {},
+        }
     if kind == "project":
         rows = (snapshot.get("programme") or {}).get("projects") or []
         row = next(
@@ -742,7 +766,7 @@ def main(argv: list[str] | None = None) -> int:
                         default=str(Path(__file__).resolve().parents[1] / "docs" / "design" / "docs"),
                         help="the rendered output pages (output-<id>.html) documents sources read")
     parser.add_argument("--category", help="the artefact category key")
-    parser.add_argument("--subject-kind", choices=["project", "programme", "tranche"],
+    parser.add_argument("--subject-kind", choices=["project", "programme", "tranche", "capability"],
                         help="what the artefact is about")
     parser.add_argument("--subject", help="the subject's key or id")
     parser.add_argument("--out", help="write the JSON summary here instead of stdout")

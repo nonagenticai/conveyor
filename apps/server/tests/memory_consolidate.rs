@@ -21,9 +21,6 @@ use uuid::Uuid;
 
 const STORE: Uuid = Uuid::from_u128(0x5157_0000_0000_0000_0000_0000_0000_0001);
 
-/// Serialises every test that mutates or reads `CONVEYOR_EXTERNAL_STRATA_RAG_URL` (process-wide).
-static ENV_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
 type IngestLog = Arc<Mutex<Vec<Value>>>;
 type PruneLog = Arc<Mutex<Vec<(String, Option<String>)>>>;
 
@@ -81,7 +78,8 @@ fn set_kek() {
 }
 
 fn set_env(base: &str) {
-    // SAFETY: set before the first `Strata::from_env` call in this binary.
+    // SAFETY: every caller holds `common::STRATA_ENV_LOCK` while this variable is written and
+    // read, so no sibling test in this binary mutates or reads it concurrently.
     unsafe {
         std::env::set_var("CONVEYOR_EXTERNAL_STRATA_RAG_URL", base);
         // The test stub is loopback; the guarded transport opens it only in the test build.
@@ -462,7 +460,7 @@ async fn add_bare_card(db: &common::TestDb, tenant: TenantId) -> Uuid {
 
 #[tokio::test]
 async fn a_digest_is_ingested_once_and_an_old_run_is_pruned() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -529,7 +527,7 @@ async fn a_digest_is_ingested_once_and_an_old_run_is_pruned() {
 /// stamped) and its digest row supersedes the first digest; an unchanged replay is a no-op.
 #[tokio::test]
 async fn a_second_consolidation_is_cumulative_and_supersedes_the_old_digest() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -637,7 +635,7 @@ async fn a_second_consolidation_is_cumulative_and_supersedes_the_old_digest() {
 /// a transient ingest failure is retryable and writes nothing.
 #[tokio::test]
 async fn a_retry_reuses_the_payload_consolidation_identity() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -689,7 +687,7 @@ async fn a_retry_reuses_the_payload_consolidation_identity() {
 /// load-bearing); the stored metadata names the documented provenance fields.
 #[tokio::test]
 async fn identical_card_text_yields_two_distinct_documents() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card_a) = seed(&db).await;
@@ -787,7 +785,7 @@ async fn identical_card_text_yields_two_distinct_documents() {
 /// MEM-5: a prune failure after the DB commit neither fails the job nor rolls back the digest.
 #[tokio::test]
 async fn a_prune_failure_after_commit_does_not_fail_the_job_or_roll_back() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -825,7 +823,7 @@ async fn a_prune_failure_after_commit_does_not_fail_the_job_or_roll_back() {
 /// run (never the stale one).
 #[tokio::test]
 async fn a_prune_failure_after_commit_is_retried_on_the_next_consolidation() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -898,7 +896,7 @@ async fn a_prune_failure_after_commit_is_retried_on_the_next_consolidation() {
 /// before any prune; the transaction writes no digest row.
 #[tokio::test]
 async fn an_unconfirmed_ingest_response_is_not_pruned() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -930,7 +928,7 @@ async fn an_unconfirmed_ingest_response_is_not_pruned() {
 /// prune is sent and no digest row is committed.
 #[tokio::test]
 async fn a_mismatched_ingest_source_run_is_a_permanent_failure() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -968,7 +966,7 @@ async fn a_mismatched_ingest_source_run_is_a_permanent_failure() {
 /// prune is sent and no digest row is committed.
 #[tokio::test]
 async fn a_mismatched_ingest_source_id_is_a_permanent_failure() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -1006,7 +1004,7 @@ async fn a_mismatched_ingest_source_id_is_a_permanent_failure() {
 /// and commits no digest row.
 #[tokio::test]
 async fn a_refused_ingest_is_retryable_and_writes_nothing() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -1049,7 +1047,7 @@ async fn a_refused_ingest_is_retryable_and_writes_nothing() {
 // @verify=memdef.6
 #[tokio::test]
 async fn concurrent_consolidations_create_one_tenant_store() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card_a) = seed(&db).await;
@@ -1090,7 +1088,7 @@ async fn concurrent_consolidations_create_one_tenant_store() {
 /// records the run on the active digest, and cold recall accepts that run without `digest_stale`.
 #[tokio::test]
 async fn a_rebuilt_digest_is_ingested_once_and_cold_recall_is_current() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -1180,7 +1178,7 @@ async fn a_rebuilt_digest_is_ingested_once_and_cold_recall_is_current() {
 /// the compiled prompt memory drops it and cold recall serves no stale hits.
 #[tokio::test]
 async fn an_empty_active_set_retires_the_stale_digest_for_prompt_and_recall() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, _card) = seed(&db).await;
@@ -1357,7 +1355,7 @@ async fn an_empty_active_set_retires_the_stale_digest_for_prompt_and_recall() {
 /// consolidation's no-op check: recall serves no cold hits and consolidation re-ingests.
 #[tokio::test]
 async fn excluding_the_active_digest_is_not_served_or_used_as_a_no_op() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -1442,7 +1440,7 @@ async fn excluding_the_active_digest_is_not_served_or_used_as_a_no_op() {
 /// the fresh digest with no digest_stale warning and prompt selection explains the expired row.
 #[tokio::test]
 async fn an_expired_row_leaves_the_next_digest_and_recall() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, _seed_card) = seed(&db).await;
@@ -1598,7 +1596,7 @@ async fn an_expired_row_leaves_the_next_digest_and_recall() {
 /// lists only that row.
 #[tokio::test]
 async fn a_superseded_row_leaves_the_next_digest() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, _seed_card) = seed(&db).await;
@@ -1687,7 +1685,7 @@ async fn a_superseded_row_leaves_the_next_digest() {
 /// lock, so the digest is ingested once, one digest row is written, and the prune still happens.
 #[tokio::test]
 async fn concurrent_consolidations_of_one_card_ingest_once() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -1743,7 +1741,7 @@ async fn concurrent_consolidations_of_one_card_ingest_once() {
 /// under the unguarded order).
 #[tokio::test]
 async fn a_stale_prune_never_deletes_a_newer_digest() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -1867,7 +1865,7 @@ async fn a_stale_prune_never_deletes_a_newer_digest() {
 /// truncation marker, records `truncated` metadata and is surfaced by `memory.recall`.
 #[tokio::test]
 async fn a_truncated_card_ingests_a_bounded_marked_document() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, _seed_card) = seed(&db).await;
@@ -1937,7 +1935,7 @@ async fn a_truncated_card_ingests_a_bounded_marked_document() {
 /// old truncation as current.
 #[tokio::test]
 async fn recall_reports_truncated_false_when_the_digest_is_stale() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, _seed_card) = seed(&db).await;
@@ -2009,7 +2007,7 @@ async fn recall_reports_truncated_false_when_the_digest_is_stale() {
 /// prune or store creation.
 #[tokio::test]
 async fn a_no_op_consolidation_without_store_or_token_still_succeeds() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = common::STRATA_ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;

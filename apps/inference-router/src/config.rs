@@ -220,6 +220,15 @@ pub struct Config {
     /// `INFERENCE_ROUTER_SECRET_KEK` — base64 32-byte KEK for tenant provider credentials.
     /// Absent means BYO provider writes are refused with 503; never logged.
     pub secret_kek: Option<SecretKek>,
+    /// `INFERENCE_ROUTER_SECRET_KEK_ID` — the current key generation id (`kek:v<N>`); default
+    /// `kek:v1`. New ciphertext is sealed under this generation.
+    pub secret_kek_id: String,
+    /// `INFERENCE_ROUTER_SECRET_KEK_PREVIOUS` — optional previous base64 32-byte KEK accepted
+    /// for opening and lazily re-wrapped rows during a rotation.
+    pub secret_kek_previous: Option<SecretKek>,
+    /// `INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID` — previous key generation id; default `kek:v1`
+    /// when `INFERENCE_ROUTER_SECRET_KEK_PREVIOUS` is set and this variable is absent.
+    pub secret_kek_previous_id: Option<String>,
     /// `INFERENCE_ROUTER_BYO_BASE_URL_ALLOWLIST` — hosts (or host:port/origin) allowed to use
     /// plain http for a BYO provider base URL. Private/loopback hosts stay blocked.
     pub byo_base_url_allowlist: Vec<String>,
@@ -520,6 +529,12 @@ pub enum ConfigError {
     InvalidLayaGuardMaxCompletionTokens(String),
     #[error("INFERENCE_ROUTER_LAYA_GUARD_MAX_LAYA_LATENCY_MS must be at least 1: {0}")]
     InvalidLayaGuardMaxLayaLatencyMs(String),
+    #[error(
+        "INFERENCE_ROUTER_SECRET_KEK_ID or INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID is not a kek:v<N> key id: {0}"
+    )]
+    InvalidSecretKekKeyId(String),
+    #[error("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID duplicates the current key id: {0}")]
+    DuplicateSecretKekKeyId(String),
 }
 
 impl Config {
@@ -1140,6 +1155,27 @@ impl Config {
 
         let private_api_secret = non_empty(lookup("INFERENCE_ROUTER_INTERNAL_SECRET"));
         let secret_kek = non_empty(lookup("INFERENCE_ROUTER_SECRET_KEK")).map(SecretKek::new);
+        let secret_kek_id = non_empty(lookup("INFERENCE_ROUTER_SECRET_KEK_ID"))
+            .unwrap_or_else(|| crate::tenant_provider::KEY_ID.to_owned());
+        validate_secret_kek_key_id(&secret_kek_id)?;
+        let secret_kek_previous =
+            non_empty(lookup("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS")).map(SecretKek::new);
+        let secret_kek_previous_id =
+            match non_empty(lookup("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID")) {
+                Some(raw) => {
+                    validate_secret_kek_key_id(&raw)?;
+                    Some(raw)
+                }
+                None if secret_kek_previous.is_some() => {
+                    Some(crate::tenant_provider::KEY_ID.to_owned())
+                }
+                None => None,
+            };
+        if let Some(previous_id) = &secret_kek_previous_id
+            && previous_id == &secret_kek_id
+        {
+            return Err(ConfigError::DuplicateSecretKekKeyId(previous_id.clone()));
+        }
         let byo_base_url_allowlist = comma_list(lookup("INFERENCE_ROUTER_BYO_BASE_URL_ALLOWLIST"));
         let public_host_suffixes =
             match non_empty(lookup("INFERENCE_ROUTER_INTERNAL_PUBLIC_HOST_SUFFIXES")) {
@@ -1252,6 +1288,9 @@ impl Config {
             vllm_licence_token,
             private_api_secret,
             secret_kek,
+            secret_kek_id,
+            secret_kek_previous,
+            secret_kek_previous_id,
             byo_base_url_allowlist,
             public_host_suffixes,
             keycloak_jwks_url,
@@ -1275,6 +1314,12 @@ impl Config {
 
 fn non_empty(value: Option<String>) -> Option<String> {
     value.filter(|value| !value.trim().is_empty())
+}
+
+fn validate_secret_kek_key_id(raw: &str) -> Result<(), ConfigError> {
+    crate::tenant_provider::key_generation(raw)
+        .map(|_| ())
+        .map_err(|_| ConfigError::InvalidSecretKekKeyId(raw.to_owned()))
 }
 
 fn positive_seconds(
@@ -1334,6 +1379,90 @@ mod tests {
             .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
             .collect();
         Config::from_lookup(|key| map.get(key).cloned())
+    }
+
+    #[test]
+    fn secret_kek_rotation_config_parses_current_and_previous() {
+        use base64::Engine as _;
+        let old = base64::engine::general_purpose::STANDARD.encode([7u8; 32]);
+        let new = base64::engine::general_purpose::STANDARD.encode([9u8; 32]);
+
+        // Default: a single kek:v1 generation, even without a KEK value.
+        let defaults = parse(&[]).expect("defaults parse");
+        assert_eq!(defaults.secret_kek_id, "kek:v1");
+        assert_eq!(defaults.secret_kek, None);
+        assert_eq!(defaults.secret_kek_previous, None);
+        assert_eq!(defaults.secret_kek_previous_id, None);
+
+        let single =
+            parse(&[("INFERENCE_ROUTER_SECRET_KEK", old.as_str())]).expect("single generation");
+        assert_eq!(single.secret_kek_id, "kek:v1");
+        assert_eq!(
+            single.secret_kek.as_ref().map(SecretKek::expose),
+            Some(old.as_str())
+        );
+        assert!(single.secret_kek_previous.is_none());
+        assert!(single.secret_kek_previous_id.is_none());
+
+        // Configured rotation: current kek:v2 plus previous kek:v1, exposed to the sealer.
+        let rotated = parse(&[
+            ("INFERENCE_ROUTER_SECRET_KEK", new.as_str()),
+            ("INFERENCE_ROUTER_SECRET_KEK_ID", "kek:v2"),
+            ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS", old.as_str()),
+            ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID", "kek:v1"),
+        ])
+        .expect("rotation parses");
+        assert_eq!(rotated.secret_kek_id, "kek:v2");
+        assert_eq!(rotated.secret_kek_previous_id.as_deref(), Some("kek:v1"));
+        assert_eq!(
+            rotated.secret_kek_previous.as_ref().map(SecretKek::expose),
+            Some(old.as_str())
+        );
+        let sealer = crate::tenant_provider::Sealer::from_config(&rotated)
+            .expect("sealer builds")
+            .expect("sealer present");
+        assert_eq!(sealer.current_key_id(), "kek:v2");
+        let tenant = uuid::Uuid::parse_str("7c9e6679-7425-40de-944b-e07fc1f90ae7").expect("uuid");
+        let (ciphertext, key_id) = sealer.seal(tenant, b"sk-rotated").expect("seal");
+        assert!(!ciphertext.is_empty());
+        assert_eq!(key_id, "kek:v2");
+
+        // Previous id defaults to kek:v1 when the current id moved to kek:v2.
+        let default_previous = parse(&[
+            ("INFERENCE_ROUTER_SECRET_KEK", new.as_str()),
+            ("INFERENCE_ROUTER_SECRET_KEK_ID", "kek:v2"),
+            ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS", old.as_str()),
+        ])
+        .expect("default previous id");
+        assert_eq!(
+            default_previous.secret_kek_previous_id.as_deref(),
+            Some("kek:v1")
+        );
+
+        // Malformed and duplicate key ids are refused at parse time.
+        assert!(matches!(
+            parse(&[
+                ("INFERENCE_ROUTER_SECRET_KEK", new.as_str()),
+                ("INFERENCE_ROUTER_SECRET_KEK_ID", "kek:two"),
+            ]),
+            Err(ConfigError::InvalidSecretKekKeyId(raw)) if raw == "kek:two"
+        ));
+        assert!(matches!(
+            parse(&[
+                ("INFERENCE_ROUTER_SECRET_KEK", new.as_str()),
+                ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS", old.as_str()),
+                ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID", "kek:0"),
+            ]),
+            Err(ConfigError::InvalidSecretKekKeyId(raw)) if raw == "kek:0"
+        ));
+        assert!(matches!(
+            parse(&[
+                ("INFERENCE_ROUTER_SECRET_KEK", old.as_str()),
+                ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS", old.as_str()),
+                ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID", "kek:v1"),
+            ]),
+            Err(ConfigError::DuplicateSecretKekKeyId(raw)) if raw == "kek:v1"
+        ));
     }
 
     #[test]

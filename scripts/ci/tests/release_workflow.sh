@@ -56,12 +56,12 @@ awk '/^      dry_run:$/{seen=1} seen && /^        default: true$/{ok=1} END{exit
 # publish is the only job guarded by, and only reachable when, dry_run is explicitly false.
 need_fixed 'if: ${{ !inputs.dry_run }}'
 
-# Exactly one push and one release, both inside the publish job.
+# Exactly one push and one release, both inside the release-publish job.
 [ "$(grep -c 'docker push' "$WF" || true)" -eq 1 ] \
   || fail "docker push must occur exactly once"
 [ "$(grep -c 'gh release create' "$WF" || true)" -eq 1 ] \
   || fail "gh release create must occur exactly once"
-publish="$(sed -n '/^  publish:$/,$p' "$WF")"
+publish="$(sed -n '/^  release-publish:$/,$p' "$WF")"
 printf '%s' "$publish" | grep -Fq 'docker push' || fail "docker push is outside publish"
 printf '%s' "$publish" | grep -Fq 'gh release create' || fail "gh release create is outside publish"
 

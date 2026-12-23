@@ -7,6 +7,7 @@
 // That exercises the real HTTP resolution rather than a test-only bypass inside the action.
 //
 //   GET /repos/:owner/:repo/actions/runs/:run_id  -> 200 for e2e-run-1, else 404
+//   GET /repos/:owner/:repo/pulls/:number         -> merged PR whose merge commit is HEAD_SHA
 //   GET /repos/:owner/:repo/compare/:range        -> {"status":"ahead"}
 //
 // #2310 Design A: the close's live source is the service's own public `/health` route
@@ -30,6 +31,20 @@ const server = createServer((req, res) => {
       return send(200, { status: "completed", conclusion: "success", head_sha: HEAD_SHA });
     }
     return send(404, { message: "Not Found" });
+  }
+
+  const pull = url.pathname.match(/^\/repos\/[^/]+\/[^/]+\/pulls\/(\d+)$/);
+  if (req.method === "GET" && pull) {
+    const number = Number(pull[1]);
+    return send(200, {
+      number,
+      state: "closed",
+      merged: true,
+      merge_commit_sha: HEAD_SHA,
+      mergeable: true,
+      head: { ref: "lane/e2e-acceptance", sha: HEAD_SHA },
+      html_url: `https://github.com/nonagenticai/conveyor/pull/${number}`,
+    });
   }
 
   if (

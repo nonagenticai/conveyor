@@ -496,7 +496,7 @@ async fn stub_laya(score: f64) -> String {
     base
 }
 
-/// Seal the tenant's `laya.token` so the gate's classify call reaches the stub.
+/// Seal the tenant's `decision_model.token` so the gate's classify call reaches the stub.
 async fn seal_laya_token(fx: &Fixture) {
     let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
         .await
@@ -504,7 +504,7 @@ async fn seal_laya_token(fx: &Fixture) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         fx.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
