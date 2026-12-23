@@ -600,8 +600,10 @@ pub fn to_anthropic_response(response: &ChatCompletionResponse) -> Value {
             }));
         }
         let text = content_text(&choice.message.content).unwrap_or_default();
-        // A reasoning-only upstream answer is salvaged into `content` for OpenAI callers; an
-        // Anthropic caller already has it in the thinking block, so do not repeat it as text.
+        // The upstream parser never substitutes reasoning into `content`: a reasoning-only
+        // answer parses with empty content and its trace lives only in the thinking block
+        // above, so it adds no text block. The equality guard still refuses to repeat a
+        // trace a caller passed through as content.
         if !text.is_empty() && Some(text.as_str()) != reasoning {
             content.push(json!({"type": "text", "text": text}));
         }
@@ -1337,6 +1339,27 @@ mod tests {
         let assistant = &chat.messages[0];
         assert_eq!(assistant.reasoning_content.as_deref(), Some("thought"));
         assert_eq!(assistant.content, json!("done"));
+    }
+
+    #[test]
+    fn reasoning_only_becomes_a_single_thinking_block() {
+        let response: ChatCompletionResponse = serde_json::from_str(
+            r#"{"id":"chatcmpl-4","model":"local-llm",
+                "choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"","reasoning_content":"thought"}}],
+                "usage":{"prompt_tokens":5,"completion_tokens":7,"total_tokens":12}}"#,
+        )
+        .expect("a valid completion");
+        let message = to_anthropic_response(&response);
+        let blocks = message["content"].as_array().expect("content");
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(
+            blocks[0],
+            json!({"type":"thinking","thinking":"thought","signature":""})
+        );
+        assert!(
+            blocks.iter().all(|block| block["type"] != "text"),
+            "a reasoning-only answer carries no text block: {message}"
+        );
     }
 
     #[test]

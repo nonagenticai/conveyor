@@ -1015,23 +1015,22 @@ fn parse_openai_response(
         for (index, choice) in items.iter().enumerate() {
             let message = choice.get("message").cloned().unwrap_or(Value::Null);
             let content = message.get("content").cloned().unwrap_or(Value::Null);
-            // vLLM's reasoning parser emits the trace under either `reasoning_content` or
-            // `reasoning`; a reasoning-only answer becomes the content.
-            let reasoning = reasoning_text(&message);
             let tool_calls = message
                 .get("tool_calls")
                 .cloned()
                 .filter(|value| !value.is_null());
 
-            let content = if content.is_null() {
-                match &reasoning {
-                    Some(reasoning) if tool_calls.is_none() => Value::String(reasoning.clone()),
-                    // Tool-call replies keep content null so callers can branch on tool_calls.
-                    _ if tool_calls.is_some() => Value::Null,
-                    _ => json!(""),
-                }
-            } else {
+            // A reasoning trace (vLLM's `reasoning_content` or `reasoning`) is never
+            // substituted into `content`: a reasoning-only answer stays blank so the
+            // blank-completion retry/refusal path owns it, and the trace reaches the
+            // caller only as `reasoning_content`. Tool-call replies keep content null so
+            // callers can branch on tool_calls.
+            let content = if !content.is_null() {
                 content
+            } else if tool_calls.is_some() {
+                Value::Null
+            } else {
+                json!("")
             };
 
             let role = message
@@ -1327,33 +1326,84 @@ mod tests {
         assert_eq!(error.classification(), "upstream_empty_response");
     }
 
-    #[tokio::test]
-    async fn a_reasoning_only_answer_becomes_the_content() {
-        let (_stub, endpoint) = start_stub(
-            200,
-            json!({
+    #[test]
+    fn a_reasoning_only_answer_is_blank_content_not_the_answer() {
+        let parsed = parse_openai_response(
+            &json!({
                 "id": "x",
                 "model": "m",
                 "choices": [{"index": 0, "message": {"role": "assistant", "content": null, "reasoning": "the answer"}, "finish_reason": "stop"}],
                 "usage": {}
             }),
+            "m",
+            "m",
+            "stub",
         )
-        .await;
-        let response = provider(&endpoint)
-            .complete(&request("m"), None)
-            .await
-            .expect("salvaged");
+        .expect("parsed");
+        let message = &parsed.choices[0].message;
+        assert_eq!(message.content, json!(""));
+        assert_eq!(message.reasoning_content.as_deref(), Some("the answer"));
         assert_eq!(
-            response.response.choices[0].message.content,
-            json!("the answer")
+            crate::empty::completion_reason(&parsed),
+            Some(crate::empty::EmptyReason::Blank)
         );
+        assert!(crate::empty::every_choice_blank(&parsed));
+
+        // A tool-call reply with null content keeps null content and its tool call.
+        let tool_parsed = parse_openai_response(
+            &json!({
+                "id": "y",
+                "model": "m",
+                "choices": [{"index": 0, "message": {
+                    "role": "assistant",
+                    "content": null,
+                    "reasoning": "planning the call",
+                    "tool_calls": [{
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "Bash", "arguments": "{\"cmd\":\"ls\"}"}
+                    }]
+                }, "finish_reason": "tool_calls"}],
+                "usage": {}
+            }),
+            "m",
+            "m",
+            "stub",
+        )
+        .expect("parsed");
+        let tool_message = &tool_parsed.choices[0].message;
+        assert_eq!(tool_message.content, Value::Null);
         assert_eq!(
-            response.response.choices[0]
-                .message
-                .reasoning_content
-                .as_deref(),
-            Some("the answer")
+            tool_message.reasoning_content.as_deref(),
+            Some("planning the call")
         );
+        let calls = tool_message
+            .tool_calls
+            .as_ref()
+            .expect("tool call preserved");
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].id, "call_1");
+        assert_eq!(calls[0].function.name, "Bash");
+        assert_eq!(calls[0].function.arguments, r#"{"cmd":"ls"}"#);
+    }
+
+    #[test]
+    fn reasoning_with_content_keeps_the_content() {
+        let parsed = parse_openai_response(
+            &json!({
+                "id": "z",
+                "model": "m",
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": "hello back", "reasoning_content": "reasoned first"}, "finish_reason": "stop"}],
+                "usage": {}
+            }),
+            "m",
+            "m",
+            "stub",
+        )
+        .expect("parsed");
+        let message = &parsed.choices[0].message;
+        assert_eq!(message.content, json!("hello back"));
+        assert_eq!(message.reasoning_content.as_deref(), Some("reasoned first"));
     }
 
     #[test]
