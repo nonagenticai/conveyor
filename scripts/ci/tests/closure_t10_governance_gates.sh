@@ -108,8 +108,8 @@ for review, carrier in matches:
         problems.append(f"{review} :: {finding} carrier is {carrier!r}, not issue:{unit}")
 if state_of(unit) != "OPEN":
     problems.append(f"#{unit} is {state_of(unit)}, not OPEN")
-if "T10" not in label_names(unit):
-    problems.append(f"#{unit} does not carry the T10 label")
+if "T4" not in label_names(unit):
+    problems.append(f"#{unit} does not carry the T4 label")
 if state_of(former) == "OPEN":
     problems.append(f"former carrier #{former} is unexpectedly OPEN")
 if problems:
