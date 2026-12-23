@@ -1,4 +1,4 @@
--- 0276_skill_assessment_links.sql — conveyor#3154 (WP-2, MSH.2): skill assessment links and
+-- 0277_skill_assessment_links.sql — conveyor#3154 (WP-2, MSH.2): skill assessment links and
 -- runtime owner.
 --
 -- Expand only:

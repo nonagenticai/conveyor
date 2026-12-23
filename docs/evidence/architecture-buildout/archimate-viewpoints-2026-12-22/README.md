@@ -12,7 +12,7 @@ peer-owned files; the main thread owns the package rebuild after `05-model/VIEWP
 Status: **PASS (addendum) — all 25 standard viewpoints mapped to seeded conveyor diagram keys, 0 GAP.**
 The 13 standard viewpoints recorded as explicit GAP in the 2026-12-22 report are now mapped to their
 newly seeded diagram keys, seeded as `artifact_type` diagram rows by migration 0275
-(`migrations/0275_architecture_standard_diagram_types.sql`) and `seed_standard_tx` in
+(`migrations/0276_architecture_standard_diagram_types.sql`) and `seed_standard_tx` in
 `crates/store/src/architecture.rs`: `organization`, `business_process_cooperation`, `product`,
 `application_cooperation`, `application_structure`, `application_usage`, `service_realization`,
 `physical`, `requirements_realization`, `strategy`, `outcome_realization`, `resource`, `layered`.

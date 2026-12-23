@@ -37,15 +37,15 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   #3159 (C-U4) plus that release. The owner lifted the blocker on 2026-12-22 to prepare DU4
   locally; the drop migration is renumbered at pickup from the previously planned
   `0228_drop_business_capability.sql` (the 0228 migration at HEAD is
-  `0228_tenant_memory_store.sql`) and is `0273_drop_business_capability.sql`. Session 18 added
-  `0274_phase_d_technology_artifact_types.sql`, session 24 added
-  `0275_architecture_standard_diagram_types.sql`; main then added `0267` and `0268`, and the
-  architecture-buildout lane's old `0267`/`0268` were renumbered to `0276_skill_assessment_links.sql`
-  and `0277_capability_domain_vocabulary.sql` at the 2026-12-23 merge. At HEAD the highest
-  migration id is `0277_capability_domain_vocabulary.sql` (272 migrations), so the next free
+  `0228_tenant_memory_store.sql`) and is `0274_drop_business_capability.sql`. Session 18 added
+  `0275_phase_d_technology_artifact_types.sql`, session 24 added
+  `0276_architecture_standard_diagram_types.sql`; main then added `0267` and `0268`, and the
+  architecture-buildout lane's old `0267`/`0268` were renumbered to `0277_skill_assessment_links.sql`
+  and `0278_capability_domain_vocabulary.sql` at the 2026-12-23 merge. At HEAD the highest
+  migration id is `0278_capability_domain_vocabulary.sql` (272 migrations), so the next free
   migration id is **0278**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
-  it lives in DU4 #3165's `migrations/0273_drop_business_capability.sql`, prepared locally and
+  it lives in DU4 #3165's `migrations/0274_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);
   `migrations/0145_safe_work_items.sql` creates the table and
   `migrations/0187_capability_merge.sql` retains it unchanged for one release as the prior
@@ -66,7 +66,7 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
 - `migrations/0187_capability_merge.sql` keeps the code tenant-unique for the release (the prior
   release's seed import targets `ON CONFLICT (tenant_id, code)`; portfolio-scoped codes are only
   the DU4 contract migration's change, after the prior release no longer runs).
-- `migrations/0277_capability_domain_vocabulary.sql` (C-U1) changes only the capability-domain
+- `migrations/0278_capability_domain_vocabulary.sql` (C-U1) changes only the capability-domain
   vocabulary (9→7 defaults, remap, fallback trigger); it does not drop or change
   `capability_tenant_code_key`. No migration drops the constraint.
 

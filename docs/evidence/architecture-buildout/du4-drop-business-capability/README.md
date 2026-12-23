@@ -17,7 +17,7 @@ execution, no deploy, no commit or GitHub write from this session.
 
 ## What is prepared
 
-- **Contract migration:** `migrations/0273_drop_business_capability.sql` — a clean
+- **Contract migration:** `migrations/0274_drop_business_capability.sql` — a clean
   `DROP TABLE business_capability;` (no `CASCADE`; the only inbound FK is its own self-parent FK
   in `0145`, and its indexes, policy, constraints, comment and grants fall with the table).
   Renumbered at pickup from the planned `0228`; `0272` was the highest migration.

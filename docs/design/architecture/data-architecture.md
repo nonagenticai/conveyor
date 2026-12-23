@@ -369,7 +369,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_iteration` | architecture | force | mutable | 9 | `0141_project_stage_iterations.sql` |
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable | 12 | `0054_architecture.sql` |
-| `architecture_review_calendar` | architecture | force | mutable | 12 | `0269_waiver_review_calendar.sql` |
+| `architecture_review_calendar` | architecture | force | mutable | 12 | `0270_waiver_review_calendar.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 13 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 13 | `0054_architecture.sql` |

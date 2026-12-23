@@ -224,18 +224,20 @@ async fn the_ledger_reads_back_one_call() {
     );
 }
 
-/// #2312 P2.1 — the published row carries its action's budget, clamped to the broker's 1,200 s cap.
+/// #2312 P2.1 / #3501 — the published row carries its action's budget, clamped to the broker's
+/// 1,500 s cap.
 ///
 /// `media.generate_image` declares 1,500 s in the registry because the shared image host serves
 /// one job at a time and its bounded worst case is the 120 s GPU lock wait + the 300 s idle-park
-/// wake + the 900 s engine ceiling. The published tool row and the broker (`tools.call` /
-/// `tools.resume`, `migrations/0169`) still carry the 1,200 s schema cap, so the row resolves to
-/// `min(action budget, cap)`. Before conveyor#2312 `toolkits.publish` clamped every row to 300 s
-/// and `migrations/0055` checked the same bound, so a default-step call could never reach the
-/// action's budget. The assertion is against the registry rather than a remembered number, so
-/// the row and the action cannot drift apart silently.
+/// wake + the 900 s engine ceiling. The published tool row, the broker (`tools.call` /
+/// `tools.resume`) and the `tool.timeout_secs` CHECK (`migrations/0269`) all carry the 1,500 s
+/// cap, so the row resolves to `min(action budget, cap)`. Before conveyor#2312 `toolkits.publish`
+/// clamped every row to 300 s and `migrations/0055` checked the same bound, so a default-step
+/// call could never reach the action's budget. The assertion is against the registry rather than
+/// a remembered number, so the row and the action cannot drift apart silently.
 ///
 /// @verify=imagegen-published-timeout-1200
+/// @verify=imagegen-published-timeout-1500
 #[tokio::test]
 async fn the_published_tool_timeout_is_its_actions_budget_clamped_to_the_broker_cap() {
     let fixture = Fixture::new().await;
@@ -266,8 +268,8 @@ async fn the_published_tool_timeout_is_its_actions_budget_clamped_to_the_broker_
         "the published row is the action's budget clamped to the broker's cap"
     );
     assert_eq!(
-        timeout_secs, 1_200,
-        "the broker/tool schema cap keeps the published default-step row at 1,200 s"
+        timeout_secs, 1_500,
+        "the broker/tool schema cap carries the published default-step row at 1,500 s"
     );
     assert!(
         timeout_secs > 900,

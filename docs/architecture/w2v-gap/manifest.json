@@ -35,7 +35,7 @@
       "reason": "The subject is software structure and ordered behaviour \u2014 six unit components over the existing conveyor actions/executor/documents/store, their external services (ASR, narrative model, object storage), and one sequence per unit \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard now seeds component_diagram and sequence_diagram at C/HLD (crates/store/src/architecture.rs seed_standard_tx, migration 0275), and the component view and six unit sequence views are bound to those keys.",
       "sources": [
         "crates/store/src/architecture.rs \u2014 seed_standard_tx carries component_diagram and sequence_diagram at C/HLD (non-mandatory)",
-        "migrations/0275_architecture_standard_diagram_types.sql \u2014 the component_diagram and sequence_diagram artifact_type rows",
+        "migrations/0276_architecture_standard_diagram_types.sql \u2014 the component_diagram and sequence_diagram artifact_type rows",
         "the uml-modeller skill, the seeded-key table"
       ]
     },

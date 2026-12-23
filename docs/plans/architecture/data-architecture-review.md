@@ -22,11 +22,11 @@ This review covers the **full scope of conveyor data**: every store the conveyor
 
 **Re-measured at the merged lane tree (2026-12-23).** `python3 -I scripts/check-data-architecture.py --root . --check`
 reports **369 tables in 13 bounded contexts**, 4600 columns and 28 core entities, clean
-(**272 migration files**, `0001_platform.sql` … `0277_capability_domain_vocabulary.sql`: main's `0267_tenant_service_endpoint_contract_drop.sql` and `0268_dev_gate_set.sql` keep their numbers, and the lane's old `0267`–`0268` were renumbered to `0276_skill_assessment_links.sql` and `0277_capability_domain_vocabulary.sql` at the 2026-12-23 merge). The catalogue
+(**272 migration files**, `0001_platform.sql` … `0278_capability_domain_vocabulary.sql`: main's `0267_tenant_service_endpoint_contract_drop.sql` and `0268_dev_gate_set.sql` keep their numbers, and the lane's old `0267`–`0268` were renumbered to `0277_skill_assessment_links.sql` and `0278_capability_domain_vocabulary.sql` at the 2026-12-23 merge). The catalogue
 carries 369 entities, 13 `tenancy_allowlist` tables (356 force-RLS, 13 none), 251 mutable / 109
 append-only / 9 configuration lifecycle classes, 909 foreign-key relationships on 331 entities,
 1750 glossary terms (`glossary_term` non-empty on all 369 rows) and notes on 58 tables. The HEAD
-`6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23) held 270 migration files through `0275_architecture_standard_diagram_types.sql`, before the merge added `0276`–`0277`. The findings register (§4) records the gaps as measured
+`6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23) held 270 migration files through `0276_architecture_standard_diagram_types.sql`, before the merge added `0276`–`0277`. The findings register (§4) records the gaps as measured
 at the 2026-12-15 baseline; the counts in this section and §2.1 are the merged-tree measurement. Snapshot
 evidence paths cited by this re-measurement: `docs/design/architecture/data-entities.json`,
 `docs/design/architecture/data-architecture.md`, `docs/design/architecture/data-governance.json`,
@@ -41,7 +41,7 @@ evidence paths cited by this re-measurement: `docs/design/architecture/data-enti
 | Measurement | Command | Result |
 |---|---|---|
 | Record catalogue counts | `python3 -I scripts/check-data-architecture.py --check` | 369 tables, 28 core, 13 contexts, clean |
-| Migration files | `ls migrations/*.sql \| wc -l` | 272 (`0001_platform.sql` … `0277_capability_domain_vocabulary.sql`; main kept `0267`–`0268`, the lane's old `0267`–`0268` became `0276`–`0277`; the earlier `6b56c67aa7` baseline held 269 through `0274_phase_d_technology_artifact_types.sql`) |
+| Migration files | `ls migrations/*.sql \| wc -l` | 272 (`0001_platform.sql` … `0278_capability_domain_vocabulary.sql`; main kept `0267`–`0268`, the lane's old `0267`–`0268` became `0276`–`0277`; the earlier `6b56c67aa7` baseline held 269 through `0275_phase_d_technology_artifact_types.sql`) |
 | Catalogue shape | `python3 -I -c "import json; d=json.load(open('docs/design/architecture/data-entities.json')); …"` | 369 entities, 13 contexts, 13 allowlist tables, 28 core; keys `table, context, created_in, tenancy, lifecycle_class, definition, glossary_term, owner, classification, retention_class, core, notes, relationships, lifecycle_exceptions, columns`; 3 entities with `renamed_in`; 909 FK relationships on 331 entities; 1750 glossary terms; 4600 columns; notes non-empty on 58 entities |
 | Lifecycle / tenancy split | same catalogue | lifecycle: 251 `mutable`, 109 `append-only`, 9 `configuration`; tenancy: 356 `force`, 13 `none`; zero soft-delete tables |
 | External app stores | `python3 -I` replay of `apps/*/migrations/*.sql` and `apps/research/discovery-migrations/*.sql` | 4 services, 24 migration files, 88 `CREATE TABLE` statements (research 10, licenses 22, inference-router 9, scientific 47) |

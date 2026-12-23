@@ -1147,9 +1147,9 @@ def ba13_project_errors(root):
 
 def ba13_errors(root):
     errs = ba13_project_errors(root)
-    mig = Path(root) / "migrations/0271_phase_b_business_artifact_types.sql"
+    mig = Path(root) / "migrations/0272_phase_b_business_artifact_types.sql"
     if not mig.is_file():
-        errs.append("migration 0271_phase_b_business_artifact_types.sql is missing")
+        errs.append("migration 0272_phase_b_business_artifact_types.sql is missing")
     else:
         text = mig.read_text(encoding="utf-8")
         for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):

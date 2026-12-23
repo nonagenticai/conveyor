@@ -222,7 +222,7 @@
             "fk_relationships": 909,
             "entities_with_fk": 331
           },
-          "description": "The generated physical catalogue: 369 tables in 13 bounded contexts, 4600 columns, 28 core entities, 1750 glossary terms, 909 foreign-key relationships on 331 entities, 13 tenancy_allowlist tables (356 force-RLS, 13 none), 272 committed migration files ending 0277_capability_domain_vocabulary.sql at HEAD ec07fe9384.",
+          "description": "The generated physical catalogue: 369 tables in 13 bounded contexts, 4600 columns, 28 core entities, 1750 glossary terms, 909 foreign-key relationships on 331 entities, 13 tenancy_allowlist tables (356 force-RLS, 13 none), 272 committed migration files ending 0278_capability_domain_vocabulary.sql at HEAD ec07fe9384.",
           "source": "docs/design/architecture/data-architecture.md §10",
           "measured_source": "docs/design/architecture/data-entities.json"
         },

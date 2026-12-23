@@ -37,7 +37,7 @@ acceptance events (local source only, preflight pending, live-pending; see
 - Approved strategy claims: `strategy.set_create`, `strategy.set_get`, `strategy.claim_add`,
   `strategy.claim_use`, `strategy.brand_identity_set` (5 actions;
   `crates/actions/src/strategy.rs`; `migrations/0200_strategy_capability.sql`,
-  `migrations/0270_strategy_architecture_join.sql`). Per
+  `migrations/0271_strategy_architecture_join.sql`). Per
   `docs/plans/merqi/M8/strategy-capability.md`, every claim cites an approved source, a person
   approves every claim and the brand identity, and an unapproved claim cannot be used or
   published.

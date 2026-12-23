@@ -136,7 +136,7 @@ process artefacts `implementation_migration_plan`, `compliance_review`,
 
 Total 64 seeded rows: 13 core + 6 extension + 45 NULL (20 unmeasured diagrams + 25 non-diagrams).
 
-**Update 2026-12-23.** Migration `0275_architecture_standard_diagram_types.sql` added 17 standard
+**Update 2026-12-23.** Migration `0276_architecture_standard_diagram_types.sql` added 17 standard
 `artifact_type` rows — 2 UML diagram types (`component_diagram`, `package_diagram`), 13 ArchiMate
 3.2 viewpoint diagrams and 2 Preliminary catalogs (`terminology_register`, `project_plan`) — all
 carrying `chart_extent` NULL (the committed TOGAF chart does not classify them; none is invented).

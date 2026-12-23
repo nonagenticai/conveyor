@@ -11,7 +11,7 @@
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=WFK.1 migration 0272_waiver_review_calendar_tenant_fk.sql adds
+# @verify=WFK.1 migration 0273_waiver_review_calendar_tenant_fk.sql adds
 #                 `architecture_waiver_tenant_id_key UNIQUE (tenant_id, id)`, drops the
 #                 0269 single-column `architecture_review_calendar_waiver_fk` and re-adds it as
 #                 `FOREIGN KEY (tenant_id, waiver_id) REFERENCES architecture_waiver (tenant_id,
@@ -42,8 +42,8 @@ tag = sys.argv[1]
 ROOT = Path.cwd()
 ERRORS = []
 
-MIG = "migrations/0272_waiver_review_calendar_tenant_fk.sql"
-OLD = "migrations/0269_waiver_review_calendar.sql"
+MIG = "migrations/0273_waiver_review_calendar_tenant_fk.sql"
+OLD = "migrations/0270_waiver_review_calendar.sql"
 LEDGER = "crates/store/src/migrate.rs"
 
 

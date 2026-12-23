@@ -1426,7 +1426,7 @@ def main() -> int:
     f_gap2 = next((g for g in f_gaps if isinstance(g, dict) and g.get("id") == "ADM-F-GAP-02"), None)
     if f_gap2 is not None:
         ft = str(f_gap2.get("text", ""))
-        for needle in ("ec07fe9384", "0277_capability_domain_vocabulary.sql", "capability domain vocabulary", "0278"):
+        for needle in ("ec07fe9384", "0278_capability_domain_vocabulary.sql", "capability domain vocabulary", "0278"):
             if needle not in ft:
                 errors.append(f"phase_f ADM-F-GAP-02 text lacks the current ledger fact {needle!r}")
     forbidden_live_keys(phase_f, "phase_f", errors)
@@ -1921,8 +1921,8 @@ def main() -> int:
         for field in ("measured_at", "measurement", "highest_committed_migration", "next_free_committed_id", "note", "source"):
             if not isinstance(c_ms.get(field), str) or not c_ms[field].strip():
                 errors.append(f"phase_c.measured_state missing {field}")
-        if c_ms.get("highest_committed_migration") != "migrations/0277_capability_domain_vocabulary.sql":
-            errors.append("phase_c.measured_state.highest_committed_migration must be 0277_capability_domain_vocabulary.sql")
+        if c_ms.get("highest_committed_migration") != "migrations/0278_capability_domain_vocabulary.sql":
+            errors.append("phase_c.measured_state.highest_committed_migration must be 0278_capability_domain_vocabulary.sql")
         if c_ms.get("next_free_committed_id") != "0278":
             errors.append("phase_c.measured_state.next_free_committed_id must be 0278")
         if c_ms.get("lifecycle") != C_LIFECYCLE:
@@ -1959,8 +1959,8 @@ def main() -> int:
             errors.append(f"phase_c {ckey}: purpose/scope still calls migrations untracked")
         if ckey in ("conceptual_data", "logical_data") and "ec07fe9384" not in blob:
             errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD ec07fe9384")
-        if not (ROOT / "migrations/0277_capability_domain_vocabulary.sql").is_file():
-            errors.append("committed migration 0277_capability_domain_vocabulary.sql is missing")
+        if not (ROOT / "migrations/0278_capability_domain_vocabulary.sql").is_file():
+            errors.append("committed migration 0278_capability_domain_vocabulary.sql is missing")
         c_migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
         if not re.search(r'\(\s*277,\s*"capability domain vocabulary"', c_migrate_text):
             errors.append(f"{MIGRATE_REL}: migration 277 pin is missing")
@@ -1973,7 +1973,7 @@ def main() -> int:
             "1750 glossary terms", "909 foreign-key relationships on 331 entities",
             "251 mutable / 109 append-only / 9 configuration lifecycle classes",
             "13 `tenancy_allowlist` tables (356 force-RLS, 13 none)",
-            "272 migration files", "0277_capability_domain_vocabulary.sql",
+            "272 migration files", "0278_capability_domain_vocabulary.sql",
         ):
             if needle not in review_norm:
                 errors.append(f"{C_REVIEW_REL}: missing the committed measurement statement {needle!r}")
@@ -2301,7 +2301,7 @@ def main() -> int:
     ):
         for gap in gaps_list:
             if isinstance(gap, dict) and gap.get("id") == gid:
-                if "migrations/0277_capability_domain_vocabulary.sql" not in str(gap.get("source", "")):
+                if "migrations/0278_capability_domain_vocabulary.sql" not in str(gap.get("source", "")):
                     errors.append(f"{label} gap {gid}: source does not cite the highest committed migration 0277")
     payload_text = json.dumps(data, ensure_ascii=False)
     for stale_range in ("0258–265", "0258–0265", "0258–0266"):
@@ -2344,8 +2344,8 @@ def main() -> int:
             "architecture_soi_missing",
             "architecture_review_missing",
             "architecture_artifact_model_stale",
-            "0277_capability_domain_vocabulary.sql",
-            "0274_phase_d_technology_artifact_types.sql",
+            "0278_capability_domain_vocabulary.sql",
+            "0275_phase_d_technology_artifact_types.sql",
             "P-tranche-16",
             "plan | do | check | act",
             "100 of 153",

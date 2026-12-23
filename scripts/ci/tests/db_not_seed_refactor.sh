@@ -13,7 +13,7 @@
 #                 its retirement (R-16, deletion commit, re-pointed evidence); no script under
 #                 `scripts/` runs on the retired script or retired build product; the
 #                 `business_capability` drop is executed ONLY by DU4 #3165's canonical migration
-#                 `0273_drop_business_capability.sql` (prepared locally, live-pending; any other
+#                 `0274_drop_business_capability.sql` (prepared locally, live-pending; any other
 #                 migration dropping the table fails); `capability.code` stays tenant-unique
 #                 (`capability_tenant_code_key`).
 # @verify=DBT.4 the R-04 full capability catalogue adoption GitHub issue (opened as conveyor#3298 on
@@ -241,7 +241,7 @@ migration_dir = ROOT / MIGRATIONS
 migration_files = sorted(migration_dir.glob("*.sql")) if migration_dir.is_dir() else []
 if not migration_files:
     error("no migrations found")
-du4_drop = "0273_drop_business_capability.sql"
+du4_drop = "0274_drop_business_capability.sql"
 
 
 def drop_migration_errors(names_and_texts):
@@ -315,9 +315,9 @@ for path in migration_files:
     text = path.read_text(encoding="utf-8", errors="ignore")
     if re.search(r"(?is)\bDROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?capability_tenant_code_key\b", text):
         error(f"migration {path.name} drops capability_tenant_code_key")
-m0237 = ROOT / "migrations/0277_capability_domain_vocabulary.sql"
+m0237 = ROOT / "migrations/0278_capability_domain_vocabulary.sql"
 if not m0237.is_file():
-    error("migrations/0277_capability_domain_vocabulary.sql missing (C-U1)")
+    error("migrations/0278_capability_domain_vocabulary.sql missing (C-U1)")
 else:
     text0237 = m0237.read_text(encoding="utf-8", errors="ignore")
     if "DROP TABLE capability" in text0237:
@@ -356,9 +356,9 @@ if not drop_table_business_capability("DROP TABLE business_capability;"):
 if not code_unique_errors(m0020.replace("UNIQUE (tenant_id, code)", "")):
     error("negative fixture: code_unique_errors accepted a schema without the tenant-unique constraint")
 _actual_drop = (migration_dir / du4_drop).read_text(encoding="utf-8", errors="ignore")
-if not drop_migration_errors([("0273_drop_business_capability.sql", _actual_drop), ("0999_rogue.sql", "DROP TABLE business_capability;")]):
+if not drop_migration_errors([("0274_drop_business_capability.sql", _actual_drop), ("0999_rogue.sql", "DROP TABLE business_capability;")]):
     error("negative fixture: drop_migration_errors accepted a non-DU4 drop migration")
-if not drop_migration_errors([("0273_drop_business_capability.sql", "-- empty")]):
+if not drop_migration_errors([("0274_drop_business_capability.sql", "-- empty")]):
     error("negative fixture: drop_migration_errors accepted a missing DU4 drop")
 
 if errors:

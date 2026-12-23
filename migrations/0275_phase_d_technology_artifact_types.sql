@@ -1,4 +1,4 @@
--- 0274_phase_d_technology_artifact_types.sql — conveyor#3157 follow-up (session 18, 2026-12-22):
+-- 0275_phase_d_technology_artifact_types.sql — conveyor#3157 follow-up (session 18, 2026-12-22):
 -- the six missing Phase D Technology Architecture `artifact_type` rows named by SPEC_V2 §8.1
 -- and recorded as ADM-D-GAP-01 / ADM-D-GAP-02: Technology Portfolio catalog,
 -- Application/Technology and System/Technology matrices, Platform Decomposition, Processing and

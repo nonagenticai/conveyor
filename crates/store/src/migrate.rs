@@ -1043,42 +1043,46 @@ mod tests {
                 // protected paths, required checks and the explicit auto-merge policy
                 // (0268_dev_gate_set.sql; main's number kept at the 2026-12-23 merge).
                 (268, "dev gate set".to_owned()),
+                // conveyor#3501: the toolkit broker and published tool row carry
+                // media.generate_image's 1,500 s budget (0269_tool_timeout_bound_1500.sql).
+                (269, "tool timeout bound 1500".to_owned()),
                 // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
-                // (0269_waiver_review_calendar.sql).
-                (269, "waiver review calendar".to_owned()),
+                // (0270_waiver_review_calendar.sql; renumbered from 0269 at the 2026-12-23
+                // merge over main's 0269_tool_timeout_bound_1500.sql).
+                (270, "waiver review calendar".to_owned()),
                 // conveyor#3159 (C-U4, absorbs DU1): tenant-composite scope anchors on
-                // `model`, `strategy_set` and `campaign` (0270_strategy_architecture_join.sql).
-                (270, "strategy architecture join".to_owned()),
+                // `model`, `strategy_set` and `campaign` (0271_strategy_architecture_join.sql).
+                (271, "strategy architecture join".to_owned()),
                 // conveyor#3111 (WP-14, BA1.3): the three Phase B Business-layer artifact_type
                 // rows — business_footprint, functional_decomposition, value_stream_stages
-                // (0271_phase_b_business_artifact_types.sql).
-                (271, "phase b business artifact types".to_owned()),
+                // (0272_phase_b_business_artifact_types.sql).
+                (272, "phase b business artifact types".to_owned()),
                 // conveyor#3339 (WFK.1–WFK.2): the architecture review calendar's waiver
                 // reference becomes a tenant-composite FK
-                // (0272_waiver_review_calendar_tenant_fk.sql).
-                (272, "waiver review calendar tenant fk".to_owned()),
+                // (0273_waiver_review_calendar_tenant_fk.sql).
+                (273, "waiver review calendar tenant fk".to_owned()),
                 // conveyor#3165 (DU4, R-15): the retired duplicate `business_capability` table
                 // is dropped by a contract migration after one release with no reader; the
                 // merged `capability` aggregate is the one capability definition
-                // (0273_drop_business_capability.sql).
-                (273, "drop business capability".to_owned()),
+                // (0274_drop_business_capability.sql).
+                (274, "drop business capability".to_owned()),
                 // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
-                // 0274_phase_d_technology_artifact_types.sql).
-                (274, "phase d technology artifact types".to_owned()),
+                // 0275_phase_d_technology_artifact_types.sql).
+                (275, "phase d technology artifact types".to_owned()),
                 // WP-2 / WP-3 seeds: the two remaining UML diagram families, the thirteen
                 // ArchiMate 3.2 standard viewpoints and the two Preliminary catalog types
-                // (0275_architecture_standard_diagram_types.sql).
-                (275, "architecture standard diagram types".to_owned()),
+                // (0276_architecture_standard_diagram_types.sql).
+                (276, "architecture standard diagram types".to_owned()),
                 // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
                 // runtime owner role on both assessment tables
-                // (0276_skill_assessment_links.sql; renumbered from 0267 at the 2026-12-23
+                // (0277_skill_assessment_links.sql; renumbered from 0267 at the 2026-12-23
                 // merge over main's 0267_tenant_service_endpoint_contract_drop.sql).
-                (276, "skill assessment links".to_owned()),
+                (277, "skill assessment links".to_owned()),
                 // conveyor#3151 (C-U1, absorbs DU2): the seven tenant-editable default capability
                 // domains and the 9→7 remap
-                // (0277_capability_domain_vocabulary.sql; renumbered from 0268 at the 2026-12-23
+                // (0278_capability_domain_vocabulary.sql; renumbered from 0268 at the 2026-12-23
                 // merge over main's 0268_dev_gate_set.sql).
-                (277, "capability domain vocabulary".to_owned()),
+                (278, "capability domain vocabulary".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

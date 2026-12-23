@@ -31,9 +31,9 @@
         "axis_b": "",
         "value": {
           "requirement": "Each active waiver has a stored reassessment calendar row (architecture_review_calendar) driven through the PDCA stages plan -> do -> check -> act.",
-          "rationale": "Waiver reassessment and the PDCA cycle are adopted under P-BA-06; the calendar table is migration 0269_waiver_review_calendar.sql.",
+          "rationale": "Waiver reassessment and the PDCA cycle are adopted under P-BA-06; the calendar table is migration 0270_waiver_review_calendar.sql.",
           "status": "prepared — live-pending",
-          "source": "docs/plans/architecture/preliminary/governance-baseline.md §4; migrations/0269_waiver_review_calendar.sql"
+          "source": "docs/plans/architecture/preliminary/governance-baseline.md §4; migrations/0270_waiver_review_calendar.sql"
         },
         "position": 1
       }

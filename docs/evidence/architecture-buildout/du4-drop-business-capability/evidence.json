@@ -11,7 +11,7 @@
     "mode": "local-only; no commit, push, GitHub write, migration or live write executed"
   },
   "migration": {
-    "path": "migrations/0273_drop_business_capability.sql",
+    "path": "migrations/0274_drop_business_capability.sql",
     "version": 245,
     "description": "drop business capability",
     "kind": "contract (non-additive)",

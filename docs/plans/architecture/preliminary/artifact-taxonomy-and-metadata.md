@@ -24,8 +24,8 @@ The standard is `artifact_type`, seeded per tenant from `crates/store/src/archit
 (`seed_standard_tx`, 64 rows) and the seed migrations
 (`migrations/0102_phase_e_h_artifacts.sql`, `0117_phase_c_artifacts.sql`,
 `0118_phase_b_notation_artifacts.sql`, `0168_uml_class_sequence_artifacts.sql`,
-`0271_phase_b_business_artifact_types.sql`, `0274_phase_d_technology_artifact_types.sql`,
-`0275_architecture_standard_diagram_types.sql`, `0263_artifact_type_chart_extent.sql`). The 2026-12-10
+`0272_phase_b_business_artifact_types.sql`, `0275_phase_d_technology_artifact_types.sql`,
+`0276_architecture_standard_diagram_types.sql`, `0263_artifact_type_chart_extent.sql`). The 2026-12-10
 live receipt `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`profile_get.standard`)
 reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the
 committed standard is 64 rows (47 rows before migration 0275 added 17) in `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`, `phase_code`,
