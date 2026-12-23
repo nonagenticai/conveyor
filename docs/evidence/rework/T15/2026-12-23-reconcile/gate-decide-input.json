@@ -1,0 +1,6 @@
+{
+  "approval_id": "<approval id from gate-request.out>",
+  "decision": "approve",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545): publish the T15 closure-review reconciliation (superseding output 01a27599-5d15-761d-bb82-c6b3c3a43e26; Open items: None.), issue #3479."
+}
