@@ -2238,10 +2238,10 @@ async fn seed_project_accountable(
     project_id: Uuid,
     consumer_key: &str,
 ) -> Result<bool, SeedError> {
-    let (industry_key, department_name) = if consumer_key == "business" {
-        (BUSINESS_INDUSTRY, "strategy")
-    } else {
-        (RESEARCH_INDUSTRY, RESEARCH_GOVERNANCE_DEPARTMENT)
+    let (industry_key, department_name) = match consumer_key {
+        "business" => (BUSINESS_INDUSTRY, "strategy"),
+        "cs" => (BUSINESS_INDUSTRY, CS_RESEARCH_DEPARTMENT),
+        _ => (RESEARCH_INDUSTRY, RESEARCH_GOVERNANCE_DEPARTMENT),
     };
     let Some(department_id) =
         department_id_by_name(&mut *conn, tenant_id, department_name, industry_key).await?

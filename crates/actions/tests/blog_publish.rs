@@ -229,6 +229,7 @@ async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -
 }
 
 /// @verify=GA.8 — a PAT credential keeps the existing `/user` DCO identity and one-PR path.
+/// @verify=contentwp2.7 — the blog publish pattern stays unchanged beside the content core.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_pr_no_merge() {
     let pg = support::Pg::fresh().await;
@@ -1549,6 +1550,183 @@ async fn contract_check_refuses_missing_or_conflicting_og_card_document() {
     .expect_err("two OG card sources are refused");
     assert_eq!(conflict.status, 422, "{conflict:?}");
     assert_eq!(conflict.code, "og_card_source_conflict", "{conflict:?}");
+}
+
+/// The PR body the last `POST /pulls` call sent to the GitHub fake.
+fn opened_pr_body(github: &blog_support::GitHubStub) -> String {
+    github
+        .calls()
+        .into_iter()
+        .find(|call| call.method == "POST" && call.path.ends_with("/pulls"))
+        .expect("the pull request call")
+        .body["body"]
+        .as_str()
+        .expect("the PR body")
+        .to_owned()
+}
+
+/// `@verify=PUBLISHMETA.1` — the publish PR body carries the verbatim claim, RQ/evidence stance,
+/// sources/captures summary, snapshot, authored paths and the validation that ran.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_pr_body_summarises_claim_sources_and_validation() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let article_html = "<!--build\n\
+        title: The conveyor projects work status\n\
+        desc: <meta name=\"description\" content=\"A reviewed article on projecting work status from live run and lease state.\">\n\
+        claim: The conveyor projects work status from live run and lease state.\n\
+        evidence: hypothesis\n\
+        rqs: RQ-1:context\n\
+        sources: src-1\n\
+        research: research/lineage-article.toml\n\
+        published: 2026-12-21\n\
+        updated: 2026-12-21\n\
+        -->\n\
+        <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
+    let url = "https://www.lean.org/lexicon-terms/visual-management/";
+    let dossier = DOSSIER_TOML.replace(
+        "kind = \"primary\"",
+        format!("kind = \"primary\"\nurl = \"{url}\"").as_str(),
+    );
+    let capture_doc = capture_document(
+        &pg,
+        &seeded,
+        "Visual Management - Lean Enterprise Institute",
+        url,
+        "2026-12-17T08:58:40Z",
+        "# Visual Management\n\nThe status is visible at a glance.\n",
+    )
+    .await;
+    let captures = json!([{
+        "document_id": capture_doc,
+        "url": url,
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "title": "Visual Management - Lean Enterprise Institute",
+    }]);
+    let (mut input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        article_html,
+        &dossier,
+        captures,
+    )
+    .await;
+    input["files"].as_array_mut().expect("files").push(json!({
+        "repo_path": "docs/blog/research-questions.md",
+        "register_edit": {"rqs": ["RQ-1:context"], "article_slug": SLUG},
+    }));
+    github.add_base_file(
+        "docs/blog/research-questions.md",
+        b"# Research questions\n\nRQ-1 \xe2\x80\x94 Determinism pays\n\nstatus: open\narticles: \xe2\x80\x94\n",
+    );
+
+    let outcome = publish_with(&pg, &seeded, &github, input)
+        .await
+        .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let snapshot = outcome.body["output"]["snapshot_sha"]
+        .as_str()
+        .expect("snapshot sha");
+    let body = opened_pr_body(&github);
+
+    assert!(
+        body.contains(&format!("- snapshot: `{snapshot}`")),
+        "{body}"
+    );
+    assert!(
+        body.contains("> The conveyor projects work status from live run and lease state."),
+        "{body}"
+    );
+    assert!(body.contains("- evidence: hypothesis"), "{body}");
+    assert!(body.contains("- rqs: RQ-1:context"), "{body}");
+    assert!(
+        body.contains("- RQ register listing only (status unchanged): RQ-1 (context)"),
+        "{body}"
+    );
+    assert!(
+        body.contains(&format!(
+            "- source `src-1` — {url} — \"Visual Management - Lean Enterprise Institute\" (fetched 2026-12-17T08:58:40Z)"
+        )),
+        "{body}"
+    );
+    for path in [
+        format!("blog/{SLUG}.html"),
+        format!("docs/blog/research/{SLUG}.toml"),
+        format!("assets/og/blog-{SLUG}.png"),
+        "docs/blog/BACKLOG.md".to_owned(),
+        "docs/blog/research-questions.md".to_owned(),
+    ] {
+        assert!(
+            body.contains(&format!("- `{path}`")),
+            "{path} missing: {body}"
+        );
+    }
+    assert!(body.contains("`blog.publish` validated the plan"), "{body}");
+    assert!(
+        body.contains("`blog.review` holds a passing certification for this dossier"),
+        "{body}"
+    );
+    assert!(
+        body.contains("Article-to-claim evidence ledger updated ("),
+        "{body}"
+    );
+    assert!(body.contains("homepage unit tests"), "{body}");
+    assert!(body.contains("scripts/blog_check.py --check"), "{body}");
+    assert!(
+        body.contains("This PR is the human gate. Conveyor never merges it"),
+        "{body}"
+    );
+}
+
+/// `@verify=PUBLISHMETA.2` — the PR body lists authored paths without a static changed-file
+/// count and names the CI `dist/` rebuild that makes such a count stale.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_pr_body_lists_authored_paths_without_static_count() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let input = plan(&pg, &seeded, repository_id).await;
+
+    let outcome = publish_with(&pg, &seeded, &github, input)
+        .await
+        .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    let snapshot = output["snapshot_sha"].as_str().expect("snapshot sha");
+    let files: Vec<&str> = output["files"]
+        .as_array()
+        .expect("files")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let body = opened_pr_body(&github);
+
+    assert!(
+        body.contains(&format!("- snapshot: `{snapshot}`")),
+        "{body}"
+    );
+    assert!(!body.contains("files changed:"), "{body}");
+    for path in &files {
+        assert!(
+            body.contains(&format!("- `{path}`")),
+            "{path} missing: {body}"
+        );
+    }
+    assert!(
+        body.contains(
+            "Homepage CI rebuilds and commits generated `dist/` files on article PRs (`blog-dist`)"
+        ),
+        "{body}"
+    );
+    assert!(
+        body.contains("the `blog-dist` job rebuilds and commits `dist/`"),
+        "{body}"
+    );
 }
 
 async fn publish_with(

@@ -1,5 +1,55 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-23, session 7 — queued validation + R18 gap closure, local-only)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree, local
+commits only (no push, no PR). Session commits:
+- `1bc5dfc939` **Phase-0 clippy + fixture fixes**: `unwrap_or` lint in `research_output.rs`;
+  r17_profiles unused imports; r17_manifests `too_many_arguments`; three fixtures link evidence
+  while the claim is proposed then accept (immutability trigger from session 6); the output
+  tamper test simulates out-of-band drift with `session_replication_role = 'replica'`.
+- `e654be28cb` **Phase-0 actions + lock**: write tools in `seed/toolkits/research.json` declare
+  `idempotency = "required"` (publish contract); eight `invalid_value` assertions read
+  `errors[0].code`; locked-protocol fixture carries its approval; `estate_toolkits` counts 18
+  embedded manifests; `strategy_capability` counts 11 strategy actions;
+  `served-spec.lock.json` regenerated (1406 ops); duplicate walk-action-map grants removed;
+  1349 actions grounded.
+- `68f012c58a` **R18** (PLAN.md § R18): R18-A manifest §4.6 completeness (environment, corpus,
+  translation, evidence rights, real engine version, drift checks); R18-B source handling
+  (source_resolve all-identifier dedupe, source_capture document path + persisted locators,
+  repo_capture truncation reporting, resolver kinds in every profile); R18-C CS
+  `research_engineering` department + 15 seats + cs role_mappings + cs activation; R18-D legal
+  synthesis SOP mapping route, `research.output_export_list`, SCIENTIFIC-COMPAT alignment;
+  R18-E web e2e route visits, walk grants/census at 1350 actions, served lock 1407 ops.
+
+**Validated this session (local):** compile `cargo-guard check -p conveyor-store
+-p conveyor-actions --all-targets` clean; `clippy -D warnings` clean for both crates; Postgres
+suites (Docker Postgres 19) — store `research_` 121 passed, `r18_manifest` 1, `research_r17_profiles`
+5, `research_r17_manifests` 4, `research_org_template` 4, `research_compat` 8, `organisation` 16,
+`research_r16_seed` 5; actions `research_` 79 passed (after fixes), `research_r18` 3,
+`research_repo_capture` 3, `research_r17_actions` 4, `research_compat` 8, `registry` 50,
+`parity_http_mcp` 4, `strategy_capability` 8, `work_package_gate_chain` 11, `estate_toolkits`
+15. Static gates green: fmt, ledger 266, registry 1350, data architecture 358/4460, governance,
+agent wiring, walk coverage 90/1350 (0 gaps), walk grounding routes 90/0 unmapped and actions
+1350 grounded (1033 scenario + 317 exclusion, 0 app-only), ui-parity, web coverage 1350 (0
+without spec/NAV), walk npm 85/85, early-gate. `served-spec.lock.json` regenerated from a built
+server binary (1407 ops).
+
+**Known environment traps:** shared `target/claude` gets overwritten by parallel sessions — if
+`unknown scope "research:write"` or `no variant ResearchWrite` appears, `touch
+crates/proof-core/src/lib.rs crates/actions-derive/src/lib.rs` and rerun; prepend
+`~/.local/share/betterleaks-1.10.1/bin` to PATH for commits.
+
+**Still open:**
+1. `bash scripts/ci/gate-affected.sh` — first attempt exited 75 (`GATE BUSY: all gate hosts busy
+   (m1 m4); waited 600s`, another session holds the shared gate lock); a second bounded attempt is
+   running at handoff time — rerun when the lock is free. No code defect known in it.
+2. The single PR remains owner-gated: push lane + open one non-draft PR only when the owner asks.
+3. The T14 `--check` receipt staleness is an environment artefact of the ignored generated
+   `docs/design/data/manifest.json` (not committed, not a lane defect).
+
+---
+
 ## Session handoff (2026-12-23, session 6 — R1–R16 audit + fix pass, static-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits only

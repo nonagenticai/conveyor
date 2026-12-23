@@ -204,3 +204,158 @@ fn jpeg_size(bytes: &[u8]) -> Option<(u32, u32)> {
     }
     None
 }
+
+#[test]
+fn both_demo_skins_bind_the_expression_controls_to_the_head() {
+    for name in ["sam", "maya"] {
+        let path = look_dir().join(format!("../models/demo-{name}.glb"));
+        let bytes = std::fs::read(path).unwrap();
+        let size = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let doc: serde_json::Value = serde_json::from_slice(&bytes[20..20 + size]).unwrap();
+        let nodes = doc["nodes"].as_array().unwrap();
+        let skin = &doc["skins"][0];
+        let joints = skin["joints"].as_array().unwrap();
+        let head = nodes
+            .iter()
+            .position(|node| node["name"] == "head")
+            .unwrap();
+        let children = nodes[head]["children"].as_array().unwrap();
+        let bind = &doc["accessors"][skin["inverseBindMatrices"].as_u64().unwrap() as usize];
+        assert_eq!(bind["count"], joints.len());
+        let view = &doc["bufferViews"][bind["bufferView"].as_u64().unwrap() as usize];
+        let start = 28
+            + size
+            + view["byteOffset"].as_u64().unwrap() as usize
+            + bind["byteOffset"].as_u64().unwrap() as usize;
+        let matrix = |node: usize| {
+            let index = joints.iter().position(|id| id == node).unwrap();
+            &bytes[start + 64 * index..start + 64 * (index + 1)]
+        };
+        for control in [
+            "face_upper",
+            "face_lower",
+            "face_brow",
+            "face_smile_l",
+            "face_smile_r",
+            "face_cheek_l",
+            "face_cheek_r",
+            "face_jaw",
+        ] {
+            let id = nodes
+                .iter()
+                .position(|node| node["name"] == control)
+                .unwrap();
+            assert!(children.iter().any(|child| child == id), "{name} {control}");
+            assert_eq!(matrix(id), matrix(head), "{name} {control} rest pose");
+        }
+
+        for (control, side) in [("face_eye_l", 1.), ("face_eye_r", -1.)] {
+            let id = nodes
+                .iter()
+                .position(|node| node["name"] == control)
+                .unwrap();
+            assert!(children.iter().any(|child| child == id));
+            let pivot = &nodes[id]["translation"];
+            assert!((0.025..0.032).contains(&(side * pivot[0].as_f64().unwrap())));
+            assert_eq!(matrix(id)[..48], matrix(head)[..48]);
+            for axis in 0..3 {
+                let start = 48 + axis * 4;
+                let offset =
+                    |node| f32::from_le_bytes(matrix(node)[start..start + 4].try_into().unwrap());
+                let rest = offset(id) + pivot[axis].as_f64().unwrap() as f32;
+                assert!((rest - offset(head)).abs() < 1e-6, "{name} {control}");
+            }
+        }
+
+        // A pivot can load and animate while the vertices still follow the
+        // head. Check the packed skin data for every eye vertex as well.
+        let eyes = doc["meshes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["name"] == "low-poly")
+            .unwrap();
+        let attributes = &eyes["primitives"][0]["attributes"];
+        let accessor = |key: &str| &doc["accessors"][attributes[key].as_u64().unwrap() as usize];
+        let vertex = |key: &str, i: usize| {
+            let a = accessor(key);
+            let v = &doc["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+            let base = 28
+                + size
+                + v["byteOffset"].as_u64().unwrap() as usize
+                + a["byteOffset"].as_u64().unwrap() as usize;
+            &bytes[base + i * v["byteStride"].as_u64().unwrap() as usize..]
+        };
+        let scalar = |data: &[u8]| f32::from_le_bytes(data[..4].try_into().unwrap());
+        for i in 0..accessor("POSITION")["count"].as_u64().unwrap() as usize {
+            let expected = if scalar(vertex("POSITION", i)) > 0. {
+                "face_eye_l"
+            } else {
+                "face_eye_r"
+            };
+            let joint = vertex("JOINTS_0", i)[0] as usize;
+            assert_eq!(
+                nodes[joints[joint].as_u64().unwrap() as usize]["name"],
+                expected
+            );
+            assert_eq!(scalar(vertex("WEIGHTS_0", i)), 1.);
+        }
+    }
+}
+
+#[test]
+fn ponytail_has_weighted_controls_below_the_tie_and_a_fixed_crown() {
+    let bytes = std::fs::read(look_dir().join("../models/demo-maya.glb")).unwrap();
+    let size = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+    let doc: serde_json::Value = serde_json::from_slice(&bytes[20..20 + size]).unwrap();
+    let nodes = doc["nodes"].as_array().unwrap();
+    let joints = doc["skins"][0]["joints"].as_array().unwrap();
+    let index = |name: &str| nodes.iter().position(|node| node["name"] == name).unwrap();
+    let controls = [("hair_upper", "head"), ("hair_lower", "spine_03")].map(|(name, parent)| {
+        let id = index(name);
+        assert!(
+            nodes[index(parent)]["children"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|child| child == id)
+        );
+        joints.iter().position(|joint| joint == id).unwrap() as u8
+    });
+    let hair = doc["meshes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["name"] == "ponytail01")
+        .unwrap();
+    let attributes = &hair["primitives"][0]["attributes"];
+    let stream = |key: &str| {
+        let a = &doc["accessors"][attributes[key].as_u64().unwrap() as usize];
+        let view = &doc["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+        let base = 28 + size + view["byteOffset"].as_u64().unwrap_or(0) as usize;
+        let stride = view["byteStride"].as_u64().unwrap() as usize;
+        let offset = a["byteOffset"].as_u64().unwrap_or(0) as usize;
+        (0..a["count"].as_u64().unwrap() as usize).map(move |i| base + stride * i + offset)
+    };
+    let scalar = |start: usize| f32::from_le_bytes(bytes[start..start + 4].try_into().unwrap());
+    let mut used = [false; 2];
+    for ((pos, ids), weights) in stream("POSITION")
+        .zip(stream("JOINTS_0"))
+        .zip(stream("WEIGHTS_0"))
+    {
+        let mut total = 0.;
+        for slot in 0..4 {
+            let weight = scalar(weights + slot * 4);
+            assert!((0.0..=1.).contains(&weight));
+            total += weight;
+            if let Some(control) = controls.iter().position(|&id| id == bytes[ids + slot])
+                && weight > 0.
+            {
+                assert!(scalar(pos + 4) < 1.556, "hair root moved");
+                used[control] |= weight > 0.5;
+            }
+        }
+        assert!((total - 1.).abs() < 1e-5);
+    }
+    assert_eq!(used, [true; 2]);
+}

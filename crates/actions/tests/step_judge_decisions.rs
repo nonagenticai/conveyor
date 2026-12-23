@@ -284,7 +284,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
@@ -501,7 +501,7 @@ async fn every_checker_laya_and_eval_verdict_writes_one_decision_row_linked_to_i
 async fn a_rejudged_step_writes_one_decision_not_two() {
     let _env = LAYA_ENV.lock().await;
     let (pg, running, seeded) = fixture().await;
-    // Configured service, no `laya.token`: the call fails closed with a 503 — an outage.
+    // Configured service, no `decision_model.token`: the call fails closed with a 503 — an outage.
     let outage = support::Stub::start().await;
     support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &outage.base, None)
         .await;

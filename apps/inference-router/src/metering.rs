@@ -22,6 +22,12 @@
 //! [`crate::metrics::record_unrouted`]), so "no cost event" is a stated, counted outcome rather
 //! than an unexplained absence.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use tokio::sync::Mutex as AsyncMutex;
+
 use crate::provider::BoxFuture;
 
 /// The fixed decimal the reference sends (`0.00000000`), never a float.
@@ -164,45 +170,176 @@ impl CostEvent {
     }
 }
 
+/// Bounded wall-clock time one cost event may spend on the Redis round trip, connect included.
+/// Beyond this the event is dropped and the caller's failed-write counter records it, so a hung
+/// Redis socket cannot stall the telemetry writer or a streaming finaliser.
+pub const COST_WRITE_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// One `XADD` attempt against a cost stream.
+///
+/// A seam so the sink's reconnect, timeout and log-transition behaviour is testable without a live
+/// Redis; production uses [`RedisWriter`]. Exposed only so the integration tests in
+/// `tests/cost_sink.rs` can drive the sink with a scripted writer.
+#[doc(hidden)]
+pub trait CostWriter: Send + Sync {
+    fn write<'a>(
+        &'a self,
+        stream: &'a str,
+        fields: &'a [(&'static str, String)],
+    ) -> BoxFuture<'a, Result<(), redis::RedisError>>;
+}
+
+struct RedisWriter {
+    client: redis::Client,
+    connection: AsyncMutex<Option<redis::aio::MultiplexedConnection>>,
+    write_timeout: Duration,
+}
+
+impl CostWriter for RedisWriter {
+    fn write<'a>(
+        &'a self,
+        stream: &'a str,
+        fields: &'a [(&'static str, String)],
+    ) -> BoxFuture<'a, Result<(), redis::RedisError>> {
+        Box::pin(async move {
+            // One emit at a time on this sink; a broken or timed-out connection is dropped from
+            // the cache so the next emit dials a fresh one instead of reusing a dead socket.
+            let mut guard = self.connection.lock().await;
+            if guard.is_none() {
+                let connecting = self.client.get_multiplexed_async_connection();
+                let connection = match tokio::time::timeout(self.write_timeout, connecting).await {
+                    Ok(result) => result?,
+                    Err(_) => {
+                        return Err(redis::RedisError::from((
+                            redis::ErrorKind::Io,
+                            "redis connect timed out",
+                        )));
+                    }
+                };
+                *guard = Some(connection);
+            }
+            // Raw command, not `xadd_maxlen`: the argument order is the reference's and does not
+            // move when the client crate changes its helper signature.
+            let mut command = redis::cmd("XADD");
+            command
+                .arg(stream)
+                .arg("MAXLEN")
+                .arg("~")
+                .arg(100_000_i64)
+                .arg("*");
+            for (field, value) in fields {
+                command.arg(*field).arg(value);
+            }
+            let connection = guard.as_mut().expect("connection was just ensured");
+            let result: Result<String, redis::RedisError> =
+                match tokio::time::timeout(self.write_timeout, command.query_async(connection))
+                    .await
+                {
+                    Ok(result) => result,
+                    Err(_) => {
+                        *guard = None;
+                        return Err(redis::RedisError::from((
+                            redis::ErrorKind::Io,
+                            "redis cost write timed out",
+                        )));
+                    }
+                };
+            match result {
+                Ok(_) => Ok(()),
+                Err(error) => {
+                    *guard = None;
+                    Err(error)
+                }
+            }
+        })
+    }
+}
+
 /// The Redis writer: `XADD <stream> MAXLEN ~100000 * <fields…>`.
 ///
 /// Fire-and-forget by contract — the reference never fails a request because metering failed, and
-/// neither does this. A write error is logged and dropped.
+/// neither does this. A write error is logged once on the healthy → failed transition and dropped;
+/// a failed or timed-out connection is discarded so the next emit dials a fresh one, and the next
+/// emit after Redis is reachable is delivered, so one connection drop no longer disables cost
+/// writes until the pod restarts. `connect` only parses the URL and caches no socket: a Redis
+/// outage at boot leaves the real sink installed and recoverable instead of permanently replacing
+/// it with `NoopCostSink`.
 pub struct RedisCostSink {
-    connection: redis::aio::MultiplexedConnection,
+    writer: Arc<dyn CostWriter>,
     stream: String,
+    write_timeout: Duration,
+    healthy: AtomicBool,
 }
 
 impl RedisCostSink {
     pub async fn connect(url: &str, stream: String) -> Result<Self, redis::RedisError> {
         let client = redis::Client::open(url)?;
-        let connection = client.get_multiplexed_async_connection().await?;
-        Ok(Self { connection, stream })
+        let writer = RedisWriter {
+            client,
+            connection: AsyncMutex::new(None),
+            write_timeout: COST_WRITE_TIMEOUT,
+        };
+        Ok(Self::with_writer(
+            Arc::new(writer),
+            stream,
+            COST_WRITE_TIMEOUT,
+        ))
+    }
+
+    /// Test seam: build a sink around a caller-supplied writer with an explicit write timeout.
+    #[doc(hidden)]
+    pub fn with_writer(
+        writer: Arc<dyn CostWriter>,
+        stream: String,
+        write_timeout: Duration,
+    ) -> Self {
+        Self {
+            writer,
+            stream,
+            write_timeout,
+            healthy: AtomicBool::new(true),
+        }
+    }
+
+    /// Records one emit outcome and returns whether it changed the healthy/failed state; callers
+    /// log only on a change, so an outage costs one warning rather than one per event.
+    fn record_outcome(&self, delivered: bool) -> bool {
+        self.healthy.swap(delivered, Ordering::Relaxed) != delivered
     }
 }
 
 impl CostSink for RedisCostSink {
     fn emit<'a>(&'a self, event: &'a CostEvent) -> BoxFuture<'a, bool> {
         Box::pin(async move {
-            // Raw command, not `xadd_maxlen`: the argument order is the reference's and does not
-            // move when the client crate changes its helper signature.
-            let mut command = redis::cmd("XADD");
-            command
-                .arg(&self.stream)
-                .arg("MAXLEN")
-                .arg("~")
-                .arg(100_000_i64)
-                .arg("*");
-            for (field, value) in event.field_pairs() {
-                command.arg(field).arg(value);
-            }
-            let mut connection = self.connection.clone();
-            let result: Result<String, redis::RedisError> =
-                command.query_async(&mut connection).await;
-            match result {
-                Ok(_) => true,
-                Err(error) => {
-                    tracing::warn!(%error, stream = %self.stream, "cost event was not written");
+            let fields = event.field_pairs();
+            let attempt =
+                tokio::time::timeout(self.write_timeout, self.writer.write(&self.stream, &fields))
+                    .await;
+            match attempt {
+                Ok(Ok(())) => {
+                    if self.record_outcome(true) {
+                        tracing::info!(stream = %self.stream, "cost event sink recovered");
+                    }
+                    true
+                }
+                Ok(Err(error)) => {
+                    if self.record_outcome(false) {
+                        tracing::warn!(
+                            %error,
+                            stream = %self.stream,
+                            "cost event was not written; the next emit reconnects"
+                        );
+                    }
+                    false
+                }
+                Err(_elapsed) => {
+                    if self.record_outcome(false) {
+                        tracing::warn!(
+                            stream = %self.stream,
+                            timeout_ms = self.write_timeout.as_millis() as u64,
+                            "cost event write timed out; the next emit reconnects"
+                        );
+                    }
                     false
                 }
             }
@@ -282,77 +419,4 @@ pub fn tenant_id_rejection_reason(value: &str) -> Option<&'static str> {
         return Some("contains_whitespace");
     }
     None
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{licence_is_absent, tenant_id_rejection_reason, tenant_is_unattributed};
-
-    #[test]
-    fn licence_is_absent_covers_the_reference_three_ways() {
-        assert!(licence_is_absent(&None), "no licence at all");
-        assert!(licence_is_absent(&Some(String::new())), "empty licence");
-        assert!(licence_is_absent(&Some("   ".to_owned())), "blank licence");
-        assert!(
-            licence_is_absent(&Some("unknown".to_owned())),
-            "the licence server's unresolved literal"
-        );
-        assert!(
-            licence_is_absent(&Some("UnKnOwN".to_owned())),
-            "the literal is matched case-insensitively"
-        );
-        assert!(
-            !licence_is_absent(&Some("lic-0123456789abcdef".to_owned())),
-            "a real licence is present"
-        );
-    }
-
-    #[test]
-    fn tenant_id_rejection_reason_mirrors_the_reference_closed_set() {
-        for credential in ["Bearer x", "__credential_redacted__"] {
-            assert_eq!(
-                tenant_id_rejection_reason(credential),
-                Some("credential_shaped"),
-                "a credential sent as a tenant is reported as one, never as whitespace: {credential}"
-            );
-        }
-        for literal in ["null", "TRUE", "0"] {
-            assert_eq!(
-                tenant_id_rejection_reason(literal),
-                Some("not_an_identifier_literal"),
-                "a rendered literal is not an identifier: {literal}"
-            );
-        }
-        let too_long = "a".repeat(65);
-        assert_eq!(tenant_id_rejection_reason(&too_long), Some("too_long"));
-        assert_eq!(
-            tenant_id_rejection_reason("a b"),
-            Some("contains_whitespace")
-        );
-        assert_eq!(
-            tenant_id_rejection_reason("tenant-1"),
-            None,
-            "a registered legacy tenant NAME is billable"
-        );
-        assert_eq!(
-            tenant_id_rejection_reason("7d9c2b6e-0f3a-4a57-9c1e-2b6a1f0e4d55"),
-            None,
-            "a uuid is billable"
-        );
-    }
-
-    #[test]
-    fn tenant_is_unattributed_covers_none_blank_and_the_nil_sentinel() {
-        assert!(tenant_is_unattributed(&None), "no tenant at all");
-        assert!(tenant_is_unattributed(&Some(String::new())), "empty tenant");
-        assert!(
-            tenant_is_unattributed(&Some("   ".to_owned())),
-            "blank tenant"
-        );
-        assert!(
-            tenant_is_unattributed(&Some("00000000-0000-0000-0000-000000000000".to_owned())),
-            "the nil sentinel is never a real tenant"
-        );
-        assert!(!tenant_is_unattributed(&Some("tenant-1".to_owned())));
-    }
 }

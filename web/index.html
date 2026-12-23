@@ -4,7 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Gemba Walk — game</title>
+    <!-- The game host serves this page on nested routes. Both page assets
+         and Bevy's runtime fetches resolve from the root of that host. -->
+    <base href="/" />
     <link rel="icon" href="data:," />
+    <link rel="modulepreload" href="./boot.js" />
     <link rel="stylesheet" href="./game.css" />
   </head>
   <body>
@@ -14,9 +18,17 @@
         <h1>Gemba <em>Walk</em></h1>
         <p id="game-loading-status" role="status">Loading the building</p>
         <button id="game-retry" type="button" hidden>Reload game</button>
+        <p id="game-boot-fallback">
+          Loading stalled? Refresh this page to keep your place or <a href="/">open the lobby</a>.
+        </p>
         <noscript><p>Enable JavaScript to play Gemba Walk.</p></noscript>
       </div>
     </main>
+    <aside id="game-characters" hidden>
+      <span role="status">Loading characters… You can walk now.</span>
+      <button id="game-characters-retry" type="button" hidden>Reload</button>
+      <button id="game-characters-dismiss" type="button" aria-label="Dismiss character status">×</button>
+    </aside>
     <script type="module" src="./boot.js"></script>
   </body>
 </html>

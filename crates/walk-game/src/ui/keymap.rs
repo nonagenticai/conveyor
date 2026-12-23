@@ -49,6 +49,14 @@ pub const SHORTCUTS: &[Shortcut] = &[
         action: "Walk, look and zoom the world",
     },
     Shortcut {
+        keys: "C",
+        action: "Hide or show walking controls. Tap the view to restore them",
+    },
+    Shortcut {
+        keys: "Hold Z / X",
+        action: "Magnify the view or switch shoulders in third person",
+    },
+    Shortcut {
         keys: "E / V",
         action: "Use the current interaction or switch the camera view",
     },

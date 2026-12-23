@@ -480,8 +480,8 @@ async fn the_shipped_sre_grant_projects_its_reads_and_not_its_writes() {
 /// The seeded media/production toolkit and its agent grant cover every in-process production
 /// action across `media.*`, `decks.*`, `produce.*`, `analyse.*` and `studio.*`, and the manifest
 /// validates against the live action registry. The toolkit is `published` with its dated
-/// serve-route receipt (#3286); the grant stays explicitly `pending_live` until the live binding
-/// is recorded in the following unit, so the declaration matches `role-text.json`.
+/// serve-route receipt (#3286) and the grant is armed with no `pending_live` (#3436), so the
+/// declaration matches `role-text.json`.
 #[test]
 fn media_production_toolkit_and_grants_cover_production_actions() {
     use conveyor_actions::registry::registry;
@@ -637,10 +637,10 @@ fn media_production_toolkit_and_grants_cover_production_actions() {
     let mut granted_tools: BTreeSet<String> = BTreeSet::new();
     let mut granted_actions: BTreeSet<String> = BTreeSet::new();
     for grant in grants {
-        assert_eq!(
+        assert_ne!(
             grant["pending_live"].as_bool(),
             Some(true),
-            "the grant stays explicitly pending_live until the live binding is recorded: {grant}"
+            "the grant is armed with no pending_live once its live binding is recorded (#3436): {grant}"
         );
         let ceiling_text = grant["effect_ceiling"]
             .as_str()
@@ -728,5 +728,188 @@ fn media_production_toolkit_and_grants_cover_production_actions() {
             .as_str()
             .is_some_and(|text| !text.trim().is_empty()),
         "media_producer carries its role text"
+    );
+}
+
+/// @verify=DFGRANT-1.1
+///
+/// The `media_producer` grant declares no `pending_live`, its expected tool set is the published
+/// 92-tool `media_production` manifest (91 at the live v3 deploy plus `media_render_mermaid`
+/// added by #3435), and the committed live wiring evidence
+/// (`docs/evidence/agent-wiring/role-text.json`) records an enabled agent-targeted binding pinned
+/// to the published v3 toolkit version resolving the deployed 91-tool set (#3436).
+#[test]
+fn media_producer_live_binding_evidence_matches_the_grant() {
+    let declaration = seed_json("agent-grants.json");
+    let grant = declaration["grants"]
+        .as_array()
+        .expect("grants array")
+        .iter()
+        .find(|row| row["agent_key"] == "media_producer")
+        .unwrap_or_else(|| {
+            panic!("seed/agent-grants.json carries no media_producer grant: {declaration}")
+        })
+        .clone();
+    assert_eq!(grant["toolkit_key"], "media_production", "{grant}");
+    assert_eq!(grant["effect_ceiling"], "spend", "{grant}");
+    assert_ne!(
+        grant["pending_live"].as_bool(),
+        Some(true),
+        "the media_producer grant declares no pending_live: {grant}"
+    );
+    let expected: BTreeSet<String> = grant["expected_tools"]
+        .as_array()
+        .expect("expected_tools array")
+        .iter()
+        .map(|tool| {
+            tool.as_str()
+                .unwrap_or_else(|| panic!("expected tool: {tool}"))
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(
+        expected.len(),
+        92,
+        "the declaration names the published 92-tool set"
+    );
+    let added_in_3435: BTreeSet<String> = ["media_render_mermaid".to_owned()].into_iter().collect();
+    assert!(
+        added_in_3435.is_subset(&expected),
+        "the declaration names media_render_mermaid added by #3435: {expected:?}"
+    );
+
+    let manifest = seed_json("toolkits/media_production.json");
+    assert_eq!(manifest["status"], "published", "{manifest}");
+    let manifest_tools: BTreeSet<String> = manifest["tools"]
+        .as_array()
+        .expect("manifest tools")
+        .iter()
+        .map(|tool| {
+            tool["key"]
+                .as_str()
+                .unwrap_or_else(|| panic!("manifest tool: {tool}"))
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(
+        manifest_tools, expected,
+        "the grant expects exactly the published manifest's 92 tools"
+    );
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let evidence_path = root.join("docs/evidence/agent-wiring/role-text.json");
+    let raw = std::fs::read_to_string(&evidence_path)
+        .unwrap_or_else(|error| panic!("read {}: {error}", evidence_path.display()));
+    let evidence: Value = serde_json::from_str(&raw)
+        .unwrap_or_else(|error| panic!("parse {}: {error}", evidence_path.display()));
+    let media_agent = evidence["agents"]
+        .as_array()
+        .expect("evidence agents")
+        .iter()
+        .find(|row| row["agent_key"] == "media_producer")
+        .unwrap_or_else(|| panic!("role-text.json records no media_producer agent: {evidence}"));
+    let role_agent_id = media_agent["agent_id"]
+        .as_str()
+        .expect("media_producer agent id");
+    assert!(
+        Uuid::parse_str(role_agent_id).is_ok(),
+        "media_producer agent id: {media_agent}"
+    );
+
+    let evidence_grant = evidence["grants"]
+        .as_array()
+        .expect("evidence grants")
+        .iter()
+        .find(|row| {
+            row["agent_key"] == "media_producer" && row["toolkit_key"] == "media_production"
+        })
+        .unwrap_or_else(|| panic!("role-text.json records no media_producer grant: {evidence}"));
+    assert_ne!(
+        evidence_grant["pending_live"].as_bool(),
+        Some(true),
+        "the live wiring records the grant as applied, not pending: {evidence_grant}"
+    );
+    assert_eq!(
+        evidence_grant["agent_id"], role_agent_id,
+        "the binding targets the media_producer agent"
+    );
+    assert_eq!(
+        evidence_grant["enabled"],
+        json!(true),
+        "the live binding is enabled: {evidence_grant}"
+    );
+    assert_eq!(
+        evidence_grant["effect_ceiling"], "spend",
+        "{evidence_grant}"
+    );
+    assert!(
+        evidence_grant["binding_id"]
+            .as_str()
+            .is_some_and(|id| Uuid::parse_str(id).is_ok()),
+        "the live binding carries its id: {evidence_grant}"
+    );
+    let resolved: BTreeSet<String> = evidence_grant["resolved_tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("resolved_tools array: {evidence_grant}"))
+        .iter()
+        .map(|tool| {
+            tool.as_str()
+                .unwrap_or_else(|| panic!("resolved tool: {tool}"))
+                .to_owned()
+        })
+        .collect();
+    let live_v3: BTreeSet<String> = expected.difference(&added_in_3435).cloned().collect();
+    assert_eq!(
+        resolved, live_v3,
+        "the enabled live binding resolves the deployed v3 91-tool set"
+    );
+    let declared_expected: BTreeSet<String> = evidence_grant["expected_tools"]
+        .as_array()
+        .expect("evidence expected_tools")
+        .iter()
+        .map(|tool| {
+            tool.as_str()
+                .unwrap_or_else(|| panic!("evidence expected tool: {tool}"))
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(
+        declared_expected, expected,
+        "the evidence expected_tools match the declaration"
+    );
+    let allowed = evidence_grant["allowed_actions"]
+        .as_array()
+        .expect("evidence allowed_actions");
+    assert!(
+        allowed
+            .iter()
+            .any(|action| action.as_str() == Some("tools.call")),
+        "media_producer carries tools.call: {evidence_grant}"
+    );
+
+    // The pinned version is the one the dated publish wave reports for media_production.
+    let published_version = evidence_grant["toolkit_version"]
+        .as_i64()
+        .expect("evidence toolkit_version");
+    assert!(
+        published_version > 0,
+        "pinned toolkit version: {evidence_grant}"
+    );
+    let publish_path = root.join("docs/evidence/t14/live/2026-12-23/00-publish.json");
+    let publish_raw = std::fs::read_to_string(&publish_path)
+        .unwrap_or_else(|error| panic!("read {}: {error}", publish_path.display()));
+    let publish: Value = serde_json::from_str(&publish_raw).expect("parse publish evidence");
+    let published = publish["toolkits"]
+        .as_array()
+        .expect("publish toolkits")
+        .iter()
+        .find(|row| row["key"] == "media_production")
+        .unwrap_or_else(|| panic!("publish evidence names no media_production row: {publish}"));
+    assert_eq!(published["status"], "published", "{published}");
+    assert_eq!(
+        published["toolkit_version"].as_i64(),
+        Some(published_version),
+        "the live binding is pinned to the published media_production version: \
+         {evidence_grant} vs {published}"
     );
 }

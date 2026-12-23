@@ -1,4 +1,4 @@
--- 0269_research_screening_conflict_reopen.sql — R4 screening audit fix: a re-opened conflict
+-- 0271_research_screening_conflict_reopen.sql — R4 screening audit fix: a re-opened conflict
 -- can be unblinded and adjudicated again (tracking issue #3423).
 --
 -- A conflict that was unblinded, then resolved by consensus, and then re-opened by a fresh

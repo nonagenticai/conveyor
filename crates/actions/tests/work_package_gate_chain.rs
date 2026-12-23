@@ -99,7 +99,7 @@ async fn configure_card_done_laya(wp: &Wp, score: f64) -> support::LayaStub {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         wp.seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )

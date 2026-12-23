@@ -9,12 +9,15 @@
 # The checks are ordered cheapest-first and FAIL FAST: once a check fails, no later check runs
 # (2026-12-20: a stale served-spec lock on #3149 was found at the end of a 4h15m run because
 # check 1c recorded `failed=1` and the script went on to run check 2b's 3h45m test suite anyway).
-#   1a. refuses a branch that does not include origin/main's tip (CI validates the merge ref);
+#   1a. a branch behind its base (origin/main) passes when `git merge-tree --write-tree` proves
+#       the merge is clean; a merge that conflicts is refused and names the conflicted paths (#3464);
 #   3.  a migration version added on BOTH this branch and origin/main (a collision);
 #   3b. a published migration file edited or deleted by this diff (#2070) — cheap git checks
 #       before the design-pack build and any compile;
 #   1b. the design-pack data list from its one source, scripts/ci/design-pack.sh — the same
-#       commands CI runs (#1086; measured 534–554 s + build on m1, 2026-12-20);
+#       commands CI runs (#1086), but only when the diff touches a design input per
+#       scripts/ci/classify_paths.py's `design` predicate, with the snapshot pinned to the diff's
+#       base commit via PACK_DATA_PIN=1/PACK_BASE_SHA (#3464; conveyor#3463);
 #   5.  fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
 #       gate-text test, git diff --check, check-docs, collect_units, the offline parity fixtures
 #       (claims, evidence ratchet, registry invariants, migration ledger);
@@ -45,6 +48,17 @@ START=$SECONDS
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
+# Shared ephemeral-service provider (#3332), beside this script in a real tree. Fixture
+# sandboxes that copy gate-affected.sh alone leave GATE_SERVICES_LIB=0 and fall back to the
+# named refusal rather than starting services.
+GATE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GATE_SERVICES_LIB=0
+if [ -f "$GATE_SCRIPT_DIR/gate-services.sh" ]; then
+  # shellcheck source=scripts/ci/gate-services.sh
+  . "$GATE_SCRIPT_DIR/gate-services.sh"
+  GATE_SERVICES_LIB=1
+fi
+
 BASE="${BASE:-origin/main}"
 HEAD="${HEAD:-HEAD}"
 FETCH=1
@@ -56,6 +70,7 @@ for arg in "$@"; do
     --self-test) MODE=self-test ;;
     --check-report-selftest) MODE=check-report-selftest ;;
     --walk-check) MODE=walk-check ;;
+    --design-check) MODE=design-check ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "gate-affected: unknown argument: $arg" >&2; exit 2 ;;
   esac
@@ -432,7 +447,8 @@ invalidate_stale_packages() {
 # an argument so the self-test can prove both directions in a throwaway repository (#1086).
 # CI checks the MERGE REF (branch + origin/main), not the branch tree: a committed generated index
 # regenerated on a stale branch is green here and red on the pull request (measured 2026-11-30 on
-# #1056 and #1058), so a behind-main branch is refused before any compile.
+# #1056 and #1058). A behind-base branch is therefore judged by its merge with the base tip
+# (#3464): clean merges pass, conflicts are refused before any compile.
 is_behind() {
   git -C "$1" merge-base --is-ancestor "$2" "$3" 2>/dev/null && echo no || echo yes
 }
@@ -446,7 +462,11 @@ is_behind() {
 # recorded for the one-line refusal. A failure is recorded, never propagated: `set -e` must reach
 # the refusal line.
 CHECK_TMP="$PWD/.gate-tmp"
-trap 'rm -rf "$CHECK_TMP"' EXIT
+cleanup_gate_affected() {
+  [ -n "${CHECK_TMP:-}" ] && rm -rf "$CHECK_TMP" 2>/dev/null || true
+  if [ "${GATE_SERVICES_LIB:-0}" = 1 ]; then gate_services_cleanup; fi
+}
+trap cleanup_gate_affected EXIT
 CHECK_N=0
 CHECK_RC=0
 FAILED_CHECKS=""
@@ -742,6 +762,51 @@ check_walk_coverage() {
   return 0
 }
 
+# ── 1b helper: design-pack data, diff-scoped and base-pinned (#3464) ──────────────────────────
+# The `design` predicate from scripts/ci/classify_paths.py is the one classifier (the same one
+# ci-public.yml's classify job calls). No design input in the diff -> a named skip and no
+# design-pack command at all. A design-touching diff runs the full data list with
+# PACK_DATA_PIN=1 and PACK_BASE_SHA pinned to the base commit the diff is computed against (the
+# merge-base of $BASE and $HEAD), so design-pack materialises the base's immutable snapshot tag
+# (conveyor#3463) instead of a moving ref. Fail-safe: an absent classifier or an unreadable diff
+# yields no "false" verdict, so the data list runs rather than silently skipping.
+check_design_data() {
+  local need pin_base
+  need="$(git diff --name-only "$BASE...$HEAD" | python3 -I scripts/ci/classify_paths.py design 2>/dev/null || true)"
+  if [ "$need" = "false" ]; then
+    echo "check 1b: skipped — the diff has no design input"
+    return 0
+  fi
+  if [ "$need" != "true" ]; then
+    echo "check 1b: design verdict unavailable (classify_paths.py) — running the data list (fail-safe)" >&2
+  fi
+  pin_base="$(git merge-base "$HEAD" "$BASE")"
+  echo "check 1b: design-pack data — diff touches a design input; snapshot pinned to base ${pin_base:0:9}"
+  PACK_DATA_PIN=1 PACK_BASE_SHA="$pin_base" bash scripts/ci/design-pack.sh --data
+}
+
+# ── 1a helper: merge cleanliness against the base tip (#3464) ─────────────────────────────────
+# `git merge-tree --write-tree` (git >= 2.38, the portable form here — no worktree, no index) exits
+# 0 when merging <tip> into $HEAD is clean and 1 on conflict, printing the conflicted stage
+# entries on stdout. Emits the unique conflicted paths, one per line, and returns 0 (clean),
+# 1 (conflict) or 2 (merge-tree itself failed — the caller fails closed).
+merge_conflict_paths() {
+  local tip="$1" out rc=0
+  out="$(git merge-tree --write-tree "$HEAD" "$tip" 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    return 0
+  fi
+  if [ "$rc" -eq 1 ]; then
+    printf '%s\n' "$out" | awk -F'\t' '
+      NF >= 2 && $1 ~ /^[0-7][0-7][0-7][0-7][0-7][0-7] [0-9a-f]+ [123]$/ {
+        if (!seen[$2]++) print $2
+      }'
+    return 1
+  fi
+  printf '%s\n' "$out" >&2
+  return 2
+}
+
 # ── route ──────────────────────────────────────────────────────────────────────────────────────
 if [ "$FETCH" = 1 ]; then
   git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
@@ -754,27 +819,55 @@ if [ "$MODE" = "walk-check" ]; then
   if check_walk_coverage "$(walk_surface_of)"; then exit 0; else exit 1; fi
 fi
 
-# ── 1a. the base is current — CI validates the merge ref, not this branch tree ────────────────
+# The `--design-check` seam runs check 1b alone — the fixture test for #3464 drives it without
+# paying for the other checks.
+if [ "$MODE" = "design-check" ]; then
+  if check_design_data; then exit 0; fi
+  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  exit 1
+fi
+
+# ── 1a. the base is current or its merge is clean — CI validates the merge ref ────────────────
 # The base that must be current is the branch the PR targets. Normally that is origin/main. A
 # *stacked* lane targets another lane (#2032): CI builds the merge ref with that base, so
-# demanding origin/main's tip here refuses a lane whose base is correct.
+# demanding origin/main's tip here refuses a lane whose base is correct. Being behind the base is
+# fine when merging the base tip into HEAD is clean (#3464): `git merge-tree --write-tree` proves
+# it without touching the worktree; a real conflict still refuses and names the conflicted paths.
 BASE_TIP="$(git rev-parse --verify --quiet "$BASE" || echo "")"
+STACKED=0
 if [ "$BASE" != "origin/main" ] && [ -n "$BASE_TIP" ]; then
-  if [ "$(is_behind . "$BASE_TIP" "$HEAD")" = "yes" ]; then
-    echo "REFUSED check 1a: $HEAD does not include $BASE's tip (${BASE_TIP:0:9})."
-    echo "  Rebase onto the PR's base: git rebase --signoff $BASE"
+  STACKED=1
+  TARGET_NAME="$BASE"
+  TARGET_TIP="$BASE_TIP"
+else
+  TARGET_NAME="origin/main"
+  TARGET_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
+fi
+if [ -n "$TARGET_TIP" ] && [ "$(is_behind . "$TARGET_TIP" "$HEAD")" = "yes" ]; then
+  conflict_rc=0
+  CONFLICTS="$(merge_conflict_paths "$TARGET_TIP")" || conflict_rc=$?
+  if [ "$conflict_rc" -eq 0 ]; then
+    if [ "$STACKED" = 1 ]; then
+      echo "check 1a: merge is clean — $HEAD is behind $BASE's tip (${TARGET_TIP:0:9}) but merges cleanly (stacked on $BASE)"
+    else
+      echo "check 1a: merge is clean — $HEAD is behind origin/main's tip (${TARGET_TIP:0:9}) but merges cleanly"
+    fi
+  elif [ "$conflict_rc" -eq 1 ]; then
+    echo "REFUSED check 1a: $HEAD conflicts with $TARGET_NAME's tip (${TARGET_TIP:0:9}) when merged."
+    echo "  Conflicted paths:"
+    while IFS= read -r conflict_path; do
+      [ -n "$conflict_path" ] && echo "    $conflict_path"
+    done <<< "$CONFLICTS"
+    echo "  Resolve against the base first: git rebase --signoff $TARGET_NAME (or git merge --signoff $TARGET_NAME)"
+    exit 1
+  else
+    echo "REFUSED check 1a: git merge-tree could not test merging $TARGET_NAME (${TARGET_TIP:0:9}) into $HEAD."
     exit 1
   fi
+elif [ "$STACKED" = 1 ]; then
   echo "check 1a: base is current (stacked on $BASE at ${BASE_TIP:0:9})"
 else
-  MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
-  if [ -n "$MAIN_TIP" ] && [ "$(is_behind . "$MAIN_TIP" "$HEAD")" = "yes" ]; then
-    echo "REFUSED check 1a: $HEAD does not include origin/main's tip (${MAIN_TIP:0:9})."
-    echo "  CI checks the merge ref, so a tree without main can pass here and fail design-pack."
-    echo "  Merge it first: git merge --signoff origin/main"
-    exit 1
-  fi
-  echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
+  echo "check 1a: base is current${TARGET_TIP:+ (includes ${TARGET_TIP:0:9})}"
 fi
 
 # ── 3. migration version added on both this branch and origin/main (cheap git check) ─────────
@@ -826,8 +919,8 @@ fi
 # The migration checks are pure git and run before the ~10-minute design-pack build.
 refuse_now
 
-# ── 1b. the design-pack data list — the same commands CI runs ────────────────────────────────
-if ! bash scripts/ci/design-pack.sh --data; then
+# ── 1b. the design-pack data list — only for a design-touching diff, pinned to the base ──────
+if ! check_design_data; then
   echo "REFUSED check 1b: the design pack's data checks failed (see above)"
   exit 1
 fi
@@ -845,18 +938,22 @@ RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
   grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/|acceptance/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
+# CI parity (#3332): ci-public.yml and the remote gate runners compile with full debug info
+# off; a caller-supplied value is preserved.
+export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
 if [ -x "$GUARD" ] && TARGET="$("$GUARD" --print-target 2>/dev/null)"; then
   CARGO_RUN=("$GUARD")
   export CARGO_TARGET_DIR="$TARGET"
-  echo "route: cargo-guard; target $TARGET"
+  echo "route: cargo-guard; target $TARGET; debug profile: CARGO_PROFILE_DEV_DEBUG=$CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG=$CARGO_PROFILE_TEST_DEBUG"
 else
   CARGO_RUN=(cargo)
   COMMON="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
   TARGET=""
   [ -n "$COMMON" ] && TARGET="$(dirname "$COMMON")/target/claude"
   [ -n "$TARGET" ] && export CARGO_TARGET_DIR="$TARGET"
-  echo "route: plain cargo — cargo-guard NOT installed; compiling checks will refuse"
+  echo "route: plain cargo — cargo-guard NOT installed; compiling checks will refuse; debug profile: CARGO_PROFILE_DEV_DEBUG=$CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG=$CARGO_PROFILE_TEST_DEBUG"
 fi
 [ -n "$TARGET" ] && [ ! -d "$TARGET" ] && echo "COLD: $TARGET does not exist; the first compile may exceed 5 minutes"
 
@@ -1066,6 +1163,101 @@ if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 
+# ── 1e. test services: provision ephemeral PostgreSQL 19 + Redis or refuse before any compile ──
+# The affected checks need the test services only when they will actually run tests: check 2
+# (a changed constant matched a test) or check 2b (the diff has a Rust surface and the affected
+# closure names packages). Resolve that need NOW, before clippy/served-spec-lock compile, so a
+# missing runtime refuses with a named actionable message and starts no compile (GATELOCAL.3).
+# A caller-supplied TEST_DATABASE_URL is used unchanged and starts no service (GATELOCAL.2).
+TEST_PKGS=""
+test_closure_failed=0
+if [ -n "$CHANGED" ]; then
+  if ! TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"; then
+    test_closure_failed=1
+  fi
+fi
+CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
+CONST_MATCHES=""
+if [ -n "$CONSTS" ]; then
+  while read -r name value; do
+    [ -n "${value:-}" ] || continue
+    files="$(select_const_tests "$name" "$value" crates apps)"
+    [ -n "$files" ] && CONST_MATCHES="$CONST_MATCHES
+$files"
+  done <<< "$CONSTS"
+  CONST_MATCHES="$(printf '%s\n' "$CONST_MATCHES" | sed '/^$/d' | sort -u)"
+fi
+
+NEED_TEST_SERVICES=0
+if [ -n "$CONST_MATCHES" ] || { [ -n "$RUST_SURFACE" ] && [ -n "$TEST_PKGS" ]; }; then
+  NEED_TEST_SERVICES=1
+fi
+if [ "$NEED_TEST_SERVICES" = 1 ]; then
+  REFUSE_CHECK_NAME="check 2b"
+  REFUSE_FAILURE="check 2b: affected tests (no service runtime)"
+  if [ -z "$TEST_PKGS" ] && [ -n "$CONST_MATCHES" ]; then
+    REFUSE_CHECK_NAME="check 2"
+    REFUSE_FAILURE="check 2: changed-constant tests (no service runtime)"
+  fi
+  NEED_SERVICES_PG=0
+  NEED_SERVICES_REDIS=0
+  NEED_SERVICES_PRIVATE_REDIS=0
+  [ -n "${TEST_DATABASE_URL:-}" ] || NEED_SERVICES_PG=1
+  [ -n "${REDIS_URL:-}" ] || NEED_SERVICES_REDIS=1
+  # The FLUSHALL rehearsal needs its own Redis (#3332). Provision it beside a provisioned shared
+  # Redis unless the caller already named one, matching gate.sh's TEST_REDIS_PRIVATE_URL.
+  if [ "$NEED_SERVICES_REDIS" = 1 ] && [ -z "${TEST_REDIS_PRIVATE_URL:-}" ]; then
+    NEED_SERVICES_PRIVATE_REDIS=1
+  fi
+  if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ]; then
+    echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged (no services started)"
+  else
+    if [ "$NEED_SERVICES_PG" = 0 ]; then
+      echo "test services: using caller-supplied TEST_DATABASE_URL unchanged; provisioning Redis"
+    elif [ "$NEED_SERVICES_REDIS" = 0 ]; then
+      echo "test services: using caller-supplied REDIS_URL unchanged; provisioning PostgreSQL 19"
+    fi
+    SERVICE_RUNTIME=""
+    if [ "$GATE_SERVICES_LIB" != 1 ]; then
+      SERVICE_ERROR="no test-service provider (scripts/ci/gate-services.sh is missing) and no service runtime available: Docker daemon or native PostgreSQL 19 + redis-server; set TEST_DATABASE_URL and REDIS_URL to already-running services"
+    elif ! SERVICE_RUNTIME="$(gate_services_detect_runtime "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"; then
+      SERVICE_ERROR="$(gate_services_runtime_error "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"
+    else
+      SERVICE_ERROR=""
+    fi
+    if [ -n "$SERVICE_ERROR" ]; then
+      echo "REFUSED $REFUSE_CHECK_NAME: the affected tests need the test services, but $SERVICE_ERROR"
+      failed=1; record_failure "$REFUSE_FAILURE"
+      refuse_now
+    fi
+    if [ "$NEED_SERVICES_PG" = 1 ] && [ "$NEED_SERVICES_REDIS" = 1 ]; then
+      echo "==> starting ephemeral PostgreSQL 19 and Redis on private random local ports ($SERVICE_RUNTIME)"
+    elif [ "$NEED_SERVICES_PG" = 1 ]; then
+      echo "==> starting ephemeral PostgreSQL 19 on a private random local port ($SERVICE_RUNTIME)"
+    else
+      echo "==> starting ephemeral Redis on a private random local port ($SERVICE_RUNTIME)"
+    fi
+    if ! gate_services_start "$SERVICE_RUNTIME" "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS" "$NEED_SERVICES_PRIVATE_REDIS"; then
+      echo "REFUSED $REFUSE_CHECK_NAME: failed to start ephemeral PostgreSQL 19/Redis ($SERVICE_RUNTIME); set TEST_DATABASE_URL and REDIS_URL to already-running services"
+      failed=1; record_failure "$REFUSE_FAILURE"
+      gate_services_cleanup
+      refuse_now
+    fi
+    if [ "$NEED_SERVICES_PG" = 1 ]; then
+      export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${GATE_SERVICES_PG_PORT}/postgres"
+    fi
+    if [ "$NEED_SERVICES_REDIS" = 1 ]; then
+      export REDIS_URL="redis://127.0.0.1:${GATE_SERVICES_REDIS_PORT}/"
+      if [ "$NEED_SERVICES_PRIVATE_REDIS" = 1 ]; then
+        export TEST_REDIS_PRIVATE_URL="redis://127.0.0.1:${GATE_SERVICES_PRIVATE_REDIS_PORT}/"
+      fi
+    fi
+    echo "    TEST_DATABASE_URL=$TEST_DATABASE_URL"
+    echo "    REDIS_URL=${REDIS_URL:-}"
+    echo "    TEST_REDIS_PRIVATE_URL=${TEST_REDIS_PRIVATE_URL:-}"
+  fi
+fi
+
 # ── 1d. the walk route/action population is grounded before the PR opens ─────────────────────
 # CI's walk census job runs these offline commands when the walk surface changes
 # (.github/workflows/walk.yml): `build-walk-coverage.py --check --game` and
@@ -1257,17 +1449,9 @@ fi
 refuse_now
 
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
-CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
 if [ -n "$CONSTS" ]; then
   echo "check 2: changed constants: $(printf '%s' "$CONSTS" | tr '\n' ';')"
-  MATCHES=""
-  while read -r name value; do
-    [ -n "${value:-}" ] || continue
-    files="$(select_const_tests "$name" "$value" crates apps)"
-    [ -n "$files" ] && MATCHES="$MATCHES
-$files"
-  done <<< "$CONSTS"
-  MATCHES="$(printf '%s\n' "$MATCHES" | sed '/^$/d' | sort -u)"
+  MATCHES="$CONST_MATCHES"
   if [ -n "$MATCHES" ]; then
     echo "check 2: tests still carry an old value:"
     printf '%s\n' "$MATCHES" | sed 's/^/    /'
@@ -1317,11 +1501,6 @@ refuse_now
 # `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
 # the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
 if [ -n "$CHANGED" ]; then
-  TEST_PKGS=""
-  test_closure_failed=0
-  if ! TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"; then
-    test_closure_failed=1
-  fi
   if [ "$test_closure_failed" -ne 0 ]; then
     if [ -z "$RUST_SURFACE" ]; then
       # No Rust source/manifest/build input changed, so check 2b is skipped by design and the

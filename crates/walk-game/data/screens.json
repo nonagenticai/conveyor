@@ -4347,23 +4347,23 @@
           "columns": [
             {
               "label": "Status",
-              "key": "status"
+              "key": "run.status"
             },
             {
               "label": "Attempt",
-              "key": "attempt"
+              "key": "run.attempt"
             },
             {
               "label": "Version",
-              "key": "version"
+              "key": "run.version"
             },
             {
               "label": "Created",
-              "key": "created_at"
+              "key": "run.created_at"
             },
             {
               "label": "Card",
-              "key": "card_id"
+              "key": "run.card_id"
             }
           ]
         }

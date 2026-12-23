@@ -1072,19 +1072,28 @@ mod tests {
                 // method and the EtD / model-structure appraisal frameworks
                 // (0266_research_analysis_psa_appraisal.sql).
                 (266, "research analysis psa appraisal".to_owned()),
+                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
+                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
+                // the canonical `llm_medium`/`decision_model` rows and secrets
+                // (0267_tenant_service_endpoint_contract_drop.sql).
+                (267, "tenant service endpoint contract drop".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (0268_dev_gate_set.sql).
+                (268, "dev gate set".to_owned()),
                 // R16-A of the research capability (conveyor#3423): mapping validity interval
-                // and licence/display class (0267_research_terminology_mapping_metadata.sql).
-                (267, "research terminology mapping metadata".to_owned()),
+                // and licence/display class (0269_research_terminology_mapping_metadata.sql).
+                (269, "research terminology mapping metadata".to_owned()),
                 // R16-A of the research capability (conveyor#3423): job catalogue keys are
-                // unique per industry rather than per tenant (0268_job_industry_key.sql).
-                (268, "job industry key".to_owned()),
+                // unique per industry rather than per tenant (0270_job_industry_key.sql).
+                (270, "job industry key".to_owned()),
                 // R16 audit fix: a reopened screening conflict clears its prior unblinding
-                // record so a fresh unblinding can proceed (0269_research_screening_conflict_reopen.sql).
-                (269, "research screening conflict reopen".to_owned()),
+                // record so a fresh unblinding can proceed (0271_research_screening_conflict_reopen.sql).
+                (271, "research screening conflict reopen".to_owned()),
                 // R16 audit fix: runtime DELETE is revoked on the research parent rows and the
                 // immutable version rows refuse DELETE so no cascade removes history
-                // (0270_research_immutable_parent_delete.sql).
-                (270, "research immutable parent delete".to_owned()),
+                // (0272_research_immutable_parent_delete.sql).
+                (272, "research immutable parent delete".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

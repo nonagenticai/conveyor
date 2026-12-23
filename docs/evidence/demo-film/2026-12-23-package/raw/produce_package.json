@@ -1,0 +1,12 @@
+{
+  "delivery_manifest_document_id": "01a2a345-7614-76a7-b869-3fafd6f8680a",
+  "delivery_source_hash": "40ee7f3ba57983e591aa5d7eb59beb8fd2820ec96d0387dfe907b0561d17ec0e",
+  "index_content_hash": "6d120da5ad6097a106465546f4996e5b6cf5c9fdce2be9550464ab3908bf2864",
+  "index_document_id": "01a2a345-74c1-71ae-93a3-68554809ec77",
+  "manifest_content_hash": "cda5828d93af970571c0dc7935559df9de0b3954be303a8fe986f1a65c7ce48e",
+  "manifest_document_id": "01a2a345-744d-729e-9739-11d416776ae2",
+  "scan_findings": 0,
+  "zip_content_hash": "4e1c2fe4893ba5c9754961cba98981e2d933a0c335f4c7ea0646e38283099b03",
+  "zip_document_id": "01a2a345-7506-73c7-8f42-0f010f0bf467",
+  "zip_size_bytes": 190413
+}

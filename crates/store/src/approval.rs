@@ -1952,15 +1952,16 @@ pub async fn record_decision_tx(
     let gate = row.gate.clone();
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
     // A policy row or a delegation authorisation never admits a machine decision on either gate.
-    // R2 of the research capability (conveyor#3423): `research.protocol.lock` is the same kind of
-    // act — a person freezes a research protocol, never a machine.
-    // R3 of the research capability (conveyor#3423): accepting an observation or a claim and
-    // superseding an accepted row are person-only acts too — a machine proposes, a person
-    // accepts.
+    // D8 (conveyor#3326): a repository gate-set change is a governance change with its own
+    // approver set, so a machine principal or job binding can never decide it either.
+    // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
+    // acceptance and supersession, screening completion, output publish and sign-off are
+    // person-only acts too — a machine proposes, a person accepts.
     if matches!(
         gate.as_str(),
         "strategy.claim.approve"
             | "strategy.brand_identity.approve"
+            | "dev.gate_set_set"
             | "research.protocol.lock"
             | "research.observation.accept"
             | "research.observation.supersede"

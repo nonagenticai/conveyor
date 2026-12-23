@@ -1,4 +1,4 @@
--- 0267_research_terminology_mapping_metadata.sql — R16-A of the research capability: effective
+-- 0269_research_terminology_mapping_metadata.sql — R16-A of the research capability: effective
 -- interval and licence / display class on a terminology mapping
 -- (docs/plans/research-capability/README.md §2.3; tracking issue #3423).
 --

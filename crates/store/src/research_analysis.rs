@@ -242,7 +242,7 @@ pub struct ManifestParts {
 /// source retrieval metadata of the evidence inputs, the extraction/appraisal proposal versions
 /// linked to the inputs and the supersession links of the claim and observation inputs. Every
 /// field is derived from the ledger rows, so a rebuild over unchanged rows reproduces it.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct ManifestContext {
     /// `{version_id, version_no, content_hash}` of the spec's protocol version, when named.
     pub protocol: Option<Value>,
@@ -263,6 +263,21 @@ pub struct ManifestContext {
     /// method, confidence, content_hash}]` — the project's accepted terminology mappings,
     /// ordered by mapping id (`R17-C`).
     pub terminology: Vec<Value>,
+}
+
+impl Default for ManifestContext {
+    fn default() -> Self {
+        Self {
+            protocol: None,
+            profile: None,
+            corpus: Vec::new(),
+            translation: json!({"languages": [], "template_locale": "en"}),
+            sources: Vec::new(),
+            prompts: Vec::new(),
+            supersessions: Vec::new(),
+            terminology: Vec::new(),
+        }
+    }
 }
 
 /// One verification failure of a snapshot.
@@ -1524,40 +1539,33 @@ pub async fn snapshot_verify_tx(
     // 8. The corpus versions, the profile's translation frame and the evidence rights the
     // manifest pins (R18-A, README §4.6): they must still agree with the rows.
     let fresh_context = manifest_context_tx(&mut *conn, tenant, &spec).await?;
-    let recorded_corpus = run
-        .manifest
-        .get("corpus")
-        .cloned()
-        .unwrap_or_else(|| Value::Array(Vec::new()));
-    if recorded_corpus != json!(fresh_context.corpus) {
+    // A manifest recorded before the R18-A schema carries no corpus/translation/rights key;
+    // that absence is the old schema, not drift. A present key must agree with the rows.
+    if let Some(recorded_corpus) = run.manifest.get("corpus")
+        && *recorded_corpus != json!(fresh_context.corpus)
+    {
         issues.push(SnapshotIssue {
             item: "corpus".to_owned(),
-            expected: content_hash(&recorded_corpus),
+            expected: content_hash(recorded_corpus),
             actual: content_hash(&json!(fresh_context.corpus)),
         });
     }
-    let recorded_translation = run
-        .manifest
-        .get("translation")
-        .cloned()
-        .unwrap_or(Value::Null);
-    if recorded_translation != fresh_context.translation {
+    if let Some(recorded_translation) = run.manifest.get("translation")
+        && *recorded_translation != fresh_context.translation
+    {
         issues.push(SnapshotIssue {
             item: "translation".to_owned(),
-            expected: content_hash(&recorded_translation),
+            expected: content_hash(recorded_translation),
             actual: content_hash(&fresh_context.translation),
         });
     }
     let (_, fresh_rights, _) = manifest_inputs_tx(&mut *conn, tenant, &spec).await?;
-    let recorded_rights = run
-        .manifest
-        .get("rights")
-        .cloned()
-        .unwrap_or_else(|| Value::Array(Vec::new()));
-    if recorded_rights != json!(fresh_rights) {
+    if let Some(recorded_rights) = run.manifest.get("rights")
+        && *recorded_rights != json!(fresh_rights)
+    {
         issues.push(SnapshotIssue {
             item: "rights".to_owned(),
-            expected: content_hash(&recorded_rights),
+            expected: content_hash(recorded_rights),
             actual: content_hash(&json!(fresh_rights)),
         });
     }

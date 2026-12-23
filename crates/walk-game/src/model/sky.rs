@@ -210,9 +210,71 @@ pub fn cube(size: u32, levels: u32, spread: impl Fn(u32) -> f32) -> Vec<u8> {
     data
 }
 
+/// Add the room's broad reflected light to the diffuse cube once, before
+/// upload. Both the temporary sky and the downloaded HDRI describe outdoor
+/// light. Neither contains the warm light returning from the stone under
+/// the windows, or the cooler bounce off the plaster on the opposite wall.
+/// A normal-dependent contribution lets a turning face catch the light
+/// without raising exposure on the sunlit floor or bleaching reflections.
+pub fn add_interior_bounce(size: u32, data: &mut [u8]) {
+    use bevy_math::Vec3;
+    let edge = size as usize;
+    let coord = |n: usize| (n as f32 + 0.5) * 2. / size as f32 - 1.;
+    let stone = Vec3::new(-0.33, -0.72, 0.61).normalize();
+    let plaster = Vec3::new(0.58, 0.12, -0.81).normalize();
+    for (i, texel) in data.as_chunks_mut::<8>().0.iter_mut().enumerate() {
+        let normal = Vec3::from_array(face_direction(
+            i / (edge * edge),
+            coord(i % edge),
+            -coord(i / edge % edge),
+        ))
+        .normalize();
+        // Broad cosine lobes wrap past the terminator of the direct sun.
+        let wrap = |axis| ((normal.dot(axis) + 0.42) / 1.42).max(0.);
+        let bounce =
+            Vec3::new(1.34, 0.82, 0.44) * wrap(stone) + Vec3::new(0.36, 0.46, 0.58) * wrap(plaster);
+        for (channel, gain) in texel
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .zip(bounce.to_array())
+        {
+            // The maps carry positive linear RGBA16F. Rebase the five
+            // exponent bits and align the ten mantissa bits for f32.
+            // Treat subnormal or invalid radiance as black. Leave alpha alone.
+            let bits = u16::from_le_bytes(*channel);
+            let incoming = if (0x0400..0x7c00).contains(&bits) {
+                f32::from_bits(((bits as u32) << 13) + ((127 - 15) << 23))
+            } else {
+                0.
+            };
+            channel.copy_from_slice(&to_f16(incoming + gain).to_le_bytes());
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn interior_bounce_warms_downward_normals_and_keeps_alpha() {
+        let mut data = to_f16(1.).to_le_bytes().repeat(6 * 4);
+        add_interior_bounce(1, &mut data);
+        let value = |face: usize, channel: usize| {
+            let at = face * 8 + channel * 2;
+            u16::from_le_bytes([data[at], data[at + 1]])
+        };
+        for face in 0..6 {
+            assert_eq!(value(face, 3), to_f16(1.));
+            for channel in 0..3 {
+                assert!((to_f16(1.)..to_f16(3.)).contains(&value(face, channel)));
+            }
+        }
+        assert!(value(3, 0) > value(3, 2));
+        assert!(value(3, 0) > value(2, 0));
+        assert!(value(5, 2) > value(5, 0));
+    }
 
     #[test]
     fn the_half_encoder_matches_the_bit_patterns_that_matter() {

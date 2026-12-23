@@ -681,3 +681,168 @@ async fn merge_refuses_implementation_claim_under_external_capture() {
     .expect("definition-only claim merges");
     assert_eq!(merged.status, 201, "{}", merged.body);
 }
+
+/// `@verify=B023RUN2.4` — the merged dossier carries the effective contract RQs: design-only
+/// evidence downgrades the brief's `RQ-8:supports` to `RQ-8:context` in both the merged dossier
+/// `[meta].rqs` and `blog.contract_build`, an observed dossier keeps `supports`, and a mismatched
+/// supplied dossier is refused `dossier_rqs_incoherent`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merge_normalizes_dossier_rqs_to_effective_contract_stances() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023run2rq", "alice", "Alice").await;
+    let vocabulary = serde_json::to_value(homepage_vocabulary()).expect("vocabulary JSON");
+
+    let design_with_rqs = DESIGN_CONTRACT_DOSSIER
+        .replace(
+            "title = \"Conveyor makes the state of AI work visible on its boards without asking anyone.\"",
+            "title = \"Conveyor makes the state of AI work visible on its boards without asking anyone.\"\nrqs = [\"RQ-8:supports\"]",
+        )
+        .replace(
+            "claim = \"c222222222222\"",
+            "claim = \"Presence is a computed read projected from live run and lease state, never a stored heartbeat.\"",
+        );
+    let legacy_design_dossier = design_with_rqs.clone();
+    let merged = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": design_with_rqs}]}),
+    )
+    .await
+    .expect("design dossier merge");
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let design_toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("merged dossier toml");
+    let design_dossier = Dossier::parse_toml(design_toml).expect("merged dossier parses");
+    assert_eq!(
+        design_dossier.meta.rqs,
+        vec!["RQ-8:context".to_owned()],
+        "design-only evidence downgrades supports to context in the merged dossier [meta]"
+    );
+
+    let manifest = json!({
+        "title": "How visual management sets the pace",
+        "description": "A development note on how visual management sets the pace of the whole line and which local efficiencies do not transfer to it.",
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "evidence": "demonstrated",
+        "share_text": "Visual management sets the pace of the whole line. #throughput"
+    });
+    let contract_input = json!({
+        "vocabulary": vocabulary.clone(),
+        "manifest": manifest,
+        "slug": "visual-management-visible-without-asking",
+        "claim": "Conveyor makes the state of AI work visible on its boards without asking anyone.",
+        "series": "origins",
+        "audience": "leader",
+        "rqs": ["RQ-8:supports"],
+        "sources": ["msp-5"],
+        "dossier_toml": design_toml,
+        "published": "2026-12-19",
+        "updated": "2026-12-19",
+    });
+    let contract = call_no_github(&pg, &seeded, "blog.contract_build", contract_input.clone())
+        .await
+        .unwrap_or_else(|error| {
+            panic!("contract_build refused: {} — {}", error.code, error.detail)
+        });
+    assert_eq!(contract.status, 200, "{}", contract.body);
+    assert_eq!(contract.body["output"]["evidence"], json!("hypothesis"));
+    assert_eq!(contract.body["output"]["rqs"], json!("RQ-8:context"));
+    assert_eq!(
+        design_dossier.meta.rqs,
+        vec![
+            contract.body["output"]["rqs"]
+                .as_str()
+                .expect("contract rqs")
+                .to_owned()
+        ],
+        "merged dossier [meta].rqs and contract rqs agree"
+    );
+
+    // An observed (dated metric) dossier keeps the brief's supports stance in both places.
+    let observed_with_rqs = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Conveyor makes the state of AI work visible on its boards without asking anyone."
+rqs = ["RQ-8:supports"]
+
+[[source]]
+id = "msp-5"
+kind = "secondary"
+
+[[source.claim]]
+text = "Visual management places work status in plain view so status is understood at a glance."
+kind = "secondary"
+chapters = "ch. 1"
+
+[[conveyor_claim]]
+text = "A measured result."
+stable_id = "c333333333333"
+
+[[artefact]]
+claim = "A measured result."
+kind = "metric"
+ref = "metric:rework-rate"
+date = "2026-12-19"
+"#;
+    let observed_merged = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": observed_with_rqs}]}),
+    )
+    .await
+    .expect("observed dossier merge");
+    assert_eq!(observed_merged.status, 201, "{}", observed_merged.body);
+    let observed_toml = observed_merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("merged observed toml");
+    let observed_dossier = Dossier::parse_toml(observed_toml).expect("observed dossier parses");
+    assert_eq!(
+        observed_dossier.meta.rqs,
+        vec!["RQ-8:supports".to_owned()],
+        "an observed dossier keeps supports"
+    );
+    let mut observed_contract_input = contract_input.clone();
+    observed_contract_input["manifest"]["evidence"] = json!("measured");
+    observed_contract_input["dossier_toml"] = json!(observed_toml);
+    let observed_contract =
+        call_no_github(&pg, &seeded, "blog.contract_build", observed_contract_input)
+            .await
+            .expect("observed contract_build");
+    assert_eq!(observed_contract.status, 200, "{}", observed_contract.body);
+    assert_eq!(
+        observed_contract.body["output"]["rqs"],
+        json!("RQ-8:supports")
+    );
+    assert_eq!(observed_dossier.meta.rqs, vec!["RQ-8:supports".to_owned()]);
+
+    // A legacy dossier whose [meta].rqs was not normalized would disagree with the effective
+    // contract rqs; contract_build refuses it fast rather than letting review fail later.
+    let mut legacy_contract_input = contract_input;
+    legacy_contract_input["dossier_toml"] = json!(legacy_design_dossier);
+    let mismatch = call_no_github(&pg, &seeded, "blog.contract_build", legacy_contract_input)
+        .await
+        .expect_err("a mismatched dossier rqs is refused");
+    assert_eq!(mismatch.status, 422, "{mismatch:?}");
+    assert!(
+        mismatch
+            .errors
+            .iter()
+            .any(|error| { error.field == "rqs" && error.code == "dossier_rqs_incoherent" }),
+        "the refusal names dossier_rqs_incoherent: {:?}",
+        mismatch.errors
+    );
+    let mismatch_detail = mismatch
+        .errors
+        .iter()
+        .find(|error| error.code == "dossier_rqs_incoherent")
+        .map(|error| error.detail.as_str())
+        .unwrap_or("");
+    assert!(
+        mismatch_detail.contains("RQ-8:context") && mismatch_detail.contains("RQ-8:supports"),
+        "the refusal names both stance lists: {mismatch_detail}"
+    );
+}

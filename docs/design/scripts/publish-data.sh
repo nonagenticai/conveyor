@@ -225,6 +225,7 @@ PY
     -m "design-pack-data: snapshot bundle ${STAMP:-$(date -u +%Y%m%dT%H%M%SZ)}")"
 
   echo "publish-data: design-pack bundle (data + docs) written to $bundle (the homepage was not read)"
+  echo "publish-data: the staging ref below is PUBLISHER INPUT ONLY. PR gates never read it: they install the immutable refs/tags/design-pack-data-at/<main-sha> tag that design-pack-publish.yml writes after a green fence, so this push cannot change another PR's snapshot."
   echo "publish-data: push the bundle to its staging ref (never the live ref; the publisher owns that):"
   echo "  git -C \"$root\" push origin \"$commit:refs/heads/design-pack-data\""
   echo "publish-data: a staging ref that already exists needs --force-with-lease=<its sha from git ls-remote origin refs/heads/design-pack-data>"
@@ -485,4 +486,4 @@ echo "publish-data: now run (cd $homepage && make verify), review the diff, and 
 # next main push/schedule install that ref by default (#2964). Never hand-push the live ref.
 echo "publish-data: the rolling ref is written only by the publisher; dispatch it after the source is on main:"
 echo "  gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main"
-echo "publish-data: this run's data/ ships via the homepage PR; to refresh the ref's database-derived half, rerun with --data-only and push design-pack-data (push/schedule installs it; dispatch may name data_ref)"
+echo "publish-data: this run's data/ ships via the homepage PR; to refresh the ref's database-derived half, rerun with --data-only, push the staging ref (publisher input only), and let the publisher tag the published snapshot as design-pack-data-at/<main-sha>"

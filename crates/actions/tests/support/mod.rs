@@ -1704,15 +1704,24 @@ impl Stub {
 
 // ── the GitHub stub (#1480) ───────────────────────────────────────────────────────────────
 
-/// A GitHub API stub for the closure receipt (#1480).
+type StubRuns = Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>;
+type StubPulls = Arc<std::sync::Mutex<std::collections::BTreeMap<u64, (bool, Option<String>)>>>;
+
+/// A GitHub API stub for the closure receipt (#1480, #3369).
 ///
 /// A registered run id answers its conclusion and head; an unregistered one answers `404`, as
 /// GitHub answers a fabricated run. Every compare range answers one fixed status, so a test
-/// chooses `ahead` (an ancestor) or `diverged` (not one) per stub.
+/// chooses `ahead` (an ancestor) or `diverged` (not one) per stub. A pull request defaults to
+/// merged at the registered run's head (the fixtures record `merge_sha == head`); `add_pull`
+/// overrides it for a test whose subject is the pull's merge commit.
 pub struct GitHubStub {
     /// The API base to put in `CONVEYOR_GITHUB_API_BASE`.
     pub base: String,
-    runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>,
+    runs: StubRuns,
+    pulls: StubPulls,
+    /// Every `/pulls/{number}` the stub was asked for, in call order (#3369): a test can pin
+    /// that the lookup used the recorded PR number rather than any default.
+    requested_pulls: Arc<std::sync::Mutex<Vec<u64>>>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -1720,8 +1729,9 @@ impl GitHubStub {
     /// Start a stub whose every compare answers `compare_status`
     /// (`ahead | behind | diverged | identical`).
     pub async fn start(compare_status: &str) -> GitHubStub {
-        let runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>> =
-            Arc::default();
+        let runs: StubRuns = Arc::default();
+        let pulls: StubPulls = Arc::default();
+        let requested_pulls: Arc<std::sync::Mutex<Vec<u64>>> = Arc::default();
         let compare = compare_status.to_owned();
         let app = Router::new()
             .route(
@@ -1748,6 +1758,57 @@ impl GitHubStub {
                 }),
             )
             .route(
+                "/repos/{owner}/{repo}/pulls/{number}",
+                get({
+                    let pulls = pulls.clone();
+                    let runs = runs.clone();
+                    let requested_pulls = requested_pulls.clone();
+                    move |Path((owner, repo, number)): Path<(String, String, u64)>| {
+                        let pulls = pulls.clone();
+                        let runs = runs.clone();
+                        let requested_pulls = requested_pulls.clone();
+                        async move {
+                            requested_pulls
+                                .lock()
+                                .expect("github pull requests")
+                                .push(number);
+                            let configured =
+                                pulls.lock().expect("github pulls").get(&number).cloned();
+                            let fallback_head = runs
+                                .lock()
+                                .expect("github runs")
+                                .values()
+                                .next()
+                                .map(|(_, head_sha)| head_sha.clone());
+                            let (merged, merge_commit_sha, head_sha) = match configured {
+                                Some((merged, merge_commit_sha)) => {
+                                    let head = merge_commit_sha
+                                        .clone()
+                                        .or_else(|| fallback_head.clone())
+                                        .unwrap_or_default();
+                                    (merged, merge_commit_sha, head)
+                                }
+                                None => {
+                                    let head = fallback_head.clone();
+                                    (true, fallback_head, head.unwrap_or_default())
+                                }
+                            };
+                            axum::Json(json!({
+                                "number": number,
+                                "state": if merged { "closed" } else { "open" },
+                                "merged": merged,
+                                "merge_commit_sha": merge_commit_sha,
+                                "mergeable": true,
+                                "head": {"ref": "lane", "sha": head_sha},
+                                "html_url": format!(
+                                    "https://github.com/{owner}/{repo}/pull/{number}"
+                                ),
+                            }))
+                        }
+                    }
+                }),
+            )
+            .route(
                 "/repos/{owner}/{repo}/compare/{range}",
                 get({
                     let compare = compare.clone();
@@ -1767,6 +1828,8 @@ impl GitHubStub {
         GitHubStub {
             base: format!("http://{addr}"),
             runs,
+            pulls,
+            requested_pulls,
             task,
         }
     }
@@ -1777,6 +1840,22 @@ impl GitHubStub {
             run_id.to_owned(),
             (conclusion.to_owned(), head_sha.to_owned()),
         );
+    }
+
+    /// The `/pulls/{number}` paths this stub was asked for, in call order (#3369).
+    pub fn requested_pulls(&self) -> Vec<u64> {
+        self.requested_pulls
+            .lock()
+            .expect("github pull requests")
+            .clone()
+    }
+
+    /// Register a pull request answer for `number`: whether it is merged and its merge commit.
+    pub fn add_pull(&self, number: u64, merged: bool, merge_commit_sha: Option<&str>) {
+        self.pulls
+            .lock()
+            .expect("github pulls")
+            .insert(number, (merged, merge_commit_sha.map(str::to_owned)));
     }
 
     /// The sources a direct `invoke_with_build` caller hands the action.
@@ -2474,15 +2553,32 @@ pub async fn seal_minio_profile(pg: &Pg, tenant: TenantId) {
     .await;
 }
 
+/// Serialises process-global environment mutation in the merged integration-test binary.
+///
+/// `cargo test` runs test functions as threads in one process (preflight uses
+/// `--test-threads=4`), and nextest runs one process per test. A test that mutates `TMPDIR`
+/// across an action invocation must hold this lock for the whole window so sibling tests using
+/// [`set_env`], [`unset_env`] or [`EnvGuard`] cannot interleave (DFHARDEN-2.1).
+pub static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Retrieve the process-global environment lock, recovering from a poisoned mutex (a panicking
+/// test that held it must not wedge every later env user).
+pub fn env_lock() -> std::sync::MutexGuard<'static, ()> {
+    ENV_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 /// Set an environment variable for THIS test process.
 ///
 /// Edition 2024 made `set_var` unsafe (other threads may read the environment). The test
 /// binary is single-threaded until the runtime starts, and every test file sets this before
-/// any invocation; the wrapper keeps the `unsafe` out of the library, which forbids it.
+/// any invocation; the wrapper keeps the `unsafe` out of the library, which forbids it. It holds
+/// [`ENV_LOCK`] for the mutation so it cannot race a test holding an [`EnvGuard`].
 pub fn set_env(key: &str, value: &str) {
-    // SAFETY: called before the first action is invoked and while no other thread is
-    // reading the environment in this test binary. The value is process-wide by design:
-    // the engine reads the same key for every action of the `fixtures` service.
+    let _guard = env_lock();
+    // SAFETY: serialised through ENV_LOCK; the value is process-wide by design: the engine
+    // reads the same key for every action of the `fixtures` service.
     unsafe { std::env::set_var(key, value) };
 }
 
@@ -2491,9 +2587,66 @@ pub fn set_env(key: &str, value: &str) {
 /// Needed by a test that must see a machine WITHOUT a mounted Kubernetes service account, and
 /// nextest runs each test in its own process, so the removal cannot reach another test.
 pub fn unset_env(key: &str) {
-    // SAFETY: as `set_env` — called before the action is invoked and while no other thread
-    // reads the environment in this test process.
+    let _guard = env_lock();
+    // SAFETY: serialised through ENV_LOCK, as `set_env`.
     unsafe { std::env::remove_var(key) };
+}
+
+/// A panic-safe, serialised environment override for one test scope.
+///
+/// While alive it holds [`ENV_LOCK`], so sibling tests calling [`set_env`], [`unset_env`] or
+/// [`EnvGuard`] wait instead of racing the mutation. `Drop` restores every touched variable to
+/// its previous value (or removes it) even when the test panics (DFHARDEN-2.1).
+pub struct EnvGuard {
+    saved: Vec<(String, Option<std::ffi::OsString>)>,
+    _lock: std::sync::MutexGuard<'static, ()>,
+}
+
+impl EnvGuard {
+    pub fn new() -> Self {
+        Self {
+            saved: Vec::new(),
+            _lock: env_lock(),
+        }
+    }
+
+    fn remember(&mut self, key: &str) {
+        if !self.saved.iter().any(|(name, _)| name == key) {
+            self.saved.push((key.to_owned(), std::env::var_os(key)));
+        }
+    }
+
+    pub fn set(&mut self, key: &str, value: &str) -> &mut Self {
+        self.remember(key);
+        // SAFETY: ENV_LOCK is held for the whole guard lifetime.
+        unsafe { std::env::set_var(key, value) };
+        self
+    }
+
+    pub fn unset(&mut self, key: &str) -> &mut Self {
+        self.remember(key);
+        // SAFETY: ENV_LOCK is held for the whole guard lifetime.
+        unsafe { std::env::remove_var(key) };
+        self
+    }
+}
+
+impl Default for EnvGuard {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for EnvGuard {
+    fn drop(&mut self) {
+        for (key, previous) in self.saved.drain(..).rev() {
+            match previous {
+                // SAFETY: ENV_LOCK is still held until this guard is dropped.
+                Some(value) => unsafe { std::env::set_var(&key, value) },
+                None => unsafe { std::env::remove_var(&key) },
+            }
+        }
+    }
 }
 
 /// A stub Kubernetes API for the `ops.k8s_rollback` path: one Deployment at `current_revision`

@@ -31,12 +31,21 @@ BIN="$SB/bin"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
   "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
+# check 1b classifies the diff with the real `design` predicate (#3464), so the sandbox needs it.
+cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 # The gate writes its stamp on success (#2162); the sandbox must carry the writer it calls, or
 # every "must pass" case dies at the last line for a missing dependency rather than a gate verdict.
 cp scripts/ci/gate-stamp.sh "$REPO/scripts/ci/gate-stamp.sh"
 
 # ── stubs: everything the gate calls outside the selection ──────────────────────────────────
-printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/design-pack.sh"
+# design-pack records its invocation and the #3464 pin environment so the fixture can assert
+# both "no design-pack command ran" (non-design diff) and the pinned invocation (design diff).
+cat > "$REPO/scripts/ci/design-pack.sh" <<EOF
+#!/usr/bin/env bash
+printf '%s PACK_DATA_PIN=%s PACK_BASE_SHA=%s\n' "\$*" "\${PACK_DATA_PIN:-}" "\${PACK_BASE_SHA:-}" \\
+  >> "$SB/design-pack-invocations"
+exit 0
+EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/release_fetch_retry.sh"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/check-migration-ledger.py"
 printf 'process.exit(0);\n' > "$REPO/docs/design/scripts/check-docs.cjs"
@@ -132,23 +141,23 @@ git -C "$REPO" commit -q -m head
 # reads a route it is not testing (measured on #1957's merge group, 2026-12-09).
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
-  rm -f "$SB/test-invocations" "$SB/clippy-invocations"
+  rm -f "$SB/test-invocations" "$SB/clippy-invocations" "$SB/design-pack-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       GATE_LOCAL_NEXTEST=0 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      TEST_DATABASE_URL="postgres://fixture/db" \
+      TEST_DATABASE_URL="postgres://fixture/db" REDIS_URL="redis://fixture/redis" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
 run_gate_no_db() { # as run_gate, with no test Postgres in the environment
   printf '%s\n' "$1" > "$SB/affected.txt"
-  rm -f "$SB/test-invocations"
+  rm -f "$SB/test-invocations" "$SB/design-pack-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       GATE_LOCAL_NEXTEST=0 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
+      env -u TEST_DATABASE_URL -u REDIS_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
 if [ "$MODE" = all ]; then
@@ -295,6 +304,26 @@ grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
 [ ! -s "$SB/test-invocations" ] \
   && ok "no package test target runs on a docs-only diff" \
   || bad "a docs-only diff must run no package test target"
+# check 1b (#3464): a diff with no design input skips by name and runs no design-pack command.
+grep -Fxq 'check 1b: skipped — the diff has no design input' "$SB/out.log" \
+  && ok "check 1b names the skip on a non-design diff" \
+  || bad "check 1b must print the named skip line on a non-design diff"
+[ ! -s "$SB/design-pack-invocations" ] \
+  && ok "a non-design diff runs no design-pack data command" \
+  || bad "a non-design diff must run no design-pack data command"
+
+# 3a. a design-touching diff runs design-pack --data with the snapshot pinned to the base (#3464).
+git -C "$REPO" checkout -q -b design-diff origin/main
+dbase="$(git -C "$REPO" rev-parse origin/main)"
+mkdir -p "$REPO/docs/design/data"
+printf '{}\n' > "$REPO/docs/design/data/fixture.json"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m design-diff
+if run_gate ""; then ok "a design-touching diff passes the gate"; else
+  bad "a design-touching diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q -- "--data PACK_DATA_PIN=1 PACK_BASE_SHA=$dbase" "$SB/design-pack-invocations" 2>/dev/null \
+  && ok "check 1b runs design-pack --data pinned to the base commit (PACK_DATA_PIN=1, PACK_BASE_SHA)" \
+  || bad "check 1b must run design-pack --data with PACK_DATA_PIN=1 and PACK_BASE_SHA=$dbase (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
 
 # 3b. a published migration edited in place is refused; only a restore of its first-published
 # bytes, or a new migration, passes (#2070). The live ledger holds every applied migration's
@@ -444,6 +473,54 @@ fi
 grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
   && ok "gate-array-literal an array-literal growth does not select check 2" \
   || bad "gate-array-literal an array-literal growth must not trip check 2"
+
+# 3g. a branch behind origin/main whose merge is clean passes check 1a (#3464).
+# @verify=GATEAFF.3
+git -C "$REPO" checkout -q -b behind-clean origin/main
+printf '# behind but clean\n' > "$REPO/behind-clean.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m behind-clean
+git -C "$REPO" checkout -q -b main-ahead origin/main
+printf '# main ahead\n' > "$REPO/main-ahead.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m main-ahead
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main-ahead)"
+git -C "$REPO" checkout -q behind-clean
+if run_gate ""; then
+  ok "GATEAFF.3 a behind-but-clean branch passes check 1a"
+else
+  bad "GATEAFF.3 a behind-but-clean branch must pass (see $SB/out.log)"; cat "$SB/out.log"
+fi
+grep -q 'check 1a: merge is clean' "$SB/out.log" \
+  && ok "GATEAFF.3 check 1a reports the merge is clean" \
+  || bad "GATEAFF.3 check 1a must report the merge is clean"
+grep -q 'REFUSED check 1a' "$SB/out.log" \
+  && bad "GATEAFF.3 a clean behind merge must not refuse check 1a" \
+  || ok "GATEAFF.3 a clean behind merge is not refused"
+
+# 3h. a branch whose merge with origin/main conflicts is still refused with the path named (#3464).
+# @verify=GATEAFF.4
+git -C "$REPO" checkout -q -b conflict-branch origin/main
+printf 'base\nbranch change\n' > "$REPO/conflict.txt"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m branch-side
+git -C "$REPO" checkout -q -b conflict-main origin/main
+printf 'base\nmain change\n' > "$REPO/conflict.txt"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m main-side
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse conflict-main)"
+git -C "$REPO" checkout -q conflict-branch
+if run_gate ""; then
+  bad "GATEAFF.4 a conflicting merge must be refused"
+else
+  ok "GATEAFF.4 a conflicting merge is refused check 1a"
+fi
+grep -q 'REFUSED check 1a' "$SB/out.log" \
+  && ok "GATEAFF.4 check 1a names the refusal" \
+  || bad "GATEAFF.4 check 1a must refuse the conflict"
+grep -q 'conflict.txt' "$SB/out.log" \
+  && ok "GATEAFF.4 check 1a names the conflicted path" \
+  || bad "GATEAFF.4 check 1a must name the conflicted path"
 
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3

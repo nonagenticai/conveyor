@@ -1,0 +1,9 @@
+{
+  "input": {
+    "capability_agent_id": "01a28474-9e66-78f9-bc6f-d2f08381a433",
+    "enabled": true,
+    "page": {
+      "limit": 200
+    }
+  }
+}

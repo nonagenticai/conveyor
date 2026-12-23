@@ -1,0 +1,1805 @@
+{
+  "items": [
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_timeline_revisions",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_timeline_revert",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_timeline_restore",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_timeline_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_timeline_create",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_timeline_apply",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_render_status",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_render_start",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_render_finalize",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_propose",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_proposal_decide",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_project_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_project_create",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_preview_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_presence_report",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_presence_list",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_media_list",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_media_import",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_media_generate",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_clip_voiceover",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_clip_renarrate",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_clip_regenerate",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "studio_caption_update",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "studio_caption_transcribe",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "runs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_walkthrough",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_vo_pack",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_still",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_script",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_scene_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_run",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_redesign",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_qc",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_publish_youtube",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_package",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_film_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_film_storyboard",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_film_plan",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_demo_film",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_deliver",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "produce_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_brief",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "produce_blueprints",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_verify_selectors",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_verify_recording",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_thumbnail",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_run_gherkin",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_render_timeline",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_render_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_render_segment",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_render_html",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_record_browser",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_produce_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "media_probe_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_prepare_image",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "media_ocr",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_mux_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_inspect_app",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "media_generate_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_generate_deck",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_export_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_concat_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_compile_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "media_capture_static_insert",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "media_captions",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "media_capabilities",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "media_analyze_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "media_analyze_audio",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "documents_get",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "decks_templates",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "decks_slide_preview",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "decks_render",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "decks_animate",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_video",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_site",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_report_pdf",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_report",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "analyse_icp",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_fixes_rank",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "analyse_extract_frames",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "analyse_environment",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "analyse_design_tokens",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_content",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_compare",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "analyse_brand_extract",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_brand",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_assess",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "analyse_app",
+      "toolkit": "media_production",
+      "toolkit_version": 3
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "destructive",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "flag_flip",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "destructive",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "rollback",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "destructive",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "scale",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "destructive",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "restart",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "flux_status",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "logs",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "events",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "deployments",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-23T05:58:31.494322Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "pods",
+      "toolkit": "ops",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_impact",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_traceability",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_architecture",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_diagrams",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_graph",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "capabilities_get",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "github_call",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_checkpoint",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_revisions",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_blob",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_artifacts",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_files",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_list",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_restore",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_delete",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_list",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_events",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "jobs_cancel",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_symbols",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_diff",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_import",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_apply",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_search",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_read",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_tree",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_status",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_create",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T18:14:01.222988Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 9
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workflows_disable",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workflows_enable",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workflows_dispatch",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workflows_list",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "actions_runs_cancel",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "actions_runs_rerun",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "actions_runs_logs",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "actions_runs_get",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "actions_runs_list",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "pulls_merge",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "pulls_checks",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "pulls_comment",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "pulls_review",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "pulls_update",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "pulls_list_files",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "pulls_list",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "pulls_get",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "pulls_create",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "commits_create_file_changes",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "commits_compare",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "commits_get",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "branches_delete",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "branches_create",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "branches_get",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "branches_list",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_milestones_create",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "issues_milestones_list",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_assignees_remove",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_assignees_add",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_labels_remove",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_labels_add",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_close",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_comment",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_update",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "issues_list",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "issues_get",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-22T05:39:44.057489Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "issues_create",
+      "toolkit": "github",
+      "toolkit_version": 2
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_impact",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_traceability",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_architecture",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_diagrams",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_graph",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "capabilities_get",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "github_call",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_checkpoint",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_revisions",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_blob",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_artifacts",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_files",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_list",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_restore",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_delete",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_list",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_events",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "jobs_cancel",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_symbols",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_diff",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_import",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_apply",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_search",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_read",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_tree",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_status",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "workspace_create",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "jobs_get",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T22:57:27.917830Z",
+      "effect": "write",
+      "idempotency": "required",
+      "status": "published",
+      "tool": "jobs_create",
+      "toolkit": "coding",
+      "toolkit_version": 8
+    },
+    {
+      "created_at": "2026-12-18T15:40:44.090749Z",
+      "effect": "spend",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "synthesize",
+      "toolkit": "speech",
+      "toolkit_version": 4
+    },
+    {
+      "created_at": "2026-12-18T15:40:44.090749Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_impact",
+      "toolkit": "coding",
+      "toolkit_version": 7
+    },
+    {
+      "created_at": "2026-12-18T15:40:44.090749Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_traceability",
+      "toolkit": "coding",
+      "toolkit_version": 7
+    },
+    {
+      "created_at": "2026-12-18T15:40:44.090749Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_architecture",
+      "toolkit": "coding",
+      "toolkit_version": 7
+    },
+    {
+      "created_at": "2026-12-18T15:40:44.090749Z",
+      "effect": "read",
+      "idempotency": "optional",
+      "status": "published",
+      "tool": "workspace_diagrams",
+      "toolkit": "coding",
+      "toolkit_version": 7
+    }
+  ],
+  "next_cursor": "MjAyNi0xMi0xOFQxNTo0MDo0NC4wOTA3NDkrMDA6MDB8MDFhMjg5ZDAtMTRhNi03YzU5LWI0YzktMzFhOTE4ZDkxZGI1"
+}
