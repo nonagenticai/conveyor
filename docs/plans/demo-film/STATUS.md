@@ -55,6 +55,7 @@ Documented deviations / out of scope:
 - Closed by #2935 (2026-12-17): the `demo_video` blueprint is rebound to the delivered demo-film
   chain; `merqi.demo_package.assemble` is seeded as a procedure and process binding; the selector
   corpus, browser pass and screenshots are stored tenant documents.
-- `seed/toolkits/media_production.json` is `draft` and its `media_producer` grant carries
-  `pending_live` until a dated live serve-route receipt exists after deployment; six
-  external-handler production actions stay in external toolkits.
+- #3286 (2026-12-21): `seed/toolkits/media_production.json` is `published` with the dated
+  serve-route receipt `docs/evidence/t14/live/2026-12-21/14-call-media_production.json`; the
+  `media_producer` grant keeps `pending_live` only until its live binding is recorded.
+- Six external-handler production actions stay in external toolkits.

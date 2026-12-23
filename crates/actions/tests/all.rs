@@ -302,6 +302,8 @@ mod demo_credit;
 mod demo_film;
 #[path = "demo_film_ffmpeg.rs"]
 mod demo_film_ffmpeg;
+#[path = "demo_film_live_evidence.rs"]
+mod demo_film_live_evidence;
 #[path = "design_tokens.rs"]
 mod design_tokens;
 #[path = "destructive_gate.rs"]
@@ -522,6 +524,8 @@ mod media_compile_family;
 mod media_discovery_tools;
 #[path = "media_inspect.rs"]
 mod media_inspect;
+#[path = "media_production_toolkit.rs"]
+mod media_production_toolkit;
 #[path = "media_runner_payload.rs"]
 mod media_runner_payload;
 #[path = "media_selectors.rs"]

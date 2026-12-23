@@ -1,0 +1,32 @@
+{
+  "checked_documents": [
+    "film",
+    "captions",
+    "deck",
+    "marks"
+  ],
+  "duration_seconds": 4.026,
+  "expected_duration_seconds": 4.0,
+  "findings": [],
+  "probe_source": "supplied",
+  "report_content_hash": "afc43c0b75f7b55147e22772b043c20c2856d6e15e4740e7478151269f563129",
+  "report_document_id": "01a29953-5af1-70cd-b21e-7eb8688faaf1",
+  "report_size_bytes": 745,
+  "scan_findings": 0,
+  "shape": {
+    "aspect": "16:9",
+    "audio_channels": 2,
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "display_aspect_ratio": "16:9",
+    "duration_seconds": 4.026,
+    "fps": 30.0,
+    "height": 1080,
+    "pix_fmt": "yuv420p",
+    "subtitle_codec": "mov_text",
+    "video_codec": "h264",
+    "video_profile": "High",
+    "width": 1920
+  },
+  "verdict": "pass"
+}
