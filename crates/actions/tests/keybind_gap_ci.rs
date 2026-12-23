@@ -361,7 +361,12 @@ fn merge_group_gate_reclaims_runner_disk_before_postgres_and_suite() {
             "/usr/local/lib/android",
             "/opt/hostedtoolcache",
             "/usr/local/lib/node_modules",
-            "docker image prune -af || true",
+            // #3332: the reclaim step removes the independent paths and prunes images in
+            // parallel and reports a failed cleanup as a best-effort warning, never failing
+            // the job. The contract is still "reclaim before Postgres/suite".
+            "docker image prune -af",
+            "::warning::reclaim: one or more cleanups failed (best effort)",
+            "wait \"$pid\"",
         ] {
             assert!(
                 reclaim_text.contains(needle),
@@ -765,37 +770,47 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
         "pandoc must be installed before build-design-pack.sh: {pack_text}"
     );
 
-    // The parallel design-pack jobs install the same pinned release before their checks.
-    let data = job_block(&workflow, "design-data");
-    let data_steps = job_steps(&data);
-    let data_pandoc = step_index(&data_steps, "pandoc (the pages are rendered from source)");
-    let data_checks = step_index(&data_steps, "the pack's data and claims");
+    // #3332: the pack is built once by design-pack-build, which installs the pinned pandoc
+    // before build_pack; the parallel design-data and design-surfaces jobs consume the
+    // prebuilt artifact and install no pandoc of their own.
+    assert_eq!(
+        workflow
+            .matches("pandoc (the pages are rendered from source)")
+            .count(),
+        1,
+        "only design-pack-build installs pandoc; the consumers use its artifact"
+    );
+    let build = job_block(&workflow, "design-pack-build");
+    let build_steps = job_steps(&build);
+    let build_pandoc = step_index(&build_steps, "pandoc (the pages are rendered from source)");
+    let build_pack = step_index(&build_steps, "build the design pack once");
     assert!(
-        data_steps[data_pandoc]
+        build_steps[build_pandoc]
             .text()
             .contains("run: bash scripts/ci/install-tool.sh pandoc")
     );
     assert!(
-        data_pandoc < data_checks,
-        "data checks run after pinned pandoc"
+        build_pandoc < build_pack,
+        "design-pack-build installs pinned pandoc before building the pack"
     );
 
-    let surfaces = job_block(&workflow, "design-surfaces");
-    let surfaces_steps = job_steps(&surfaces);
-    let surfaces_pandoc = step_index(
-        &surfaces_steps,
-        "pandoc (the pages are rendered from source)",
-    );
-    let surfaces_checks = step_index(&surfaces_steps, "the pack's surfaces");
-    assert!(
-        surfaces_steps[surfaces_pandoc]
-            .text()
-            .contains("run: bash scripts/ci/install-tool.sh pandoc")
-    );
-    assert!(
-        surfaces_pandoc < surfaces_checks,
-        "surface checks run after pinned pandoc"
-    );
+    for (job, checks_name) in [
+        ("design-data", "the pack's data and claims"),
+        ("design-surfaces", "the pack's surfaces"),
+    ] {
+        let block = job_block(&workflow, job);
+        let steps = job_steps(&block);
+        let prebuilt = step_index(&steps, "download the prebuilt design pack");
+        let checks = step_index(&steps, checks_name);
+        assert!(
+            prebuilt < checks,
+            "{job} must unpack the prebuilt pack before its checks"
+        );
+        assert!(
+            job_text(&workflow, job).contains("DESIGN_PACK_PREBUILT: \"1\""),
+            "{job} must run with DESIGN_PACK_PREBUILT=1 so build_pack does not rebuild it"
+        );
+    }
 
     // The installer pins PANDOC_VERSION, fetches the upstream release asset, and verifies its
     // hard-coded sha256 before extracting; it never uses apt, sudo or pip.

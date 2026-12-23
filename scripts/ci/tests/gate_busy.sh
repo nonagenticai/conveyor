@@ -74,6 +74,7 @@ run_gate() { # extra env assignments as "$@"
       -u GATE_LOCAL_NEXTEST -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       GATE_BUSY_TARGET="$SB/target" TEST_DATABASE_URL="postgres://fixture/db" \
+      REDIS_URL="redis://fixture/redis" \
       "$@" bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
