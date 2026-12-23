@@ -41,11 +41,13 @@ enters this context. Run it inline when the answer is already known to be short.
 - It is the diff-scoped pre-PR gate: clippy `--all-targets` on the affected crates, their tests,
   a changed constant's old value across the tests that still expect it, the migration version
   collision against `origin/main`, the migration-ledger name check, the stale-rlib retry. It
-  **refuses a branch that does not include `origin/main`** (CI checks the merge ref) and runs the
-  design-pack data checks CI runs.
-- **Start the gate immediately after merging `origin/main`.** Main moved six times on 2026-12-20;
-  check 1a refuses a branch that no longer includes its tip, so a long run can be refused as soon
-  as the next lane starts. **Checks run cheapest-first and fail fast**: 1a base, 3/3b migrations,
+  **refuses a branch whose merge with `origin/main` conflicts** (a branch behind main passes when
+  `git merge-tree --write-tree` is clean, #3464) and runs the design-pack data checks CI runs
+  only when the diff touches a design input, pinned to the base commit (`PACK_DATA_PIN=1`).
+- **Main moving during a long run no longer refuses a clean branch.** Since #3464 check 1a admits
+  a branch behind `origin/main` when its merge is clean and refuses only a real conflict, naming
+  the conflicted paths; rebasing is no longer a precondition for starting the gate. **Checks run
+  cheapest-first and fail fast**: 1a base, 3/3b migrations,
   design-pack data, check 5 statics, walk coverage, served-spec lock (before clippy; a stale
   lock is regenerated in place and the refusal stops before the tests), clippy, changed-constant
   tests, then the affected-package suite. Once any check fails, no later check runs — a stale
