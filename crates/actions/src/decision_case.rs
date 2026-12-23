@@ -231,10 +231,18 @@ pub async fn decide(
     // A failed `laya.classify` leaves no completed exchange, so the call key cannot be
     // verified: `ladder.evaluate` refuses it `422 laya_call_unverified` and writes no
     // decision row (issue #656 P1.4, P3). The caller applies the policy's fail behaviour
-    // here, as an outage that recorded nothing.
-    if let Err(classify_error) = &classified {
+    // here, as an outage that recorded nothing. A replayed non-2xx outcome is the same outage.
+    let classify_unavailable = match &classified {
+        Err(_) => true,
+        Ok(outcome) => !(200..300).contains(&outcome.status),
+    };
+    if classify_unavailable {
+        let code = match &classified {
+            Err(error) => error.code.as_ref(),
+            Ok(outcome) => "laya_unavailable",
+        };
         tracing::warn!(
-            code = %classify_error.code,
+            code,
             kind = case.kind,
             "decision_case: the laya classify call left no completed exchange; the fail policy applied"
         );
