@@ -1,9 +1,11 @@
-//! The DB-registered `conveyor-test` tenant fixture (conveyor#2970).
+//! The DB-registered `conveyor-test` tenant fixture (conveyor#2970/#3459).
 //!
 //! @verify=SEEDCLEAN.3.1 — the fixture registers ordinary rows for `conveyor-test` (tenant,
 //! principal/membership, licence, service endpoints, catalogue vocabulary, prompt, capability,
 //! agent, SOP, published process and its step), every registered agent names a served model
 //! alias, every process step resolves, and a second registration creates no new rows.
+//! @verify=PLANDEL.3.1 — the test tenant carries the full runtime catalogue as DB rows.
+//! @verify=PLANDEL.3.3 — full test-tenant queries resolve every step and registration is idempotent.
 
 use crate::support;
 
@@ -169,9 +171,37 @@ async fn the_test_tenant_fixture_registers_ordinary_db_rows_idempotently() {
             .iter()
             .map(|(service, ..)| service.as_str())
             .collect::<Vec<_>>(),
-        vec!["decision_model", "llm_medium"],
-        "both canonical v2 model endpoints are ordinary rows"
+        vec![
+            "asr",
+            "decision_model",
+            "image_gen",
+            "llm_large",
+            "llm_medium",
+            "llm_small",
+            "ocr",
+            "tts",
+            "vlm",
+        ],
+        "the nine canonical BYO provider endpoints are ordinary rows"
     );
+    assert!(
+        !endpoints.iter().any(|(service, ..)| service == "video_gen"),
+        "video_gen stays blank/unregistered"
+    );
+    for (service, _, _, model) in &endpoints {
+        if matches!(
+            service.as_str(),
+            "llm_small" | "llm_medium" | "llm_large" | "vlm" | "ocr" | "image_gen" | "asr" | "tts"
+        ) {
+            let model = model
+                .as_deref()
+                .unwrap_or_else(|| panic!("{service} endpoint names a model"));
+            assert!(
+                served.iter().any(|alias| alias == model),
+                "{service} endpoint model {model:?} is a served alias"
+            );
+        }
+    }
     let medium = endpoints
         .iter()
         .find(|(service, ..)| service == "llm_medium")
@@ -509,4 +539,321 @@ async fn fixture_rows_and_membership_are_scoped_to_the_test_tenant() {
         vec![(declared_id, "admin".to_owned())],
         "the principal's membership exists only in the fixture tenant"
     );
+}
+
+/// @verify=PLANDEL.3.1 — registering the test tenant installs the full runtime catalogue as
+/// ordinary database rows: 73 card-type process families (292 type processes), named processes,
+/// workflows, maps, agents, SOPs, capabilities and catalogue entries.
+#[tokio::test(flavor = "multi_thread")]
+async fn test_tenant_carries_the_full_runtime_catalogue_as_db_rows() {
+    let db = support::TestDb::fresh().await;
+    let registered = register_test_tenant(&db.owner, &fixture_path())
+        .await
+        .expect("the conveyor-test fixture registers");
+    let tenant = registered.tenant_id;
+    let catalogue = conveyor_store::process_seed::catalogue().expect("the runtime catalogue");
+
+    assert_eq!(
+        catalogue.types.len(),
+        73,
+        "73 card-type files in the runtime catalogue"
+    );
+    let expected_type_processes: usize = catalogue
+        .types
+        .iter()
+        .map(|file| file.processes.len())
+        .sum();
+    assert_eq!(expected_type_processes, 292, "73 × 4 type processes");
+
+    let type_processes: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM process p
+           JOIN card_type c ON c.id = p.card_type_id AND c.tenant_id = p.tenant_id
+          WHERE p.tenant_id = $1 AND p.status = 'published'",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("test-tenant card-type processes");
+    assert_eq!(
+        type_processes as usize, expected_type_processes,
+        "every runtime type process is a published test-tenant row"
+    );
+
+    let card_types: i64 = sqlx::query_scalar("SELECT count(*) FROM card_type WHERE tenant_id = $1")
+        .bind(tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("test-tenant card types");
+    assert!(
+        card_types >= catalogue.types.len() as i64,
+        "the test tenant carries at least the catalogue's card types: {card_types}"
+    );
+
+    let capabilities: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM capability WHERE tenant_id = $1")
+            .bind(tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("test-tenant capabilities");
+    assert!(
+        capabilities >= 17,
+        "the test tenant carries the seeded capability vocabulary: {capabilities}"
+    );
+
+    let entries: Vec<String> = sqlx::query_scalar(
+        "SELECT kind || ':' || code FROM catalogue_entry
+          WHERE tenant_id = $1 AND kind IN ('project_type', 'gate') ORDER BY kind, code",
+    )
+    .bind(tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("test-tenant catalogue entries");
+    assert!(
+        entries.iter().any(|entry| entry == "project_type:delivery"),
+        "the seeded project types are rows: {entries:?}"
+    );
+    assert!(entries.iter().any(|entry| entry == "gate:human_approval"));
+    assert!(entries.iter().any(|entry| entry == "gate:bpmn_gateway"));
+
+    let expected_agents: usize = catalogue
+        .types
+        .iter()
+        .map(|file| file.agents.len())
+        .sum::<usize>()
+        + catalogue
+            .named
+            .as_ref()
+            .map(|named| named.agents.len())
+            .unwrap_or(0);
+    let agents: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM capability_agent WHERE tenant_id = $1 AND status = 'active'",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("test-tenant agents");
+    assert!(
+        agents as usize >= expected_agents,
+        "the test tenant carries the catalogue agents ({expected_agents}) plus its fixture agent: {agents}"
+    );
+    for key in [
+        "conveyor_test_agent",
+        "development_bug_fix",
+        "cap.kanban_coach.handle_error.v2",
+    ] {
+        let present: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM capability_agent WHERE tenant_id = $1 AND key = $2",
+        )
+        .bind(tenant)
+        .bind(key)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("agent presence");
+        assert_eq!(present, 1, "the test tenant carries agent {key}");
+    }
+
+    let expected_sops: usize = catalogue
+        .types
+        .iter()
+        .map(|file| file.sops.len())
+        .sum::<usize>()
+        + catalogue
+            .named
+            .as_ref()
+            .map(|named| named.sops.len())
+            .unwrap_or(0);
+    let published_sops: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM procedure WHERE tenant_id = $1 AND status = 'published'",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("test-tenant published SOPs");
+    assert!(
+        published_sops as usize >= expected_sops,
+        "the test tenant carries the catalogue SOPs ({expected_sops}) plus content-procedure SOPs: {published_sops}"
+    );
+
+    let workflows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM workflow WHERE tenant_id = $1 AND status = 'published'",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("test-tenant workflows");
+    assert_eq!(
+        workflows as usize,
+        catalogue.workflows.len(),
+        "every runtime workflow is published for the test tenant"
+    );
+    let maps: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process_map WHERE tenant_id = $1 AND status = 'published'",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("test-tenant maps");
+    assert_eq!(
+        maps as usize,
+        catalogue.maps.len(),
+        "every runtime process map is published for the test tenant"
+    );
+
+    for key in [
+        "ask_fr",
+        "kata.open",
+        "cap.kanban_coach.handle_error.v2",
+        "blog_article.article",
+        "conveyor_test.READY",
+    ] {
+        let published: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM process
+              WHERE tenant_id = $1 AND key = $2 AND status = 'published'",
+        )
+        .bind(tenant)
+        .bind(key)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("named process presence");
+        assert_eq!(published, 1, "the test tenant publishes {key}");
+    }
+}
+
+/// `@verify=PLANDEL.3.3` — the full test tenant's query invariants hold over its real rows and
+/// a second registration creates no new rows.
+#[tokio::test(flavor = "multi_thread")]
+async fn full_test_tenant_queries_resolve_every_step_and_stay_idempotent() {
+    let db = support::TestDb::fresh().await;
+    let path = fixture_path();
+    let first = register_test_tenant(&db.owner, &path)
+        .await
+        .expect("the first registration succeeds");
+    let tenant = first.tenant_id;
+    let served = served_aliases().expect("served aliases");
+
+    let orphan_published: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process p
+          WHERE p.tenant_id = $1 AND p.status = 'published'
+            AND NOT EXISTS (
+                SELECT 1 FROM process_step s
+                 WHERE s.process_id = p.id AND s.tenant_id = p.tenant_id)",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("orphan published processes");
+    assert_eq!(orphan_published, 0, "every published process has steps");
+
+    let unresolved_steps: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process_step s
+          WHERE s.tenant_id = $1 AND s.kind = 'agent'
+            AND (
+                s.process_agent_id IS NULL
+                OR s.capability_id IS NULL
+                OR s.procedure_id IS NULL
+                OR NOT EXISTS (
+                    SELECT 1 FROM capability_agent a
+                     WHERE a.id = s.process_agent_id AND a.tenant_id = s.tenant_id
+                       AND a.status = 'active')
+                OR NOT EXISTS (
+                    SELECT 1 FROM procedure pr
+                     WHERE pr.id = s.procedure_id AND pr.tenant_id = s.tenant_id
+                       AND pr.status = 'published')
+            )",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("unresolved agent steps");
+    assert_eq!(unresolved_steps, 0, "every agent step resolves its rows");
+
+    let unsupported_processes: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process p
+          WHERE p.tenant_id = $1 AND p.status = 'published'
+            AND NOT EXISTS (
+                SELECT 1 FROM process_step s
+                  JOIN procedure pr ON pr.id = s.procedure_id
+                 WHERE s.process_id = p.id AND s.tenant_id = p.tenant_id
+                   AND pr.tenant_id = p.tenant_id AND pr.status = 'published')",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("published processes without a published SOP");
+    assert_eq!(
+        unsupported_processes, 0,
+        "every published process binds a published SOP"
+    );
+
+    let unserved_agents: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM capability_agent a
+          WHERE a.tenant_id = $1
+            AND NOT EXISTS (
+                SELECT 1 FROM unnest($2::text[]) alias WHERE alias = a.model_ref)",
+    )
+    .bind(tenant)
+    .bind(&served)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("unserved agents");
+    assert_eq!(unserved_agents, 0, "every agent names a served model alias");
+
+    let dangling_card_types: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process p
+          WHERE p.tenant_id = $1 AND p.card_type_id IS NOT NULL
+            AND NOT EXISTS (
+                SELECT 1 FROM card_type c
+                 WHERE c.id = p.card_type_id AND c.tenant_id = p.tenant_id)",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("dangling card type processes");
+    assert_eq!(dangling_card_types, 0, "every process card type resolves");
+
+    let before = row_counts(&db.super_pool, tenant).await;
+    let workflow_before: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM workflow WHERE tenant_id = $1")
+            .bind(tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("workflow count");
+    let map_before: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM process_map WHERE tenant_id = $1")
+            .bind(tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("map count");
+
+    let second = register_test_tenant(&db.owner, &path)
+        .await
+        .expect("the second registration succeeds");
+    assert_eq!(
+        second.created, 0,
+        "the second registration creates no rows: {second:?}"
+    );
+    assert_eq!(second.tenant_id, tenant, "the tenant id is stable");
+    assert_eq!(
+        before,
+        row_counts(&db.super_pool, tenant).await,
+        "the second registration changes no fixture-table row count"
+    );
+    let workflow_after: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM workflow WHERE tenant_id = $1")
+            .bind(tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("workflow count after");
+    let map_after: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM process_map WHERE tenant_id = $1")
+            .bind(tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("map count after");
+    assert_eq!(
+        workflow_before, workflow_after,
+        "no new workflow on re-registration"
+    );
+    assert_eq!(map_before, map_after, "no new map on re-registration");
 }

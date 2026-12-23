@@ -275,3 +275,84 @@ fn live_pilot_patterns_render_without_stray_spaces() {
         );
     }
 }
+
+/// `@verify=B023RUN2.5` — honest design attribution (`is designed as`, `designed as`, a design
+/// document dated 2026-12-02) resolves against a design artefact while built-as-fact claims still
+/// fail `unbuilt_as_built`.
+#[test]
+fn design_attributed_accepts_designed_as_and_still_refuses_built_as_fact() {
+    let designed = map(
+        "The conveyor's presence system is designed as a computed read projected from live run \
+         and lease state {{claim:cbecad1fb5089}}.",
+    );
+    let designed = &designed.sentences[0];
+    assert_eq!(designed.state, ClaimState::Resolved, "{designed:?}");
+    assert_eq!(
+        designed
+            .artefact
+            .as_ref()
+            .map(|artefact| artefact.date.as_str()),
+        Some("2026-12-19")
+    );
+    assert_eq!(designed.reason, None, "{designed:?}");
+
+    let dated = map(
+        "A design document dated 2026-12-02 proposes a computed read projected from live run and \
+         lease state {{claim:cbecad1fb5089}}.",
+    );
+    let dated = &dated.sentences[0];
+    assert_eq!(dated.state, ClaimState::Resolved, "{dated:?}");
+    assert_eq!(dated.reason, None, "{dated:?}");
+
+    for body in [
+        "The mechanism works as designed {{claim:cbecad1fb5089}}.",
+        "The presence stream is live {{claim:c60140be27d0c}}.",
+        "The presence stream is implemented {{claim:c60140be27d0c}}.",
+    ] {
+        let mapped = map(body);
+        let sentence = &mapped.sentences[0];
+        assert_eq!(sentence.state, ClaimState::Failed, "{body}: {sentence:?}");
+        assert!(
+            sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("unbuilt_as_built")),
+            "{body}: {sentence:?}"
+        );
+    }
+}
+
+/// `@verify=B023RUN2.6` — the exact run-2 capture-status sentence fails deterministically as a
+/// process leak naming capture metadata vocabulary, while natural design-attributed prose is not
+/// a process leak.
+#[test]
+fn capture_status_metadata_is_a_process_leak() {
+    for body in [
+        "These are design documents, captured as of December 2026, with a capture status of design.",
+        "The presence record has capture_status=design and capture_date=2026-12-02.",
+        "The source notes capture metadata that marks it as a design.",
+    ] {
+        let mapped = map(body);
+        let sentence = &mapped.sentences[0];
+        assert_eq!(sentence.state, ClaimState::Failed, "{body}: {sentence:?}");
+        let reason = sentence.reason.as_deref().unwrap_or("");
+        assert!(
+            reason.starts_with("process_leak") && reason.contains("capture metadata vocabulary"),
+            "{body}: {sentence:?}"
+        );
+    }
+
+    let natural = map(
+        "A design document dated 2026-12-02 proposes a computed read projected from live run and \
+         lease state {{claim:cbecad1fb5089}}.",
+    );
+    let natural = &natural.sentences[0];
+    assert_eq!(natural.state, ClaimState::Resolved, "{natural:?}");
+    assert!(
+        !natural
+            .reason
+            .as_deref()
+            .is_some_and(|reason| reason.starts_with("process_leak")),
+        "natural design attribution is not a process leak: {natural:?}"
+    );
+}

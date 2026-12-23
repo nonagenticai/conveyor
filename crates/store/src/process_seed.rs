@@ -18,9 +18,11 @@
 //!   phase DAG per project type, validated against the published process keys, the tenant's
 //!   capabilities, that project type's `meta.phases` and the `milestone_kind` codes.
 //!
-//! All are embedded at compile time with [`include_dir`], so a deployment carries the catalogue
-//! even when `seed/` is absent from the image — the same rule `seed/catalogue.json` and
-//! `seed/capability.json` already follow.
+//! The catalogue is **runtime content**, never embedded at compile time. [`catalogue_dir`]
+//! resolves the directory in order: `CONVEYOR_CATALOGUE_DIR`, `CONVEYOR_RECORD_ROOT/seed/processes`,
+//! `./seed/processes`, `/srv/repo/seed/processes` (the image copies `seed/` there), then the
+//! crate-relative dev/test fallback; [`catalogue_from`] reads an explicit directory. A missing
+//! directory or unreadable file is a typed [`ProcessSeedError`].
 //!
 //! # Validation (`parse_*`)
 //!
@@ -59,12 +61,13 @@
 //! A key with an unpublished draft in the way is refused rather than overwritten.
 
 use std::collections::{HashMap, HashSet};
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
 
 use conveyor_domain::compare::canonical_json;
 use conveyor_domain::process::StepInput;
 use conveyor_domain::process_map::{MapDoc, MapError, MapFacts};
 use conveyor_domain::{CatalogueKind, Code, CodeError, TenantId};
-use include_dir::{Dir, include_dir};
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
@@ -87,7 +90,7 @@ struct RoleAgentsFile {
 /// tests read; embedding it means a deployment carries the rows even when `seed/` is absent.
 const CONTENT_PROCEDURES: &str = include_str!("../../../seed/content-produce-procedures.json");
 
-/// The embedded path named in a parse error.
+/// The catalogue-relative path named in a parse error.
 const CONTENT_PROCEDURES_FILE: &str = "seed/content-produce-procedures.json";
 
 /// The parsed content-procedure seed: the stage rows plus the composed procedures.
@@ -145,8 +148,12 @@ use crate::seed::{SeedError, catalogue_export};
 use crate::workflow::WorkflowStoreError;
 use crate::workflow::workflow::{self as workflow_store, NewWorkflow};
 
-/// `seed/processes/` itself — embedded at compile time (the loader is the only reader).
-static CATALOGUE_DIR: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../../seed/processes");
+/// Environment variable naming the process catalogue directory directly.
+pub const CATALOGUE_DIR_ENV: &str = "CONVEYOR_CATALOGUE_DIR";
+/// Environment variable naming the record/repository root; `seed/processes` is used under it.
+pub const RECORD_ROOT_ENV: &str = "CONVEYOR_RECORD_ROOT";
+/// The image's record root (`Dockerfile` copies `seed/` to `/srv/repo/seed`).
+pub const IMAGE_RECORD_ROOT: &str = "/srv/repo";
 
 /// The four list stages a type file must cover, in ladder order.
 pub const LIST_STAGES: [&str; 4] = ["ready", "doing", "qa", "done"];
@@ -315,7 +322,7 @@ struct Document {
 /// One parsed and validated `types/<card_type>.yaml`.
 #[derive(Clone, Debug)]
 pub struct TypeFile {
-    /// The embedded path (`types/<card_type>.yaml`), as the error messages name it.
+    /// The catalogue-relative path (`types/<card_type>.yaml`), as the error messages name it.
     pub file: String,
     /// The catalogue card-type code the four processes belong to.
     pub card_type: String,
@@ -334,7 +341,7 @@ pub struct TypeFile {
 /// One parsed and validated `named.yaml`.
 #[derive(Clone, Debug)]
 pub struct NamedFile {
-    /// The embedded path (`named.yaml`).
+    /// The catalogue-relative path (`named.yaml`).
     pub file: String,
     /// A default capability for the file's agents and processes.
     pub capability: Option<String>,
@@ -392,7 +399,7 @@ struct WorkflowsDocument {
     workflows: Vec<WorkflowSpec>,
 }
 
-/// The whole embedded catalogue, parsed and validated.
+/// The whole parsed catalogue, validated.
 #[derive(Clone, Debug, Default)]
 pub struct ProcessCatalogue {
     /// The `types/*.yaml` documents, in path order.
@@ -414,32 +421,49 @@ pub struct ProcessCatalogue {
 /// its reader back to a 292-file haystack.
 #[derive(Debug, thiserror::Error)]
 pub enum ProcessSeedError {
+    /// No runtime process catalogue directory existed at any resolved candidate path.
+    #[error("process catalogue directory not found; searched: {searched:?}")]
+    CatalogueDirMissing {
+        /// Every candidate path that was checked, in resolution order.
+        searched: Vec<PathBuf>,
+    },
+
+    /// A catalogue file or directory could not be read from disk.
+    #[error("seed file {file}: {source}")]
+    Read {
+        /// The catalogue-relative file path (or the directory that could not be listed).
+        file: String,
+        /// The underlying filesystem error.
+        #[source]
+        source: std::io::Error,
+    },
+
     /// The file is not valid YAML, or does not match the documented schema.
     #[error("seed file {file}: {source}")]
     Parse {
-        /// The embedded path.
+        /// The catalogue-relative file path.
         file: String,
         /// The YAML error.
         #[source]
         source: Box<serde_saphyr::Error>,
     },
 
-    /// An embedded file is not UTF-8 (a build-time constant, so this is a packaging error).
-    #[error("seed file {file}: the embedded file is not valid UTF-8")]
+    /// A catalogue file is not valid UTF-8.
+    #[error("seed file {file}: the file is not valid UTF-8")]
     NotUtf8 {
-        /// The embedded path.
+        /// The catalogue-relative file path.
         file: String,
     },
 
     /// A type file does not declare the card type its processes belong to.
     #[error("seed file {file}: a type file must name its card_type")]
     MissingCardTypeName {
-        /// The embedded path.
+        /// The catalogue-relative file path.
         file: String,
     },
 
-    /// A caller asked for a card type no embedded type file declares.
-    #[error("no embedded seed file declares card type {card_type:?}")]
+    /// A caller asked for a card type no catalogue type file declares.
+    #[error("no seed file declares card type {card_type:?}")]
     UnknownCardType {
         /// The requested code.
         card_type: String,
@@ -448,7 +472,7 @@ pub enum ProcessSeedError {
     /// `maps.yaml` declares a schema version this loader does not implement.
     #[error("seed file {file}: maps version {version} is not supported (expected 1)")]
     UnsupportedMapsVersion {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The declared version.
         version: u32,
@@ -457,7 +481,7 @@ pub enum ProcessSeedError {
     /// A `workflows/*.yaml` file declares a schema version this loader does not implement.
     #[error("seed file {file}: workflows version {version} is not supported (expected 1)")]
     UnsupportedWorkflowsVersion {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The declared version.
         version: u32,
@@ -466,7 +490,7 @@ pub enum ProcessSeedError {
     /// A workflow's definition is not the `{schema, nodes, edges}` document the engine runs.
     #[error("seed file {file}: workflow {key:?}: {detail}")]
     BadWorkflowDefinition {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The workflow key.
         key: String,
@@ -477,7 +501,7 @@ pub enum ProcessSeedError {
     /// The workflow store refused a row the loader wrote.
     #[error("seed file {file}: workflow {key:?}: {source}")]
     Workflow {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The workflow key.
         key: String,
@@ -488,7 +512,7 @@ pub enum ProcessSeedError {
     /// Two `workflows/*.yaml` entries share a key — keys are tenant-unique.
     #[error("seed file {file}: workflow key {key:?} is defined twice")]
     DuplicateWorkflow {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         key: String,
@@ -498,7 +522,7 @@ pub enum ProcessSeedError {
     /// knows how to run. The same rule `validate_publish` applies, caught at parse time.
     #[error("seed file {file}: process {process:?} step {step}: {detail}")]
     BadStepShape {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -515,7 +539,7 @@ pub enum ProcessSeedError {
          process nor a published workflow"
     )]
     UnknownCallTarget {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -528,7 +552,7 @@ pub enum ProcessSeedError {
     /// Two maps in `maps.yaml` share a key — keys are tenant-unique.
     #[error("seed file {file}: map key {map:?} is defined twice")]
     DuplicateMap {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         map: String,
@@ -537,7 +561,7 @@ pub enum ProcessSeedError {
     /// A map names a `project_type` the catalogue code type refuses.
     #[error("seed file {file}: process map {map:?}: project type {project_type:?}: {source}")]
     InvalidMapProjectType {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -554,7 +578,7 @@ pub enum ProcessSeedError {
          this tenant (run `migrate --seed`)"
     )]
     MissingProjectType {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -565,7 +589,7 @@ pub enum ProcessSeedError {
     /// A map document fails the domain validator — never relaxed, never partially applied.
     #[error("seed file {file}: process map {map:?} does not validate: {errors:?}")]
     InvalidMap {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -576,7 +600,7 @@ pub enum ProcessSeedError {
     /// The map document could not be rendered to the stored `jsonb`.
     #[error("seed file {file}: process map {map:?}: {source}")]
     MapDefinition {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -588,7 +612,7 @@ pub enum ProcessSeedError {
     /// The process-map store refused a read or write.
     #[error("seed file {file}: process map {map:?}: {source}")]
     ProcessMap {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The map key.
         map: String,
@@ -604,7 +628,7 @@ pub enum ProcessSeedError {
     /// A process (or the file itself) names no capability to hang the agent off.
     #[error("seed file {file}: {owner} names no capability and the file declares none")]
     MissingCapabilityName {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// What is missing the capability (`the type file`, `process "x"`, `agent "y"`).
         owner: String,
@@ -616,7 +640,7 @@ pub enum ProcessSeedError {
          missing {missing:?}"
     )]
     MissingListStage {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The stages with no process.
         missing: Vec<String>,
@@ -625,7 +649,7 @@ pub enum ProcessSeedError {
     /// A process names a `list` outside the four catalogue stages.
     #[error("seed file {file}: process {process:?} names unknown list stage {list:?}")]
     UnknownListStage {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -636,7 +660,7 @@ pub enum ProcessSeedError {
     /// Two processes in one file drive the same list stage.
     #[error("seed file {file}: process {process:?} repeats list stage {list:?}")]
     DuplicateList {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The second process key for the stage.
         process: String,
@@ -647,7 +671,7 @@ pub enum ProcessSeedError {
     /// Two processes in one file share a key.
     #[error("seed file {file}: process key {process:?} is defined twice")]
     DuplicateProcess {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         process: String,
@@ -656,7 +680,7 @@ pub enum ProcessSeedError {
     /// Two SOPs in one file share a key — the second would be silently skipped at apply.
     #[error("seed file {file}: SOP key {sop:?} is defined twice")]
     DuplicateSop {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         sop: String,
@@ -665,7 +689,7 @@ pub enum ProcessSeedError {
     /// Two agents in one file share a key — the second would be silently skipped at apply.
     #[error("seed file {file}: agent key {agent:?} is defined twice")]
     DuplicateAgent {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The repeated key.
         agent: String,
@@ -676,7 +700,7 @@ pub enum ProcessSeedError {
         "seed file {file}: process {process:?} step {step}: SOP {sop:?} is not defined in this file"
     )]
     UnknownSop {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -692,7 +716,7 @@ pub enum ProcessSeedError {
          in this file"
     )]
     UnknownAgent {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -708,7 +732,7 @@ pub enum ProcessSeedError {
          found {actual:?}"
     )]
     PositionsNotContiguous {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -723,7 +747,7 @@ pub enum ProcessSeedError {
         "seed file {file}: capability {code:?} does not exist in this tenant (run `migrate --seed`)"
     )]
     MissingCapability {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The capability code.
         code: String,
@@ -732,7 +756,7 @@ pub enum ProcessSeedError {
     /// A step names an SOP that is not published in the tenant when the process is written.
     #[error("seed file {file}: process {process:?} step {step}: SOP {sop:?} is not published")]
     MissingSop {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -747,7 +771,7 @@ pub enum ProcessSeedError {
         "seed file {file}: process {process:?} step {step}: process agent {agent:?} is missing"
     )]
     MissingProcessAgent {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -760,7 +784,7 @@ pub enum ProcessSeedError {
     /// The procedure store refused an SOP write.
     #[error("seed file {file}: SOP {sop:?}: {source}")]
     Procedure {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The SOP key.
         sop: String,
@@ -772,7 +796,7 @@ pub enum ProcessSeedError {
     /// The process store refused a process write.
     #[error("seed file {file}: process {process:?}: {source}")]
     Process {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The process key.
         process: String,
@@ -792,7 +816,7 @@ pub enum ProcessSeedError {
     /// The embedded `seed/content-produce-procedures.json` could not be parsed.
     #[error("seed file {file}: {source}")]
     ContentProcedures {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// The JSON parse error.
         #[source]
@@ -804,7 +828,7 @@ pub enum ProcessSeedError {
         "seed file {file}: {kind} {key:?} has an unpublished draft; resolve it before reconciling"
     )]
     DraftInWay {
-        /// The embedded path.
+        /// The catalogue-relative path.
         file: String,
         /// `workflow` or `process`.
         kind: String,
@@ -1310,60 +1334,120 @@ fn check_workflow_definition(
     Ok(())
 }
 
-/// The embedded catalogue, parsed and validated. An empty catalogue is not an error — a tenant
-/// with no `seed/processes` content simply has nothing to apply.
-pub fn catalogue() -> Result<ProcessCatalogue, ProcessSeedError> {
-    let mut types: Vec<_> = match CATALOGUE_DIR.get_dir("types") {
-        Some(directory) => directory.files().collect(),
-        None => Vec::new(),
-    };
-    types.sort_by(|left, right| left.path().cmp(right.path()));
+/// The runtime catalogue directory candidates, in resolution order.
+///
+/// 1. `CONVEYOR_CATALOGUE_DIR` (explicit override),
+/// 2. `CONVEYOR_RECORD_ROOT/seed/processes`,
+/// 3. `<working_dir>/seed/processes` (the repository checkout's `./seed/processes`),
+/// 4. `/srv/repo/seed/processes` (the image's copied seed tree),
+/// 5. the optional dev/test fallback (`CARGO_MANIFEST_DIR/../../seed/processes`).
+pub fn catalogue_dir_candidates(
+    configured: Option<&Path>,
+    record_root: Option<&Path>,
+    working_dir: &Path,
+    dev_fallback: Option<&Path>,
+) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(path) = configured {
+        candidates.push(path.to_path_buf());
+    }
+    if let Some(root) = record_root {
+        candidates.push(root.join("seed").join("processes"));
+    }
+    candidates.push(working_dir.join("seed").join("processes"));
+    candidates.push(Path::new(IMAGE_RECORD_ROOT).join("seed").join("processes"));
+    if let Some(path) = dev_fallback {
+        candidates.push(path.to_path_buf());
+    }
+    candidates
+}
 
-    let mut parsed = Vec::with_capacity(types.len());
-    for file in types {
-        let path = path_of(file.path());
-        let yaml = file
-            .contents_utf8()
-            .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
-        parsed.push(parse_type_file(&path, yaml)?);
+/// Return the first candidate that is a directory, or a typed error listing every path tried.
+pub fn resolve_catalogue_dir(
+    configured: Option<&Path>,
+    record_root: Option<&Path>,
+    working_dir: &Path,
+    dev_fallback: Option<&Path>,
+) -> Result<PathBuf, ProcessSeedError> {
+    let searched = catalogue_dir_candidates(configured, record_root, working_dir, dev_fallback);
+    match searched.iter().find(|candidate| candidate.is_dir()) {
+        Some(found) => Ok(found.clone()),
+        None => Err(ProcessSeedError::CatalogueDirMissing { searched }),
+    }
+}
+
+/// Resolve the process catalogue directory from the runtime environment.
+///
+/// Reads `CONVEYOR_CATALOGUE_DIR` and `CONVEYOR_RECORD_ROOT`; the compile-time
+/// `CARGO_MANIFEST_DIR/../../seed/processes` path is a development/test fallback only (its
+/// content is still read from disk at runtime, never embedded) and is omitted from release
+/// builds.
+pub fn catalogue_dir() -> Result<PathBuf, ProcessSeedError> {
+    let configured = env_path(CATALOGUE_DIR_ENV);
+    let record_root = env_path(RECORD_ROOT_ENV);
+    let working_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    #[cfg(any(test, debug_assertions))]
+    let dev_fallback = Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../seed/processes"));
+    #[cfg(not(any(test, debug_assertions)))]
+    let dev_fallback: Option<PathBuf> = None;
+    resolve_catalogue_dir(
+        configured.as_deref(),
+        record_root.as_deref(),
+        &working_dir,
+        dev_fallback.as_deref(),
+    )
+}
+
+fn env_path(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Read the process catalogue from the resolved runtime directory.
+pub fn catalogue() -> Result<ProcessCatalogue, ProcessSeedError> {
+    let dir = catalogue_dir()?;
+    catalogue_from(&dir)
+}
+
+/// Read the process catalogue from an explicit directory: sorted `types/*.yaml`, optional
+/// `named.yaml` and `maps.yaml`, and sorted `workflows/*.yaml`. A missing directory or unreadable
+/// file returns a typed [`ProcessSeedError`]; an empty directory yields an empty catalogue.
+pub fn catalogue_from(root: &Path) -> Result<ProcessCatalogue, ProcessSeedError> {
+    if !root.is_dir() {
+        return Err(ProcessSeedError::CatalogueDirMissing {
+            searched: vec![root.to_path_buf()],
+        });
     }
 
-    let named = match CATALOGUE_DIR.get_file("named.yaml") {
-        Some(file) => {
-            let path = path_of(file.path());
-            let yaml = file
-                .contents_utf8()
-                .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
-            Some(parse_named_file(&path, yaml)?)
+    let mut parsed = Vec::new();
+    for (relative, path) in yaml_files_in(root, "types")? {
+        let yaml = read_catalogue_file(&path, &relative)?;
+        parsed.push(parse_type_file(&relative, &yaml)?);
+    }
+
+    let named = match optional_file(root, "named.yaml") {
+        Some((relative, path)) => {
+            let yaml = read_catalogue_file(&path, &relative)?;
+            Some(parse_named_file(&relative, &yaml)?)
         }
         None => None,
     };
 
-    let maps = match CATALOGUE_DIR.get_file("maps.yaml") {
-        Some(file) => {
-            let path = path_of(file.path());
-            let yaml = file
-                .contents_utf8()
-                .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
-            parse_maps_file(&path, yaml)?
+    let maps = match optional_file(root, "maps.yaml") {
+        Some((relative, path)) => {
+            let yaml = read_catalogue_file(&path, &relative)?;
+            parse_maps_file(&relative, &yaml)?
         }
         None => Vec::new(),
     };
 
     // One file per family is enough, but a directory lets a catalogue grow a family at a time
     // without every addition rewriting one large file. Path order keeps the apply deterministic.
-    let mut workflow_files: Vec<_> = match CATALOGUE_DIR.get_dir("workflows") {
-        Some(directory) => directory.files().collect(),
-        None => Vec::new(),
-    };
-    workflow_files.sort_by(|left, right| left.path().cmp(right.path()));
     let mut workflows = Vec::new();
-    for file in workflow_files {
-        let path = path_of(file.path());
-        let yaml = file
-            .contents_utf8()
-            .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
-        workflows.extend(parse_workflows_file(&path, yaml)?);
+    for (relative, path) in yaml_files_in(root, "workflows")? {
+        let yaml = read_catalogue_file(&path, &relative)?;
+        workflows.extend(parse_workflows_file(&relative, &yaml)?);
     }
 
     let catalogue = ProcessCatalogue {
@@ -1374,6 +1458,60 @@ pub fn catalogue() -> Result<ProcessCatalogue, ProcessSeedError> {
     };
     check_catalogue_uniqueness(&catalogue)?;
     Ok(catalogue)
+}
+
+/// The `.yaml` files directly under `root/<subdir>`, sorted by their catalogue-relative path.
+/// A missing subdirectory is empty (a catalogue may grow a family later); a read error is typed.
+fn yaml_files_in(root: &Path, subdir: &str) -> Result<Vec<(String, PathBuf)>, ProcessSeedError> {
+    let directory = root.join(subdir);
+    if !directory.exists() {
+        return Ok(Vec::new());
+    }
+    if !directory.is_dir() {
+        return Err(ProcessSeedError::Read {
+            file: format!("{subdir}/"),
+            source: std::io::Error::new(
+                std::io::ErrorKind::NotADirectory,
+                format!("{} is not a directory", directory.display()),
+            ),
+        });
+    }
+    let entries = std::fs::read_dir(&directory).map_err(|source| ProcessSeedError::Read {
+        file: format!("{subdir}/"),
+        source,
+    })?;
+    let mut files = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|source| ProcessSeedError::Read {
+            file: format!("{subdir}/"),
+            source,
+        })?;
+        let path = entry.path();
+        if path.extension() != Some(OsStr::new("yaml")) || !path.is_file() {
+            continue;
+        }
+        let Some(name) = path.file_name().and_then(OsStr::to_str) else {
+            continue;
+        };
+        files.push((format!("{subdir}/{name}"), path));
+    }
+    files.sort_by(|left, right| left.0.cmp(&right.0));
+    Ok(files)
+}
+
+fn optional_file(root: &Path, name: &str) -> Option<(String, PathBuf)> {
+    let path = root.join(name);
+    path.is_file().then(|| (name.to_owned(), path))
+}
+
+fn read_catalogue_file(path: &Path, relative: &str) -> Result<String, ProcessSeedError> {
+    let bytes = std::fs::read(path).map_err(|source| ProcessSeedError::Read {
+        file: relative.to_owned(),
+        source,
+    })?;
+    String::from_utf8(bytes).map_err(|_| ProcessSeedError::NotUtf8 {
+        file: relative.to_owned(),
+    })
 }
 
 /// SOP, agent and process keys are tenant-unique, so a key defined by two files would be applied
@@ -1453,10 +1591,6 @@ fn record_processes(
         }
     }
     Ok(())
-}
-
-fn path_of(path: &std::path::Path) -> String {
-    path.to_string_lossy().into_owned()
 }
 
 // ── apply ────────────────────────────────────────────────────────────────────────────────────
@@ -1577,16 +1711,16 @@ pub async fn reconcile_agent_models(
     Ok(updated)
 }
 
-/// Apply the embedded catalogue to one tenant: one transaction, look-up-first, published keys
+/// Apply the runtime catalogue to one tenant: one transaction, look-up-first, published keys
 /// untouched. A second run returns the all-zero [`SeedCounts`] and creates no version 2.
 pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, ProcessSeedError> {
     apply_catalogue(pool, tenant, ApplyMode::SkipPublished).await
 }
 
-/// Apply the embedded catalogue and reconcile published seed workflows and processes.
+/// Apply the runtime catalogue and reconcile published seed workflows and processes.
 ///
 /// Missing rows are installed as [`apply_all`] installs them. A published workflow or process
-/// whose seed-owned definition differs from the embedded seed gets one new published version
+/// whose seed-owned definition differs from the seed gets one new published version
 /// (the prior version is retired); an unchanged key is untouched. Tenant-scoped by the same
 /// scoped transaction and idempotent: a second run returns the all-zero [`SeedCounts`].
 ///
@@ -1761,7 +1895,7 @@ pub async fn apply_content_procedures(
     Ok(state.counts)
 }
 
-/// Apply ONE embedded type file to one tenant.
+/// Apply ONE type file from the runtime catalogue to one tenant.
 ///
 /// The shared dev fixture needs the start card's process without importing the whole 292;
 /// `seed::catalogue` (this crate) calls this for `project_start_request_analysis`. The file is

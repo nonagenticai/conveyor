@@ -1832,6 +1832,10 @@ async fn blog_dossier_merge(
     let mut merged = merge(&dossiers);
     merged.dossier = enrich_capture_metadata(&mut *tx, &ctx, merged.dossier).await?;
     merged.dossier = enrich_repo_path_metadata(&mut *tx, &ctx, merged.dossier).await?;
+    // The merged dossier the review certifies and publish ships must declare the effective RQ
+    // stances its own evidence justifies (`blog.contract_build` downgrades design-only supports/
+    // refutes to context); normalize `[meta].rqs` here so dossier and manifest always agree.
+    conveyor_blog::evidence::normalize_dossier_rqs(&mut merged.dossier);
     let toml = merged
         .dossier
         .to_toml()
@@ -3998,9 +4002,13 @@ async fn blog_review_fix(
 ) -> Result<ReviewFixOut, ActionError> {
     let request: conveyor_blog::FixerRequest = parse_object_or_text(&input.request, "request")?;
     let next = conveyor_blog::apply_fixer(&input.sections, &request).map_err(|error| {
+        let code = match error {
+            conveyor_blog::FixerError::FrozenClaim => "frozen_claim_immutable",
+            conveyor_blog::FixerError::UnknownBeat(_) => "unknown_beat",
+        };
         ActionError::invalid_input(vec![FieldError {
             field: "request.failing_beat".to_owned(),
-            code: "unknown_beat".to_owned(),
+            code: code.to_owned(),
             detail: error.to_string(),
         }])
     })?;
@@ -4451,6 +4459,67 @@ fn dossier_process_leak_error(leak: &conveyor_blog::DossierProcessLeak) -> Actio
     )
 }
 
+/// The capture status of the first unbuilt/design artefact note in the dossier, when present.
+fn dossier_design_status(dossier_toml: Option<&str>) -> Option<String> {
+    let toml = dossier_toml?.trim();
+    if toml.is_empty() {
+        return None;
+    }
+    let dossier = conveyor_blog::Dossier::parse_toml(toml).ok()?;
+    dossier.artefact.iter().find_map(|artefact| {
+        let metadata =
+            conveyor_blog::CaptureMetadata::from_note(artefact.note.as_deref().unwrap_or(""));
+        if metadata.status_is_unbuilt() {
+            Some(metadata.status.unwrap_or_else(|| "design".to_owned()))
+        } else {
+            None
+        }
+    })
+}
+
+/// Refuse to target the frozen manifest claim beat.
+///
+/// The claim beat carries the contract claim verbatim and the renderer refuses any article whose
+/// claim beat no longer contains it (`claim_absent_from_lede`). A present-tense brief claim
+/// flagged `unbuilt_as_built` against design-only artefacts is a contract/claim-evidence
+/// incoherence: the review fixer cannot repair it, so review fails fast naming the frozen claim
+/// and the design capture status instead of looping the fixer.
+fn frozen_claim_target_error(
+    frozen_claim: &str,
+    failure_reason: &str,
+    dossier_toml: Option<&str>,
+) -> ActionError {
+    let lower = failure_reason.to_ascii_lowercase();
+    let unbuilt_signal = lower.contains("unbuilt")
+        || lower.contains("built")
+        || lower.contains("design-only")
+        || lower.contains("design only")
+        || lower.contains("present-tense")
+        || lower.contains("present tense");
+    if unbuilt_signal && let Some(status) = dossier_design_status(dossier_toml) {
+        return bad(
+            "contract_claim_incoherence",
+            format!(
+                "the frozen manifest claim {frozen_claim:?} in the claim beat is present-tense and \
+                 failed the fact gate ({failure_reason:?}) against design-only dossier artefacts \
+                 (capture_status={status}): the review fixer cannot rewrite the frozen claim beat. \
+                 Change the brief claim so it is design-attributed (for example 'a design document \
+                 dated ... proposes ...') or supply a built/dated artefact whose capture_status is \
+                 not design, then rerun review."
+            ),
+        );
+    }
+    bad(
+        "frozen_claim_immutable",
+        format!(
+            "the frozen manifest claim {frozen_claim:?} in the claim beat cannot be rewritten by \
+             the review fixer (failure: {failure_reason:?}); the claim beat carries the contract \
+             claim verbatim and review may only change other beats. Fix the contract claim or the \
+             failing beat outside the claim beat, then rerun review."
+        ),
+    )
+}
+
 /// Derive the structural beat from the first actual failure, refusing typed when none maps.
 fn derive_review_target(
     verdict: &conveyor_blog::EditorVerdict,
@@ -4478,6 +4547,23 @@ fn derive_review_target(
     if let Some(convergence) = convergence
         && !convergence.ok
     {
+        // A failing sentence in the frozen claim beat is never a fixer target: fail fast with
+        // the contract/claim-evidence error even when another failing sentence comes first.
+        if let Some(failing) = convergence.failing.iter().find(|failing| {
+            conveyor_blog::beat_for_text(sections, &failing.sentence).as_deref()
+                == Some(conveyor_blog::FROZEN_CLAIM_BEAT)
+        }) {
+            let frozen_claim = sections
+                .beats
+                .get(conveyor_blog::FROZEN_CLAIM_BEAT)
+                .cloned()
+                .unwrap_or_else(|| failing.sentence.clone());
+            return Err(frozen_claim_target_error(
+                &frozen_claim,
+                &failing.reason,
+                dossier_toml,
+            ));
+        }
         let failing = convergence.failing.first().ok_or_else(|| {
             bad(
                 "review_target_underivable",
@@ -4493,6 +4579,18 @@ fn derive_review_target(
                 ),
             )
         })?;
+        if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
+            let frozen_claim = sections
+                .beats
+                .get(&beat)
+                .cloned()
+                .unwrap_or_else(|| failing.sentence.clone());
+            return Err(frozen_claim_target_error(
+                &frozen_claim,
+                &failing.reason,
+                dossier_toml,
+            ));
+        }
         let mut reason = failing.reason.clone();
         if conveyor_blog::claim_map::process_leak_reason(&failing.sentence).is_some()
             && !reason.to_ascii_lowercase().contains("process_leak")
@@ -4528,6 +4626,19 @@ fn derive_review_target(
                         "editor row {} maps to beat {beat:?}, which the article does not carry",
                         verdict.row.checklist_row()
                     ),
+                ));
+            }
+            if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
+                let frozen_claim = sections
+                    .beats
+                    .get(&beat)
+                    .cloned()
+                    .unwrap_or_else(|| verdict.quote.clone());
+                let failure_reason = format!("{} {}", verdict.quote, verdict.reason);
+                return Err(frozen_claim_target_error(
+                    &frozen_claim,
+                    &failure_reason,
+                    dossier_toml,
                 ));
             }
             let mut reason = if verdict.reason.trim().is_empty() {
@@ -4599,6 +4710,18 @@ fn derive_review_target(
                         "check rule {:?} maps to beat {beat:?}, which the article does not carry",
                         finding.rule
                     ),
+                ));
+            }
+            if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
+                let frozen_claim = sections
+                    .beats
+                    .get(beat)
+                    .cloned()
+                    .unwrap_or_else(|| finding.message.clone());
+                return Err(frozen_claim_target_error(
+                    &frozen_claim,
+                    &finding.message,
+                    dossier_toml,
                 ));
             }
             let mut reason = format!(
@@ -6050,6 +6173,48 @@ async fn blog_contract_build(
             ));
         }
         rq_pairs.push((id.to_owned(), stance));
+    }
+
+    // The manifest contract and the merged dossier it names must agree on the effective RQ
+    // stances; a legacy dossier whose [meta].rqs was not normalized fails fast with an actionable
+    // contract error instead of surfacing later as an editor evidence failure.
+    if let Some(toml) = input
+        .dossier_toml
+        .as_deref()
+        .map(str::trim)
+        .filter(|toml| !toml.is_empty())
+    {
+        let dossier = Dossier::parse_toml(toml)
+            .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?;
+        let have: Vec<String> = dossier
+            .meta
+            .rqs
+            .iter()
+            .map(|entry| entry.trim())
+            .filter(|entry| !entry.is_empty())
+            .map(str::to_owned)
+            .collect();
+        if !have.is_empty() {
+            let expected: Vec<String> = rq_pairs
+                .iter()
+                .map(|(id, stance)| format!("{id}:{stance}"))
+                .collect();
+            let mut have_sorted = have.clone();
+            have_sorted.sort();
+            let mut expected_sorted = expected.clone();
+            expected_sorted.sort();
+            if have_sorted != expected_sorted {
+                return Err(contract_error(
+                    "rqs",
+                    "dossier_rqs_incoherent",
+                    format!(
+                        "the effective contract rqs [{}] do not match the merged dossier                          [meta].rqs [{}]; the dossier and manifest must agree on the effective RQ                          stances (rerun blog.dossier_merge so it normalizes [meta].rqs against the                          dossier evidence, or make the brief rqs coherent with the evidence level)",
+                        expected.join(", "),
+                        have.join(", ")
+                    ),
+                ));
+            }
+        }
     }
 
     let mut sources: Vec<String> = input
