@@ -474,9 +474,15 @@ is_behind() {
 # last 20 lines are printed on failure, the full log is kept for inspection, and the name is
 # recorded for the one-line refusal. A failure is recorded, never propagated: `set -e` must reach
 # the refusal line.
-CHECK_TMP="$PWD/.gate-tmp"
+# One capture directory PER GATE PROCESS under the checkout's .gate-tmp: a nested invocation (a
+# Rust test inside check 2b runs `gate-affected.sh --self-test`) must never share or delete the
+# enclosing gate's capture files. #3332/#3461: the nested EXIT trap removed the caller's
+# .gate-tmp, the outer failure tail then ran on a missing file, and `set -e` exited rc=1 with
+# no named check.
+CHECK_TMP="$PWD/.gate-tmp/gate-$$"
 cleanup_gate_affected() {
   [ -n "${CHECK_TMP:-}" ] && rm -rf "$CHECK_TMP" 2>/dev/null || true
+  rmdir "$PWD/.gate-tmp" 2>/dev/null || true
   if [ "${GATE_SERVICES_LIB:-0}" = 1 ]; then gate_services_cleanup; fi
 }
 trap cleanup_gate_affected EXIT
@@ -490,6 +496,21 @@ record_failure() {
     *) FAILED_CHECKS="${FAILED_CHECKS:+$FAILED_CHECKS, }$1" ;;
   esac
 }
+# Emit the failure header and the captured tail for a named check. A missing or unreadable
+# capture is itself reported by name and can never abort the gate under `set -e` before the
+# refusal line — a deleted log used to make `tail` fail inside the failure reporter and exit
+# rc=1 with no named check (#3332/#3461).
+report_failed_check() {
+  local name="$1" log="$2" rc_code="${3:-1}"
+  echo "FAILED check: $name — last 20 lines of its output:"
+  if [ -f "$log" ]; then
+    tail -20 "$log" 2>/dev/null || true
+  else
+    echo "  (capture log $log is missing; the check exited $rc_code)"
+  fi
+  failed=1
+  record_failure "$name"
+}
 # $1 = 1 re-emits a passing command's output (the checks that printed before); 0 swallows it
 # (the three that deliberately redirected to /dev/null). A failure always names the check and
 # prints the last 20 lines, and the capture is removed on exit so it never enters a diff.
@@ -499,32 +520,105 @@ _run_check() {
   # NOT `log`: run_guarded and run_package_tests assign a global `log`, and bash's dynamic
   # scoping would bind it to this local, deleting the capture before it is re-emitted.
   local _check_log="$CHECK_TMP/check-${CHECK_N}.log"
-  mkdir -p "$CHECK_TMP"
+  mkdir -p "$CHECK_TMP" 2>/dev/null || true
   # Run in a subshell so run_guarded's `exit 75` (the build queue is busy) returns here instead
   # of terminating the whole gate with the GATE BUSY text trapped in the removed capture. The
   # busy line and guard message are re-emitted and 75 is propagated, never recorded as a failure.
   local rc=0
   ( "$@" ) >"$_check_log" 2>&1 || rc=$?
   if [ "$rc" -eq 75 ]; then
-    cat "$_check_log"
-    rm -f "$_check_log"
+    if [ -f "$_check_log" ]; then cat "$_check_log" 2>/dev/null || true; else
+      echo "gate-affected: check '$name' exited 75 (GATE BUSY) and its capture was missing" >&2
+    fi
+    rm -f "$_check_log" 2>/dev/null || true
     exit 75
   fi
   if [ "$rc" -eq 0 ]; then
     CHECK_RC=0
-    if [ "$show" -eq 1 ]; then cat "$_check_log"; fi
-    rm -f "$_check_log"
+    if [ "$show" -eq 1 ] && [ -f "$_check_log" ]; then cat "$_check_log" 2>/dev/null || true; fi
+    rm -f "$_check_log" 2>/dev/null || true
     return 0
   fi
   CHECK_RC=1
-  echo "FAILED check: $name — last 20 lines of its output:"
-  tail -20 "$_check_log"
-  failed=1
-  record_failure "$name"
+  report_failed_check "$name" "$_check_log" "$rc"
   return 0
 }
 run_check() { _run_check 1 "$@"; }
 run_check_quiet() { _run_check 0 "$@"; }
+# Run a named check in the main shell, capturing its output under CHECK_TMP: a pass replays the
+# output, a failure prints the last 20 lines and records the name. Serial check-5 commands use
+# this so no check can set `failed=1` without naming itself (#2501/#3332).
+run_named() {
+  local name="$1"; shift
+  CHECK_N=$((CHECK_N + 1))
+  local _named_log="$CHECK_TMP/check-${CHECK_N}.log"
+  mkdir -p "$CHECK_TMP" 2>/dev/null || true
+  local rc=0
+  "$@" >"$_named_log" 2>&1 || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    cat "$_named_log" 2>/dev/null || true
+    rm -f "$_named_log" 2>/dev/null || true
+    return 0
+  fi
+  report_failed_check "$name" "$_named_log" "$rc"
+  rm -f "$_named_log" 2>/dev/null || true
+  return 0
+}
+# #3332: run independent check-5 subcommands with bounded parallelism (GATE_CHECK5_JOBS, default
+# 4). Each command's output is captured to its own file and replayed in list order after the
+# batch drains, so the log stays deterministic and every command still runs when one fails.
+# A failure is named and recorded like run_check's; a missing status file is a named failure,
+# never a silent pass or abort. Commands are self-contained (no shared checkout/TMPDIR writes).
+run_check5_parallel() {
+  local -a specs=("$@")
+  local n=${#specs[@]} i=0 active=0 jobs="${GATE_CHECK5_JOBS:-4}"
+  case "$jobs" in ''|*[!0-9]*) jobs=4 ;; esac
+  [ "$jobs" -ge 1 ] 2>/dev/null || jobs=4
+  local tmpd
+  if ! tmpd="$(mktemp -d "${TMPDIR:-/tmp}/gate-check5.XXXXXX")"; then
+    report_failed_check "check 5: parallel batch" "$CHECK_TMP/check5-batch.log" 1
+    return 0
+  fi
+  local -a pids=()
+  local spec name cmd rc c_rc
+  while [ "$i" -lt "$n" ]; do
+    spec="${specs[$i]}"
+    name="${spec%%|*}"
+    cmd="${spec#*|}"
+    (
+      c_rc=0
+      bash -c "$cmd" >"$tmpd/out.$i" 2>&1 || c_rc=$?
+      printf '%s\n' "$c_rc" > "$tmpd/rc.$i"
+    ) &
+    pids+=("$!")
+    active=$((active + 1))
+    if [ "$active" -ge "$jobs" ]; then
+      wait "${pids[@]}" 2>/dev/null || true
+      pids=()
+      active=0
+    fi
+    i=$((i + 1))
+  done
+  if [ "$active" -gt 0 ]; then
+    wait "${pids[@]}" 2>/dev/null || true
+  fi
+  i=0
+  while [ "$i" -lt "$n" ]; do
+    spec="${specs[$i]}"
+    name="${spec%%|*}"
+    echo "check 5: $name"
+    rc="$(cat "$tmpd/rc.$i" 2>/dev/null || echo 1)"
+    case "$rc" in ''|*[!0-9]*) rc=1 ;; esac
+    if [ "$rc" -eq 0 ]; then
+      if [ -f "$tmpd/out.$i" ]; then cat "$tmpd/out.$i" 2>/dev/null || true; fi
+    else
+      report_failed_check "check 5: $name" "$tmpd/out.$i" "$rc"
+    fi
+    i=$((i + 1))
+  done
+  rm -rf "$tmpd" 2>/dev/null || true
+  return 0
+}
 refusal_line() {
   printf 'gate-affected: REFUSED — failing: %s\n' "${FAILED_CHECKS:-unknown}"
 }
@@ -544,6 +638,9 @@ final_decision() {
 refuse_now() { if ! final_decision; then exit 1; fi; }
 
 if [ "$MODE" = "self-test" ]; then
+  # A test inside the enclosing gate's check 2b runs this self-test. Give it a private temp dir
+  # so its EXIT trap can never remove the caller's $PWD/.gate-tmp captures (#3332/#3461).
+  CHECK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-selftest.XXXXXX")"
   pass=0; failed=0
   check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
   got="$(printf '%s\n' \
@@ -738,7 +835,8 @@ fi
 # green, and the refusal line carries the name. scripts/ci/tests/gate_failure_names.sh drives it.
 if [ "$MODE" = "check-report-selftest" ]; then
   _crt="$(mktemp -d "${TMPDIR:-/tmp}/gate-check-report.XXXXXX")"
-  CHECK_TMP="$_crt"; CHECK_N=0; FAILED_CHECKS=""; failed=0
+  CHECK_TMP="$_crt/logs"; mkdir -p "$CHECK_TMP"
+  CHECK_N=0; FAILED_CHECKS=""; failed=0
   named=1; green=1
   run_check "fixture passes" true >"$_crt/pass.out" 2>&1
   if [ "$failed" -ne 0 ] || [ -n "$FAILED_CHECKS" ]; then green=0; fi
@@ -746,6 +844,22 @@ if [ "$MODE" = "check-report-selftest" ]; then
   if [ "$failed" -ne 1 ] || [ "$FAILED_CHECKS" != "fixture fails" ]; then named=0; fi
   grep -q 'FAILED check: fixture fails' "$_crt/fail.out" || named=0
   grep -q 'deliberate-failure-marker' "$_crt/fail.out" || named=0
+  # #3332/#3461: a check whose capture disappears mid-run must still be named and recorded —
+  # never a silent rc=1 abort from the failure reporter under `set -e`.
+  failed=0; FAILED_CHECKS=""
+  run_check "fixture deletes its capture" \
+    bash -c 'rm -rf "$1"; echo lost-marker; exit 9' _ "$CHECK_TMP" >"$_crt/missing.out" 2>&1
+  if [ "$failed" -ne 1 ] || [ "$FAILED_CHECKS" != "fixture deletes its capture" ]; then named=0; fi
+  grep -q 'FAILED check: fixture deletes its capture' "$_crt/missing.out" || named=0
+  grep -q 'capture log .* is missing; the check exited 9' "$_crt/missing.out" || named=0
+  # A failing check-5 parallel spec is named and recorded like any other check.
+  failed=0; FAILED_CHECKS=""
+  run_check5_parallel "fixture5 passes|true" \
+    "fixture5 fails|bash -c 'echo five-marker; exit 3'" >"$_crt/parallel.out" 2>&1
+  if [ "$failed" -ne 1 ] || [ "$FAILED_CHECKS" != "check 5: fixture5 fails" ]; then named=0; fi
+  grep -q 'FAILED check: check 5: fixture5 fails' "$_crt/parallel.out" || named=0
+  grep -q 'five-marker' "$_crt/parallel.out" || named=0
+  failed=1; FAILED_CHECKS="fixture fails"  # fixture-state
   refusal_line >"$_crt/refusal.out"
   grep -q 'gate-affected: REFUSED — failing: fixture fails' "$_crt/refusal.out" || named=0
   dec=0
@@ -757,6 +871,8 @@ if [ "$MODE" = "check-report-selftest" ]; then
   ( final_decision ) >/dev/null 2>&1 || dec=$?
   [ "$dec" -eq 0 ] || green=0
   cat "$_crt/fail.out"
+  cat "$_crt/missing.out"
+  cat "$_crt/parallel.out"
   cat "$_crt/refusal.out"
   echo "gate-affected check-report self-test: named-failure=$named passing-green=$green"
   rm -rf "$_crt"
@@ -996,60 +1112,10 @@ fi
 # requires changing cargo-guard.py (#3332).
 export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
 
-# #3332: run independent check-5 subcommands with bounded parallelism (GATE_CHECK5_JOBS, default
-# 4). Each command's output is captured to its own file and replayed in list order after the
-# batch drains, so the log stays deterministic and every command still runs when one fails.
-# Failure semantics match the serial form: any non-zero status sets `failed=1` and the refusal
-# is unchanged. Commands are self-contained (no shared checkout/TMPDIR writes).
-run_check5_parallel() {
-  local -a specs=("$@")
-  local n=${#specs[@]} i=0 active=0 jobs="${GATE_CHECK5_JOBS:-4}"
-  case "$jobs" in ''|*[!0-9]*) jobs=4 ;; esac
-  [ "$jobs" -ge 1 ] 2>/dev/null || jobs=4
-  local tmpd
-  tmpd="$(mktemp -d "${TMPDIR:-/tmp}/gate-check5.XXXXXX")" || return 1
-  local -a pids=()
-  local spec name cmd rc c_rc
-  while [ "$i" -lt "$n" ]; do
-    spec="${specs[$i]}"
-    name="${spec%%|*}"
-    cmd="${spec#*|}"
-    (
-      c_rc=0
-      bash -c "$cmd" >"$tmpd/out.$i" 2>&1 || c_rc=$?
-      printf '%s\n' "$c_rc" > "$tmpd/rc.$i"
-    ) &
-    pids+=("$!")
-    active=$((active + 1))
-    if [ "$active" -ge "$jobs" ]; then
-      wait "${pids[@]}" 2>/dev/null || true
-      pids=()
-      active=0
-    fi
-    i=$((i + 1))
-  done
-  if [ "$active" -gt 0 ]; then
-    wait "${pids[@]}" 2>/dev/null || true
-  fi
-  i=0
-  while [ "$i" -lt "$n" ]; do
-    spec="${specs[$i]}"
-    name="${spec%%|*}"
-    echo "check 5: $name"
-    if [ -f "$tmpd/out.$i" ]; then cat "$tmpd/out.$i"; fi
-    rc="$(cat "$tmpd/rc.$i" 2>/dev/null || echo 1)"
-    case "$rc" in ''|*[!0-9]*) rc=1 ;; esac
-    if [ "$rc" -ne 0 ]; then failed=1; fi
-    i=$((i + 1))
-  done
-  rm -rf "$tmpd"
-  return 0
-}
-
 # ── 5. the cheap invariants — FIRST, so a static failure refuses before the compile ─────────
-echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
-echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
-echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
+run_named "check 5: cargo fmt" cargo fmt --all -- --check
+run_named "check 5: cargo metadata --locked" bash -c 'cargo metadata --locked --format-version 1 >/dev/null'
+run_named "check 5: migration ledger" python3 scripts/check-migration-ledger.py --check
 
 # #3332: the self-contained static checks run as one bounded-parallel batch (run_check5_parallel
 # above); output is replayed in list order after the batch drains. Checks that touch the checkout
@@ -1105,10 +1171,10 @@ fi
 # The queue's own mechanisms (#2101): the pinned toolchain and the retrying apt install. Each
 # is offline and sub-second, and each fails on the code path it guards.
 if [ -f scripts/ci/tests/install-tool.sh ]; then
-  check5_specs+=("pinned toolchain|bash scripts/ci/tests/install-tool.sh >/dev/null 2>&1")
+  check5_specs+=("pinned toolchain|bash scripts/ci/tests/install-tool.sh")
 fi
 if [ -f scripts/ci/tests/apt-install.sh ]; then
-  check5_specs+=("retrying apt install|bash scripts/ci/tests/apt-install.sh >/dev/null 2>&1")
+  check5_specs+=("retrying apt install|bash scripts/ci/tests/apt-install.sh")
 fi
 run_check5_parallel "${check5_specs[@]}"
 
@@ -1117,8 +1183,7 @@ run_check5_parallel "${check5_specs[@]}"
 # its first wired run found an installed skill with no Roles row.
 skill_diff_changed=0
 if bash scripts/ci/skill_diff.sh "$BASE" "$HEAD"; then
-  echo "check 5: check-skills"
-  python3 scripts/check-skills.py --check || failed=1
+  run_named "check 5: check-skills" python3 scripts/check-skills.py --check
   skill_diff_changed=1
 else
   echo "check 5: check-skills — skipped (no .claude/skills|agents change)"
@@ -1129,9 +1194,9 @@ fi
 # second time on a skill diff (#3332). Guarded for the sandbox fixtures without the checker.
 if [ -f scripts/check-skills.py ]; then
   if [ "$skill_diff_changed" = 0 ]; then
-    echo "check 5: check-skills (all)"; python3 scripts/check-skills.py --check || failed=1
+    run_named "check 5: check-skills (all)" python3 scripts/check-skills.py --check
   fi
-  echo "check 5: check-skills self-test"; python3 scripts/check-skills.py --self-test || failed=1
+  run_named "check 5: check-skills self-test" python3 scripts/check-skills.py --self-test
 fi
 # DCO 1.1, locally, over the same range and flag as ci-public.yml's `dco` job — a required
 # context. Measured 2026-12-10: conveyor#2022 was unmergeable because its claim marker commit had
@@ -1140,11 +1205,12 @@ fi
 # drive it. Skipped in a sandbox that does not carry `.claude/` (the selection fixtures).
 if [ -f .claude/hooks/tests/test-guards.py ]; then
   echo "check 5: guard fixtures"
-  guard_log="$(mktemp "${TMPDIR:-/tmp}/guard-fixtures.XXXXXX")"
+  guard_log="$CHECK_TMP/guard-fixtures.log"
+  mkdir -p "$CHECK_TMP" 2>/dev/null || true
   if ! python3 .claude/hooks/tests/test-guards.py >"$guard_log" 2>&1; then
-    cat "$guard_log"; failed=1
+    report_failed_check "check 5: guard fixtures" "$guard_log" 1
   fi
-  rm -f "$guard_log"
+  rm -f "$guard_log" 2>/dev/null || true
 else
   echo "check 5: guard fixtures — skipped (no .claude/hooks)"
 fi
@@ -1193,13 +1259,13 @@ if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.j
       RATCHET_BASE="$(git -C "$rb_wt" rev-parse HEAD)"
     else
       echo "check 5: evidence ratchet base rebuild failed" >&2
-      failed=1
+      failed=1; record_failure "check 5: evidence ratchet base rebuild"
     fi
     git worktree remove --force "$rb_wt" >/dev/null 2>&1 || true
     rm -rf "$rb_tmp"
   fi
   if git cat-file -e "$RATCHET_BASE:docs/design/data/standards.js" 2>/dev/null; then
-    echo "check 5: evidence ratchet"; python3 scripts/check-evidence-ratchet.py --base "$RATCHET_BASE" || failed=1
+    run_named "check 5: evidence ratchet" python3 scripts/check-evidence-ratchet.py --base "$RATCHET_BASE"
   else
     echo "check 5: evidence ratchet — skipped (no standards record at $BASE or refs/heads/design-pack-live)"
   fi
@@ -1209,27 +1275,27 @@ fi
 # The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
 if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
-  echo "check 5: claims ledger"; python3 -I scripts/verify-claims.py --check || failed=1
-  echo "check 5: claims ledger tests"; python3 -I scripts/ci/tests/test_verify_claims.py || failed=1
+  run_named "check 5: claims ledger" python3 -I scripts/verify-claims.py --check
+  run_named "check 5: claims ledger tests" python3 -I scripts/ci/tests/test_verify_claims.py
   # #2495: the published coverage document's claim feed is held to the ledger and the registry.
-  echo "check 5: claims feed"; python3 -I scripts/ci/check-claims-feed.py || failed=1
-  echo "check 5: claims feed tests"; python3 -I scripts/ci/tests/test_claims_feed.py || failed=1
+  run_named "check 5: claims feed" python3 -I scripts/ci/check-claims-feed.py
+  run_named "check 5: claims feed tests" python3 -I scripts/ci/tests/test_claims_feed.py
   # #2496: every non-PROVEN action row is proven or owned — the residual set is exact, and each
   # residual names a class, an owner and a review date. The self-test proves the pure rules (an
   # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test drives
   # the classifier, so neither can rot unnoticed.
-  echo "check 5: action residuals"; python3 -I scripts/claims/action-residuals.py --check || failed=1
-  echo "check 5: action residuals self-test"; python3 -I scripts/claims/action-residuals.py --self-test || failed=1
-  echo "check 5: action residuals tests"; python3 -I scripts/ci/tests/test_action_residuals.py || failed=1
+  run_named "check 5: action residuals" python3 -I scripts/claims/action-residuals.py --check
+  run_named "check 5: action residuals self-test" python3 -I scripts/claims/action-residuals.py --self-test
+  run_named "check 5: action residuals tests" python3 -I scripts/ci/tests/test_action_residuals.py
 else
   echo "check 5: claims ledger (no claim source in the diff)"
 fi
 # #2414: the re-authoring batch, decision driver and publish driver are fixtures too; the
 # diff-scoped check runs them when a reauthor source or the owner seed changes.
 if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/reauthor-outputs\.py|scripts/decide-gates\.py|scripts/publish-reauth\.py|seed/reauthor-owners\.json|scripts/ci/tests/test_reauthor_outputs\.py|scripts/ci/tests/test_decide_gates\.py|scripts/ci/tests/test_publish_reauth\.py)$'; then
-  echo "check 5: reauthor outputs"; python3 -I scripts/ci/tests/test_reauthor_outputs.py || failed=1
-  echo "check 5: decide gates"; python3 -I scripts/ci/tests/test_decide_gates.py || failed=1
-  echo "check 5: publish reauth"; python3 -I scripts/ci/tests/test_publish_reauth.py || failed=1
+  run_named "check 5: reauthor outputs" python3 -I scripts/ci/tests/test_reauthor_outputs.py
+  run_named "check 5: decide gates" python3 -I scripts/ci/tests/test_decide_gates.py
+  run_named "check 5: publish reauth" python3 -I scripts/ci/tests/test_publish_reauth.py
 else
   echo "check 5: reauthor outputs (no reauthor source in the diff)"
 fi
@@ -1242,25 +1308,23 @@ fi
 # three failed or why — the three pass in the identical tree locally, so the difference is the
 # runner's environment. `TMPDIR` is pointed inside the checkout because the runner's `/tmp` is
 # trusted for neither exec nor a sticky bit, and the tests write stub executables into it.
-tmp_for_tests="$PWD/.gate-tmp"
-mkdir -p "$tmp_for_tests"
+# Never the shared $PWD/.gate-tmp: deleting it would remove a concurrent gate's captures. The
+# per-process CHECK_TMP is under the checkout, so TMPDIR stays on exec-capable storage.
+tmp_for_tests="$CHECK_TMP/test-tmp"
+mkdir -p "$tmp_for_tests" 2>/dev/null || true
 for t in queue-alarm queue-heal served-spec-lock; do
   if [ -f "scripts/ci/tests/$t.py" ]; then
-    echo "check 5: $t"
-    if ! TMPDIR="$tmp_for_tests" python3 -I "scripts/ci/tests/$t.py" >"$tmp_for_tests/$t.log" 2>&1; then
-      echo "check 5: $t FAILED — last 20 lines of its output:"
-      tail -20 "$tmp_for_tests/$t.log"
-      failed=1
-    fi
+    run_named "check 5: $t" env TMPDIR="$tmp_for_tests" python3 -I "scripts/ci/tests/$t.py"
   fi
 done
-rm -rf "$tmp_for_tests"
+rm -rf "$tmp_for_tests" 2>/dev/null || true
 
 # A static failure refuses now: nothing below can change a static verdict, and running the
 # compile and the two suites before these 35 s of checks cost 72 minutes on run 49120702549
 # before a 0.045 s check refused (#2510). The same refusal, named the same way, in ~5 minutes.
 if [ "$failed" -ne 0 ]; then
   echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
+  refusal_line
   exit 1
 fi
 
@@ -1665,6 +1729,15 @@ if [ -n "$END_MAIN_TIP" ]; then
   echo "check 1a (end): origin/main $END_MAIN_TIP still merge-clean"
 fi
 
-rm -rf "$CHECK_TMP"
-bash scripts/ci/gate-stamp.sh
+# The stamp is the last write. Capture it so a failing gate-stamp.sh is named and recorded
+# instead of exiting rc=1 silently after check 2b.
+stamp_log="$(mktemp "${TMPDIR:-/tmp}/gate-stamp.XXXXXX")"
+if ! bash scripts/ci/gate-stamp.sh >"$stamp_log" 2>&1; then
+  report_failed_check "gate stamp" "$stamp_log" 1
+  rm -f "$stamp_log" 2>/dev/null || true
+  refuse_now
+fi
+cat "$stamp_log" 2>/dev/null || true
+rm -f "$stamp_log" 2>/dev/null || true
+rm -rf "$CHECK_TMP" 2>/dev/null || true
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"

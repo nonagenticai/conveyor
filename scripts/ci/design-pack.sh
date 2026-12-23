@@ -1053,7 +1053,15 @@ materialise_snapshot() {
 }
 
 build_pack() {
-  [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  # DESIGN_PACK_PREBUILT=1 is a workflow-step signal for this file's own modes: the CI data /
+  # surfaces jobs unpack the artifact built once by design-pack-build. A harness that sources
+  # this file with DESIGN_PACK_LIB_ONLY=1 calls build_pack explicitly to observe its calls, so
+  # a job-wide PREBUILT env must never turn that call into a silent no-op (#3332 design-data
+  # group 2: SNAPDATA.3, DPPIN.3 and the gate_remote_full offline-calls check all failed only in
+  # CI because DESIGN_PACK_PREBUILT=1 leaked into the nested harnesses).
+  if [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && [ "${DESIGN_PACK_LIB_ONLY:-0}" != "1" ]; then
+    return 0
+  fi
   # --no-fetch (the remote full gate on a host with no origin) materialises the pack from a
   # local ref only — fetch-design-pack.sh --offline reads refs/heads/design-pack-live or an
   # existing main/HEAD — and rebuilds from source without touching the network.
