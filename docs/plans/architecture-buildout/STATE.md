@@ -2412,8 +2412,13 @@ this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap
   data-architecture review/diagram captions and architecture package rebuilt (`192b5b2ec9`).
 - **Commits (local, signed; `6a8c430d49..9b7b0cc1c2`):** `38a27a709f`, `5a05871c4a`, `e01e165097`,
   `af60ea687d`, `e84500ea90`, `e9900c9f98`, `9ba9fe967d`, `9305b8d855`, `258a60e4bf`, `ec07fe9384`,
-  `192b5b2ec9`, `cf5e7f9e5f`, `ef5e26a9e8`, `4fb73f39c0`, `1e9f7ad9cf`, `9b7b0cc1c2` (plus this
-  ledger and generated-docs commits). 387 commits ahead of origin/main 2c86bfbc41, 0 behind.
+  `192b5b2ec9`, `cf5e7f9e5f`, `ef5e26a9e8`, `4fb73f39c0`, `1e9f7ad9cf`, `9b7b0cc1c2`,
+  `490ec7c269`, `9c22f6c781`, `6de0eef659`, `2cc1bb0ab9`, `fc4c971312`, `1e044b2e5f`,
+  `ebc5159084`, `3c3f5eee64` (plus this ledger and generated-docs commits). 396 commits ahead of
+  origin/main 0b85cd0257, 0 behind. Two further main merges landed after the renumbering:
+  `1e044b2e5f` (1ce39fff6d — blog publish body/quote fix, which changed
+  `crates/actions/src/invoke.rs` and invalidated the rework gate evidence until re-recorded) and
+  `3c3f5eee64` (0b85cd0257 — gate-affected string-constant digit fix; clean).
 - **Independent audit (`validator-deep`, read-only, over `6a8c430d49..9b7b0cc1c2`):** verdict NO with
   1 HIGH + 1 MEDIUM + lows; HIGH fixed — `docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md`
   still stated next free migration id 0276 (`db_not_seed_refactor.sh DBT.2` exit 1); now states 0277
@@ -2434,12 +2439,30 @@ this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap
   --check`; `build-v2-coverage.py --check`; `design-pack.sh --self-test`; `check_package.py`;
   `check_adm_phases.py`; `data_architecture_review.sh`; `PU3.5`, `ADMC.1–6`, `MSH.1–2`, `WFK.1–2`,
   `MATR.1`, `OUTG.3`, `PT2GOV`, `PRICING`; `git diff --check`.
-- **Pending / local reds:** T16/T2/T4 gate-evidence `--run` (cargo-guard queued; result recorded
-  below when it returns) and GEMBA-WALK gate evidence (local `--run` failed against occupied
-  8930/8932 servers of another session; reverted to HEAD, refresh via the post-push
-  `gate-evidence.yml` workflow or a fresh walk env); `gate-affected.sh` final run; independent
-  `validator-deep` audit of the session diff; generated docs rebuild after ledger edits.
-  **External blocker (not fixable in this session):** required contexts `design-pack` / `checks`
+- **Gate evidence refreshed locally at merged HEAD (all four `--check` validators exit 0):**
+  T16 SOP (16 tests), T2 decision ladder (22 tests), T4 coach (12 tests) re-recorded via their
+  `check-*-gate.py --run` scripts after the `1ce39fff6d` merge changed the bound
+  `crates/actions/src/invoke.rs`; the runs used an isolated Cargo profile config
+  (`profile.dev/test.package.conveyor-actions.opt-level=2` and
+  `conveyor-actions-derive.opt-level=1`) because the foreign `research-capability` worktree's
+  proc-macro artifact (emitting `research_deny_guard`) overwrote the shared-target derive rlib
+  and broke `conveyor-actions` compilation; GEMBA-WALK (55 named checks/tests: 3 shell scripts,
+  7 node test files, full walk Playwright suite) re-recorded under the machine browser lease
+  against the merged binary on our own walk env (port 8938, fresh `conveyor_walk27` DB on
+  s27-pg with 272 migrations + dev-seed + test-tenant, walk dev server port 8939, `E2E_PG_URL`
+  set; earlier attempt failed only because `presence.spec.ts` defaulted to port 55432). Evidence
+  commits: `6de0eef659` (T16+T4 pre-merge), `2cc1bb0ab9` (T2 pre-merge), `fc4c971312`
+  (GEMBA-WALK), `ebc5159084` (T16+T2+T4 at `1e044b2e5f`).
+- **Final `gate-affected.sh` at `3c3f5eee64` (local, `GATE_LOCAL_NEXTEST=1`, fresh PG19/Redis):**
+  exit 1 — checks 1a/3/3b/5 offline checks passed, then check 1b refused: `design-pack: FAILED
+  (data) — bash scripts/ci/tests/register_review.sh` because the local gitignored snapshot
+  `docs/design/data` has 118 ADR rows and lacks `adr-0041` / `adr-0042`
+  (`adr_missing_row` P1 ×2) — the documented snapshot-only operator blocker, not a local-source
+  red. By fail-fast design checks 1c/1/2/2b did not run inside gate-affected in this invocation;
+  the same surfaces were verified separately: workspace clippy 0, 272 migrations + seeds +
+  affected integration tests, `served-spec-lock.sh --binary /tmp/s27-conveyor-final --check` 0,
+  Playwright full pre-merge + merged targeted 60/60.
+- **Pending / external blocker (not fixable in this session):** required contexts `design-pack` / `checks`
   (and `policy`, `design-data`) stay red until the operator runs the live ADR-0042 seed + spec-d100
   and refreshes `refs/heads/design-pack-data` to 121 rows + publishes (runbook
   `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`); 20 ADM live-pending
