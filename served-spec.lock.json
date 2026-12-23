@@ -1,4 +1,5 @@
 {
+  "version": 1,
   "operations": {
     "DELETE /api/admin/tenants/{tenant_id}/services/{service}": "e78d5c36a1d8bb0b45f8ef6f1f78d4fe9556b28eafa656264e044dc757b87ef9",
     "GET /api/actions": "69749ce77fa067f8de8610f2f77e40934c8dc39ee064a36dd66d70ae9aa4cc24",
@@ -1312,6 +1313,5 @@
     "POST /api/signup-approvals/{id}/telegram-decision": "ca84e44747876aa5c866c37897ae6c81a18014947d3acdef503eb3de3aee592f",
     "PUT /api/admin/tenants/{tenant_id}/services/{service}": "a951756d1e55a7b38942071ff34c03206edbe0a2ed3b4448b8534e39344bef30",
     "PUT /api/jobs/{id}/progress": "3936b109f5de4963c7caf4f783ceb0a8953a483637e096b44b84c22089747776"
-  },
-  "version": 1
+  }
 }
