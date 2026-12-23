@@ -1753,8 +1753,11 @@ fn every_internal_published_toolkit_carries_a_serve_route_receipt() {
                             .and_then(serde_json::Value::as_str)
                             .is_some_and(|id| !id.is_empty());
                         run && manifest.tools.iter().any(|candidate| {
-                            let canonical = format!("{}.{}", manifest.key, candidate.key);
-                            tool == Some(canonical.as_str())
+                            tool.is_some_and(|name| {
+                                name == candidate.action.as_str()
+                                    || name
+                                        == format!("{}.{}", manifest.key, candidate.key).as_str()
+                            })
                         })
                     });
             serve_route && envelope && request

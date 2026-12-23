@@ -1139,9 +1139,14 @@ def receipt_problems() -> list[str]:
                     continue
                 if not isinstance(receipt, dict) or not isinstance(request, dict):
                     continue
-                # `tools.call` addresses a tool by `<toolkit>.<tool key>`; the action it
-                # dispatches can be a different family name (e.g. ops.pods -> ops.k8s_pods).
+                # #3286: a tool's action name and its canonical broker name
+                # (<toolkit>.<tool key>) are both valid `tools.call` names; `ops` happens to
+                # spell both the same, `media_production` does not.
                 tool_names = {
+                    str(tool.get("action"))
+                    for tool in toolkit.get("tools") or []
+                    if isinstance(tool, dict)
+                } | {
                     f"{key}.{tool.get('key')}"
                     for tool in toolkit.get("tools") or []
                     if isinstance(tool, dict)

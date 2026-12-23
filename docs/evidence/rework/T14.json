@@ -170,7 +170,7 @@
         "source_files": {},
         "test_files": {
           "crates/actions/tests/estate_toolkits.rs": "sha256:120b0c705a41cbe1d989402a2c3471a354075a7c772b782f11724c9f89d09669",
-          "crates/actions/tests/t14_live_receipts.rs": "sha256:0d822311451dcfda39ec9c6e76767354339edb7f4094384d6eac8e703bd18b4a"
+          "crates/actions/tests/t14_live_receipts.rs": "sha256:68f04138aa8997a7d819740dbec934d3625c95f348e80a35c1fcfd4eb9acb29a"
         },
         "tests_passed": [
           "crates/actions/tests/t14_live_receipts.rs::every_published_toolkit_carries_a_live_probe_and_one_live_call",
@@ -210,7 +210,7 @@
   ],
   "failures": [],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-12-22T22:58:41.706596+00:00",
+  "generated_at": "2026-12-23T02:07:04.829196+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",

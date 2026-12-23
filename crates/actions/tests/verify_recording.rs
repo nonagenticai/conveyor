@@ -439,3 +439,78 @@ async fn verify_recording_passes_clean_film_and_refuses_each_finding() {
         );
     }
 }
+
+/// #3286 — the deployed serve pod has a read-only root filesystem, so `/tmp` cannot hold the
+/// film ffprobe probes. With `TMPDIR` pointing at a read-only directory the action falls back to
+/// a writable temp directory (`/dev/shm` in the pod, `/var/tmp` on the dev host) instead of
+/// refusing `500 ffprobe_unavailable`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn verify_recording_probes_when_the_temp_dir_is_read_only() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let film_id = upload(&running, "film", "video/mp4", &tiny_mp4()).await;
+
+    let read_only =
+        std::env::temp_dir().join(format!("conveyor-ro-tmp-{}", Uuid::now_v7().simple()));
+    std::fs::create_dir_all(&read_only).expect("create the read-only temp dir");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mut permissions = std::fs::metadata(&read_only)
+            .expect("the read-only temp dir metadata")
+            .permissions();
+        permissions.set_mode(0o555);
+        std::fs::set_permissions(&read_only, permissions).expect("make the temp dir read-only");
+    }
+    let previous = std::env::var_os("TMPDIR");
+    support::set_env("TMPDIR", &read_only.to_string_lossy());
+
+    let (status, body) = running
+        .invoke(
+            ACTION,
+            TOKEN,
+            json!({"film_document": film_id, "expected_duration_seconds": 4.0}),
+            None,
+            None,
+            None,
+        )
+        .await;
+
+    match previous {
+        Some(value) => support::set_env("TMPDIR", &value.to_string_lossy()),
+        None => support::unset_env("TMPDIR"),
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mut permissions = std::fs::metadata(&read_only)
+            .expect("the read-only temp dir metadata")
+            .permissions();
+        permissions.set_mode(0o755);
+        let _ = std::fs::set_permissions(&read_only, permissions);
+    }
+    let _ = std::fs::remove_dir_all(&read_only);
+
+    assert_ne!(
+        body.get("type"),
+        Some(&json!("ffprobe_unavailable")),
+        "the probe must fall back to a writable temp directory: {body}"
+    );
+    assert_eq!(
+        status, 422,
+        "ffprobe ran and judged the broken fixture: {body}"
+    );
+    assert_eq!(body["type"], json!("malformed_shape"), "{body}");
+    assert!(
+        !body
+            .to_string()
+            .contains("cannot write the film for probing"),
+        "{body}"
+    );
+    assert_eq!(
+        report_count(&pg, seeded.tenant_id).await,
+        0,
+        "a refused verification writes no report document"
+    );
+}

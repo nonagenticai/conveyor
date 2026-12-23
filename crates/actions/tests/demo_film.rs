@@ -769,16 +769,29 @@ async fn narration_subtitles_and_marks_align() {
     assert_eq!(film_meta["step"], json!("mux"));
 }
 
+/// Hard-fail when a required media fixture tool is missing. Owner decision 2026-12-17 (D8):
+/// a silent `return` made a missing prerequisite look like a passing test (#3437).
+fn require_ffmpeg_tools() {
+    let mut missing = Vec::new();
+    for tool in ["ffmpeg", "ffprobe"] {
+        if !conveyor_media::common::process::available(tool) {
+            missing.push(tool);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "precondition failed: missing required tool(s): {}",
+        missing.join(", ")
+    );
+}
+
 /// Non-WAV narration formats accepted by the document store (MP3, OGG, FLAC) are measured with
 /// ffprobe, named with their own extension in the plan, and stretch their chapter to the
 /// narration duration exactly as WAV does.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn non_wav_narration_formats_are_measured_and_stretched() {
     use conveyor_media::common::process;
-    if !(process::available("ffmpeg") && process::available("ffprobe")) {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the non-WAV narration case");
-        return;
-    }
+    require_ffmpeg_tools();
     let _serial = SERIAL.lock().await;
     let dir = std::env::temp_dir().join(format!("conveyor-demo-film-nonwav-{}", Uuid::now_v7()));
     std::fs::create_dir_all(&dir).expect("create the audio fixture dir");
