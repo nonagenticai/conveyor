@@ -946,18 +946,31 @@ async fn secondary_source_requires_captured_source_claim() {
     assert_eq!(source.id, "imai-gemba-kaizen");
     assert_eq!(source.kind.as_deref(), Some("secondary"));
     assert_eq!(source.url.as_deref(), Some(lean_url));
-    let stable = source
-        .claim
+    assert_eq!(
+        source.claim.len(),
+        1,
+        "only the captured external claim stays under the subscription source"
+    );
+    assert_eq!(source.claim[0].text, external_claim_text);
+    assert!(
+        !source.claim.iter().any(|claim| claim.text == repo_claim),
+        "the repository-path claim is not a source claim of imai-gemba-kaizen"
+    );
+    let stable = dossier
+        .conveyor_claim
         .iter()
         .find(|entry| entry.text == repo_claim)
         .and_then(|entry| entry.stable_id.clone())
-        .expect("the repo-path claim has a stable id");
+        .expect("the repo-path claim is a conveyor claim with a stable id");
     assert!(
         stable.starts_with('c') && stable.len() == 13,
         "stable id shape: {stable}"
     );
     let artefact = dossier.artefact.first().expect("one artefact");
-    assert_eq!(artefact.claim, stable, "artefact names the claim stable id");
+    assert_eq!(
+        artefact.claim, stable,
+        "artefact names the conveyor claim stable id"
+    );
     assert_eq!(artefact.kind.as_deref(), Some("repo_path"));
     assert_eq!(artefact.reference, "docs/design/GEMBA-WALK-PRESENCE.md");
     assert_eq!(artefact.date, "2026-12-02");

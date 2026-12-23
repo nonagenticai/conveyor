@@ -298,10 +298,11 @@ fn claim_id(dossier: &Dossier, source_id: &str, claim: &SourceClaim) -> String {
         .unwrap_or_else(|| claim.content_id(&dossier.meta.slug, source_id))
 }
 
-/// Resolve an artefact's claim reference (stable id or claim text) to the source claim it names
-/// and that claim's id. An artefact that resolves to no source claim proves nothing under B04's
-/// model, so it is not an evidence row here (the dossier validator names it separately).
-fn resolve_claim<'a>(dossier: &'a Dossier, reference: &str) -> Option<(String, &'a SourceClaim)> {
+/// Resolve an artefact's claim reference (stable id or claim text) to the claim text it names
+/// and that claim's id: a source claim or a source-less conveyor claim. An artefact that resolves
+/// to no claim proves nothing under B04's model, so it is not an evidence row here (the dossier
+/// validator names it separately).
+fn resolve_claim(dossier: &Dossier, reference: &str) -> Option<(String, String)> {
     let wanted = normalize(reference);
     for source in &dossier.source {
         for claim in &source.claim {
@@ -310,8 +311,20 @@ fn resolve_claim<'a>(dossier: &'a Dossier, reference: &str) -> Option<(String, &
                 || claim.stable_id.as_deref() == Some(reference)
                 || normalize(&claim.text) == wanted
             {
-                return Some((id, claim));
+                return Some((id, claim.text.clone()));
             }
+        }
+    }
+    for claim in &dossier.conveyor_claim {
+        let id = claim
+            .stable_id
+            .clone()
+            .unwrap_or_else(|| claim.content_id(&dossier.meta.slug));
+        if id == reference
+            || claim.stable_id.as_deref() == Some(reference)
+            || normalize(&claim.text) == wanted
+        {
+            return Some((id, claim.text.clone()));
         }
     }
     None
@@ -322,11 +335,11 @@ fn artefact_rows(dossier: &Dossier) -> Vec<ArtefactRow<'_>> {
         .artefact
         .iter()
         .filter_map(|artefact| {
-            let (id, claim) = resolve_claim(dossier, &artefact.claim)?;
+            let (id, text) = resolve_claim(dossier, &artefact.claim)?;
             Some(ArtefactRow {
                 id,
-                claim_norm: normalize(&claim.text),
-                claim_text: claim.text.clone(),
+                claim_norm: normalize(&text),
+                claim_text: text,
                 artefact,
             })
         })

@@ -39,10 +39,16 @@ pub fn slice(
     claim_ids: &[String],
     beat: Option<&str>,
 ) -> Result<SliceOutput, SliceError> {
-    let all: Vec<String> = dossier
+    let mut all: Vec<String> = dossier
         .claims()
         .filter_map(|(_, claim)| claim.stable_id.clone())
         .collect();
+    all.extend(
+        dossier
+            .conveyor_claim
+            .iter()
+            .filter_map(|claim| claim.stable_id.clone()),
+    );
     if let Some(unknown) = claim_ids.iter().find(|id| !all.contains(*id)) {
         return Err(SliceError::Unknown(unknown.clone()));
     }
@@ -78,9 +84,21 @@ pub fn slice(
     }
 
     let selected: Vec<String> = unique.into_iter().cloned().collect();
+    let conveyor_claim = dossier
+        .conveyor_claim
+        .iter()
+        .filter(|claim| {
+            claim
+                .stable_id
+                .as_deref()
+                .is_some_and(|id| selected.iter().any(|wanted| wanted == id))
+        })
+        .cloned()
+        .collect();
     let mut out = Dossier {
         meta: dossier.meta.clone(),
         source,
+        conveyor_claim,
         artefact: artefacts_for(dossier, &selected),
         open_question: Vec::new(),
     };
@@ -96,10 +114,17 @@ pub fn slice(
 
 /// Every stable id in the dossier, in document order.
 pub fn claim_ids(dossier: &Dossier) -> Vec<String> {
-    dossier
+    let mut ids: Vec<String> = dossier
         .claims()
         .filter_map(|(_, claim)| claim.stable_id.clone())
-        .collect()
+        .collect();
+    ids.extend(
+        dossier
+            .conveyor_claim
+            .iter()
+            .filter_map(|claim| claim.stable_id.clone()),
+    );
+    ids
 }
 
 /// A claim's stable id, when it has one.

@@ -185,7 +185,23 @@ pub fn validate(input: &ValidateInput<'_>) -> ValidateOutput {
             }
         }
     }
-    if dossier.claims().count() == 0 && dossier.artefact.is_empty() {
+    for (index, claim) in dossier.conveyor_claim.iter().enumerate() {
+        let at = format!("conveyor_claim[{index}]");
+        if claim.text.trim().is_empty() {
+            errors.push(error(
+                "claim_text_missing",
+                at.clone(),
+                "every conveyor claim states its claim text".to_owned(),
+            ));
+        }
+        if claim.stable_id.is_none() {
+            warnings.push(format!("{at}: no stable id; run blog.dossier_merge"));
+        }
+    }
+    if dossier.claims().count() == 0
+        && dossier.conveyor_claim.is_empty()
+        && dossier.artefact.is_empty()
+    {
         errors.push(error(
             "dossier_empty",
             "dossier".to_owned(),
@@ -194,14 +210,26 @@ pub fn validate(input: &ValidateInput<'_>) -> ValidateOutput {
     }
 
     // 3. Every artefact resolves to a claim, names a known kind, a ref and a dated observation.
-    let claim_ids: Vec<&str> = dossier
+    let mut claim_ids: Vec<&str> = dossier
         .claims()
         .filter_map(|(_, claim)| claim.stable_id.as_deref())
         .collect();
-    let claim_texts: Vec<String> = dossier
+    claim_ids.extend(
+        dossier
+            .conveyor_claim
+            .iter()
+            .filter_map(|claim| claim.stable_id.as_deref()),
+    );
+    let mut claim_texts: Vec<String> = dossier
         .claims()
         .map(|(_, claim)| normalize(&claim.text))
         .collect();
+    claim_texts.extend(
+        dossier
+            .conveyor_claim
+            .iter()
+            .map(|claim| normalize(&claim.text)),
+    );
     for (index, artefact) in dossier.artefact.iter().enumerate() {
         let at = format!("artefact[{index}]");
         let resolved = claim_ids.iter().any(|id| *id == artefact.claim)

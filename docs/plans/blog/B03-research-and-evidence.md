@@ -141,6 +141,11 @@ The value of this area is in what it refuses, not in what it wraps.
   of a GitHub blob/raw/tree/edit URL, raw host URL or repository path is refused by compose,
   merge and publish (`source_capture_invalid`). A retired book source cites a captured published
   secondary source by its own section heading or capture URL, never by a repository-path section.
+- **A short external capture does not back conveyor implementation.** When the captured source
+  body does not mention conveyor, a source claim asserting conveyor implementation or design is
+  refused `claim_exceeds_capture`; the conveyor detail belongs to the repository design record as
+  a conveyor claim. Research compose attributes repository-path claims to conveyor claims and drops
+  process-leak open questions (spec paths, truncation or document-read notes) before merge.
 - **The shelf's completeness is unresolved.** The strata shelf is private, and a 393-page PDF ingest
   was OOM-killed. That is an open question about capacity and coverage, not a proven defect of the
   integration and not a licence to cite a summary instead. The action reports what the shelf returns;

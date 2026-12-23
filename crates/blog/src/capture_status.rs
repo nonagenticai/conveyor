@@ -156,7 +156,7 @@ fn status_line_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r"(?im)^\s*(?:>\s*)?status\s*:\s*([A-Za-z][A-Za-z0-9_-]*(?:\s+[A-Za-z][A-Za-z0-9_-]*){0,3})\s*(?:,\s*(\d{4}-\d{2}-\d{2}))?",
+            r"(?im)^[ \t]*(?:>[ \t]*)?status[ \t]*:[ \t]*([A-Za-z][A-Za-z0-9_-]*(?:[ \t]+[A-Za-z][A-Za-z0-9_-]*){0,3})[ \t]*(?:,[ \t]*(\d{4}-\d{2}-\d{2}))?",
         )
         .expect("capture status line regex")
     })
@@ -167,6 +167,14 @@ fn dated_regex() -> &'static Regex {
     RE.get_or_init(|| {
         Regex::new(r"(?im)^\s*(?:>\s*)?(?:dated|date)\s*:?\s*(\d{4}-\d{2}-\d{2})\s*\.?\s*$")
             .expect("capture dated regex")
+    })
+}
+
+fn heading_date_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?m)^\s*#\s+.*?(?:[(—–-]\s*)?(\d{4}-\d{2}-\d{2})\b")
+            .expect("heading date regex")
     })
 }
 
@@ -199,6 +207,12 @@ pub fn parse_capture_metadata(body: &str) -> CaptureMetadata {
     }
     if metadata.document_date.is_none()
         && let Some(captures) = dated_regex().captures(&head)
+        && let Some(date) = captures.get(1)
+    {
+        metadata.document_date = Some(date.as_str().to_owned());
+    }
+    if metadata.document_date.is_none()
+        && let Some(captures) = heading_date_regex().captures(&head)
         && let Some(date) = captures.get(1)
     {
         metadata.document_date = Some(date.as_str().to_owned());

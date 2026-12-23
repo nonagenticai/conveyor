@@ -34,7 +34,9 @@ use serde_json::{Value, json};
 
 use conveyor_blog::export::{ExportClaim, ExportRows, export};
 use conveyor_blog::merge::merge;
-use conveyor_blog::model::{Artefact, Dossier, Meta, OpenQuestion, Source, SourceClaim};
+use conveyor_blog::model::{
+    Artefact, ConveyorClaim, Dossier, Meta, OpenQuestion, Source, SourceClaim,
+};
 use conveyor_blog::slice::slice;
 use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
 use conveyor_store::blog_evidence::{
@@ -598,6 +600,54 @@ async fn enrich_capture_metadata(
     Ok(dossier)
 }
 
+/// Read the repository document a `repo_path` artefact names and attach its own status/date
+/// metadata (`Status: design, 2026-12-02`, front matter or a dated heading) to the artefact note.
+///
+/// The observation `date` on the artefact is left untouched. A missing GitHub client, a read
+/// failure or a file with no metadata is skipped rather than refused, so older dossiers and
+/// tests without a repository transport still merge.
+async fn enrich_repo_path_metadata(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    mut dossier: Dossier,
+) -> Result<Dossier, ActionError> {
+    let Some(github) = crate::blog_commission::github_client(&mut *tx, ctx).await else {
+        return Ok(dossier);
+    };
+    let mut cache: BTreeMap<String, conveyor_blog::CaptureMetadata> = BTreeMap::new();
+    for artefact in &mut dossier.artefact {
+        if artefact.kind.as_deref() != Some("repo_path") {
+            continue;
+        }
+        let Some((repo, path, pin)) = repo_document_target(&artefact.reference) else {
+            continue;
+        };
+        let key = format!(
+            "{}/{} /{path} @{}",
+            repo.owner,
+            repo.name,
+            pin.as_deref().unwrap_or("")
+        );
+        let metadata = if let Some(metadata) = cache.get(&key) {
+            metadata.clone()
+        } else {
+            let metadata = match github.file_at(&repo, &path, pin.as_deref()).await {
+                Ok(file) => {
+                    conveyor_blog::parse_capture_metadata(&String::from_utf8_lossy(&file.content))
+                }
+                Err(_) => conveyor_blog::CaptureMetadata::default(),
+            };
+            cache.insert(key, metadata.clone());
+            metadata
+        };
+        if metadata.is_empty() {
+            continue;
+        }
+        artefact.note = conveyor_blog::annotate_note(artefact.note.as_deref(), &metadata);
+    }
+    Ok(dossier)
+}
+
 /// Rebuild the pure [`Dossier`] the evidence rows record.
 ///
 /// The rows are the authority for every evidence field they store (claim text, source, chapter,
@@ -642,9 +692,16 @@ fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &D
             })
         })
         .collect();
+    let mut conveyor_claim: Vec<ConveyorClaim> = Vec::new();
     for claim in &rows.claims {
         stable_by_row.insert(claim.id, claim.stable_id.clone());
-        let source_id = claim.source_id.clone().unwrap_or_default();
+        let Some(source_id) = claim.source_id.clone() else {
+            conveyor_claim.push(ConveyorClaim {
+                text: claim.claim_text.clone(),
+                stable_id: Some(claim.stable_id.clone()),
+            });
+            continue;
+        };
         let chapters = claim
             .chapters
             .as_deref()
@@ -704,6 +761,7 @@ fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &D
     Dossier {
         meta,
         source: sources,
+        conveyor_claim,
         artefact,
         open_question,
     }
@@ -853,9 +911,14 @@ pub struct ResearchRef {
     /// The captured source the claims rest on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capture: Option<Capture>,
-    /// The claims drawn from this source.
+    /// The claims drawn from this captured external source.
     #[serde(default)]
     pub claims: Vec<ClaimIn>,
+    /// Conveyor claims attributed to the repository document/artefact (a repository path locator
+    /// is bound to the matching `repo_path` artefact). Compose splits these out of `claims`;
+    /// merge also accepts a repository-located claim in `claims`.
+    #[serde(default)]
+    pub conveyor_claims: Vec<ClaimIn>,
     /// Artefacts this source's claims point at (§5), each naming one of this source's claims.
     #[serde(default)]
     pub artefacts: Vec<ArtefactIn>,
@@ -1010,6 +1073,86 @@ fn repo_path_locator(locator: &str) -> Option<String> {
         return Some(path.to_string());
     }
     None
+}
+
+/// The repository path a locator names, including a GitHub blob/raw URL form. A plain
+/// repository path (with optional section suffix) is returned as-is; a GitHub repository-document
+/// URL yields its file path.
+fn repository_locator_path(locator: &str) -> Option<String> {
+    if let Some(path) = repo_path_locator(locator) {
+        return Some(path);
+    }
+    for raw in locator.split_whitespace() {
+        let token = raw.trim_matches(|character: char| {
+            matches!(
+                character,
+                '`' | '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';' | '.'
+            )
+        });
+        if !conveyor_blog::is_repository_document_url(token) {
+            continue;
+        }
+        let without_suffix = token.split(['?', '#']).next().unwrap_or(token);
+        let rest = without_suffix
+            .strip_prefix("https://")
+            .or_else(|| without_suffix.strip_prefix("http://"))?;
+        let segments: Vec<&str> = rest.split('/').filter(|part| !part.is_empty()).collect();
+        let path_segments = if matches!(
+            segments.first(),
+            Some(&"raw.githubusercontent.com") | Some(&"raw.github.com")
+        ) {
+            segments.get(3..)?
+        } else {
+            // github.com/<owner>/<repo>/<blob|raw|tree|edit>/<ref>/<path...>
+            segments.get(5..)?
+        };
+        if !path_segments.is_empty() {
+            return Some(path_segments.join("/"));
+        }
+    }
+    None
+}
+
+/// The repository and path a `repo_path` artefact ref names, with an optional commit pin from a
+/// trailing `@<sha>`. A bare `docs/...` path targets `nonagenticai/conveyor`; a prefixed
+/// `owner/repo docs/...` form carries its own repository.
+fn repo_document_target(
+    reference: &str,
+) -> Option<(crate::integrations::github::RepoRef, String, Option<String>)> {
+    let trimmed = reference
+        .trim()
+        .trim_matches(|character: char| matches!(character, '`' | '"' | '\''));
+    if trimmed.is_empty() {
+        return None;
+    }
+    let prefixed = trimmed
+        .split_once(char::is_whitespace)
+        .and_then(|(first, remainder)| {
+            let rest = remainder.trim_start();
+            if !rest.starts_with("docs/") {
+                return None;
+            }
+            crate::integrations::research_evidence::parse_repo(first).map(|repo| (repo, rest))
+        });
+    let (repo, rest) = match prefixed {
+        Some(pair) => pair,
+        None => (
+            crate::integrations::research_evidence::parse_repo("nonagenticai/conveyor")
+                .expect("the default conveyor repository parses"),
+            trimmed,
+        ),
+    };
+    let (path, pin) = match rest.rsplit_once('@') {
+        Some((path, sha)) if hex_of_len(sha, CAPTURE_BLOB_SHA1_LEN) => {
+            (path.to_owned(), Some(sha.to_owned()))
+        }
+        _ => (rest.to_owned(), None),
+    };
+    let path = path.trim_start_matches("./").to_owned();
+    if path.is_empty() {
+        return None;
+    }
+    Some((repo, path, pin))
 }
 
 /// Whether an artefact's ref names the repository path (`path`, optionally pinned at a commit
@@ -1312,6 +1455,7 @@ async fn blog_dossier_merge(
     // captured source with a locator, and a book claim to be secondary; the seam refuses what the
     // old hand-written TOML let through.
     let mut research_sources: Vec<Source> = Vec::with_capacity(input.research.len());
+    let mut research_conveyor_claims: Vec<ConveyorClaim> = Vec::new();
     let mut research_artefacts: Vec<Artefact> = Vec::new();
     let mut research_questions: Vec<OpenQuestion> = Vec::new();
     // An open question's stable id is a content hash, so a repeated question is the same id; it is
@@ -1327,7 +1471,7 @@ async fn blog_dossier_merge(
                 ),
             ));
         }
-        let (url, document_id, capture_metadata) = match reference.capture.as_ref() {
+        let (url, document_id, capture_metadata, capture_body) = match reference.capture.as_ref() {
             None => {
                 return Err(bad(
                     "source_uncaptured",
@@ -1392,12 +1536,9 @@ async fn blog_dossier_merge(
                         ),
                     ));
                 }
-                let metadata = captured
-                    .body
-                    .as_deref()
-                    .map(conveyor_blog::parse_capture_metadata)
-                    .unwrap_or_default();
-                (url, Some(document_id.to_string()), metadata)
+                let capture_body = captured.body.clone().unwrap_or_default();
+                let metadata = conveyor_blog::parse_capture_metadata(&capture_body);
+                (url, Some(document_id.to_string()), metadata, capture_body)
             }
         };
 
@@ -1446,6 +1587,15 @@ async fn blog_dossier_merge(
         }
 
         let mut claims = Vec::with_capacity(reference.claims.len());
+        let mut reference_conveyor: Vec<ConveyorClaim> = reference
+            .conveyor_claims
+            .iter()
+            .filter(|claim| !claim.text.trim().is_empty())
+            .map(|claim| ConveyorClaim {
+                text: claim.text.clone(),
+                stable_id: None,
+            })
+            .collect();
         for claim in &reference.claims {
             if claim.locator.trim().is_empty() {
                 return Err(bad(
@@ -1457,12 +1607,34 @@ async fn blog_dossier_merge(
                     ),
                 ));
             }
+            // A repository-document locator (repository path or GitHub blob/raw URL) is not a
+            // claim of the subscription source: attribute it to the repository artefact as a
+            // conveyor claim, never as a `[[source.claim]]` the ledger forbids citing.
+            if conveyor_blog::is_repository_document_reference(claim.locator.trim()) {
+                reference_conveyor.push(ConveyorClaim {
+                    text: claim.text.clone(),
+                    stable_id: None,
+                });
+                continue;
+            }
             // A locator's chapter/page spelling still fills the B04 chapter and page fields
             // (`ch. 4, pp. 1-2` -> chapters + pages), while the full locator is recorded in
             // `sections`. The claim stays the typed secondary the reference declares — never
             // relabelled primary — and carries the captured url so the ledger's secondary rules
             // see the same shape as a hand-written dossier.
             let (chapters, pages) = conveyor_blog::ledger::split_locator(&claim.locator);
+            // A short external capture cannot back conveyor implementation detail: that belongs
+            // to the repository design record, not to the captured published source.
+            if conveyor_blog::evidence::claim_exceeds_capture(&claim.text, &capture_body) {
+                let words = capture_body.split_whitespace().count();
+                return Err(bad(
+                    "claim_exceeds_capture",
+                    format!(
+                        "research source '{}' has a claim asserting conveyor implementation or design that its {words}-word capture does not contain; keep the source claim within the captured source and attribute conveyor detail to the repository design record (a conveyor claim with a repo_path artefact): {:?}",
+                        reference.source_id, claim.text
+                    ),
+                ));
+            }
             claims.push(SourceClaim {
                 text: claim.text.clone(),
                 chapters: chapters.unwrap_or_default(),
@@ -1474,6 +1646,12 @@ async fn blog_dossier_merge(
             });
         }
 
+        let external_claim_texts: Vec<String> = claims
+            .iter()
+            .map(|claim| conveyor_blog::normalize(&claim.text))
+            .collect();
+        let has_external_claims = !claims.is_empty();
+        research_conveyor_claims.extend(reference_conveyor.iter().cloned());
         research_sources.push(Source {
             id: reference.source_id.clone(),
             kind: Some(reference.kind.clone()),
@@ -1486,8 +1664,12 @@ async fn blog_dossier_merge(
         // artefact in the same research reference. A missing artefact is refused here, before any
         // stable id is assigned or document written, so the review fact gate can never receive a
         // conveyor claim the dossier has no evidence for.
-        for claim in &reference.claims {
-            let Some(path) = repo_path_locator(&claim.locator) else {
+        for claim in reference
+            .claims
+            .iter()
+            .chain(reference.conveyor_claims.iter())
+        {
+            let Some(path) = repository_locator_path(&claim.locator) else {
                 continue;
             };
             let wanted = conveyor_blog::normalize(&claim.text);
@@ -1509,16 +1691,9 @@ async fn blog_dossier_merge(
             }
         }
 
-        // SOURCE-MAP: a conveyor code path is not a source. Every research source — book,
-        // secondary, primary — needs at least one claim from the captured published source it
-        // names (a section heading or capture URL locator), not only repository-path claims. This
-        // is unconditional: the registry's kind label never makes a misattributed source valid.
-        if !reference.claims.iter().any(|claim| {
-            let locator = claim.locator.trim();
-            !locator.is_empty()
-                && repo_path_locator(locator).is_none()
-                && !conveyor_blog::is_repository_document_reference(locator)
-        }) {
+        // SOURCE-MAP: a conveyor code path is not a source. Every research source needs at least
+        // one claim from the captured published source it names, not only repository-path claims.
+        if !has_external_claims {
             return Err(bad(
                 "source_misattributed",
                 format!(
@@ -1564,11 +1739,15 @@ async fn blog_dossier_merge(
                 ));
             }
             let wanted = conveyor_blog::normalize(&artefact.claim);
-            if !reference
+            let claimed_locally = reference
                 .claims
                 .iter()
                 .any(|claim| conveyor_blog::normalize(&claim.text) == wanted)
-            {
+                || reference
+                    .conveyor_claims
+                    .iter()
+                    .any(|claim| conveyor_blog::normalize(&claim.text) == wanted);
+            if !claimed_locally {
                 return Err(bad(
                     "artefact_claim_unresolved",
                     format!(
@@ -1578,12 +1757,19 @@ async fn blog_dossier_merge(
                     ),
                 ));
             }
+            // Capture metadata belongs to an artefact whose claim is an external source claim;
+            // a repository-path (conveyor) claim's artefact takes metadata from its own file.
+            let note = if external_claim_texts.contains(&wanted) {
+                conveyor_blog::annotate_note(artefact.note.as_deref(), &capture_metadata)
+            } else {
+                artefact.note.clone()
+            };
             research_artefacts.push(Artefact {
                 claim: artefact.claim.clone(),
                 kind: Some(artefact.kind.clone()),
                 reference: artefact.reference.clone(),
                 date: artefact.date.clone(),
-                note: conveyor_blog::annotate_note(artefact.note.as_deref(), &capture_metadata),
+                note,
             });
         }
 
@@ -1596,6 +1782,11 @@ async fn blog_dossier_merge(
                         reference.source_id
                     ),
                 ));
+            }
+            // A process-leak question (internal spec path, truncation, document-read note) is not a
+            // content question: drop it deterministically so it never reaches the dossier prose.
+            if conveyor_blog::claim_map::process_leak_reason(question).is_some() {
+                continue;
             }
             let key = conveyor_blog::normalize(question);
             if seen_questions.iter().any(|seen| seen == &key) {
@@ -1614,9 +1805,10 @@ async fn blog_dossier_merge(
             });
         }
     }
-    if !research_sources.is_empty() {
+    if !research_sources.is_empty() || !research_conveyor_claims.is_empty() {
         dossiers.push(Dossier {
             source: research_sources,
+            conveyor_claim: research_conveyor_claims,
             artefact: research_artefacts,
             open_question: research_questions,
             ..Default::default()
@@ -1639,6 +1831,7 @@ async fn blog_dossier_merge(
     }
     let mut merged = merge(&dossiers);
     merged.dossier = enrich_capture_metadata(&mut *tx, &ctx, merged.dossier).await?;
+    merged.dossier = enrich_repo_path_metadata(&mut *tx, &ctx, merged.dossier).await?;
     let toml = merged
         .dossier
         .to_toml()
@@ -1736,6 +1929,23 @@ fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
                 quote_page: claim.page.map(|page| page as i32),
             });
         }
+    }
+
+    for claim in &dossier.conveyor_claim {
+        let Some(stable_id) = claim.stable_id.clone() else {
+            continue;
+        };
+        ordinal += 1;
+        claims.push(NewClaim {
+            stable_id,
+            ordinal,
+            claim_text: claim.text.clone(),
+            source_id: None,
+            chapters: None,
+            pages: None,
+            quote: None,
+            quote_page: None,
+        });
     }
 
     let mut artefacts = Vec::with_capacity(dossier.artefact.len());
@@ -2449,6 +2659,12 @@ async fn blog_beat_slices(
     let merged_toml = read_dossier_text(&mut *tx, &ctx, &input.dossier).await?;
     let (dossier_id, dossier_sha256) = dossier_identity(ctx.tenant, &merged_toml);
     let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
+    // The model-proposed evidence level is capped at what the dossier's metadata actually
+    // justifies; design-only evidence cannot be `demonstrated` or `measured`.
+    if let Some(manifest) = outline.manifest.as_mut() {
+        manifest.evidence =
+            conveyor_blog::evidence::effective_evidence_level(&manifest.evidence, &dossier);
+    }
     let dossier_claim_ids = conveyor_blog::slice::claim_ids(&dossier);
     normalize_beat_claims(&mut outline, &dossier_claim_ids)?;
     let captures = capture_summaries(&mut *tx, &ctx, &dossier).await?;
@@ -5492,6 +5708,10 @@ pub struct ContractBuildIn {
     /// The brief's source ids.
     #[serde(default)]
     pub sources: Vec<String>,
+    /// The merged dossier TOML from the research child, when supplied. Its artefact metadata
+    /// derives the highest justified evidence level and the coherent RQ stances.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dossier_toml: Option<String>,
     /// The article's publication date, `YYYY-MM-DD`.
     pub published: String,
     /// The article's last-updated date, `YYYY-MM-DD` (not earlier than `published`).
@@ -5749,14 +5969,27 @@ async fn blog_contract_build(
         }
     }
 
-    let evidence = manifest.evidence.trim();
-    if !vocabulary.taxonomy.evidence.contains(evidence) {
+    let declared_evidence = manifest.evidence.trim();
+    if !vocabulary.taxonomy.evidence.contains(declared_evidence) {
         return Err(contract_error(
             "manifest.evidence",
             "vocab_unknown_evidence",
-            format!("evidence {evidence:?} is not in the taxonomy"),
+            format!("evidence {declared_evidence:?} is not in the taxonomy"),
         ));
     }
+    let evidence = match input
+        .dossier_toml
+        .as_deref()
+        .map(str::trim)
+        .filter(|toml| !toml.is_empty())
+    {
+        Some(toml) => {
+            let dossier = Dossier::parse_toml(toml)
+                .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?;
+            conveyor_blog::evidence::effective_evidence_level(declared_evidence, &dossier)
+        }
+        None => declared_evidence.to_ascii_lowercase(),
+    };
 
     let roles = colon_pairs(&manifest.roles, "manifest.roles")?;
     let mut primaries = 0usize;
@@ -5801,7 +6034,7 @@ async fn blog_contract_build(
             ));
         };
         let id = id.trim();
-        let stance = stance.trim();
+        let stance = conveyor_blog::evidence::coherent_stance(stance.trim(), &evidence);
         if !vocabulary.rqs.contains_key(id) {
             return Err(contract_error(
                 "rqs",
@@ -5809,14 +6042,14 @@ async fn blog_contract_build(
                 format!("research question {id:?} is not in research-questions.md"),
             ));
         }
-        if !vocabulary.taxonomy.stance.contains(stance) {
+        if !vocabulary.taxonomy.stance.contains(stance.as_str()) {
             return Err(contract_error(
                 "rqs",
                 "vocab_unknown_stance",
                 format!("research question {id:?} stance {stance:?} is not in the taxonomy"),
             ));
         }
-        rq_pairs.push((id.to_owned(), stance.to_owned()));
+        rq_pairs.push((id.to_owned(), stance));
     }
 
     let mut sources: Vec<String> = input
@@ -5912,7 +6145,7 @@ async fn blog_contract_build(
         roles: join_pairs(&roles),
         topics: topics.join(", "),
         rqs: join_pairs(&rq_pairs),
-        evidence: evidence.to_owned(),
+        evidence: evidence.clone(),
         sources: sources_text,
         research: format!("research/{slug}.toml"),
         published: published.format("%Y-%m-%d").to_string(),
