@@ -158,8 +158,9 @@ native SWE-bench harness, evals, evals' hillclimb and the compiled-prompt pipeli
 
 The V1 build record's last whole-tree checkpoint (2026-11-09, `docs/plans/00-INDEX.md`) measured **83 tables and
 243 actions**; S19–S21 lanes moved the registry past 290 served-spec ops that same day, so those numbers are a floor,
-not a live figure. The app is **live** at `conveyor.nonagentic.ai` on main `85487a04`, 3 pods, `/health` and
-`/health/ready` 200 on `:8930` (deploy record 2026-11-10).
+not a live figure. The app is **live** at `conveyor.nonagentic.ai`; the recorded deployment measurement of
+2026-11-10 is historical — main `85487a04`, 3 pods, `/health` and `/health/ready` 200 on `:8930` — and
+superseded: read the current revision, pods and readiness from the deployment and `/health`.
 
 V1 answers *how work is carried*. It does not answer *who the organisation is*: there is no industry, no department,
 no job, no programme cadence, no PM/coach/kata role, no self-development project and no operations perspective. A

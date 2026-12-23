@@ -236,9 +236,11 @@ async fn workers_list_is_the_queue_and_the_host_registry() {
 async fn providers_list_is_the_tenants_inference_destination() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // #3334: the canonical `llm_medium` row is the one the contract keeps; providers.list must
+    // read it without relying on the dropped legacy `inference` alias row.
     sqlx::query(
         "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
-         VALUES ($1, 'inference', $2)",
+         VALUES ($1, 'llm_medium', $2)",
     )
     .bind(seeded.tenant_id)
     .bind("https://inference.example.test/v1")

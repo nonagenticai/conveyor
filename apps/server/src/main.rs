@@ -72,6 +72,10 @@ enum Command {
         tenant: Option<String>,
         /// Install the default process catalogue (`seed/processes/**`) into ONE tenant.
         ///
+        /// The catalogue is read at runtime from the first existing directory of
+        /// `CONVEYOR_CATALOGUE_DIR`, `CONVEYOR_RECORD_ROOT/seed/processes`, `./seed/processes`,
+        /// `/srv/repo/seed/processes`, then the crate-relative development/test fallback.
+        ///
         /// ⛔ There is NO universal default. A tenant may run accounting, marketing, software
         /// development or project management with human members, so the catalogue is content a
         /// tenant CHOOSES — never something a new tenant is born with. It therefore requires an
@@ -79,10 +83,11 @@ enum Command {
         /// are skipped; use `--reconcile-process-catalogue` to publish changed seed definitions.
         #[arg(long, requires = "tenant", conflicts_with = "seed")]
         process_catalogue: bool,
-        /// Reconcile ONE tenant's published seed workflows and processes with the embedded
-        /// catalogue: install missing rows, and publish one new version (retiring the prior one)
-        /// when a seed-owned definition differs from the published one. Unchanged keys are
-        /// untouched and a second run is a no-op; an unpublished draft in the way is refused.
+        /// Reconcile ONE tenant's published seed workflows and processes with the runtime
+        /// catalogue (`seed/processes/**`): install missing rows, and publish one new version
+        /// (retiring the prior one) when a seed-owned definition differs from the published one.
+        /// Unchanged keys are untouched and a second run is a no-op; an unpublished draft in the
+        /// way is refused.
         ///
         /// ⚠️ Destructive seed-owned overwrite: a tenant edit to a seed key is indistinguishable
         /// from a stale seed, so it is replaced by the seed definition (prior version retired).
@@ -90,7 +95,8 @@ enum Command {
         #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_agent_models"])]
         reconcile_process_catalogue: bool,
         /// Register the DB-backed test tenant from a runtime fixture document (ordinary rows,
-        /// no `include_dir!` seed). Refused unless APP_ENV is an explicit development/test value.
+        /// full runtime catalogue import, no compiled-in seed). Refused unless APP_ENV is an
+        /// explicit development/test value.
         #[arg(long, value_name = "PATH")]
         test_tenant: Option<PathBuf>,
         /// Explicitly rewrite capability_agent.model_ref rows that name an unserved alias to

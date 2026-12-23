@@ -297,8 +297,9 @@ const PRODUCTION_EVIDENCE_DAY: &str = "2026-12-23";
 /// The dated production evidence under `docs/evidence/t14/live/2026-12-23/` records the deployed
 /// `toolkits.publish` wave that published `media_production`, a live `tools.probe` for that
 /// toolkit, the enabled `media_producer` `tool_bindings.list` binding pinned to the published
-/// version, and the published catalogue read-back proving the binding resolves all 91 expected
-/// tools (#3436).
+/// version, and the published catalogue read-back proving the binding resolves the deployed v3
+/// 91-tool set (#3436). The seed manifest carries 92 tools after #3435 added
+/// `media_render_mermaid`; that tool ships with the next published toolkit version.
 #[test]
 fn production_publication_evidence_records_published_probe_and_binding() {
     let day = repo_root()
@@ -390,8 +391,9 @@ fn production_publication_evidence_records_published_probe_and_binding() {
         "the read-back queried the bound agent: {binding_input}"
     );
 
-    // The resolved tool set from the live published catalogue read-back: 91 tools at the pinned
-    // version and effect ceiling, matching the declaration's expected set.
+    // The resolved tool set from the live published catalogue read-back: the deployed v3
+    // 91-tool set at the pinned version and effect ceiling. The manifest carries 92 tools after
+    // #3435 added `media_render_mermaid`, which is not in the live v3 catalogue evidence.
     let mut resolved: BTreeSet<String> = BTreeSet::new();
     let mut pages = 0usize;
     for entry in std::fs::read_dir(&day).expect("read the evidence day") {
@@ -441,13 +443,19 @@ fn production_publication_evidence_records_published_probe_and_binding() {
         .iter()
         .map(|tool| tool["key"].as_str().expect("manifest tool key").to_owned())
         .collect();
+    let added_in_3435: BTreeSet<String> = ["media_render_mermaid".to_owned()].into_iter().collect();
     assert_eq!(
         expected.len(),
-        91,
-        "the published media_production manifest names 91 tools"
+        92,
+        "the published media_production manifest names 92 tools"
     );
+    assert!(
+        added_in_3435.is_subset(&expected),
+        "the manifest carries media_render_mermaid added by #3435: {expected:?}"
+    );
+    let live_v3: BTreeSet<String> = expected.difference(&added_in_3435).cloned().collect();
     assert_eq!(
-        resolved, expected,
-        "the enabled binding resolves exactly the published 91-tool set"
+        resolved, live_v3,
+        "the enabled binding resolves exactly the deployed v3 91-tool set"
     );
 }

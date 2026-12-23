@@ -11,7 +11,9 @@
 //! another schema (the tool version's `1..=1200` and the agent row's `timeout_secs 1..=1200`) or by
 //! S09 §5.5's read/write rule; raising those here would make an action's budget unreachable and
 //! contradict the contract that caps the caller. A later "double everything" pass has to argue with
-//! this test instead of silently crossing those caps.
+//! this test instead of silently crossing those caps. The image action is the exception on the
+//! direct-call path: its 1,500 s budget covers the shared GPU lock wait, the idle-park wake and the
+//! engine ceiling, while the toolkit broker keeps its separately capped 1,200 s row.
 
 use conveyor_actions::registry::registry;
 
@@ -30,8 +32,8 @@ fn budget(name: &str) -> u32 {
 fn every_shared_host_budget_outlasts_its_host() {
     assert_eq!(
         budget("media.generate_image"),
-        1_200_000,
-        "a render is minutes of work plus the queue ahead of it"
+        1_500_000,
+        "a render is the host's 900 s ceiling plus the 120 s GPU lock wait and the 300 s idle-park wake"
     );
     assert!(
         budget("media.generate_image") > IMAGE_HOST_CEILING_MS,
@@ -67,8 +69,9 @@ fn every_shared_host_budget_outlasts_its_host() {
 #[test]
 fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
     // The tool version's own timeout is 1..=1,200 s (migrations/0169), and the broker carries the
-    // same bound: a 50-step image_gen render (measured 647 s, host ceiling 900 s) is reachable and
-    // the destination still gives up first on every shorter tool.
+    // same bound: a 50-step image_gen render (measured 647 s, host ceiling 900 s) is reachable on
+    // the toolkit path, which stays capped at 1,200 s while the direct action budget covers the
+    // image host's 1,500 s worst case.
     assert_eq!(budget("tools.call"), 1_200_000);
     assert_eq!(budget("tools.resume"), 1_200_000);
     // S10 §5.5's accepted bound: the copilot's model call is 60 s.

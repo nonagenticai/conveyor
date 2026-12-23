@@ -108,7 +108,8 @@ scope, no new table beyond `eval_climb`), the registry `EXPECTED` array, and a
 `eval_climb` is the method's `_state.json`: `goal jsonb`, `direction`, `reps`, `stopping`,
 `plateau_k`, `delta`, `cost_ceiling_cents`, `current_round`, `best_round`, `best_test_score`,
 `approve_each_round`, `off_limits text[]`, `status ∈ planned|running|plateaued|stopped`. **Spend is
-never a column** — it is `sum` over the climb's `eval_case_result.usage` at read time, because a
+never a column** — it is derived at read time as `sum` over the `inference_call` ledger via
+`ledger_spend_tx` (subject, judge and billed failed calls), never from a result-row column, because a
 maintained counter is the one thing that can drift from the rows it counts.
 
 Screen declared for S12: **#21 Eval hillclimb** (`eval_climbs.*`, `eval_runs.report/get/list`,

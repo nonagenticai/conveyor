@@ -635,6 +635,24 @@ async fn documents_revisions_restore(
             }
         }
     }
+    // A restore must not rewrite server-owned content governance metadata (`page_plan`,
+    // `qa_report`, `newsletter_issue`, `content_delivery`, `video_input_pack`): restoring an
+    // older revision with a different value would bypass the governance binding.
+    if let Value::Object(map) = &meta {
+        for (key, value) in map {
+            if crate::content::common::is_protected_meta_key(key.as_str())
+                && current.meta.get(key.as_str()) != Some(value)
+            {
+                return Err(ActionError::new(
+                    409,
+                    "server_owned_meta",
+                    format!(
+                        "{action}: meta.{key} is server-owned content governance metadata and cannot be restored from a revision"
+                    ),
+                ));
+            }
+        }
+    }
     let content_hash = hex(&Sha256::digest(body.as_bytes()));
     let patch = store::document::DocumentPatch {
         title: Some(title),

@@ -126,7 +126,7 @@ assert contract.acceptance_blocker(body) is None
 PY
   then
     rc=0
-    out=$(python3 scripts/ci/board.py --contract-body "$tmp/no-gate.md" 2>&1) || rc=$?
+    out=$(python3 scripts/ci/board.py --contract-body "$tmp/no-gate.md" --tranche-table scripts/ci/tests/fixtures/tranches.json 2>&1) || rc=$?
     # The offline contract-body preview carries the produced-gate rule too (issue_state absent →
     # the declaration is checked).
     if [ "$rc" -eq 1 ] && [[ "$out" == *"acceptance-blocked-by #N"* ]] && [[ "$out" != *"no provable acceptance"* ]]; then

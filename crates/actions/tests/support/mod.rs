@@ -1733,15 +1733,24 @@ impl Stub {
 
 // ── the GitHub stub (#1480) ───────────────────────────────────────────────────────────────
 
-/// A GitHub API stub for the closure receipt (#1480).
+type StubRuns = Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>;
+type StubPulls = Arc<std::sync::Mutex<std::collections::BTreeMap<u64, (bool, Option<String>)>>>;
+
+/// A GitHub API stub for the closure receipt (#1480, #3369).
 ///
 /// A registered run id answers its conclusion and head; an unregistered one answers `404`, as
 /// GitHub answers a fabricated run. Every compare range answers one fixed status, so a test
-/// chooses `ahead` (an ancestor) or `diverged` (not one) per stub.
+/// chooses `ahead` (an ancestor) or `diverged` (not one) per stub. A pull request defaults to
+/// merged at the registered run's head (the fixtures record `merge_sha == head`); `add_pull`
+/// overrides it for a test whose subject is the pull's merge commit.
 pub struct GitHubStub {
     /// The API base to put in `CONVEYOR_GITHUB_API_BASE`.
     pub base: String,
-    runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>,
+    runs: StubRuns,
+    pulls: StubPulls,
+    /// Every `/pulls/{number}` the stub was asked for, in call order (#3369): a test can pin
+    /// that the lookup used the recorded PR number rather than any default.
+    requested_pulls: Arc<std::sync::Mutex<Vec<u64>>>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -1749,8 +1758,9 @@ impl GitHubStub {
     /// Start a stub whose every compare answers `compare_status`
     /// (`ahead | behind | diverged | identical`).
     pub async fn start(compare_status: &str) -> GitHubStub {
-        let runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>> =
-            Arc::default();
+        let runs: StubRuns = Arc::default();
+        let pulls: StubPulls = Arc::default();
+        let requested_pulls: Arc<std::sync::Mutex<Vec<u64>>> = Arc::default();
         let compare = compare_status.to_owned();
         let app = Router::new()
             .route(
@@ -1777,6 +1787,57 @@ impl GitHubStub {
                 }),
             )
             .route(
+                "/repos/{owner}/{repo}/pulls/{number}",
+                get({
+                    let pulls = pulls.clone();
+                    let runs = runs.clone();
+                    let requested_pulls = requested_pulls.clone();
+                    move |Path((owner, repo, number)): Path<(String, String, u64)>| {
+                        let pulls = pulls.clone();
+                        let runs = runs.clone();
+                        let requested_pulls = requested_pulls.clone();
+                        async move {
+                            requested_pulls
+                                .lock()
+                                .expect("github pull requests")
+                                .push(number);
+                            let configured =
+                                pulls.lock().expect("github pulls").get(&number).cloned();
+                            let fallback_head = runs
+                                .lock()
+                                .expect("github runs")
+                                .values()
+                                .next()
+                                .map(|(_, head_sha)| head_sha.clone());
+                            let (merged, merge_commit_sha, head_sha) = match configured {
+                                Some((merged, merge_commit_sha)) => {
+                                    let head = merge_commit_sha
+                                        .clone()
+                                        .or_else(|| fallback_head.clone())
+                                        .unwrap_or_default();
+                                    (merged, merge_commit_sha, head)
+                                }
+                                None => {
+                                    let head = fallback_head.clone();
+                                    (true, fallback_head, head.unwrap_or_default())
+                                }
+                            };
+                            axum::Json(json!({
+                                "number": number,
+                                "state": if merged { "closed" } else { "open" },
+                                "merged": merged,
+                                "merge_commit_sha": merge_commit_sha,
+                                "mergeable": true,
+                                "head": {"ref": "lane", "sha": head_sha},
+                                "html_url": format!(
+                                    "https://github.com/{owner}/{repo}/pull/{number}"
+                                ),
+                            }))
+                        }
+                    }
+                }),
+            )
+            .route(
                 "/repos/{owner}/{repo}/compare/{range}",
                 get({
                     let compare = compare.clone();
@@ -1796,6 +1857,8 @@ impl GitHubStub {
         GitHubStub {
             base: format!("http://{addr}"),
             runs,
+            pulls,
+            requested_pulls,
             task,
         }
     }
@@ -1806,6 +1869,22 @@ impl GitHubStub {
             run_id.to_owned(),
             (conclusion.to_owned(), head_sha.to_owned()),
         );
+    }
+
+    /// The `/pulls/{number}` paths this stub was asked for, in call order (#3369).
+    pub fn requested_pulls(&self) -> Vec<u64> {
+        self.requested_pulls
+            .lock()
+            .expect("github pull requests")
+            .clone()
+    }
+
+    /// Register a pull request answer for `number`: whether it is merged and its merge commit.
+    pub fn add_pull(&self, number: u64, merged: bool, merge_commit_sha: Option<&str>) {
+        self.pulls
+            .lock()
+            .expect("github pulls")
+            .insert(number, (merged, merge_commit_sha.map(str::to_owned)));
     }
 
     /// The sources a direct `invoke_with_build` caller hands the action.

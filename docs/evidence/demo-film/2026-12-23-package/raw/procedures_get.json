@@ -1,0 +1,30 @@
+{
+  "acceptance_criteria": [
+    "the manifest, delivery manifest and zip document ids and hashes are recorded"
+  ],
+  "definition_of_done": {},
+  "definition_of_ready": {},
+  "description": "Build the demo package manifest, delivery manifest and ZIP export through produce.package.",
+  "id": "01a2a322-782b-7581-8aec-94d867195c35",
+  "inspection": {
+    "kind": "checker",
+    "rule": "non_empty"
+  },
+  "key": "merqi.demo_package.assemble",
+  "knowledge_pack_ref": "",
+  "lock_version": 2,
+  "outputs": [
+    "manifest_document_id",
+    "manifest_content_hash",
+    "index_document_id",
+    "index_content_hash",
+    "zip_document_id",
+    "zip_content_hash",
+    "delivery_manifest_document_id",
+    "delivery_source_hash"
+  ],
+  "runbook": false,
+  "status": "published",
+  "title": "Demo package assembly \u2014 manifest, delivery manifest and ZIP export",
+  "version": 1
+}

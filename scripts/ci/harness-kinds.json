@@ -1,0 +1,35 @@
+{
+  "schema": "harness-kinds/v1",
+  "kinds": [
+    "executed",
+    "offline-behavioural",
+    "source-seam",
+    "receipt-read"
+  ],
+  "overrides": {
+    "t18_l2_delivery.sh": "source-seam",
+    "t18_development_surfaces.sh": "source-seam",
+    "web_improve_depth.sh": "source-seam",
+    "web_shell_inbox_role.sh": "source-seam",
+    "web_deep_link_return.sh": "source-seam",
+    "web_idempotency_key.sh": "source-seam",
+    "web_knowledge_depth.sh": "source-seam",
+    "web_metering_depth.sh": "source-seam",
+    "web_organisation_depth.sh": "source-seam",
+    "web_four_state.sh": "source-seam",
+    "web_no_fixture.sh": "source-seam",
+    "t20_walk_proof.sh": "receipt-read",
+    "test_closure_live_receipts.sh": "receipt-read",
+    "programme_acceptance.sh": "receipt-read",
+    "s09_acceptance.sh": "receipt-read",
+    "rollback_drill.sh": "receipt-read",
+    "load_receipt.sh": "receipt-read",
+    "seed_workflows.sh": "receipt-read",
+    "walk_wave5_e2e.sh": "source-seam",
+    "walk_wave6_e2e.sh": "source-seam",
+    "walk_wave7_e2e.sh": "source-seam",
+    "walk_wave8_e2e.sh": "source-seam",
+    "walk_game_e2e.sh": "source-seam",
+    "verify_key_bindings.sh": "source-seam"
+  }
+}

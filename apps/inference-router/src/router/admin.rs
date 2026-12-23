@@ -260,6 +260,7 @@ fn provider_error(error: ProviderError) -> Response {
         )
         .into_response(),
         ProviderError::Undecryptable
+        | ProviderError::MalformedKeyId(_)
         | ProviderError::UnknownKeyId(_)
         | ProviderError::Database(_) => {
             tracing::error!(%error, "tenant provider store failed");
@@ -278,11 +279,9 @@ fn provider_store(state: &AppState) -> Result<&sqlx::PgPool, Refusal> {
 }
 
 fn provider_sealer(state: &AppState) -> Option<tenant_provider::Sealer> {
-    state
-        .config()
-        .secret_kek
-        .as_ref()
-        .and_then(|kek| tenant_provider::Sealer::from_base64(kek.expose()).ok())
+    tenant_provider::Sealer::from_config(state.config())
+        .ok()
+        .flatten()
 }
 
 fn provider_actor(principal: &AdminPrincipal) -> tenant_provider::Actor {
@@ -523,6 +522,16 @@ pub async fn test_tenant_provider(
     let model = requested_model
         .filter(|model| !model.trim().is_empty())
         .unwrap_or_else(|| row.default_model.clone());
+    // The provider test may only probe models this credential is configured to serve. Refuse
+    // before decrypting the key or dialling upstream, and without writing a provider_test audit.
+    if !row.allowed_models().contains(&model) {
+        return Refusal::detail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("model is not allowed for this provider: {model}"),
+            "provider_invalid",
+        )
+        .into_response();
+    }
     let sealer = provider_sealer(&state);
     let started = Instant::now();
     let (ok, status, error) = match tenant_provider::open_row_key(&row, sealer.as_ref()) {

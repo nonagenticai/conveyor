@@ -31,6 +31,7 @@ if [ "$rc" -eq 0 ] \
    && [[ "$out" == *"ok: fixture merge_proven"* ]] \
    && [[ "$out" == *"ok: fixture commit_msg_signoff"* ]] \
    && [[ "$out" == *"ok: fixture board"* ]] \
+   && [[ "$out" == *"ok: workflow pin"* ]] \
    && { [[ "$out" == *"ok: workflow lint"* ]] || [[ "$out" == *"SKIP: workflow lint"* ]]; }; then
   ok "EARLYGATE.1 clean tree passes the early gate offline and names its checks"
 else
@@ -72,6 +73,9 @@ fixture_repo() {
   cp "$REPO/.githooks/pre-push" "$dir/.githooks/pre-push"
   cp "$REPO/scripts/install-hooks.sh" "$dir/scripts/install-hooks.sh"
   cp "$REPO/scripts/ci/early-gate.sh" "$dir/scripts/ci/early-gate.sh"
+  cp "$REPO/scripts/ci/check-workflow-pins.py" "$dir/scripts/ci/check-workflow-pins.py"
+  cp "$REPO/scripts/ci/workflow-pins.json" "$dir/scripts/ci/workflow-pins.json"
+  cp "$REPO/.github/workflows/preflight.yml" "$dir/.github/workflows/preflight.yml"
   chmod +x "$dir/.githooks/pre-commit" "$dir/.githooks/commit-msg" "$dir/.githooks/pre-push" "$dir/scripts/install-hooks.sh" "$dir/scripts/ci/early-gate.sh"
   cat >"$dir/scripts/ci/ok.sh" <<'SH'
 #!/usr/bin/env bash
@@ -80,7 +84,7 @@ SH
   cat >"$dir/scripts/ci/ok.py" <<'PY'
 print("ok")
 PY
-  for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
+  for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
     cat >"$dir/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -187,11 +191,10 @@ printf '%s\n' "$*" > "$PWD/shared-push-ran"
 exit 0
 SH
 chmod +x "$prepush_repo/.git/hooks/pre-push"
-# The installer refuses a partial shared-hook install: a shared pre-push hook needs the secret
-# scan library beside it in the common hooks directory.
-cat >"$prepush_repo/.git/hooks/lib-secret-scan.sh" <<'SH'
-# fixture stub
-SH
+# A machine-installed shared pre-push requires its secret-scan library; the installer refuses
+# an incomplete install, so the fixture supplies the library alongside the shared hook.
+printf '#!/usr/bin/env bash\nexit 0\n' > "$prepush_repo/.git/hooks/lib-secret-scan.sh"
+chmod +x "$prepush_repo/.git/hooks/lib-secret-scan.sh"
 pre_rc=0
 ( cd "$prepush_repo" && bash scripts/install-hooks.sh ) >"$tmp/prepush-install.out" 2>&1 || pre_rc=$?
 push_rc=0

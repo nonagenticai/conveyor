@@ -38,7 +38,7 @@ I9 a dev job performs no cluster write.
 
 **Actions — existing:** `pm.charter|plan|route_gate|close`, `process_runs.start`, `repositories.create|get|list|link`, `job_releases.publish`, `job_bindings.create`, `coding_jobs.create|get`, `ops.ci_status|deployments|rollback`, `publish.start`, `registers.create` — all resolve in `docs/design/data/actions.json`.
 
-**Actions — (to create at #80):** `dev.open`, `dev.implement`, `dev.verify`, `dev.merge`, `dev.release`, `dev.rollback` — §10.4's family, traced to §12 T6's gate; `dev.gate_set.get|set` — D3/D8, traced to "the project cannot change its own gates".
+**Actions — (to create at #80):** `dev.open`, `dev.implement`, `dev.verify`, `dev.merge`, `dev.release`, `dev.rollback` — §10.4's family, traced to §12 T6's gate; `dev.gate_set_get/set` — D3/D8, traced to "the project cannot change its own gates".
 
 **Events — (to create at #80):** `dev.opened`, `dev.pr_opened`, `dev.verified`, `dev.merged`, `dev.released`, `dev.rolled_back`, `dev.gate_refused`.
 
@@ -58,7 +58,7 @@ D6 **The project proposes a deploy; it does not apply one.** Alternative: `dev.r
 
 D7 **The reviewer job produces evidence; a person decides.** Alternative: the reviewer's verdict is the approval. Consequence: AP-03 holds; independence compares `job_binding_id`.
 
-D8 **Gate-set changes need their own approver set.** `dev.gate_set.set` refuses a decision from the governed project's binding. Alternative: the PM decides. Consequence: separation of duties is a row check.
+D8 **Gate-set changes need their own approver set.** `dev.gate_set_set` refuses a decision from the governed project's binding. Alternative: the PM decides. Consequence: separation of duties is a row check.
 
 ## Acceptance
 

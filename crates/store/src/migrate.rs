@@ -1068,6 +1068,16 @@ mod tests {
                 // ArchiMate 3.2 standard viewpoints and the two Preliminary catalog types
                 // (0275_architecture_standard_diagram_types.sql).
                 (275, "architecture standard diagram types".to_owned()),
+                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
+                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
+                // the canonical `llm_medium`/`decision_model` rows and secrets
+                // (0276_tenant_service_endpoint_contract_drop.sql; renumbered from main's 0267
+                // at the 2026-12-23 merge over the lane's 0267-0275).
+                (276, "tenant service endpoint contract drop".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (0277_dev_gate_set.sql; renumbered from main's 0268 at the 2026-12-23 merge).
+                (277, "dev gate set".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

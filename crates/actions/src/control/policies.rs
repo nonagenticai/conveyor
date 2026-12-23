@@ -72,6 +72,7 @@ fn is_gate_policy(name: &str) -> bool {
     GATE_POLICY_NAMES.contains(&name)
         || name == crate::development::REVIEW_GATE
         || name == crate::development::MERGE_GATE
+        || name == crate::development::DEPLOY_GATE
 }
 
 /// The action this policy names, refused unless the registry carries it.
@@ -184,7 +185,7 @@ async fn approval_policies_set(
     let governed = spec.is_some_and(|spec| {
         crate::development::is_governed_gate(&spec.name)
             || crate::tool_authoring::is_governed_gate(&spec.name)
-    });
+    }) || input.action == crate::development::MERGE_GATE;
     let target_gated = spec
         .is_some_and(|spec| spec.effect != Effect::Destructive && spec.approval_target.is_some());
     let policy_governed = governed || target_gated;
@@ -260,20 +261,23 @@ async fn approval_policies_set(
     };
     if gate_policy {
         // A project gate's policy names who decides and how many decisions resolve it; it can
-        // neither waive the gate nor carry an auto-merge condition set.
+        // neither waive the gate nor carry an auto-merge condition set. The development merge
+        // gate is the one exception: §6.4's earned auto-merge policy is its `auto` row. The
+        // review and deploy gates stay human (§9.3), and the refusal names `approver_kind` even
+        // when an `approval = waived` shield was supplied.
+        if approver_kind == ApproverKind::Auto && input.action != crate::development::MERGE_GATE {
+            return Err(invalid(
+                "approver_kind",
+                "invalid_value",
+                "auto-merge belongs to the development merge gate only; the review and deploy \
+                 gates stay human (SPEC_V2 §9.3)",
+            ));
+        }
         if approval != ApprovalRequirement::Required {
             return Err(invalid(
                 "approval",
                 "invalid_value",
                 "a project gate is always required; its policy sets the quorum, never a waiver",
-            ));
-        }
-        if approver_kind == ApproverKind::Auto {
-            return Err(invalid(
-                "approver_kind",
-                "invalid_value",
-                "a project gate names a deciding kind; `auto` is a development-gate auto-merge \
-                 policy",
             ));
         }
         if input.action == crate::board::CARD_DONE_GATE && self_approval == SelfApproval::Allowed {

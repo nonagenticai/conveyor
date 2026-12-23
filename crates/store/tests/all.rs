@@ -68,6 +68,8 @@ mod eval_store;
 mod executor_gate;
 #[path = "feedback.rs"]
 mod feedback;
+#[path = "fr_retirement.rs"]
+mod fr_retirement;
 #[path = "identity_agent_actor.rs"]
 mod identity_agent_actor;
 #[path = "inference_.rs"]
@@ -208,6 +210,8 @@ mod tenancy_parents;
 mod tenant_actor;
 #[path = "tenant_service_endpoint.rs"]
 mod tenant_service_endpoint;
+#[path = "tenant_service_endpoint_contract_drop.rs"]
+mod tenant_service_endpoint_contract_drop;
 #[path = "terminal_reason_backfill.rs"]
 mod terminal_reason_backfill;
 #[path = "test_tenant.rs"]

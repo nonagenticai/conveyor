@@ -402,9 +402,10 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// green before and after it.
 const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
-/// Numbers held by another in-flight lane on this branch alone: none — C-U1's capability domain
-/// vocabulary migration was renumbered to `0237` at the 2026-12-21 merge and main's `0232`
-/// (tenant service endpoint v2) now ships in the same set.
+/// Numbers held by another in-flight lane on this branch alone: none. `lane/self-development`'s
+/// migrations were renumbered to `0276`–`0277` at the 2026-12-23 merge and the
+/// architecture-buildout lane's `0239`–`0275` are in the tree, so every number from 1 to 277
+/// ships except the reserved gaps above.
 const IN_FLIGHT_GAPS: [i64; 0] = [];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit

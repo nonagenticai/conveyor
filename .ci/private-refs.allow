@@ -42,3 +42,6 @@ docs/contracts/tenant-services/v1/contract.md:\*\.internal  # frozen tenant-serv
 docs/contracts/tenant-services/v1/destination-policy.json:\.internal  # frozen destination-policy contract defining the allowed *.internal suffix and its vectors
 docs/contracts/tenant-services/v1/destination-policy.json:100\.64\.0\.0/10  # frozen destination-policy contract defining the Tailscale CGNAT range and its vectors
 docs/contracts/tenant-services/v1/destination-policy.json:100\.100\.100\.100  # frozen destination-policy vector address inside the Tailscale CGNAT range
+crates/actions/src/content/checks.rs:\.internal           # the content quality check's private-host refusal rule, not a hostname
+crates/actions/src/content/public_links.rs:link\.internal  # the public-link analysis field name, not a hostname
+crates/actions/tests/content_checks.rs:db\.internal       # the content check's private-host refusal fixture, not infrastructure

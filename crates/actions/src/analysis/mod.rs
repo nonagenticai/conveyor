@@ -86,16 +86,22 @@ pub(crate) fn validate_competitor_urls(urls: &[String]) -> Result<Vec<String>, A
 
 /// The provider model a registered external analysis service uses.
 ///
-/// The registration's closed `settings.model` wins when present; otherwise the service's live
-/// default applies. A malformed registration is refused by name before a call is spent, matching
-/// the image-generation registration's contract.
+/// The registration's `settings.model` (the catalogue's required top-level `model`, folded into
+/// settings by the engine) is required. There is no platform default: a missing or malformed
+/// model is a typed refusal by name before a call is spent, matching the image-generation
+/// registration's contract.
 pub(crate) fn provider_model(
     service: &str,
-    default_model: &str,
     settings: Option<&serde_json::Value>,
 ) -> Result<String, ActionError> {
     let Some(settings) = settings else {
-        return Ok(default_model.to_owned());
+        return Err(invalid(
+            "settings.model",
+            "invalid_setting",
+            format!(
+                "the {service} registration has no model; the catalogue requires settings.model"
+            ),
+        ));
     };
     let Some(object) = settings.as_object() else {
         return Err(invalid(
@@ -104,21 +110,24 @@ pub(crate) fn provider_model(
             format!("the {service} registration's settings must be an object"),
         ));
     };
-    match object.get("model") {
-        None => Ok(default_model.to_owned()),
-        Some(raw) => raw
-            .as_str()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_owned)
-            .ok_or_else(|| {
-                invalid(
-                    "settings.model",
-                    "invalid_setting",
-                    format!("the {service} registration's model must be a non-empty string"),
-                )
-            }),
-    }
+    let raw = object.get("model").ok_or_else(|| {
+        invalid(
+            "settings.model",
+            "invalid_setting",
+            format!("the {service} registration's model is required"),
+        )
+    })?;
+    raw.as_str()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| {
+            invalid(
+                "settings.model",
+                "invalid_setting",
+                format!("the {service} registration's model must be a non-empty string"),
+            )
+        })
 }
 
 /// One stored document encoded as the base64 `data:` URI the provider contracts accept.

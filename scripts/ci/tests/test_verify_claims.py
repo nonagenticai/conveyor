@@ -1221,11 +1221,11 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
             # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
             # 28 spend, one send.
-            # Re-measured 2026-12-23 after merging main's #3266 (31 authoring/ERP/release/run
-            # write actions and 3 ERP payment spend actions) with the architecture buildout
-            # lane (WP-2 #3154 adds destructive architecture.assessments_remove):
-            # 654 writes, 46 destructive, 32 spend, one send.
-            {"write": 654, "destructive": 46, "spend": 32, "send": 1},
+            # Re-measured 2026-12-23 after merging #3200, CONTENT WP4/WP2 (#2944/#2943), the T6
+            # development gate-set (#3326/#3327) and the agent-platform adoption lane (#3353–#3356)
+            # with the architecture buildout lane (WP-2 #3154 destructive
+            # architecture.assessments_remove): 666 writes, 46 destructive, 32 spend, two send.
+            {"write": 666, "destructive": 46, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1342,14 +1342,13 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
         # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
-        # Re-measured 2026-12-23 after merging main's #3266 (authoring, ERP, release and run
-        # write bindings and residuals) with the architecture buildout lane:
-        # 584 bindings and 147 residuals reproduce.
+        # Re-measured 2026-12-23 after merging CONTENT WP4/WP2 and the T6 development gate-set
+        # with the architecture buildout lane: 597 bindings and 147 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("584 bindings and 147 residuals reproduce", generated.stdout)
+        self.assertIn("597 bindings and 147 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

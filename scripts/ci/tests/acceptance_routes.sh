@@ -295,7 +295,7 @@ fi
 if runs AROUTE.3; then
   body_with "$tmp/inline.md" "python3 -c 'print(1)'"
   rc=0
-  out=$(python3 scripts/ci/board.py --contract-body "$tmp/inline.md" 2>&1) || rc=$?
+  out=$(python3 scripts/ci/board.py --contract-body "$tmp/inline.md" --tranche-table scripts/ci/tests/fixtures/tranches.json 2>&1) || rc=$?
   if [ "$rc" -eq 1 ] && [[ "$out" == *"no provable acceptance"* ]] && [[ "$out" == *"scripts/ci/tests"* ]]; then
     ok "AROUTE.3a the claim check refuses an inline acceptance and names the move"
   else
@@ -303,7 +303,7 @@ if runs AROUTE.3; then
   fi
   body_with "$tmp/routed.md" "bash scripts/ci/tests/dor_gates.sh FIX.1"
   rc=0
-  out=$(python3 scripts/ci/board.py --contract-body "$tmp/routed.md" 2>&1) || rc=$?
+  out=$(python3 scripts/ci/board.py --contract-body "$tmp/routed.md" --tranche-table scripts/ci/tests/fixtures/tranches.json 2>&1) || rc=$?
   if [ "$rc" -eq 0 ]; then
     ok "AROUTE.3b the same unit with a harness acceptance is admitted"
   else

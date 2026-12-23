@@ -263,11 +263,14 @@ fn generate_image() -> ActionSpec {
         // A replay with the same key returns the first render — one image, one charge.
         idempotent: true,
         // A render is a diffusion run plus three checkpoint loads — and it QUEUES: the host serves
-        // one job at a time for the whole estate. Measured 2026-11-22: a 50-step 512² render took
-        // 647 s, past the 600 s this budget used to be, so the engine abandoned a render the host
-        // then completed and metered. The host's own ceiling is 900 s, so the budget has to sit
-        // above it rather than at it: 1200 s covers a full-length render plus the queue ahead.
-        timeout_ms: 1_200_000,
+        // one job at a time for the whole estate and shares the host's GPU admission lock with the
+        // OCR, TTS and unlimited-svg units. Measured 2026-11-22: a 50-step 512² render took 647 s, past the
+        // 600 s this budget used to be, so the engine abandoned a render the host then completed
+        // and metered. The bounded worst case is the 120 s lock wait + the 300 s idle-park wake
+        // under the lock + the engine's 900 s render ceiling = 1320 s (1420 s with the front's
+        // 1000 s forward cap). 1500 s sits above that worst case, so the engine's own refusal is
+        // what a caller sees instead of the caller abandoning a queued or rendering GPU job.
+        timeout_ms: 1_500_000,
         // Generation costs the tenant money and deletes nothing (§11.4).
         effect: Effect::Spend,
         confirm: Confirm::None,

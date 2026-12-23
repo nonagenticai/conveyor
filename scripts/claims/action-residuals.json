@@ -489,6 +489,42 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "content.copy_check": {
+      "class": "intake",
+      "reason": "new CONTENT WP2 action (#2943); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "content.evidence_check": {
+      "class": "intake",
+      "reason": "new CONTENT WP2 action (#2943); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "content.figure_check": {
+      "class": "intake",
+      "reason": "new CONTENT WP2 action (#2943); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "content.page_status": {
+      "class": "intake",
+      "reason": "new CONTENT WP4 action (#2944); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "content.public_link_check": {
+      "class": "intake",
+      "reason": "new CONTENT WP4 action (#2944); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "content.seo_a11y_check": {
+      "class": "intake",
+      "reason": "new CONTENT WP2 action (#2943); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "context.manifest_get": {
       "class": "unclassified",
       "reason": "no probe recorded",

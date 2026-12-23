@@ -5412,9 +5412,24 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("contact.link_lead", json!({}), None),
         plain("contact.links", json!({}), None),
         plain("content.benchmark_record", json!({}), None),
+        plain("content.copy_check", json!({}), None),
+        plain("content.evidence_check", json!({}), None),
         plain("content.evidence_ingest", json!({}), None),
         plain("content.evidence_revise", json!({}), None),
+        plain("content.figure_check", json!({}), None),
         plain("content.leaderboard_snapshot", json!({}), None),
+        plain("content.newsletter_preview", json!({}), None),
+        plain("content.newsletter_send", json!({}), None),
+        plain("content.page_cleanup", json!({}), None),
+        plain("content.page_commit", json!({}), None),
+        plain("content.page_merge", json!({}), None),
+        plain("content.page_open_pr", json!({}), None),
+        plain("content.page_render", json!({}), None),
+        plain("content.page_status", json!({}), None),
+        plain("content.public_link_check", json!({}), None),
+        plain("content.render_chart", json!({}), None),
+        plain("content.seo_a11y_check", json!({}), None),
+        plain("content.video_input_pack", json!({}), None),
         plain("context.manifest_get", json!({}), None),
         plain("contract.accept", json!({}), None),
         plain("contract.acceptance_get", json!({}), None),
@@ -5601,6 +5616,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media.inspect_app", json!({}), None),
         plain("media.mux_video", json!({}), None),
         plain("media.prepare_image", json!({}), None),
+        plain("media.render_mermaid", json!({}), None),
         plain("media.render_segment", json!({}), None),
         plain("media.render_static_insert", json!({}), None),
         plain("media.render_timeline", json!({}), None),
@@ -6157,6 +6173,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 Box::new(|ctx: &Ctx| json!({"id": ctx.pop("job_bindings.retire"), "version": 1}));
             sample
         },
+        {
+            // #3327: the parity anchor's active `parity_job` binding resolves by role name.
+            let mut sample = plain("job_bindings.resolve", json!({}), None);
+            sample.input = Box::new(|_ctx: &Ctx| json!({"role": "parity_job"}));
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
         // SPEC_V2 §6.7's authority matrix is tenant data. The read names one of the five
         // roles; the write stores the compiled default's value (`delivery` may already create
         // a card), so no later sample's effective authority changes.
@@ -6526,6 +6549,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // deterministic validation boundary (422) on both transports; the composition itself is
         // covered by `crates/actions/tests/dev_family.rs`.
         expecting(plain("dev.open", json!({}), None), 422),
+        expecting(plain("dev.gate_set_get", json!({}), None), 422),
+        expecting(plain("dev.gate_set_set", json!({}), None), 422),
         expecting(plain("dev.implement", json!({}), None), 422),
         expecting(plain("dev.verify", json!({}), None), 422),
         expecting(plain("dev.merge", json!({}), None), 422),
@@ -10694,8 +10719,8 @@ fn ladder_samples() -> Vec<Sample> {
         // transports. The success path needs a configured laya and its own suites.
         plain("laya.classify", json!({}), None),
         {
-            // No successful replay carries the key, so the L1 path answers
-            // `503 gate_unavailable` and writes nothing — the same body on both transports.
+            // No completed replay carries the key, so the L1 path answers
+            // `422 laya_call_unverified` and writes nothing — the same body on both transports.
             let mut sample = plain("ladder.evaluate", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| {
@@ -10707,7 +10732,7 @@ fn ladder_samples() -> Vec<Sample> {
                     "laya_key": "parity-laya-never-called"
                 })
             });
-            expecting(sample, 503)
+            expecting(sample, 422)
         },
         {
             let mut sample = plain("ladder.record", json!({}), None);

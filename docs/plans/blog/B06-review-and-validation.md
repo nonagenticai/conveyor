@@ -141,6 +141,20 @@ manifest evidence/RQ fields (for example `evidence: demonstrated` with `RQ-8:sup
 design-only article) fails fast with `contract_evidence_incoherence` naming the frozen fields,
 never the fixer; the generic evidence-row and citation-row failures still route to the fixer.
 
+**Frozen manifest claim.** The `claim` beat carries the contract claim verbatim (`blog.render`
+refuses `claim_absent_from_lede` otherwise), so `blog.review_target` never returns the frozen
+`claim` beat to the fixer and `blog.review_fix` refuses a patch whose `failing_beat` is `claim`
+(`frozen_claim_immutable`). When the frozen present-tense claim sentence itself is flagged
+`unbuilt_as_built` against design-only artefacts (`capture_status=design`), review fails fast
+with `contract_claim_incoherence` naming the frozen claim and the design capture status: the
+defect is the brief claim versus the evidence status, not article prose the fixer can rewrite.
+The deterministic and verifier guards recognise honest design attribution (`is designed as`,
+`designed as`, `a design document dated 2026-12-02 proposes …`) while still failing unhedged
+present-tense implementation claims (`works as designed`, `is live/implemented/deployed`);
+capture-status vocabulary (`capture status`, `captured as of`, `capture_status`, `capture_date`,
+`capture metadata`) fails `process_leak` deterministically and is forbidden in the writer and
+synthesiser prompts.
+
 **Correction.** `blog-fixer` receives only the failing sections and `blog.dossier_slice` of the
 claims those sections depend on; it may change those sections only. After each fix, the seeded
 `blog.review` graph renders the corrected sections (`blog.render`), runs the deterministic

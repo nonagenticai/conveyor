@@ -91,12 +91,11 @@ use super::render;
 /// (migration 0237), the one compiler's callers and the closed manifest decision/budget
 /// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
 /// batch kind and its `coding.redundancy/1` structural-candidate document, and the
-/// `code_duplication_analysis` process's redundancy dispatch; re-pinned for the C-U2/PF-1 lanes:
-/// §3 is the checked projection of the re-authored principles catalogue AP-01…AP-33 (PF-1 v5,
-/// D100) and the §7.7/§15.1 text is current; and re-pinned when origin/main was merged into the
-/// architecture-buildout lane: the merged §3/§7.7/§11.3/§15.1 text; the model is unchanged, so
-/// this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "92475aac21ea8b9d19dc68e55bc640e08f1379eaea3ea94c602d4577b31b70ea";
+/// `code_duplication_analysis` process's redundancy dispatch; re-pinned after the 2026-12-23
+/// merge of origin/main into the architecture-buildout lane (the merged §3/§7.7/§11.3/§15.1
+/// SPEC_V2 text: AP-01…AP-33 projection plus the self-development lane's edits); the model is
+/// unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "32bfe53c7a1f5878932df88f906d3d81387e069d31d0fd383c5305c5dc77eb8d";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
