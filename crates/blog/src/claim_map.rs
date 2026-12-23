@@ -689,6 +689,7 @@ fn candidate_guard(
         {
             let metadata = related
                 .iter()
+                .copied()
                 .map(note_metadata)
                 .find(|metadata| metadata.status.is_some())
                 .unwrap_or_default();
