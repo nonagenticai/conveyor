@@ -994,3 +994,176 @@ fn business_profile_enables_market_research_and_experiment_outcome() {
         "missing required experiment outcome fields are refused"
     );
 }
+
+/// R16-C — the seeded profiles carry the business and HTA depth from the 2026-12-23 audits:
+/// the business `role_mappings` and `screening` block, the AHTAPol `etd` / `model_structure`
+/// appraisal frameworks and schemas, the `economic_model_inputs` extraction schema, the
+/// `probabilistic_analysis` method, the per-role publication authorities and the bilingual
+/// output labels; every starter protocol questions conforms to its profile's `question` schema.
+#[test]
+fn r16_profiles_declare_business_and_hta_depth_and_conforming_starters() {
+    use conveyor_store::seed_organisation::{
+        ahtapol_hta_consumer_definition, business_research_consumer_definition,
+        cs_research_consumer_definition, legal_research_consumer_definition,
+    };
+
+    let business = business_research_profile_definition();
+    assert_eq!(
+        business["screening"]["stages"],
+        json!(["title_abstract", "full_text"])
+    );
+    assert_eq!(
+        business["screening"]["decisions"],
+        json!(["include", "exclude", "maybe"])
+    );
+    let mappings = business["role_mappings"]
+        .as_object()
+        .expect("the business profile declares role_mappings");
+    assert_eq!(mappings.len(), 15, "one mapping per business research job");
+    let departments = ["strategy", "marketing", "sales"];
+    for (role, mapping) in mappings {
+        assert_eq!(
+            mapping["industry"], "software",
+            "{role} maps into the software industry"
+        );
+        let department = mapping["department"].as_str().expect("department");
+        assert!(
+            departments.contains(&department),
+            "{role} maps into a business department: {department}"
+        );
+        assert_eq!(
+            mapping["job"],
+            role.as_str(),
+            "{role} maps to its own job key"
+        );
+    }
+
+    let hta = ahtapol_hta_profile_definition();
+    let frameworks: Vec<&str> = hta["appraisal_frameworks"]
+        .as_array()
+        .expect("appraisal frameworks")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(frameworks.contains(&"etd"));
+    assert!(frameworks.contains(&"model_structure"));
+    for framework in ["etd", "model_structure"] {
+        assert!(
+            hta["appraisal"]["schemas"][framework]["fields"].is_object(),
+            "the {framework} appraisal schema is declared"
+        );
+    }
+    let economic = &hta["extraction"]["schemas"]["economic_model_inputs"];
+    assert_eq!(economic["additional"], false);
+    for field in [
+        "perspective",
+        "time_horizon",
+        "discount_rate",
+        "cycle_length",
+        "uncertainty",
+    ] {
+        assert!(
+            economic["fields"][field].is_object(),
+            "economic_model_inputs declares {field}"
+        );
+    }
+    assert_eq!(
+        hta["extraction"]["schemas"]["economic_model_inputs"]["fields"]["discount_rate"]["type"],
+        "number"
+    );
+    let methods: Vec<&str> = hta["enabled_methods"]
+        .as_array()
+        .expect("enabled methods")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(
+        methods.contains(&"probabilistic_analysis"),
+        "the ahtapol-hta profile enables probabilistic_analysis: {methods:?}"
+    );
+    assert_eq!(
+        hta["publication"]["role_authorities"]["clinical"],
+        "research.output_signoff_clinical"
+    );
+    assert_eq!(
+        hta["publication"]["role_authorities"]["economic"],
+        "research.output_signoff_economic"
+    );
+    assert_eq!(
+        hta["publication"]["role_authorities"]["legal_governance"],
+        "research.interpretation_accept"
+    );
+    assert_eq!(hta["terminology_bindings"]["bilingual_review"], true);
+
+    // Both bilingual label maps render the R15-C review fields.
+    for labels in [
+        &hta["templates"]["default"]["labels"],
+        &hta["templates"]["hta_report_en"]["labels"],
+        &business["templates"]["default"]["labels"],
+    ] {
+        assert!(labels["language"].is_string(), "labels declare language");
+        assert!(
+            labels["translation_status"].is_string(),
+            "labels declare translation_status"
+        );
+    }
+    assert_eq!(hta["templates"]["default"]["labels"]["language"], "Język");
+    assert_eq!(
+        hta["templates"]["default"]["labels"]["translation_status"],
+        "Status tłumaczenia"
+    );
+
+    // Every starter protocol question conforms to its profile's declared question schema.
+    let profiles = [
+        (
+            BUSINESS_RESEARCH_PROFILE_KEY,
+            business_research_consumer_definition(),
+        ),
+        (AHTAPOL_HTA_PROFILE_KEY, ahtapol_hta_consumer_definition()),
+        (CS_RESEARCH_PROFILE_KEY, cs_research_consumer_definition()),
+        (
+            conveyor_store::seed_organisation::LEGAL_RESEARCH_PROFILE_KEY,
+            legal_research_consumer_definition(),
+        ),
+    ];
+    for (key, starter) in profiles {
+        let spec = research_profile_seed_spec(key).expect("profile spec");
+        let schema = spec.definition["question"]
+            .as_object()
+            .expect("the profile declares its question schema");
+        let question = starter["question"]
+            .as_object()
+            .expect("the starter declares its question");
+        for (field, definition) in schema {
+            let required = definition["required"].as_bool().unwrap_or(false);
+            let kind = definition["type"].as_str().unwrap_or("string");
+            match question.get(field) {
+                Some(value) => {
+                    let ok = match kind {
+                        "string" => value.is_string(),
+                        "array" => value.is_array(),
+                        "number" => value.is_number(),
+                        "object" => value.is_object(),
+                        "boolean" => value.is_boolean(),
+                        _ => true,
+                    };
+                    assert!(ok, "{key}: question.{field} is a {kind}: {value}");
+                }
+                None => assert!(!required, "{key}: required question.{field} is missing"),
+            }
+        }
+        for field in question.keys() {
+            assert!(
+                schema.contains_key(field),
+                "{key}: question.{field} is not declared by the profile schema"
+            );
+        }
+        for list in ["include", "exclude"] {
+            assert!(
+                starter["eligibility"][list].is_array(),
+                "{key}: eligibility.{list} is an array"
+            );
+        }
+        assert_eq!(starter["profile_key"], key);
+    }
+}

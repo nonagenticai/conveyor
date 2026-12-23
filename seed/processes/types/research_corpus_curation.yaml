@@ -18,7 +18,7 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  allowed_actions: [research.search_strategy, research.source_resolve, research.source_capture, research.source_register, research.source_get, research.corpus_create, research.corpus_add, research.corpus_seal, research.corpus_get, research.dedupe_cluster, research.dedupe_list, research.citation_verify, documents.compose, documents.get, documents.list, cards.get, cards.comment]
+  allowed_actions: [research.search_strategy, research.search_run, research.search_run_get, research.search_runs, research.source_resolve, research.source_capture, research.source_register, research.source_get, research.repo_capture, research.repo_snapshot, research.repo_read, research.guideline_register, research.guideline_get, research.corpus_create, research.corpus_add, research.corpus_seal, research.corpus_get, research.dedupe_cluster, research.dedupe_list, research.dedupe_run, research.dedupe_runs, research.citation_verify, research.import_create, research.import_get, research.quarantine_list, research.papers_search, research.media_search, research.media_transcript, research.web_capture, research.artifact_lookup, documents.compose, documents.get, documents.list, cards.get, cards.comment]
 
 sops:
   - key: research_corpus_curation.ready
@@ -26,7 +26,7 @@ sops:
     definition_of_ready: {checks: []}
     definition_of_done: {checks: [search_strategy_named]}
     acceptance_criteria:
-      - {name: search_strategy_named, text: "The corpus card names the protocol version it populates and the search strategy that identifies its sources (databases or registers, queries, dates, hit counts), recorded through research.search_strategy. The PRISMA identification row is that record, not a number written in a document."}
+      - {name: search_strategy_named, text: "The corpus card names the protocol version it populates and the search strategy that identifies its sources (databases or registers, queries, dates, hit counts), recorded through research.search_strategy, and executes it through research.search_run. The PRISMA identification counts (records_identified_search, records_identified_other, search_runs, search_hits) are computed from the protocol version's executed research_search_run rows, not a number written in a document."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: []
 

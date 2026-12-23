@@ -111,7 +111,7 @@ async fn mapping_reads_reflect_state_and_accept_through_the_human_gate() {
             propose_input(&fixture, "1A", "X1"),
         )
         .await;
-    assert_eq!(status, 200, "mapping_propose: {proposed}");
+    assert_eq!(status, 201, "mapping_propose: {proposed}");
     let proposed_out = output(&proposed);
     let mapping_id = proposed_out["mapping"]["id"]
         .as_str()
@@ -129,7 +129,7 @@ async fn mapping_reads_reflect_state_and_accept_through_the_human_gate() {
             propose_input(&fixture, "1A", "X2"),
         )
         .await;
-    assert_eq!(status, 200, "second mapping_propose: {second}");
+    assert_eq!(status, 201, "second mapping_propose: {second}");
 
     // Read by mapping id and by mapping claim id.
     let (status, got) = fixture

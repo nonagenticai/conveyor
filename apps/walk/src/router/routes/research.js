@@ -45,4 +45,11 @@ export default [
     spec: "e2e/research/research.spec.ts",
     load: () => import("../../destinations/research-outputs.js"),
   },
+  {
+    walk: "/research/business",
+    app: "/research/business",
+    room: "research",
+    spec: "e2e/research/research.spec.ts",
+    load: () => import("../../destinations/research-business.js"),
+  },
 ];

@@ -61,6 +61,33 @@ pub const ORGANISATION_EXPORT: &str = include_str!("../../../seed/organisation.j
 /// any named tenant.
 pub const RESEARCH_INDUSTRY: &str = "research";
 
+/// The software industry key — the business consumer's research template lives in the software
+/// tenant's `strategy`, `marketing` and `sales` departments (README §4.2).
+pub const BUSINESS_INDUSTRY: &str = "software";
+
+/// The three software departments business research lives in (README §4.2).
+pub const BUSINESS_DEPARTMENTS: [&str; 3] = ["strategy", "marketing", "sales"];
+
+/// The business research job keys placed in the software industry. Every business research job
+/// mirrors the field-neutral `research` industry template's job of the same key.
+pub const BUSINESS_RESEARCH_JOB_KEYS: [&str; 15] = [
+    "research_lead",
+    "research_governance_owner",
+    "legal_governance_owner",
+    "information_specialist",
+    "screening_reviewer",
+    "systematic_reviewer",
+    "data_extractor",
+    "appraiser",
+    "methodologist",
+    "statistician",
+    "synthesis_author",
+    "legal_analyst",
+    "terminology_curator",
+    "report_author",
+    "publication_manager",
+];
+
 /// The document's top level.
 #[derive(Debug, Deserialize)]
 pub struct OrganisationExport {
@@ -216,6 +243,44 @@ impl<'a> TenantRows<'a> {
         Self::from_industries(export, industries)
     }
 
+    /// The business research template: the software industry's `strategy`, `marketing` and
+    /// `sales` departments, the business research jobs placed in them and their seats. The
+    /// software industry row itself is included so the template installs into a fresh tenant.
+    fn for_business(export: &'a OrganisationExport) -> Self {
+        let is_business_department = |name: &str| BUSINESS_DEPARTMENTS.contains(&name);
+        let is_business_job = |key: &str| BUSINESS_RESEARCH_JOB_KEYS.contains(&key);
+        let industries: Vec<&IndustrySeed> = export
+            .industries
+            .iter()
+            .filter(|row| row.key == BUSINESS_INDUSTRY)
+            .collect();
+        let departments = export
+            .departments
+            .iter()
+            .filter(|row| row.industry == BUSINESS_INDUSTRY && is_business_department(&row.name))
+            .collect();
+        let jobs = export
+            .jobs
+            .iter()
+            .filter(|row| row.industry == BUSINESS_INDUSTRY && is_business_job(&row.key))
+            .collect();
+        let positions = export
+            .positions
+            .iter()
+            .filter(|row| {
+                row.industry == BUSINESS_INDUSTRY
+                    && is_business_department(&row.department)
+                    && is_business_job(&row.job)
+            })
+            .collect();
+        Self {
+            industries,
+            departments,
+            jobs,
+            positions,
+        }
+    }
+
     fn from_industries(export: &'a OrganisationExport, industries: Vec<&'a IndustrySeed>) -> Self {
         let owns = |industry: &str| industries.iter().any(|row| row.key == industry);
         let departments = export
@@ -298,6 +363,29 @@ pub async fn seed_research_organisation(
     apply_rows(pool, tenant_id, &rows).await
 }
 
+/// Install the business research organisation template into ONE named tenant — the business
+/// consumer's rows (README §4.2): the software industry's `strategy`, `marketing` and `sales`
+/// departments, the business research jobs placed in them and their vacant seats. Idempotent: a
+/// second run creates nothing.
+pub async fn seed_business_research_organisation(
+    pool: &PgPool,
+    tenant_slug: &str,
+) -> Result<OrganisationCounts, SeedError> {
+    let export = organisation_export()?;
+    let (tenant_id, _) = targets(pool, Some(tenant_slug))
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| SeedError::UnknownTenant(tenant_slug.to_owned()))?;
+    let rows = TenantRows::for_business(&export);
+    if rows.is_empty() {
+        return Err(SeedError::OrganisationDocument(format!(
+            "the organisation document declares no {BUSINESS_INDUSTRY:?} business research template"
+        )));
+    }
+    apply_rows(pool, tenant_id, &rows).await
+}
+
 /// Apply one tenant's rows in one tenant-scoped transaction.
 async fn apply_rows(
     pool: &PgPool,
@@ -333,7 +421,10 @@ async fn apply_rows(
         industry_ids.push((industry.key.clone(), id));
     }
 
-    let mut department_ids: Vec<(String, Uuid)> = Vec::new();
+    // Departments and jobs are keyed by (industry, name/key): two industries in one tenant may
+    // share a department name (`evidence`) or a job key, and a template must place its jobs in
+    // its own industry's department and reuse its own industry's job row.
+    let mut department_ids: Vec<(String, String, Uuid)> = Vec::new();
     for department in &rows.departments {
         let industry_id = *industry_ids
             .iter()
@@ -365,10 +456,10 @@ async fn apply_rows(
                     row.id
                 }
             };
-        department_ids.push((department.name.clone(), id));
+        department_ids.push((department.industry.clone(), department.name.clone(), id));
     }
 
-    let mut job_ids: Vec<(String, Uuid)> = Vec::new();
+    let mut job_ids: Vec<(String, String, Uuid)> = Vec::new();
     for job in &rows.jobs {
         let industry_id = *industry_ids
             .iter()
@@ -377,11 +468,11 @@ async fn apply_rows(
             .ok_or(SeedError::Missing("industry", "job"))?;
         let department_id = *department_ids
             .iter()
-            .find(|(name, _)| name == &job.department)
-            .map(|(_, id)| id)
+            .find(|(industry, name, _)| industry == &job.industry && name == &job.department)
+            .map(|(_, _, id)| id)
             .ok_or(SeedError::Missing("department", "job placement"))?;
         let described = is_described(job);
-        let job_id = match job_id_by_key(&mut tx, tenant_id, &job.key).await? {
+        let job_id = match job_id_by_key(&mut tx, tenant_id, industry_id, &job.key).await? {
             Some(id) => {
                 counts.skipped += 1;
                 // A seed-owned draft the document now describes is upgraded: anatomy written,
@@ -438,7 +529,7 @@ async fn apply_rows(
                 created.id
             }
         };
-        job_ids.push((job.key.clone(), job_id));
+        job_ids.push((job.industry.clone(), job.key.clone(), job_id));
         // Only a described job compiles a release: a draft catalogue row carries no anatomy,
         // so a release of `{}` would be a meaningless immutable artefact.
         if !described || release_exists(&mut tx, tenant_id, job_id).await? {
@@ -453,13 +544,15 @@ async fn apply_rows(
     for position in &rows.positions {
         let department_id = *department_ids
             .iter()
-            .find(|(name, _)| name == &position.department)
-            .map(|(_, id)| id)
+            .find(|(industry, name, _)| {
+                industry == &position.industry && name == &position.department
+            })
+            .map(|(_, _, id)| id)
             .ok_or(SeedError::Missing("department", "position scope"))?;
         let job_id = *job_ids
             .iter()
-            .find(|(key, _)| key == &position.job)
-            .map(|(_, id)| id)
+            .find(|(industry, key, _)| industry == &position.industry && key == &position.job)
+            .map(|(_, _, id)| id)
             .ok_or(SeedError::Missing("job", "position"))?;
         let existing: Option<Uuid> = sqlx::query_scalar(
             "SELECT id FROM position
@@ -577,13 +670,12 @@ const RESEARCH_GOVERNANCE_DEPARTMENT: &str = "research governance";
 async fn seed_research_governance(
     conn: &mut PgConnection,
     tenant_id: Uuid,
-    department_ids: &[(String, Uuid)],
-    job_ids: &[(String, Uuid)],
+    department_ids: &[(String, String, Uuid)],
+    job_ids: &[(String, String, Uuid)],
 ) -> Result<(), SeedError> {
-    if !department_ids
-        .iter()
-        .any(|(name, _)| name == RESEARCH_GOVERNANCE_DEPARTMENT)
-    {
+    if !department_ids.iter().any(|(industry, name, _)| {
+        industry == RESEARCH_INDUSTRY && name == RESEARCH_GOVERNANCE_DEPARTMENT
+    }) {
         return Ok(());
     }
     sqlx::query(
@@ -629,15 +721,15 @@ async fn seed_research_governance(
     ] {
         let Some(department_id) = department_ids
             .iter()
-            .find(|(name, _)| name == department_name)
-            .map(|(_, id)| *id)
+            .find(|(industry, name, _)| industry == RESEARCH_INDUSTRY && name == department_name)
+            .map(|(_, _, id)| *id)
         else {
             continue;
         };
         let Some(job_id) = job_ids
             .iter()
-            .find(|(key, _)| key == job_key)
-            .map(|(_, id)| *id)
+            .find(|(industry, key, _)| industry == RESEARCH_INDUSTRY && key == job_key)
+            .map(|(_, _, id)| *id)
         else {
             continue;
         };
@@ -711,16 +803,23 @@ async fn department_id_by_name(
     .await
 }
 
+/// A job catalogue row, scoped to its industry (migration 0268): two industries in one tenant
+/// may carry the same job key, and a template must resolve its own industry's row.
 async fn job_id_by_key(
     conn: &mut PgConnection,
     tenant_id: Uuid,
+    industry_id: Uuid,
     key: &str,
 ) -> Result<Option<Uuid>, sqlx::Error> {
-    sqlx::query_scalar("SELECT id FROM job_catalogue WHERE tenant_id = $1 AND job_key = $2")
-        .bind(tenant_id)
-        .bind(key)
-        .fetch_optional(&mut *conn)
-        .await
+    sqlx::query_scalar(
+        "SELECT id FROM job_catalogue
+          WHERE tenant_id = $1 AND industry_id = $2 AND job_key = $3",
+    )
+    .bind(tenant_id)
+    .bind(industry_id)
+    .bind(key)
+    .fetch_optional(&mut *conn)
+    .await
 }
 
 async fn release_exists(
@@ -802,7 +901,9 @@ fn output_labels_en() -> Value {
         "kind": "Kind",
         "basis": "Basis",
         "interpretation_state": "Interpretation state",
-        "content_hash": "Content hash"
+        "content_hash": "Content hash",
+        "language": "Language",
+        "translation_status": "Translation status"
     })
 }
 
@@ -825,7 +926,9 @@ fn output_labels_pl() -> Value {
         "kind": "Rodzaj",
         "basis": "Podstawa",
         "interpretation_state": "Stan interpretacji",
-        "content_hash": "Hash treści"
+        "content_hash": "Hash treści",
+        "language": "Język",
+        "translation_status": "Status tłumaczenia"
     })
 }
 
@@ -950,6 +1053,29 @@ pub fn business_research_profile_definition() -> Value {
         "interpretation_states": ["machine_proposed"],
         "interpretation_ceiling": "machine_proposed",
         "appraisal_frameworks": ["applicability"],
+        "screening": {
+            "stages": ["title_abstract", "full_text"],
+            "decisions": ["include", "exclude", "maybe"]
+        },
+        // Business research lives in the software tenant's strategy, marketing and sales
+        // departments using the same jobs and procedures (README §4.2).
+        "role_mappings": {
+            "research_lead": {"industry": BUSINESS_INDUSTRY, "department": "strategy", "job": "research_lead"},
+            "research_governance_owner": {"industry": BUSINESS_INDUSTRY, "department": "strategy", "job": "research_governance_owner"},
+            "legal_governance_owner": {"industry": BUSINESS_INDUSTRY, "department": "strategy", "job": "legal_governance_owner"},
+            "methodologist": {"industry": BUSINESS_INDUSTRY, "department": "strategy", "job": "methodologist"},
+            "statistician": {"industry": BUSINESS_INDUSTRY, "department": "strategy", "job": "statistician"},
+            "synthesis_author": {"industry": BUSINESS_INDUSTRY, "department": "strategy", "job": "synthesis_author"},
+            "information_specialist": {"industry": BUSINESS_INDUSTRY, "department": "marketing", "job": "information_specialist"},
+            "screening_reviewer": {"industry": BUSINESS_INDUSTRY, "department": "marketing", "job": "screening_reviewer"},
+            "systematic_reviewer": {"industry": BUSINESS_INDUSTRY, "department": "marketing", "job": "systematic_reviewer"},
+            "data_extractor": {"industry": BUSINESS_INDUSTRY, "department": "marketing", "job": "data_extractor"},
+            "appraiser": {"industry": BUSINESS_INDUSTRY, "department": "marketing", "job": "appraiser"},
+            "terminology_curator": {"industry": BUSINESS_INDUSTRY, "department": "marketing", "job": "terminology_curator"},
+            "legal_analyst": {"industry": BUSINESS_INDUSTRY, "department": "sales", "job": "legal_analyst"},
+            "report_author": {"industry": BUSINESS_INDUSTRY, "department": "sales", "job": "report_author"},
+            "publication_manager": {"industry": BUSINESS_INDUSTRY, "department": "sales", "job": "publication_manager"}
+        },
         "allowed_transitions": {
             "protocol": ["draft->locked"],
             "corpus": ["open->sealed"],
@@ -1086,7 +1212,9 @@ pub fn ahtapol_hta_profile_definition() -> Value {
             "stages": ["title_abstract", "full_text"],
             "decisions": ["include", "exclude", "maybe", "uncertain"]
         },
-        "appraisal_frameworks": ["rob", "grade", "agree", "applicability"],
+        "appraisal_frameworks": [
+            "rob", "grade", "agree", "applicability", "etd", "model_structure"
+        ],
         "economic_model": {
             "required": true,
             "inputs": ["perspective", "time_horizon", "discount_rate", "cycle_length"],
@@ -1149,6 +1277,16 @@ pub fn ahtapol_hta_profile_definition() -> Value {
                         "strength": {"type": "string", "required": false},
                         "evidence_level": {"type": "string", "required": false}
                     }
+                },
+                "economic_model_inputs": {
+                    "additional": false,
+                    "fields": {
+                        "perspective": {"type": "string", "required": true},
+                        "time_horizon": {"type": "string", "required": true},
+                        "discount_rate": {"type": "number", "required": true},
+                        "cycle_length": {"type": "number", "required": true},
+                        "uncertainty": {"type": "string", "required": false}
+                    }
                 }
             }
         },
@@ -1182,6 +1320,22 @@ pub fn ahtapol_hta_profile_definition() -> Value {
                         "relevance": {"type": "string", "required": true},
                         "transferability": {"type": "string", "required": false}
                     }
+                },
+                "etd": {
+                    "additional": false,
+                    "fields": {
+                        "domain": {"type": "string", "required": true},
+                        "judgement": {"type": "string", "required": true},
+                        "rationale": {"type": "string", "required": false}
+                    }
+                },
+                "model_structure": {
+                    "additional": false,
+                    "fields": {
+                        "component": {"type": "string", "required": true},
+                        "structure": {"type": "string", "required": true},
+                        "rationale": {"type": "string", "required": false}
+                    }
                 }
             }
         },
@@ -1197,7 +1351,7 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         "enabled_methods": [
             "meta_analysis", "confidence_interval", "trend", "diagnostic_accuracy",
             "decision_tree", "markov_cohort", "experiment", "cost_effectiveness",
-            "budget_impact", "rate_meta"
+            "budget_impact", "rate_meta", "probabilistic_analysis"
         ],
         "terminology_bindings": {
             "vocabularies": ["icd10", "icd11", "snomed", "atc"],
@@ -1217,7 +1371,14 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         },
         "publication": {
             "dual_control": true,
-            "signoff": ["clinical", "economic", "legal_governance"]
+            "signoff": ["clinical", "economic", "legal_governance"],
+            // R16-C: each sign-off role names the `position_authority.action` a seated holder
+            // must carry to decide the role's `research.output.signoff` approval.
+            "role_authorities": {
+                "clinical": "research.output_signoff_clinical",
+                "economic": "research.output_signoff_economic",
+                "legal_governance": "research.interpretation_accept"
+            }
         },
         "templates": {
             "default": {
@@ -1580,13 +1741,20 @@ pub fn business_research_consumer_definition() -> Value {
         "field": "business",
         "profile_key": BUSINESS_RESEARCH_PROFILE_KEY,
         "status": "starter",
+        // R16-C: the starter question conforms to the profile's declared `question` schema —
+        // the required fields carry non-null values of their declared types.
         "question": {
-            "subject": "the business decision the research informs (strategy, marketing or sales)",
+            "decision": "the business decision the research informs (strategy, marketing or sales)",
             "population": "customers, segments or markets in scope",
-            "intervention": "the offering, campaign, price or sales motion under evaluation",
+            "offering": "the offering, campaign, price or sales motion under evaluation",
             "comparator": "the current position or the alternative",
             "outcomes": ["demand", "revenue", "retention", "acquisition_cost"],
-            "setting": "market or segment and timeframe"
+            "timeframe": "the market or segment and timeframe",
+            "function": "strategy",
+            "market": "the market in scope",
+            "segment": "the customer segment in scope",
+            "channel": "the channel in scope",
+            "sales_motion": "the sales motion in scope"
         },
         "eligibility": {"include": [], "exclude": []},
         "methods": [],
@@ -1602,13 +1770,13 @@ pub fn ahtapol_hta_consumer_definition() -> Value {
         "profile_key": AHTAPOL_HTA_PROFILE_KEY,
         "status": "starter",
         "question": {
-            "population": null,
-            "intervention": null,
-            "comparator": null,
-            "outcomes": [],
-            "timing": null,
-            "setting": null,
-            "study_design": []
+            "population": "the population in scope",
+            "intervention": "the health technology under assessment",
+            "comparator": "standard of care or no intervention",
+            "outcomes": ["clinical_outcomes", "economic_outcomes"],
+            "timing": "the follow-up horizon in scope",
+            "setting": "the healthcare setting in scope",
+            "study_design": ["randomised_controlled_trial"]
         },
         "frameworks": {
             "screening": ["picots", "prisma"],
@@ -1629,8 +1797,8 @@ pub fn cs_research_consumer_definition() -> Value {
         "profile_key": CS_RESEARCH_PROFILE_KEY,
         "status": "starter",
         "question": {
-            "problem": null,
-            "hypothesis": null,
+            "problem": "the computer science problem in scope",
+            "hypothesis": "the hypothesis the research tests",
             "baselines": [],
             "datasets": [],
             "metrics": []
@@ -1651,9 +1819,9 @@ pub fn legal_research_consumer_definition() -> Value {
         "profile_key": LEGAL_RESEARCH_PROFILE_KEY,
         "status": "starter",
         "question": {
-            "normative_question": null,
-            "jurisdiction": null,
-            "as_of": null,
+            "normative_question": "the legal question the research answers",
+            "jurisdiction": "PL",
+            "as_of": "current",
             "sources": ["statute", "regulation", "guideline", "case_law", "secondary"]
         },
         "interpretation_ceiling": "machine_proposed",
@@ -1752,7 +1920,9 @@ pub struct ResearchActivationCounts {
 /// Activate one research consumer in one named tenant — the
 /// `migrate --research-activation --tenant <slug> --research-consumer <key>` path (R12).
 ///
-/// Idempotent: the research organisation template, the consumer's profile, the starter project
+/// The `business` consumer installs the software tenant's own `strategy`, `marketing` and
+/// `sales` business research template (R16-C); every other consumer installs the field-neutral
+/// `research` industry template. Idempotent: the organisation template, the consumer's profile, the starter project
 /// pinned to the active profile version, the anchored starter protocol version 1 and the RACI
 /// `A` over the project naming the department-scoped `research_lead` seat (vacant by
 /// construction — no holder is written). A second run creates nothing.
@@ -1774,7 +1944,14 @@ pub async fn seed_research_activation(
     let spec = research_consumer_spec(consumer_key).ok_or_else(|| {
         SeedError::ResearchConsumer(format!("unknown research consumer {consumer_key:?}"))
     })?;
-    let organisation = seed_research_organisation(pool, tenant_slug).await?;
+    // R16-C: business research lives in the software tenant's own departments (strategy,
+    // marketing, sales) using the same jobs; the other consumers install the field-neutral
+    // `research` industry template.
+    let organisation = if spec.key == "business" {
+        seed_business_research_organisation(pool, tenant_slug).await?
+    } else {
+        seed_research_organisation(pool, tenant_slug).await?
+    };
     let profile = seed_research_profile(pool, tenant_slug, spec.profile_key).await?;
 
     let (tenant_id, _) = targets(pool, Some(tenant_slug))
@@ -1884,7 +2061,8 @@ pub async fn seed_research_activation(
 
     // The project's accountable seat: RACI `A` over the project naming the department-scoped
     // `research_lead` seat (vacant by construction; seeding writes no holder).
-    let accountable_created = seed_project_accountable(&mut tx, tenant_id, project.id).await?;
+    let accountable_created =
+        seed_project_accountable(&mut tx, tenant_id, project.id, spec.key).await?;
 
     // R13-A: install the capability packs the consumer profile enables; idempotent by key.
     let mut packs_installed = 0_i64;
@@ -1919,22 +2097,31 @@ pub async fn seed_research_activation(
 
 /// Seed the RACI `A` over one research project naming the tenant's `research_lead`
 /// department-scoped seat. Returns whether the row was created.
+///
+/// The business consumer's `research_lead` seat is the software industry's `strategy`
+/// department seat; every other consumer's is the `research` industry's `research governance`
+/// seat.
 async fn seed_project_accountable(
     conn: &mut PgConnection,
     tenant_id: Uuid,
     project_id: Uuid,
+    consumer_key: &str,
 ) -> Result<bool, SeedError> {
-    let Some(department_id) = department_id_by_name(
-        &mut *conn,
-        tenant_id,
-        RESEARCH_GOVERNANCE_DEPARTMENT,
-        RESEARCH_INDUSTRY,
-    )
-    .await?
+    let (industry_key, department_name) = if consumer_key == "business" {
+        (BUSINESS_INDUSTRY, "strategy")
+    } else {
+        (RESEARCH_INDUSTRY, RESEARCH_GOVERNANCE_DEPARTMENT)
+    };
+    let Some(department_id) =
+        department_id_by_name(&mut *conn, tenant_id, department_name, industry_key).await?
     else {
         return Ok(false);
     };
-    let Some(job_id) = job_id_by_key(&mut *conn, tenant_id, "research_lead").await? else {
+    let Some(industry_uuid) = industry_id(&mut *conn, tenant_id, industry_key).await? else {
+        return Ok(false);
+    };
+    let Some(job_id) = job_id_by_key(&mut *conn, tenant_id, industry_uuid, "research_lead").await?
+    else {
         return Ok(false);
     };
     let seat: Option<Uuid> = sqlx::query_scalar(

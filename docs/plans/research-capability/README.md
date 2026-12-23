@@ -396,7 +396,11 @@ the manifest is a projection over them.
 
 ## 5. Delivery plan
 
-`PLAN.md` orders the work into slices R1–R13. R13 adds the capability-pack layer, the search
-run loop, four wider analysis engines and the complete profile schemas. Each slice is a commit group on
-`lane/research-capability`; PRs are opened only for major work items (one PR per work item), per
-the long-lift lane rule.
+`PLAN.md` orders the work into slices R1–R16. R13 adds the capability-pack layer, the search
+run loop, four wider analysis engines and the complete profile schemas; R14–R15 add the consumer,
+AHTAPol, legal and kernel-correctness depth; R16 closes the confirmed audit gaps across all four
+domains (profile vocabulary enforcement and rights, AHTAPol economic-model/PSA/sign-off/templates,
+the business organisation home and citation surface, legal mapping metadata and guideline
+authority validation, CS repo-capture defaults and output/snapshot verification, job grants,
+process agents and surfaces). Each slice is a commit group on `lane/research-capability`; PRs are
+opened only for major work items (one PR per work item), per the long-lift lane rule.

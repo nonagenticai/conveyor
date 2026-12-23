@@ -18,7 +18,7 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  allowed_actions: [research.evidence_capture, research.evidence_get, research.evidence_list, research.extract_propose, research.observation_propose, research.observation_list, research.observation_accept, research.observation_reject, research.observation_supersede, research.source_get, documents.compose, documents.get, documents.list, cards.get, cards.comment]
+  allowed_actions: [research.evidence_capture, research.evidence_get, research.evidence_list, research.evidence_snapshot, research.evidence_snapshot_get, research.evidence_snapshot_list, research.object_revise, research.extract_propose, research.observation_propose, research.observation_list, research.observation_accept, research.observation_reject, research.observation_supersede, research.source_get, research.guideline_get, research.profile_get, documents.compose, documents.get, documents.list, cards.get, cards.comment]
 
 sops:
   - key: research_extraction.ready

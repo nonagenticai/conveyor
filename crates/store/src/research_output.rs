@@ -1245,8 +1245,288 @@ fn json_pre(value: &Value) -> String {
     format!("<pre>{}</pre>", html_escape(&text))
 }
 
+/// The canonical content block a declared template section names. The canonical keys and the
+/// Polish HTA section keys map onto the report's blocks; an unknown section renders a heading in
+/// its declared place with no body.
+fn section_content_kind(section: &str) -> Option<&'static str> {
+    match section {
+        "summary" | "streszczenie" | "abstract" => Some("summary"),
+        "protocol" | "metodyka" | "method" | "methods" | "methodology" | "introduction" => {
+            Some("protocol")
+        }
+        "corpus" | "related_work" => Some("corpus"),
+        "observations" | "wyniki" | "results" | "evaluation" => Some("observations"),
+        "claims" | "dyskusja" | "discussion" | "findings" | "interpretations" | "mappings"
+        | "limitations" => Some("claims"),
+        "analysis" | "rekomendacje" | "recommendations" | "conclusion" => Some("analysis"),
+        "sources" | "zrodla" => Some("sources"),
+        _ => None,
+    }
+}
+
+/// The built-in English heading of a canonical content block.
+fn default_heading(kind: &str) -> &'static str {
+    match kind {
+        "summary" => "Summary",
+        "protocol" => "Protocol",
+        "corpus" => "Corpus",
+        "observations" => "Observations",
+        "claims" => "Claims",
+        "analysis" => "Analysis",
+        "sources" => "Sources",
+        _ => "Section",
+    }
+}
+
+/// The sections a template declares, in order (`sections` as an array of keys). Empty when the
+/// template declares none, in which case the canonical section order renders.
+fn declared_sections(template: &Value) -> Vec<String> {
+    template
+        .get("sections")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|section| !section.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The heading text of one declared section: a heading named for the section key first, then the
+/// canonical block's heading/label override, else the built-in English heading (or the section
+/// key spelling when unknown).
+fn section_heading(template: &Value, section: &str, kind: Option<&str>) -> String {
+    if let Some(text) = template
+        .get("headings")
+        .and_then(|map| map.get(section))
+        .and_then(Value::as_str)
+        .filter(|text| !text.trim().is_empty())
+    {
+        return html_escape(text);
+    }
+    match kind {
+        Some(kind) => html_heading(template, kind, default_heading(kind)),
+        None => {
+            let fallback = section.replace('_', " ");
+            html_escape(&template_text(template, "headings", section, &fallback))
+        }
+    }
+}
+
+struct RenderArtifact<'a> {
+    template: &'a Value,
+    artifact: &'a Value,
+    snapshot_hash: &'a str,
+    protocol_content_hash: &'a str,
+    claims: &'a [Value],
+    observations: &'a [Value],
+    runs: &'a [Value],
+}
+
+impl RenderArtifact<'_> {
+    fn summary_body(&self) -> String {
+        format!(
+            "<p>snapshot: <code>{}</code></p>\n<p>protocol: <code>{}</code></p>\n\
+             <p>claims: {}</p>\n<p>observations: {}</p>\n<p>analysis runs: {}</p>\n",
+            html_escape(self.snapshot_hash),
+            html_escape(self.protocol_content_hash),
+            self.claims.len(),
+            self.observations.len(),
+            self.runs.len()
+        )
+    }
+
+    fn protocol_body(&self) -> String {
+        format!(
+            "{}\n",
+            json_pre(self.artifact.get("protocol").unwrap_or(&Value::Null))
+        )
+    }
+
+    fn corpus_body(&self) -> Option<String> {
+        self.artifact
+            .get("corpus")
+            .filter(|value| !value.is_null())
+            .map(|corpus| format!("{}\n", json_pre(corpus)))
+    }
+
+    fn observations_body(&self) -> String {
+        let mut body = String::from("<ul>\n");
+        for observation in self.observations {
+            body.push_str(&format!(
+                "<li><strong>{}</strong> / {} — <code>{}</code></li>\n",
+                html_escape(
+                    observation
+                        .get("subject")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                ),
+                html_escape(
+                    observation
+                        .get("field")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                ),
+                html_escape(
+                    observation
+                        .get("content_hash")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                )
+            ));
+        }
+        body.push_str("</ul>\n");
+        body
+    }
+
+    fn claims_body(&self) -> String {
+        let template = self.template;
+        let label_statement = html_label(template, "statement", "Statement");
+        let label_kind = html_label(template, "kind", "Kind");
+        let label_basis = html_label(template, "basis", "Basis");
+        let label_state = html_label(template, "interpretation_state", "Interpretation state");
+        let label_hash = html_label(template, "content_hash", "Content hash");
+        let mut body = String::new();
+        for claim in self.claims {
+            body.push_str(&format!(
+                "<article class=\"claim\">\n<p><em>{label_kind}:</em> {}</p>\n\
+                 <p><em>{label_statement}:</em> {}</p>\n<p><em>{label_basis}:</em> {}</p>\n\
+                 <p><em>{label_state}:</em> {}</p>\n<p><em>{label_hash}:</em> <code>{}</code></p>\n\
+                 </article>\n",
+                html_escape(claim.get("kind").and_then(Value::as_str).unwrap_or("")),
+                html_escape(claim.get("statement").and_then(Value::as_str).unwrap_or("")),
+                html_escape(
+                    claim
+                        .get("assertion_basis")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                ),
+                html_escape(
+                    claim
+                        .get("interpretation_state")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                ),
+                html_escape(
+                    claim
+                        .get("content_hash")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                )
+            ));
+        }
+        body
+    }
+
+    fn analysis_body(&self) -> String {
+        let mut body = String::new();
+        for run in self.runs {
+            body.push_str(&format!(
+                "<article class=\"analysis-run\">\n<p><em>method:</em> {}</p>\n\
+                 <p><em>result hash:</em> <code>{}</code></p>\n{}\n</article>\n",
+                html_escape(run.get("method").and_then(Value::as_str).unwrap_or("")),
+                html_escape(run.get("result_hash").and_then(Value::as_str).unwrap_or("")),
+                json_pre(run.get("result").unwrap_or(&Value::Null))
+            ));
+        }
+        body
+    }
+
+    fn sources_body(&self) -> String {
+        let mut body = String::from("<ul>\n");
+        for claim in self.claims {
+            let id = html_escape(claim.get("id").and_then(Value::as_str).unwrap_or(""));
+            let evidence: Vec<String> = claim
+                .get("evidence")
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|item| item.get("evidence_id").and_then(Value::as_str))
+                        .map(html_escape)
+                        .collect()
+                })
+                .unwrap_or_default();
+            body.push_str(&format!(
+                "<li><strong>claim</strong> <code>{id}</code>: {}</li>\n",
+                evidence.join(", ")
+            ));
+        }
+        for observation in self.observations {
+            let id = html_escape(observation.get("id").and_then(Value::as_str).unwrap_or(""));
+            let evidence_id = html_escape(
+                observation
+                    .get("evidence_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or(""),
+            );
+            body.push_str(&format!(
+                "<li><strong>observation</strong> <code>{id}</code>: <code>{evidence_id}</code></li>\n"
+            ));
+        }
+        body.push_str("</ul>\n");
+        body
+    }
+
+    fn body(&self, kind: &str) -> Option<String> {
+        match kind {
+            "summary" => Some(self.summary_body()),
+            "protocol" => Some(self.protocol_body()),
+            "corpus" => self.corpus_body(),
+            "observations" => Some(self.observations_body()),
+            "claims" => Some(self.claims_body()),
+            "analysis" => Some(self.analysis_body()),
+            "sources" => Some(self.sources_body()),
+            _ => None,
+        }
+    }
+}
+
+/// Render the canonical sections in the fixed order (no declared `sections` array).
+fn push_canonical_sections(html: &mut String, ctx: &RenderArtifact<'_>) {
+    let template = ctx.template;
+    html.push_str(&format!(
+        "<section id=\"summary\">\n<h2>{}</h2>\n{}</section>\n",
+        html_heading(template, "summary", "Summary"),
+        ctx.summary_body()
+    ));
+    html.push_str(&format!(
+        "<section id=\"protocol\">\n<h2>{}</h2>\n{}</section>\n",
+        html_heading(template, "protocol", "Protocol"),
+        ctx.protocol_body()
+    ));
+    if let Some(body) = ctx.corpus_body() {
+        html.push_str(&format!(
+            "<section id=\"corpus\">\n<h2>{}</h2>\n{}</section>\n",
+            html_heading(template, "corpus", "Corpus"),
+            body
+        ));
+    }
+    html.push_str(&format!(
+        "<section id=\"observations\">\n<h2>{}</h2>\n{}</section>\n",
+        html_heading(template, "observations", "Observations"),
+        ctx.observations_body()
+    ));
+    html.push_str(&format!(
+        "<section id=\"claims\">\n<h2>{}</h2>\n{}</section>\n",
+        html_heading(template, "claims", "Claims"),
+        ctx.claims_body()
+    ));
+    html.push_str(&format!(
+        "<section id=\"analysis\">\n<h2>{}</h2>\n{}</section>\n",
+        html_heading(template, "analysis", "Analysis"),
+        ctx.analysis_body()
+    ));
+}
+
 /// Render the artifact as a self-contained HTML report under the template. Deterministic: no
-/// timestamps, no output id, no random values.
+/// timestamps, no output id, no random values. A template that declares a `sections` array
+/// renders each declared section in that order with its heading; a template without one renders
+/// the canonical sections in the fixed order.
 pub fn render_html(artifact: &Value, template: &Value) -> String {
     let title = html_escape(
         template
@@ -1280,6 +1560,15 @@ pub fn render_html(artifact: &Value, template: &Value) -> String {
         .and_then(|protocol| protocol.get("content_hash"))
         .and_then(Value::as_str)
         .unwrap_or_default();
+    let ctx = RenderArtifact {
+        template,
+        artifact,
+        snapshot_hash,
+        protocol_content_hash,
+        claims: &claims,
+        observations: &observations,
+        runs: &runs,
+    };
     let mut html = String::new();
     html.push_str("<!doctype html>\n<html lang=\"");
     html.push_str(&locale);
@@ -1287,115 +1576,21 @@ pub fn render_html(artifact: &Value, template: &Value) -> String {
     html.push_str(&title);
     html.push_str("</title>\n</head>\n<body>\n");
     html.push_str(&format!("<h1>{title}</h1>\n"));
-    // Summary
-    html.push_str(&format!(
-        "<section id=\"summary\">\n<h2>{}</h2>\n<p>snapshot: <code>{}</code></p>\n\
-         <p>protocol: <code>{}</code></p>\n<p>claims: {}</p>\n<p>observations: {}</p>\n\
-         <p>analysis runs: {}</p>\n</section>\n",
-        html_heading(template, "summary", "Summary"),
-        html_escape(snapshot_hash),
-        html_escape(protocol_content_hash),
-        claims.len(),
-        observations.len(),
-        runs.len()
-    ));
-    // Protocol
-    html.push_str(&format!(
-        "<section id=\"protocol\">\n<h2>{}</h2>\n{}\n</section>\n",
-        html_heading(template, "protocol", "Protocol"),
-        json_pre(artifact.get("protocol").unwrap_or(&Value::Null))
-    ));
-    // Corpus
-    if let Some(corpus) = artifact.get("corpus").filter(|value| !value.is_null()) {
-        html.push_str(&format!(
-            "<section id=\"corpus\">\n<h2>{}</h2>\n{}\n</section>\n",
-            html_heading(template, "corpus", "Corpus"),
-            json_pre(corpus)
-        ));
+    let sections = declared_sections(template);
+    if sections.is_empty() {
+        push_canonical_sections(&mut html, &ctx);
+    } else {
+        for section in &sections {
+            let kind = section_content_kind(section);
+            let heading = section_heading(template, section, kind);
+            let body = kind.and_then(|kind| ctx.body(kind)).unwrap_or_default();
+            html.push_str(&format!(
+                "<section id=\"{}\">\n<h2>{heading}</h2>\n{body}</section>\n",
+                html_escape(section)
+            ));
+        }
     }
-    // Observations
-    html.push_str(&format!(
-        "<section id=\"observations\">\n<h2>{}</h2>\n<ul>\n",
-        html_heading(template, "observations", "Observations")
-    ));
-    for observation in &observations {
-        html.push_str(&format!(
-            "<li><strong>{}</strong> / {} — <code>{}</code></li>\n",
-            html_escape(
-                observation
-                    .get("subject")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-            ),
-            html_escape(
-                observation
-                    .get("field")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-            ),
-            html_escape(
-                observation
-                    .get("content_hash")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-            )
-        ));
-    }
-    html.push_str("</ul>\n</section>\n");
-    // Claims
-    html.push_str(&format!(
-        "<section id=\"claims\">\n<h2>{}</h2>\n",
-        html_heading(template, "claims", "Claims")
-    ));
-    let label_statement = html_label(template, "statement", "Statement");
-    let label_kind = html_label(template, "kind", "Kind");
-    let label_basis = html_label(template, "basis", "Basis");
-    let label_state = html_label(template, "interpretation_state", "Interpretation state");
-    let label_hash = html_label(template, "content_hash", "Content hash");
-    for claim in &claims {
-        html.push_str(&format!(
-            "<article class=\"claim\">\n<p><em>{label_kind}:</em> {}</p>\n\
-             <p><em>{label_statement}:</em> {}</p>\n<p><em>{label_basis}:</em> {}</p>\n\
-             <p><em>{label_state}:</em> {}</p>\n<p><em>{label_hash}:</em> <code>{}</code></p>\n\
-             </article>\n",
-            html_escape(claim.get("kind").and_then(Value::as_str).unwrap_or("")),
-            html_escape(claim.get("statement").and_then(Value::as_str).unwrap_or("")),
-            html_escape(
-                claim
-                    .get("assertion_basis")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-            ),
-            html_escape(
-                claim
-                    .get("interpretation_state")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-            ),
-            html_escape(
-                claim
-                    .get("content_hash")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-            )
-        ));
-    }
-    html.push_str("</section>\n");
-    // Analysis
-    html.push_str(&format!(
-        "<section id=\"analysis\">\n<h2>{}</h2>\n",
-        html_heading(template, "analysis", "Analysis")
-    ));
-    for run in &runs {
-        html.push_str(&format!(
-            "<article class=\"analysis-run\">\n<p><em>method:</em> {}</p>\n\
-             <p><em>result hash:</em> <code>{}</code></p>\n{}\n</article>\n",
-            html_escape(run.get("method").and_then(Value::as_str).unwrap_or("")),
-            html_escape(run.get("result_hash").and_then(Value::as_str).unwrap_or("")),
-            json_pre(run.get("result").unwrap_or(&Value::Null))
-        ));
-    }
-    html.push_str("</section>\n</body>\n</html>\n");
+    html.push_str("</body>\n</html>\n");
     html
 }
 
@@ -2268,4 +2463,123 @@ pub async fn apply_output_publish_tx(
         }
     }
     Ok(published)
+}
+
+// ── R16-A: output verification ────────────────────────────────────────────────────────────
+
+/// The verification result of one compiled output.
+#[derive(Clone, Debug)]
+pub struct OutputVerifyReport {
+    /// The output verified.
+    pub output_id: Uuid,
+    /// Whether every compiled document and the artifact hash verified.
+    pub verified: bool,
+    /// The artifact hash recorded on the output (`""` when the output was never compiled).
+    pub artifact_hash: String,
+    /// The number of compiled documents whose body hash matched their recorded hash.
+    pub documents_verified: i64,
+    /// Every mismatch found (empty when verified).
+    pub mismatches: Vec<String>,
+}
+
+/// Re-hash every compiled document of an output and compare the artifact hash with the canonical
+/// JSON document hash. Read-only; a missing output is [`ResearchOutputStoreError::NotFound`].
+pub async fn verify_output_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    output_id: Uuid,
+) -> Result<OutputVerifyReport, ResearchOutputStoreError> {
+    let row = output_get_tx(&mut *conn, tenant, output_id)
+        .await?
+        .ok_or(ResearchOutputStoreError::NotFound("research output"))?;
+    let mut mismatches = Vec::new();
+    let mut documents_verified = 0i64;
+    let mut json_recorded_hash: Option<String> = None;
+    let mut json_recomputed_hash: Option<String> = None;
+    for format in ["json", "html", "csv"] {
+        let Some(entry) = row.documents.get(format) else {
+            mismatches.push(format!("document {format}: missing from the output"));
+            continue;
+        };
+        let document_id = entry
+            .get("document_id")
+            .and_then(Value::as_str)
+            .and_then(|text| Uuid::parse_str(text).ok());
+        let recorded_hash = entry
+            .get("content_hash")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let Some(document_id) = document_id else {
+            mismatches.push(format!(
+                "document {format}: document_id is missing or malformed"
+            ));
+            continue;
+        };
+        if format == "json" {
+            json_recorded_hash = Some(recorded_hash.to_owned());
+        }
+        let document: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+            "SELECT content_hash, body FROM document WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(document_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some((column_hash, body)) = document else {
+            mismatches.push(format!("document {format}: {document_id} is missing"));
+            continue;
+        };
+        let mut ok = true;
+        if column_hash.as_deref() != Some(recorded_hash) {
+            mismatches.push(format!(
+                "document {format}: content_hash {} does not match recorded {recorded_hash}",
+                column_hash.as_deref().unwrap_or("null")
+            ));
+            ok = false;
+        }
+        let Some(body) = body else {
+            mismatches.push(format!("document {format}: body is missing"));
+            continue;
+        };
+        let recomputed = crate::record::record_page::sha256_hex(body.as_bytes());
+        if recomputed != recorded_hash {
+            mismatches.push(format!(
+                "document {format}: body hash {recomputed} does not match recorded {recorded_hash}"
+            ));
+            ok = false;
+        }
+        if format == "json" {
+            json_recomputed_hash = Some(recomputed);
+        }
+        if ok {
+            documents_verified += 1;
+        }
+    }
+    let artifact_hash = row.artifact_hash.clone().unwrap_or_default();
+    if artifact_hash.is_empty() {
+        mismatches.push("artifact_hash: missing".to_owned());
+    } else {
+        match json_recorded_hash.as_deref() {
+            Some(recorded) if recorded == artifact_hash => {}
+            Some(recorded) => mismatches.push(format!(
+                "artifact_hash: {artifact_hash} does not match the JSON document hash {recorded}"
+            )),
+            None => mismatches
+                .push("artifact_hash: the output records no JSON document hash".to_owned()),
+        }
+        if let Some(recomputed) = json_recomputed_hash.as_deref()
+            && recomputed != artifact_hash
+        {
+            mismatches.push(format!(
+                "artifact_hash: {artifact_hash} does not match the canonical JSON document hash {recomputed}"
+            ));
+        }
+    }
+    Ok(OutputVerifyReport {
+        output_id: row.id,
+        verified: mismatches.is_empty(),
+        artifact_hash,
+        documents_verified,
+        mismatches,
+    })
 }

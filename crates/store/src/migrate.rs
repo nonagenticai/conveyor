@@ -1064,6 +1064,20 @@ mod tests {
                 // append-only at the trigger too, while UPDATE stays granted for its FOR UPDATE
                 // resolution lock (0264_dedupe_cluster_append_only.sql).
                 (264, "dedupe cluster append only".to_owned()),
+                // R16-A of the research capability (conveyor#3423): widen the source-kind and
+                // screening-decision vocabularies to the profile vocabularies and `uncertain`
+                // (0265_research_vocabularies.sql).
+                (265, "research vocabularies".to_owned()),
+                // R16-A of the research capability (conveyor#3423): the probabilistic analysis
+                // method and the EtD / model-structure appraisal frameworks
+                // (0266_research_analysis_psa_appraisal.sql).
+                (266, "research analysis psa appraisal".to_owned()),
+                // R16-A of the research capability (conveyor#3423): mapping validity interval
+                // and licence/display class (0267_research_terminology_mapping_metadata.sql).
+                (267, "research terminology mapping metadata".to_owned()),
+                // R16-A of the research capability (conveyor#3423): job catalogue keys are
+                // unique per industry rather than per tenant (0268_job_industry_key.sql).
+                (268, "job industry key".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -134,7 +134,8 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
                 "version": 1,
                 "provides": {
                     "methods": [
-                        "meta_analysis", "confidence_interval", "trend", "evidence_snapshot"
+                        "meta_analysis", "confidence_interval", "trend", "evidence_snapshot",
+                        "formal_translate", "formal_verify", "lean4_check", "lean4_prove"
                     ],
                     "frameworks": ["grade"],
                     "schemas": ["evidence_extraction", "outcome_measure"],
@@ -155,11 +156,12 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
                 "layer": "capability_pack",
                 "version": 1,
                 "provides": {
-                    "methods": ["extract_propose", "appraise_draft"],
-                    "frameworks": ["rob", "grade", "agree", "applicability"],
+                    "methods": ["extract_propose", "appraise_draft", "diagnostic_accuracy"],
+                    "frameworks": [
+                        "rob", "grade", "agree", "applicability", "etd", "model_structure"
+                    ],
                     "schemas": [
-                        "appraisal_rob", "appraisal_grade", "appraisal_agree",
-                        "appraisal_applicability"
+                        "rob", "grade", "agree", "applicability", "etd", "model_structure"
                     ],
                     "primitives": ["research_appraisal_draft"]
                 }
@@ -185,12 +187,16 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
             key: "health-economics",
             name: "Health economics",
             description: "Economic-model inputs (perspective, time horizon, discount rate, \
-                          cycle length) and cost-effectiveness analysis.",
+                          cycle length), cost-effectiveness, budget-impact, rate meta-analysis \
+                          and probabilistic sensitivity analysis.",
             definition: json!({
                 "layer": "capability_pack",
                 "version": 1,
                 "provides": {
-                    "methods": ["cost_effectiveness", "decision_tree", "markov_cohort"],
+                    "methods": [
+                        "cost_effectiveness", "budget_impact", "rate_meta",
+                        "probabilistic_analysis", "decision_tree", "markov_cohort"
+                    ],
                     "frameworks": ["perspective", "discounting", "budget_impact"],
                     "schemas": ["economic_model_inputs"],
                     "primitives": ["research_analysis_spec", "research_analysis_run"]
@@ -208,7 +214,7 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
                 "provides": {
                     "methods": ["extract_propose", "appraise_draft"],
                     "frameworks": ["agree", "applicability"],
-                    "schemas": ["guideline_extraction", "appraisal_agree"],
+                    "schemas": ["guideline_extraction", "agree"],
                     "primitives": [
                         "research_source", "research_evidence", "research_appraisal_draft",
                         "research_claim"
@@ -366,4 +372,28 @@ pub fn enabled_pack_keys(definition: &Value) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// The capability pack that provides one supported analysis method
+/// ([`crate::research_analysis::ANALYSIS_METHODS`]), for the actions entitlement check.
+///
+/// Every analysis method of [`crate::research_analysis::ANALYSIS_METHODS`] resolves to the pack
+/// whose `provides.methods` names it; an unknown method or a non-analysis method returns `None`.
+pub fn pack_for_method(method: &str) -> Option<&'static str> {
+    match method {
+        "meta_analysis"
+        | "confidence_interval"
+        | "trend"
+        | "formal_translate"
+        | "formal_verify"
+        | "lean4_check"
+        | "lean4_prove" => Some("evidence-synthesis"),
+        "diagnostic_accuracy" => Some("appraisal"),
+        "decision_tree" | "markov_cohort" => Some("decision-modelling"),
+        "experiment" => Some("market-research"),
+        "cost_effectiveness" | "budget_impact" | "rate_meta" | "probabilistic_analysis" => {
+            Some("health-economics")
+        }
+        _ => None,
+    }
 }

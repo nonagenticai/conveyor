@@ -425,6 +425,33 @@ async fn ahtapol_profile_signoff_gate_and_bilingual_fields() {
         .await;
     assert_eq!(status, 200, "the legal-governance sign-off opens: {body}");
     let legal_approval = output(&body)["approval_id"].clone();
+    // R16-B: seat the deciding person on a position that holds the clinical sign-off authority
+    // the AHTAPol profile's `publication.role_authorities` requires.
+    let reviewer_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:reviewer'")
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the reviewer user");
+    let seat_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO position (tenant_id, chain, scope_kind, title, holder_user_id, status)
+         VALUES ($1, 'line', 'tenant', 'HTA analyst', $2, 'active') RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(reviewer_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seat the clinical sign-off holder");
+    sqlx::query(
+        "INSERT INTO position_authority
+             (tenant_id, position_id, action, decision_class, allowed, updated_by)
+         VALUES ($1, $2, 'research.output_signoff_clinical', 'approve', true, $3)",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(seat_id)
+    .bind(fixture.seeded.user_id)
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("grant the clinical sign-off authority");
     let (status, body) = fixture
         .running
         .invoke(

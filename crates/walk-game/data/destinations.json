@@ -535,6 +535,12 @@
       "view": "ResearchOutputsScreen",
       "room": "research",
       "owner": "R10"
+    },
+    {
+      "path": "/research/business",
+      "view": "BusinessResearchScreen",
+      "room": "research",
+      "owner": "R16"
     }
   ]
 }

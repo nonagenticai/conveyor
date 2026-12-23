@@ -1672,7 +1672,7 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
              VALUES ($1::uuid, $2, $3,
                      '0195f4e3-0000-7000-8000-000000000001'::uuid, 'game', $4, 'active',
                      '{}'::jsonb, '{}'::jsonb, 1)
-             ON CONFLICT (tenant_id, job_key) DO NOTHING",
+             ON CONFLICT (tenant_id, industry_id, job_key) DO NOTHING",
         )
         .bind(job_id.clone())
         .bind(tenant_id)

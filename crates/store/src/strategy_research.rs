@@ -15,6 +15,7 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
+use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -501,5 +502,94 @@ pub async fn list_by_research_claim_brand_facts_tx(
         .bind(research_claim_id)
         .fetch_all(&mut *conn)
         .await?;
+    Ok(rows)
+}
+
+// ── R16-B: reverse read with the brand fact and its approval context ─────────────────────
+
+/// One brand fact citing a research claim, joined to the brand fact's set and provenance and
+/// to the owning brand identity's approval columns (`R16-B`).
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct BrandFactResearchUseRow {
+    /// The citation row.
+    pub citation_id: Uuid,
+    /// The citing brand-fact row.
+    pub strategy_brand_fact_id: Uuid,
+    /// The strategy set the brand fact belongs to.
+    pub strategy_set_id: Uuid,
+    /// The strategy set's subject.
+    pub subject: String,
+    /// The strategy set's title.
+    pub set_title: String,
+    /// The recorded brand facts document.
+    pub brand_facts: Value,
+    /// The recorded provenance document.
+    pub provenance: Value,
+    /// The person who recorded the brand facts.
+    pub recorded_by: Option<Uuid>,
+    /// When the brand facts were recorded.
+    pub brand_fact_recorded_at: DateTime<Utc>,
+    /// The owning brand identity, when one exists.
+    pub identity_id: Option<Uuid>,
+    /// The owning brand identity's status (`draft | approved`), when one exists.
+    pub identity_status: Option<String>,
+    /// The approval that approved the brand identity, when approved.
+    pub identity_approval_id: Option<Uuid>,
+    /// The approving human, when the brand identity was approved.
+    pub identity_approved_by: Option<Uuid>,
+    /// The approved identity version, when approved.
+    pub identity_approved_version: Option<i64>,
+    /// When the brand identity was approved, when approved.
+    pub identity_approved_at: Option<DateTime<Utc>>,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The research claim's current state (`accepted | superseded | ...`).
+    pub research_claim_state: String,
+    /// The cited evidence row, when one was named.
+    pub research_evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub cited_at: DateTime<Utc>,
+}
+
+/// Every brand fact citing one research claim, newest citation first, with the brand fact's
+/// set/provenance columns and the owning brand identity's approval context (`R16-B`). An
+/// optional evidence id narrows the result to citations of that evidence row.
+pub async fn list_brand_facts_by_research_claim_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    research_claim_id: Uuid,
+    evidence_id: Option<Uuid>,
+) -> Result<Vec<BrandFactResearchUseRow>, StrategyResearchStoreError> {
+    let rows = sqlx::query_as(
+        "SELECT r.id AS citation_id, f.id AS strategy_brand_fact_id, f.strategy_set_id,
+                ss.subject, ss.title AS set_title, f.brand_facts, f.provenance,
+                f.recorded_by, f.created_at AS brand_fact_recorded_at,
+                i.id AS identity_id, i.status AS identity_status,
+                i.approval_id AS identity_approval_id,
+                i.approved_by AS identity_approved_by,
+                i.approved_version AS identity_approved_version,
+                i.approved_at AS identity_approved_at,
+                r.research_claim_id, c.state AS research_claim_state,
+                r.research_evidence_id, r.relation, r.created_at AS cited_at
+           FROM strategy_brand_fact_research r
+           JOIN strategy_brand_fact f
+             ON f.tenant_id = r.tenant_id AND f.id = r.strategy_brand_fact_id
+           JOIN strategy_set ss
+             ON ss.tenant_id = f.tenant_id AND ss.id = f.strategy_set_id
+           LEFT JOIN strategy_brand_identity i
+             ON i.tenant_id = f.tenant_id AND i.brand_fact_id = f.id
+           JOIN research_claim c
+             ON c.tenant_id = r.tenant_id AND c.id = r.research_claim_id
+          WHERE r.tenant_id = $1 AND r.research_claim_id = $2
+            AND ($3::uuid IS NULL OR r.research_evidence_id = $3)
+          ORDER BY r.created_at DESC, r.id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(research_claim_id)
+    .bind(evidence_id)
+    .fetch_all(&mut *conn)
+    .await?;
     Ok(rows)
 }

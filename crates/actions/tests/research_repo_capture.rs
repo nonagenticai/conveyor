@@ -234,7 +234,8 @@ async fn repo_capture_materialises_docs_evidence_and_refuses_outside_paths() {
         "a protocol version of another project is refused: {body}"
     );
 
-    // The default paths match the two docs registers; src/main.rs is never matched or read.
+    // R16-B: empty paths match the whole docs/ allow-list subtree (docs/**); src/main.rs is
+    // still never matched or read.
     let (status, body) = fixture
         .invoke(
             "research.repo_capture",
@@ -249,9 +250,13 @@ async fn repo_capture_materialises_docs_evidence_and_refuses_outside_paths() {
     let out = output(&body);
     assert_eq!(out["status"], "captured", "{out}");
     assert_eq!(out["commit"], COMMIT);
-    assert_eq!(out["count"], 2, "both docs registers materialise");
+    assert_eq!(out["count"], 2, "the whole docs/ subtree materialises");
     let entries = out["entries"].as_array().expect("entries");
     assert_eq!(entries.len(), 2);
+    assert!(
+        entries.iter().any(|entry| entry["path"] == "docs/guide.md"),
+        "a docs/ path outside the six blog registers is matched by default: {entries:?}"
+    );
     let sources_entry = entries
         .iter()
         .find(|entry| entry["path"] == "docs/blog/sources.toml")
@@ -284,6 +289,29 @@ async fn repo_capture_materialises_docs_evidence_and_refuses_outside_paths() {
     assert_eq!(evidence["selector"]["commit"], COMMIT);
     assert_eq!(evidence["rights"]["default_display"], "internal");
     assert_eq!(evidence["rights"]["export"], true);
+
+    // Explicit paths keep their exact-pattern behaviour (one named register only).
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "repo": "o/r",
+                "paths": ["docs/blog/sources.toml"]
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "explicit-path repo_capture: {body}");
+    let explicit = output(&body);
+    assert_eq!(
+        explicit["count"], 1,
+        "only the named path matches: {explicit}"
+    );
+    assert_eq!(
+        explicit["entries"][0]["path"], "docs/blog/sources.toml",
+        "{explicit}"
+    );
 
     // A repo that resolves no branch is a typed absence, not an error or an empty capture.
     let (status, body) = fixture

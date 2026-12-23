@@ -3520,41 +3520,6 @@
       "reason": "server-side run control action (#3356): the walk has no abandon control; the API/MCP surface owns it",
       "signer": "conveyor#3353-#3356 delivery author",
       "surface": "runs.abandon"
-    },
-    {
-      "disposition": "exempt",
-      "expires": "2027-03-23",
-      "reason": "web/API-only consumer link: the strategy-claim research citation (0247/0255 strategy_claim_research) has no walk destination yet; the research room exposes claims, not strategy claims",
-      "signer": "conveyor#3423 delivery author",
-      "surface": "strategy.claim_research"
-    },
-    {
-      "disposition": "exempt",
-      "expires": "2027-03-23",
-      "reason": "web/API-only consumer link: the strategy-claim research citation (0247/0255 strategy_claim_research) has no walk destination yet; the research room exposes claims, not strategy claims",
-      "signer": "conveyor#3423 delivery author",
-      "surface": "strategy.claim_cite_research"
-    },
-    {
-      "disposition": "exempt",
-      "expires": "2027-03-23",
-      "reason": "web/API-only consumer link: the reverse strategy-claim lookup over strategy_claim_research (R14-A) has no walk destination yet; the research room exposes research claims, not strategy claims",
-      "signer": "conveyor#3423 delivery author",
-      "surface": "strategy.claim_by_research"
-    },
-    {
-      "disposition": "exempt",
-      "expires": "2027-04-23",
-      "reason": "web/API-only consumer link: the brand-fact research citation (R15-D strategy_brand_fact_research) has no walk destination yet; the research room exposes research claims, not brand facts",
-      "signer": "conveyor#3423 delivery author",
-      "surface": "strategy.brand_fact_cite_research"
-    },
-    {
-      "disposition": "exempt",
-      "expires": "2027-04-23",
-      "reason": "web/API-only consumer link: the brand-fact research citation read (R15-D strategy_brand_fact_research) has no walk destination yet; the research room exposes research claims, not brand facts",
-      "signer": "conveyor#3423 delivery author",
-      "surface": "strategy.brand_fact_research"
     }
   ],
   "schema": 1

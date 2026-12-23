@@ -688,3 +688,231 @@ pub fn check_enabled_method(definition: &Value, method: &str) -> Result<(), Stri
         "the pinned research profile enables analysis methods {allowed:?}, not {method:?}"
     ))
 }
+
+// ── R16-A: profile vocabulary, schema and policy validators (pure) ───────────────────────
+
+/// A profile schema may be the wrapped `{"fields": {...}, "additional": bool}` shape or a
+/// direct field map (the seeded profiles declare `question`, `eligibility` and `outcome` as a
+/// direct map). Normalise a direct map to the wrapped shape for [`validate_schema_fields`].
+fn normalize_profile_schema(schema: &Value) -> Value {
+    if schema.get("fields").is_some() {
+        return schema.clone();
+    }
+    let mut wrapper = serde_json::Map::new();
+    wrapper.insert("fields".to_owned(), schema.clone());
+    Value::Object(wrapper)
+}
+
+/// Validate one object of fields against the named profile schema (`question`, `eligibility`
+/// or `outcome`). An absent or null schema accepts every field set.
+fn validate_profile_schema(definition: &Value, key: &str, fields: &Value) -> Result<(), String> {
+    let schema = match definition.get(key) {
+        None | Some(Value::Null) => return Ok(()),
+        Some(schema) => schema,
+    };
+    if !schema.is_object() {
+        return Err(format!(
+            "the pinned research profile's {key} schema is not an object"
+        ));
+    }
+    let normalized = normalize_profile_schema(schema);
+    validate_schema_fields(&normalized, fields, &format!("{key} schema"))
+}
+
+/// Check one value against a closed top-level profile list (`source_kinds`, `claim_kinds`,
+/// `interpretation_states`). An absent or null list accepts every value; a malformed list is
+/// refused rather than trusted.
+fn check_profile_list(
+    definition: &Value,
+    field: &str,
+    value: &str,
+    what: &str,
+) -> Result<(), String> {
+    let list = match definition.get(field) {
+        None | Some(Value::Null) => return Ok(()),
+        Some(Value::Array(list)) => list,
+        Some(_) => {
+            return Err(format!(
+                "the pinned research profile's {field} is not a list"
+            ));
+        }
+    };
+    let allowed: Vec<&str> = list.iter().filter_map(Value::as_str).collect();
+    if allowed.contains(&value) {
+        return Ok(());
+    }
+    Err(format!(
+        "the pinned research profile allows {what} {allowed:?}, not {value:?}"
+    ))
+}
+
+/// The list value at `definition[block][field]`, or `None` when the block or field is absent
+/// (or null). A block that is present but not an object is refused.
+fn nested_profile_list<'a>(
+    definition: &'a Value,
+    block: &str,
+    field: &str,
+) -> Result<Option<&'a Value>, String> {
+    let container = match definition.get(block) {
+        None | Some(Value::Null) => return Ok(None),
+        Some(container) => container,
+    };
+    let Some(map) = container.as_object() else {
+        return Err(format!(
+            "the pinned research profile's {block} is not an object"
+        ));
+    };
+    match map.get(field) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => Ok(Some(value)),
+    }
+}
+
+/// Check one value against a closed nested profile list (`definition[block][field]`). An absent
+/// list accepts every value; a malformed list is refused rather than trusted.
+fn check_nested_profile_list(
+    definition: &Value,
+    block: &str,
+    field: &str,
+    value: &str,
+    what: &str,
+) -> Result<(), String> {
+    let Some(list) = nested_profile_list(definition, block, field)? else {
+        return Ok(());
+    };
+    let Some(list) = list.as_array() else {
+        return Err(format!(
+            "the pinned research profile's {block}.{field} is not a list"
+        ));
+    };
+    let allowed: Vec<&str> = list.iter().filter_map(Value::as_str).collect();
+    if allowed.contains(&value) {
+        return Ok(());
+    }
+    Err(format!(
+        "the pinned research profile allows {what} {allowed:?}, not {value:?}"
+    ))
+}
+
+/// Check a source kind against the pinned profile's `source_kinds` (absent accepts any).
+pub fn check_source_kind(definition: &Value, kind: &str) -> Result<(), String> {
+    check_profile_list(definition, "source_kinds", kind, "source kinds")
+}
+
+/// Check a claim kind against the pinned profile's `claim_kinds` (absent accepts any).
+pub fn check_claim_kind(definition: &Value, kind: &str) -> Result<(), String> {
+    check_profile_list(definition, "claim_kinds", kind, "claim kinds")
+}
+
+/// Check an interpretation state against the pinned profile's `interpretation_states` (absent
+/// accepts any).
+pub fn check_interpretation_state(definition: &Value, state: &str) -> Result<(), String> {
+    check_profile_list(
+        definition,
+        "interpretation_states",
+        state,
+        "interpretation states",
+    )
+}
+
+/// Validate question fields against the pinned profile's `question` schema.
+pub fn validate_question_fields(definition: &Value, fields: &Value) -> Result<(), String> {
+    validate_profile_schema(definition, "question", fields)
+}
+
+/// Validate eligibility fields against the pinned profile's `eligibility` schema.
+pub fn validate_eligibility_fields(definition: &Value, fields: &Value) -> Result<(), String> {
+    validate_profile_schema(definition, "eligibility", fields)
+}
+
+/// Validate outcome fields against the pinned profile's `outcome` schema.
+pub fn validate_outcome_fields(definition: &Value, fields: &Value) -> Result<(), String> {
+    validate_profile_schema(definition, "outcome", fields)
+}
+
+/// Check a mapping relation against the pinned profile's `terminology_bindings.relations`
+/// (absent accepts any).
+pub fn check_mapping_relation(definition: &Value, relation: &str) -> Result<(), String> {
+    check_nested_profile_list(
+        definition,
+        "terminology_bindings",
+        "relations",
+        relation,
+        "mapping relations",
+    )
+}
+
+/// Check a mapping vocabulary against the pinned profile's `terminology_bindings.vocabularies`
+/// (absent accepts any).
+pub fn check_mapping_vocabulary(definition: &Value, vocabulary: &str) -> Result<(), String> {
+    check_nested_profile_list(
+        definition,
+        "terminology_bindings",
+        "vocabularies",
+        vocabulary,
+        "mapping vocabularies",
+    )
+}
+
+/// Check a screening decision against the pinned profile's `screening.decisions` (absent accepts
+/// any).
+pub fn check_screening_decision(definition: &Value, decision: &str) -> Result<(), String> {
+    check_nested_profile_list(
+        definition,
+        "screening",
+        "decisions",
+        decision,
+        "screening decisions",
+    )
+}
+
+/// Validate economic-model inputs against the pinned profile's `economic_model` block: when
+/// `required` is true, every named input must be present and non-null in `parameters`. An absent
+/// `economic_model` block (or `required` not true) accepts any parameters.
+pub fn check_economic_model_inputs(definition: &Value, parameters: &Value) -> Result<(), String> {
+    let economic_model = match definition.get("economic_model") {
+        None | Some(Value::Null) => return Ok(()),
+        Some(economic_model) => economic_model,
+    };
+    let Some(model) = economic_model.as_object() else {
+        return Err("the pinned research profile's economic_model is not an object".to_owned());
+    };
+    if model.get("required").and_then(Value::as_bool) != Some(true) {
+        return Ok(());
+    }
+    let inputs = match model.get("inputs") {
+        None | Some(Value::Null) => return Ok(()),
+        Some(Value::Array(inputs)) => inputs,
+        Some(_) => {
+            return Err(
+                "the pinned research profile's economic_model.inputs is not a list".to_owned(),
+            );
+        }
+    };
+    let Some(parameters) = parameters.as_object() else {
+        return Err("economic_model.inputs: parameters must be a JSON object".to_owned());
+    };
+    for name in inputs {
+        let Some(name) = name.as_str() else {
+            return Err(
+                "the pinned research profile's economic_model.inputs names strings".to_owned(),
+            );
+        };
+        if parameters.get(name).is_none_or(Value::is_null) {
+            return Err(format!(
+                "economic_model.inputs: required economic-model input {name:?} is missing"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The pinned profile's rights policy object (`definition.rights`), or an empty object when the
+/// definition declares none (or declares a non-object).
+pub fn profile_rights_snapshot(definition: &Value) -> Value {
+    definition
+        .get("rights")
+        .filter(|rights| rights.is_object())
+        .cloned()
+        .unwrap_or_else(|| Value::Object(serde_json::Map::new()))
+}

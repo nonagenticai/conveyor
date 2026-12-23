@@ -2437,6 +2437,18 @@
         "research.output_signoff",
         "research.quarantine_list"
       ]
+    },
+    {
+      "scenario": "apps/walk/features/research.feature::/research/business mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/research/business\"",
+      "why": "the destinations/research-business.js module wires the strategy consumer's research citation actions (read and cite) on this screen",
+      "actions": [
+        "strategy.claim_research",
+        "strategy.claim_cite_research",
+        "strategy.claim_by_research",
+        "strategy.brand_fact_cite_research",
+        "strategy.brand_fact_research"
+      ]
     }
   ]
 }

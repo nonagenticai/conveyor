@@ -41,6 +41,7 @@ const ACTION_CLAIM_BY_RESEARCH: &str = "strategy.claim_by_research";
 const ACTION_CLAIM_CITE_RESEARCH: &str = "strategy.claim_cite_research";
 const ACTION_BRAND_IDENTITY_SET: &str = "strategy.brand_identity_set";
 const ACTION_BRAND_FACT_RESEARCH: &str = "strategy.brand_fact_research";
+const ACTION_BRAND_FACT_BY_RESEARCH: &str = "strategy.brand_fact_by_research";
 const ACTION_BRAND_FACT_CITE_RESEARCH: &str = "strategy.brand_fact_cite_research";
 
 /// The approval gate for one claim.
@@ -269,6 +270,72 @@ pub struct BrandFactResearchCiteOut {
 pub struct BrandFactResearchOut {
     /// The citations, oldest first.
     pub cites: Vec<BrandFactResearchCiteOut>,
+}
+
+/// `strategy.brand_fact_by_research` input (`R16-B`): the research claim (and optional evidence
+/// row) whose citing brand facts to list — the reverse read of `strategy.brand_fact_research`
+/// and the mirror of `strategy.claim_by_research`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BrandFactByResearchIn {
+    /// The research claim id.
+    pub claim_id: Uuid,
+    /// Optional evidence-row filter within that research claim.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+}
+
+/// One brand fact citing a research claim, with its set/provenance columns and the owning
+/// brand identity's approval context.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyBrandFactByResearchOut {
+    /// The citation row.
+    pub citation_id: Uuid,
+    /// The citing brand-fact row.
+    pub id: Uuid,
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// The strategy set's subject.
+    pub subject: String,
+    /// The strategy set's title.
+    pub set_title: String,
+    /// The recorded brand facts document.
+    pub brand_facts: Value,
+    /// The recorded provenance document.
+    pub provenance: Value,
+    /// The person who recorded the brand facts.
+    pub recorded_by: Option<Uuid>,
+    /// When the brand facts were recorded.
+    pub recorded_at: DateTime<Utc>,
+    /// The owning brand identity, when one exists.
+    pub identity_id: Option<Uuid>,
+    /// The owning brand identity's status (`draft | approved`), when one exists.
+    pub status: Option<String>,
+    /// The approval that approved the brand identity, when approved.
+    pub approval_id: Option<Uuid>,
+    /// The approving human, when the brand identity was approved.
+    pub approved_by: Option<Uuid>,
+    /// The approved identity version, when approved.
+    pub approved_version: Option<i64>,
+    /// When the brand identity was approved, when approved.
+    pub approved_at: Option<DateTime<Utc>>,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The research claim's current state.
+    pub research_claim_state: String,
+    /// The cited evidence row, when one was named.
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.brand_fact_by_research` output: every brand fact citing the research claim.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactByResearchOut {
+    /// The citing brand facts, newest citation first.
+    pub brand_facts: Vec<StrategyBrandFactByResearchOut>,
 }
 
 /// `strategy.brand_fact_cite_research` input (`R15-D`): cite accepted research claims (and
@@ -1491,6 +1558,63 @@ async fn strategy_brand_fact_research(
             .map_err(|error| research_cite_error(error, action))?;
     Ok(HandlerOutput::ok(BrandFactResearchOut {
         cites: rows.into_iter().map(brand_fact_research_cite_out).collect(),
+    }))
+}
+
+/// List the brand facts citing one research claim, with their set/provenance columns and the
+/// owning brand identity's approval context (`R16-B`, the reverse read of
+/// `strategy.brand_fact_research`).
+#[crate::action(
+    name = "strategy.brand_fact_by_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "research:read"],
+    idempotent = true,
+    timeout_ms = 15000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_brand_fact_by_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BrandFactByResearchIn,
+) -> Result<HandlerOutput<BrandFactByResearchOut>, ActionError> {
+    let action = ACTION_BRAND_FACT_BY_RESEARCH;
+    let rows = store::strategy_research::list_brand_facts_by_research_claim_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.claim_id,
+        input.evidence_id,
+    )
+    .await
+    .map_err(|error| research_cite_error(error, action))?;
+    Ok(HandlerOutput::ok(BrandFactByResearchOut {
+        brand_facts: rows
+            .into_iter()
+            .map(|row| StrategyBrandFactByResearchOut {
+                citation_id: row.citation_id,
+                id: row.strategy_brand_fact_id,
+                strategy_set_id: row.strategy_set_id,
+                subject: row.subject,
+                set_title: row.set_title,
+                brand_facts: row.brand_facts,
+                provenance: row.provenance,
+                recorded_by: row.recorded_by,
+                recorded_at: row.brand_fact_recorded_at,
+                identity_id: row.identity_id,
+                status: row.identity_status,
+                approval_id: row.identity_approval_id,
+                approved_by: row.identity_approved_by,
+                approved_version: row.identity_approved_version,
+                approved_at: row.identity_approved_at,
+                research_claim_id: row.research_claim_id,
+                research_claim_state: row.research_claim_state,
+                evidence_id: row.research_evidence_id,
+                relation: row.relation,
+                created_at: row.cited_at,
+            })
+            .collect(),
     }))
 }
 

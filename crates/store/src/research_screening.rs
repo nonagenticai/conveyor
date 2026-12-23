@@ -214,7 +214,7 @@ pub struct ResearchScreeningDecisionRow {
     pub round_number: i32,
     /// The reviewer seat the decision was made for.
     pub reviewer_position_id: Uuid,
-    /// `include | exclude | maybe`.
+    /// `include | exclude | maybe | uncertain`.
     pub decision: String,
     /// The exclusion reason code (required on an exclude).
     pub reason_code: String,
@@ -284,7 +284,7 @@ pub struct ResearchScreeningAdjudicationRow {
     pub id: Uuid,
     /// The conflict adjudicated.
     pub conflict_id: Uuid,
-    /// `include | exclude | maybe`.
+    /// `include | exclude | maybe | uncertain`.
     pub decision: String,
     /// The exclusion reason code (required on an exclude).
     pub reason_code: String,
@@ -384,7 +384,7 @@ pub struct NewScreeningAssignment {
 pub struct NewScreeningDecision {
     /// The assignment being decided.
     pub assignment_id: Uuid,
-    /// `include | exclude | maybe`.
+    /// `include | exclude | maybe | uncertain`.
     pub decision: String,
     /// The exclusion reason code.
     pub reason_code: String,
@@ -418,7 +418,7 @@ pub struct NewScreeningAdjudication {
     pub conflict_id: Uuid,
     /// The unblinded adjudicator seat.
     pub adjudicator_position_id: Uuid,
-    /// `include | exclude | maybe`.
+    /// `include | exclude | maybe | uncertain`.
     pub decision: String,
     /// The exclusion reason code.
     pub reason_code: String,
@@ -486,7 +486,7 @@ pub struct ScreeningFlow {
 }
 
 const STAGES: [&str; 2] = ["title_abstract", "full_text"];
-const DECISIONS: [&str; 3] = ["include", "exclude", "maybe"];
+const DECISIONS: [&str; 4] = ["include", "exclude", "maybe", "uncertain"];
 const MAX_ROUND_NUMBER: i32 = 1000;
 const POLICY_STATUSES: [&str; 3] = ["draft", "active", "revoked"];
 
@@ -876,7 +876,7 @@ pub async fn decision_decide_tx(
 ) -> Result<ResearchScreeningDecisionRow, ResearchScreeningStoreError> {
     if !DECISIONS.contains(&input.decision.as_str()) {
         return Err(ResearchScreeningStoreError::Invalid(
-            "decision is include, exclude or maybe",
+            "decision is include, exclude, maybe or uncertain",
         ));
     }
     let reason_code = input.reason_code.trim().to_owned();
@@ -1207,7 +1207,7 @@ pub async fn conflict_adjudicate_tx(
 > {
     if !DECISIONS.contains(&input.decision.as_str()) {
         return Err(ResearchScreeningStoreError::Invalid(
-            "decision is include, exclude or maybe",
+            "decision is include, exclude, maybe or uncertain",
         ));
     }
     let reason_code = input.reason_code.trim().to_owned();
@@ -1875,7 +1875,51 @@ pub async fn flow_tx(
     .bind(protocol_version_id)
     .fetch_all(&mut *conn)
     .await?;
-    let identified: BTreeSet<Uuid> = assignment_rows.into_iter().map(|(id,)| id).collect();
+    // R15-C / R16-A: the PRISMA identification population is the union of the sources assigned
+    // for screening and the sources the protocol version's search runs recorded
+    // (`results[].source_ids`) — a source named by both counts once, so nothing double counts. A
+    // recorded id that does not resolve to a research source of this tenant is ignored.
+    let search_rows: Vec<(Value, i32)> = sqlx::query_as(
+        "SELECT results, hit_count FROM research_search_run
+          WHERE tenant_id = $1 AND protocol_version_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut search_source_ids: BTreeSet<Uuid> = BTreeSet::new();
+    let mut search_runs = 0i64;
+    let mut search_hits = 0i64;
+    for (results, hit_count) in &search_rows {
+        search_runs += 1;
+        search_hits += i64::from(*hit_count);
+        let Some(items) = results.as_array() else {
+            continue;
+        };
+        for item in items {
+            let Some(ids) = item.get("source_ids").and_then(Value::as_array) else {
+                continue;
+            };
+            for value in ids {
+                if let Some(id) = value.as_str().and_then(|raw| Uuid::parse_str(raw).ok()) {
+                    search_source_ids.insert(id);
+                }
+            }
+        }
+    }
+    if !search_source_ids.is_empty() {
+        let recorded: Vec<Uuid> = search_source_ids.iter().copied().collect();
+        let existing: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM research_source WHERE tenant_id = $1 AND id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&recorded)
+        .fetch_all(&mut *conn)
+        .await?;
+        search_source_ids = existing.into_iter().collect();
+    }
+    let mut identified: BTreeSet<Uuid> = assignment_rows.into_iter().map(|(id,)| id).collect();
+    identified.extend(search_source_ids.iter().copied());
     let clusters = crate::research_dedupe::cluster_list_tx(&mut *conn, tenant, protocol_version_id)
         .await
         .map_err(|error| match error {
@@ -2022,34 +2066,6 @@ pub async fn flow_tx(
     // protocol version — the sources the runs registered (`results[].source_ids`), the number
     // of runs and the hits they reported. Sources assigned without a recorded search run count
     // as other identified sources.
-    let search_rows: Vec<(Value, i32)> = sqlx::query_as(
-        "SELECT results, hit_count FROM research_search_run
-          WHERE tenant_id = $1 AND protocol_version_id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(protocol_version_id)
-    .fetch_all(&mut *conn)
-    .await?;
-    let mut search_source_ids: BTreeSet<Uuid> = BTreeSet::new();
-    let mut search_runs = 0i64;
-    let mut search_hits = 0i64;
-    for (results, hit_count) in &search_rows {
-        search_runs += 1;
-        search_hits += i64::from(*hit_count);
-        let Some(items) = results.as_array() else {
-            continue;
-        };
-        for item in items {
-            let Some(ids) = item.get("source_ids").and_then(Value::as_array) else {
-                continue;
-            };
-            for value in ids {
-                if let Some(id) = value.as_str().and_then(|raw| Uuid::parse_str(raw).ok()) {
-                    search_source_ids.insert(id);
-                }
-            }
-        }
-    }
     let identified_from_search = identified
         .iter()
         .filter(|source_id| search_source_ids.contains(source_id))

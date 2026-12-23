@@ -1198,6 +1198,7 @@
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "strategy.brand_fact_by_research",
     "strategy.brand_fact_cite_research",
     "strategy.brand_fact_research",
     "strategy.brand_identity_set",

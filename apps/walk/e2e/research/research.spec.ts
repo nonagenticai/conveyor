@@ -101,6 +101,187 @@ test("the research evidence destination renders the claim trace with the documen
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
+test("the screening destination renders the PRISMA identification counts from research.flow", async ({
+  page,
+}) => {
+  await page.route("**/api/actions/research.screen_policy_get/invocations", (route) =>
+    route.fulfill(output({ policy: null })),
+  );
+  await page.route("**/api/actions/research.protocol_list/invocations", (route) =>
+    route.fulfill(
+      output({
+        protocols: [
+          {
+            id: "00000000-0000-4000-8000-000000000f05",
+            key: "ahtapol-hta",
+            title: "AHTAPol HTA protocol",
+            status: "locked",
+          },
+        ],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/research.protocol_get/invocations", (route) =>
+    route.fulfill(
+      output({
+        protocol: {
+          id: "00000000-0000-4000-8000-000000000f05",
+          key: "ahtapol-hta",
+          title: "AHTAPol HTA protocol",
+          status: "locked",
+        },
+        locked_version: { id: "00000000-0000-4000-8000-000000000f06" },
+        version: null,
+        versions: [],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/research.screen_queue/invocations", (route) =>
+    route.fulfill(output({ assignments: [], stages: [], completed: false })),
+  );
+  await page.route("**/api/actions/research.screen_stages/invocations", (route) =>
+    route.fulfill(output({ stages: [], completed: false })),
+  );
+  await page.route("**/api/actions/research.screen_decisions/invocations", (route) =>
+    route.fulfill(output({ decisions: [], completed: false })),
+  );
+  await page.route("**/api/actions/research.screen_conflicts/invocations", (route) =>
+    route.fulfill(output({ conflicts: [], completed: false })),
+  );
+  await page.route("**/api/actions/research.flow/invocations", (route) =>
+    route.fulfill(
+      output({
+        completed: true,
+        content_hash: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        counts: {
+          records_identified_search: 7,
+          records_identified_other: 2,
+          search_runs: 3,
+          search_hits: 42,
+        },
+      }),
+    ),
+  );
+  await page.goto("/research/screening");
+  await expect(page.getByRole("heading", { name: "Research screening", level: 1 })).toBeVisible();
+  const identification = page.getByTestId("walk-research-screening-identification");
+  await expect(identification).toContainText("7");
+  await expect(identification).toContainText("2");
+  await expect(identification).toContainText("3");
+  await expect(identification).toContainText("42");
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("the business research destination exposes the strategy research citation links", async ({
+  page,
+}) => {
+  const strategyClaimId = "00000000-0000-4000-8000-000000000a21";
+  const brandFactId = "00000000-0000-4000-8000-000000000a22";
+  const researchClaimId = "00000000-0000-4000-8000-000000000a23";
+  await page.route("**/api/actions/strategy.claim_research/invocations", (route) =>
+    route.fulfill(
+      output({
+        id: strategyClaimId,
+        text: "Enterprise buyers prefer annual billing.",
+        status: "draft",
+        research: [
+          {
+            strategy_claim_id: strategyClaimId,
+            research_claim_id: researchClaimId,
+            kind: "finding",
+            statement: "Annual billing improves retention.",
+            state: "accepted",
+            evidence_id: null,
+            relation: "supports",
+            created_at: "2026-12-20T09:00:00Z",
+          },
+        ],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/strategy.brand_fact_research/invocations", (route) =>
+    route.fulfill(
+      output({
+        cites: [
+          {
+            strategy_brand_fact_id: brandFactId,
+            research_claim_id: researchClaimId,
+            kind: "finding",
+            statement: "Annual billing improves retention.",
+            state: "accepted",
+            evidence_id: null,
+            relation: "supports",
+            created_at: "2026-12-20T09:00:00Z",
+          },
+        ],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/strategy.claim_by_research/invocations", (route) =>
+    route.fulfill(
+      output({
+        claims: [
+          {
+            id: strategyClaimId,
+            strategy_set_id: "00000000-0000-4000-8000-000000000a24",
+            subject: "pricing",
+            set_title: "Pricing strategy",
+            text: "Enterprise buyers prefer annual billing.",
+            status: "draft",
+            approval_id: null,
+            approved_by: null,
+            approved_version: null,
+            approved_at: null,
+            research_claim_id: researchClaimId,
+            research_claim_state: "accepted",
+            evidence_id: null,
+            relation: "supports",
+            created_at: "2026-12-20T09:00:00Z",
+          },
+        ],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/strategy.brand_fact_by_research/invocations", (route) =>
+    route.fulfill(
+      output({
+        brand_facts: [
+          {
+            strategy_brand_fact_id: brandFactId,
+            research_claim_id: researchClaimId,
+            text: "Annual billing is the default term.",
+            status: "recorded",
+            relation: "supports",
+          },
+        ],
+      }),
+    ),
+  );
+
+  await page.goto("/research/business");
+  await expect(page.getByRole("heading", { name: "Business research", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("walk-research-business")).toBeVisible();
+  await page.getByTestId("walk-research-business-claim-id").fill(strategyClaimId);
+  await page.getByTestId("walk-research-business-brand-fact-id").fill(brandFactId);
+  await page
+    .getByTestId("walk-research-business-research-claim-id")
+    .fill(researchClaimId);
+  await page.getByTestId("walk-research-business-load").click();
+  await expect(page.getByTestId("walk-research-business-claim-citations")).toContainText(
+    "Annual billing improves retention.",
+  );
+  await expect(page.getByTestId("walk-research-business-brand-citations")).toContainText(
+    "Annual billing improves retention.",
+  );
+  await expect(page.getByTestId("walk-research-business-claim-by-research")).toContainText(
+    "Enterprise buyers prefer annual billing.",
+  );
+  await expect(page.getByTestId("walk-research-business-brand-by-research")).toContainText(
+    "Annual billing is the default term.",
+  );
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
 test("the remaining research destinations mount with honest empty tables", async ({ page }) => {
   await page.route("**/api/actions/research.protocol_list/invocations", (route) =>
     route.fulfill(output({ protocols: [] })),
@@ -137,6 +318,7 @@ test("the remaining research destinations mount with honest empty tables", async
     ["/research/evidence", "Research evidence", "walk-research-evidence"],
     ["/research/analysis", "Research analysis", "walk-research-analysis"],
     ["/research/outputs", "Research outputs", "walk-research-outputs"],
+    ["/research/business", "Business research", "walk-research-business"],
   ];
   for (const [route, heading, testId] of routes) {
     await page.goto(route);

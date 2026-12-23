@@ -6466,6 +6466,150 @@
           "input": {}
         }
       ]
+    },
+    {
+      "path": "/research/business",
+      "title": "Business research",
+      "lede": "The strategy consumer's research citation links: the research claims cited by a strategy claim or brand fact, and the strategy claims and brand facts citing a research claim.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "strategy.claim_research",
+          "input": {
+            "claim_id": "00000000-0000-0000-0000-000000000000"
+          },
+          "title": "Strategy claim research citations",
+          "columns": [
+            {
+              "label": "Research claim",
+              "key": "research_claim_id"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Relation",
+              "key": "relation"
+            },
+            {
+              "label": "Evidence",
+              "key": "evidence_id"
+            }
+          ]
+        },
+        {
+          "action": "strategy.brand_fact_research",
+          "input": {
+            "brand_fact_id": "00000000-0000-0000-0000-000000000000"
+          },
+          "title": "Brand fact research citations",
+          "columns": [
+            {
+              "label": "Brand fact",
+              "key": "strategy_brand_fact_id"
+            },
+            {
+              "label": "Research claim",
+              "key": "research_claim_id"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Relation",
+              "key": "relation"
+            }
+          ]
+        },
+        {
+          "action": "strategy.claim_by_research",
+          "input": {
+            "claim_id": "00000000-0000-0000-0000-000000000000"
+          },
+          "title": "Strategy claims citing a research claim",
+          "columns": [
+            {
+              "label": "Strategy claim",
+              "key": "id"
+            },
+            {
+              "label": "Set",
+              "key": "set_title"
+            },
+            {
+              "label": "Text",
+              "key": "text"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Research state",
+              "key": "research_claim_state"
+            },
+            {
+              "label": "Relation",
+              "key": "relation"
+            }
+          ]
+        },
+        {
+          "action": "strategy.brand_fact_by_research",
+          "input": {
+            "claim_id": "00000000-0000-0000-0000-000000000000"
+          },
+          "title": "Brand facts citing a research claim",
+          "columns": [
+            {
+              "label": "Brand fact",
+              "key": "id"
+            },
+            {
+              "label": "Set",
+              "key": "set_title"
+            },
+            {
+              "label": "Subject",
+              "key": "subject"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Research state",
+              "key": "research_claim_state"
+            },
+            {
+              "label": "Relation",
+              "key": "relation"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "action": "strategy.claim_cite_research",
+          "label": "Cite research on claim",
+          "input": {}
+        },
+        {
+          "action": "strategy.brand_fact_cite_research",
+          "label": "Cite research on brand fact",
+          "input": {}
+        }
+      ]
     }
   ]
 }

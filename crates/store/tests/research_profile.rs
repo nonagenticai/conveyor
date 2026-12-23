@@ -58,8 +58,8 @@ async fn research_industry_seeds_idempotently_and_installs_into_any_tenant() {
     assert_eq!(first.len(), 1, "one tenant targeted");
     assert_eq!(first[0].0, "research");
     assert_eq!(
-        first[0].1.created, 25,
-        "1 industry + 6 departments + 15 jobs + 3 seats"
+        first[0].1.created, 37,
+        "1 industry + 6 departments + 15 jobs + 15 seats"
     );
     assert_eq!(
         first[0].1.releases_published, 15,
@@ -158,7 +158,7 @@ async fn research_industry_seeds_idempotently_and_installs_into_any_tenant() {
         .await
         .expect("second research seed");
     assert_eq!(second[0].1.created, 0, "a second run creates nothing");
-    assert_eq!(second[0].1.skipped, 25);
+    assert_eq!(second[0].1.skipped, 37);
     assert_eq!(second[0].1.updated, 0, "a second run upgrades nothing");
     assert_eq!(second[0].1.releases_published, 0);
     assert_eq!(second[0].1.authority_created, 0);
@@ -169,14 +169,14 @@ async fn research_industry_seeds_idempotently_and_installs_into_any_tenant() {
     let installed = seed_research_organisation(&db.super_pool, "acme")
         .await
         .expect("install the research organisation into acme");
-    assert_eq!(installed.created, 25);
+    assert_eq!(installed.created, 37);
     assert_eq!(installed.releases_published, 15);
     assert_eq!(installed.authority_created, 3);
     let again = seed_research_organisation(&db.super_pool, "acme")
         .await
         .expect("a second install creates nothing");
     assert_eq!(again.created, 0);
-    assert_eq!(again.skipped, 25);
+    assert_eq!(again.skipped, 37);
     let acme_jobs: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM job_catalogue j
            JOIN industry i ON i.id = j.industry_id AND i.tenant_id = j.tenant_id

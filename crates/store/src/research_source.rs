@@ -37,7 +37,7 @@ pub enum ResearchSourceStoreError {
 pub struct ResearchSourceRow {
     /// Row id.
     pub id: Uuid,
-    /// `journal_article | book | ... | other`.
+    /// One of the closed source kinds (core, business, computer-science, legal, HTA).
     pub kind: String,
     /// The work's title.
     pub title: String,
@@ -66,7 +66,7 @@ pub struct ResearchSourceRow {
 /// One research source to register.
 #[derive(Clone, Debug)]
 pub struct NewResearchSource {
-    /// `journal_article | book | ... | other`.
+    /// One of the closed source kinds (core, business, computer-science, legal, HTA).
     pub kind: String,
     /// The work's title.
     pub title: String,
@@ -137,7 +137,8 @@ pub async fn source_register_tx(
     tenant: TenantId,
     input: &NewResearchSource,
 ) -> Result<ResearchSourceRow, ResearchSourceStoreError> {
-    const KINDS: [&str; 12] = [
+    const KINDS: [&str; 28] = [
+        // Core kinds.
         "journal_article",
         "book",
         "book_chapter",
@@ -150,6 +151,26 @@ pub async fn source_register_tx(
         "dataset",
         "web_page",
         "other",
+        // Business kinds.
+        "market_report",
+        "customer_data",
+        "competitor_source",
+        "survey",
+        "internal_document",
+        "web_capture",
+        // Computer-science kinds.
+        "paper",
+        "repo",
+        "benchmark",
+        // Legal kinds.
+        "case_law",
+        "secondary",
+        // Health-technology-assessment kinds.
+        "clinical_trial",
+        "systematic_review",
+        "hta_report",
+        "registry",
+        "economic_model",
     ];
     if !KINDS.contains(&input.kind.as_str()) {
         return Err(ResearchSourceStoreError::Invalid(

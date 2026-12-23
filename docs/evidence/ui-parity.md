@@ -8,10 +8,10 @@ Verdicts — exempt: 2, live: 44, pack-only: 1.
 
 | Section | Id | Verdict | Owner | Evidence | Note |
 |---|---|---|---|---|---|
-| game-feature | `andon-cord` | `live` | — | apps/web/src/status.rs:702 |  |
+| game-feature | `andon-cord` | `live` | — | apps/web/src/status.rs:712 |  |
 | game-feature | `building-directory` | `live` | — | apps/web/src/status.rs:58 |  |
-| game-feature | `game-link` | `live` | — | apps/web/src/app.rs:982 |  |
-| game-feature | `queues` | `live` | — | apps/web/src/status.rs:337 |  |
+| game-feature | `game-link` | `live` | — | apps/web/src/app.rs:983 |  |
+| game-feature | `queues` | `live` | — | apps/web/src/status.rs:338 |  |
 | studio-page | `constraints` | `pack-only` | — | docs/design/v2.js:6484 | the mock's own banner: a design-pack study, not a console destination |
 | studio-page | `adm` | `live` | — | apps/web/src/screens/architecture.rs:212<br>apps/web/e2e/adm.spec.ts<br>18 action literal(s) in apps/web/src/screens/architecture.rs |  |
 | studio-page | `agents` | `live` | — | apps/web/src/screens/agents.rs:81<br>apps/web/e2e/agents.spec.ts<br>2 action literal(s) in apps/web/src/screens/agents.rs |  |

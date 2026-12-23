@@ -18,7 +18,7 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  allowed_actions: [research.output_prepare, research.output_compile, research.output_publish, research.output_get, research.manifest_build, research.snapshot_verify, research.claim_list, research.claim_trace, documents.compose, documents.get, documents.list, cards.get, cards.comment]
+  allowed_actions: [research.output_prepare, research.output_compile, research.output_publish, research.output_signoff, research.output_export, research.output_get, research.export_verify, research.manifest_build, research.snapshot_verify, research.claim_list, research.claim_trace, research.pack_get, research.pack_list, research.guideline_get, documents.compose, documents.get, documents.list, cards.get, cards.comment]
 
 sops:
   - key: research_publication.ready
@@ -36,7 +36,7 @@ sops:
     definition_of_done: {checks: [output_compiled_hash_pinned, publication_gate_requested]}
     acceptance_criteria:
       - {name: output_compiled_hash_pinned, text: "The output is prepared and compiled through research.output_prepare and research.output_compile under the profile's template into a hash-pinned document; the published output's document hash equals the manifest's artifact hash."}
-      - {name: publication_gate_requested, text: "Publication is requested through the human-only research.output.publish gate (research.output_publish), dual-control where the profile requires it. The card does not publish: an output without a passing approval decision stays unpublished until the gate decides."}
+      - {name: publication_gate_requested, text: "Each sign-off role the pinned profile declares in publication.signoff is requested through research.output_signoff over the exact compiled artifact hash, and publication is then requested through the human-only research.output.publish gate (research.output_publish), dual-control where the profile requires it. The card does not publish: an output without every role's sign-off and a passing approval decision stays unpublished until the gate decides."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [draft_artifact_id]
 

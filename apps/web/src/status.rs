@@ -126,6 +126,7 @@ pub const BUILDING: &[Floor] = &[
             room("Research evidence", "/research/evidence"),
             room("Research analysis", "/research/analysis"),
             room("Research outputs", "/research/outputs"),
+            room("Business research", "/research/business"),
             room("Plan", "/plan"),
             room("Risks", "/risks"),
             room("Governance", "/governance"),
@@ -564,6 +565,15 @@ pub const NAV: &[Group] = &[
                 "Research outputs",
                 "/research/outputs",
                 Gate::Action("research.output_get"),
+            ),
+            gated(
+                "Business research",
+                "/research/business",
+                Gate::Any(&[
+                    "strategy.claim_research",
+                    "strategy.brand_fact_research",
+                    "strategy.claim_by_research",
+                ]),
             ),
         ],
     },

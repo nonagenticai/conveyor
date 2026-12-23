@@ -282,7 +282,14 @@ async fn proposals_validate_their_content_and_tenancy() {
     assert_eq!(DRAFT_METHODS, ["caller_supplied", "inference"]);
     assert_eq!(
         APPRAISAL_FRAMEWORKS,
-        ["rob", "grade", "agree", "applicability"]
+        [
+            "rob",
+            "grade",
+            "agree",
+            "applicability",
+            "etd",
+            "model_structure"
+        ]
     );
 
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");

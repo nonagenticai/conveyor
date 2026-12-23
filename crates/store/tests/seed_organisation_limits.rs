@@ -31,9 +31,9 @@ fn every_seeded_limit_is_the_budget_the_resolver_reads() {
         serde_json::from_str(SEED).expect("seed/organisation.json parses");
     let mut limits = Vec::new();
     walk(&seed, &mut limits);
-    // 16 software jobs + 14 AHTAPol research jobs (nine activated, five added) + 15 research
-    // industry jobs (R1 of the research capability, conveyor#3423) — every active described job.
-    assert_eq!(limits.len(), 45, "the seed declares forty-five job limits");
+    // 52 software jobs (37 base + 15 business research, R16-C) + 14 AHTAPol research jobs
+    // (nine activated, five added) + 15 research industry jobs — every active described job.
+    assert_eq!(limits.len(), 60, "the seed declares sixty job limits");
     for limit in &limits {
         assert!(
             limit.get("budget_usd").is_none(),

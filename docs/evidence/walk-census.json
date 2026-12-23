@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-23",
-    "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
+    "git_sha": "11af75aee7efbffc9422c8ce1e9b501d20adfb65",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 89,
-    "actions": 1348,
-    "attrs": 1232,
+    "routes": 90,
+    "actions": 1349,
+    "attrs": 1233,
     "manual": 116
   },
   "provenance": {
-    "app_sha256": "f8bb4c427819dea01e7588231f2d39a0cf44e2427eb85d827a507877dab2a7ad",
-    "actions_sha256": "b736378741fd319f31283b9ac7fcab3346d03db6327720c361c57f70d5bddfa5",
-    "actions_json_sha256": "fb33e58f9a7379e34871c4f9f257412b5274177cee0efdf735ac9e4fadada0a7",
+    "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
+    "actions_sha256": "1481dd211df28e9a94e158926f87aa2a7bf27a851fad7b409100aee1ca4a80bb",
+    "actions_json_sha256": "53f1a728c99691b69aa7acaa96e7187707e6a4ed27aac507586499be57eacdce",
     "scope_map_entries": 87
   },
   "routes": [
@@ -613,6 +613,15 @@
       "view": "ResearchAnalysisScreen",
       "room": "research",
       "owner": "R10",
+      "spec": "e2e/research/research.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/research/business",
+      "walk": "/research/business",
+      "view": "BusinessResearchScreen",
+      "room": "research",
+      "owner": "R16",
       "spec": "e2e/research/research.spec.ts",
       "status": "absent"
     },
@@ -18676,6 +18685,22 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.brand_fact_by_research",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "documents:read",
+        "research:read"
       ],
       "metadata_complete": true,
       "status": "absent"

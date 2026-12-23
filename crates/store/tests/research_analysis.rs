@@ -687,7 +687,7 @@ fn analysis_methods_include_the_wider_engines_with_numeric_tolerance() {
             "{method} has a numeric tolerance: {tolerance:?}"
         );
     }
-    assert_eq!(ANALYSIS_METHODS.len(), 14);
+    assert_eq!(ANALYSIS_METHODS.len(), 15);
     assert_eq!(default_tolerance("lean4_prove").relative, 0.0);
 }
 

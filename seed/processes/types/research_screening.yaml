@@ -18,7 +18,7 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  allowed_actions: [research.screen_policy_get, research.screen_policy_set, research.screen_assign, research.screen_queue, research.screen_decide, research.screen_decisions, research.screen_conflicts, research.screen_unblind, research.screen_adjudicate, research.screen_complete, research.screen_score, research.flow, documents.compose, documents.get, documents.list, cards.get, cards.comment]
+  allowed_actions: [research.screen_policy_get, research.screen_policy_set, research.screen_stages, research.screen_assign, research.screen_queue, research.screen_decide, research.screen_decisions, research.screen_conflicts, research.screen_unblind, research.screen_adjudicate, research.screen_complete, research.screen_score, research.flow, research.dedupe_run, research.dedupe_runs, research.search_runs, research.search_run_get, documents.compose, documents.get, documents.list, cards.get, cards.comment]
 
 sops:
   - key: research_screening.ready
@@ -45,7 +45,7 @@ sops:
     definition_of_ready: {checks: [screen_decisions_recorded_blind, conflicts_adjudicated]}
     definition_of_done: {checks: [flow_equals_decisions, capability_acceptance_met]}
     acceptance_criteria:
-      - {name: flow_equals_decisions, text: "The PRISMA flow computed by research.flow equals the decision rows for the protocol version, and no assigned seat still owes a decision the card claims finished."}
+      - {name: flow_equals_decisions, text: "The PRISMA flow computed by research.flow equals the decision rows for the protocol version, its identification counts name the executed search-run rows (records_identified_search, records_identified_other, search_runs, search_hits), and no assigned seat still owes a decision the card claims finished."}
       - {name: capability_acceptance_met, text: "The card meets every acceptance statement the research_screening card type declares for READY, DOING and QA."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [reviewed_artifact_id]

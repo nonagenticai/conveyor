@@ -8,8 +8,8 @@
 //! * `research_extraction_proposal` — one schema-constrained extraction proposal with evidence
 //!   spans, labelled `caller_supplied` or `inference` with the model and prompt version that
 //!   drafted it.
-//! * `research_appraisal_draft` — one appraisal draft judgement (RoB, GRADE, AGREE, applicability)
-//!   for an observation, a claim or a document.
+//! * `research_appraisal_draft` — one appraisal draft judgement (RoB, GRADE, AGREE, applicability,
+//!   evidence-to-decision, model structure) for an observation, a claim or a document.
 //!
 //! None of the three is an accepted research row and none carries a state or reviewer column
 //! (R8.3): acceptance stays on the existing claim/observation paths and their human-only gates.
@@ -30,7 +30,14 @@ pub const DRAFT_METHODS: [&str; 2] = ["caller_supplied", "inference"];
 pub const ACTOR_KINDS: [&str; 3] = ["user", "agent", "service"];
 
 /// The closed appraisal-framework vocabulary — the migration's CHECK.
-pub const APPRAISAL_FRAMEWORKS: [&str; 4] = ["rob", "grade", "agree", "applicability"];
+pub const APPRAISAL_FRAMEWORKS: [&str; 6] = [
+    "rob",
+    "grade",
+    "agree",
+    "applicability",
+    "etd",
+    "model_structure",
+];
 
 /// The closed appraisal target-kind vocabulary — the migration's CHECK.
 pub const APPRAISAL_TARGET_KINDS: [&str; 3] = ["observation", "claim", "document"];
@@ -195,7 +202,7 @@ pub struct ResearchAppraisalDraftRow {
     pub target_kind: String,
     /// The target row id.
     pub target_id: Uuid,
-    /// `rob | grade | agree | applicability`.
+    /// `rob | grade | agree | applicability | etd | model_structure`.
     pub framework: String,
     /// The draft judgements (a JSON object).
     pub judgements: Value,
@@ -226,7 +233,7 @@ pub struct NewAppraisalDraft {
     pub target_kind: String,
     /// The target row id.
     pub target_id: Uuid,
-    /// `rob | grade | agree | applicability`.
+    /// `rob | grade | agree | applicability | etd | model_structure`.
     pub framework: String,
     /// The draft judgements (a JSON object).
     pub judgements: Value,
@@ -601,7 +608,7 @@ pub async fn appraisal_draft_create_tx(
     }
     if !APPRAISAL_FRAMEWORKS.contains(&input.framework.as_str()) {
         return Err(ResearchToolingStoreError::Invalid(
-            "framework is rob, grade, agree or applicability",
+            "framework is rob, grade, agree, applicability, etd or model_structure",
         ));
     }
     if !input.judgements.is_object() {

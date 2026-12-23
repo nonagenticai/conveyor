@@ -847,6 +847,86 @@ locally; static gates green; no compile, no test run, no `served-spec.lock.json`
 
 ---
 
+## R16 — Full capability completion (business, AHTAPol, legal, CS, cross-cutting)
+
+**Status (2026-12-23 session 4): R16-0, R16-A, R16-B, R16-C implemented on
+`lane/research-capability`, committed locally; static gates green; Phase 0 red tests proven green
+with a targeted run and clippy clean for store+actions; R16 Rust tests/compile after integration
+verified by clippy only (test binaries not run — deep-validation session).**
+
+- **R16-0 — queued red tests green** (`b314fb012c`): migration `0263` moves department name
+  uniqueness to `(tenant_id, industry_id, name)` (a research template now installs over an HTA
+  tenant that also has an `evidence` department; legacy industry-less rows keep a partial unique
+  index); migration `0264` adds the append-only trigger on `research_dedupe_cluster` while
+  `scripts/grants-runtime.sql` keeps UPDATE granted (so `resolution_resolve_tx`'s `FOR UPDATE`
+  lock works) and revokes DELETE; the flow identification test commits its setup before the
+  superuser seed; the legal mapping test commits setup before probe transactions; clippy lints in
+  `research_output.rs`, `research.rs` and two R15 test files fixed.
+- **R16-A — kernel store** (migration `0265_research_vocabularies.sql`: source-kind CHECK widened
+  to the 28-kind union of all four profiles, screening decision CHECK adds `uncertain`; `0266`:
+  method CHECK adds `probabilistic_analysis`, appraisal framework CHECK adds `etd` and
+  `model_structure`; `0267`: `research_terminology_mapping` gains `effective_from`, `effective_to`,
+  `licence_class`, `display_class` with interval/display-class checks; `0268`: `job_catalogue`
+  unique per `(tenant_id, industry_id, job_key)`). `research_profile.rs` gains the pure profile
+  validators (`check_source_kind`, `check_claim_kind`, `check_interpretation_state`,
+  `validate_question_fields`, `validate_eligibility_fields`, `validate_outcome_fields`,
+  `check_mapping_relation`, `check_mapping_vocabulary`, `check_screening_decision`,
+  `check_economic_model_inputs`, `profile_rights_snapshot`); `research_rights.rs` adds
+  `redistribute_allowed` and `merge_rights_snapshot`; `research_screening.rs` accepts `uncertain`
+  and unions unassigned search-run sources into PRISMA identification; `research_output.rs`
+  renders declared ordered template sections and adds `verify_output_tx`; `research_compat.rs`
+  adds `verify_evidence_snapshot_tx`; `research_pack.rs` aligns packs and adds `pack_for_method`.
+- **R16-B — actions and consumers** (`crates/actions/src/research.rs`, `strategy.rs`,
+  `integrations/research_evidence.rs`, `crates/store/src/strategy_research.rs`): source-kind
+  union mirrored; profile-scoped claim/interpretation/screening/mapping/question/eligibility
+  validation and economic-model inputs at their actions; `probabilistic_analysis` deterministic
+  engine (seeded Monte Carlo PSA) + dispatch; `etd`/`model_structure` appraisals; bilingual
+  evidence languages validated against the pinned profile; guideline `authority_type` required
+  when the profile declares a closed vocabulary; per-role publication sign-off enforced through
+  `publication.role_authorities` (clinical → `research.output_signoff_clinical`, economic →
+  `research.output_signoff_economic`, legal_governance → `research.interpretation_accept`,
+  vacant-seat refusal preserved); profile rights defaults merged at capture; store/process rights
+  enforced at capture and analysis input; `display: false` evidence refused (`409 rights_denied`)
+  by `evidence_list` and `claim_trace`; installed-pack entitlement gating for analysis methods;
+  `manifest_build`/`snapshot_verify` extended to `output_id` and `evidence_snapshot_id` (drift
+  `409 snapshot_hash_mismatch`); `repo_capture` with empty `paths` captures the existing `docs/`
+  subtree; new reverse read `strategy.brand_fact_by_research`; mapping metadata carried through
+  propose/read outputs.
+- **R16-C — organisation, profiles, processes, surfaces**: software tenant gains `strategy`,
+  `marketing`, `sales` departments and the 15-job/15-seat business research template installed by
+  business activation; every research/AHTAPol job grant list completed for the R13–R15 actions
+  (human-only gates remain request-only, `dedupe_resolve` removed from agent jobs); AHTAPol
+  seeds `research.output_signoff_clinical` / `research.output_signoff_economic` authority rows
+  with `publication.role_authorities`; profiles gain business `role_mappings` + `screening`,
+  AHTAPol `etd`/`model_structure` appraisal schemas + `economic_model_inputs` extraction schema +
+  `probabilistic_analysis` enabled method; starter protocol questions conform to their profile
+  schemas; output labels add `language`/`translation_status` (pl + en); nine research process
+  YAMLs allow the R13–R15 actions (94/96 covered — only human-only `dedupe_resolve` and retired
+  `book_query` omitted) and updated SOPs; web console and walk gain the `/research/business`
+  strategy consumer surface; walk screening renders PRISMA identification counts.
+- Derived artefacts regenerated: migration ledger 264, registry 1349 actions (new
+  `strategy.brand_fact_by_research`), data architecture 358 tables / 4460 columns, walk census
+  90 routes / 1349 actions, walk coverage/action map/exemptions, ui-parity, web/walk surfaces.
+
+**Acceptance.**
+- `@verify=R16.1` profile validators (source/claim/interpretation/question/eligibility/outcome/
+  mapping relation+vocabulary/screening decision/economic model/rights snapshot), rights helpers,
+  screening `uncertain` + PRISMA union, mapping metadata, per-industry job key, output and
+  evidence-snapshot verification, declared-section renderer, pack method map —
+  `crates/store/tests/research_r16_kernel.rs`.
+- `@verify=R16.2` action wiring of the profile vocabularies, mapping metadata, economic model +
+  PSA determinism, evidence languages, guideline authority, role-authority sign-off, rights
+  refusals, pack gating, manifest/snapshot verify targets, repo-capture docs default, reverse
+  brand-fact read, uncertain screening — `crates/actions/tests/research_r16_actions.rs` plus the
+  updated research/strategy action suites.
+- `@verify=R16.3` business organisation template, grant completion, AHTAPol authority rows and
+  role authorities, profile/starter conformance, process-agent coverage, business surface and
+  walk flow counts — `crates/store/tests/research_r16_seed.rs`,
+  `crates/store/tests/research_org_template.rs`, `crates/store/tests/research_activation.rs`,
+  `apps/walk/e2e/research/research.spec.ts`, `apps/web/e2e/research.spec.ts`.
+
+---
+
 ## Open questions (defaults recorded at capture)
 
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the

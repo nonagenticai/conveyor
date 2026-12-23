@@ -13,6 +13,8 @@ const RESEARCH_PATHS: [&str; 6] = [
     "/research/outputs",
 ];
 
+const BUSINESS_PATH: &str = "/research/business";
+
 const RESEARCH_ACTIONS: [&str; 96] = [
     "research.analysis_get",
     "research.analysis_run",
@@ -171,21 +173,52 @@ fn the_research_destinations_rows_match_the_census_room() {
                 .is_some_and(|path| path.starts_with("/research/"))
         })
         .collect();
-    assert_eq!(research.len(), RESEARCH_PATHS.len());
+    for path in RESEARCH_PATHS {
+        assert!(
+            research
+                .iter()
+                .any(|row| row["path"].as_str() == Some(path)),
+            "the censused research path {path} has a destination row"
+        );
+    }
+    // R16-C: the business research destination shares the room; it is allowed alongside the
+    // six R10 research destinations.
     for row in research {
         assert_eq!(
             row["room"].as_str(),
             Some("research"),
             "the research room row"
         );
+        let path = row["path"].as_str().unwrap_or("");
+        if path == BUSINESS_PATH {
+            continue;
+        }
+        assert!(
+            RESEARCH_PATHS.contains(&path),
+            "a censused research path: {path}"
+        );
         assert_eq!(
             row["owner"].as_str(),
             Some("R10"),
             "owned by the research slice R10"
         );
-        assert!(
-            RESEARCH_PATHS.contains(&row["path"].as_str().unwrap_or("")),
-            "a censused research path"
-        );
+    }
+    // When the screen catalog carries the business surface, it names strategy consumer actions.
+    let catalog = screens::load();
+    if let Some(screen) = catalog.iter().find(|screen| screen.path == BUSINESS_PATH) {
+        for read in screen.read_specs() {
+            assert!(
+                read.action.starts_with("strategy."),
+                "business read {} is a strategy consumer action",
+                read.action
+            );
+        }
+        for action in &screen.actions {
+            assert!(
+                action.action.starts_with("strategy."),
+                "business screen action {} is a strategy consumer action",
+                action.action
+            );
+        }
     }
 }

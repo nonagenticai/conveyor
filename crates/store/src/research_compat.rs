@@ -52,8 +52,9 @@ pub const QUARANTINE_REASONS: [&str; 6] = [
     "invalid_record",
 ];
 
-/// The closed source-kind vocabulary (the `research_source` CHECK).
-const SOURCE_KINDS: [&str; 12] = [
+/// The closed source-kind vocabulary (the `research_source` CHECK, 0265): the union of the
+/// core, business, computer-science, legal and health-technology-assessment kinds.
+const SOURCE_KINDS: [&str; 28] = [
     "journal_article",
     "book",
     "book_chapter",
@@ -66,6 +67,22 @@ const SOURCE_KINDS: [&str; 12] = [
     "dataset",
     "web_page",
     "other",
+    "market_report",
+    "customer_data",
+    "competitor_source",
+    "survey",
+    "internal_document",
+    "web_capture",
+    "paper",
+    "repo",
+    "benchmark",
+    "case_law",
+    "secondary",
+    "clinical_trial",
+    "systematic_review",
+    "hta_report",
+    "registry",
+    "economic_model",
 ];
 
 /// Why a research compat read or write failed.
@@ -1489,4 +1506,85 @@ pub async fn dedupe_run_list_tx(
         .bind(limit)
         .fetch_all(&mut *conn)
         .await?)
+}
+
+// ── R16-A: evidence snapshot verification ────────────────────────────────────────────────
+
+/// The verification result of one evidence snapshot.
+#[derive(Clone, Debug)]
+pub struct EvidenceSnapshotVerifyReport {
+    /// The snapshot verified.
+    pub snapshot_id: Uuid,
+    /// Whether the snapshot hash and every recorded member hash verified.
+    pub verified: bool,
+    /// Every mismatch found (empty when verified).
+    pub mismatches: Vec<String>,
+}
+
+/// Recompute the snapshot hash over its recorded member hashes and compare it with the stored
+/// snapshot hash, and re-check each recorded member row's content hash against the manifest.
+/// Read-only; a missing snapshot is [`ResearchCompatStoreError::NotFound`].
+pub async fn verify_evidence_snapshot_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    snapshot_id: Uuid,
+) -> Result<EvidenceSnapshotVerifyReport, ResearchCompatStoreError> {
+    let row = evidence_snapshot_get_tx(&mut *conn, tenant, snapshot_id).await?;
+    let mut mismatches = Vec::new();
+    let recomputed = content_hash(&row.manifest);
+    if recomputed != row.content_hash {
+        mismatches.push(format!(
+            "snapshot hash {} does not match the canonical manifest hash {recomputed}",
+            row.content_hash
+        ));
+    }
+    let mut member_count = 0i64;
+    for (kind, table) in [
+        ("observations", "research_observation"),
+        ("claims", "research_claim"),
+        ("evidence", "research_evidence"),
+    ] {
+        let Some(members) = row.manifest.get(kind).and_then(Value::as_array) else {
+            continue;
+        };
+        for member in members {
+            member_count += 1;
+            let id = member
+                .get("id")
+                .and_then(Value::as_str)
+                .and_then(|text| Uuid::parse_str(text).ok());
+            let recorded = member
+                .get("content_hash")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let Some(id) = id else {
+                mismatches.push(format!("{kind}: a member has no parseable id"));
+                continue;
+            };
+            let sql = format!("SELECT content_hash FROM {table} WHERE tenant_id = $1 AND id = $2");
+            let current: Option<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+                .bind(tenant.as_uuid())
+                .bind(id)
+                .fetch_optional(&mut *conn)
+                .await?;
+            match current {
+                Some(current) if current == recorded => {}
+                Some(current) => mismatches.push(format!(
+                    "{kind} {id}: content hash {current} does not match recorded {recorded}"
+                )),
+                None => mismatches.push(format!("{kind} {id}: member row is missing")),
+            }
+        }
+    }
+    if member_count != i64::from(row.member_count) {
+        mismatches.push(format!(
+            "member_count: the manifest carries {member_count} members, the row records {}",
+            row.member_count
+        ));
+    }
+    Ok(EvidenceSnapshotVerifyReport {
+        snapshot_id: row.id,
+        verified: mismatches.is_empty(),
+        mismatches,
+    })
 }

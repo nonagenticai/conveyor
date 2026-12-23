@@ -154,8 +154,9 @@ const CLAIM_STATES: [&str; 4] = ["proposed", "accepted", "rejected", "superseded
 /// The closed assertion-basis vocabulary.
 const ASSERTION_BASES: [&str; 2] = ["evidence", "expert_assertion"];
 
-/// The closed source-kind vocabulary — the migration's CHECK.
-const SOURCE_KINDS: [&str; 12] = [
+/// The closed source-kind vocabulary — the union of every consumer profile's kinds (migration
+/// 0265's CHECK), mirroring `crates/store/src/research_source.rs`.
+const SOURCE_KINDS: [&str; 28] = [
     "journal_article",
     "book",
     "book_chapter",
@@ -168,6 +169,33 @@ const SOURCE_KINDS: [&str; 12] = [
     "dataset",
     "web_page",
     "other",
+    "market_report",
+    "customer_data",
+    "competitor_source",
+    "survey",
+    "internal_document",
+    "web_capture",
+    "paper",
+    "repo",
+    "benchmark",
+    "case_law",
+    "secondary",
+    "clinical_trial",
+    "systematic_review",
+    "hta_report",
+    "registry",
+    "economic_model",
+];
+
+/// The analysis methods that model economic outcomes and therefore carry the pinned profile's
+/// `economic_model` input requirement (R16-B).
+const ECONOMIC_MODEL_METHODS: [&str; 6] = [
+    "decision_tree",
+    "markov_cohort",
+    "cost_effectiveness",
+    "budget_impact",
+    "rate_meta",
+    "probabilistic_analysis",
 ];
 
 // ── views ────────────────────────────────────────────────────────────────────────────────
@@ -470,6 +498,81 @@ async fn pinned_profile_definition_tx(
             .await
             .map_err(|error| profile_error(error, action))?;
     Ok(Some(version.definition))
+}
+
+/// The pinned profile definition of the project a protocol version belongs to (`None` when the
+/// protocol is unanchored, its project unpinned, or the version names no protocol).
+async fn pinned_definition_for_protocol_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Option<Uuid>,
+    action: &str,
+) -> Result<Option<Value>, ActionError> {
+    match protocol_project_id_tx(&mut *conn, tenant, protocol_version_id, action).await? {
+        Some(project_id) => pinned_profile_definition_tx(conn, tenant, project_id, action).await,
+        None => Ok(None),
+    }
+}
+
+/// The language vocabulary a pinned profile declares (`definition.languages`), empty when none.
+fn pinned_language_list(definition: Option<&Value>) -> Vec<String> {
+    definition
+        .and_then(|definition| definition.get("languages").cloned())
+        .and_then(|value| value.as_array().cloned())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Whether an approver is a seated holder of one `position_authority.action` at decision class
+/// `approve` (`R16-B` sign-off role authorities): an open or active (not closed) position held by
+/// the approver with an allowed row for the action, or — when the held position has no row for
+/// the action — a live delegation of the `approve` class to the approver.
+async fn approver_holds_action_authority_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approver: Uuid,
+    action_name: &str,
+) -> Result<bool, ActionError> {
+    let holds: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM position p
+              WHERE p.tenant_id = $1
+                AND p.status <> 'closed'
+                AND p.holder_user_id = $2
+                AND ( EXISTS (SELECT 1 FROM position_authority a
+                               WHERE a.tenant_id = p.tenant_id
+                                 AND a.position_id = p.id
+                                 AND a.action = $3
+                                 AND a.decision_class = 'approve'
+                                 AND a.allowed)
+                   OR ( NOT EXISTS (SELECT 1 FROM position_authority a
+                                     WHERE a.tenant_id = p.tenant_id
+                                       AND a.position_id = p.id
+                                       AND a.action = $3
+                                       AND a.decision_class = 'approve')
+                        AND EXISTS (SELECT 1 FROM position_delegation d
+                                     WHERE d.tenant_id = p.tenant_id
+                                       AND d.position_id = p.id
+                                       AND d.to_user_id = $2
+                                       AND d.authority_class = 'approve'
+                                       AND d.revoked_at IS NULL
+                                       AND d.starts_at <= now()
+                                       AND d.ends_at > now())))
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approver)
+    .bind(action_name)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| store_error(error, "approvals.decide"))?;
+    Ok(holds)
 }
 
 /// Map every store refusal to its code.
@@ -1015,8 +1118,11 @@ pub struct SealedCorpusOut {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SourceRegisterIn {
-    /// `journal_article | book | book_chapter | report | guideline | regulation | statute |
-    /// standard | preprint | dataset | web_page | other`.
+    /// One of the 28 source kinds (`journal_article | book | book_chapter | report | guideline
+    /// | regulation | statute | standard | preprint | dataset | web_page | other |
+    /// market_report | customer_data | competitor_source | survey | internal_document |
+    /// web_capture | paper | repo | benchmark | case_law | secondary | clinical_trial |
+    /// systematic_review | hta_report | registry | economic_model`).
     pub kind: String,
     /// The work's title.
     pub title: String,
@@ -1466,6 +1572,40 @@ async fn research_source_register(
     }
     let meta = json_object_or_empty(input.meta, "meta")?;
     let rights = json_object_or_empty(input.rights, "rights")?;
+    // R16-B: a linked document resolves the pinned profile, whose rights policy fills the keys
+    // the caller omitted (the caller's explicit keys always win).
+    let pinned_definition = match input.document_id {
+        Some(document_id) => {
+            let project_id = sqlx::query_scalar::<_, Option<Uuid>>(
+                "SELECT project_id FROM document WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(document_id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .flatten();
+            match project_id {
+                Some(project_id) => {
+                    pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action).await?
+                }
+                None => None,
+            }
+        }
+        None => None,
+    };
+    let rights = match pinned_definition.as_ref() {
+        Some(definition) => {
+            let defaults = store::research_profile::profile_rights_snapshot(definition);
+            store::research_rights::merge_rights_snapshot(&rights, &defaults)
+        }
+        None => rights,
+    };
+    if !store::research_rights::store_allowed(&rights) {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot forbids storing this research source (store: false)"
+        )));
+    }
     let origin = json_object_or_empty(input.origin, "origin")?;
     let row = store::research_source::source_register_tx(
         &mut *tx,
@@ -1592,6 +1732,33 @@ async fn research_protocol_version(
             "invalid_value",
             "the protocol statement is a JSON object",
         ));
+    }
+    // R16-B: a protocol anchored to a project pinned to a profile is held to the profile's
+    // declared `question` (and `eligibility`, when present) schemas.
+    let protocol =
+        store::research_protocol::protocol_get_tx(&mut *tx, ctx.tenant, input.protocol_id)
+            .await
+            .map_err(|error| protocol_error(error, action))?;
+    if let Some(project_id) = protocol.project_id
+        && let Some(definition) =
+            pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action).await?
+    {
+        let question = input
+            .definition
+            .get("question")
+            .cloned()
+            .unwrap_or(Value::Null);
+        if let Err(detail) =
+            store::research_profile::validate_question_fields(&definition, &question)
+        {
+            return Err(invalid("definition.question", "invalid_value", detail));
+        }
+        if let Some(eligibility) = input.definition.get("eligibility")
+            && let Err(detail) =
+                store::research_profile::validate_eligibility_fields(&definition, eligibility)
+        {
+            return Err(invalid("definition.eligibility", "invalid_value", detail));
+        }
     }
     let row = store::research_protocol::protocol_version_create_tx(
         &mut *tx,
@@ -2273,7 +2440,59 @@ pub(crate) async fn apply_research_gate_effect_tx(
                 .get("role")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            if role == LEGAL_GOVERNANCE_SIGNOFF_ROLE {
+            // R16-B: the pinned profile's `publication.role_authorities` binds each sign-off role
+            // to the `position_authority.action` a seated decider must hold. A profile without
+            // role_authorities keeps the kernel's legal-governance vacancy rule.
+            let mut required_action: Option<String> = None;
+            if let Some(output_id) = target_uuid(target, OUTPUT_TARGET_PREFIX)
+                && let Some(row) =
+                    store::research_output::output_get_tx(&mut *tx, tenant, output_id)
+                        .await
+                        .map_err(|error| output_error(error, "approvals.decide"))?
+                && let Some(definition) = pinned_profile_definition_tx(
+                    &mut *tx,
+                    tenant,
+                    row.project_id,
+                    "approvals.decide",
+                )
+                .await?
+            {
+                required_action = definition
+                    .get("publication")
+                    .and_then(|publication| publication.get("role_authorities"))
+                    .and_then(|authorities| authorities.get(role))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|action| !action.is_empty())
+                    .map(str::to_owned);
+            }
+            if let Some(required_action) = required_action {
+                let holds = approver_holds_action_authority_tx(
+                    &mut *tx,
+                    tenant,
+                    approver,
+                    &required_action,
+                )
+                .await?;
+                if !holds {
+                    if role == LEGAL_GOVERNANCE_SIGNOFF_ROLE {
+                        return Err(ActionError::new(
+                            409,
+                            "position_vacant",
+                            "the legal-governance seat is vacant; only a seated holder of \
+                             research.interpretation_accept may sign off a legal-governance role",
+                        ));
+                    }
+                    return Err(ActionError::new(
+                        403,
+                        "signoff_authority_required",
+                        format!(
+                            "approvals.decide: sign-off role {role:?} may be decided only by a \
+                             seated holder of {required_action}"
+                        ),
+                    ));
+                }
+            } else if role == LEGAL_GOVERNANCE_SIGNOFF_ROLE {
                 // The legal-governance sign-off stays behind the vacant seat: only a seated
                 // holder of `research.interpretation_accept` may decide it.
                 let holds = store::research_claim::approver_holds_interpretation_authority_tx(
@@ -2634,6 +2853,14 @@ pub struct EvidenceCaptureIn {
     /// recorded in `meta.translation_status`.
     #[serde(default)]
     pub translation_status: Option<String>,
+    /// The protocol version whose project's pinned profile frames the capture's language
+    /// vocabulary and rights defaults, when named (`R16-B`).
+    #[serde(default)]
+    pub protocol_version_id: Option<Uuid>,
+    /// The project whose pinned profile frames the capture's language vocabulary and rights
+    /// defaults, when named (`R16-B`).
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
 }
 
 /// `research.evidence_get` input.
@@ -3277,22 +3504,120 @@ async fn research_evidence_capture(
 ) -> Result<HandlerOutput<EvidenceOut>, ActionError> {
     let action = "research.evidence_capture";
     let selector = json_object_or_empty(input.selector, "selector")?;
-    let rights = match input.rights {
+    let caller_rights = match input.rights.as_ref() {
         Some(value) => {
             if !value.is_object() {
                 return Err(invalid("rights", "invalid_value", "must be a JSON object"));
             }
-            Some(value)
+            Some(value.clone())
         }
         None => None,
     };
+    // R16-B: when the capture names a protocol version or a project, the pinned profile's
+    // `languages` and `rights` defaults frame it. Explicit caller rights are never overridden.
+    let context_project = match (input.protocol_version_id, input.project_id) {
+        (Some(version_id), project_id) => {
+            let resolved =
+                protocol_project_id_tx(&mut *tx, ctx.tenant, Some(version_id), action).await?;
+            if let (Some(project_id), Some(resolved)) = (project_id, resolved)
+                && project_id != resolved
+            {
+                return Err(invalid(
+                    "project_id",
+                    "invalid_value",
+                    "the project is not the protocol version's project",
+                ));
+            }
+            resolved.or(project_id)
+        }
+        (None, project_id) => project_id,
+    };
+    // With no explicit context, the pinned profile is still resolvable through the captured
+    // document's project (directly or via the linked research source's document).
+    let context_project = if context_project.is_some() {
+        context_project
+    } else {
+        let document_id = match input.document_id {
+            Some(document_id) => Some(document_id),
+            None => match input.research_source_id {
+                Some(source_id) => {
+                    let source =
+                        store::research_source::source_get_tx(&mut *tx, ctx.tenant, source_id)
+                            .await
+                            .map_err(|error| source_error(error, action))?;
+                    source.document_id
+                }
+                None => None,
+            },
+        };
+        match document_id {
+            Some(document_id) => sqlx::query_scalar::<_, Option<Uuid>>(
+                "SELECT project_id FROM document WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(document_id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .flatten(),
+            None => None,
+        }
+    };
+    let pinned_definition = match context_project {
+        Some(project_id) => {
+            pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action).await?
+        }
+        None => None,
+    };
+    let allowed_languages = pinned_language_list(pinned_definition.as_ref());
     let mut meta = json_object_or_empty(input.meta, "meta")?;
     validate_bilingual_fields(
         &mut meta,
         input.language.as_deref(),
         input.translation_status.as_deref(),
-        &[],
+        &allowed_languages,
     )?;
+    let rights = match (caller_rights, pinned_definition.as_ref()) {
+        (Some(caller), Some(definition)) => {
+            let defaults = store::research_profile::profile_rights_snapshot(definition);
+            Some(store::research_rights::merge_rights_snapshot(
+                &caller, &defaults,
+            ))
+        }
+        (Some(caller), None) => Some(caller),
+        (None, Some(definition)) => {
+            Some(store::research_profile::profile_rights_snapshot(definition))
+        }
+        (None, None) => None,
+    };
+    // store_allowed: an explicit denial refuses the capture before any row is written. A linked
+    // research source's rights win in the store, so check that effective snapshot too.
+    if let Some(caller) = &rights
+        && !store::research_rights::store_allowed(caller)
+        && input.research_source_id.is_none()
+    {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot forbids storing this evidence (store: false)"
+        )));
+    }
+    if let Some(caller) = input.rights.as_ref()
+        && !store::research_rights::store_allowed(caller)
+    {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot forbids storing this evidence (store: false)"
+        )));
+    }
+    if let Some(source_id) = input.research_source_id {
+        let source = store::research_source::source_get_tx(&mut *tx, ctx.tenant, source_id)
+            .await
+            .map_err(|error| source_error(error, action))?;
+        if !store::research_rights::store_allowed(&source.rights) {
+            return Err(rights_denied(format!(
+                "{action}: the rights snapshot of research source {source_id} forbids storing \
+                 this evidence (store: false)"
+            )));
+        }
+    }
     let row = store::research_evidence::evidence_capture_tx(
         &mut *tx,
         ctx.tenant,
@@ -3379,6 +3704,17 @@ async fn research_evidence_list(
     )
     .await
     .map_err(|error| evidence_error(error, action))?;
+    // R16-B: a row whose rights snapshot explicitly forbids display never leaks through the
+    // list read; the refusal names the evidence id (consistent with `research.evidence_get`).
+    if let Some(denied) = rows
+        .iter()
+        .find(|row| !store::research_rights::display_allowed(&row.rights))
+    {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot of evidence {} forbids display",
+            denied.id
+        )));
+    }
     Ok(EvidenceListOut {
         evidence: rows.iter().map(evidence_view).collect(),
     })
@@ -3706,18 +4042,20 @@ async fn research_claim_propose(
         }
         None => None,
     };
-    let allowed_languages: Vec<String> = pinned_definition
-        .as_ref()
-        .and_then(|definition| definition.get("languages").cloned())
-        .and_then(|value| value.as_array().cloned())
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
+    // R16-B: the pinned profile's closed vocabularies scope the claim's kind and interpretation
+    // state.
+    if let Some(definition) = pinned_definition.as_ref() {
+        if let Err(detail) = store::research_profile::check_claim_kind(definition, kind) {
+            return Err(invalid("kind", "invalid_value", detail));
+        }
+        if let Some(state) = interpretation_state.as_deref()
+            && let Err(detail) =
+                store::research_profile::check_interpretation_state(definition, state)
+        {
+            return Err(invalid("interpretation_state", "invalid_value", detail));
+        }
+    }
+    let allowed_languages = pinned_language_list(pinned_definition.as_ref());
     validate_bilingual_fields(
         &mut meta,
         input.language.as_deref(),
@@ -4035,6 +4373,14 @@ async fn research_claim_trace(
         let row = store::research_evidence::evidence_get_tx(&mut *tx, ctx.tenant, link.evidence_id)
             .await
             .map_err(|error| evidence_error(error, action))?;
+        // R16-B: the trace embeds evidence rows, so a display-denied snapshot refuses the trace
+        // rather than leaking the row (consistent with `research.evidence_get`).
+        if !store::research_rights::display_allowed(&row.rights) {
+            return Err(rights_denied(format!(
+                "{action}: the rights snapshot of evidence {} forbids display",
+                row.id
+            )));
+        }
         let resolution =
             store::research_evidence::evidence_resolution_tx(&mut *tx, ctx.tenant, &row)
                 .await
@@ -4128,7 +4474,7 @@ pub struct ScreeningDecisionOut {
     pub round_number: i32,
     /// The reviewer seat.
     pub reviewer_position_id: Uuid,
-    /// `include | exclude | maybe`.
+    /// `include | exclude | maybe | uncertain`.
     pub decision: String,
     /// The exclusion reason code.
     pub reason_code: String,
@@ -4168,7 +4514,7 @@ pub struct BlindedDecisionOut {
     pub reviewer_position_id: Uuid,
     /// True when the decision is hidden from the caller (blinding).
     pub blinded: bool,
-    /// `include | exclude | maybe` (absent while blinded).
+    /// `include | exclude | maybe | uncertain` (absent while blinded).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decision: Option<String>,
     /// The exclusion reason code (absent while blinded).
@@ -4194,7 +4540,7 @@ pub struct ScreeningAdjudicationOut {
     pub id: Uuid,
     /// The conflict.
     pub conflict_id: Uuid,
-    /// `include | exclude | maybe`.
+    /// `include | exclude | maybe | uncertain`.
     pub decision: String,
     /// The exclusion reason code.
     pub reason_code: String,
@@ -4434,7 +4780,7 @@ pub struct ScreenAssignOut {
 pub struct ScreenDecideIn {
     /// The assignment being decided.
     pub assignment_id: Uuid,
-    /// `include | exclude | maybe`.
+    /// `include | exclude | maybe | uncertain`.
     pub decision: String,
     /// The exclusion reason code (required on an exclude).
     #[serde(default)]
@@ -4506,7 +4852,7 @@ pub struct ScreenAdjudicateIn {
     pub conflict_id: Uuid,
     /// The unblinded adjudicator seat.
     pub adjudicator_position_id: Uuid,
-    /// `include | exclude | maybe`.
+    /// `include | exclude | maybe | uncertain`.
     pub decision: String,
     /// The exclusion reason code (required on an exclude).
     #[serde(default)]
@@ -5126,6 +5472,24 @@ async fn research_screen_decide(
     input: ScreenDecideIn,
 ) -> Result<ScreeningDecisionOut, ActionError> {
     let action = "research.screen_decide";
+    // R16-B: the pinned profile's `screening.decisions` vocabulary scopes the decision when the
+    // assignment's protocol belongs to a project pinned to a profile.
+    let assignment =
+        store::research_screening::assignment_get_tx(&mut *tx, ctx.tenant, input.assignment_id)
+            .await
+            .map_err(|error| screening_error(error, action))?;
+    if let Some(definition) = pinned_definition_for_protocol_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some(assignment.protocol_version_id),
+        action,
+    )
+    .await?
+        && let Err(detail) =
+            store::research_profile::check_screening_decision(&definition, input.decision.trim())
+    {
+        return Err(invalid("decision", "invalid_value", detail));
+    }
     let row = store::research_screening::decision_decide_tx(
         &mut *tx,
         ctx.tenant,
@@ -5328,6 +5692,22 @@ async fn research_screen_adjudicate(
     input: ScreenAdjudicateIn,
 ) -> Result<ScreeningConflictOut, ActionError> {
     let action = "research.screen_adjudicate";
+    let conflict =
+        store::research_screening::conflict_get_tx(&mut *tx, ctx.tenant, input.conflict_id)
+            .await
+            .map_err(|error| screening_error(error, action))?;
+    if let Some(definition) = pinned_definition_for_protocol_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some(conflict.protocol_version_id),
+        action,
+    )
+    .await?
+        && let Err(detail) =
+            store::research_profile::check_screening_decision(&definition, input.decision.trim())
+    {
+        return Err(invalid("decision", "invalid_value", detail));
+    }
     let actor = recorded_actor(ctx.actor_id).ok_or_else(|| {
         invalid(
             "adjudicator_position_id",
@@ -5690,6 +6070,100 @@ fn analysis_error(
     }
 }
 
+/// Refuse an analysis whose input is evidence whose rights snapshot denies processing
+/// (`process: false` or `store: false`) — the analysis-input predicate (`R16-B`).
+async fn ensure_analysis_input_rights_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    inputs: &[store::research_analysis::AnalysisInputRef],
+    action: &str,
+) -> Result<(), ActionError> {
+    for input in inputs {
+        if input.kind != "research_evidence" {
+            continue;
+        }
+        let row = store::research_evidence::evidence_get_tx(&mut *conn, tenant, input.id)
+            .await
+            .map_err(|error| evidence_error(error, action))?;
+        if !store::research_rights::analysis_input_allowed(&row.rights) {
+            return Err(rights_denied(format!(
+                "{action}: the rights snapshot of evidence {} forbids use as an analysis input",
+                row.id
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Enforce capability-pack entitlement for one analysis method (`R16-B`): when the tenant has at
+/// least one installed `research_pack` row, the method's providing pack must be listed in the
+/// pinned profile's `enabled_packs` (when declared) and installed in the tenant. A tenant with
+/// no installed pack keeps the profile-enabled-methods gate only.
+async fn enforce_analysis_pack_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    definition: Option<&Value>,
+    method: &str,
+    action: &str,
+) -> Result<(), ActionError> {
+    let installed = store::research_pack::pack_list_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| pack_error(error, action))?;
+    if installed.is_empty() {
+        return Ok(());
+    }
+    let Some(pack) = store::research_pack::pack_for_method(method) else {
+        return Ok(());
+    };
+    if let Some(definition) = definition
+        && let Some(enabled) = definition.get("enabled_packs")
+        && !enabled.is_null()
+    {
+        let names = store::research_pack::enabled_pack_keys(definition);
+        if !names.iter().any(|name| name.as_str() == pack) {
+            return Err(invalid(
+                "method",
+                "invalid_value",
+                format!(
+                    "the pinned research profile does not enable the capability pack {pack:?} \
+                     that provides {method:?}"
+                ),
+            ));
+        }
+    }
+    if !installed.iter().any(|row| row.key.as_str() == pack) {
+        return Err(ActionError::new(
+            403,
+            "pack_not_installed",
+            format!(
+                "{action}: the capability pack {pack:?} that provides {method:?} is not \
+                 installed in this tenant (research.pack_install)"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Validate the pinned profile's economic-model inputs for an economic analysis method (`R16-B`).
+fn check_economic_model_parameters(
+    definition: Option<&Value>,
+    method: &str,
+    parameters: &Value,
+) -> Result<(), ActionError> {
+    if !ECONOMIC_MODEL_METHODS.contains(&method) {
+        return Ok(());
+    }
+    let Some(definition) = definition else {
+        return Ok(());
+    };
+    if let Err(detail) =
+        store::research_profile::check_economic_model_inputs(definition, parameters)
+    {
+        return Err(invalid("parameters", "invalid_value", detail));
+    }
+    Ok(())
+}
+
 fn analysis_document_error(
     error: store::document::DocumentStoreError,
     action: &str,
@@ -5885,35 +6359,110 @@ pub struct AnalysisGetOut {
     pub runs: Vec<AnalysisRunOut>,
 }
 
-/// `research.manifest_build` input.
+/// The mutually exclusive verify/build target of `research.manifest_build` and
+/// `research.snapshot_verify` (`R16-B`).
+enum VerifyTarget {
+    Run(Uuid),
+    Output(Uuid),
+    EvidenceSnapshot(Uuid),
+}
+
+/// Require exactly one of `run_id`, `output_id` or `evidence_snapshot_id`.
+fn verify_target(
+    run_id: Option<Uuid>,
+    output_id: Option<Uuid>,
+    evidence_snapshot_id: Option<Uuid>,
+) -> Result<VerifyTarget, ActionError> {
+    let count = u8::from(run_id.is_some())
+        + u8::from(output_id.is_some())
+        + u8::from(evidence_snapshot_id.is_some());
+    if count != 1 {
+        return Err(invalid(
+            "run_id",
+            "invalid_value",
+            "name exactly one of run_id, output_id or evidence_snapshot_id",
+        ));
+    }
+    if let Some(run_id) = run_id {
+        Ok(VerifyTarget::Run(run_id))
+    } else if let Some(output_id) = output_id {
+        Ok(VerifyTarget::Output(output_id))
+    } else if let Some(evidence_snapshot_id) = evidence_snapshot_id {
+        Ok(VerifyTarget::EvidenceSnapshot(evidence_snapshot_id))
+    } else {
+        Err(invalid(
+            "run_id",
+            "invalid_value",
+            "name exactly one of run_id, output_id or evidence_snapshot_id",
+        ))
+    }
+}
+
+/// `research.manifest_build` input — name exactly one of `run_id`, `output_id` or
+/// `evidence_snapshot_id` (`R16-B`).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ManifestBuildIn {
     /// The run whose manifest is assembled from the rows.
-    pub run_id: Uuid,
+    #[serde(default)]
+    pub run_id: Option<Uuid>,
+    /// The compiled research output whose manifest and artifact are verified (`R16-B`).
+    #[serde(default)]
+    pub output_id: Option<Uuid>,
+    /// The evidence snapshot whose manifest and member hashes are verified (`R16-B`).
+    #[serde(default)]
+    pub evidence_snapshot_id: Option<Uuid>,
 }
 
 /// `research.manifest_build` output.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ManifestBuildOut {
-    /// The run.
-    pub run_id: Uuid,
-    /// The manifest assembled from the current rows.
+    /// The run, when a run was targeted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<Uuid>,
+    /// The output, when an output was targeted (`R16-B`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_id: Option<Uuid>,
+    /// The evidence snapshot, when one was targeted (`R16-B`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_snapshot_id: Option<Uuid>,
+    /// The manifest assembled from the current rows (or the stored manifest).
     pub manifest: Value,
     /// Its canonical hash.
     pub manifest_hash: String,
-    /// The manifest hash recorded on the run.
+    /// The manifest hash recorded on the target.
     pub recorded_manifest_hash: String,
-    /// True when the assembled manifest is identical to the recorded one.
+    /// True when the assembled manifest is identical to the recorded one (or the target
+    /// verified).
     pub matches: bool,
+    /// True when the targeted output or evidence snapshot verified (absent for a run).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified: Option<bool>,
+    /// The verified output's artifact hash, when an output was targeted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact_hash: Option<String>,
+    /// The verified evidence snapshot's canonical content hash, when one was targeted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub snapshot_hash: Option<String>,
+    /// Every mismatch found (empty when verified).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mismatches: Vec<String>,
 }
 
-/// `research.snapshot_verify` input.
+/// `research.snapshot_verify` input — name exactly one of `run_id`, `output_id` or
+/// `evidence_snapshot_id` (`R16-B`).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SnapshotVerifyIn {
     /// The run whose snapshot is verified.
-    pub run_id: Uuid,
+    #[serde(default)]
+    pub run_id: Option<Uuid>,
+    /// The compiled research output whose artifact and documents are verified (`R16-B`).
+    #[serde(default)]
+    pub output_id: Option<Uuid>,
+    /// The evidence snapshot whose hash and member hashes are verified (`R16-B`).
+    #[serde(default)]
+    pub evidence_snapshot_id: Option<Uuid>,
     /// Re-fetch externally sourced input documents when the webscraper is configured (default
     /// true).
     #[serde(default)]
@@ -5955,18 +6504,34 @@ pub struct SnapshotExternalOut {
 /// `research.snapshot_verify` output.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct SnapshotVerifyOut {
-    /// The run verified.
-    pub run_id: Uuid,
+    /// The run verified, when a run was targeted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<Uuid>,
+    /// The output verified, when an output was targeted (`R16-B`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_id: Option<Uuid>,
+    /// The evidence snapshot verified, when one was targeted (`R16-B`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_snapshot_id: Option<Uuid>,
     /// True when no hash or ledger check failed.
     pub intact: bool,
     /// The failed checks (empty when intact).
     pub issues: Vec<SnapshotIssueOut>,
+    /// Every mismatch found for an output or evidence snapshot (empty when intact).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mismatches: Vec<String>,
     /// The external input re-fetch results.
     pub external: Vec<SnapshotExternalOut>,
-    /// The result hash recorded on the run.
+    /// The result hash recorded on the run (or the output artifact / snapshot content hash).
     pub result_hash: String,
-    /// The manifest hash recorded on the run.
+    /// The manifest hash recorded on the run (empty for an output or evidence snapshot target).
     pub manifest_hash: String,
+    /// The verified output's artifact hash, when an output was targeted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact_hash: Option<String>,
+    /// The verified evidence snapshot's content hash, when one was targeted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub snapshot_hash: Option<String>,
 }
 
 /// `research.analysis_run` metadata parameter fields for meta_analysis.
@@ -6068,11 +6633,22 @@ struct DecisionStrategyParam {
     branches: Vec<DecisionBranchParam>,
 }
 
-/// `research.analysis_run` parameters for `decision_tree`.
+/// `research.analysis_run` parameters for `decision_tree`. The optional economic-model metadata
+/// fields carry a pinned profile's `economic_model.inputs` (`R16-B`) and are accepted (ignored
+/// by this engine) so a profile-required economic analysis can pass them.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[allow(dead_code)]
 struct DecisionTreeParams {
     strategies: Vec<DecisionStrategyParam>,
+    #[serde(default)]
+    perspective: Option<String>,
+    #[serde(default)]
+    time_horizon: Option<String>,
+    #[serde(default)]
+    discount_rate: Option<f64>,
+    #[serde(default)]
+    cycle_length: Option<f64>,
 }
 
 /// One Markov model: the transition matrix, state costs and utilities.
@@ -6090,6 +6666,7 @@ struct MarkovModelParam {
 /// its comparator.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[allow(dead_code)]
 struct MarkovCohortParams {
     states: Vec<String>,
     cycles: i64,
@@ -6103,6 +6680,10 @@ struct MarkovCohortParams {
     cycle_length: Option<f64>,
     #[serde(default)]
     comparator: Option<MarkovModelParam>,
+    #[serde(default)]
+    perspective: Option<String>,
+    #[serde(default)]
+    time_horizon: Option<String>,
 }
 
 /// `research.analysis_run` parameters for `cost_effectiveness` (R14-B): one arm's cost and
@@ -6114,18 +6695,29 @@ struct CostEffectivenessArmParam {
     effect: f64,
 }
 
-/// `research.analysis_run` parameters for `cost_effectiveness` (R14-B).
+/// `research.analysis_run` parameters for `cost_effectiveness` (R14-B), with the optional
+/// economic-model inputs a pinned profile may require (`R16-B`).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[allow(dead_code)]
 struct CostEffectivenessParams {
     comparator: CostEffectivenessArmParam,
     intervention: CostEffectivenessArmParam,
     willingness_to_pay: f64,
+    #[serde(default)]
+    perspective: Option<String>,
+    #[serde(default)]
+    time_horizon: Option<String>,
+    #[serde(default)]
+    discount_rate: Option<f64>,
+    #[serde(default)]
+    cycle_length: Option<f64>,
 }
 
 /// `research.analysis_run` parameters for `budget_impact` (R14-B).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[allow(dead_code)]
 struct BudgetImpactParams {
     years: i64,
     population: f64,
@@ -6133,6 +6725,12 @@ struct BudgetImpactParams {
     annual_cost: f64,
     #[serde(default)]
     discount_rate: Option<f64>,
+    #[serde(default)]
+    perspective: Option<String>,
+    #[serde(default)]
+    time_horizon: Option<String>,
+    #[serde(default)]
+    cycle_length: Option<f64>,
 }
 
 /// One study of a `rate_meta` pool (R14-B).
@@ -6143,14 +6741,803 @@ struct RateMetaStudyParam {
     n: i64,
 }
 
-/// `research.analysis_run` parameters for `rate_meta` (R14-B).
+/// `research.analysis_run` parameters for `rate_meta` (R14-B), with the optional economic-model
+/// inputs a pinned profile may require (`R16-B`).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[allow(dead_code)]
 struct RateMetaParams {
     studies: Vec<RateMetaStudyParam>,
     transform: String,
     #[serde(default)]
     confidence_level: Option<f64>,
+    #[serde(default)]
+    perspective: Option<String>,
+    #[serde(default)]
+    time_horizon: Option<String>,
+    #[serde(default)]
+    discount_rate: Option<f64>,
+    #[serde(default)]
+    cycle_length: Option<f64>,
+}
+
+/// One parameter distribution of a probabilistic sensitivity analysis (`R16-B`): a closed
+/// distribution family (`normal | beta | uniform | triangular | gamma`) parameterised by mean
+/// and standard deviation.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PsaDistributionParam {
+    dist: String,
+    mean: f64,
+    sd: f64,
+}
+
+/// `research.analysis_run` parameters for `probabilistic_analysis` (`R16-B`): seeded Monte Carlo
+/// over independent mean/sd-distributed parameters with one or more outcome expressions.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct ProbabilisticAnalysisParams {
+    seed: i64,
+    #[serde(default)]
+    n_samples: Option<usize>,
+    #[serde(default)]
+    confidence_level: Option<f64>,
+    distributions: std::collections::BTreeMap<String, PsaDistributionParam>,
+    #[serde(alias = "outcomes", alias = "outcome_expression")]
+    outcome: Value,
+    #[serde(default, alias = "comparator_outcome")]
+    comparator: Option<Value>,
+    #[serde(default)]
+    perspective: Option<String>,
+    #[serde(default)]
+    time_horizon: Option<String>,
+    #[serde(default)]
+    discount_rate: Option<f64>,
+    #[serde(default)]
+    cycle_length: Option<f64>,
+}
+
+/// One validated PSA distribution, pre-parameterised from mean/sd.
+#[derive(Clone, Copy, Debug)]
+enum PsaShape {
+    Normal { mean: f64, sd: f64 },
+    Beta { alpha: f64, beta: f64 },
+    Uniform { low: f64, high: f64 },
+    Triangular { low: f64, mode: f64, high: f64 },
+    Gamma { shape: f64, scale: f64 },
+}
+
+impl PsaShape {
+    /// One deterministic sample from the shape using the seeded generator.
+    fn sample(self, rng: &mut PsaRng) -> f64 {
+        match self {
+            PsaShape::Normal { mean, sd } => mean + sd * rng.next_normal(),
+            PsaShape::Beta { alpha, beta } => {
+                let a = psa_sample_gamma(rng, alpha);
+                let b = psa_sample_gamma(rng, beta);
+                if a + b <= 0.0 { 0.0 } else { a / (a + b) }
+            }
+            PsaShape::Uniform { low, high } => low + (high - low) * rng.next_unit(),
+            PsaShape::Triangular { low, mode, high } => {
+                let u = rng.next_unit();
+                let split = (mode - low) / (high - low);
+                if u < split {
+                    low + ((high - low) * (mode - low) * u).sqrt()
+                } else {
+                    high - ((high - low) * (high - mode) * (1.0 - u)).sqrt()
+                }
+            }
+            PsaShape::Gamma { shape, scale } => psa_sample_gamma(rng, shape) * scale,
+        }
+    }
+}
+
+/// A deterministic splitmix64 generator — no wall-clock or OS entropy input.
+struct PsaRng {
+    state: u64,
+}
+
+impl PsaRng {
+    fn new(seed: i64) -> Self {
+        Self { state: seed as u64 }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// A 53-bit uniform in (0, 1): strictly positive so a Box-Muller log never sees zero.
+    fn next_unit(&mut self) -> f64 {
+        let bits = self.next_u64() >> 11;
+        (bits as f64 + 1.0) / ((1_u64 << 53) as f64 + 2.0)
+    }
+
+    /// A standard-normal draw (Box-Muller).
+    fn next_normal(&mut self) -> f64 {
+        let u1 = self.next_unit();
+        let u2 = self.next_unit();
+        (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
+    }
+}
+
+/// Marsaglia-Tsang gamma sample for shape > 0 (a shape below 1 is boosted by `U^(1/shape)`).
+fn psa_sample_gamma(rng: &mut PsaRng, shape: f64) -> f64 {
+    if shape < 1.0 {
+        let u = rng.next_unit();
+        return psa_sample_gamma(rng, shape + 1.0) * u.powf(1.0 / shape);
+    }
+    let d = shape - 1.0 / 3.0;
+    let c = 1.0 / (9.0 * d).sqrt();
+    loop {
+        let x = rng.next_normal();
+        let v = (1.0 + c * x).powi(3);
+        if v <= 0.0 {
+            continue;
+        }
+        let u = rng.next_unit();
+        if u < 1.0 - 0.0331 * x.powi(4) {
+            return d * v;
+        }
+        if u.ln() < 0.5 * x * x + d * (1.0 - v + v.ln()) {
+            return d * v;
+        }
+    }
+}
+
+/// One token of an outcome expression over PSA distribution names.
+#[derive(Clone, Debug, PartialEq)]
+enum PsaToken {
+    Number(f64),
+    Ident(String),
+    Plus,
+    Minus,
+    Star,
+    Slash,
+    LParen,
+    RParen,
+}
+
+fn psa_tokenize(expression: &str) -> Result<Vec<PsaToken>, String> {
+    let chars: Vec<char> = expression.chars().collect();
+    let mut tokens = Vec::new();
+    let mut index = 0;
+    while index < chars.len() {
+        let ch = chars[index];
+        if ch.is_whitespace() {
+            index += 1;
+            continue;
+        }
+        match ch {
+            '+' => {
+                tokens.push(PsaToken::Plus);
+                index += 1;
+            }
+            '-' => {
+                tokens.push(PsaToken::Minus);
+                index += 1;
+            }
+            '*' => {
+                tokens.push(PsaToken::Star);
+                index += 1;
+            }
+            '/' => {
+                tokens.push(PsaToken::Slash);
+                index += 1;
+            }
+            '(' => {
+                tokens.push(PsaToken::LParen);
+                index += 1;
+            }
+            ')' => {
+                tokens.push(PsaToken::RParen);
+                index += 1;
+            }
+            _ if ch.is_ascii_alphabetic() || ch == '_' => {
+                let start = index;
+                while index < chars.len()
+                    && (chars[index].is_ascii_alphanumeric() || chars[index] == '_')
+                {
+                    index += 1;
+                }
+                tokens.push(PsaToken::Ident(chars[start..index].iter().collect()));
+            }
+            _ if ch.is_ascii_digit() || ch == '.' => {
+                let start = index;
+                let mut seen_dot = false;
+                while index < chars.len()
+                    && (chars[index].is_ascii_digit() || (chars[index] == '.' && !seen_dot))
+                {
+                    if chars[index] == '.' {
+                        seen_dot = true;
+                    }
+                    index += 1;
+                }
+                let text: String = chars[start..index].iter().collect();
+                let value: f64 = text
+                    .parse()
+                    .map_err(|_| format!("invalid number {text:?} in outcome expression"))?;
+                if !value.is_finite() {
+                    return Err("outcome expression number is not finite".to_owned());
+                }
+                tokens.push(PsaToken::Number(value));
+            }
+            other => {
+                return Err(format!(
+                    "unexpected character {other:?} in outcome expression"
+                ));
+            }
+        }
+    }
+    Ok(tokens)
+}
+
+/// Syntax and identifier validation for one tokenised outcome expression.
+fn psa_validate_tokens(
+    tokens: &[PsaToken],
+    names: &std::collections::BTreeMap<String, PsaShape>,
+) -> Result<(), String> {
+    if tokens.is_empty() {
+        return Err("outcome expression is empty".to_owned());
+    }
+    let mut depth: i32 = 0;
+    let mut expect_operand = true;
+    for token in tokens {
+        match token {
+            PsaToken::Number(value) => {
+                if !value.is_finite() {
+                    return Err("outcome expression number is not finite".to_owned());
+                }
+                if !expect_operand {
+                    return Err("unexpected number in outcome expression".to_owned());
+                }
+                expect_operand = false;
+            }
+            PsaToken::Ident(name) => {
+                if !names.contains_key(name.as_str()) {
+                    return Err(format!("unknown parameter {name:?} in outcome expression"));
+                }
+                if !expect_operand {
+                    return Err("unexpected parameter in outcome expression".to_owned());
+                }
+                expect_operand = false;
+            }
+            PsaToken::Plus | PsaToken::Minus => {
+                expect_operand = true;
+            }
+            PsaToken::Star | PsaToken::Slash => {
+                if expect_operand {
+                    return Err("operator without a left operand in outcome expression".to_owned());
+                }
+                expect_operand = true;
+            }
+            PsaToken::LParen => {
+                if !expect_operand {
+                    return Err("unexpected '(' in outcome expression".to_owned());
+                }
+                depth += 1;
+                expect_operand = true;
+            }
+            PsaToken::RParen => {
+                if expect_operand {
+                    return Err("unexpected ')' in outcome expression".to_owned());
+                }
+                depth -= 1;
+                if depth < 0 {
+                    return Err("unbalanced parentheses in outcome expression".to_owned());
+                }
+                expect_operand = false;
+            }
+        }
+    }
+    if depth != 0 {
+        return Err("unbalanced parentheses in outcome expression".to_owned());
+    }
+    if expect_operand {
+        return Err("outcome expression ends with an operator".to_owned());
+    }
+    Ok(())
+}
+
+/// Recursive-descent evaluator for one outcome expression over the sampled parameter values.
+struct PsaExprParser<'a> {
+    tokens: &'a [PsaToken],
+    index: usize,
+    values: &'a std::collections::BTreeMap<String, f64>,
+}
+
+impl<'a> PsaExprParser<'a> {
+    fn parse(
+        tokens: &'a [PsaToken],
+        values: &'a std::collections::BTreeMap<String, f64>,
+    ) -> Result<f64, String> {
+        if tokens.is_empty() {
+            return Err("outcome expression is empty".to_owned());
+        }
+        let mut parser = Self {
+            tokens,
+            index: 0,
+            values,
+        };
+        let value = parser.expr()?;
+        if parser.index != parser.tokens.len() {
+            return Err("outcome expression has trailing tokens".to_owned());
+        }
+        if !value.is_finite() {
+            return Err("outcome expression is not finite".to_owned());
+        }
+        Ok(value)
+    }
+
+    fn expr(&mut self) -> Result<f64, String> {
+        let mut value = self.term()?;
+        loop {
+            match self.tokens.get(self.index) {
+                Some(PsaToken::Plus) => {
+                    self.index += 1;
+                    value += self.term()?;
+                }
+                Some(PsaToken::Minus) => {
+                    self.index += 1;
+                    value -= self.term()?;
+                }
+                _ => break,
+            }
+        }
+        Ok(value)
+    }
+
+    fn term(&mut self) -> Result<f64, String> {
+        let mut value = self.unary()?;
+        loop {
+            match self.tokens.get(self.index) {
+                Some(PsaToken::Star) => {
+                    self.index += 1;
+                    value *= self.unary()?;
+                }
+                Some(PsaToken::Slash) => {
+                    self.index += 1;
+                    let rhs = self.unary()?;
+                    if rhs == 0.0 {
+                        return Err("division by zero in outcome expression".to_owned());
+                    }
+                    value /= rhs;
+                }
+                _ => break,
+            }
+        }
+        Ok(value)
+    }
+
+    fn unary(&mut self) -> Result<f64, String> {
+        match self.tokens.get(self.index) {
+            Some(PsaToken::Plus) => {
+                self.index += 1;
+                self.unary()
+            }
+            Some(PsaToken::Minus) => {
+                self.index += 1;
+                let value = self.unary()?;
+                Ok(-value)
+            }
+            _ => self.primary(),
+        }
+    }
+
+    fn primary(&mut self) -> Result<f64, String> {
+        match self.tokens.get(self.index).cloned() {
+            Some(PsaToken::Number(value)) => {
+                self.index += 1;
+                Ok(value)
+            }
+            Some(PsaToken::Ident(name)) => {
+                self.index += 1;
+                self.values
+                    .get(name.as_str())
+                    .copied()
+                    .ok_or_else(|| format!("unknown parameter {name:?} in outcome expression"))
+            }
+            Some(PsaToken::LParen) => {
+                self.index += 1;
+                let value = self.expr()?;
+                match self.tokens.get(self.index) {
+                    Some(PsaToken::RParen) => {
+                        self.index += 1;
+                        Ok(value)
+                    }
+                    _ => Err("unbalanced parentheses in outcome expression".to_owned()),
+                }
+            }
+            _ => Err("unexpected token in outcome expression".to_owned()),
+        }
+    }
+}
+
+/// Parse the `outcome` / `comparator` parameter: one expression string (named `outcome`) or an
+/// object mapping outcome names to expressions.
+fn psa_outcomes(
+    raw: &Value,
+    field: &str,
+) -> Result<std::collections::BTreeMap<String, String>, ActionError> {
+    match raw {
+        Value::String(expression) => {
+            let expression = expression.trim();
+            if expression.is_empty() {
+                return Err(bad_parameter(format!("{field} must not be empty")));
+            }
+            let mut outcomes = std::collections::BTreeMap::new();
+            outcomes.insert("outcome".to_owned(), expression.to_owned());
+            Ok(outcomes)
+        }
+        Value::Object(map) => {
+            if map.is_empty() {
+                return Err(bad_parameter(format!(
+                    "{field} must name at least one outcome expression"
+                )));
+            }
+            let mut outcomes = std::collections::BTreeMap::new();
+            for (name, value) in map {
+                let Some(expression) = value.as_str() else {
+                    return Err(bad_parameter(format!(
+                        "{field}.{name} must be a string outcome expression"
+                    )));
+                };
+                let expression = expression.trim();
+                if name.trim().is_empty() || expression.is_empty() {
+                    return Err(bad_parameter(format!(
+                        "{field} outcome names and expressions must not be empty"
+                    )));
+                }
+                outcomes.insert(name.clone(), expression.to_owned());
+            }
+            Ok(outcomes)
+        }
+        _ => Err(bad_parameter(format!(
+            "{field} is an expression string or an object of named expressions"
+        ))),
+    }
+}
+
+/// Summary statistics of one sample vector: mean, population sd, the 5th/50th/95th quantiles
+/// and the confidence interval at `confidence_level` (linear-interpolated empirical quantiles).
+fn psa_summary(values: &[f64], confidence_level: f64) -> Result<Value, ActionError> {
+    if values.is_empty() {
+        return Err(bad_parameter("a PSA sample vector is empty"));
+    }
+    let n = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / n;
+    let variance = values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n;
+    let sd = variance.sqrt();
+    let mut sorted = values.to_vec();
+    sorted.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+    let quantile = |q: f64| -> f64 {
+        let position = q.clamp(0.0, 1.0) * (sorted.len() - 1) as f64;
+        let lower = position.floor() as usize;
+        let upper = position.ceil() as usize;
+        if lower == upper {
+            return sorted[lower];
+        }
+        let weight = position - lower as f64;
+        sorted[lower] * (1.0 - weight) + sorted[upper] * weight
+    };
+    let alpha = (1.0 - confidence_level) / 2.0;
+    let p05 = quantile(0.05);
+    let p50 = quantile(0.50);
+    let p95 = quantile(0.95);
+    let ci_lower = quantile(alpha);
+    let ci_upper = quantile(1.0 - alpha);
+    for (label, value) in [
+        ("mean", mean),
+        ("sd", sd),
+        ("p05", p05),
+        ("p50", p50),
+        ("p95", p95),
+        ("ci_lower", ci_lower),
+        ("ci_upper", ci_upper),
+    ] {
+        if !value.is_finite() {
+            return Err(bad_parameter(format!(
+                "the PSA outcome summary {label} is not a finite number"
+            )));
+        }
+    }
+    Ok(json!({
+        "mean": mean,
+        "sd": sd,
+        "p05": p05,
+        "p50": p50,
+        "p95": p95,
+        "ci_lower": ci_lower,
+        "ci_upper": ci_upper,
+    }))
+}
+
+/// `probabilistic_analysis` (`R16-B`) — seeded Monte Carlo PSA: sample each declared
+/// distribution independently (`n_samples` draws), evaluate the named outcome expression(s) per
+/// sample, and report per-parameter means/quantiles, the expected outcome(s), the 90% CI and —
+/// when a comparator expression is given — the incremental result and ICER. The same seed and
+/// parameters yield the identical result (and manifest) hash.
+fn run_probabilistic_analysis(parameters: &Value) -> Result<Value, ActionError> {
+    let params: ProbabilisticAnalysisParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("probabilistic_analysis parameters: {error}")))?;
+    let n_samples = params.n_samples.unwrap_or(1000);
+    if !(100..=100_000).contains(&n_samples) {
+        return Err(bad_parameter("n_samples must be between 100 and 100000"));
+    }
+    let confidence_level = params.confidence_level.unwrap_or(0.9);
+    if !confidence_level.is_finite() || !(confidence_level > 0.0 && confidence_level < 1.0) {
+        return Err(bad_parameter(
+            "confidence_level must be between 0 and 1 (exclusive)",
+        ));
+    }
+    if params.distributions.is_empty() || params.distributions.len() > 50 {
+        return Err(bad_parameter(
+            "distributions must contain between 1 and 50 parameters",
+        ));
+    }
+    let mut shapes: std::collections::BTreeMap<String, PsaShape> =
+        std::collections::BTreeMap::new();
+    for (name, spec) in &params.distributions {
+        if name.trim().is_empty()
+            || !name
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+        {
+            return Err(bad_parameter(format!(
+                "distribution name {name:?} must be a non-empty identifier"
+            )));
+        }
+        if !spec.mean.is_finite() || !spec.sd.is_finite() {
+            return Err(bad_parameter(format!(
+                "distribution {name:?} needs a finite mean and sd"
+            )));
+        }
+        let shape = match spec.dist.trim() {
+            "normal" => {
+                if spec.sd < 0.0 {
+                    return Err(bad_parameter(format!(
+                        "distribution {name:?} sd must not be negative"
+                    )));
+                }
+                PsaShape::Normal {
+                    mean: spec.mean,
+                    sd: spec.sd,
+                }
+            }
+            "beta" => {
+                if spec.sd <= 0.0 {
+                    return Err(bad_parameter(format!(
+                        "beta distribution {name:?} needs sd > 0"
+                    )));
+                }
+                if !(0.0..1.0).contains(&spec.mean) {
+                    return Err(bad_parameter(format!(
+                        "beta distribution {name:?} mean must be in (0, 1)"
+                    )));
+                }
+                let variance = spec.sd * spec.sd;
+                let bound = spec.mean * (1.0 - spec.mean);
+                if variance >= bound {
+                    return Err(bad_parameter(format!(
+                        "beta distribution {name:?} sd is too large for its mean"
+                    )));
+                }
+                let k = bound / variance - 1.0;
+                let alpha = spec.mean * k;
+                let beta = (1.0 - spec.mean) * k;
+                if !k.is_finite() || k <= 0.0 || !alpha.is_finite() || !beta.is_finite() {
+                    return Err(bad_parameter(format!(
+                        "beta distribution {name:?} shape is not finite"
+                    )));
+                }
+                PsaShape::Beta { alpha, beta }
+            }
+            "uniform" => {
+                if spec.sd <= 0.0 {
+                    return Err(bad_parameter(format!(
+                        "uniform distribution {name:?} needs sd > 0"
+                    )));
+                }
+                let half = 3.0_f64.sqrt() * spec.sd;
+                PsaShape::Uniform {
+                    low: spec.mean - half,
+                    high: spec.mean + half,
+                }
+            }
+            "triangular" => {
+                if spec.sd <= 0.0 {
+                    return Err(bad_parameter(format!(
+                        "triangular distribution {name:?} needs sd > 0"
+                    )));
+                }
+                let half = 6.0_f64.sqrt() * spec.sd;
+                PsaShape::Triangular {
+                    low: spec.mean - half,
+                    mode: spec.mean,
+                    high: spec.mean + half,
+                }
+            }
+            "gamma" => {
+                if spec.mean <= 0.0 || spec.sd <= 0.0 {
+                    return Err(bad_parameter(format!(
+                        "gamma distribution {name:?} needs mean > 0 and sd > 0"
+                    )));
+                }
+                let shape = (spec.mean / spec.sd) * (spec.mean / spec.sd);
+                let scale = spec.sd * spec.sd / spec.mean;
+                if !shape.is_finite() || !scale.is_finite() || shape <= 0.0 || scale <= 0.0 {
+                    return Err(bad_parameter(format!(
+                        "gamma distribution {name:?} shape or scale is not finite"
+                    )));
+                }
+                PsaShape::Gamma { shape, scale }
+            }
+            other => {
+                return Err(bad_parameter(format!(
+                    "distribution {name:?} is {other:?}; dist is normal, beta, uniform, \
+                     triangular or gamma"
+                )));
+            }
+        };
+        shapes.insert(name.clone(), shape);
+    }
+    let outcomes = psa_outcomes(&params.outcome, "outcome")?;
+    let mut compiled_outcomes: std::collections::BTreeMap<String, Vec<PsaToken>> =
+        std::collections::BTreeMap::new();
+    for (name, expression) in &outcomes {
+        let tokens = psa_tokenize(expression)
+            .map_err(|detail| bad_parameter(format!("outcome {name:?}: {detail}")))?;
+        psa_validate_tokens(&tokens, &shapes)
+            .map_err(|detail| bad_parameter(format!("outcome {name:?}: {detail}")))?;
+        compiled_outcomes.insert(name.clone(), tokens);
+    }
+    let comparator = match &params.comparator {
+        Some(raw) => Some(psa_outcomes(raw, "comparator")?),
+        None => None,
+    };
+    let mut compiled_comparator: std::collections::BTreeMap<String, Vec<PsaToken>> =
+        std::collections::BTreeMap::new();
+    if let Some(comparator) = &comparator {
+        for (name, expression) in comparator {
+            if !outcomes.contains_key(name.as_str()) {
+                return Err(bad_parameter(format!(
+                    "comparator outcome {name:?} has no matching outcome expression"
+                )));
+            }
+            let tokens = psa_tokenize(expression)
+                .map_err(|detail| bad_parameter(format!("comparator {name:?}: {detail}")))?;
+            psa_validate_tokens(&tokens, &shapes)
+                .map_err(|detail| bad_parameter(format!("comparator {name:?}: {detail}")))?;
+            compiled_comparator.insert(name.clone(), tokens);
+        }
+    }
+    let mut samples: std::collections::BTreeMap<String, Vec<f64>> = shapes
+        .keys()
+        .map(|name| (name.clone(), Vec::with_capacity(n_samples)))
+        .collect();
+    let mut outcome_samples: std::collections::BTreeMap<String, Vec<f64>> = outcomes
+        .keys()
+        .map(|name| (name.clone(), Vec::with_capacity(n_samples)))
+        .collect();
+    let mut incremental_samples: std::collections::BTreeMap<String, Vec<f64>> = compiled_comparator
+        .keys()
+        .map(|name| (name.clone(), Vec::with_capacity(n_samples)))
+        .collect();
+    let mut rng = PsaRng::new(params.seed);
+    let mut values: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
+    for _ in 0..n_samples {
+        values.clear();
+        for (name, shape) in &shapes {
+            let value = shape.sample(&mut rng);
+            if !value.is_finite() {
+                return Err(bad_parameter(format!(
+                    "distribution {name:?} produced a non-finite sample"
+                )));
+            }
+            values.insert(name.clone(), value);
+            if let Some(column) = samples.get_mut(name.as_str()) {
+                column.push(value);
+            }
+        }
+        let mut outcome_now: std::collections::BTreeMap<String, f64> =
+            std::collections::BTreeMap::new();
+        for (name, tokens) in &compiled_outcomes {
+            let value = PsaExprParser::parse(tokens, &values)
+                .map_err(|detail| bad_parameter(format!("outcome {name:?}: {detail}")))?;
+            outcome_now.insert(name.clone(), value);
+            if let Some(column) = outcome_samples.get_mut(name.as_str()) {
+                column.push(value);
+            }
+        }
+        for (name, tokens) in &compiled_comparator {
+            let comparator_value = PsaExprParser::parse(tokens, &values)
+                .map_err(|detail| bad_parameter(format!("comparator {name:?}: {detail}")))?;
+            let primary = outcome_now.get(name.as_str()).copied().unwrap_or(0.0);
+            let delta = primary - comparator_value;
+            if !delta.is_finite() {
+                return Err(bad_parameter(format!(
+                    "incremental outcome {name:?} is not a finite number"
+                )));
+            }
+            if let Some(column) = incremental_samples.get_mut(name.as_str()) {
+                column.push(delta);
+            }
+        }
+    }
+    let mut distribution_stats = serde_json::Map::new();
+    for (name, values) in &samples {
+        let mut summary = psa_summary(values, confidence_level)?;
+        if let Some(spec) = params.distributions.get(name.as_str()) {
+            summary["dist"] = json!(spec.dist.trim());
+        }
+        distribution_stats.insert(name.clone(), summary);
+    }
+    let mut outcome_stats = serde_json::Map::new();
+    let mut expected_cost: Option<f64> = None;
+    let mut expected_effect: Option<f64> = None;
+    for (name, values) in &outcome_samples {
+        let summary = psa_summary(values, confidence_level)?;
+        let mean = summary.get("mean").and_then(Value::as_f64);
+        if name == "cost" {
+            expected_cost = mean;
+        }
+        if name == "effect" {
+            expected_effect = mean;
+        }
+        outcome_stats.insert(name.clone(), summary);
+    }
+    let mut incremental_stats = serde_json::Map::new();
+    let mut incremental_cost: Option<f64> = None;
+    let mut incremental_effect: Option<f64> = None;
+    for (name, values) in &incremental_samples {
+        let summary = psa_summary(values, confidence_level)?;
+        let mean = summary.get("mean").and_then(Value::as_f64);
+        if name == "cost" {
+            incremental_cost = mean;
+        }
+        if name == "effect" {
+            incremental_effect = mean;
+        }
+        incremental_stats.insert(name.clone(), summary);
+    }
+    let icer = match (incremental_cost, incremental_effect) {
+        (Some(cost), Some(effect)) if effect.abs() > 1e-12 => {
+            let value = cost / effect;
+            value.is_finite().then_some(value)
+        }
+        _ => None,
+    };
+    let mut result = json!({
+        "method": "probabilistic_analysis",
+        "seed": params.seed,
+        "n_samples": n_samples,
+        "confidence_level": confidence_level,
+        "distributions": distribution_stats,
+        "outcomes": outcome_stats,
+    });
+    if let Some(cost) = expected_cost {
+        result["expected_cost"] = json!(cost);
+    }
+    if let Some(effect) = expected_effect {
+        result["expected_effect"] = json!(effect);
+    }
+    if !incremental_stats.is_empty() {
+        result["incremental"] = Value::Object(incremental_stats);
+    }
+    if let Some(cost) = incremental_cost {
+        result["incremental_cost"] = json!(cost);
+    }
+    if let Some(effect) = incremental_effect {
+        result["incremental_effect"] = json!(effect);
+    }
+    if let Some(icer) = icer {
+        result["icer"] = json!(icer);
+    }
+    Ok(result)
 }
 
 /// The two-sided p-value of a standard-normal statistic `z`: `erfc(|z| / √2)`.
@@ -6935,6 +8322,7 @@ fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, Actio
         "cost_effectiveness" => run_cost_effectiveness(parameters),
         "budget_impact" => run_budget_impact(parameters),
         "rate_meta" => run_rate_meta(parameters),
+        "probabilistic_analysis" => run_probabilistic_analysis(parameters),
         _ => Err(ActionError::internal()),
     }
 }
@@ -7042,13 +8430,23 @@ async fn research_analysis_spec(
     }
     // A pinned profile's enabled_methods restrict the analysis methods: a project pinned to a
     // profile that enables particular engines refuses a method outside that list.
-    if let Some(definition) =
-        pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?
+    let pinned_definition =
+        pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?;
+    if let Some(definition) = pinned_definition.as_ref()
         && let Err(detail) =
-            store::research_profile::check_enabled_method(&definition, &input.method)
+            store::research_profile::check_enabled_method(definition, &input.method)
     {
         return Err(invalid("method", "invalid_value", detail));
     }
+    enforce_analysis_pack_tx(
+        &mut *tx,
+        ctx.tenant,
+        pinned_definition.as_ref(),
+        &input.method,
+        action,
+    )
+    .await?;
+    check_economic_model_parameters(pinned_definition.as_ref(), &input.method, &input.parameters)?;
     let default = store::research_analysis::default_tolerance(&input.method);
     let failure = input.tolerance.as_ref().and_then(|tolerance| {
         match (tolerance.relative, tolerance.absolute) {
@@ -7084,6 +8482,7 @@ async fn research_analysis_spec(
             id: item.id,
         })
         .collect();
+    ensure_analysis_input_rights_tx(&mut *tx, ctx.tenant, &inputs, action).await?;
     let (row, created) = store::research_analysis::spec_create_or_get_tx(
         &mut *tx,
         ctx.tenant,
@@ -7127,6 +8526,25 @@ async fn research_analysis_run(
         .await
         .map_err(|error| analysis_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("such research analysis spec"))?;
+    // R16-B: the spec's project's pinned profile frames the run's method pack entitlement,
+    // economic-model inputs, and evidence-input rights.
+    let pinned_definition =
+        pinned_profile_definition_tx(&mut *tx, ctx.tenant, spec.project_id, action).await?;
+    enforce_analysis_pack_tx(
+        &mut *tx,
+        ctx.tenant,
+        pinned_definition.as_ref(),
+        &spec.method,
+        action,
+    )
+    .await?;
+    check_economic_model_parameters(pinned_definition.as_ref(), &spec.method, &spec.parameters)?;
+    let spec_inputs: Vec<store::research_analysis::AnalysisInputRef> =
+        serde_json::from_value(spec.inputs.clone()).map_err(|error| {
+            tracing::error!(%error, "research.analysis_run: decode the spec inputs");
+            ActionError::internal()
+        })?;
+    ensure_analysis_input_rights_tx(&mut *tx, ctx.tenant, &spec_inputs, action).await?;
     let (input_hashes, rights, approvals) =
         store::research_analysis::manifest_inputs_tx(&mut *tx, ctx.tenant, &spec)
             .await
@@ -7146,9 +8564,14 @@ async fn research_analysis_run(
             | "experiment"
             | "cost_effectiveness"
             | "budget_impact"
-            | "rate_meta" => {
+            | "rate_meta"
+            | "probabilistic_analysis" => {
                 let result = run_in_process_stats(&spec.method, &spec.parameters)?;
-                let seed = (spec.method == "confidence_interval").then_some(42_i64);
+                let seed = match spec.method.as_str() {
+                    "confidence_interval" => Some(42_i64),
+                    "probabilistic_analysis" => spec.parameters.get("seed").and_then(Value::as_i64),
+                    _ => None,
+                };
                 (
                     "in_process".to_owned(),
                     "conveyor-scientific".to_owned(),
@@ -7371,62 +8794,125 @@ async fn research_manifest_build(
     input: ManifestBuildIn,
 ) -> Result<ManifestBuildOut, ActionError> {
     let action = "research.manifest_build";
-    let run = store::research_analysis::run_get_tx(&mut *tx, ctx.tenant, input.run_id)
-        .await
-        .map_err(|error| analysis_error(error, action))?
-        .ok_or_else(|| ActionError::resource_not_found("such research analysis run"))?;
-    let spec = store::research_analysis::spec_get_tx(&mut *tx, ctx.tenant, run.spec_id)
-        .await
-        .map_err(|error| analysis_error(error, action))?
-        .ok_or_else(|| ActionError::resource_not_found("such research analysis spec"))?;
-    let (input_hashes, rights, approvals) =
-        store::research_analysis::manifest_inputs_tx(&mut *tx, ctx.tenant, &spec)
+    match verify_target(input.run_id, input.output_id, input.evidence_snapshot_id)? {
+        VerifyTarget::Run(run_id) => {
+            let run = store::research_analysis::run_get_tx(&mut *tx, ctx.tenant, run_id)
+                .await
+                .map_err(|error| analysis_error(error, action))?
+                .ok_or_else(|| ActionError::resource_not_found("such research analysis run"))?;
+            let spec = store::research_analysis::spec_get_tx(&mut *tx, ctx.tenant, run.spec_id)
+                .await
+                .map_err(|error| analysis_error(error, action))?
+                .ok_or_else(|| ActionError::resource_not_found("such research analysis spec"))?;
+            let (input_hashes, rights, approvals) =
+                store::research_analysis::manifest_inputs_tx(&mut *tx, ctx.tenant, &spec)
+                    .await
+                    .map_err(|error| analysis_error(error, action))?;
+            let context =
+                store::research_analysis::manifest_context_tx(&mut *tx, ctx.tenant, &spec)
+                    .await
+                    .map_err(|error| analysis_error(error, action))?;
+            let parameters_hash = conveyor_domain::compare::content_hash(&spec.parameters);
+            let actions = store::research_analysis::invocation_actions_tx(
+                &mut *tx,
+                ctx.tenant,
+                &run.invocation_ids,
+            )
             .await
             .map_err(|error| analysis_error(error, action))?;
-    let context = store::research_analysis::manifest_context_tx(&mut *tx, ctx.tenant, &spec)
-        .await
-        .map_err(|error| analysis_error(error, action))?;
-    let parameters_hash = conveyor_domain::compare::content_hash(&spec.parameters);
-    let actions =
-        store::research_analysis::invocation_actions_tx(&mut *tx, ctx.tenant, &run.invocation_ids)
-            .await
-            .map_err(|error| analysis_error(error, action))?;
-    let tools: Vec<Value> = actions
-        .iter()
-        .map(|action_name| {
-            json!({
-                "action": action_name.clone().unwrap_or_default(),
-                "input_hash": parameters_hash,
+            let tools: Vec<Value> = actions
+                .iter()
+                .map(|action_name| {
+                    json!({
+                        "action": action_name.clone().unwrap_or_default(),
+                        "input_hash": parameters_hash,
+                    })
+                })
+                .collect();
+            let manifest = store::research_analysis::build_manifest_with_context(
+                &spec,
+                &store::research_analysis::ManifestParts {
+                    input_hashes,
+                    rights,
+                    approvals,
+                    executor_kind: run.executor_kind.clone(),
+                    engine: run.engine.clone(),
+                    engine_version: run.engine_version.clone(),
+                    seed: run.seed,
+                    tools: if run.executor_kind == "in_process" {
+                        Vec::new()
+                    } else {
+                        tools
+                    },
+                    result_hash: run.result_hash.clone(),
+                },
+                &context,
+            );
+            let manifest_hash = store::research_analysis::manifest_hash(&manifest);
+            Ok(ManifestBuildOut {
+                run_id: Some(run.id),
+                output_id: None,
+                evidence_snapshot_id: None,
+                matches: manifest == run.manifest && manifest_hash == run.manifest_hash,
+                manifest,
+                manifest_hash,
+                recorded_manifest_hash: run.manifest_hash,
+                verified: None,
+                artifact_hash: None,
+                snapshot_hash: None,
+                mismatches: Vec::new(),
             })
-        })
-        .collect();
-    let manifest = store::research_analysis::build_manifest_with_context(
-        &spec,
-        &store::research_analysis::ManifestParts {
-            input_hashes,
-            rights,
-            approvals,
-            executor_kind: run.executor_kind.clone(),
-            engine: run.engine.clone(),
-            engine_version: run.engine_version.clone(),
-            seed: run.seed,
-            tools: if run.executor_kind == "in_process" {
-                Vec::new()
-            } else {
-                tools
-            },
-            result_hash: run.result_hash.clone(),
-        },
-        &context,
-    );
-    let manifest_hash = store::research_analysis::manifest_hash(&manifest);
-    Ok(ManifestBuildOut {
-        run_id: run.id,
-        matches: manifest == run.manifest && manifest_hash == run.manifest_hash,
-        manifest,
-        manifest_hash,
-        recorded_manifest_hash: run.manifest_hash,
-    })
+        }
+        VerifyTarget::Output(output_id) => {
+            let row = store::research_output::output_get_tx(&mut *tx, ctx.tenant, output_id)
+                .await
+                .map_err(|error| output_error(error, action))?
+                .ok_or_else(|| ActionError::resource_not_found("such research output"))?;
+            let report = store::research_output::verify_output_tx(&mut *tx, ctx.tenant, output_id)
+                .await
+                .map_err(|error| output_error(error, action))?;
+            let recorded = row.manifest_hash.clone().unwrap_or_default();
+            Ok(ManifestBuildOut {
+                run_id: None,
+                output_id: Some(report.output_id),
+                evidence_snapshot_id: None,
+                manifest: row.manifest.clone(),
+                manifest_hash: recorded.clone(),
+                recorded_manifest_hash: recorded,
+                matches: report.verified,
+                verified: Some(report.verified),
+                artifact_hash: Some(report.artifact_hash),
+                snapshot_hash: Some(row.snapshot_hash),
+                mismatches: report.mismatches,
+            })
+        }
+        VerifyTarget::EvidenceSnapshot(snapshot_id) => {
+            let row =
+                store::research_compat::evidence_snapshot_get_tx(&mut *tx, ctx.tenant, snapshot_id)
+                    .await
+                    .map_err(|error| compat_error(error, action))?;
+            let report = store::research_compat::verify_evidence_snapshot_tx(
+                &mut *tx,
+                ctx.tenant,
+                snapshot_id,
+            )
+            .await
+            .map_err(|error| compat_error(error, action))?;
+            Ok(ManifestBuildOut {
+                run_id: None,
+                output_id: None,
+                evidence_snapshot_id: Some(report.snapshot_id),
+                manifest: row.manifest.clone(),
+                manifest_hash: row.content_hash.clone(),
+                recorded_manifest_hash: row.content_hash.clone(),
+                matches: report.verified,
+                verified: Some(report.verified),
+                artifact_hash: None,
+                snapshot_hash: Some(row.content_hash),
+                mismatches: report.mismatches,
+            })
+        }
+    }
 }
 
 /// Verify every hash and ledger fact a run's manifest names, and re-fetch externally sourced
@@ -7449,7 +8935,74 @@ async fn research_snapshot_verify(
     input: SnapshotVerifyIn,
 ) -> Result<SnapshotVerifyOut, ActionError> {
     let action = "research.snapshot_verify";
-    let check = store::research_analysis::snapshot_verify_tx(&mut *tx, ctx.tenant, input.run_id)
+    let run_id = match verify_target(input.run_id, input.output_id, input.evidence_snapshot_id)? {
+        VerifyTarget::Run(run_id) => run_id,
+        VerifyTarget::Output(output_id) => {
+            let report = store::research_output::verify_output_tx(&mut *tx, ctx.tenant, output_id)
+                .await
+                .map_err(|error| output_error(error, action))?;
+            if let Some(first) = report.mismatches.first() {
+                return Err(ActionError::new(
+                    409,
+                    "snapshot_hash_mismatch",
+                    format!(
+                        "output {output_id}: {first} ({} check(s) failed)",
+                        report.mismatches.len()
+                    ),
+                ));
+            }
+            return Ok(SnapshotVerifyOut {
+                run_id: None,
+                output_id: Some(report.output_id),
+                evidence_snapshot_id: None,
+                intact: report.verified,
+                issues: Vec::new(),
+                mismatches: report.mismatches,
+                external: Vec::new(),
+                result_hash: report.artifact_hash.clone(),
+                manifest_hash: String::new(),
+                artifact_hash: Some(report.artifact_hash),
+                snapshot_hash: None,
+            });
+        }
+        VerifyTarget::EvidenceSnapshot(snapshot_id) => {
+            let report = store::research_compat::verify_evidence_snapshot_tx(
+                &mut *tx,
+                ctx.tenant,
+                snapshot_id,
+            )
+            .await
+            .map_err(|error| compat_error(error, action))?;
+            if let Some(first) = report.mismatches.first() {
+                return Err(ActionError::new(
+                    409,
+                    "snapshot_hash_mismatch",
+                    format!(
+                        "evidence snapshot {snapshot_id}: {first} ({} check(s) failed)",
+                        report.mismatches.len()
+                    ),
+                ));
+            }
+            let row =
+                store::research_compat::evidence_snapshot_get_tx(&mut *tx, ctx.tenant, snapshot_id)
+                    .await
+                    .map_err(|error| compat_error(error, action))?;
+            return Ok(SnapshotVerifyOut {
+                run_id: None,
+                output_id: None,
+                evidence_snapshot_id: Some(report.snapshot_id),
+                intact: report.verified,
+                issues: Vec::new(),
+                mismatches: report.mismatches,
+                external: Vec::new(),
+                result_hash: row.content_hash.clone(),
+                manifest_hash: row.content_hash.clone(),
+                artifact_hash: None,
+                snapshot_hash: Some(row.content_hash),
+            });
+        }
+    };
+    let check = store::research_analysis::snapshot_verify_tx(&mut *tx, ctx.tenant, run_id)
         .await
         .map_err(|error| analysis_error(error, action))?;
     if let Some(first) = check.issues.first() {
@@ -7539,7 +9092,9 @@ async fn research_snapshot_verify(
         }
     }
     Ok(SnapshotVerifyOut {
-        run_id: check.run.id,
+        run_id: Some(check.run.id),
+        output_id: None,
+        evidence_snapshot_id: None,
         intact: check.issues.is_empty(),
         issues: check
             .issues
@@ -7550,9 +9105,12 @@ async fn research_snapshot_verify(
                 actual: issue.actual.clone(),
             })
             .collect(),
+        mismatches: Vec::new(),
         external,
         result_hash: check.run.result_hash,
         manifest_hash: check.run.manifest_hash,
+        artifact_hash: None,
+        snapshot_hash: None,
     })
 }
 
@@ -8389,6 +9947,19 @@ pub struct MappingProposeIn {
     /// Free notes.
     #[serde(default)]
     pub notes: Option<String>,
+    /// When the mapping is effective from (an RFC3339 timestamp), when declared (`R16-B`).
+    #[serde(default)]
+    pub effective_from: Option<String>,
+    /// When the mapping stops being effective (an RFC3339 timestamp), when declared (`R16-B`).
+    #[serde(default)]
+    pub effective_to: Option<String>,
+    /// The mapped content's licence class, when declared (`R16-B`).
+    #[serde(default)]
+    pub licence_class: Option<String>,
+    /// The mapped content's display class (`public | internal | confidential | restricted`),
+    /// when declared (`R16-B`).
+    #[serde(default)]
+    pub display_class: Option<String>,
 }
 
 /// One terminology mapping as every read returns it, with its claim's state and reviewer.
@@ -8420,6 +9991,18 @@ pub struct MappingOut {
     pub confidence: f64,
     /// Free notes.
     pub notes: String,
+    /// When the mapping is effective from, when declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_from: Option<DateTime<Utc>>,
+    /// When the mapping stops being effective, when declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_to: Option<DateTime<Utc>>,
+    /// The mapped content's licence class, when declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub licence_class: Option<String>,
+    /// The mapped content's display class, when declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_class: Option<String>,
     /// The claim's state: `proposed | accepted | rejected | superseded`.
     pub claim_state: String,
     /// The claim's statement.
@@ -8537,6 +10120,10 @@ fn mapping_view(row: &store::research_terminology_mapping::ResearchMappingViewRo
         method: row.method.clone(),
         confidence: row.confidence,
         notes: row.notes.clone(),
+        effective_from: row.effective_from,
+        effective_to: row.effective_to,
+        licence_class: row.licence_class.clone(),
+        display_class: row.display_class.clone(),
         claim_state: row.claim_state.clone(),
         claim_statement: row.claim_statement.clone(),
         reviewer_user_id: row.reviewer_user_id,
@@ -8633,6 +10220,22 @@ async fn research_mapping_propose(
     // declared methods, the confidence range [min_confidence, max_confidence] and the
     // jurisdiction / authority_type fields.
     let definition = pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action).await?;
+    // R16-B: the pinned profile's closed relation and vocabulary vocabularies scope the mapping.
+    if let Some(definition) = definition.as_ref() {
+        if let Err(detail) = store::research_profile::check_mapping_relation(definition, relation) {
+            return Err(invalid("relation", "invalid_value", detail));
+        }
+        for (field, vocabulary) in [
+            ("from_vocabulary", input.from_vocabulary.trim()),
+            ("to_vocabulary", input.to_vocabulary.trim()),
+        ] {
+            if let Err(detail) =
+                store::research_profile::check_mapping_vocabulary(definition, vocabulary)
+            {
+                return Err(invalid(field, "invalid_value", detail));
+            }
+        }
+    }
     if let Some(bindings) = definition
         .as_ref()
         .and_then(|definition| definition.get("terminology_bindings"))
@@ -8682,6 +10285,50 @@ async fn research_mapping_propose(
         meta.get("jurisdiction").and_then(Value::as_str),
         meta.get("authority_type").and_then(Value::as_str),
     )?;
+    let parse_effective =
+        |field: &str, raw: Option<&str>| -> Result<Option<DateTime<Utc>>, ActionError> {
+            let Some(raw) = raw.map(str::trim).filter(|raw| !raw.is_empty()) else {
+                return Ok(None);
+            };
+            DateTime::parse_from_rfc3339(raw)
+                .map(|parsed| Some(parsed.with_timezone(&Utc)))
+                .map_err(|_| invalid(field, "invalid_value", "must be an RFC3339 timestamp"))
+        };
+    let effective_from = parse_effective("effective_from", input.effective_from.as_deref())?;
+    let effective_to = parse_effective("effective_to", input.effective_to.as_deref())?;
+    if let (Some(from), Some(to)) = (effective_from.as_ref(), effective_to.as_ref())
+        && to < from
+    {
+        return Err(invalid(
+            "effective_to",
+            "invalid_value",
+            "effective_to must not precede effective_from",
+        ));
+    }
+    let licence_class = input
+        .licence_class
+        .as_deref()
+        .map(str::trim)
+        .filter(|class| !class.is_empty())
+        .map(str::to_owned);
+    let display_class = input
+        .display_class
+        .as_deref()
+        .map(str::trim)
+        .filter(|class| !class.is_empty())
+        .map(str::to_owned);
+    if let Some(class) = display_class.as_deref()
+        && !store::research_terminology_mapping::DISPLAY_CLASSES.contains(&class)
+    {
+        return Err(invalid(
+            "display_class",
+            "invalid_value",
+            format!(
+                "display_class is one of {}",
+                store::research_terminology_mapping::DISPLAY_CLASSES.join(", ")
+            ),
+        ));
+    }
     let (claim, row) = store::research_terminology_mapping::mapping_propose_tx(
         &mut *tx,
         ctx.tenant,
@@ -8705,6 +10352,10 @@ async fn research_mapping_propose(
             method: input.method,
             confidence: input.confidence,
             notes: input.notes.unwrap_or_default(),
+            effective_from,
+            effective_to,
+            licence_class,
+            display_class,
         },
     )
     .await
@@ -8723,6 +10374,10 @@ async fn research_mapping_propose(
         method: row.method,
         confidence: row.confidence,
         notes: row.notes,
+        effective_from: row.effective_from,
+        effective_to: row.effective_to,
+        licence_class: row.licence_class,
+        display_class: row.display_class,
         created_by: row.created_by,
         created_at: row.created_at,
         claim_state: claim.state.clone(),
@@ -9613,8 +11268,8 @@ pub struct RepoCaptureIn {
     /// The branch the snapshot resolves; defaults to `main`.
     #[serde(default)]
     pub ref_name: Option<String>,
-    /// Paths or trailing-`*` prefixes inside the existing `docs/` allow-list; empty uses the
-    /// documented registers.
+    /// Paths or trailing-`*` prefixes inside the existing `docs/` allow-list; empty matches the
+    /// whole `docs/` allow-list subtree (`docs/**`).
     #[serde(default)]
     pub paths: Vec<String>,
     /// The rights class snapshotted on every captured source and evidence row (default:
@@ -9755,10 +11410,17 @@ async fn research_repo_capture(
         }),
     };
 
+    // R16-B: an empty `paths` matches the whole existing `docs/` allow-list subtree (`docs/**`)
+    // rather than only the six documented blog registers; explicit paths are unchanged.
+    let snapshot_paths: Vec<String> = if input.paths.is_empty() {
+        vec!["docs/*".to_owned()]
+    } else {
+        input.paths.clone()
+    };
     let snapshot = match invoke_tool_action(
         &ctx,
         "research.repo_snapshot",
-        json!({"repo": repo, "ref": ref_name, "paths": input.paths}),
+        json!({"repo": repo, "ref": ref_name, "paths": snapshot_paths}),
         "GitHub",
     )
     .await?
@@ -10123,6 +11785,28 @@ async fn research_guideline_register(
     }
     let definition =
         pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?;
+    // R16-B: a profile that declares `terminology_bindings.authority_types` requires the
+    // guideline's authority type to be named (and then validated against the vocabulary).
+    let requires_authority_type = definition
+        .as_ref()
+        .and_then(|definition| definition.get("terminology_bindings"))
+        .and_then(|bindings| bindings.get("authority_types"))
+        .and_then(Value::as_array)
+        .is_some_and(|items| !items.is_empty());
+    if requires_authority_type
+        && input
+            .authority_type
+            .as_deref()
+            .map(str::trim)
+            .is_none_or(|value| value.is_empty())
+    {
+        return Err(invalid(
+            "authority_type",
+            "required",
+            "the pinned research profile declares terminology_bindings.authority_types; \
+             authority_type is required",
+        ));
+    }
     validate_jurisdiction_and_authority(
         definition.as_ref(),
         Some(&input.jurisdiction),
@@ -10939,7 +12623,10 @@ async fn research_appraise_draft(
         return Err(invalid(
             "framework",
             "invalid_value",
-            "framework is rob, grade, agree or applicability",
+            format!(
+                "framework is one of {}",
+                store::research_tooling::APPRAISAL_FRAMEWORKS.join(", ")
+            ),
         ));
     }
     let pinned_definition =

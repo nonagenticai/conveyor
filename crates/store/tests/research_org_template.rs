@@ -5,7 +5,9 @@
 
 use crate::support;
 
-use conveyor_store::seed_organisation::{seed_organisation, seed_research_organisation};
+use conveyor_store::seed_organisation::{
+    seed_organisation, seed_research_activation, seed_research_organisation,
+};
 
 async fn member(db: &support::TestDb, tenant: uuid::Uuid, user: uuid::Uuid) {
     sqlx::query(
@@ -219,4 +221,179 @@ async fn research_template_seats_and_raci_cover_every_department() {
             "{action} is a research toolkit tool"
         );
     }
+}
+
+/// R16-C — the business consumer installs the software tenant's own business research template:
+/// the `strategy`, `marketing` and `sales` departments under the `software` industry, the
+/// fifteen business research jobs placed in them, one vacant seat per job with the research
+/// template's authority shape (the `research_lead` protocol lock and the legal-governance
+/// seat's interpretation and ADR authorities), and the project RACI `A` naming the software
+/// `research_lead` seat. Idempotent: a second activation creates nothing.
+#[tokio::test]
+async fn business_consumer_installs_the_software_business_research_template() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-business-template").await;
+    member(&db, seeded.tenant, seeded.user).await;
+
+    let first = seed_research_activation(&db.super_pool, "research-business-template", "business")
+        .await
+        .expect("activate the business consumer");
+    assert_eq!(
+        first.organisation_created, 34,
+        "1 industry + 3 departments + 15 jobs + 15 vacant seats"
+    );
+    assert_eq!(
+        first.packs_installed, 3,
+        "the business profile's enabled packs"
+    );
+    let second = seed_research_activation(&db.super_pool, "research-business-template", "business")
+        .await
+        .expect("second activation");
+    assert_eq!(
+        second.organisation_created, 0,
+        "a second activation creates no organisation row"
+    );
+
+    // Only the software industry is installed — no field-neutral research industry.
+    let industries: Vec<String> =
+        sqlx::query_scalar("SELECT key FROM industry WHERE tenant_id = $1 ORDER BY key")
+            .bind(seeded.tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("list industries");
+    assert_eq!(industries, ["software"], "only the software industry");
+
+    let departments: Vec<(String, i32, bool)> = sqlx::query_as(
+        "SELECT d.name, d.ordinal, d.is_primary
+           FROM department d
+           JOIN industry i ON i.tenant_id = d.tenant_id AND i.id = d.industry_id
+          WHERE d.tenant_id = $1 AND i.key = 'software'
+          ORDER BY d.ordinal",
+    )
+    .bind(seeded.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("list software departments");
+    assert_eq!(
+        departments,
+        vec![
+            ("strategy".to_owned(), 6, false),
+            ("marketing".to_owned(), 7, false),
+            ("sales".to_owned(), 8, false),
+        ],
+        "the three business departments are the software industry's next ordinals"
+    );
+
+    let placements: Vec<(String, String)> = sqlx::query_as(
+        "SELECT j.job_key, d.name
+           FROM job_catalogue j
+           JOIN job_department jd
+             ON jd.tenant_id = j.tenant_id AND jd.job_id = j.id AND jd.is_primary
+           JOIN department d ON d.tenant_id = jd.tenant_id AND d.id = jd.department_id
+           JOIN industry i ON i.tenant_id = d.tenant_id AND i.id = d.industry_id
+          WHERE j.tenant_id = $1 AND i.key = 'software'
+          ORDER BY j.job_key",
+    )
+    .bind(seeded.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("list business job placements");
+    assert_eq!(placements.len(), 15, "fifteen business research jobs");
+    for (key, department) in [
+        ("research_lead", "strategy"),
+        ("research_governance_owner", "strategy"),
+        ("legal_governance_owner", "strategy"),
+        ("methodologist", "strategy"),
+        ("statistician", "strategy"),
+        ("synthesis_author", "strategy"),
+        ("information_specialist", "marketing"),
+        ("screening_reviewer", "marketing"),
+        ("systematic_reviewer", "marketing"),
+        ("data_extractor", "marketing"),
+        ("appraiser", "marketing"),
+        ("terminology_curator", "marketing"),
+        ("legal_analyst", "sales"),
+        ("report_author", "sales"),
+        ("publication_manager", "sales"),
+    ] {
+        assert!(
+            placements
+                .iter()
+                .any(|(job, dept)| job == key && dept == department),
+            "{key} is placed in the business {department} department: {placements:?}"
+        );
+    }
+
+    // One vacant seat per business job, carrying the research template's authority shape.
+    let seats: Vec<(String, String, Option<uuid::Uuid>)> = sqlx::query_as(
+        "SELECT j.job_key, d.name, p.holder_user_id
+           FROM position p
+           JOIN job_catalogue j ON j.tenant_id = p.tenant_id AND j.id = p.job_id
+           JOIN department d ON d.tenant_id = p.tenant_id AND d.id = p.department_id
+           JOIN industry i ON i.tenant_id = d.tenant_id AND i.id = d.industry_id
+          WHERE p.tenant_id = $1 AND i.key = 'software'
+            AND p.chain = 'line' AND p.scope_kind = 'department'
+          ORDER BY j.job_key",
+    )
+    .bind(seeded.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("list the business seats");
+    assert_eq!(
+        seats.len(),
+        15,
+        "one seat per business research job: {seats:?}"
+    );
+    assert!(
+        seats.iter().all(|(_, _, holder)| holder.is_none()),
+        "every business seat stays vacant: {seats:?}"
+    );
+    let (research_lead_action, research_lead_allowed): (String, bool) = sqlx::query_as(
+        "SELECT pa.action, pa.allowed
+           FROM position_authority pa
+           JOIN position p ON p.id = pa.position_id AND p.tenant_id = pa.tenant_id
+           JOIN job_catalogue j ON j.id = p.job_id AND j.tenant_id = p.tenant_id
+           JOIN industry i ON i.id = j.industry_id AND i.tenant_id = j.tenant_id
+          WHERE pa.tenant_id = $1 AND i.key = 'software' AND j.job_key = 'research_lead'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the business research lead authority row");
+    assert!(research_lead_allowed);
+    assert_eq!(research_lead_action, "research.protocol_lock");
+    let legal_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM position_authority pa
+           JOIN position p ON p.id = pa.position_id AND p.tenant_id = pa.tenant_id
+           JOIN job_catalogue j ON j.id = p.job_id AND j.tenant_id = p.tenant_id
+           JOIN industry i ON i.id = j.industry_id AND i.tenant_id = j.tenant_id
+          WHERE pa.tenant_id = $1 AND i.key = 'software'
+            AND j.job_key = 'legal_governance_owner' AND pa.allowed
+            AND pa.action IN ('research.interpretation_accept', 'research.regulatory_adr_accept')",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the legal-governance authority rows");
+    assert_eq!(legal_rows, 2);
+
+    // The project's RACI A names the software research_lead seat.
+    let (job_key, industry_key, holder): (String, String, Option<uuid::Uuid>) = sqlx::query_as(
+        "SELECT j.job_key, i.key, p.holder_user_id
+           FROM raci_assignment r
+           JOIN position p ON p.id = r.position_id AND p.tenant_id = r.tenant_id
+           JOIN job_catalogue j ON j.id = p.job_id AND j.tenant_id = p.tenant_id
+           JOIN industry i ON i.id = j.industry_id AND i.tenant_id = j.tenant_id
+           JOIN project pr ON pr.id = r.subject_id AND pr.tenant_id = r.tenant_id
+          WHERE r.tenant_id = $1 AND r.subject_kind = 'project' AND r.letter = 'A'
+            AND pr.key = 'research-business'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the business project's RACI A row");
+    assert_eq!(job_key, "research_lead");
+    assert_eq!(industry_key, "software");
+    assert!(holder.is_none());
 }

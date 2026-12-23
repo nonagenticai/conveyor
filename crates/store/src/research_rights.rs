@@ -9,6 +9,9 @@
 //! not deny it:
 //!
 //! * `store_allowed` / `process_allowed` — `store` / `process` is not explicitly `false`;
+//! * `redistribute_allowed` — `redistribute` is not explicitly `false`;
+//! * `merge_rights_snapshot` — a rights snapshot merged over a default rights object (the
+//!   snapshot's keys win, missing keys are filled from the defaults);
 //! * `display_allowed` — `display` is not explicitly `false` (the gated tenant read API: a
 //!   caller holding `research:read` may read a `restricted`-class record, it carries its
 //!   rights snapshot);
@@ -64,4 +67,28 @@ pub fn export_allowed(rights: &Value) -> bool {
 /// explicitly `false` and the content may be stored.
 pub fn analysis_input_allowed(rights: &Value) -> bool {
     process_allowed(rights) && store_allowed(rights)
+}
+
+/// Whether the snapshot permits redistributing the content (`redistribute` is not explicitly
+/// `false`).
+pub fn redistribute_allowed(rights: &Value) -> bool {
+    !explicit_denied(rights, "redistribute")
+}
+
+/// Merge a rights snapshot over a default rights object: the snapshot's own keys win, and every
+/// key missing from it is filled from `defaults`. A non-object snapshot is treated as empty; a
+/// non-object `defaults` is ignored.
+pub fn merge_rights_snapshot(rights: &Value, defaults: &Value) -> Value {
+    let mut merged = serde_json::Map::new();
+    if let Some(default_map) = defaults.as_object() {
+        for (key, value) in default_map {
+            merged.insert(key.clone(), value.clone());
+        }
+    }
+    if let Some(rights_map) = rights.as_object() {
+        for (key, value) in rights_map {
+            merged.insert(key.clone(), value.clone());
+        }
+    }
+    Value::Object(merged)
 }

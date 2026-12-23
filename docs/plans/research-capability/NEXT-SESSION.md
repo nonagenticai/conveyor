@@ -1,5 +1,52 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-23, session 4 — R16 implemented, targeted Phase 0 run + clippy)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits only
+(no push, no PR). Session commits:
+- `b314fb012c` **R16-0** — the three queued red tests proven green (targeted run: org template 2/2,
+  screening 11/11, legal 7/7) + clippy clean: migration 0263 department names unique per industry;
+  migration 0264 dedupe-cluster append-only trigger + runtime grants keep UPDATE for the
+  `FOR UPDATE` resolution lock; flow-identification test and legal mapping test commit setup
+  before probe transactions.
+- **R16-A/B/C** (committed after this handoff) — store kernel migrations 0265–0268 and helpers;
+  research/strategy action wiring; seed/org/process/surface completion. See `PLAN.md` § R16 and the
+  three `@verify=R16.x` acceptance rows.
+
+**Validated at HEAD (static only unless noted):** fmt, migration ledger 264, registry invariants
+1349 actions, data architecture 358 tables / 4460 columns, data governance, agent wiring +
+self-test, walk coverage 90 routes / 1349 actions (`--check --game` + self-test), walk route
+grounding 0 unmapped, ui-parity, apps/walk npm tests 85/85, early-gate. Clippy `-D warnings`
+store+actions all targets was run on the integrated R16 tree (see commit). **No R16 test binaries
+were run** (only the Phase 0 targeted run above); no `served-spec.lock.json` regeneration.
+
+**Still queued for the deep-validation session (not yet run):**
+1. Build the server binary and regenerate `served-spec.lock.json` for the 97 new actions since
+   R12-C (registry at 1349; the served lock still carries only the 8 pre-lane `research.*` rows),
+   then `python3 -I scripts/ci/walk-grounding-check.py --actions --served served-spec.lock.json`
+   (walk action map now grants the five strategy consumer actions at the new `/research/business`
+   route; the action-map grants for the other lane actions are already present).
+2. Run the full research store + action suites with Docker Postgres (which also exercises the
+   R16 tests for the first time): store `research_r16_kernel`, `research_r16_seed`,
+   `research_output`, `research_analysis`, `research_screening`, `research_compat`,
+   `research_consumers`, `research_legal`, `research_org_template`, `research_activation`,
+   `research_profiles`, `research_profile`, `research_tools`, `organisation`,
+   `seed_organisation_limits`; actions `research_r16_actions`, `research_profile_schema`,
+   `research_repo_capture`, `research_compat`, `research_mapping`, `strategy_capability`,
+   `research_tools`, `research_analysis_engines`, `registry`, `parity_http_mcp`,
+   `work_package_gate_chain`. Expect to verify the counts asserted by R16-C (organisation 76/31
+   for nonagentic, AHTAPol skipped 33, research template 37, job limits 60; business activation
+   34 org rows / 3 packs).
+3. `bash scripts/ci/gate-affected.sh`; then (only when the owner asks) the single PR.
+
+**Environment note:** brew's betterleaks 2.0.3 breaks the secret-scan hook; prepend
+`~/.local/share/betterleaks-1.10.1/bin` to PATH for commits.
+**Shared-target note:** the shared `target/claude` can reuse a stale `conveyor-actions-derive`
+artifact built from the main checkout (which lacks the research scopes); `touch
+crates/actions-derive/src/lib.rs` forces the rebuild.
+
+---
+
 ## Session handoff (2026-12-23, session 3 — R15 implemented, static-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits

@@ -164,6 +164,10 @@ mod research_profile;
 mod research_profiles;
 #[path = "research_protocol.rs"]
 mod research_protocol;
+#[path = "research_r16_kernel.rs"]
+mod research_r16_kernel;
+#[path = "research_r16_seed.rs"]
+mod research_r16_seed;
 #[path = "research_screening.rs"]
 mod research_screening;
 #[path = "research_search.rs"]

@@ -226,6 +226,121 @@ test("@verify=R10.1 the six research routes mount with their headings and honest
   );
 });
 
+test("@verify=R16.3 the business research screen exposes the strategy research citation links", async ({
+  page,
+}) => {
+  const strategyClaimId = "00000000-0000-4000-8000-000000000a11";
+  const brandFactId = "00000000-0000-4000-8000-000000000a12";
+  const researchClaimId = "00000000-0000-4000-8000-000000000a13";
+
+  await page.route("**/api/actions/strategy.claim_research/invocations", (route) =>
+    route.fulfill(
+      output({
+        id: strategyClaimId,
+        text: "Enterprise buyers prefer annual billing.",
+        status: "draft",
+        research: [
+          {
+            strategy_claim_id: strategyClaimId,
+            research_claim_id: researchClaimId,
+            kind: "finding",
+            statement: "Annual billing improves retention.",
+            state: "accepted",
+            evidence_id: "00000000-0000-4000-8000-000000000b12",
+            relation: "supports",
+            created_at: "2026-12-20T09:00:00Z",
+          },
+        ],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/strategy.brand_fact_research/invocations", (route) =>
+    route.fulfill(
+      output({
+        cites: [
+          {
+            strategy_brand_fact_id: brandFactId,
+            research_claim_id: researchClaimId,
+            kind: "finding",
+            statement: "Annual billing improves retention.",
+            state: "accepted",
+            evidence_id: null,
+            relation: "supports",
+            created_at: "2026-12-20T09:00:00Z",
+          },
+        ],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/strategy.claim_by_research/invocations", (route) =>
+    route.fulfill(
+      output({
+        claims: [
+          {
+            id: strategyClaimId,
+            strategy_set_id: "00000000-0000-4000-8000-000000000a14",
+            subject: "pricing",
+            set_title: "Pricing strategy",
+            text: "Enterprise buyers prefer annual billing.",
+            status: "draft",
+            approval_id: null,
+            approved_by: null,
+            approved_version: null,
+            approved_at: null,
+            research_claim_id: researchClaimId,
+            research_claim_state: "accepted",
+            evidence_id: null,
+            relation: "supports",
+            created_at: "2026-12-20T09:00:00Z",
+          },
+        ],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/strategy.brand_fact_by_research/invocations", (route) =>
+    route.fulfill(
+      output({
+        brand_facts: [
+          {
+            strategy_brand_fact_id: brandFactId,
+            research_claim_id: researchClaimId,
+            text: "Annual billing is the default term.",
+            status: "recorded",
+            relation: "supports",
+          },
+        ],
+      }),
+    ),
+  );
+
+  await page.goto("/research/business");
+  await expect(page.getByRole("heading", { name: "Business research", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("research-business-screen")).toBeVisible();
+
+  await page.getByTestId("research-business-claim-id").fill(strategyClaimId);
+  await page.getByTestId("research-business-claim-load").click();
+  await expect(page.getByTestId("research-business-claim-citations-table")).toContainText(
+    "Annual billing improves retention.",
+  );
+  await expect(page.getByTestId("research-business-claim-citations-table")).toContainText("accepted");
+
+  await page.getByTestId("research-business-brand-fact-id").fill(brandFactId);
+  await page.getByTestId("research-business-brand-load").click();
+  await expect(page.getByTestId("research-business-brand-citations-table")).toContainText(
+    "Annual billing improves retention.",
+  );
+
+  await page.getByTestId("research-business-research-claim-id").fill(researchClaimId);
+  await page.getByTestId("research-business-research-claim-load").click();
+  await expect(page.getByTestId("research-business-claim-by-research-table")).toContainText(
+    "Enterprise buyers prefer annual billing.",
+  );
+  await expect(page.getByTestId("research-business-brand-by-research-table")).toContainText(
+    "Annual billing is the default term.",
+  );
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
 test("a refused research.protocol_list read renders the problem panel verbatim", async ({
   page,
 }) => {

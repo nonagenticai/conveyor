@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-23",
-    "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
+    "git_sha": "11af75aee7efbffc9422c8ce1e9b501d20adfb65",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -509,6 +509,13 @@
       "room": "research",
       "view": "ResearchAnalysisScreen",
       "owner": "R10"
+    },
+    {
+      "route": "/research/business",
+      "walk": "/research/business",
+      "room": "research",
+      "view": "BusinessResearchScreen",
+      "owner": "R16"
     },
     {
       "route": "/research/corpus",

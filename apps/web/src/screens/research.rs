@@ -2558,3 +2558,488 @@ fn OutputsBody(
         </section>
     }
 }
+
+// ── business research (R16-C): the strategy consumer's research citation links ──────────────
+
+const BUSINESS_ACTIONS: [(&str, &str); 2] = [
+    ("strategy.claim_cite_research", "Cite research on claim"),
+    (
+        "strategy.brand_fact_cite_research",
+        "Cite research on brand fact",
+    ),
+];
+
+/// The first non-empty array field among `keys`, or an empty list: `strategy.brand_fact_by_research`
+/// is the newest reverse read and its row list is rendered from whichever named array it carries.
+fn first_array_field(value: &Value, keys: &[&str]) -> Vec<Value> {
+    for key in keys {
+        if let Some(rows) = value.get(*key).and_then(Value::as_array) {
+            return rows.to_vec();
+        }
+    }
+    Vec::new()
+}
+
+#[component]
+pub fn BusinessResearchScreen() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let sheet = RwSignal::new(None::<String>);
+    let claim_id = RwSignal::new(String::new());
+    let brand_fact_id = RwSignal::new(String::new());
+    let research_claim_id = RwSignal::new(String::new());
+    let claim_submitted = RwSignal::new(String::new());
+    let brand_submitted = RwSignal::new(String::new());
+    let research_claim_submitted = RwSignal::new(String::new());
+    let data = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let claim = claim_submitted.get();
+        let brand = brand_submitted.get();
+        let research_claim = research_claim_submitted.get();
+        async move {
+            let claim_citations = if claim.trim().is_empty() {
+                Value::Null
+            } else {
+                call(
+                    ctx,
+                    "strategy.claim_research",
+                    json!({ "claim_id": claim.trim() }),
+                )
+                .await?
+            };
+            let brand_citations = if brand.trim().is_empty() {
+                Value::Null
+            } else {
+                call(
+                    ctx,
+                    "strategy.brand_fact_research",
+                    json!({ "brand_fact_id": brand.trim() }),
+                )
+                .await?
+            };
+            let claim_by_research = if research_claim.trim().is_empty() {
+                Value::Null
+            } else {
+                call(
+                    ctx,
+                    "strategy.claim_by_research",
+                    json!({ "claim_id": research_claim.trim() }),
+                )
+                .await?
+            };
+            let brand_by_research = if research_claim.trim().is_empty() {
+                Value::Null
+            } else {
+                call(
+                    ctx,
+                    "strategy.brand_fact_by_research",
+                    json!({ "claim_id": research_claim.trim() }),
+                )
+                .await?
+            };
+            Ok::<_, ApiError>((
+                claim_citations,
+                brand_citations,
+                claim_by_research,
+                brand_by_research,
+            ))
+        }
+    });
+    let retry = Callback::new(move |_| data.refetch());
+    let buttons = action_buttons(ctx, sheet, &BUSINESS_ACTIONS);
+    view! {
+        <section
+            class="screen"
+            aria-labelledby="research-business-title"
+            data-testid="research-business-screen"
+        >
+            <header class="screen-head">
+                <div>
+                    <h1 id="research-business-title">"Business research"</h1>
+                    <p class="muted">
+                        "The strategy consumer's research citation links: accepted research claims cited by strategy claims and brand facts, and the reverse reads that name the strategy claims and brand facts citing a research claim."
+                    </p>
+                </div>
+                <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
+            </header>
+            <div class="row">{buttons}</div>
+            <div class="filterbar">
+                <label class="filter">
+                    <span>"Strategy claim id"</span>
+                    <input
+                        type="text"
+                        placeholder="strategy claim id"
+                        data-testid="research-business-claim-id"
+                        on:input=move |event| claim_id.set(event_target_value(&event))
+                    />
+                </label>
+                <button
+                    class="btn"
+                    type="button"
+                    data-testid="research-business-claim-load"
+                    on:click=move |_| claim_submitted.set(claim_id.get())
+                >
+                    "Load claim citations"
+                </button>
+                <label class="filter">
+                    <span>"Brand fact id"</span>
+                    <input
+                        type="text"
+                        placeholder="brand fact id"
+                        data-testid="research-business-brand-fact-id"
+                        on:input=move |event| brand_fact_id.set(event_target_value(&event))
+                    />
+                </label>
+                <button
+                    class="btn"
+                    type="button"
+                    data-testid="research-business-brand-load"
+                    on:click=move |_| brand_submitted.set(brand_fact_id.get())
+                >
+                    "Load brand citations"
+                </button>
+                <label class="filter">
+                    <span>"Research claim id"</span>
+                    <input
+                        type="text"
+                        placeholder="research claim id"
+                        data-testid="research-business-research-claim-id"
+                        on:input=move |event| research_claim_id.set(event_target_value(&event))
+                    />
+                </label>
+                <button
+                    class="btn"
+                    type="button"
+                    data-testid="research-business-research-claim-load"
+                    on:click=move |_| research_claim_submitted.set(research_claim_id.get())
+                >
+                    "Load citing strategy rows"
+                </button>
+            </div>
+            {move || match data.get() {
+                None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                Some(Ok((claim_citations, brand_citations, claim_by_research, brand_by_research))) => {
+                    view! {
+                        <BusinessBody
+                            claim_citations=claim_citations
+                            brand_citations=brand_citations
+                            claim_by_research=claim_by_research
+                            brand_by_research=brand_by_research
+                        />
+                    }
+                    .into_any()
+                }
+            }}
+            {move || sheet.get().map(|name| {
+                view! {
+                    <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                        <div
+                            class="palette sheet-modal"
+                            on:click=move |event| event.stop_propagation()
+                        >
+                            <ActionSheet
+                                action=name
+                                binding=None
+                                on_refresh=Some(retry)
+                                on_close=Callback::new(move |_| sheet.set(None))
+                            />
+                        </div>
+                    </div>
+                }
+            })}
+        </section>
+    }
+}
+
+#[component]
+fn BusinessBody(
+    claim_citations: Value,
+    brand_citations: Value,
+    claim_by_research: Value,
+    brand_by_research: Value,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let claim_has = !claim_citations.is_null();
+    let brand_has = !brand_citations.is_null();
+    let claim_by_has = !claim_by_research.is_null();
+    let brand_by_has = !brand_by_research.is_null();
+    let claim_rows = array_field(&claim_citations, "research");
+    let brand_rows = array_field(&brand_citations, "cites");
+    let claim_by_rows = array_field(&claim_by_research, "claims");
+    let brand_by_rows = first_array_field(
+        &brand_by_research,
+        &["brand_facts", "facts", "claims", "cites", "items"],
+    );
+    view! {
+        <section class="panel" data-testid="research-business-claim-citations">
+            <div class="ph"><span>"Strategy claim research citations"</span></div>
+            {if !claim_has {
+                view! {
+                    <Empty message="Enter a strategy claim id to list the research claims it cites."
+                        .to_owned()/>
+                }
+                .into_any()
+            } else if claim_rows.is_empty() {
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "strategy.claim_research",
+                        "No research claims are cited by this strategy claim.",
+                    )/>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <p class="muted" data-testid="research-business-claim-summary">
+                        {format!(
+                            "{} · status {}",
+                            first_text(&claim_citations, &["text"]),
+                            text(&claim_citations, "status"),
+                        )}
+                    </p>
+                    <div class="tablewrap">
+                        <table class="table" data-testid="research-business-claim-citations-table">
+                            <thead>
+                                <tr>
+                                    <th>"Research claim"</th>
+                                    <th>"Kind"</th>
+                                    <th>"Statement"</th>
+                                    <th>"State"</th>
+                                    <th>"Relation"</th>
+                                    <th>"Evidence"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {claim_rows
+                                    .into_iter()
+                                    .map(|row| {
+                                        view! {
+                                            <tr data-testid="research-business-claim-citation-row">
+                                                <td>
+                                                    <span class="mono">
+                                                        {text(&row, "research_claim_id")}
+                                                    </span>
+                                                </td>
+                                                <td>{text(&row, "kind")}</td>
+                                                <td>{text(&row, "statement")}</td>
+                                                <td>
+                                                    <span class="pill">{text(&row, "state")}</span>
+                                                </td>
+                                                <td>{text(&row, "relation")}</td>
+                                                <td>
+                                                    <span class="mono">
+                                                        {first_text(&row, &["evidence_id"])}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+        <section class="panel" data-testid="research-business-brand-citations">
+            <div class="ph"><span>"Brand fact research citations"</span></div>
+            {if !brand_has {
+                view! {
+                    <Empty message="Enter a brand fact id to list the research claims it cites."
+                        .to_owned()/>
+                }
+                .into_any()
+            } else if brand_rows.is_empty() {
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "strategy.brand_fact_research",
+                        "No research claims are cited by this brand fact.",
+                    )/>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <div class="tablewrap">
+                        <table class="table" data-testid="research-business-brand-citations-table">
+                            <thead>
+                                <tr>
+                                    <th>"Brand fact"</th>
+                                    <th>"Research claim"</th>
+                                    <th>"Kind"</th>
+                                    <th>"Statement"</th>
+                                    <th>"State"</th>
+                                    <th>"Relation"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {brand_rows
+                                    .into_iter()
+                                    .map(|row| {
+                                        view! {
+                                            <tr data-testid="research-business-brand-citation-row">
+                                                <td>
+                                                    <span class="mono">
+                                                        {text(&row, "strategy_brand_fact_id")}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="mono">
+                                                        {text(&row, "research_claim_id")}
+                                                    </span>
+                                                </td>
+                                                <td>{text(&row, "kind")}</td>
+                                                <td>{text(&row, "statement")}</td>
+                                                <td>
+                                                    <span class="pill">{text(&row, "state")}</span>
+                                                </td>
+                                                <td>{text(&row, "relation")}</td>
+                                            </tr>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+        <section class="panel" data-testid="research-business-claim-by-research">
+            <div class="ph"><span>"Strategy claims citing a research claim"</span></div>
+            {if !claim_by_has {
+                view! {
+                    <Empty message="Enter a research claim id to list the strategy claims citing it."
+                        .to_owned()/>
+                }
+                .into_any()
+            } else if claim_by_rows.is_empty() {
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "strategy.claim_by_research",
+                        "No strategy claims cite this research claim.",
+                    )/>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <div class="tablewrap">
+                        <table class="table" data-testid="research-business-claim-by-research-table">
+                            <thead>
+                                <tr>
+                                    <th>"Strategy claim"</th>
+                                    <th>"Set"</th>
+                                    <th>"Text"</th>
+                                    <th>"Status"</th>
+                                    <th>"Research state"</th>
+                                    <th>"Relation"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {claim_by_rows
+                                    .into_iter()
+                                    .map(|row| {
+                                        view! {
+                                            <tr data-testid="research-business-claim-by-research-row">
+                                                <td>
+                                                    <span class="mono">{text(&row, "id")}</span>
+                                                </td>
+                                                <td>{text(&row, "set_title")}</td>
+                                                <td>{text(&row, "text")}</td>
+                                                <td>
+                                                    <span class="pill">{text(&row, "status")}</span>
+                                                </td>
+                                                <td>{text(&row, "research_claim_state")}</td>
+                                                <td>{text(&row, "relation")}</td>
+                                            </tr>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+        <section class="panel" data-testid="research-business-brand-by-research">
+            <div class="ph"><span>"Brand facts citing a research claim"</span></div>
+            {if !brand_by_has {
+                view! {
+                    <Empty message="Enter a research claim id to list the brand facts citing it."
+                        .to_owned()/>
+                }
+                .into_any()
+            } else if brand_by_rows.is_empty() {
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "strategy.brand_fact_by_research",
+                        "No brand facts cite this research claim.",
+                    )/>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <div class="tablewrap">
+                        <table class="table" data-testid="research-business-brand-by-research-table">
+                            <thead>
+                                <tr>
+                                    <th>"Brand fact"</th>
+                                    <th>"Research claim"</th>
+                                    <th>"Text"</th>
+                                    <th>"Status"</th>
+                                    <th>"Relation"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {brand_by_rows
+                                    .into_iter()
+                                    .map(|row| {
+                                        view! {
+                                            <tr data-testid="research-business-brand-by-research-row">
+                                                <td>
+                                                    <span class="mono">
+                                                        {first_text(
+                                                            &row,
+                                                            &[
+                                                                "strategy_brand_fact_id",
+                                                                "brand_fact_id",
+                                                                "id",
+                                                            ],
+                                                        )}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="mono">
+                                                        {first_text(
+                                                            &row,
+                                                            &[
+                                                                "research_claim_id",
+                                                                "claim_id",
+                                                            ],
+                                                        )}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    {first_text(&row, &["text", "statement"])}
+                                                </td>
+                                                <td>
+                                                    <span class="pill">{text(&row, "status")}</span>
+                                                </td>
+                                                <td>{text(&row, "relation")}</td>
+                                            </tr>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+    }
+}

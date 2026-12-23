@@ -187,6 +187,10 @@ fn new_mapping(
         method: "expert_panel".to_owned(),
         confidence: 0.8,
         notes: String::new(),
+        effective_from: None,
+        effective_to: None,
+        licence_class: None,
+        display_class: None,
     }
 }
 

@@ -147,6 +147,27 @@ export async function render(ctx) {
               "walk-research-screening-flow",
             ),
           );
+          const counts = flow?.counts ?? {};
+          body.append(
+            table(
+              "PRISMA identification",
+              [
+                "Records identified (search)",
+                "Records identified (other)",
+                "Search runs",
+                "Search hits",
+              ],
+              [
+                [
+                  text(counts, "records_identified_search"),
+                  text(counts, "records_identified_other"),
+                  text(counts, "search_runs"),
+                  text(counts, "search_hits"),
+                ],
+              ],
+              "walk-research-screening-identification",
+            ),
+          );
         }
       }
     } catch (error) {

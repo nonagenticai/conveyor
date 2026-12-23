@@ -64,8 +64,8 @@ use crate::screens::recipes::RecipesScreen;
 use crate::screens::repositories::RepositoriesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
 use crate::screens::research::{
-    ResearchAnalysisScreen, ResearchCorpusScreen, ResearchEvidenceScreen, ResearchOutputsScreen,
-    ResearchProtocolsScreen, ResearchScreeningScreen,
+    BusinessResearchScreen, ResearchAnalysisScreen, ResearchCorpusScreen, ResearchEvidenceScreen,
+    ResearchOutputsScreen, ResearchProtocolsScreen, ResearchScreeningScreen,
 };
 use crate::screens::review::ReviewScreen;
 use crate::screens::risks::RisksScreen;
@@ -901,6 +901,7 @@ fn DestinationRoutes() -> impl IntoView {
             <Route path=path!("/research/evidence") view=ResearchEvidenceScreen/>
             <Route path=path!("/research/analysis") view=ResearchAnalysisScreen/>
             <Route path=path!("/research/outputs") view=ResearchOutputsScreen/>
+            <Route path=path!("/research/business") view=BusinessResearchScreen/>
             <Route path=path!("/metering") view=Metering/>
             <Route path=path!("/tools") view=Tools/>
             <Route path=path!("/storyboards") view=Storyboards/>
@@ -1227,6 +1228,7 @@ fn destination_label(path: &str) -> &'static str {
         ("/research/evidence", "Research evidence"),
         ("/research/analysis", "Research analysis"),
         ("/research/outputs", "Research outputs"),
+        ("/research/business", "Business research"),
         ("/", "Today"),
     ];
     for &(prefix, label) in DESTINATIONS {

@@ -212,6 +212,8 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/research/evidence": ("research", "R10", "e2e/research/research.spec.ts"),
     "/research/analysis": ("research", "R10", "e2e/research/research.spec.ts"),
     "/research/outputs": ("research", "R10", "e2e/research/research.spec.ts"),
+    # R16-C, conveyor#3423 — the business/strategy research destination on the same room wall.
+    "/research/business": ("research", "R16", "e2e/research/research.spec.ts"),
 }
 
 ATTR_RE = re.compile(r"#\[crate::action\((.*?)\)\]", re.S)

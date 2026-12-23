@@ -28,6 +28,9 @@ use crate::research_claim::{
 pub const MAPPING_RELATIONS: [&str; 5] =
     ["exact", "broader", "narrower", "related", "not_equivalent"];
 
+/// The closed display-class vocabulary of a mapping — the migration's CHECK (0267).
+pub const DISPLAY_CLASSES: [&str; 4] = ["public", "internal", "confidential", "restricted"];
+
 /// Why a mapping read or write failed.
 #[derive(Debug, thiserror::Error)]
 pub enum ResearchMappingStoreError {
@@ -74,6 +77,15 @@ pub struct ResearchMappingRow {
     pub confidence: f64,
     /// Free notes.
     pub notes: String,
+    /// When the mapping is effective from, when declared.
+    pub effective_from: Option<DateTime<Utc>>,
+    /// When the mapping stops being effective, when declared.
+    pub effective_to: Option<DateTime<Utc>>,
+    /// The mapped content's licence class, when declared.
+    pub licence_class: Option<String>,
+    /// The mapped content's display class (`public | internal | confidential | restricted`),
+    /// when declared.
+    pub display_class: Option<String>,
     /// Who proposed the mapping claim.
     pub created_by: Option<Uuid>,
     /// Creation instant.
@@ -109,6 +121,15 @@ pub struct ResearchMappingViewRow {
     pub confidence: f64,
     /// Free notes.
     pub notes: String,
+    /// When the mapping is effective from, when declared.
+    pub effective_from: Option<DateTime<Utc>>,
+    /// When the mapping stops being effective, when declared.
+    pub effective_to: Option<DateTime<Utc>>,
+    /// The mapped content's licence class, when declared.
+    pub licence_class: Option<String>,
+    /// The mapped content's display class (`public | internal | confidential | restricted`),
+    /// when declared.
+    pub display_class: Option<String>,
     /// Who proposed the mapping claim.
     pub created_by: Option<Uuid>,
     /// Creation instant.
@@ -166,15 +187,26 @@ pub struct NewResearchMapping {
     pub confidence: f64,
     /// Free notes.
     pub notes: String,
+    /// When the mapping is effective from, when declared.
+    pub effective_from: Option<DateTime<Utc>>,
+    /// When the mapping stops being effective, when declared.
+    pub effective_to: Option<DateTime<Utc>>,
+    /// The mapped content's licence class, when declared.
+    pub licence_class: Option<String>,
+    /// The mapped content's display class (`public | internal | confidential | restricted`),
+    /// when declared.
+    pub display_class: Option<String>,
 }
 
 const MAPPING_COLUMNS: &str = "id, project_id, claim_id, from_vocabulary, from_code, from_label, \
                                to_vocabulary, to_code, to_label, relation, method, confidence, \
-                               notes, created_by, created_at";
+                               notes, effective_from, effective_to, licence_class, display_class, \
+                               created_by, created_at";
 
 const VIEW_COLUMNS: &str = "m.id, m.project_id, m.claim_id, m.from_vocabulary, m.from_code, \
                             m.from_label, m.to_vocabulary, m.to_code, m.to_label, m.relation, \
-                            m.method, m.confidence, m.notes, m.created_by, m.created_at, \
+                            m.method, m.confidence, m.notes, m.effective_from, m.effective_to, \
+                            m.licence_class, m.display_class, m.created_by, m.created_at, \
                             c.state AS claim_state, c.statement AS claim_statement, \
                             c.accepted_by AS reviewer_user_id, c.accepted_at AS reviewed_at, \
                             c.approval_id";
@@ -206,6 +238,20 @@ fn validate_mapping(input: &NewResearchMapping) -> Result<(), ResearchMappingSto
     if !input.confidence.is_finite() || !(0.0..=1.0).contains(&input.confidence) {
         return Err(ResearchMappingStoreError::Invalid(
             "confidence is a number between 0 and 1",
+        ));
+    }
+    if let (Some(from), Some(to)) = (input.effective_from, input.effective_to)
+        && to < from
+    {
+        return Err(ResearchMappingStoreError::Invalid(
+            "effective_to must not precede effective_from",
+        ));
+    }
+    if let Some(class) = input.display_class.as_deref().map(str::trim)
+        && !DISPLAY_CLASSES.contains(&class)
+    {
+        return Err(ResearchMappingStoreError::Invalid(
+            "display_class is public, internal, confidential or restricted",
         ));
     }
     Ok(())
@@ -271,8 +317,9 @@ pub async fn mapping_propose_tx(
     let sql = format!(
         "INSERT INTO research_terminology_mapping
              (tenant_id, project_id, claim_id, from_vocabulary, from_code, from_label,
-              to_vocabulary, to_code, to_label, relation, method, confidence, notes, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+              to_vocabulary, to_code, to_label, relation, method, confidence, notes,
+              effective_from, effective_to, licence_class, display_class, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
          RETURNING {MAPPING_COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -289,6 +336,16 @@ pub async fn mapping_propose_tx(
         .bind(input.method.trim())
         .bind(input.confidence)
         .bind(input.notes.trim())
+        .bind(input.effective_from)
+        .bind(input.effective_to)
+        .bind(
+            input
+                .licence_class
+                .as_deref()
+                .map(str::trim)
+                .filter(|class| !class.is_empty()),
+        )
+        .bind(input.display_class.as_deref().map(str::trim))
         .bind(input.proposed_by)
         .fetch_one(&mut *conn)
         .await?;
