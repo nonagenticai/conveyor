@@ -2,10 +2,10 @@
   "gate": "documents.publish",
   "kind": "document.publish",
   "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
-  "target": "document/<compose-document-id>",
+  "target": "document/01a2a32d-0464-714b-9d76-aaf1c9512aef",
   "proposed_input": {
-    "id": "<compose-document-id>",
+    "id": "01a2a32d-0464-714b-9d76-aaf1c9512aef",
     "publish": true
   },
-  "description": "Publish the T14 closure-review output <compose-document-id> recording the 2026-12-23 acceptance reconciliation for issue #3479."
+  "description": "Publish the T14 closure-review output 01a2a32d-0464-714b-9d76-aaf1c9512aef recording the 2026-12-23 acceptance reconciliation for issue #3479."
 }

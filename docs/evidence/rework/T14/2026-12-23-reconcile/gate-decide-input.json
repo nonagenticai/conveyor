@@ -1,5 +1,5 @@
 {
-  "approval_id": "<gate-request-approval-id>",
+  "approval_id": "01a2a32d-440b-7c09-a19f-6a13bf15a6a6",
   "decision": "approve",
   "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: publish the T14 closure review recording the 2026-12-23 reconciliation of the 2026-12-14 open items (all three discharged) (issue #3479).",
   "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
