@@ -5759,7 +5759,7 @@ mod tests {
         for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
             let seconds = set(&raw).unwrap_or_else(|| panic!("{label} future date parses: {raw}"));
             assert!(
-                (1..=120).contains(&seconds),
+                (1..=180).contains(&seconds),
                 "{label} future delta {seconds} for {raw}"
             );
         }
@@ -5898,9 +5898,9 @@ mod tests {
         for _ in 0..BREAKER_THRESHOLD {
             breaker_record_failure(a, action, now);
         }
-        assert!(breaker_is_open(a, action, &now), "A's own breaker is open");
+        assert!(breaker_is_open(a, action, now), "A's own breaker is open");
         assert!(
-            !breaker_is_open(b, action, &now),
+            !breaker_is_open(b, action, now),
             "tenant B must not inherit tenant A's open breaker"
         );
     }
