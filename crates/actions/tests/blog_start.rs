@@ -697,3 +697,86 @@ async fn source_ref_is_pinned_to_a_commit() {
     assert_eq!(count(&fresh_fixture, "card").await, 0);
     assert_eq!(count(&fresh_fixture, "run").await, 0);
 }
+
+/// `@verify=SEEDPLAN.3` — the shipped `blog_article.article` seed definition passes
+/// `processes.publish` plan validation: a draft forked from the seeded published version publishes
+/// as version 2 with the expanded templates and declared outputs intact.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seed_blog_article_publishes_through_processes_publish() {
+    let fixture = fixture(true, true).await;
+
+    let created = call(
+        &fixture,
+        "processes.create",
+        json!({
+            "key": "blog_article.article",
+            "title": "Blog article — seed publish validation"
+        }),
+    )
+    .await
+    .expect("the seed process forks into a draft");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let draft_id = output(&created)["id"]
+        .as_str()
+        .expect("the draft id")
+        .to_owned();
+
+    let published = call(
+        &fixture,
+        "processes.publish",
+        json!({"process_id": draft_id}),
+    )
+    .await
+    .expect("the seed definition passes processes.publish plan validation");
+    assert_eq!(published.status, 200, "{}", published.body);
+    assert_eq!(
+        output(&published)["version"],
+        json!(2),
+        "the fork publishes as version 2: {}",
+        published.body
+    );
+
+    let rows: Vec<(i32, Value, Value)> = sqlx::query_as(
+        "SELECT position, input_template, outputs FROM process_step
+          WHERE tenant_id = $1 AND process_id = $2 ORDER BY position",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(Uuid::parse_str(&draft_id).expect("draft uuid"))
+    .fetch_all(&fixture.pg.super_pool)
+    .await
+    .expect("the published steps");
+    assert_eq!(rows.len(), 9, "all nine steps are published");
+    let step = |position: i32| {
+        rows.iter()
+            .find(|(pos, _, _)| *pos == position)
+            .unwrap_or_else(|| panic!("published process has a step {position}"))
+    };
+    assert_eq!(
+        step(2).1["vocabulary"]["taxonomy"],
+        json!("{{steps.1.output.taxonomy}}"),
+        "step 2 keeps the expanded vocabulary map"
+    );
+    assert_eq!(
+        step(2).2,
+        json!([
+            "child_output.manifest",
+            "child_output.outline",
+            "child_output.beat_slices",
+            "child_output.dossier.toml",
+            "child_output.dossier.document_id",
+            "child_output.captures",
+            "child_output.latest_evidence_date"
+        ]),
+        "step 2 declares its research outputs"
+    );
+    assert_eq!(
+        step(3).2.as_array().map(|items| items.len()),
+        Some(25),
+        "step 3 declares all 25 contract fields"
+    );
+    assert_eq!(
+        step(4).1["contract"]["title"],
+        json!("{{steps.3.output.title}}"),
+        "step 4 keeps the expanded contract map"
+    );
+}
