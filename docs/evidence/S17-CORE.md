@@ -297,3 +297,26 @@ with a relay that mirrors the `/testbed` literals in matplotlib's interactive Po
 under a private `/tmp` root, runs Ghostscript there, and copies the outputs back before it
 forwards Ghostscript's prompt.
 
+## Final live receipts — relay image (closed #11, recorded 2026-12-22)
+
+These are the final post-fix live receipts recorded in the completion comments on closed issue
+#11, transcribed here so the S17 benchmark evidence is auditable from the repository rather than
+only from the closed issue. The historical pre-fix receipts above are unchanged.
+
+| receipt | value |
+|---|---|
+| deployed image | `ghcr.io/nonagenticai/conveyor@sha256:4548be62cdb8437a0c6cdf17b7fb3dcc3484fa4d85c9294510f9e96cd7321521` (tags `sha-87de8e2`, `main-001531`, `latest`) |
+| deployed git sha | `CONVEYOR_GIT_SHA=87de8e2e334b168336513870c7a7356b76c88c49` verified inside the running pod |
+| rollout | Flux image policy → image update → kustomization `services` (gitops `c9eb17d1`); `deploy/conveyor` 2/2 and `deploy/conveyor-worker` 1/1 rolled out on the new digest, with `SANDBOX_NAMESPACE=swe-bench` and `SANDBOX_NODE_SELECTOR=conveyor.ai/grading=<grading-node>` intact |
+| live sandbox lifecycle proof (P1) | `apps/server/tests/sandbox_live.rs`, §"Live run — compute-1 (2026-11-22)" above: `the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes` passed (1 passed, 0 failed, 244.18 s; Job `swb-7fa599e09fc0-conveyor-live-proof` deleted with its pod). The #11 closing receipt names P1 as the live sandbox proof on the grading node; the relay deployment above ran with `SANDBOX_NODE_SELECTOR=conveyor.ai/grading=<grading-node>` |
+| relay gold probe | `gold-probe-relay`, run `01a207fb-5501-7756-bc84-b38e9d082e32`: the three matplotlib instances (23412, 23476, 24627) → **3/3 resolved**, succeeded 10:40:14Z; all three Jobs ran on the grading node |
+| gold control (`control-gold-relay`) | run `01a207fe-ad91-7ffb-91f7-a931a3fb265b` — n=50, n_graded=50, n_resolved=50, `control_ok=true` |
+| empty control (`control-empty-relay`) | run `01a207fe-be5d-7ae6-8921-13252a9fb0ba` — n=50, n_graded=50, n_resolved=0, `control_ok=true` |
+| workspace suite (P4) | `ci-public` run [45021016396](https://github.com/nonagenticai/conveyor/actions/runs/45021016396) on `36967ab6`: `checks-shard (1)` **1914 passed, 0 failed** (1713 skipped, 348.4 s) and `checks-shard (2)` **1705 passed, 0 failed** (1922 skipped, 196.9 s); the dispatched preflight on the same SHA (run `45021016048`) succeeded |
+
+The relay fixed the three matplotlib PDF/EPS cases (`gold-probe-relay` 3/3), so the gold control is
+50/50 and the empty control is 0/50, both `control_ok=true`, on the deployed relay image
+`sha256:4548be62` / `main@87de8e2e`. Closed on these live receipts with PR #614 merged (`87de8e2e`,
+the relay image). PR #584 merged the pre-relay image `bf2bb4c6`, whose gold probe was 0/3 (probe
+`01a20773-06f4-7075-82b0-a56a2ca18a2c`).
+

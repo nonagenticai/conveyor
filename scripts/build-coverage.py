@@ -44,6 +44,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import pathlib
 import re
 import sys
@@ -1823,8 +1824,12 @@ def main() -> None:
             )
         sys.exit(1 if failures else 0)
     data_dir.mkdir(parents=True, exist_ok=True)
-    json_path.write_text(pretty, encoding="utf-8")
-    js_path.write_text(wrapper, encoding="utf-8")
+    # Atomic per-file replace: concurrent test processes in one shard derive this build output
+    # from the same tracked sources and must never observe a truncated file mid-write.
+    for target, content in ((json_path, pretty), (js_path, wrapper)):
+        temp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+        temp.write_text(content, encoding="utf-8")
+        os.replace(temp, target)
     summary = document["summary"]
     print(
         f"coverage: {summary['projects']['total']} projects "

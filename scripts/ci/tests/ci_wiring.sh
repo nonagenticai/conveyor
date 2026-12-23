@@ -23,7 +23,7 @@
 # @verify=CI-LATENCY.6 web/walk gate job owns classify; non-required path filters; required workflows unfiltered
 # @verify=CI-LATENCY.7 same-repo PR rust-cache saves are PR-scoped; forks never save; main key distinct
 # @verify=CI-LATENCY.8 conveyor-ci-flow skill documents the new CI contract
-# @verify=ci-followup.queue-alarm.1 the queue_sweep script, tests and queue-alarm sweep job are absent and a reappearance is refused
+# @verify=ci-followup.queue-alarm.1 the queue_sweep script, tests and queue-alarm sweep job are present and their absence is refused
 # @verify=ci-followup.queue-alarm.4 merge_group runs are guarded from workflow concurrency cancellation, with mutation control
 # @verify=alarm-scope.1 the queue-alarm alarm job's write set is exactly its derived minimum and widening/narrowing mutants are refused
 # @verify=alarm-scope.2 every load-bearing write scope carries its per-action justification and stripping one is refused
@@ -49,6 +49,8 @@ if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TO
 # wired into CI through it (ci-public.yml job bodies are owned by #2635).
 bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
+# #3261: the static currency check for the preflight reusable-workflow SHA pin.
+bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
 grep -q 'python3 -I .claude/hooks/tests/test-guards.py' .github/workflows/ci-public.yml \
@@ -60,6 +62,12 @@ grep -q 'bash scripts/ci/tests/pr_state.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the pr_state fixtures in a CI step"; fail=1; }
 grep -q 'bash scripts/ci/tests/session_review.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the session-review fixtures in a CI step"; fail=1; }
+# #3377: a fixture nothing runs is not a gate. ci-public.yml runs the lane-truth fixture beside
+# the board contract fixtures, and early-gate runs it on every commit.
+grep -q 'bash scripts/ci/tests/lane_truth.sh' .github/workflows/ci-public.yml \
+  || { echo "FAIL: ci-public.yml does not run the lane_truth fixtures in a CI step"; fail=1; }
+grep -q 'check_fixture lane_truth scripts/ci/tests/lane_truth.sh' scripts/ci/early-gate.sh \
+  || { echo "FAIL: early-gate.sh does not run the lane_truth fixtures"; fail=1; }
 
 [ "$fail" -eq 0 ] || exit 1
 
@@ -157,7 +165,8 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
              'bash scripts/ci/tests/ci_shard_contract.sh' \
              'bash scripts/ci/tests/checks_shard_disk_reclaim.sh' \
              'bash scripts/ci/tests/shard_package_split.sh' \
-             'bash scripts/ci/tests/affected.sh'; do
+             'bash scripts/ci/tests/affected.sh' \
+             'bash scripts/ci/tests/merge_queue_latency.sh all'; do
     grep -qF -- "$cmd" <<<"$early" \
       || out+="checks-early does not run $cmd; "
     grep -qF -- "$cmd" <<<"$fast" \
@@ -1107,7 +1116,7 @@ def eval_toggle(value: str | None, event: str, ref: str, run_id: int) -> bool | 
     return {"true": True, "false": False}.get(value)
 
 
-# ── ci-followup.queue-alarm.1: sweep files/job absent; reappearance refused ─────────────────
+# ── ci-followup.queue-alarm.1: restored sweep files/job present; absence refused ────────────
 SWEEP_PATHS = (
     "scripts/ci/queue_sweep.py",
     "scripts/ci/tests/test_queue_sweep.py",
@@ -1116,19 +1125,66 @@ SWEEP_PATHS = (
 alarm_path = Path(".github/workflows/queue-alarm.yml")
 
 
+def _alarm_job(active: str, name: str) -> str:
+    lines = active.splitlines()
+    start = next((i for i, line in enumerate(lines) if line == f"  {name}:"), None)
+    if start is None:
+        return ""
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        line = lines[j]
+        if line.startswith("  ") and not line.startswith("    ") and line.rstrip().endswith(":"):
+            end = j
+            break
+    return "\n".join(lines[start:end])
+
+
 def sweep_gaps(exists, alarm_text: str, workflow_texts: list[tuple[str, str]]) -> list[str]:
-    gaps = [f"{p} is present" for p in SWEEP_PATHS if exists(p)]
+    gaps = [f"{p} is absent" for p in SWEEP_PATHS if not exists(p)]
     active = "\n".join(
         l for l in alarm_text.splitlines() if not l.lstrip().startswith("#")
     )
-    if re.search(r"^  sweep:", active, re.M):
-        gaps.append("queue-alarm.yml still has a sweep job")
-    if "queue_sweep" in active or "queue-sweep" in active:
-        gaps.append("queue-alarm.yml still references queue_sweep")
+    sweep = _alarm_job(active, "sweep")
+    if not sweep:
+        gaps.append("queue-alarm.yml has no sweep job")
+    else:
+        for token in (
+            "runs-on: arc-small",
+            "github.event_name == 'workflow_run'",
+            "github.event.workflow_run.event == 'merge_group'",
+            "github.event.workflow_run.name == 'ci'",
+            "github.event.workflow_run.name == 'web'",
+            "github.event.workflow_run.name == 'walk'",
+            "group: queue-sweep",
+            "cancel-in-progress: false",
+            "actions: write",
+            "contents: read",
+            "pull-requests: read",
+            "TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}",
+            "scripts/ci/queue_sweep.py --repo \"$GITHUB_REPOSITORY\"",
+            "--run-id \"$TRIGGER_RUN_ID\" --apply",
+            "persist-credentials: false",
+        ):
+            if token not in sweep:
+                gaps.append(f"sweep job missing {token!r}")
+        if "contents: write" in sweep or "issues: write" in sweep or "pull-requests: write" in sweep:
+            gaps.append("sweep job carries a write permission beyond actions: write")
+        if "queue-sweep-${{" in sweep:
+            gaps.append("sweep job concurrency is keyed per triggering run; use one global queue-sweep group")
+    if not re.search(r'workflows:\s*\["ci",\s*"web",\s*"walk"\]', active):
+        gaps.append("workflow_run.workflows does not list ci, web and walk")
+    if not re.search(r"types:\s*\[[^\]]*\brequested\b[^\]]*\bin_progress\b[^\]]*\]", active):
+        gaps.append("workflow_run.types is missing requested/in_progress")
+    if re.search(r"^  (push|merge_group):", active, re.M):
+        gaps.append("queue-alarm.yml carries a direct push/merge_group trigger")
     for name, text in workflow_texts:
+        if name == "queue-alarm.yml":
+            continue
         act = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
         if "queue_sweep" in act or "queue-sweep" in act:
-            gaps.append(f"{name} still references queue_sweep")
+            gaps.append(f"{name} unexpectedly references queue_sweep")
+    if "queue_sweep" not in active:
+        gaps.append("queue-alarm.yml does not reference queue_sweep.py")
     return gaps
 
 
@@ -1142,14 +1198,35 @@ q1 = sweep_gaps(lambda p: Path(p).exists(), alarm_text, all_workflows)
 report(
     "ci-followup.queue-alarm.1",
     q1,
-    "queue_sweep.py, its tests and the queue-alarm sweep job are absent; reappearance is refused",
+    "queue_sweep.py, its tests and the queue-alarm sweep job are present with the merge_group-only guard; absence is refused",
 )
+
+
+def _alarm_without_sweep(text: str) -> str:
+    marker = "\n  sweep:"
+    return text.split(marker, 1)[0] + "\n" if marker in text else text
+
+
+def _alarm_without_merge_guard(text: str) -> str:
+    marker = "\n  sweep:"
+    if marker not in text:
+        return text
+    head, tail = text.split(marker, 1)
+    tail = tail.replace(
+        "github.event.workflow_run.event == 'merge_group'",
+        "github.event.workflow_run.event == 'push'",
+        1,
+    )
+    return head + marker + tail
+
+
 for mutant_name, mutant_gaps in (
-    ("queue_sweep.py reappears", sweep_gaps(lambda p: Path(p).exists() or p == SWEEP_PATHS[0], alarm_text, all_workflows)),
-    ("test_queue_sweep.py reappears", sweep_gaps(lambda p: Path(p).exists() or p == SWEEP_PATHS[1], alarm_text, all_workflows)),
-    ("queue_sweep.sh reappears", sweep_gaps(lambda p: Path(p).exists() or p == SWEEP_PATHS[2], alarm_text, all_workflows)),
-    ("sweep job reappears", sweep_gaps(lambda p: Path(p).exists(), alarm_text + "\n  sweep:\n    runs-on: arc-small\n", all_workflows)),
-    ("workflow references queue_sweep", sweep_gaps(lambda p: Path(p).exists(), alarm_text, all_workflows + [("mutant.yml", "run: python3 scripts/ci/queue_sweep.py --apply\n")])),
+    ("queue_sweep.py absent", sweep_gaps(lambda p: Path(p).exists() and p != SWEEP_PATHS[0], alarm_text, all_workflows)),
+    ("test_queue_sweep.py absent", sweep_gaps(lambda p: Path(p).exists() and p != SWEEP_PATHS[1], alarm_text, all_workflows)),
+    ("queue_sweep.sh absent", sweep_gaps(lambda p: Path(p).exists() and p != SWEEP_PATHS[2], alarm_text, all_workflows)),
+    ("sweep job absent", sweep_gaps(lambda p: Path(p).exists(), _alarm_without_sweep(alarm_text), all_workflows)),
+    ("sweep without merge_group guard", sweep_gaps(lambda p: Path(p).exists(), _alarm_without_merge_guard(alarm_text), all_workflows)),
+    ("stray workflow references queue_sweep", sweep_gaps(lambda p: Path(p).exists(), alarm_text, all_workflows + [("mutant.yml", "run: python3 scripts/ci/queue_sweep.py --apply\n")])),
 ):
     if not mutant_gaps:
         print(f"FAIL: ci-followup.queue-alarm.1 mutation control did not refuse {mutant_name}")
@@ -2097,15 +2174,11 @@ def cache_gaps(ci_text: str) -> list[str]:
             gaps.append(f"{job}: main cache shared-key is {main_key!r}, not checks")
         main_save = yaml_field(main, "save-if")
         try:
-            for name in ("same_repo_pr", "fork_pr"):
+            for name in ("same_repo_pr", "fork_pr", "merge_group"):
                 if eval_gh_expr(main_save, contexts[name]):
                     gaps.append(f"{job}: main cache can be saved on {name} (eviction risk)")
             if not eval_gh_expr(main_save, contexts["push_main"]):
                 gaps.append(f"{job}: main cache is never saved on push to main")
-            if job in ("checks-build", "checks-doc") and not eval_gh_expr(
-                main_save, contexts["merge_group"]
-            ):
-                gaps.append(f"{job}: main cache is not saved on merge_group")
         except (ValueError, TypeError) as exc:
             gaps.append(f"{job}: unparseable main cache condition ({exc})")
     return gaps
@@ -2132,6 +2205,9 @@ else:
         ("main saved by PR",
          "save-if: ${{ github.ref == 'refs/heads/main' }}",
          "save-if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}"),
+        ("merge_group write-only save allowed",
+         "save-if: ${{ github.ref == 'refs/heads/main' }}",
+         "save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}"),
     ):
         mutant = wf_text.replace(old, new, 1)
         if mutant == wf_text or not cache_gaps(mutant):

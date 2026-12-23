@@ -38,7 +38,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  publish:
+  publish-record:
     # The public pack and its record are a public-repository surface (#922).
     if: ${{ !github.event.repository.private }}
     permissions:

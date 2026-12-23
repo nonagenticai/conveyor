@@ -14,7 +14,8 @@
 //! `{model, messages}` with the image as an `image_url` data URI. The engine reads the stored
 //! document under the caller's tenant, encodes its verified bytes, and sends the prompt and
 //! image in one user turn; the provider's answer is returned unchanged. The model is the row's
-//! top-level `model` (folded into settings by the engine), otherwise [`DEFAULT_MODEL`].
+//! top-level `model` (folded into settings by the engine); a registration without one is refused
+//! before any call — there is no platform default.
 
 use std::borrow::Cow;
 
@@ -32,10 +33,6 @@ pub const SERVICE: &str = "vlm";
 
 /// The canonical sealed credential the tenant registers for `vlm`.
 pub const TOKEN_SECRET: &str = "vlm.token";
-
-/// The model the live vision host serves by default; a tenant registration may override it
-/// through its closed `settings.model`.
-pub const DEFAULT_MODEL: &str = "mlx-community/Qwen2-VL-2B-Instruct-4bit";
 
 /// The image media types the provider's chat contract accepts.
 pub const ACCEPTED_MEDIA_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/webp", "image/gif"];
@@ -57,7 +54,7 @@ pub fn request_body(
             ),
         }]));
     }
-    let model = crate::analysis::provider_model(SERVICE, DEFAULT_MODEL, settings)?;
+    let model = crate::analysis::provider_model(SERVICE, settings)?;
     let image = crate::analysis::document_data_uri(content_type, bytes);
     Ok(json!({
         "model": model,
@@ -197,6 +194,8 @@ mod tests {
     fn request_body_refuses_malformed_settings() {
         let png = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
         for (settings, field) in [
+            (serde_json::json!({}), "settings.model"),
+            (serde_json::json!({"model": null}), "settings.model"),
             (serde_json::json!({"model": "   "}), "settings.model"),
             (serde_json::json!("not-an-object"), "settings"),
         ] {
@@ -207,5 +206,11 @@ mod tests {
             assert_eq!(error.errors[0].field, field);
             assert_eq!(error.errors[0].code, "invalid_setting");
         }
+        let missing = request_body("hi", "image/png", &png, None)
+            .expect_err("a registration without settings must refuse");
+        assert_eq!(missing.status, 422, "{}", missing.detail);
+        assert_eq!(missing.errors.len(), 1, "{:?}", missing.errors);
+        assert_eq!(missing.errors[0].field, "settings.model");
+        assert_eq!(missing.errors[0].code, "invalid_setting");
     }
 }

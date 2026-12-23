@@ -101,7 +101,7 @@ async fn seed_analysis_catalogue(pg: &support::Pg, seeded: &support::Seeded) {
         .expect("the code_quality_analysis type file applies");
 }
 
-/// Seal the tenant's `laya.token` so `laya.judge` is configured.
+/// Seal the tenant's `decision_model.token` so `laya.judge` is configured.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -109,7 +109,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )

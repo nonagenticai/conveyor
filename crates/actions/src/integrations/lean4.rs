@@ -7,7 +7,7 @@
 //! and idempotent.
 //!
 //! The licence bearer is the tenant's sealed [`LEAN4_TOKEN_SECRET`], the same shape the
-//! inference client uses (`inference.token`): a missing secret is a typed `503` before the
+//! inference client uses (`llm_medium.token`): a missing secret is a typed `503` before the
 //! call, never an anonymous request that the service answers `401`. The health path is public,
 //! so the toolkit's probe does not need the credential.
 //!

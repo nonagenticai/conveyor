@@ -133,21 +133,19 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
     let pool = db::connect(&database_url, 5).await?;
-    let sealer = match config.secret_kek.as_ref() {
-        Some(kek) => {
-            match conveyor_inference_router::tenant_provider::Sealer::from_base64(kek.expose()) {
-                Ok(sealer) => Some(sealer),
-                Err(error) => {
-                    tracing::error!(%error, "INFERENCE_ROUTER_SECRET_KEK is not a base64 32-byte key; BYO provider writes will be refused");
-                    None
-                }
+    let sealer = if config.secret_kek.is_none() {
+        tracing::warn!("INFERENCE_ROUTER_SECRET_KEK is unset; BYO provider writes will be refused");
+        None
+    } else {
+        match conveyor_inference_router::tenant_provider::Sealer::from_config(&config) {
+            Ok(sealer) => sealer,
+            Err(error) => {
+                tracing::error!(
+                    %error,
+                    "INFERENCE_ROUTER_SECRET_KEK ring is not a valid base64 32-byte key set; BYO provider writes will be refused"
+                );
+                None
             }
-        }
-        None => {
-            tracing::warn!(
-                "INFERENCE_ROUTER_SECRET_KEK is unset; BYO provider writes will be refused"
-            );
-            None
         }
     };
     let slot_wait = std::time::Duration::from_secs_f64(config.provider_slot_wait_seconds);

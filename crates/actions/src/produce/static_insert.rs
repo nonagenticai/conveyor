@@ -330,6 +330,7 @@ async fn media_render_static_insert(
         name: Some(name),
         html: Some(html),
         input: None,
+        ..Default::default()
     };
     enqueue_render_html(tx, &ctx, render).await
 }
