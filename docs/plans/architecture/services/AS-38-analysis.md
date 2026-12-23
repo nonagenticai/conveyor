@@ -15,7 +15,8 @@ Layer: application · Capability: **C-13** Content analysis · Business service:
 Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 [`capability-model.md`](../capability-model.md) §5, §6.
 
-> **Catalogue status.** Deferred service id from `service-catalogue.md` §3.2; its `analyse.*`
+> **Catalogue status.** Delivered service id in `service-catalogue.md` §3.1 (44 delivered, 0
+> deferred in §3.2); its `analyse.*`
 > family (18 actions) is served in `docs/design/data/actions.json` (version 1), and the acceptance
 > tests named below exist in `crates/actions/tests/`. Delivery project: M5B.
 

@@ -102,5 +102,5 @@ diff.
 - Absorption and inventory: `docs/plans/05-W2V-ABSORPTION.md`,
   `docs/plans/04-TOOL-ESTATE-INVENTORY.md`
 - Spec and artefacts: `docs/plans/merqi/M5T/tool-estate-spec.md` (written); `architecture-analysis.md`
-  and `statement-of-architecture-work.md` (to create)
+  and `statement-of-architecture-work.md` (both written)
 - Programme contract: M2, the gate for M5A–M5C

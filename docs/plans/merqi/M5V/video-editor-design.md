@@ -15,8 +15,9 @@ Status: design. This document is the build contract for the M5V delivery: a full
 non-linear editor inside the conveyor web app, with AI proposals a human decides, preview and
 proxy, partial re-render on the existing media executor, collaboration and tenant-isolated media
 services. It contains no private hostname, repository slug or credential. Every action name,
-scope and executor kind below is a declaration to be implemented; counts that can move as slices
-land are owned by the registry tests, not by this prose.
+scope and executor kind below is declared in `docs/design/data/actions.json` and implemented in
+the action modules; counts that can move as slices land are owned by the registry tests, not by
+this prose.
 
 ## 1. Authority and decisions
 
@@ -929,6 +930,6 @@ the design, schema and unit tests do not.
 | Code | Cards, card types and the claim columns the studio does not use | `crates/store/src/card.rs` |
 | Code | The Leptos route table and screen pattern | `apps/web/src/app.rs`, `apps/web/src/screens/documents.rs` |
 | Code | Collaboration threads, messages and resolution | `crates/store/src/collaboration.rs` |
-| Test | Timeline actions and history | `crates/actions/tests/studio_timeline.rs` (to create) |
-| Test | Render, partial re-render and loudness | `apps/media/tests/render_timeline.rs` (to create) |
-| Test | Studio end to end | `apps/web/e2e/studio-end-to-end.spec.ts` (to create) |
+| Test | Timeline actions and history | `crates/actions/tests/studio_timeline.rs` |
+| Test | Render, partial re-render and loudness | `apps/media/tests/render_timeline.rs` |
+| Test | Studio end to end | `apps/web/e2e/studio-end-to-end.spec.ts` |

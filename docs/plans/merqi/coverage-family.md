@@ -110,21 +110,26 @@ Feature: coverage reads are served, read-only and honest about what is unmeasure
 - No migration: migration 0262 is not created; derived reads over existing rows and
   compile-time embedded snapshots need no schema change.
 
-## Procedure lines that remain `to create` (peer-owned file, not edited here)
+## Procedure lines now name the served `coverage.*` actions (measured at HEAD)
 
-`docs/plans/procedures/architecture-and-pm-procedures.md` remains peer-owned; the following
-lines should be updated by its owner once integration lands:
+`docs/plans/procedures/architecture-and-pm-procedures.md` is peer-owned and already names the
+served `coverage.*` family; no `to create` placeholder remains on these lines:
 
-- PR-ARCH-03 step 2 (around line 241): `**to create** (a coverage-census read action; no
-  coverage.* family exists)` → now served as `coverage.census` (locally built source; preflight
-  pending; live-pending).
-- PR-ARCH-05 step 3 (around line 381): `**to create** (a coverage read action)` → now served as
-  `coverage.read`.
-- PR-ARCH-05 step 4 (around line 385): `**to create** (a coverage-diff action)` → now served as
-  `coverage.diff`.
-- §5 "The run path and the action families are targets" (around line 1318): the sentence naming
-  the coverage read/diff as having no served action today should point at the `coverage.*` family
-  (locally built source; preflight pending; live-pending).
+- PR-ARCH-03 step 2 (line 257): `coverage.census` and `coverage.read` collect the coverage census,
+  action census and project rows beside `projects.get`, `architecture.repository_search`.
+- PR-ARCH-05 step 3 (line 398): `coverage.read` reads each project's measured status beside
+  `projects.get`, `proofs.list`.
+- PR-ARCH-05 step 4 (line 400): `coverage.diff` computes the entry/exit state and the
+  declared/computed tranche difference.
+- §5 "The run path and the action families are targets" (lines 1358–1361): states that the
+  coverage census/read/diff in PR-ARCH-03 and PR-ARCH-05 are served by `coverage.census`,
+  `coverage.read` and `coverage.diff`, and that every action name in the document resolves in
+  `docs/design/data/actions.json` (1382 actions).
+
+The three actions are built locally (`crates/actions/src/coverage.rs`,
+`crates/store/src/coverage.rs`) and checked by `scripts/ci/tests/merqi_coverage_family.sh`;
+preflight pending and live-pending remain: registration in the deployed action manifest and a
+live call are still live-pending.
 
 ## Definition of Done
 
@@ -141,7 +146,7 @@ lines should be updated by its owner once integration lands:
 | A deployed tenant calls `coverage.census` and reads the served catalogue and its own project/tranche census | live-pending |
 | A deployed tenant calls `coverage.read` for a project and reads declared state beside the recorded state and evidence | live-pending |
 | A deployed tenant calls `coverage.diff` for a tranche and sees the observed declared-vs-recorded difference | live-pending |
-| The `coverage.*` actions are registered in the deployed action manifest and the procedure `to create` lines are reconciled by their owner | live-pending |
+| The `coverage.*` actions are registered in the deployed action manifest and the served procedure lines resolve in the deployed tenant | live-pending |
 
 ## Sources
 

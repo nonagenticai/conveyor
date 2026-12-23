@@ -15,7 +15,8 @@ Layer: application · Capability: **C-12** Content production · Business servic
 Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 [`capability-model.md`](../capability-model.md) §5, §6.
 
-> **Catalogue status.** Deferred service id from `service-catalogue.md` §3.2; its `media.*` (29
+> **Catalogue status.** Delivered service id in `service-catalogue.md` §3.1 (44 delivered, 0
+> deferred in §3.2); its `media.*` (29
 > actions) and `studio.*` (24 actions) families are served in `docs/design/data/actions.json`
 > (version 1), and the acceptance tests named below exist in `crates/actions/tests/`. Delivery
 > projects: M5V, ASSET.
