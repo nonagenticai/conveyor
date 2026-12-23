@@ -851,6 +851,10 @@ DATA=(
   # session 25 (2026-12-23): M0 merqi programme-registration acceptance (10 scenarios); its
   # build-docs scenario regenerates only when `build-docs.py --check` is not already green.
   "bash scripts/ci/tests/merqi_m0_registration.sh"
+  # session 25 (2026-12-23): tracked-input standards-coverage checks (map parity, spec/standard,
+  # manifest clauses, live actions); snapshot-dependent checks are skipped and named by
+  # --static-only (never a full-coverage verdict).
+  "python3 scripts/check-standards-coverage.py --check --static-only"
 )
 
 

@@ -60,11 +60,11 @@ chk "design-pack --self-test passes" "$?" "0"
 # (DIAG.1–6), and session-23 WP harnesses (29 scenarios), plus WEBREAD.1–3, PRARCH.1–3 and CU1.1–12 → 487 commands, 162/162/163
 # session 24 adds the UML profile, standard diagram types, service BDD, live-act, ADMC.6 and
 # studio/DB checks → 514 commands, 171/171/172
-# session 25 adds merqi_m0_registration.sh (10 M0 scenarios, one command) → 515 commands,
-# 171/172/172
+# session 25 adds merqi_m0_registration.sh (10 M0 scenarios, one command) and the tracked-input
+# standards-coverage static check → 516 commands, 172/172/172
 # (the design-pack.sh --self-test enforces its own balance rule).
-chk "the three data parts are balanced 171/172/172 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "171/172/172" ] && echo yes || echo "$part_sizes")" "yes"
+chk "the three data parts are balanced 172/172/172 and partition DATA" \
+  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "172/172/172" ] && echo yes || echo "$part_sizes")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 # #3161/#3162: every @verify scenario of the two new lane harnesses runs in the one data list.
