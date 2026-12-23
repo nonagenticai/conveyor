@@ -238,6 +238,7 @@ async fn the_ledger_reads_back_one_call() {
 ///
 /// @verify=imagegen-published-timeout-1200
 /// @verify=imagegen-published-timeout-1500
+/// @verify=imagegen-fresh-publish-timeout-1500
 #[tokio::test]
 async fn the_published_tool_timeout_is_its_actions_budget_clamped_to_the_broker_cap() {
     let fixture = Fixture::new().await;
@@ -274,5 +275,223 @@ async fn the_published_tool_timeout_is_its_actions_budget_clamped_to_the_broker_
     assert!(
         timeout_secs > 900,
         "the row must outlast the image host's own 900 s ceiling"
+    );
+}
+
+/// #3532 (follow-up to #3501/#3503) — migration 0270 backfills pre-existing published
+/// `media.generate_image` rows left behind by content-idempotent publishing.
+///
+/// A fresh database already carries the backfill migration, so this test reconstructs the
+/// pre-0270 data state: a published row at 300 s (the live `image_gen.generate` v1/v2 value), a
+/// row below 1,500 s, a row already at 1,500 s, a draft row, rows for other actions (including one
+/// with a deliberate timeout class), then applies the migration SQL itself. Only the published
+/// `media.generate_image` rows below 1,500 s move; a 1,501 s insert is still refused by the CHECK.
+///
+/// @verify=imagegen-existing-row-backfill-1500
+#[tokio::test]
+async fn existing_media_generate_image_rows_backfill_to_1500() {
+    const MIGRATION: &str = include_str!("../../../migrations/0270_tool_row_timeout_backfill.sql");
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("a scoped write");
+    let toolkit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter, owner, status)
+         VALUES ($1, 'image_gen', 1, 'Image generation', 'image_gen', 'none', 'platform', 'published')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the published toolkit");
+
+    async fn insert_row(
+        tx: &mut sqlx::PgConnection,
+        tenant: TenantId,
+        toolkit_id: Uuid,
+        key: &str,
+        timeout_secs: i32,
+        timeout_class: Option<&str>,
+        handler_action: &str,
+        status: &str,
+    ) {
+        sqlx::query(
+            "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                               timeout_class, handler_action, status)
+             VALUES ($1, $2, $3, '{\"type\": \"object\"}'::jsonb, 'spend', $4, $5, $6, $7)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(toolkit_id)
+        .bind(key)
+        .bind(timeout_secs)
+        .bind(timeout_class)
+        .bind(handler_action)
+        .bind(status)
+        .execute(&mut *tx)
+        .await
+        .expect("insert the pre-existing tool row");
+    }
+
+    insert_row(
+        &mut tx,
+        tenant,
+        toolkit_id,
+        "generate",
+        300,
+        None,
+        "media.generate_image",
+        "published",
+    )
+    .await;
+    insert_row(
+        &mut tx,
+        tenant,
+        toolkit_id,
+        "generate_1200",
+        1200,
+        None,
+        "media.generate_image",
+        "published",
+    )
+    .await;
+    insert_row(
+        &mut tx,
+        tenant,
+        toolkit_id,
+        "generate_classed",
+        300,
+        Some("standard"),
+        "media.generate_image",
+        "published",
+    )
+    .await;
+    insert_row(
+        &mut tx,
+        tenant,
+        toolkit_id,
+        "generate_1500",
+        1500,
+        None,
+        "media.generate_image",
+        "published",
+    )
+    .await;
+    insert_row(
+        &mut tx,
+        tenant,
+        toolkit_id,
+        "generate_draft",
+        300,
+        None,
+        "media.generate_image",
+        "draft",
+    )
+    .await;
+    insert_row(
+        &mut tx,
+        tenant,
+        toolkit_id,
+        "generate_retired",
+        300,
+        None,
+        "media.generate_image",
+        "retired",
+    )
+    .await;
+    insert_row(
+        &mut tx,
+        tenant,
+        toolkit_id,
+        "other_action",
+        300,
+        None,
+        "produce.speech",
+        "published",
+    )
+    .await;
+    insert_row(
+        &mut tx,
+        tenant,
+        toolkit_id,
+        "other_action_classed",
+        300,
+        Some("standard"),
+        "coding_jobs.get",
+        "published",
+    )
+    .await;
+    sqlx::raw_sql(MIGRATION)
+        .execute(&mut *tx)
+        .await
+        .expect("apply migration 0270");
+
+    let rows: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT key, timeout_secs FROM tool WHERE tenant_id = $1 AND toolkit_id = $2 ORDER BY key",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .fetch_all(&mut *tx)
+    .await
+    .expect("read the tool rows after the backfill");
+    tx.commit().await.expect("commit the backfill");
+
+    let by_key: std::collections::HashMap<&str, i32> = rows
+        .iter()
+        .map(|(key, secs)| (key.as_str(), *secs))
+        .collect();
+    assert_eq!(
+        by_key["generate"], 1_500,
+        "a pre-existing published image row at 300 s is backfilled"
+    );
+    assert_eq!(
+        by_key["generate_1200"], 1_500,
+        "a published image row below 1,500 s is backfilled"
+    );
+    assert_eq!(
+        by_key["generate_classed"], 1_500,
+        "a published image row targeting this action is backfilled"
+    );
+    assert_eq!(
+        by_key["generate_1500"], 1_500,
+        "a row already at 1,500 s is preserved"
+    );
+    assert_eq!(
+        by_key["generate_draft"], 300,
+        "a draft row is not backfilled"
+    );
+    assert_eq!(
+        by_key["generate_retired"], 300,
+        "a retired row is not backfilled"
+    );
+    assert_eq!(
+        by_key["other_action"], 300,
+        "another action's row is untouched"
+    );
+    assert_eq!(
+        by_key["other_action_classed"], 300,
+        "another action's deliberate class row is untouched"
+    );
+
+    let mut refused = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("a scoped write for the CHECK refusal");
+    let error = sqlx::query(
+        "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                           handler_action, status)
+         VALUES ($1, $2, 'over_cap', '{\"type\": \"object\"}'::jsonb, 'spend', 1501,
+                 'media.generate_image', 'published')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .execute(&mut *refused)
+    .await
+    .expect_err("the 1..=1,500 CHECK must refuse 1,501 s");
+    assert!(
+        error.to_string().contains("tool_timeout_secs_check"),
+        "the refusal names the timeout CHECK: {error}"
     );
 }
