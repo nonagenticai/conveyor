@@ -3363,22 +3363,39 @@ fn media_units(
 /// ten-minute bound as the in-flight idempotency wait, so an absurd header cannot park a retry.
 const MAX_UPSTREAM_RETRY_AFTER_SECS: u16 = idempotency::MAX_IN_FLIGHT_WAIT_SECS as u16;
 
-/// The upstream's `Retry-After` in whole seconds: a delay-seconds value, or an HTTP-date
-/// (IMF-fixdate, which `parse_from_rfc2822` accepts; a date in the past is zero). A missing,
-/// non-UTF-8 or unparseable value is `None` — no hint, never a guessed wait — and a valid value
-/// is clamped to [`MAX_UPSTREAM_RETRY_AFTER_SECS`]. Mirrors the inference router's parser.
+/// The upstream's `Retry-After` in whole seconds.
+///
+/// A `1*DIGIT` delay-seconds value is parsed digit by digit with saturation, so a valid value
+/// larger than `u64::MAX` clamps to [`MAX_UPSTREAM_RETRY_AFTER_SECS`] instead of reading as no
+/// hint. Otherwise the value is an RFC 9110 §5.6.7 HTTP-date — IMF-fixdate, obsolete RFC 850 or
+/// asctime — and the remaining whole seconds are carried; a date in the past is zero. A
+/// missing, non-UTF-8 or unparseable value is `None` — no hint, never a guessed wait — and a
+/// valid value is clamped to [`MAX_UPSTREAM_RETRY_AFTER_SECS`].
 fn upstream_retry_after_secs(headers: &reqwest::header::HeaderMap) -> Option<u16> {
     let value = headers
         .get(reqwest::header::RETRY_AFTER)?
         .to_str()
         .ok()?
         .trim();
-    let seconds = if let Ok(seconds) = value.parse::<u64>() {
+    if value.is_empty() {
+        return None;
+    }
+    let seconds = if value.bytes().all(|byte| byte.is_ascii_digit()) {
+        let mut seconds: u64 = 0;
+        for byte in value.bytes() {
+            seconds = seconds
+                .saturating_mul(10)
+                .saturating_add(u64::from(byte - b'0'));
+            if seconds >= u64::from(MAX_UPSTREAM_RETRY_AFTER_SECS) {
+                return Some(MAX_UPSTREAM_RETRY_AFTER_SECS);
+            }
+        }
         seconds
     } else {
-        let when = chrono::DateTime::parse_from_rfc2822(value).ok()?;
-        let wait = when.with_timezone(&chrono::Utc) - chrono::Utc::now();
-        wait.num_seconds().max(0) as u64
+        let when = httpdate::parse_http_date(value).ok()?;
+        when.duration_since(std::time::SystemTime::now())
+            .unwrap_or_default()
+            .as_secs()
     };
     Some(seconds.min(u64::from(MAX_UPSTREAM_RETRY_AFTER_SECS)) as u16)
 }
@@ -5517,52 +5534,47 @@ mod tests {
     fn a_valid_upstream_retry_after_is_parsed_and_bounded() {
         let mut headers = reqwest::header::HeaderMap::new();
         assert_eq!(upstream_retry_after_secs(&headers), None, "missing header");
-        headers.insert(
-            reqwest::header::RETRY_AFTER,
-            "5".parse::<reqwest::header::HeaderValue>().unwrap(),
-        );
-        assert_eq!(upstream_retry_after_secs(&headers), Some(5));
-        headers.insert(
-            reqwest::header::RETRY_AFTER,
-            "999999".parse::<reqwest::header::HeaderValue>().unwrap(),
-        );
+        let mut set = |raw: &str| {
+            headers.insert(
+                reqwest::header::RETRY_AFTER,
+                raw.parse::<reqwest::header::HeaderValue>().unwrap(),
+            );
+            upstream_retry_after_secs(&headers)
+        };
+        assert_eq!(set("5"), Some(5));
+        assert_eq!(set("999999"), Some(MAX_UPSTREAM_RETRY_AFTER_SECS));
         assert_eq!(
-            upstream_retry_after_secs(&headers),
+            set("18446744073709551616"),
             Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
-            "an oversized delta is clamped"
+            "a 1*DIGIT value beyond u64::MAX still clamps rather than reading as no hint"
         );
-        headers.insert(
-            reqwest::header::RETRY_AFTER,
-            "not-a-number"
-                .parse::<reqwest::header::HeaderValue>()
-                .unwrap(),
-        );
+        assert_eq!(set("not-a-number"), None, "an invalid value is no hint");
+        assert_eq!(set("5.5"), None, "a fractional delta is not 1*DIGIT");
+        assert_eq!(set(""), None, "an empty value is no hint");
         assert_eq!(
-            upstream_retry_after_secs(&headers),
-            None,
-            "an invalid value is no hint"
-        );
-        headers.insert(
-            reqwest::header::RETRY_AFTER,
-            "Wed, 21 Oct 2015 07:28:00 GMT"
-                .parse::<reqwest::header::HeaderValue>()
-                .unwrap(),
-        );
-        assert_eq!(
-            upstream_retry_after_secs(&headers),
+            set("Wed, 21 Oct 2015 07:28:00 GMT"),
             Some(0),
-            "a past HTTP-date is zero"
-        );
-        headers.insert(
-            reqwest::header::RETRY_AFTER,
-            "Wed, 21 Oct 2099 07:28:00 GMT"
-                .parse::<reqwest::header::HeaderValue>()
-                .unwrap(),
+            "a past IMF-fixdate is zero"
         );
         assert_eq!(
-            upstream_retry_after_secs(&headers),
+            set("Wed, 21 Oct 2099 07:28:00 GMT"),
             Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
-            "a far-future HTTP-date is clamped"
+            "a far-future IMF-fixdate is clamped"
+        );
+        assert_eq!(
+            set("Sunday, 06-Nov-94 08:49:37 GMT"),
+            Some(0),
+            "an obsolete RFC 850 date in the past is zero"
+        );
+        assert_eq!(
+            set("Sun Nov  6 08:49:37 1994"),
+            Some(0),
+            "an obsolete asctime date in the past is zero"
+        );
+        assert_eq!(
+            set("Wed Oct 21 07:28:00 2099"),
+            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+            "a far-future asctime date is clamped"
         );
     }
 
