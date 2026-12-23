@@ -9,7 +9,7 @@
 # @verify=D100REG.1  the live register carries spec-d100 without changing other rows.
 #   Prepared state: the SPEC §15.1 D100 source row exists and matches the prepared row
 #   content and pinned content_sha256; the seed expects 110 rows (41 adr + 69 spec,
-#   approved 105) after ADR 0041; the prepared live act names
+#   approved 105) after ADR 0042; the prepared live act names
 #   `scripts/seed-adr-register.py --apply` through `decisions.*` and the idempotent
 #   re-run expectation; the live row is honestly recorded as live-pending. Negative
 #   fixtures: an invented live row claimed present, a hash mismatch, and a
@@ -17,8 +17,8 @@
 #
 # @verify=D100REG.2  the published pack and register check agree with the 110-row seed.
 #   Prepared state: the published pack is measured (118 adr rows, no spec-d100, no
-#   adr-0041, generated 2026-12-21); check-registers --only adr exits 0 with 1 P1 finding
-#   adr_missing_row adr-0041 (recorded honestly, live-pending until the pack refresh) and
+#   adr-0042, generated 2026-12-21); check-registers --only adr exits 0 with 1 P1 finding
+#   adr_missing_row adr-0042 (recorded honestly, live-pending until the pack refresh) and
 #   does not cover SPEC spec-dNN rows, so the missing spec-d100 is recorded honestly as
 #   absent; seed_adr_register exits 1 for the same missing row. Negative fixtures: a
 #   missing spec-d100 in the pack claimed present or claimed clean, or a 0-finding run
@@ -256,8 +256,8 @@ if pp.get("spec_d100_status") != "absent":
     err("evidence published_pack.spec_d100_status must be 'absent' in the prepared state")
 if pp.get("check_registers_clean_for_d100") is not False:
     err("evidence claims check-registers clean for D100 while spec-d100 is missing from the pack")
-if pp.get("adr_0041_missing_row") is not True:
-    err("evidence must record the measured adr_0041_missing_row true (live-pending)")
+if pp.get("adr_0042_missing_row") is not True:
+    err("evidence must record the measured adr_0042_missing_row true (live-pending)")
 if pp.get("adr_rows") != len(adr_pack):
     err(f"evidence published_pack.adr_rows {pp.get('adr_rows')} != measured {len(adr_pack)}")
 if pp.get("governed_assets") != len(rows):
@@ -269,16 +269,16 @@ if pp.get("last_spec_key") != last_spec:
 if pp.get("check_registers_exit_code") != 0:
     err("evidence must record the measured check-registers exit 0 (with its P1 finding)")
 if pp.get("check_registers_findings") != 1:
-    err("evidence must record the measured 1 check-registers finding (adr_missing_row adr-0041)")
+    err("evidence must record the measured 1 check-registers finding (adr_missing_row adr-0042)")
 finding = pp.get("check_registers_finding") or {}
-if finding.get("check") != "adr_missing_row" or finding.get("subject") != "adr-0041":
-    err("evidence check_registers_finding must be adr_missing_row adr-0041 (live-pending until pack refresh)")
+if finding.get("check") != "adr_missing_row" or finding.get("subject") != "adr-0042":
+    err("evidence check_registers_finding must be adr_missing_row adr-0042 (live-pending until pack refresh)")
 counts = pp.get("check_registers_counts") or {}
 if counts.get("P1") != 1 or counts.get("adr_rows") != len(adr_pack):
     err(f"evidence check_registers_counts must pin P1=1, adr_rows={len(adr_pack)}")
 st = measured.get("seed_test_on_pack") or {}
 if st.get("exit_code") != 1:
-    err("evidence measured.seed_test_on_pack.exit_code must be 1 (adr_missing_row adr-0041, live-pending)")
+    err("evidence measured.seed_test_on_pack.exit_code must be 1 (adr_missing_row adr-0042, live-pending)")
 note = str(pp.get("check_registers_note") or "").lower()
 if "does not walk" not in note and "file-backed" not in note:
     err("evidence check_registers_note must state that check-registers covers file-backed ADRs only")
@@ -381,7 +381,7 @@ check_d100reg_2() {
   local out rc tmp
 
   # The register check over the published pack: exit 0 with the one measured P1 finding
-  # adr_missing_row adr-0041 (the 110-row seed includes ADR 0041; the pack is the 118-row
+  # adr_missing_row adr-0042 (the 110-row seed includes ADR 0042; the pack is the 118-row
   # 2026-12-21 snapshot), 118 adr rows, no content mismatch.
   set +e
   out="$("$py" -I scripts/check-registers.py --snapshot docs/design/data --only adr 2>&1)"
@@ -393,7 +393,7 @@ check_d100reg_2() {
     fail=1
     return 0
   fi
-  for needle in '"findings": 1' '"adr_rows": 118' '"check": "adr_missing_row"' '"subject": "adr-0041"'; do
+  for needle in '"findings": 1' '"adr_rows": 118' '"check": "adr_missing_row"' '"subject": "adr-0042"'; do
     if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
       echo "FAIL: D100REG.2 check-registers output missing: $needle"
       fail=1
@@ -407,7 +407,7 @@ check_d100reg_2() {
   fi
 
   # The seed test is honestly red on the 118-row published pack until the live seed + pack
-  # refresh run (adr_missing_row adr-0041); a green run means the pack was refreshed and this
+  # refresh run (adr_missing_row adr-0042); a green run means the pack was refreshed and this
   # prepared-state harness must be updated to the live read-back evidence.
   set +e
   out="$(bash scripts/ci/tests/seed_adr_register.sh docs/design/data 2>&1)"
@@ -424,7 +424,7 @@ check_d100reg_2() {
     fail=1
     return 0
   fi
-  for needle in "adr_missing_row" "adr-0041"; do
+  for needle in "adr_missing_row" "adr-0042"; do
     if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
       echo "FAIL: D100REG.2 seed_adr_register.sh failure does not name $needle"
       fail=1
@@ -481,7 +481,7 @@ PY
   rm -rf "$tmp"
 
   if [ "$fail" -eq 0 ]; then
-    echo "ok: D100REG.2 pack measured 118 adr rows, check-registers exit 0 / 1 P1 finding adr_missing_row adr-0041 (file-backed ADRs only), spec-d100 honestly absent, seed test exit 1 live-pending + pack refresh live-pending; missing-row-clean and 0-finding fixtures refused"
+    echo "ok: D100REG.2 pack measured 118 adr rows, check-registers exit 0 / 1 P1 finding adr_missing_row adr-0042 (file-backed ADRs only), spec-d100 honestly absent, seed test exit 1 live-pending + pack refresh live-pending; missing-row-clean and 0-finding fixtures refused"
   fi
 }
 

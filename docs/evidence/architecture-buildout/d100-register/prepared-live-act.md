@@ -18,7 +18,7 @@ python3 -I scripts/seed-adr-register.py --check
 #           dispositions: approved=105, draft=4, in_review=0, superseded=1, archived=0 · check: OK
 
 # read the live register (actions.decisions.list, paged limit 200):
-# expected baseline: 118 rows, spec-d99 the last spec row, no spec-d100 and no adr-0041
+# expected baseline: 118 rows, spec-d99 the last spec row, no spec-d100 and no adr-0042
 ```
 
 ## 1. Seed the live row — LIVE-PENDING
@@ -39,15 +39,15 @@ python3 -I scripts/seed-adr-register.py --apply \
 The seed script speaks `decisions.list`, then for the absent keys `decisions.create` and
 `decisions.transition` (`draft` -> `in_review` -> `approved`); `decisions.update` is the path
 for an unchanged-key row whose content hash differs. Expected first apply on the 118-row
-register with the 110-row seed (41 adr + 69 spec, ADR 0041 included):
+register with the 110-row seed (41 adr + 69 spec, ADR 0042 included):
 
 ```
 apply: created=2 updated=0 unchanged=108 transitions=4
 ```
 
-(One created `spec-d100` and one created `adr-0041`, each with two transitions to `approved`;
+(One created `spec-d100` and one created `adr-0042`, each with two transitions to `approved`;
 the other 108 seed rows are content-unchanged and never updated. No pre-existing row is
-altered. For `spec-d100` alone with `adr-0041` already applied: `created=1 updated=0
+altered. For `spec-d100` alone with `adr-0042` already applied: `created=1 updated=0
 unchanged=109 transitions=2`.)
 
 ## 2. Read-back — LIVE-PENDING
@@ -57,10 +57,10 @@ Read `decisions.list` back and assert:
 - `spec-d100` exists, kind `adr`, status `approved`, title
   `D100 — PF-1 v5 principles catalogue — AP-01…AP-33`, `meta.content_sha256`
   `880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8`;
-- `adr-0041` exists, kind `adr`, status `approved`, version 3, title
+- `adr-0042` exists, kind `adr`, status `approved`, version 3, title
   `C1-D1: improvement baseline decision record`, `meta.content_sha256`
-  `611b7fe6002571ee8042ccf9b0f49b459890ad438453a99b40a7855a41475377`;
-- the register has 120 rows (118 baseline + spec-d100 + adr-0041); every pre-existing row keeps
+  `77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811`;
+- the register has 120 rows (118 baseline + spec-d100 + adr-0042); every pre-existing row keeps
   its id and `meta.content_sha256`.
 
 ## 3. Idempotent re-run — LIVE-PENDING
@@ -92,13 +92,13 @@ python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr
 # expected: no adr_missing_row, no adr_content_mismatch
 # direct presence check over docs/design/data/artefacts.json governed_assets:
 #   spec-d100 present, approved, meta.content_sha256 880035c3...;
-#   adr-0041 present, approved, meta.content_sha256 611b7fe6...; adr rows 118 -> 120
+#   adr-0042 present, approved, meta.content_sha256 77cc60d0...; adr rows 118 -> 120
 bash scripts/ci/tests/seed_adr_register.sh docs/design/data
 # expected: 110 seed rows, no missing/mismatch
 ```
 
 Today (2026-12-22, before the live apply and pack refresh) the published 118-row pack reports
-one P1 finding `adr_missing_row adr-0041` from `check-registers --only adr`, and
+one P1 finding `adr_missing_row adr-0042` from `check-registers --only adr`, and
 `seed_adr_register.sh docs/design/data` exits 1 for the same finding. That is recorded as
 `live-pending`; no harness was weakened and no pack file was edited.
 

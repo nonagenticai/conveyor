@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! C1-D1 — the standing process-performance baseline action family (decision 0041, Option A).
+//! C1-D1 — the standing process-performance baseline action family (decision 0042, Option A).
 //!
 //! `improvements.baseline_upsert` appends the next version of a configuration subject's
 //! process-performance baseline; `improvements.baseline_get` reads one version by id or the

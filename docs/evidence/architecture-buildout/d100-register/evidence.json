@@ -33,7 +33,7 @@
       "rows_spec": 69,
       "check": "OK",
       "spec_d100_in_seed": true,
-      "spec_d100_rows_total_delta": "110 rows includes spec-d100; ADR 0041 (2026-12-22) adds 1 adr row to the 109-row / 40-adr pack (D98-D99 added 2 spec rows, D100 added 1 spec row)",
+      "spec_d100_rows_total_delta": "110 rows includes spec-d100; ADR 0042 (2026-12-22) adds 1 adr row to the 109-row / 40-adr pack (D98-D99 added 2 spec rows, D100 added 1 spec row)",
       "dispositions": {
         "approved": 105,
         "draft": 4,
@@ -61,27 +61,27 @@
         "adr_rows": 118
       },
       "check_registers_clean_for_d100": false,
-      "check_registers_note": "check_adrs in scripts/check-registers.py compares docs/decisions/*.md file-backed ADR rows against the pack; with the 110-row seed (41 adr sources incl. ADR 0041) and the 2026-12-21 published pack (118 adr rows, no adr-0041) it reports 1 P1 finding adr_missing_row adr-0041. For SPEC_V2 spec-dNN rows it iterates keys/status only and never checks presence or content against SPEC, so a 0-finding --only adr run would not witness spec-d100 presence either. Presence was measured directly over governed_assets: spec-d100 is absent and adr-0041 is absent; the pack refresh is live-pending.",
+      "check_registers_note": "check_adrs in scripts/check-registers.py compares docs/decisions/*.md file-backed ADR rows against the pack; with the 110-row seed (41 adr sources incl. ADR 0042) and the 2026-12-21 published pack (118 adr rows, no adr-0042) it reports 1 P1 finding adr_missing_row adr-0042. For SPEC_V2 spec-dNN rows it iterates keys/status only and never checks presence or content against SPEC, so a 0-finding --only adr run would not witness spec-d100 presence either. Presence was measured directly over governed_assets: spec-d100 is absent and adr-0042 is absent; the pack refresh is live-pending.",
       "check_registers_finding": {
         "check": "adr_missing_row",
         "severity": "P1",
-        "subject": "adr-0041",
-        "detail": "0041-c1-d1-improvement-baseline.md has no governed_asset(kind='adr') row"
+        "subject": "adr-0042",
+        "detail": "0042-c1-d1-improvement-baseline.md has no governed_asset(kind='adr') row"
       },
-      "adr_0041_missing_row": true
+      "adr_0042_missing_row": true
     },
     "live_register": {
       "status": "live-pending",
       "spec_d100_present": false,
       "rows": 118,
       "last_spec_key": "spec-d99",
-      "basis": "issue #3183 baseline: read-only decisions.list on 2026-12-20 returned 118 rows with spec-d99 the last SPEC decision row and no spec-d100; ADR 0041 (2026-12-22) is also absent from that baseline. Not re-read in this local-only session; no live write ran.",
+      "basis": "issue #3183 baseline: read-only decisions.list on 2026-12-20 returned 118 rows with spec-d99 the last SPEC decision row and no spec-d100; ADR 0042 (2026-12-22) is also absent from that baseline. Not re-read in this local-only session; no live write ran.",
       "fresh_read": "live-pending"
     },
     "seed_test_on_pack": {
       "command": "bash scripts/ci/tests/seed_adr_register.sh docs/design/data",
       "exit_code": 1,
-      "note": "The 110-row seed (41 adr + 69 spec, approved 105) is checked against the 118-row published pack: check-registers reports 1 P1 finding adr_missing_row adr-0041 and seed_adr_register.sh exits 1 in the prepared state (live-pending until the pack is refreshed from the live record). It does not check SPEC spec-dNN rows in the pack either; spec-d100 presence is measured directly over governed_assets (absent)."
+      "note": "The 110-row seed (41 adr + 69 spec, approved 105) is checked against the 118-row published pack: check-registers reports 1 P1 finding adr_missing_row adr-0042 and seed_adr_register.sh exits 1 in the prepared state (live-pending until the pack is refreshed from the live record). It does not check SPEC spec-dNN rows in the pack either; spec-d100 presence is measured directly over governed_assets (absent)."
     }
   },
   "d100_source_row": {
@@ -120,7 +120,7 @@
       "updated": 0,
       "unchanged": 108,
       "transitions": 4,
-      "note": "the 110-row seed (41 adr + 69 spec) creates spec-d100 and adr-0041 against the 118-row 2026-12-20 baseline; each created row is advanced draft -> in_review -> approved (2 transitions each); the other 108 seed rows stay content-unchanged. For spec-d100 alone with adr-0041 already applied: created=1 updated=0 unchanged=109 transitions=2. Actual live read-back remains live-pending."
+      "note": "the 110-row seed (41 adr + 69 spec) creates spec-d100 and adr-0042 against the 118-row 2026-12-20 baseline; each created row is advanced draft -> in_review -> approved (2 transitions each); the other 108 seed rows stay content-unchanged. For spec-d100 alone with adr-0042 already applied: created=1 updated=0 unchanged=109 transitions=2. Actual live read-back remains live-pending."
     },
     "expected_read_back": {
       "key": "spec-d100",
@@ -141,13 +141,13 @@
   "pack_refresh": {
     "status": "live-pending",
     "executed": false,
-    "requirement": "After the live spec-d100 (and adr-0041) rows exist, publish the design pack from the live record so docs/design/data/artefacts.json carries spec-d100 and adr-0041 (adr rows 118 -> 120 once both are seeded; 118 -> 119 for spec-d100 alone). The published pack is generated from the live record and is never fabricated or spec-edited by this unit.",
+    "requirement": "After the live spec-d100 (and adr-0042) rows exist, publish the design pack from the live record so docs/design/data/artefacts.json carries spec-d100 and adr-0042 (adr rows 118 -> 120 once both are seeded; 118 -> 119 for spec-d100 alone). The published pack is generated from the live record and is never fabricated or spec-edited by this unit.",
     "command": "CONVEYOR_BIN=<branch-built conveyor> SNAPSHOT_DATABASE_URL=<read-only url> docs/design/scripts/publish-data.sh --data-only",
     "followed_by": "install the data-only bundle via the leased design-pack publisher (the workflow's one writer); read back with docs/design/scripts/publish-data.sh or check-registers",
     "read_back_command": "python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr",
     "read_back_checks": [
       "spec-d100 present in docs/design/data/artefacts.json governed_assets with status approved and meta.content_sha256 880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
-      "adr-0041 present in docs/design/data/artefacts.json governed_assets with status approved and meta.content_sha256 611b7fe6002571ee8042ccf9b0f49b459890ad438453a99b40a7855a41475377",
+      "adr-0042 present in docs/design/data/artefacts.json governed_assets with status approved and meta.content_sha256 77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811",
       "check-registers --snapshot docs/design/data --only adr reports no adr_missing_row or adr_content_mismatch",
       "bash scripts/ci/tests/seed_adr_register.sh docs/design/data reports 110 seed rows and no missing/mismatch"
     ]

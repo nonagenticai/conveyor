@@ -1,5 +1,5 @@
 //! C1-D1 — the standing process-performance baseline (`improvement_baseline` and
-//! `improvements.baseline_upsert|get|list`; decision 0041, Option A).
+//! `improvements.baseline_upsert|get|list`; decision 0042, Option A).
 //!
 //! @verify=C1B.1 baseline upsert appends immutable versions per tenant/subject and get reads the
 //!                latest or a named version by id or subject.

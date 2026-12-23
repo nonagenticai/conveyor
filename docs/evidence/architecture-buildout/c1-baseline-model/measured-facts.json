@@ -150,5 +150,5 @@
     "state": "not written; authored after owner picks Option A or B"
   },
   "owner_question": "Does C1-D1 get built (improvement_baseline table migration 0245 + improvements.* actions) or is C1-baseline-model re-pinned to existing instruments (eval_runs / benchmark_runs / kata baselines)?",
-  "recommendation": "Option B — re-pin C1-baseline-model to existing instruments and record decision 0041 that C1-D1 is not built; any future improvement_baseline row still needs the plan §6 composition proof in its own unit. Counter-argument recorded: existing instruments do not cover all six configuration subjects in one row."
+  "recommendation": "Option B — re-pin C1-baseline-model to existing instruments and record decision 0042 that C1-D1 is not built; any future improvement_baseline row still needs the plan §6 composition proof in its own unit. Counter-argument recorded: existing instruments do not cover all six configuration subjects in one row."
 }

@@ -23,9 +23,9 @@
 #                 `C1-baseline-model` command passes statically against the source-declared
 #                 actions and migration; negative fixtures (missing row, missing RLS, data
 #                 statement, removed action/scope, missing action in the registry) are refused.
-# @verify=C1BL.2 decision 0041 (`docs/decisions/0041-c1-d1-improvement-baseline.md`) records the
+# @verify=C1BL.2 decision 0042 (`docs/decisions/0042-c1-d1-improvement-baseline.md`) records the
 #                 owner's Option A choice (2026-12-22), the reason and the composition proof, and
-#                 is not an approval row; plan §6/§7 state the built disposition (decision 0041,
+#                 is not an approval row; plan §6/§7 state the built disposition (decision 0042,
 #                 Option A, migration 0250, composition proof, three built action names) and the
 #                 manifest description cites the decision; negative fixtures (Option B, missing
 #                 date, proposed-not-built plan, missing composition proof, manifest without the
@@ -59,7 +59,7 @@ STORE_SRC = "crates/store/src/improvements.rs"
 TEST_SRC = "crates/actions/tests/improvements.rs"
 MANIFEST = "acceptance/programme/C1.toml"
 PLAN = "docs/plans/maturity/C1-measurement-and-improvement.md"
-DECISION = "docs/decisions/0041-c1-d1-improvement-baseline.md"
+DECISION = "docs/decisions/0042-c1-d1-improvement-baseline.md"
 ACTIONS_JSON = "docs/design/data/actions.json"
 README = "docs/evidence/architecture-buildout/c1-baseline-model/README.md"
 
@@ -253,9 +253,9 @@ def manifest_errors(manifest_text, source_actions):
     if check.get("severity") != "P0":
         errs.append("C1-baseline-model is not P0")
     description = check.get("description", "")
-    if "0041" not in description:
-        errs.append("C1-baseline-model description does not cite decision 0041")
-    if "docs/decisions/0041-c1-d1-improvement-baseline.md" not in description:
+    if "0042" not in description:
+        errs.append("C1-baseline-model description does not cite decision 0042")
+    if "docs/decisions/0042-c1-d1-improvement-baseline.md" not in description:
         errs.append("C1-baseline-model description does not point at the decision record path")
     command = check.get("command", "")
     if "improvements." not in command:
@@ -357,7 +357,7 @@ def plan_errors(plan_text):
     flat6 = norm(sec6)
     flat7 = norm(sec7)
     for needle, label in (
-        ("Built (decision 0041, Option A", "§6 built disposition citing decision 0041 Option A"),
+        ("Built (decision 0042, Option A", "§6 built disposition citing decision 0042 Option A"),
         ("migrations/0250_improvement_baseline.sql", "§6 migration path"),
         ("improvement_baseline", "§6 baseline table"),
         ("versioned per tenant", "§6 versioning"),
@@ -371,7 +371,7 @@ def plan_errors(plan_text):
     if "Proposed (not built" in sec6:
         errs.append("§6 still marks the row proposed-not-built")
     for needle, label in (
-        ("Built names (decision 0041, Option A)", "§7 built action names"),
+        ("Built names (decision 0042, Option A)", "§7 built action names"),
         ("improvements.baseline_upsert", "§7 upsert"),
         ("improvements.baseline_get", "§7 get"),
         ("improvements.baseline_list", "§7 list"),
@@ -486,25 +486,25 @@ def run_c1bl2():
         for problem in plan_errors(plan):
             error(f"{PLAN}: {problem}")
         sec6, sec7 = sections(plan)
-        tampered6 = plan.replace(sec6, sec6.replace("Built (decision 0041, Option A", "Proposed (not built; the name is the plan's). **Built (decision 0041, Option A", 1), 1) if sec6 else plan
+        tampered6 = plan.replace(sec6, sec6.replace("Built (decision 0042, Option A", "Proposed (not built; the name is the plan's). **Built (decision 0042, Option A", 1), 1) if sec6 else plan
         if sec6 and not plan_errors(tampered6):
             error("negative fixture: tampered plan (proposed-not-built wording restored) was accepted")
         tampered6 = plan.replace(sec6, re.sub(r"composition\s+proof", "reuse note", sec6, count=1), 1) if sec6 else plan
         if sec6 and not plan_errors(tampered6):
             error("negative fixture: tampered plan (composition proof dropped) was accepted")
-        tampered7 = plan.replace(sec7, sec7.replace("Built names (decision 0041, Option A)", "Proposed names", 1), 1) if sec7 else plan
+        tampered7 = plan.replace(sec7, sec7.replace("Built names (decision 0042, Option A)", "Proposed names", 1), 1) if sec7 else plan
         if sec7 and not plan_errors(tampered7):
             error("negative fixture: tampered plan (§7 proposed wording restored) was accepted")
 
     if manifest:
         check = manifest_command(manifest)
         description = check.get("description", "") if check else ""
-        if "0041" not in description or "docs/decisions/0041-c1-d1-improvement-baseline.md" not in description:
-            error(f"{MANIFEST}: C1-baseline-model description does not cite decision 0041")
-        tampered_manifest = manifest.replace("docs/decisions/0041-c1-d1-improvement-baseline.md", "docs/decisions/unknown.md", 1)
+        if "0042" not in description or "docs/decisions/0042-c1-d1-improvement-baseline.md" not in description:
+            error(f"{MANIFEST}: C1-baseline-model description does not cite decision 0042")
+        tampered_manifest = manifest.replace("docs/decisions/0042-c1-d1-improvement-baseline.md", "docs/decisions/unknown.md", 1)
         tampered_check = manifest_command(tampered_manifest)
         tampered_desc = tampered_check.get("description", "") if tampered_check else ""
-        if "docs/decisions/0041-c1-d1-improvement-baseline.md" in tampered_desc:
+        if "docs/decisions/0042-c1-d1-improvement-baseline.md" in tampered_desc:
             error("negative fixture: manifest citation tamper not detected")
 
     if readme:
@@ -518,7 +518,7 @@ def run_c1bl2():
             print(f"FAIL: {message}")
         sys.exit(1)
     print(
-        "ok: C1BL.2 decision 0041 records the owner's Option A choice (2026-12-22), the reason and "
+        "ok: C1BL.2 decision 0042 records the owner's Option A choice (2026-12-22), the reason and "
         "composition proof, and is not an approval row; plan §6/§7 and the C1-baseline-model "
         "description cite the decision; README records local implementation with preflight "
         "pending; negative fixtures refused"

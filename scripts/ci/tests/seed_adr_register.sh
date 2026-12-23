@@ -15,7 +15,7 @@
 #                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row;
 #                              ADR 0040 records D88–D94, keeping 63 spec rows; D95–D97 (session 5
 #                              coordinator decisions) add 3 spec rows; D98–D99 (session 6
-#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); D100 (PF-1 v5, #3146) adds 1 spec row — 40 sources, 109 rows (40 adr + 69 spec); ADR 0041 (C1-D1, #3342, 2026-12-22) adds 1 adr row — 41 sources, 110 rows (41 adr + 69 spec, approved 105));
+#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); D100 (PF-1 v5, #3146) adds 1 spec row — 40 sources, 109 rows (40 adr + 69 spec); ADR 0042 (C1-D1, #3342, 2026-12-22) adds 1 adr row — 41 sources, 110 rows (41 adr + 69 spec, approved 105));
 #                              the ledger's due filter is proved by its own --self-test under
 #                              gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check

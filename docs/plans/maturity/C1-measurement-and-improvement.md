@@ -130,7 +130,7 @@ not a single feature.
 `metric_reconciliation`. There is **no `metric` table and no stored metric**: the metrics are
 computed at read time from these ledgers (D37).
 
-**Built (decision 0041, Option A — owner choice 2026-12-22).** `improvement_baseline` —
+**Built (decision 0042, Option A — owner choice 2026-12-22).** `improvement_baseline` —
 `migrations/0250_improvement_baseline.sql` — one row per (tenant, configuration subject kind +
 ref, instrument version), versioned per tenant and subject (`version`, append-only; an earlier
 version is never updated), carrying the baseline measurement, the noise band, the held-out split
@@ -152,7 +152,7 @@ is forward-only and was numbered from `ls migrations/` at build (0250).
 `benchmark_runs.*`, `kata.*`, `procedures.*`, `processes.*`, `jobs.*`, `job_bindings.*`,
 `prompt_recipes.*`, `prompt_audits.*`, `tools.*`, `decisions.*`, `ladder.*`, `approvals.*`.
 
-**Built names (decision 0041, Option A).** `improvements.baseline_upsert`,
+**Built names (decision 0042, Option A).** `improvements.baseline_upsert`,
 `improvements.baseline_get`, `improvements.baseline_list` — handlers over `improvement_baseline`
 (`crates/actions/src/improvements.rs`, store `crates/store/src/improvements.rs`) declaring
 existing scopes (`kata:write` for upsert, `kata:read` for get/list) and adding no private path.

@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! C1-D1 — the standing process-performance baseline store (decision 0041, Option A).
+//! C1-D1 — the standing process-performance baseline store (decision 0042, Option A).
 //!
 //! `improvement_baseline` is an append-only, versioned record of a configuration subject's
 //! process-performance baseline: one row per (tenant, subject kind + ref, version) carrying the
@@ -17,7 +17,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-/// The six configuration subjects C1 baselines (decision 0041, C1-D1).
+/// The six configuration subjects C1 baselines (decision 0042, C1-D1).
 pub const SUBJECT_KINDS: [&str; 6] = ["role", "job", "process", "procedure", "prompt", "tool"];
 
 /// The three instrument kinds a baseline may pin (eval version, benchmark suite or contract).

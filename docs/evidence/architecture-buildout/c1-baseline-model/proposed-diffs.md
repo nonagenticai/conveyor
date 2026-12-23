@@ -2,14 +2,14 @@
 
 **NOT APPLIED.** Nothing in this file is committed, staged or written to the repository by this
 pack. Only the owner's recorded decision (Option A or Option B) authorises applying one of the
-two sets below, authoring `docs/decisions/0041-c1-baseline-model-decision-record.md` and writing
+two sets below, authoring `docs/decisions/0042-c1-baseline-model-decision-record.md` and writing
 `scripts/ci/tests/c1_baseline_model_decision.sh` (the harness is not written yet).
 
 ---
 
 ## Option A — implement C1-D1 (baseline model + `improvements.*` actions)
 
-### A1. `acceptance/programme/C1.toml` (description cites decision 0041; command unchanged)
+### A1. `acceptance/programme/C1.toml` (description cites decision 0042; command unchanged)
 
 ```diff
 --- a/acceptance/programme/C1.toml
@@ -19,7 +19,7 @@ two sets below, authoring `docs/decisions/0041-c1-baseline-model-decision-record
  kind = "command"
  severity = "P0"
 -description = "a standing process-performance baseline exists for the configuration subjects: an improvements.* baseline action and the improvement_baseline row named by C1-D1"
-+description = "a standing process-performance baseline exists for the configuration subjects: an improvements.* baseline action and the improvement_baseline row named by C1-D1 (decision 0041, Option A — docs/decisions/0041-c1-baseline-model-decision-record.md)"
++description = "a standing process-performance baseline exists for the configuration subjects: an improvements.* baseline action and the improvement_baseline row named by C1-D1 (decision 0042, Option A — docs/decisions/0042-c1-baseline-model-decision-record.md)"
  command = '''python3 -c '
  import json, pathlib
  acts = set(json.loads(pathlib.Path("docs/design/data/actions.json").read_text(encoding="utf-8"))["actions"])
@@ -107,7 +107,7 @@ verdict via preflight, never local cargo.)
 -configuration subject*. **C1-D1 must first prove the live schema cannot express it by composition;
 -if it can, C1 adds no row.** Any migration that adds it is forward-only and numbered from
 -`ls migrations/` at build, never assumed.
-+**Built (decision 0041, Option A).** `improvement_baseline` —
++**Built (decision 0042, Option A).** `improvement_baseline` —
 +`migrations/0245_improvement_baseline.sql` — one row per (tenant, configuration subject kind +
 +ref, instrument version) carrying the baseline measurement, the noise band, the held-out split
 +digest, the pinned configuration refs and the `metric_threshold` version. The migration is
@@ -124,17 +124,17 @@ verdict via preflight, never local cargo.)
 -`improvements.baseline_get`, `improvements.baseline_list` — only if C1-D1 proves the proposed row
 -is needed. They would declare existing scopes (`evals:read`/`evals:write` or `kata:read`/
 -`kata:write`) and add no private path.
-+**Built names (decision 0041, Option A).** `improvements.baseline_upsert`,
++**Built names (decision 0042, Option A).** `improvements.baseline_upsert`,
 +`improvements.baseline_get`, `improvements.baseline_list` — handlers declaring existing scopes
 +(`evals:read`/`evals:write` or `kata:read`/`kata:write`) and no private path.
 ```
 
-### A6. Proposed `docs/decisions/0041-c1-baseline-model-decision-record.md` (Option A variant; NOT authored)
+### A6. Proposed `docs/decisions/0042-c1-baseline-model-decision-record.md` (Option A variant; NOT authored)
 
 Author only after the owner records the decision and date in place of `<YYYY-MM-DD>`.
 
 ```markdown
-# 0041 — C1-BASELINE-MODEL: C1 baseline model decision record
+# 0042 — C1-BASELINE-MODEL: C1 baseline model decision record
 
 **Status:** Accepted · Date: <YYYY-MM-DD> · Issue: #3342
 - **Scope:** `acceptance/programme/C1.toml` `C1-baseline-model` and
@@ -173,7 +173,7 @@ per-instrument rows in one record; the owner chose to build the C1-D1 row and ac
  kind = "command"
  severity = "P0"
 -description = "a standing process-performance baseline exists for the configuration subjects: an improvements.* baseline action and the improvement_baseline row named by C1-D1"
-+description = "a standing process-performance baseline exists for the configuration subjects through the existing instruments (benchmark promote, eval baseline run, kata measurement, metric_threshold; decision 0041 — docs/decisions/0041-c1-baseline-model-decision-record.md)"
++description = "a standing process-performance baseline exists for the configuration subjects through the existing instruments (benchmark promote, eval baseline run, kata measurement, metric_threshold; decision 0042 — docs/decisions/0042-c1-baseline-model-decision-record.md)"
  command = '''python3 -c '
  import json, pathlib
  acts = set(json.loads(pathlib.Path("docs/design/data/actions.json").read_text(encoding="utf-8"))["actions"])
@@ -219,7 +219,7 @@ per-instrument rows in one record; the owner chose to build the C1-D1 row and ac
 -configuration subject*. **C1-D1 must first prove the live schema cannot express it by composition;
 -if it can, C1 adds no row.** Any migration that adds it is forward-only and numbered from
 -`ls migrations/` at build, never assumed.
-+**Existing instruments only (decision 0041, Option B — re-pinned).** `improvement_baseline` is not
++**Existing instruments only (decision 0042, Option B — re-pinned).** `improvement_baseline` is not
 +built. A process-performance baseline is composed from the existing rows: a promoted
 +`benchmark_run` named by `benchmark_suite.baseline_run_id`, an `eval_run` with
 +`variant = 'baseline'` (its `eval_version.split_sha256` and `eval_run.noise_floor` carrying the
@@ -237,7 +237,7 @@ per-instrument rows in one record; the owner chose to build the C1-D1 row and ac
 -`improvements.baseline_get`, `improvements.baseline_list` — only if C1-D1 proves the proposed row
 -is needed. They would declare existing scopes (`evals:read`/`evals:write` or `kata:read`/
 -`kata:write`) and add no private path.
-+**Existing families only; no `improvements.*` (decision 0041, Option B — re-pinned).** The C1
++**Existing families only; no `improvements.*` (decision 0042, Option B — re-pinned).** The C1
 +baseline is written and read through the existing families named above: `benchmark_runs.promote`
 +names a suite's baseline, `eval_runs.start` records a `variant='baseline'` run, `kata.measure`
 +records the held-out measurement against it, and `metrics.threshold_get` names the threshold
@@ -245,12 +245,12 @@ per-instrument rows in one record; the owner chose to build the C1-D1 row and ac
 +the C1-D1 composition proof.
 ```
 
-### B4. Proposed `docs/decisions/0041-c1-baseline-model-decision-record.md` (Option B variant; NOT authored)
+### B4. Proposed `docs/decisions/0042-c1-baseline-model-decision-record.md` (Option B variant; NOT authored)
 
 Author only after the owner records the decision and date in place of `<YYYY-MM-DD>`.
 
 ```markdown
-# 0041 — C1-BASELINE-MODEL: C1 baseline model decision record
+# 0042 — C1-BASELINE-MODEL: C1 baseline model decision record
 
 **Status:** Accepted · Date: <YYYY-MM-DD> · Issue: #3342
 - **Scope:** `acceptance/programme/C1.toml` `C1-baseline-model` and

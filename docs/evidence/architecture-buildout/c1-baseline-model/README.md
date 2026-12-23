@@ -4,7 +4,7 @@
 live migration/API and preflight verdict pending.**
 The owner chose **Option A** on 2026-12-22: implement C1-D1 (`improvement_baseline` table +
 `improvements.baseline_upsert|get|list`). The decision is recorded in
-`docs/decisions/0041-c1-d1-improvement-baseline.md`; the plan §6/§7 and the manifest description
+`docs/decisions/0042-c1-d1-improvement-baseline.md`; the plan §6/§7 and the manifest description
 now state the built disposition. No owner/approval row is written here, no live migration/API/DB
 action is claimed, and no Rust compile/runtime verdict is claimed (preflight pending). The
 measurements below are the decision pack's 2026-12-22 baseline and are kept as measured; see
@@ -67,14 +67,14 @@ a row.
 
 | | **Option A — implement C1-D1** | **Option B — re-pin `C1-baseline-model`** |
 |---|---|---|
-| Outcome | New `improvement_baseline` table (migration 0245) + `improvements.baseline_upsert/get/list` actions + plan §6/§7 updated to "built" + decision 0041 | Manifest check re-pinned to existing instruments (`benchmark_suite.baseline_run_id`, `eval_run` baseline/noise_floor/split, `kata_measurement`, `metric_threshold`, and the action families) + plan §6/§7 say "existing instruments; no new row" + decision 0041 |
-| Scope / touched files | `migrations/0245_improvement_baseline.sql` (new), `crates/actions/src/improvements.rs` (new) + registry/dispatch + scopes, `docs/design/data/actions.json` regenerated (`conveyor admin actions dump`, `scripts/build-coverage.py:34`), `acceptance/programme/C1.toml` description, plan §6/§7, `docs/decisions/0041-…`, harness + tests | `acceptance/programme/C1.toml` (`C1-baseline-model` command + description), plan §6 and §7, `docs/decisions/0041-…`, harness |
+| Outcome | New `improvement_baseline` table (migration 0245) + `improvements.baseline_upsert/get/list` actions + plan §6/§7 updated to "built" + decision 0042 | Manifest check re-pinned to existing instruments (`benchmark_suite.baseline_run_id`, `eval_run` baseline/noise_floor/split, `kata_measurement`, `metric_threshold`, and the action families) + plan §6/§7 say "existing instruments; no new row" + decision 0042 |
+| Scope / touched files | `migrations/0245_improvement_baseline.sql` (new), `crates/actions/src/improvements.rs` (new) + registry/dispatch + scopes, `docs/design/data/actions.json` regenerated (`conveyor admin actions dump`, `scripts/build-coverage.py:34`), `acceptance/programme/C1.toml` description, plan §6/§7, `docs/decisions/0042-…`, harness + tests | `acceptance/programme/C1.toml` (`C1-baseline-model` command + description), plan §6 and §7, `docs/decisions/0042-…`, harness |
 | Acceptance evidence | `C1-baseline-model` command exits 0 after migration + registry contain the names; new action tests; Rust compile/lint verdict via preflight (no local cargo); plan/tests for C1-D1 baseline behaviour | `C1-baseline-model` command exits 0 against existing schema/actions; `C1BL.1`/`C1BL.2` harness once authored |
 | Risks | Largest scope; violates the plan's own gate ("C1-D1 must first prove the live schema cannot express it by composition", §6:138-139) unless that proof is done first; new table + RLS + action family = schema and registry change requiring migration forward-only and Rust/preflight; manifest check is still only name-existence in text/JSON, not a live proof; issue's own out-of-scope says do not invent `improvements.*` handlers without owner decision | Check is weaker (asserts instruments exist, not a live baseline); does not deliver C1-D1's per-subject baseline record (roles/jobs/processes/prompts/tools remain uncovered by a single baseline row); the gap noted above stays open for a later C1-D1 unit under plan §6 |
 
 ## 4. Recommendation
 
-**Recommend Option B (re-pin `C1-baseline-model` to existing instruments), with decision 0041
+**Recommend Option B (re-pin `C1-baseline-model` to existing instruments), with decision 0042
 recording that C1-D1 is not built now and that any future `improvement_baseline` row still
 requires the plan §6 composition proof in its own unit.**
 
@@ -115,8 +115,8 @@ migration, API invocation, database write or Rust compile/runtime verdict is cla
   `improvements.baseline_get` and `improvements.baseline_list` (`kata:read`).
 - `crates/actions/tests/improvements.rs` — source-complete tests for versioning, filters,
   pagination, refusals, tenant isolation and scopes; compile/runtime pending preflight.
-- `docs/decisions/0041-c1-d1-improvement-baseline.md`; plan §6/§7 updated to built with the
-  composition proof; `acceptance/programme/C1.toml` description cites decision 0041.
+- `docs/decisions/0042-c1-d1-improvement-baseline.md`; plan §6/§7 updated to built with the
+  composition proof; `acceptance/programme/C1.toml` description cites decision 0042.
 - `scripts/ci/tests/c1_baseline_model_decision.sh` — static scenarios C1BL.1 and C1BL.2 (the
   C1-baseline-model command passes statically once the generated registry snapshot contains the
   three source-declared actions; negative fixtures refused).

@@ -1360,7 +1360,7 @@ paths and Stream D.
   `0250_improvement_baseline.sql` (six subject kinds, instrument union eval/benchmark/contract
   with required instrument_version, noise band, split digest, pinned refs, metric_threshold
   composite FK, reasoning/evidence, RLS ENABLE+FORCE); `improvements.baseline_upsert|get|list`
-  actions + store + tests (contract branch tests added); decision `0041`, plan §6/§7 built with
+  actions + store + tests (contract branch tests added); decision `0042`, plan §6/§7 built with
   the composition proof, acceptance C1.toml description; `c1_baseline_model_decision.sh`
   C1BL.1–2. Audit findings fixed (version required for contract, eval version-null CHECK).
 - **591aca4e58 (+8edfff0bba fixes) WP-E1 Wave E.2 sales pipeline (M3)**: migration
@@ -1508,7 +1508,7 @@ Stream D (served-spec lock, walk census/exemptions, GEMBA-WALK gate, design-pack
   lane binary 246 migrations `migrate --dev-seed`, serve 127.0.0.1:8930 + worker, browser lease
   held/released, containers removed. `--check` exit 0.
 - **`43609acd01` integration reds**: `seed-adr-register.py` `DREF_RE` no longer reads a
-  hyphen-prefixed code name (`C1-D1` → was claiming SPEC D1); ADR 0041 writes its unrelated
+  hyphen-prefixed code name (`C1-D1` → was claiming SPEC D1); ADR 0042 writes its unrelated
   reference as `D-37`; seed register 41 adr + 69 spec = 110 rows (`--check` OK, `--self-test`
   17/17); pins updated in `seed_adr_register.sh` / `rework_owner_decisions_evidence.sh`
   (fixture pass); home-directory paths scrubbed from matrix cross-check README/verification
@@ -1523,9 +1523,9 @@ Stream D (served-spec lock, walk census/exemptions, GEMBA-WALK gate, design-pack
 - **Design-pack `--data` (274 commands) at `1de64312a5` (REPORT-ALL)**: 265 pass; 9 reds, all
   traced to peer/live-pending causes and reported to the peer: `register_review.sh`,
   `record_hygiene.sh` (snapshot), `seed_adr_register.sh`, `d100_live_register.sh D100REG.2` —
-  `adr-0041` has no `governed_asset(kind='adr')` row in the published design-pack snapshot
+  `adr-0042` has no `governed_asset(kind='adr')` row in the published design-pack snapshot
   (live `seed-adr-register.py --apply` + publish-data → design-pack-live, outside this session);
-  `d100_live_register.sh D100REG.1` — prepared D100 pack pins the pre-0041 109-row / 40-adr
+  `d100_live_register.sh D100REG.1` — prepared D100 pack pins the pre-0042 109-row / 40-adr
   seed (now 110 / 41; peer-owned pack to refresh); `blog_programme_register.sh` — no-private-refs
   hits in peer evidence packs (`phase-g-compliance-coverage/evidence.json`,
   `pt1-benefit-baselines/{availability-probes.md,measurements-2026-12-22.json}`); `check-docs`
@@ -1533,12 +1533,12 @@ Stream D (served-spec lock, walk census/exemptions, GEMBA-WALK gate, design-pack
   dossier fixed; later `check-data-architecture` red is peer session-21 WIP in tree.
 - **Peer state**: peer session 21 (`architecture-marketing-buildout`) started at `1de64312a5`
   (migrations 0251–0257, new action families, new web routes); it will prepare the offline
-  ADR-0041 seed row and record register_review/design-pack --data as live-pending; Stream D
+  ADR-0042 seed row and record register_review/design-pack --data as live-pending; Stream D
   re-freeze (walk census / claims / served-spec) held for its C3 routes + integration.
 - **OPEN / BLOCKED**: no push/PR/GitHub/live writes; Rust compile/clippy/runtime for the
   session-20 actions and migrations 0247–0250 pending preflight; migrations not executed; 19
   live-pending ADM gap rows (A-01, A-06, D-04, E-09, H-01, H-02, H-04, F-03, F-04, G-05…07,
-  ADM-P-GAP-04…07, C-05…07); matrix re-assessment Board-pending; ADR-0041 live seed; D100 prepared
+  ADM-P-GAP-04…07, C-05…07); matrix re-assessment Board-pending; ADR-0042 live seed; D100 prepared
   pack 110/41; peer evidence no-private-refs scrub.
 
 ### Session 21 (2026-12-22) — `architecture-marketing-buildout`: all remaining local build-out — Wave E.3–E.6, C2 surfaces, A3/A4, C3 screens, H1 receipts/wiring, integration, validator fixes
@@ -1597,7 +1597,7 @@ failed runs/week; BL-02 unavailable/unset). Local only: no push/PR/GitHub/live w
   - `a1c24a53ba` D3 harness/caller alignment (WVD.2 locally-built gate assertions, WVE.2.1 action count,
     parity sweep + deck tests seed earned waivers; support::allow_action).
   - `4d734fa298` **WP-H1 H1** — PT-1 owner disposition + targets in `pt1-benefit-baselines/` (no approval
-    row), ADR 0041 offline seed pack `adr-0041-seed/`, D100 prepared pack 109→110 rows, privacy scrub of
+    row), ADR 0042 offline seed pack `adr-0042-seed/`, D100 prepared pack 109→110 rows, privacy scrub of
     phase-g/pt1 evidence (hosts/keys/paths → role aliases, values/hashes unchanged), Wave E harness wiring
     into design-pack DATA + acceptance TOMLs, stale rework receipts regenerated honestly.
   - `46c16f2652` **integration** — modules wired in actions/store lib.rs + tests/all.rs, migration ledger
@@ -1639,14 +1639,14 @@ failed runs/week; BL-02 unavailable/unset). Local only: no push/PR/GitHub/live w
   merqi harnesses WVE.1–8, WVE.2.1–2.9, WVE.3, WVE.4, WVE.5, WVE.7, WVD1–4, WVD2, SEQ.1–4, CDIAG.1–3,
   CRML.1–2, D3POL.1–2, C3UI.1–3, WVE.6.1–6.4, MVDOC.1–4, RPUB.1–2, PIN.1–2, MA.1–2; rustfmt --check on
   all 58 changed Rust files; git diff --check. Design-pack `--data` (REPORT-ALL, 335 commands) from peer:
-  330 pass; remaining 5 reds: adr-0041 missing governed_asset row in published snapshot (live seed;
-  `adr-0041-seed/` prepared, 3 cmds), `shortcut_rollup.sh` RUP-SHORTCUT.6 stale gate-test pins needing
+  330 pass; remaining 5 reds: adr-0042 missing governed_asset row in published snapshot (live seed;
+  `adr-0042-seed/` prepared, 3 cmds), `shortcut_rollup.sh` RUP-SHORTCUT.6 stale gate-test pins needing
   cargo/CI run, PROGDOC.11 fixed in `56340dd3ff`.
 - **OPEN / BLOCKED**: no push/PR/GitHub/live writes; Rust compile/clippy/runtime tests for session-20/21/22
   code and migrations 0247–0257 pending preflight (server binary compiled by cargo-guard at `e9c55835ea`;
   test targets not compiled); Playwright specs not executed; migrations not executed; live acts pending
   (tenant A/B/C authoring + person approvals, Wave D/E live runs, E.5 published content/external
-  `websites` repo, U7 retirement, ADR-0041 live seed + publish, D100 live register, PT-1 live benefit
+  `websites` repo, U7 retirement, ADR-0042 live seed + publish, D100 live register, PT-1 live benefit
   rows, 19 ADM live gap rows, maturity Board re-assessment); remaining designed-not-built local items:
   proposal/contract document templates + acceptance flow (e-signature not claimed), M2 fabric-run
   lifecycle (ADR 0037 paused), M6 G1–G3 (owner-pending); `check-standards-coverage.py --check` depends on
@@ -1743,20 +1743,20 @@ static gates + harnesses + audit. Local only: no push/PR/GitHub/live writes. Sha
   programme_progress_docs all; rustfmt --check (3 Rust files); git diff --check.
 - **design-pack --data (REPORT-ALL, 335 commands)**: 330 pass; 5 reds, all outside the session-22
   diff and reported to the peer: `register_review.sh` / `seed_adr_register.sh` / `record_hygiene.sh`
-  — adr-0041 has no governed_asset(kind='adr') row in the published snapshot (live
-  `seed-adr-register.py --apply` + publish; prepared `adr-0041-seed/`); `shortcut_rollup.sh`
+  — adr-0042 has no governed_asset(kind='adr') row in the published snapshot (live
+  `seed-adr-register.py --apply` + publish; prepared `adr-0042-seed/`); `shortcut_rollup.sh`
   RUP-SHORTCUT.6 — T16/T2/T4 gate evidence stale after session-21 shared test/source changes (needs
   gate-evidence.yml `--run` with cargo on GitHub at ship time); `programme_progress_docs.sh`
   T0-REC.4 fixed in `56340dd3ff`. `gate-affected.sh` not run (pre-PR gate; no push this session).
 - **OPEN / BLOCKED**: no push/PR/GitHub/live writes; preflight compile/clippy/runtime tests pending
   (server binary built by cargo-guard at `e9c55835ea`; test targets not compiled); migrations
   0247–0257 not executed; live-pending as session 21 (19 ADM gap rows, model/ADM publishes, Board
-  maturity re-assessment, ADR-0041 live seed, D100 live register, PT-1 live rows, procedure
+  maturity re-assessment, ADR-0042 live seed, D100 live register, PT-1 live rows, procedure
   publication, agent rows).
 - **DONE**: session-22 streams committed locally on `lane/architecture-buildout`; tree green of
   session-22 work; no push.
 - **NEXT (this lane)**: owner approval to push; preflight compile/test verdict; run
-  gate-evidence.yml for T16/T2/T4 + live ADR-0041 seed; `bash scripts/ci/gate-affected.sh`; one
+  gate-evidence.yml for T16/T2/T4 + live ADR-0042 seed; `bash scripts/ci/gate-affected.sh`; one
   non-draft lane PR.
 - **NOT THIS LANE**: MSP and SAFe build-outs (after architecture); book product (ruling 29); M2
   fabric-run lifecycle (ADR 0037).
@@ -1963,9 +1963,9 @@ Current counts supersede the row above: **261 migrations** through `0266_campaig
 - **Docs pack:** `python3 docs/design/scripts/build-docs.py` rebuilt; `--check` exit 0 (2429 sources, 0 failures);
   `node docs/design/scripts/check-docs.cjs` exit 0 (13/13).
 - **REPORT-ALL `design-pack.sh --data` sweep:** 4 reds, all live/CI-only, none a local-source defect:
-  `register_review.sh`, `seed_adr_register.sh`, `record_hygiene.sh` — ADR-0041 has no
+  `register_review.sh`, `seed_adr_register.sh`, `record_hygiene.sh` — ADR-0042 has no
   `governed_asset(kind='adr')` row in the published snapshot (live seed + publish pending; prepared pack
-  `docs/evidence/architecture-buildout/adr-0041-seed/`); `shortcut_rollup.sh all` RUP-SHORTCUT.6 — content-bound
+  `docs/evidence/architecture-buildout/adr-0042-seed/`); `shortcut_rollup.sh all` RUP-SHORTCUT.6 — content-bound
   gate evidence stale for T16/T2/T4 (`crates/actions/tests/support/mod.rs`, `crates/actions/src/invoke.rs`)
   and GEMBA-WALK (`docs/evidence/walk-census.json`), requiring `gate-evidence.yml --run` on GitHub after push.
 - **OPEN / BLOCKED:** no push/PR/GitHub/live writes; runtime test execution and migrations 0258–0266 remain
@@ -2008,7 +2008,7 @@ Current counts supersede the row above: **261 migrations** through `0266_campaig
   `phase_g_compliance_coverage.sh`; `arch_procedure_acceptance.sh`; 27/28 `merqi_*.sh` (the 28th,
   `merqi_m0_registration.sh`, timed out at its build-docs step before the final rebuild).
 - **Residual reds (live/snapshot-only, not local source):** `register_review.sh`,
-  `seed_adr_register.sh`, `record_hygiene.sh`, `standards_artefact_claims.sh` — ADR-0041
+  `seed_adr_register.sh`, `record_hygiene.sh`, `standards_artefact_claims.sh` — ADR-0042
   `governed_asset(kind='adr')` row missing from the manifest-pinned live snapshot (live seed +
   pack publish pending; `d100_live_register.sh` asserts this prepared state);
   `architecture_record_invariants.sh` default pack — superseded contract
@@ -2016,5 +2016,5 @@ Current counts supersede the row above: **261 migrations** through `0266_campaig
   `check-standards-coverage.py --check` (307 s) — 51 categories missing published docs/subjects in
   the gitignored local snapshot; `governance_rollup.sh` S18 transport needs `CONVEYOR_SSH_KEY`;
   `gate_remediation` needs GitHub; `studio_roadmap` live 401.
-- **NEXT (this lane):** owner approval for live seed/publish (ADR-0041 + snapshot refresh) and
+- **NEXT (this lane):** owner approval for live seed/publish (ADR-0042 + snapshot refresh) and
   push; preflight compile/clippy/test; then the live/snapshot reds above clear from their source.

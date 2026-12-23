@@ -1,5 +1,5 @@
 -- 0250_improvement_baseline.sql — C1-D1: the standing process-performance baseline row
--- (decision 0041, Option A; conveyor#3342).
+-- (decision 0042, Option A; conveyor#3342).
 --
 -- Forward only: never edited after this slice closes (migrations/README.md).
 --

@@ -1,0 +1,154 @@
+{
+  "schema": "adr-0042-seed/v1",
+  "issue": 3342,
+  "adr": "ADR 0042",
+  "prepared_at": "2026-12-22",
+  "status": "prepared-live-pending",
+  "source_file": "docs/decisions/0042-c1-d1-improvement-baseline.md",
+  "seed_script": "scripts/seed-adr-register.py",
+  "seed_register": {
+    "adr_sources": 41,
+    "spec_v2_decisions": 88,
+    "spec_recorded_by_adr": 19,
+    "spec_unrecorded": 69,
+    "rows_total": 110,
+    "rows_adr": 41,
+    "rows_spec": 69,
+    "dispositions": {
+      "approved": 105,
+      "draft": 4,
+      "superseded": 1
+    },
+    "check": "OK"
+  },
+  "row": {
+    "key": "adr-0042",
+    "kind": "adr",
+    "title": "C1-D1: improvement baseline decision record",
+    "status": "approved",
+    "body": "# 0042 — C1-D1: improvement baseline decision record\n\n**Status:** Accepted · Date: 2026-12-22 · Issue: #3342\n- **Scope:** `acceptance/programme/C1.toml` (`C1-baseline-model`),\n  `docs/plans/maturity/C1-measurement-and-improvement.md` §6–§7, `migrations/0250_improvement_baseline.sql`\n  and the `improvements.baseline_upsert|get|list` action family.\n- **Owner decision:** 2026-12-22 — **Option A: implement C1-D1** (the `improvement_baseline`\n  table and the `improvements.*` baseline actions), not Option B (re-pin `C1-baseline-model` to\n  the existing instruments).\n\n## Context\n\n`acceptance/programme/C1.toml` (`C1-baseline-model`, P0) required an `improvements.*` action in\n`docs/design/data/actions.json` and the literal `improvement_baseline` in `migrations/*.sql`,\nwhile `docs/plans/maturity/C1-measurement-and-improvement.md` §6/§7 marked both proposed and\nnot built. The contradiction was measured in the decision pack\n`docs/evidence/architecture-buildout/c1-baseline-model/README.md` (2026-12-22): 1204 actions with\n0 `improvements.*`; 240 migrations with 0 `improvement_baseline`; the `C1-baseline-model` check\nexited 1 with `C1-D1 acceptance unmet`.\n\n## Composition proof\n\nThe decision pack §2 measured the existing baseline instruments against C1-D1's requirement: a\nstanding process-performance baseline per configuration subject (roles, jobs, processes,\nprocedures, prompts, tools) naming the instrument version, the held-out split digest, the noise\nband, the pinned configuration refs and the `metric_threshold` version.\n\n- `benchmark_run.subject_kind` / `benchmark_suite.baseline_run_id` cover `suite`,\n  `capability_agent` and `process` (migration 0035 changed `procedure` to `process`), not all six\n  subjects.\n- `eval.subject_kind` covers `completions`, `copilot`, `process`, `external`, `agent_run` (and\n  prompt after 0221), not all six subjects; `eval_run` carries the baseline variant,\n  `noise_floor`, and `eval_version` the locked split digest.\n- `kata` carries the improvement record and a partial baseline composition (locked split digest,\n  `noise_band` and `threshold_version` in `prediction_payload`, `base_ref`, and `instrument_kind`\n  `eval|benchmark|contract`), but its `target_surface` covers\n  procedure/prompt/knowledge/tool/job_config/code and `instrument_version_id` FKs `eval_version`;\n  it is not one typed baseline row covering roles, jobs and processes.\n- `metric_threshold` is versioned per (tenant, level, version) and holds thresholds, not a\n  baseline.\n\nTherefore no single existing row composes the process-performance baseline of a configuration\nsubject across all six subjects. The owner chose Option A on 2026-12-22 to build the C1-D1 row\nand action family now; the existing instruments remain the measurement sources and no metric is\nstored (decision D-37).\n\n## Decision\n\nOption A — implement C1-D1:\n\n1. `migrations/0250_improvement_baseline.sql` (the fixed number for this work package; the\n   decision pack's illustrative `0245` was superseded by the build-out's numbering) creates\n   `improvement_baseline`: a tenant-scoped, append-only versioned row per\n   (tenant, subject_kind, subject_ref, version) covering the six subject kinds, instrument kind\n   and version, baseline measurement, noise band, held-out split digest, pinned configuration\n   refs, the pinned `metric_threshold` (`threshold_level`, `threshold_version`) and the\n   reasoning/source evidence, with ENABLE + FORCE ROW LEVEL SECURITY and the `tenant_isolation`\n   policy.\n2. `crates/store/src/improvements.rs` provides tenant-scoped `_tx` upsert/get/list functions;\n   an upsert appends the next version for the subject under an advisory lock and never edits an\n   earlier version.\n3. `crates/actions/src/improvements.rs` registers `improvements.baseline_upsert` (`kata:write`),\n   `improvements.baseline_get` and `improvements.baseline_list` (`kata:read`), with fail-closed\n   validation of the subject, instrument (eval version, benchmark suite or published contract\n   tool), locked split digest, pinned refs and `metric_threshold` version.\n4. Plan §6/§7 state the row and actions are built; `acceptance/programme/C1.toml`'s\n   `C1-baseline-model` description cites this record. The historical C1 receipt is not rewritten\n   as green; the statically runnable evidence is `scripts/ci/tests/c1_baseline_model_decision.sh`\n   and the Rust test source `crates/actions/tests/improvements.rs` — compile, runtime and the\n   live migration remain pending preflight/deploy.\n\nThis record is a decision record, **not an approval row**; no `owner`, `approved_by` or `SRO`\nfield is written on the owner's behalf.\n\n## Consequences\n\n- The C1 baseline is a typed versioned reference; `baseline_upsert` for a subject appends a new\n  version and old versions remain readable by id or subject + version.\n- The migration is forward-only; core wiring (`crates/actions/src/lib.rs`,\n  `crates/store/src/lib.rs`, `crates/store/src/migrate.rs`, `scripts/grants-runtime.sql`, the\n  registry mirrors and the data-architecture catalogue) is recorded in the work-package handoff\n  and verified by preflight.\n- Existing instruments and the kata composition path are unchanged; C1's loop remains a\n  consumer of the public action registry.\n",
+    "meta": {
+      "source": "docs/decisions/0042-c1-d1-improvement-baseline.md",
+      "adr_number": 42,
+      "status_line": "**Status:** Accepted · Date: 2026-12-22 · Issue: #3342 - **Scope:** `acceptance/programme/C1.toml` (`C1-baseline-model`), `docs/plans/maturity/C1-measurement-and-improvement.md` §6–§7, `migrations/0250_improvement_baseline.sql` and the `improvements.baseline_upsert|get|list` action family. - **Owner decision:** 2026-12-22 — **Option A: implement C1-D1** (the `improvement_baseline` table and the `improvements.*` baseline actions), not Option B (re-pin `C1-baseline-model` to",
+      "date": "2026-12-22",
+      "decided_at": "2026-12-22",
+      "deciders": [
+        "the programme owner"
+      ],
+      "content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811"
+    },
+    "source": "docs/decisions/0042-c1-d1-improvement-baseline.md",
+    "adr_number": 42,
+    "superseded_by_key": null,
+    "content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811",
+    "content_sha256_recipe": "sha256 of the docs/decisions/0042-c1-d1-improvement-baseline.md file bytes, as scripts/seed-adr-register.py parse_adr sets meta.content_sha256 (ADR rows differ from spec rows' sha256_text recipe)"
+  },
+  "create_payload": {
+    "key": "adr-0042",
+    "title": "C1-D1: improvement baseline decision record",
+    "body": "# 0042 — C1-D1: improvement baseline decision record\n\n**Status:** Accepted · Date: 2026-12-22 · Issue: #3342\n- **Scope:** `acceptance/programme/C1.toml` (`C1-baseline-model`),\n  `docs/plans/maturity/C1-measurement-and-improvement.md` §6–§7, `migrations/0250_improvement_baseline.sql`\n  and the `improvements.baseline_upsert|get|list` action family.\n- **Owner decision:** 2026-12-22 — **Option A: implement C1-D1** (the `improvement_baseline`\n  table and the `improvements.*` baseline actions), not Option B (re-pin `C1-baseline-model` to\n  the existing instruments).\n\n## Context\n\n`acceptance/programme/C1.toml` (`C1-baseline-model`, P0) required an `improvements.*` action in\n`docs/design/data/actions.json` and the literal `improvement_baseline` in `migrations/*.sql`,\nwhile `docs/plans/maturity/C1-measurement-and-improvement.md` §6/§7 marked both proposed and\nnot built. The contradiction was measured in the decision pack\n`docs/evidence/architecture-buildout/c1-baseline-model/README.md` (2026-12-22): 1204 actions with\n0 `improvements.*`; 240 migrations with 0 `improvement_baseline`; the `C1-baseline-model` check\nexited 1 with `C1-D1 acceptance unmet`.\n\n## Composition proof\n\nThe decision pack §2 measured the existing baseline instruments against C1-D1's requirement: a\nstanding process-performance baseline per configuration subject (roles, jobs, processes,\nprocedures, prompts, tools) naming the instrument version, the held-out split digest, the noise\nband, the pinned configuration refs and the `metric_threshold` version.\n\n- `benchmark_run.subject_kind` / `benchmark_suite.baseline_run_id` cover `suite`,\n  `capability_agent` and `process` (migration 0035 changed `procedure` to `process`), not all six\n  subjects.\n- `eval.subject_kind` covers `completions`, `copilot`, `process`, `external`, `agent_run` (and\n  prompt after 0221), not all six subjects; `eval_run` carries the baseline variant,\n  `noise_floor`, and `eval_version` the locked split digest.\n- `kata` carries the improvement record and a partial baseline composition (locked split digest,\n  `noise_band` and `threshold_version` in `prediction_payload`, `base_ref`, and `instrument_kind`\n  `eval|benchmark|contract`), but its `target_surface` covers\n  procedure/prompt/knowledge/tool/job_config/code and `instrument_version_id` FKs `eval_version`;\n  it is not one typed baseline row covering roles, jobs and processes.\n- `metric_threshold` is versioned per (tenant, level, version) and holds thresholds, not a\n  baseline.\n\nTherefore no single existing row composes the process-performance baseline of a configuration\nsubject across all six subjects. The owner chose Option A on 2026-12-22 to build the C1-D1 row\nand action family now; the existing instruments remain the measurement sources and no metric is\nstored (decision D-37).\n\n## Decision\n\nOption A — implement C1-D1:\n\n1. `migrations/0250_improvement_baseline.sql` (the fixed number for this work package; the\n   decision pack's illustrative `0245` was superseded by the build-out's numbering) creates\n   `improvement_baseline`: a tenant-scoped, append-only versioned row per\n   (tenant, subject_kind, subject_ref, version) covering the six subject kinds, instrument kind\n   and version, baseline measurement, noise band, held-out split digest, pinned configuration\n   refs, the pinned `metric_threshold` (`threshold_level`, `threshold_version`) and the\n   reasoning/source evidence, with ENABLE + FORCE ROW LEVEL SECURITY and the `tenant_isolation`\n   policy.\n2. `crates/store/src/improvements.rs` provides tenant-scoped `_tx` upsert/get/list functions;\n   an upsert appends the next version for the subject under an advisory lock and never edits an\n   earlier version.\n3. `crates/actions/src/improvements.rs` registers `improvements.baseline_upsert` (`kata:write`),\n   `improvements.baseline_get` and `improvements.baseline_list` (`kata:read`), with fail-closed\n   validation of the subject, instrument (eval version, benchmark suite or published contract\n   tool), locked split digest, pinned refs and `metric_threshold` version.\n4. Plan §6/§7 state the row and actions are built; `acceptance/programme/C1.toml`'s\n   `C1-baseline-model` description cites this record. The historical C1 receipt is not rewritten\n   as green; the statically runnable evidence is `scripts/ci/tests/c1_baseline_model_decision.sh`\n   and the Rust test source `crates/actions/tests/improvements.rs` — compile, runtime and the\n   live migration remain pending preflight/deploy.\n\nThis record is a decision record, **not an approval row**; no `owner`, `approved_by` or `SRO`\nfield is written on the owner's behalf.\n\n## Consequences\n\n- The C1 baseline is a typed versioned reference; `baseline_upsert` for a subject appends a new\n  version and old versions remain readable by id or subject + version.\n- The migration is forward-only; core wiring (`crates/actions/src/lib.rs`,\n  `crates/store/src/lib.rs`, `crates/store/src/migrate.rs`, `scripts/grants-runtime.sql`, the\n  registry mirrors and the data-architecture catalogue) is recorded in the work-package handoff\n  and verified by preflight.\n- Existing instruments and the kata composition path are unchanged; C1's loop remains a\n  consumer of the public action registry.\n",
+    "meta": {
+      "source": "docs/decisions/0042-c1-d1-improvement-baseline.md",
+      "adr_number": 42,
+      "status_line": "**Status:** Accepted · Date: 2026-12-22 · Issue: #3342 - **Scope:** `acceptance/programme/C1.toml` (`C1-baseline-model`), `docs/plans/maturity/C1-measurement-and-improvement.md` §6–§7, `migrations/0250_improvement_baseline.sql` and the `improvements.baseline_upsert|get|list` action family. - **Owner decision:** 2026-12-22 — **Option A: implement C1-D1** (the `improvement_baseline` table and the `improvements.*` baseline actions), not Option B (re-pin `C1-baseline-model` to",
+      "date": "2026-12-22",
+      "decided_at": "2026-12-22",
+      "deciders": [
+        "the programme owner"
+      ],
+      "content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811"
+    }
+  },
+  "governed_asset_expected": {
+    "id": null,
+    "id_note": "assigned by decisions.create at live apply; no live id is invented offline",
+    "kind": "adr",
+    "key": "adr-0042",
+    "title": "C1-D1: improvement baseline decision record",
+    "status": "approved",
+    "version": 3,
+    "version_note": "decisions.create yields status draft at version 1; decisions.transition draft -> in_review (version 2) -> approved (version 3), as advance_to_approved in scripts/seed-adr-register.py",
+    "meta": {
+      "source": "docs/decisions/0042-c1-d1-improvement-baseline.md",
+      "adr_number": 42,
+      "status_line": "**Status:** Accepted · Date: 2026-12-22 · Issue: #3342 - **Scope:** `acceptance/programme/C1.toml` (`C1-baseline-model`), `docs/plans/maturity/C1-measurement-and-improvement.md` §6–§7, `migrations/0250_improvement_baseline.sql` and the `improvements.baseline_upsert|get|list` action family. - **Owner decision:** 2026-12-22 — **Option A: implement C1-D1** (the `improvement_baseline` table and the `improvements.*` baseline actions), not Option B (re-pin `C1-baseline-model` to",
+      "date": "2026-12-22",
+      "decided_at": "2026-12-22",
+      "deciders": [
+        "the programme owner"
+      ],
+      "content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811"
+    },
+    "source": "docs/decisions/0042-c1-d1-improvement-baseline.md",
+    "adr_number": 42
+  },
+  "prepared_live_act": {
+    "status": "live-pending",
+    "executed": false,
+    "row_key": "adr-0042",
+    "actions": [
+      "decisions.list",
+      "decisions.create",
+      "decisions.transition",
+      "decisions.update"
+    ],
+    "command": "python3 -I scripts/seed-adr-register.py --apply --url \"$CONVEYOR_URL\" --token \"$CONVEYOR_TOKEN\" --tenant nonagentic",
+    "command_local_bin": "python3 -I scripts/seed-adr-register.py --apply --local-bin \"$PROGRAMME_RECORD_LOCAL_BIN\" --actor-id <uuid> --tenant nonagentic",
+    "expected_first_apply_on_118_row_baseline": {
+      "created": 2,
+      "updated": 0,
+      "unchanged": 108,
+      "transitions": 4,
+      "note": "the 110-row seed (41 adr + 69 spec) adds adr-0042 and spec-d100 to the 118-row 2026-12-20 live-register baseline; each created row is advanced draft -> in_review -> approved (2 transitions each). For adr-0042 alone with spec-d100 already applied: created=1 updated=0 unchanged=109 transitions=2. Actual live read-back remains live-pending."
+    },
+    "expected_read_back": {
+      "key": "adr-0042",
+      "kind": "adr",
+      "status": "approved",
+      "version": 3,
+      "title": "C1-D1: improvement baseline decision record",
+      "meta.content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811",
+      "rows_total_expected": 120,
+      "pre_existing_rows_unchanged": "every pre-existing row keeps its id and meta.content_sha256"
+    },
+    "idempotent_rerun": {
+      "expected_second_apply": "created=0 updated=0 unchanged=110 transitions=0",
+      "rule": "apply_register skips decisions.update when meta.content_sha256 is unchanged and advance_to_approved returns when status is already approved, so a second --apply writes nothing."
+    },
+    "owner_or_approval_written": false,
+    "approval_note": "ADR 0042 is the owner's decision record (Accepted 2026-12-22, issue #3342). The decisions.* actions have no approval gate; no owner, approved_by, SRO or approval row is written by this pack or the seed script."
+  },
+  "live_pending_reds": [
+    {
+      "harness": "bash scripts/ci/tests/register_review.sh",
+      "measured_exit_code": 1,
+      "status": "live-pending",
+      "reason": "REGREV.3 runs check-registers --check over the published design-pack snapshot docs/design/data (generated 2026-12-21T20:41:58.858628+00:00, 118 adr rows), which carries no adr-0042 governed_asset(kind='adr') row; check-registers reports 1 P1 finding adr_missing_row adr-0042."
+    },
+    {
+      "harness": "bash scripts/ci/tests/seed_adr_register.sh docs/design/data",
+      "measured_exit_code": 1,
+      "status": "live-pending",
+      "reason": "the 41-source / 110-row seed (ADR 0042 included) is checked against the 118-row published pack; check-registers reports adr_missing_row adr-0042 and seed_adr_register refuses the missing row until the live row is seeded and the pack is refreshed from the live record."
+    },
+    {
+      "harness": "python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr",
+      "measured_exit_code": 0,
+      "measured_findings": {
+        "findings": 1,
+        "P1": 1,
+        "adr_rows": 118,
+        "check": "adr_missing_row",
+        "subject": "adr-0042"
+      },
+      "status": "live-pending",
+      "reason": "check-registers exits 0 with one P1 finding adr_missing_row adr-0042 on the published pack; the pack refresh from the live record is live-pending."
+    },
+    {
+      "harness": "design-pack --data adr-0042 red",
+      "status": "live-pending",
+      "reason": "design-pack --data carries the register_review.sh and seed_adr_register.sh reds for adr-0042 until the live seed apply (scripts/seed-adr-register.py --apply) and the published design-pack refresh (docs/design/scripts/publish-data.sh --data-only through the leased publisher) run; both are live-pending and outside this offline pack."
+    }
+  ]
+}

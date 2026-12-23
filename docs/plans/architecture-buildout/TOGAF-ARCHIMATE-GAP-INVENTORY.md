@@ -309,7 +309,7 @@ Capability depth, prepared live-act payloads and the Stream D refresh after the 
   low were closed in `56340dd3ff`; remaining notes are documented (ARCHVP.1/R04.1 fixture strength) or
   live/CI pending.
 - **Still open (live/CI pending, unchanged)**: 21 live-pending ADM gap rows; model/ADM publications and
-  Board re-assessment; ADR-0041 live seed (3 design-pack reds: register_review, seed_adr_register,
+  Board re-assessment; ADR-0042 live seed (3 design-pack reds: register_review, seed_adr_register,
   record_hygiene); RUP-SHORTCUT.6 T16/T2/T4 gate evidence stale after session-21 code changes
   (gate-evidence.yml `--run` on GitHub at ship time); Rust compile/tests via preflight; migrations
   0247–0266 not executed; procedures/agent rows/live artefacts not published.

@@ -1,4 +1,4 @@
-# 0041 — C1-D1: improvement baseline decision record
+# 0042 — C1-D1: improvement baseline decision record
 
 **Status:** Accepted · Date: 2026-12-22 · Issue: #3342
 - **Scope:** `acceptance/programme/C1.toml` (`C1-baseline-model`),
