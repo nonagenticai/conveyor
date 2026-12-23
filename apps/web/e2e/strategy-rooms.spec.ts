@@ -168,7 +168,10 @@ test("[four-state][error] a failed strategy read is the error panel, with a retr
   await expect(profiles.locator("div.panel.problem[role=alert]")).toBeVisible();
   await expect(profiles).toContainText("forced icp by the spec");
 
-  await page.getByLabel("Strategy set id").fill("00000000-0000-0000-0000-000000000001");
+  await page
+    .getByTestId("strategy-set-lookup")
+    .getByLabel("Strategy set id", { exact: true })
+    .fill("00000000-0000-0000-0000-000000000001");
   await page.getByTestId("strategy-set-read").click();
   const lookup = page.getByTestId("strategy-set-lookup");
   await expect(lookup.locator("div.panel.problem[role=alert]")).toBeVisible();
@@ -235,7 +238,10 @@ test("@verify=C3UI.3 [four-state][happy] the three strategy rooms read the real 
   await page.goto("/strategy/business-model-canvas");
   await expect(page.getByRole("heading", { name: "Business Model Canvas" })).toBeVisible();
   await expect(page.getByTestId("strategy-models-table")).toContainText(modelTitle);
-  await page.getByLabel("Strategy set id").fill(set.id);
+  await page
+    .getByTestId("strategy-set-lookup")
+    .getByLabel("Strategy set id", { exact: true })
+    .fill(set.id);
   await page.getByTestId("strategy-set-read").click();
   const detail = page.getByTestId("strategy-set-detail");
   await expect(detail).toContainText(title);
@@ -334,7 +340,10 @@ test("[four-state][refusal] a refused strategy read shows the server's sentence 
   await expect(page.getByTestId("strategy-icp-profiles-error")).toContainText(
     "Refused · 403: not permitted: icp read denied",
   );
-  await page.getByLabel("Strategy set id").fill("00000000-0000-0000-0000-000000000002");
+  await page
+    .getByTestId("strategy-set-lookup")
+    .getByLabel("Strategy set id", { exact: true })
+    .fill("00000000-0000-0000-0000-000000000002");
   await page.getByTestId("strategy-set-read").click();
   await expect(page.getByTestId("strategy-set-refusal")).toContainText(
     "Refused · 404: such strategy set",

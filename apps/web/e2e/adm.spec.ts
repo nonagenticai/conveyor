@@ -193,17 +193,28 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
     publishable: false,
   });
   const boardId = await completeBoard(request);
+  // Approval refuses an artefact missing the mandatory metadata of the taxonomy (§4) and, for
+  // a principles catalogue, its published document plus entries; every piece carries all four.
+  const metadata = {
+    change_initiative: "the architecture programme",
+    purpose: "evidence the preliminary-phase architecture artefacts",
+    stakeholders: ["the architecture board"],
+    scope: "the delivery programme's architecture repository",
+  };
   const pieces: Record<string, unknown>[] = [
     {
       artifact_type_id: typeId("principles_catalog"),
       artifact_kind: "principles_catalog",
       title: unique("e2e principles catalog"),
+      ...metadata,
+      document_id: document.id,
       entries: [{ axis_a: "P1", axis_b: "value", value: "present" }],
     },
     {
       artifact_type_id: typeId("principle_derivation"),
       artifact_kind: "diagram",
       title: unique("e2e principle derivation"),
+      ...metadata,
       document_id: document.id,
       meta: { viewpoint: "principles to realization" },
     },
@@ -211,6 +222,7 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
       artifact_type_id: typeId("principle_realization"),
       artifact_kind: "diagram",
       title: unique("e2e principle realization"),
+      ...metadata,
       document_id: document.id,
       meta: { viewpoint: "principles to realization" },
     },
