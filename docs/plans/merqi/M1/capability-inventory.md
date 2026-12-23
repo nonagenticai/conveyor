@@ -71,7 +71,7 @@ cited as `w2v-orchestrator:<relative path>`, the repository named by public role
 | CI-A29 | `media.transcribe` | action | `crates/actions/src/integrations/audio.rs:581` | registered (dump); no blueprint phase binds it |
 | CI-A30 | `produce.brief` | action | `crates/actions/src/produce/brief.rs:65` | registered (dump); applied by 4 blueprint phase(s): action_reel/brief, demo_video/brief, generic/brief, promo/brief |
 | CI-A31 | `produce.deliver` | action | `crates/actions/src/produce/deliver.rs:92` | registered (dump); applied by 5 blueprint phase(s): cro_audit/deliver, seo_audit/deliver, web_design/deliver, web_design_v2/deliver, website_review/deliver |
-| CI-A32 | `produce.qc` | action | `crates/actions/src/produce/qc.rs:177` | registered (dump); no blueprint phase binds it |
+| CI-A32 | `produce.qc` | action | `crates/actions/src/produce/qc.rs:276` | registered (dump); no blueprint phase binds it |
 | CI-A33 | `produce.redesign` | action | `crates/actions/src/produce/redesign.rs:97` | registered (dump); applied by 3 blueprint phase(s): web_design/redesign, web_design_v2/redesign, website_review/redesign |
 | CI-A34 | `produce.script` | action | `crates/actions/src/produce/script.rs:90` | registered (dump); applied by 19 blueprint phase(s): app_review/app_review_script, audiobook/audiobook_plan, audiobook/audiobook_segment, audiobook/script, course/outline, cro_audit/script, demo_video/claim_finish, demo_video/demo_video_footage_direction, demo_video/demo_video_sound_director, demo_video/retention_plan, demo_video/script_doctor, generic/script, lesson/script, promo/promo_footage_direction, promo/promo_sound_director, promo/promo_visual_director, promo/script, seo_audit/script, website_review/script |
 | CI-A35 | `produce.speech` | action | `crates/actions/src/integrations/audio.rs:535` | registered (dump); applied by 9 blueprint phase(s): action_reel/narrate, audiobook/narration, cro_audit/narrate, demo_video/narration, generic/narration, lesson/narration, promo/promo_narrate, seo_audit/narrate, website_review/narrate |
@@ -130,6 +130,7 @@ cited as `w2v-orchestrator:<relative path>`, the repository named by public role
 | CI-A88 | `youtube.thumbnail` | action | `crates/actions/src/youtube.rs:2265` | registered (dump); no blueprint phase binds it |
 | CI-A89 | `youtube.video_status` | action | `crates/actions/src/youtube.rs:2522` | registered (dump); no blueprint phase binds it |
 | CI-A90 | `youtube.video_update` | action | `crates/actions/src/youtube.rs:2440` | registered (dump); no blueprint phase binds it |
+| CI-A91 | `media.render_mermaid` | action | `crates/actions/src/media.rs:3883` | registered (dump); no blueprint phase binds it |
 
 ## 3. Blueprints and their unresolved phases (17 rows)
 

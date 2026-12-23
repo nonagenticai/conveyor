@@ -126,7 +126,7 @@ seed itself names no programme plateau. The Board ratifies or re-cuts the groupi
 **`P-programme-2026` — as-is.**
 Views: business — 3 industries, 14 departments, 61 jobs (21 active), 17 business services
 (BS-10/BS-11 have served action families; M3/M4 measure 0/0/0) (`current-state.md` §2);
-application — 10 apps, 25 crates, 1382 actions across 221 family prefixes, two executor kinds
+application — 10 apps, 25 crates, 1412 actions across 221 family prefixes, two executor kinds
 (§3); data — the aggregate groups and 270 migration files, 368 tables in 13 bounded contexts, 151
 table sightings (32 projects) / 441 action declarations (34 projects) / 57 module sightings (34
 projects), 36 zero-measured rows (§4); technology — one binary on `:8930`, PostgreSQL 19, Redis, MinIO,

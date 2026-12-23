@@ -98,7 +98,7 @@ Feature: coverage reads are served, read-only and honest about what is unmeasure
   checks the source, store, tests, closed schemas, registration/wiring expectations and honest
   docs offline, with negative fixtures that must be refused for the intended reason.
 
-## Integration (main-thread wiring landed; measured at HEAD 1401 actions / 221 families, preflight pending)
+## Integration (main-thread wiring landed; measured at HEAD 1412 actions / 221 families, preflight pending)
 
 - `pub mod coverage;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`.
 - `#[path = "coverage_family.rs"] mod coverage_family;` (and
@@ -124,7 +124,7 @@ served `coverage.*` family; no `to create` placeholder remains on these lines:
 - §5 "The run path and the action families are targets" (lines 1358–1361): states that the
   coverage census/read/diff in PR-ARCH-03 and PR-ARCH-05 are served by `coverage.census`,
   `coverage.read` and `coverage.diff`, and that every action name in the document resolves in
-  `docs/design/data/actions.json` (1401 actions).
+  `docs/design/data/actions.json` (1412 actions).
 
 The three actions are built locally (`crates/actions/src/coverage.rs`,
 `crates/store/src/coverage.rs`), registered in `docs/design/data/actions.json` and checked by

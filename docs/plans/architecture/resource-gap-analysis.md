@@ -79,7 +79,7 @@ C-03, C-04 and C-06 are sound as defined.
 - **Resource:** the action family / application service (`R-A05` registry and the AS row).
 - **Capability:** C-10, C-11; business services BS-10, BS-11.
 - **Projects:** M3 (#2453), M4 (#2454), both seed `active`, tranche 15.
-- **Gap:** unmeasured delivery. `docs/design/data/actions.json` (1382 names, version 1) carries
+- **Gap:** unmeasured delivery. `docs/design/data/actions.json` (1412 names, version 1) carries
   `campaign.*` (3: `campaign.create`, `campaign.get`, `campaign.list`), `lead.*` (7) and
   `sales.*` (2: `sales.advance`, `sales.approve`). The model now records AS-31 and AS-33 against
   those families (`capability-model.md` §5.3) while their delivery projects M3 and M4 still

@@ -40,7 +40,7 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   `crates/store/src/sequence.rs` and `migrations/0254_demand_sequences.sql`
   (`demand_sequence`, `demand_sequence_step`, `demand_sequence_enrollment`,
   `demand_sequence_step_execution`, each with ENABLE + FORCE RLS and tenant-composite FKs).
-  The family is registered in `docs/design/data/actions.json` (1273 actions / 219 families) and
+  The family is registered in `docs/design/data/actions.json` (1412 actions / 221 families) and
   wired into the compiled registry locally; the source is complete, and its compile/runtime
   verdict belongs to preflight/CI (`crates/actions/tests/sequences.rs`), not to this record.
 - **Every engagement step is the existing run/action record.** A sequence step is dispatched

@@ -57,7 +57,7 @@ acceptance events (local source only, preflight pending, live-pending; see
   `crates/actions/src/proposals.rs`, `crates/actions/tests/proposals_pricing_contracts.rs` and
   `scripts/ci/tests/merqi_wave_e_proposals.sh`; see `## Local implementation status`.
 - Local catalog facts: the registered action catalog in `docs/design/data/actions.json` carries
-  the 13 sales pricing, proposal and contract actions (1273 actions / 219 families at HEAD),
+  the 13 sales pricing, proposal and contract actions (1412 actions / 221 families at HEAD),
   with the compiled-registry wiring (module lines, migration ledger entry, test module and
   parity samples) landed by the integration pass.
 

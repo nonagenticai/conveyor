@@ -62,5 +62,5 @@ compilation and no live run are claimed.
 - No live acceptance is claimed; the live clauses in `campaign-run.md` stay live-pending.
 - Migration, module and test registration in the crate module lists, migration ledger and
   `docs/design/data/actions.json` landed in the integration pass (migration 0254; `sequence.*`
-  registered at 1273 actions / 219 families); no live run is claimed and every live clause
+  registered at 1412 actions / 221 families); no live run is claimed and every live clause
   stays live-pending.

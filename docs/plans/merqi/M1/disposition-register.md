@@ -114,6 +114,7 @@ session signs the register; the owner signs.
 | CI-A88 | keep | registered action; no blueprint phase binds it |
 | CI-A89 | keep | registered action; no blueprint phase binds it |
 | CI-A90 | keep | registered action; no blueprint phase binds it |
+| CI-A91 | keep | registered action; no blueprint phase binds it |
 | CI-B01 | keep | committed blueprint; every phase names a registered action (unresolved ledger empty) |
 | CI-B02 | keep | committed blueprint; every phase names a registered action (unresolved ledger empty) |
 | CI-B03 | keep | committed blueprint; every phase names a registered action (unresolved ledger empty) |

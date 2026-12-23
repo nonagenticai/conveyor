@@ -195,7 +195,7 @@ Correct behaviour outside the pure-leaf boundary. The blocker and any pure decis
 | `svc-33.3` | the executor cannot approve its own sale | Postgres transaction + outbox insert (async sqlx) |  |
 | `svc-33.4` | a missing sales procedure fails closed | Postgres transaction + outbox insert (async sqlx) |  |
 | `svc-34.1` | a blueprint starts a run whose steps follow the blueprint | Postgres workflow/run rows + blueprint validation against the live registry (async sqlx) | blueprint validation and workflow publish in produce_run (crates/actions/src/produce/run.rs:213-333) |
-| `svc-34.2` | a QC fail verdict fails the step and the run | Postgres job result reads + pure QC verdict (async sqlx) | pure QC verdict over measurements in produce_qc (crates/actions/src/produce/qc.rs:187-305) |
+| `svc-34.2` | a QC fail verdict fails the step and the run | Postgres job result reads + pure QC verdict (async sqlx) | pure QC verdict over measurements in produce_qc (crates/produce/src/qc.rs:143-273) |
 | `svc-34.3` | a drifted or secret-bearing package is refused | Postgres document/archive writes + content scan (async sqlx) | drift and secret scan refusals in produce_package (crates/actions/src/produce/package.rs:280-410) |
 | `svc-34.4` | a still enqueues a PNG render and refuses a non-image background | Postgres background document read + job enqueue (async sqlx) | image background validation and render_html enqueue in produce_still (crates/actions/src/produce/still.rs:141-213) |
 | `svc-35.1` | captions map transcript segments to shot-local cues | ASR HTTP call + Postgres export document write (async) | shot-local cue mapping in media_captions (crates/actions/src/captions.rs:383-543) |
@@ -376,7 +376,7 @@ Correct behaviour outside the pure-leaf boundary. The blocker and any pure decis
 | `svc-33.3` | AS-33 | the executor cannot approve its own sale | `extraction-wall` | `crates/actions/src/sales.rs:426`, `crates/actions/tests/sales_lead_order.rs:335-417` |
 | `svc-33.4` | AS-33 | a missing sales procedure fails closed | `extraction-wall` | `crates/actions/src/sales.rs:194`, `crates/actions/tests/sales_lead_order.rs:419-480` |
 | `svc-34.1` | AS-34 | a blueprint starts a run whose steps follow the blueprint | `extraction-wall` | `crates/actions/src/produce/run.rs:213-333`, `crates/actions/tests/produce_run.rs:143-211` |
-| `svc-34.2` | AS-34 | a QC fail verdict fails the step and the run | `extraction-wall` | `crates/actions/src/produce/qc.rs:187-305`, `crates/actions/tests/produce_procedures.rs:599-676` |
+| `svc-34.2` | AS-34 | a QC fail verdict fails the step and the run | `extraction-wall` | `crates/produce/src/qc.rs:143-273`, `crates/actions/tests/produce_procedures.rs:599-676` |
 | `svc-34.3` | AS-34 | a drifted or secret-bearing package is refused | `extraction-wall` | `crates/actions/src/produce/package.rs:232-410`, `crates/actions/tests/produce_package.rs:757-893` |
 | `svc-34.4` | AS-34 | a still enqueues a PNG render and refuses a non-image background | `extraction-wall` | `crates/actions/src/produce/still.rs:99-213`, `crates/actions/tests/produce_still.rs:52-163` |
 | `svc-35.1` | AS-35 | captions map transcript segments to shot-local cues | `extraction-wall` | `crates/actions/src/captions.rs:383-543`, `crates/actions/tests/media_captions.rs:287-407` |

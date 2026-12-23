@@ -1388,7 +1388,7 @@
       "action": "produce.qc",
       "evidence": {
         "blocker": "Postgres job result reads + pure QC verdict (async sqlx)",
-        "next_leaf": "pure QC verdict over measurements in produce_qc (crates/actions/src/produce/qc.rs:187-305)"
+        "next_leaf": "pure QC verdict over measurements in produce_qc (crates/produce/src/qc.rs:143-273)"
       },
       "service": "AS-34",
       "status": "extraction-wall",
@@ -1816,5 +1816,5 @@
     }
   ],
   "schema": "conveyor.classification/v1",
-  "tree_sha256": "92abed4f308b11974b91b34c5262cfa2bc53b6449ffe0c0843ec09a8ba6f092f"
+  "tree_sha256": "35e93a279857e81add1256ef68e30c66fc77e193f16a24b0cfcb3117cd8b09c3"
 }

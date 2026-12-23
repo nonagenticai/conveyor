@@ -56,7 +56,7 @@ pipeline exists.
   `d89a876a4b`: the module declaration in `crates/actions/src/lib.rs` and
   `crates/store/src/lib.rs`, the `(247, "sales pipeline")` migration ledger entry in
   `crates/store/src/migrate.rs`, the test module in `crates/actions/tests/all.rs`, and the 16
-  actions in `docs/design/data/actions.json` and the compiled registry (1273 actions / 219
+  actions in `docs/design/data/actions.json` and the compiled registry (1412 actions / 221
   families at HEAD after the session 21 integration; 1243 with the parity samples when that
   wiring landed). The destinations acceptance record is
   `docs/plans/merqi/M3/acceptance/destinations.md`.
@@ -234,7 +234,7 @@ pending.
 | Actions | `crates/actions/src/sales_pipeline.rs` — `pipeline.create`, `pipeline.get`, `company.create`, `company.get`, `contact.create`, `contact.get`, `contact.link_company`, `contact.links`, `opportunity.create`, `opportunity.get`, `opportunity.advance`, `opportunity.step_document`, `opportunity.paid_step`, `deal.open`, `deal.close`, `deal.get` (all internal, tenant-scoped) |
 | Tests | `crates/actions/tests/sales_pipeline.rs` — WVE.2.1–WVE.2.8 acceptance tests (source-complete; runtime pending preflight) |
 | Harness | `scripts/ci/tests/merqi_wave_e_sales_pipeline.sh` — offline static checks and negative fixtures, prints `ok: WVE.2.x` |
-| Shared wiring (landed in `d89a876a4b`) | `pub mod sales_pipeline;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(247, "sales pipeline".to_owned())` in `crates/store/src/migrate.rs`; test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json` regenerated with the 16 actions; compiled registry at 1243 actions with parity samples at that landing (1273 actions / 219 families at HEAD after the session 21 integration) |
+| Shared wiring (landed in `d89a876a4b`) | `pub mod sales_pipeline;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(247, "sales pipeline".to_owned())` in `crates/store/src/migrate.rs`; test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json` regenerated with the 16 actions; compiled registry at 1243 actions with parity samples at that landing (1412 actions / 221 families at HEAD after the session 21 integration) |
 | Step ledger and deal readiness | Document-bearing steps move `active` -> `pending_approval` -> `completed` when the approval gate is approved and the stage is left or a won deal closes (`approved` and `refused` stay valid recorded states); `deal.open` only at the `contract` stage with the contract document and approval gate in place, refusing earlier stages, `onboarding`, `won` and `lost` |
 | Bound-job self-approval guard | `opportunity.step_document` and `deal.close` compare the card's `job_binding_id` with the caller-supplied `job_binding_id` (and treat an unnamed non-user caller as the card's own bound job), refusing `409 sales_self_approval`; tests cover both paths against an active binding. Limitation: the engine's `HandlerCtx` carries no verified caller job binding, so a bound caller that supplies a different binding id or claims `actor_kind = "user"` is not cryptographically tied to the card's binding; the approval store's requester/decider separation remains the authoritative gate |
 

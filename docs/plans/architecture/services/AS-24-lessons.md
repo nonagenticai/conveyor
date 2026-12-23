@@ -29,7 +29,7 @@ Layer: application · Capability: **C-07** Measurement and improvement · Busine
 | `programme_lessons.list` | list programme lessons, hiding excluded rows |
 
 The `lessons.*` family is 5 actions and `programme_lessons.*` is 2 actions in
-`docs/design/data/actions.json` (1382 actions, version 1).
+`docs/design/data/actions.json` (1412 actions, version 1).
 
 ## User story
 

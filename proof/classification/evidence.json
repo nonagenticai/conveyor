@@ -531,7 +531,7 @@
     },
     "svc-34.2": {
       "blocker": "Postgres job result reads + pure QC verdict (async sqlx)",
-      "next_leaf": "pure QC verdict over measurements in produce_qc (crates/actions/src/produce/qc.rs:187-305)"
+      "next_leaf": "pure QC verdict over measurements in produce_qc (crates/produce/src/qc.rs:143-273)"
     },
     "svc-34.3": {
       "blocker": "Postgres document/archive writes + content scan (async sqlx)",

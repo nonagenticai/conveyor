@@ -411,6 +411,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "company.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (company.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "compliance.assessments_get": {
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for compliance.assessments_get)",
@@ -480,6 +486,12 @@
     "contact.links": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (contact.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -603,6 +615,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "data.crosswalk_set": {
+      "class": "unclassified",
+      "reason": "new write action delivered in session 28 WP-4 (data.crosswalk_set, C2 master-data crosswalk); not yet served on the deployed manifest; integration tests crates/actions/tests/data_governance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "data.glossary_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no glossary term \"verify-claims\" in this tenant)",
@@ -624,6 +642,12 @@
     "deal.get": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "deal.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (deal.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -933,6 +957,18 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "gtm.measurement_get": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (gtm.measurement_get); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.measurement_list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (gtm.measurement_list); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "gtm.measurement_record": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
@@ -990,6 +1026,18 @@
     "gtm.run_step": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_step_get": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (gtm.run_step_get); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_step_list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (gtm.run_step_list); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -1143,6 +1191,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "opportunity.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (opportunity.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "opportunity.paid_step": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
@@ -1230,6 +1284,12 @@
     "pipeline.get": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pipeline.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (pipeline.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -1705,6 +1765,12 @@
       "class": "fixture",
       "reason": "input fixture absent (strategy_set_id: no discovery is declared for strategy.set_get)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "strategy.set_list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (strategy.set_list); not yet served on the deployed manifest; integration test crates/actions/tests/strategy_capability.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "studio.media_list": {

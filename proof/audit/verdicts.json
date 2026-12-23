@@ -4411,7 +4411,7 @@
       "evidence": [
         {
           "detail": "produce_qc evaluates the stored job measurements and returns the fail verdict/findings",
-          "ref": "crates/actions/src/produce/qc.rs:187-305"
+          "ref": "crates/produce/src/qc.rs:143-273"
         },
         {
           "detail": "named test asserts the fail verdict duration_below_min and the run failing before delivery",
@@ -4423,7 +4423,7 @@
         }
       ],
       "feature": "Production",
-      "next_leaf": "pure QC verdict over measurements in produce_qc (crates/actions/src/produce/qc.rs:187-305)",
+      "next_leaf": "pure QC verdict over measurements in produce_qc (crates/produce/src/qc.rs:143-273)",
       "scenario": "a QC fail verdict fails the step and the run",
       "service": "AS-34",
       "source": "docs/plans/architecture/services/AS-34-production.md",
