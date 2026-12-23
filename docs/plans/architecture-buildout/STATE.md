@@ -2157,3 +2157,94 @@ OUTG.1–3; `business_layer_extension.sh` BA1.1–3; `architecture_roles_split.s
 **NEXT (this lane):** peer pushes HEAD to PR #3449 → preflight compile/clippy/tests; Lean
 verifier refresh + `bridge-report.py --write` + `proof_bridge.sh`; then the live acts from the
 prepared pack. **NOT THIS LANE:** strategic architecture/marketing GTM peer work, MSP, SAFe.
+
+### Session 25 (2026-12-23) — `make-architecture-lane-merge-ready`: finish/fix every worktree file for a one-attempt PR merge; local only
+
+Owner assignment: the marketing/GTM session is closed (its worktree is ours too); make every
+worktree file complete/correct for a one-attempt merge; **no GitHub publish**; use agents. Owner
+decisions: ADR live rows = **operator runs** live seed + design-pack-data refresh (we prepare and
+verify the runbook; no live writes); proof refresh = **host Lean (pinned)**; scope = build/finish/fix
+all worktree files; Rust = allowed with bounded `cargo-guard.py` check, preflight is the verdict.
+Peer `validate-architecture-lane-pre-push` owns PR #3449 push/CI/PR-body mechanics (pushed
+`2497565cb1`; stays read-only until handoff).
+
+CI at HEAD `2497565cb1` (runs 51285316799/51285308570/51285316693/51285307950/51285316828/51285316843):
+- **Failures:** `policy` + `design-data (1)(2)` + aggregates on ADR-0041/0042 missing from the
+  published design-pack-data bundle (+ PU3.5 counts + design-pack partition literal); `preflight`
+  failed in `crates/actions/tests/benefits_trace.rs` (5 CU5 tests: `benefits.create` fixture missing
+  required benefit-profile fields); `proof` (push + PR) failed at `test_proof_policy.py` on stale
+  `Scenarios.lean` verifier digests.
+- **Green:** walk-gate, walk-game-touch, image (25m), checks-early, checks-fast, secret-scan,
+  no-private-refs, pr-contract, classify, design-precheck, design-data (3), design-surfaces,
+  CodeQL; preflight fmt + clippy `--all-targets -D warnings`.
+
+**Commits on `lane/architecture-buildout` (local only, signed):**
+- `d89de67a79` — PU3.5 counts (`docs/plans/architecture/{data-architecture-review.md,current-state.md}`
+  carry exact 270 migration files / 368 tables / 270 migrations); `scripts/ci/tests/design_pack.sh`
+  expected partition updated; stale pins fixed (`data-maturity-roadmap.md` 355/368 force RLS; four
+  merqi docs 1382 actions / 221 families).
+- `1b9c84e4a1` — proof refresh on host Lean: installed pinned elan + Lean v4.36.0 + Aeneas Lean
+  backend under ignored `proof/{.elan,.lake,.cache,aeneas-lean,home}`; ran real `verify-lean.py`
+  for `svc_10_2_holds`, `svc_08_2_holds`, `verify_route_holds` (records now carry
+  Scenarios.lean digest `a15b5c9b…`; axioms standard); `bridge-report.py --write` regenerated
+  `proof/classification.json` to **73 scenarios** (extraction-wall 69); certificate/ingest/tests
+  green.
+- `5cda7d5207` — ADR-0042 operator runbook: records current remote `design-pack-data` =
+  `bf709b61bf` (119 adr rows incl adr-0041, missing adr-0042/spec-d100), expected apply
+  `created=2 updated=7 unchanged=102 transitions=4`, 121-row read-back, pre-merge staging push and
+  post-merge publisher dispatch; `WEBSITE-PROSPECTS/test-pins.json` re-pinned `crm_write_path.rs`
+  (`c334f889…`) after main's import change.
+- `66106192e4` — `merqi_m0_registration.sh` checks `build-docs.py --check` first (sub-second on a
+  current tree; regenerates only when stale) and is wired into design-pack DATA.
+- `d79d3fb8ca` — `d100_live_register.sh` accepts exactly three published-pack states: prepared 118
+  rows (2 findings), intermediate 119 rows (adr-0041 staged; 1 finding adr-0042), executed 121 rows
+  (adr-0041 + adr-0042 + spec-d100 pinned; 0 findings; last spec key spec-d100 numerically); any
+  other shape fails closed (21 negatives); `VERIFY_SNAPSHOT` override for temp proofs; D100
+  evidence/README/prepared-live-act updated.
+- `f56658bce1` — `check-standards-coverage.py` honest offline hardening: snapshot-problem
+  diagnostic, `--static-only` tracked-input checks (42 rules / 93 categories / 103 manifest clauses
+  / 61 registry checks), exit codes 0/1/2, synthetic offline self-test (25 cases); wired
+  `--check --static-only` as 516th DATA command (parts 172/172/172); the 51 published-document
+  category gaps remain reported honestly (snapshot/live-dependent).
+- (pending) `crates/actions/tests/benefits_trace.rs` — fixture adds the required benefit-profile
+  fields (category, objectives, observable_outcome, kpis, cost, preconditions, risks, owner_job_id)
+  and measured_at; fixes the preflight 5-test failure. Verification via `cargo-guard.py` with
+  lane-unique configs (shared-target stale rlibs; memory conveyor-shared-target-stale-artifacts).
+
+**Verified at this session (exit 0 unless noted):** early-gate (multiple); `PU3.5`; `design_pack.sh`
+(45/45; one transient precheck failure under peer teardown, rerun green); `design-pack.sh
+--self-test` (precheck standalone rc 0); `d100_live_register.sh` on 118-row local + 119-row remote
+snapshot (`VERIFY_SNAPSHOT` temp) and simulated 121-row; proof: `bridge-report.py --check`,
+`ingest.py --check`, `certificate.py --all --check`, `test_proof_policy.py`,
+`test_bridge_report.py`, `test_certificate.py`, `proof_bridge.sh`, `proof_rules.sh`,
+`proof_policy.sh`; `check-standards-coverage.py --self-test`, `--check --static-only`;
+`check-website-prospects-gate.py --self-test` + `test_audit_website_prospects.py`;
+`check-registers.py --self-test`; `check-migration-ledger --check`; `check-data-architecture
+--check`; `check-registry-invariants --check`; `check-principles.py --root .`; `check-skills
+--check`; `check-modelling-skills --all`; `model-artefacts.py --check --project PROGRAMME`;
+`data_architecture_review.sh`; `merqi_m0_registration.sh` (10/10); `merqi_coverage_family.sh`;
+`merqi_verify_docs.sh`; rustfmt on `benefits_trace.rs`; `git diff --check`.
+
+**Local reds classified (not CI-fixable here):**
+- `capability_envelope.sh ENV-QUEUE-2` (`28 passed, 1 failed`): live GitHub has 35 OPEN `T15` rows
+  (relabel to M5A–M5C never persisted); requires live GitHub relabel + registry refresh; harness
+  is not in design-pack DATA.
+- `architecture_record_invariants.sh` default pack: live/published snapshot contract
+  `01a25035-…` superseded with no successor/terminal_reason; requires live repair; the wired
+  `declared_action_set` / `self-test` scenarios pass.
+- `check-data.cjs` hash mismatches were a stale gitignored manifest; `repin-manifest.py` re-pinned
+  5 entries (local, gitignored).
+- `check-standards-coverage.py --check` full mode still exit 1 (51 published-document categories
+  from the 2026-12-21 snapshot); `--static-only` wired and green.
+
+**Peer / operator handoff:**
+- Operator runs ADR live seed (adr-0042 + spec-d100; 7 spec rows updated) + 121-row
+  design-pack-data staging push per `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`;
+  then `policy`, `design-data (1)(2)`, `checks`/`design-pack` aggregates clear.
+- `validate-architecture-lane-pre-push`: push the local commits to `issue/3151-architecture-model-chain`,
+  run preflight (benefits_trace fix), update PR body Resume HEAD + ADR-0041→0042 wording + DoD rows.
+- Migration 0275 was executed in CI walk-gate; runtime tests of the Rust fix await preflight.
+
+**NEXT (this lane):** peer push + preflight verdict; operator live seed + design-pack-data
+refresh; then PR #3449 merge. **NOT THIS LANE:** 26 deferred service-BDD docs, #2944 newsletter
+(claimed elsewhere), MSP/SAFe, M6/M7 owner decisions, book/e-signature.

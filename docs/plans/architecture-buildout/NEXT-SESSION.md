@@ -8,12 +8,18 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-22 (measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` is `fcc615abf6` (the lane carries the `ed29d98bfa` merge at `8989f08cc2`); **WP-1…WP-13 are done** on `lane/architecture-buildout`
-> (local commits; no push): **WP-12 (#3162) verified** at `79d86c3f64`; **WP-13 (#3163) C-U8 committed**
-> (`65cc200e11`, `3a30023496`) and audited. **Next: WP-14 — #3164 C-U6.** The wave-1 "in flight"
-> rows and the PR #3123 statement below are historical: PR #3123 was **MERGED** 2026-12-20T08:45:43Z
-> and wave 1 (#3146–#3149) merged into the lane on 2026-12-21.
+> **State 2026-12-23 (measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> `origin/main` is `6b56c67aa7`; the lane is **342 commits ahead** on `lane/architecture-buildout`
+> (HEAD `2497565cb1`, pushed to `issue/3151-architecture-model-chain` = PR #3449, open non-draft,
+> auto-merge armed). **WP-1…WP-15 (T17 chain) are built and audited** through sessions 22–24; session
+> 25 fixed the merge-readiness reds locally (PU3.5 counts, design_pack partition, stale pins, host-Lean
+> proof refresh to 73 scenarios, ADR-0042 operator runbook, D100 transition harness, merqi_m0 wiring,
+> crm_write_path test pin) and the Rust `benefits_trace` fixture. **Next:** operator runs the live
+> ADR-0042 seed + 121-row `design-pack-data` refresh (runbook in
+> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`), the PR session pushes the
+> session-25 commits and runs preflight, then the single lane PR merges. The wave-1 "in flight" rows
+> below are historical: PR #3123 was **MERGED** 2026-12-20T08:45:43Z, wave 1 (#3146–#3149) merged
+> into the lane on 2026-12-21, and PR #3449 carries the whole T17 architecture buildout.
 
 ## Scope boundary — the standard's own evolution
 
