@@ -2447,13 +2447,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 1
+          # #3463: the pin resolver walks the base commit's first-parent history to its
+          # design-pack-data-at/<sha> tag.
+          fetch-depth: 0
           persist-credentials: false
       - name: Materialise the programme snapshot
         # The DoR gate resolves a numeric Programme Tranche against the rendered snapshot's
         # tranche rows (conveyor#3328); a failed install fails the run rather than letting the
-        # check read no tranche source.
-        run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+        # check read no tranche source. #3463: install the base-pinned snapshot, never the
+        # shared staging branch (DPPIN.3).
+        env:
+          PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
       - name: the PR carries the issue's story, scenarios, INVEST and per-scenario evidence
         env:
           GH_TOKEN: ${{ github.token }}
