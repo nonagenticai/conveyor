@@ -14,9 +14,13 @@
 # preflight never saves (`save-if` is main-only), so it cannot evict the cache it borrows.
 # #3281 follow-up: after lint the reusable workflow runs conveyor's diff-scoped affected tests
 # (`scripts/ci/preflight-affected-tests.sh`) with Postgres 19 and Redis provided by the
-# reusable workflow; docs/scripts-only diffs exit 0 without compiling, a broad affected set is
-# split into bounded parallel shards inside the timeout budget, and a timeout is reported as a
-# timeout rather than a compile verdict. `needs_postgres` stays
+# reusable workflow; docs/scripts-only diffs exit 0 without compiling, a broad affected set runs
+# in one bounded `--test-threads=4` invocation inside the timeout budget, and a timeout is
+# reported as a timeout rather than a compile verdict (#3375). `timeout_minutes: 150` leaves
+# 30 minutes over the script's 7,200 s default budget for setup + fmt + clippy (~7 min) and
+# cleanup; a 35-crate affected set is ~54 min of tests on the measured shard weights plus test
+# compilation (run 51329317868 timed out at 3,600 s under the old 75-minute job limit).
+# `needs_postgres` stays
 # false for the compile step because conveyor has no `sqlx::query!` macros; `test_after_lint`
 # starts both services for the tests. The mirror.gcr.io images match ci-public.yml's public
 # runner pins (Docker Hub anonymous pulls are quota-limited on the runner pool IP).
@@ -44,4 +48,4 @@ jobs:
       postgres_image: mirror.gcr.io/library/postgres:19
       redis_image: mirror.gcr.io/library/redis:8.10.1-alpine
       test_command: bash scripts/ci/preflight-affected-tests.sh
-      timeout_minutes: 75
+      timeout_minutes: 150

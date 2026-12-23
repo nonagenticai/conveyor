@@ -8,30 +8,29 @@
 #   2. exits 0 fast without compiling when every changed path is docs, a script, workflow config
 #      or an acceptance manifest — the same Rust-surface predicate as gate-affected.sh;
 #   3. resolves the affected Cargo packages through scripts/ci/affected.sh;
-#   4. runs `cargo test --locked --lib --tests` for those packages non-serially against
-#      TEST_DATABASE_URL, under a bounded, terminating timeout. A selection above
-#      PREFLIGHT_TEST_SPLIT_THRESHOLD is split round-robin into PREFLIGHT_TEST_PARALLEL
-#      parallel shards, each under the remaining timeout budget, so a broad (workspace-sized)
-#      selection completes inside the budget instead of dying at the 1200 s cap. The total
-#      test-thread budget stays bounded by PREFLIGHT_TEST_THREADS: the shard count is capped at
-#      THREADS and each shard gets max(1, floor(THREADS / SHARDS)) test threads, so the shards'
-#      concurrent `--test-threads` values sum to at most THREADS.
+#   4. runs `cargo test --locked --lib --tests` for those packages in ONE invocation, with the
+#      test binaries run in parallel under `--test-threads=PREFLIGHT_TEST_THREADS` (default 4,
+#      the 4-CPU GitHub-hosted runner), against TEST_DATABASE_URL, under a bounded, terminating
+#      timeout. One invocation keeps the whole-thread budget on the slowest package instead of
+#      pinning a workspace-sized selection to 1 thread per shard: measured on run 51329317868, a
+#      round-robin 4-shard split put conveyor-actions (8,128 s of test time, 63% of the set) in
+#      one 1-thread shard and timed out at 3,600 s. The default budget is 7,200 s under
+#      preflight.yml's 150-minute job timeout (setup + fmt + clippy take ~7 min), so a full
+#      35-crate affected set (~54 min of tests at 4 threads on the measured weights, plus test
+#      compilation) completes inside the budget.
 #
 # A timeout is reported with a distinct `TIMEOUT (not a compile/test verdict)` notice naming the
 # timeout seconds, the timeout rc and the affected package count, and exits 124; a compile error
 # or test failure exits with cargo's rc and never prints that notice (#3375).
 #
 # Environment overrides: PREFLIGHT_BASE (default origin/main), PREFLIGHT_HEAD (default HEAD),
-# PREFLIGHT_TEST_TIMEOUT_SECONDS (default 3600), PREFLIGHT_TEST_THREADS (default 4),
-# PREFLIGHT_TEST_SPLIT_THRESHOLD (default 8), PREFLIGHT_TEST_PARALLEL (default 4).
+# PREFLIGHT_TEST_TIMEOUT_SECONDS (default 7200), PREFLIGHT_TEST_THREADS (default 4).
 set -euo pipefail
 
 BASE="${PREFLIGHT_BASE:-origin/main}"
 HEAD="${PREFLIGHT_HEAD:-HEAD}"
-TIMEOUT_SECONDS="${PREFLIGHT_TEST_TIMEOUT_SECONDS:-3600}"
+TIMEOUT_SECONDS="${PREFLIGHT_TEST_TIMEOUT_SECONDS:-7200}"
 THREADS="${PREFLIGHT_TEST_THREADS:-4}"
-SPLIT_THRESHOLD="${PREFLIGHT_TEST_SPLIT_THRESHOLD:-8}"
-PARALLEL="${PREFLIGHT_TEST_PARALLEL:-4}"
 
 die() { printf 'preflight-affected-tests: %s\n' "$*" >&2; exit 2; }
 
@@ -40,12 +39,6 @@ case "$TIMEOUT_SECONDS" in
 esac
 case "$THREADS" in
   ''|*[!0-9]*|0) die "PREFLIGHT_TEST_THREADS must be a positive integer (got '$THREADS')" ;;
-esac
-case "$SPLIT_THRESHOLD" in
-  ''|*[!0-9]*) die "PREFLIGHT_TEST_SPLIT_THRESHOLD must be a non-negative integer (got '$SPLIT_THRESHOLD')" ;;
-esac
-case "$PARALLEL" in
-  ''|*[!0-9]*|0) die "PREFLIGHT_TEST_PARALLEL must be a positive integer (got '$PARALLEL')" ;;
 esac
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git checkout"
@@ -149,14 +142,6 @@ timeout_notice() { # <split-bound>
     "$TIMEOUT_SECONDS" "$COUNT" "$1" >&2
 }
 
-WORK_DIR=""
-cleanup() {
-  if [ -n "$WORK_DIR" ] && [ -d "$WORK_DIR" ]; then
-    rm -rf "$WORK_DIR"
-  fi
-}
-trap cleanup EXIT
-
 echo "preflight-affected-tests: affected packages: $PACKAGES"
 
 # conveyor-media's browser produce/record unit tests hard-fail when ffmpeg/ffprobe are absent
@@ -190,122 +175,28 @@ ensure_media_tools() {
 }
 ensure_media_tools
 
-if [ "$COUNT" -le "$SPLIT_THRESHOLD" ]; then
-  echo "preflight-affected-tests: affected package count: $COUNT; split bound: none (threshold=$SPLIT_THRESHOLD, single cargo invocation, --test-threads=$THREADS)"
-  args=()
-  # shellcheck disable=SC2086 # affected.sh prints a space-separated package list
-  for pkg in $PACKAGES; do
-    args+=(-p "$pkg")
-  done
-  echo "preflight-affected-tests: timeout ${TIMEOUT_SECONDS}s, --test-threads=${THREADS}, TEST_DATABASE_URL is set"
-  echo "preflight-affected-tests: cargo test --locked ${args[*]} --lib --tests -- --test-threads=${THREADS}"
-
-  rem="$(remaining_seconds)"
-  if [ "$rem" -le 0 ]; then
-    timeout_notice none
-    exit 124
-  fi
-  rc=0
-  "$TIMEOUT_BIN" --signal=TERM --kill-after=30 "${rem}s" \
-    cargo test --locked "${args[@]}" --lib --tests -- --test-threads="$THREADS" || rc=$?
-  if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-    timeout_notice none
-    exit 124
-  fi
-  if [ "$rc" -ne 0 ]; then
-    printf 'preflight-affected-tests: FAILED — cargo test verdict: failed (rc=%s)\n' "$rc" >&2
-  fi
-  exit "$rc"
-fi
-
-# Broad selection: split round-robin into bounded parallel shards, each under the remaining
-# timeout budget. Every shard still runs the full --lib --tests target set for its packages.
-SHARDS="$PARALLEL"
-if [ "$SHARDS" -gt "$COUNT" ]; then
-  SHARDS="$COUNT"
-fi
-# Keep the total test-thread budget bounded by THREADS (default 4, the 4-CPU runner): cap the
-# shard count at THREADS and give each shard max(1, floor(THREADS / SHARDS)) test threads.
-# Floor (not ceil) guarantees SHARDS * SHARD_THREADS <= THREADS since SHARDS <= THREADS: e.g.
-# the 4-shard / 4-thread default gives 1 thread per shard (4 total), not 4 per shard (16 total).
-# The shards still run concurrently (the split/parallel behaviour that keeps a broad selection
-# inside the 1200s cap), and the shared target dir still lets cargo compile each crate once.
-if [ "$SHARDS" -gt "$THREADS" ]; then
-  SHARDS="$THREADS"
-fi
-SHARD_THREADS=$((THREADS / SHARDS))
-if [ "$SHARD_THREADS" -lt 1 ]; then
-  SHARD_THREADS=1
-fi
-
-WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/preflight-affected-tests.XXXXXX")"
-i=0
-while [ "$i" -lt "$SHARDS" ]; do
-  : > "$WORK_DIR/shard.$i"
-  i=$((i + 1))
-done
-i=0
+echo "preflight-affected-tests: affected package count: $COUNT; parallel bound: single cargo invocation, --test-threads=$THREADS (thread budget=$THREADS)"
+args=()
 # shellcheck disable=SC2086 # affected.sh prints a space-separated package list
 for pkg in $PACKAGES; do
-  s=$((i % SHARDS))
-  printf '%s\n' "$pkg" >> "$WORK_DIR/shard.$s"
-  i=$((i + 1))
+  args+=(-p "$pkg")
 done
+echo "preflight-affected-tests: timeout ${TIMEOUT_SECONDS}s, --test-threads=${THREADS}, TEST_DATABASE_URL is set"
+echo "preflight-affected-tests: cargo test --locked ${args[*]} --lib --tests -- --test-threads=${THREADS}"
 
-echo "preflight-affected-tests: affected package count: $COUNT; split bound: $SHARDS parallel shards (threshold=$SPLIT_THRESHOLD, --test-threads=$SHARD_THREADS per shard, thread budget=$THREADS)"
-echo "preflight-affected-tests: timeout ${TIMEOUT_SECONDS}s, TEST_DATABASE_URL is set"
-
-pids=""
-i=0
-while [ "$i" -lt "$SHARDS" ]; do
-  sargs=()
-  while IFS= read -r pkg; do
-    if [ -n "$pkg" ]; then
-      sargs+=(-p "$pkg")
-    fi
-  done < "$WORK_DIR/shard.$i"
-  rem="$(remaining_seconds)"
-  if [ "$rem" -le 0 ]; then
-    printf '%s\n' 124 > "$WORK_DIR/rc.$i"
-  else
-    echo "preflight-affected-tests: shard $((i + 1))/${SHARDS}: cargo test --locked ${sargs[*]} --lib --tests -- --test-threads=${SHARD_THREADS} (timeout ${rem}s)"
-    (
-      s_rc=0
-      "$TIMEOUT_BIN" --signal=TERM --kill-after=30 "${rem}s" \
-        cargo test --locked "${sargs[@]}" --lib --tests -- --test-threads="$SHARD_THREADS" || s_rc=$?
-      printf '%s\n' "$s_rc" > "$WORK_DIR/rc.$i"
-    ) &
-    pids="$pids $!"
-  fi
-  i=$((i + 1))
-done
-
-for pid in $pids; do
-  wait "$pid" 2>/dev/null || true
-done
-
-timed_out=0
-first_rc=0
-first_shard=""
-i=0
-while [ "$i" -lt "$SHARDS" ]; do
-  s_rc="$(cat "$WORK_DIR/rc.$i" 2>/dev/null || printf '1')"
-  if [ "$s_rc" -eq 124 ] || [ "$s_rc" -eq 137 ]; then
-    timed_out=1
-  elif [ "$s_rc" -ne 0 ] && [ "$first_rc" -eq 0 ]; then
-    first_rc="$s_rc"
-    first_shard=$((i + 1))
-  fi
-  i=$((i + 1))
-done
-
-if [ "$timed_out" -eq 1 ]; then
-  timeout_notice "$SHARDS"
+rem="$(remaining_seconds)"
+if [ "$rem" -le 0 ]; then
+  timeout_notice none
   exit 124
 fi
-if [ "$first_rc" -ne 0 ]; then
-  printf 'preflight-affected-tests: FAILED — cargo test verdict: failed (rc=%s, shard=%s)\n' \
-    "$first_rc" "$first_shard" >&2
-  exit "$first_rc"
+rc=0
+"$TIMEOUT_BIN" --signal=TERM --kill-after=30 "${rem}s" \
+  cargo test --locked "${args[@]}" --lib --tests -- --test-threads="$THREADS" || rc=$?
+if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+  timeout_notice none
+  exit 124
 fi
-exit 0
+if [ "$rc" -ne 0 ]; then
+  printf 'preflight-affected-tests: FAILED — cargo test verdict: failed (rc=%s)\n' "$rc" >&2
+fi
+exit "$rc"
