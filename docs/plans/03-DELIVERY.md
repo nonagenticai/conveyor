@@ -451,15 +451,17 @@ gate.
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
   `served-spec.lock.json` on #3149 failed check 1c after 15235 s because the script recorded
   `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 1a base
-  is current → 3/3b migration collision/edited migration → 1b design-pack data list (534–554 s +
-  build on m1) → check 5 statics (fmt, metadata, migration ledger, perf budgets, gate text, skills,
+  is current or its merge with the base tip is clean (`git merge-tree --write-tree`, #3464) →
+  3/3b migration collision/edited migration → 1b design-pack data list (only when
+  `classify_paths.py`'s `design` predicate says the diff touches a design input, run with
+  `PACK_DATA_PIN=1`/`PACK_BASE_SHA` pinned to the base commit; 534–554 s + build on m1 when it
+  runs) → check 5 statics (fmt, metadata, migration ledger, perf budgets, gate text, skills,
   guard/CI fixtures, signoff, diff check, docs, private refs, evidence ratchet, registry, claims)
   → 1d walk coverage → 0b source-root invalidation → 1c served-spec lock (builds
   conveyor-server and checks the lock **before** clippy; a stale lock is regenerated in place and
   the gate refuses before the tests) → 1 clippy → 2 changed-constant tests → 2b affected-package
-  tests. Start the gate **immediately after merging `origin/main`**: main moved 6+ times on
-  2026-12-20 and check 1a refuses a branch that no longer includes main's tip, so a 4-hour run
-  started after an older merge is refused at the next lane's check 1a. Check 2 ignores a const
+  tests. A branch behind `origin/main` passes check 1a when its merge is clean and is refused
+  only on a real conflict, which names the conflicted paths (#3464). Check 2 ignores a const
   defined inside a test file and an old number that is still present in the new const value
   (e.g. an array literal gaining an element), and runs only the matched test targets
   (`cargo test -p <pkg> --test <name>` / `--lib`), not the reverse-dependency closure.
