@@ -515,9 +515,9 @@ class Claims(unittest.TestCase):
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        # Re-measured 2026-12-23 on the installed live design-pack-data bundle bf709b61bf
-        # (2,209 outputs; ADR-0041 governed_asset row included).
-        self.assertEqual(len(rows), 2209, "the published output set changed without a re-record")
+        # Re-measured 2026-12-23 on the installed live design-pack-data bundle d63966eb6c
+        # (2,215 outputs: the six superseding closure reviews; ADR-0041 governed_asset row included).
+        self.assertEqual(len(rows), 2215, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.

@@ -132,3 +132,23 @@ bash scripts/ci/served-spec-lock.sh --binary <built-conveyor> --check
 The design-pack data and index regenerate through the publish path
 (`docs/design/scripts/publish-data.sh --data-only` then the design-pack publisher dispatch,
 `scripts/ci/install-design-pack-data.sh <bundle-ref>`).
+
+## Reconciliation — 2026-12-23 (issue #3479)
+
+The published 2026-12-14 closure review `01a275aa-ecc2-73d5-a9ec-9bda813bfe38` is reconciled
+against the executed receipt above in
+`docs/evidence/rework/T7/2026-12-23-reconcile/evidence.md`:
+
+- the deploy-bound cluster live proof is **DISCHARGED** — `docs/evidence/t7/live-proof.json`
+  (`executed_at` 2026-12-21T07:31:16.290027Z) records the incident lifecycle on card
+  `01a2977e-6125-79c9-b37e-da7666832af2`, the human approval
+  `01a2977e-95fa-7f6f-813d-4954a25aa967` (requester `01a1cf1e-09dd-7580-99cc-de395f3e86cc` ≠
+  approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545`), the approved `ops.k8s_restart` read-back,
+  the linked postmortem `01a29782-7f84-7e67-a3e5-5ad4c99139c0` and the cleaned-up fixture;
+- the live pod-list read `the_live_read_returns_the_pod_list` (`crates/actions/tests/ops_read.rs:204`)
+  is **RESIDUAL** — still `#[ignore]` behind its live-cluster env gate and no live
+  `ops.k8s_pods` receipt is recorded; not claimed as executed.
+
+`scripts/check-t7-ops-gate.py` now also requires `approval.decided_by_kind` to be `human` or
+`rule` (rejecting a service/agent self-approval), the mitigation action to be one of the four
+destructive write verbs, and the incident's `postmortem_asset_id` to match the linked postmortem.

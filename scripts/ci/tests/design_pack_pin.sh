@@ -10,8 +10,9 @@
 #                   base resolves to.
 # @verify=DPPIN.2 — a base with no tag at the exact commit resolves to the nearest first-parent
 #                   ancestor tag.
-# @verify=DPPIN.3 — with no tag at or below the base the pin installer carries the published
-#                   ref's data half and exits 0; no PR workflow input names the staging branch.
+# @verify=DPPIN.3 — with no tag at or below the base the pin installer installs the staging
+#                   bundle refs/heads/design-pack-data as bootstrap and exits 0; no PR workflow
+#                   input names the staging branch.
 # @verify=DPPIN.4 — the publisher pushes refs/tags/design-pack-data-at/<GITHUB_SHA> only after a
 #                   successful leased push to design-pack-live, with the conformance fence before it.
 # @verify=DPPIN.5 — the --data-only output names the staging ref as publisher input only and the

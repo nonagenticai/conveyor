@@ -3,15 +3,16 @@
 
 `acceptance/programme/T15.toml` declares the gate:
 
-    T15 is closed on delivered acceptance — `SPEC_V2` §12: 'a tool generated from a
+    T15 is accepted on delivered evidence — `SPEC_V2` §12: 'a tool generated from a
     spec is published and called by a job; publication approval defaults to a human and
     is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant
-    cannot exceed its effect ceiling' — delivered by PR #666 (merge `a2ef9194eb2c`) and
-    recorded by the published closure review
-    `01a2121b-2e58-7407-84a3-3329dc2c1a8c`; the record row is closed and measured built.
+    cannot exceed its effect ceiling' — delivered by PR #666 (merge `a2ef9194eb2c`),
+    with the published closure review `01a27599-5d15-761d-bb82-c6b3c3a43e26` reconciled
+    2026-12-23 under `docs/evidence/rework/T15/2026-12-23-reconcile/` (Open items: None.).
 
-This script binds every capability clause of that gate (the four SPEC_V2 §12 claims) to
-the named tests in the repository that prove it, and proves the manifest binds this check.
+This script binds every capability clause of that gate (the four SPEC_V2 §12 claims), the
+#3139 contract clauses and the reconciled 2026-12-23 open-item clauses to the named tests in
+the repository that prove each one, and proves the manifest binds this check.
 
 Modes:
   --self-test  assert every manifest gate clause maps to named existing tests, every named
@@ -161,6 +162,34 @@ CONTRACT_CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
+#: the reconciled 2026-12-23 closure-review open items, mapped to the merged tests that
+#: discharge them: the dedicated OpenAPI 3.1 typed-refusal fixture (T15-R1), the promotion
+#: platform_version stamp (TOOL.9), and the BYO tenant-endpoint probe with no env fallback (#3431).
+RECONCILED_CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
+    "an OpenAPI 3.1 typed $ref is refused with a typed error (T15-R1)": (
+        (
+            "crates/actions/tests/openapi31.rs",
+            "an_openapi31_typed_ref_is_refused",
+        ),
+    ),
+    "a promotion stamps the platform version (TOOL.9)": (
+        (
+            "crates/actions/tests/tool_promotion.rs",
+            "a_promotion_stamps_the_platform_version",
+        ),
+    ),
+    "the BYO probe reads the tenant endpoint and has no environment fallback (#3431)": (
+        (
+            "crates/actions/tests/jeveration_text_to_image.rs",
+            "tools_probe_reads_the_tenant_jeveration_endpoint",
+        ),
+        (
+            "crates/actions/tests/jeveration_text_to_image.rs",
+            "tools_probe_does_not_fall_back_to_env_for_byo",
+        ),
+    ),
+}
+
 
 def _tests_of(clauses: dict[str, tuple[tuple[str, str], ...]]) -> tuple[str, ...]:
     return tuple(
@@ -171,21 +200,24 @@ def _tests_of(clauses: dict[str, tuple[tuple[str, str], ...]]) -> tuple[str, ...
 #: the file-qualified test filters a recorded run must carry, in order.
 BASE_TESTS: tuple[str, ...] = _tests_of(CLAUSES)
 CONTRACT_TESTS: tuple[str, ...] = _tests_of(CONTRACT_CLAUSES)
-TESTS: tuple[str, ...] = tuple(dict.fromkeys(BASE_TESTS + CONTRACT_TESTS))
+RECONCILED_TESTS: tuple[str, ...] = _tests_of(RECONCILED_CLAUSES)
+TESTS: tuple[str, ...] = tuple(dict.fromkeys(BASE_TESTS + CONTRACT_TESTS + RECONCILED_TESTS))
 
 #: every test file the gate names, in first-seen order.
 TEST_FILES: tuple[str, ...] = tuple(
     dict.fromkeys(
         path
-        for path, _ in sum((*CLAUSES.values(), *CONTRACT_CLAUSES.values()), ())
+        for path, _ in sum(
+            (*CLAUSES.values(), *CONTRACT_CLAUSES.values(), *RECONCILED_CLAUSES.values()), ()
+        )
     )
 )
 
-#: every `file::test` pair the gate maps, so the ignored-test check covers the contract clauses.
+#: every `file::test` pair the gate maps, so the ignored-test check covers every clause.
 REFS: tuple[str, ...] = tuple(
     dict.fromkeys(
         f"{path}::{name}"
-        for entries in (*CLAUSES.values(), *CONTRACT_CLAUSES.values())
+        for entries in (*CLAUSES.values(), *CONTRACT_CLAUSES.values(), *RECONCILED_CLAUSES.values())
         for path, name in entries
     )
 )
@@ -254,6 +286,8 @@ def mapping_problems() -> list[str]:
         check_entries(clause, entries)
     for clause, entries in CONTRACT_CLAUSES.items():
         check_entries(clause, entries)
+    for clause, entries in RECONCILED_CLAUSES.items():
+        check_entries(clause, entries)
     return problems
 
 
@@ -286,7 +320,8 @@ def self_test() -> int:
     print(
         f"t15-tool-gate: {len(CLAUSES)} clauses and {len(BASE_TESTS)} tests are mapped and "
         f"bound; {len(CONTRACT_CLAUSES)} contract clauses and {len(CONTRACT_TESTS)} tests "
-        "are bound"
+        f"are bound; {len(RECONCILED_CLAUSES)} reconciled clauses and {len(RECONCILED_TESTS)} "
+        "tests are bound"
     )
     return 0
 
@@ -321,7 +356,10 @@ def check() -> int:
         for problem in problems:
             print(f"t15-tool-gate: {problem}", file=sys.stderr)
         return 1
-    print(f"t15-tool-gate: the receipt records {CHECK_ID} passing over all {len(TESTS)} tests")
+    print(
+        f"t15-tool-gate: the receipt records {CHECK_ID} passing over all {len(TESTS)} tests; "
+        f"{len(RECONCILED_TESTS)} reconciled open-item tests are bound"
+    )
     return 0
 
 
