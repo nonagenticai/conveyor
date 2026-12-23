@@ -1081,19 +1081,23 @@ mod tests {
                 // protected paths, required checks and the explicit auto-merge policy
                 // (0268_dev_gate_set.sql).
                 (268, "dev gate set".to_owned()),
+                // conveyor#3501: the toolkit broker and published tool row carry
+                // media.generate_image's 1,500 s budget (0269_tool_timeout_bound_1500.sql;
+                // renumbered from 0247 over main's 0267-0268 at the 2026-12-23 merge).
+                (269, "tool timeout bound 1500".to_owned()),
                 // R16-A of the research capability (conveyor#3423): mapping validity interval
-                // and licence/display class (0269_research_terminology_mapping_metadata.sql).
-                (269, "research terminology mapping metadata".to_owned()),
+                // and licence/display class (0270_research_terminology_mapping_metadata.sql).
+                (270, "research terminology mapping metadata".to_owned()),
                 // R16-A of the research capability (conveyor#3423): job catalogue keys are
-                // unique per industry rather than per tenant (0270_job_industry_key.sql).
-                (270, "job industry key".to_owned()),
+                // unique per industry rather than per tenant (0271_job_industry_key.sql).
+                (271, "job industry key".to_owned()),
                 // R16 audit fix: a reopened screening conflict clears its prior unblinding
-                // record so a fresh unblinding can proceed (0271_research_screening_conflict_reopen.sql).
-                (271, "research screening conflict reopen".to_owned()),
+                // record so a fresh unblinding can proceed (0272_research_screening_conflict_reopen.sql).
+                (272, "research screening conflict reopen".to_owned()),
                 // R16 audit fix: runtime DELETE is revoked on the research parent rows and the
                 // immutable version rows refuse DELETE so no cascade removes history
-                // (0272_research_immutable_parent_delete.sql).
-                (272, "research immutable parent delete".to_owned()),
+                // (0273_research_immutable_parent_delete.sql).
+                (273, "research immutable parent delete".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

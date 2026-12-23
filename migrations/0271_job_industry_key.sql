@@ -1,4 +1,4 @@
--- 0270_job_industry_key.sql — R16-A of the research capability: a job key is unique per industry,
+-- 0271_job_industry_key.sql — R16-A of the research capability: a job key is unique per industry,
 -- not per tenant (docs/plans/research-capability/README.md §4.2; tracking issue #3423).
 --
 -- One tenant may hold several industries, and two industries may name the same job key (for

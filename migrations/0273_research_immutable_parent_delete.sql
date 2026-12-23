@@ -1,4 +1,4 @@
--- 0272_research_immutable_parent_delete.sql — research capability hardening: deleting a
+-- 0273_research_immutable_parent_delete.sql — research capability hardening: deleting a
 -- research profile, protocol or corpus identity cascades ON DELETE CASCADE to its version rows,
 -- which are immutable history (0247/0248). A runtime bug must not be able to erase a pinned
 -- definition through its parent.
