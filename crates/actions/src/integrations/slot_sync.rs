@@ -238,7 +238,6 @@ fn is_public_ipv4(v4: Ipv4Addr) -> bool {
         || v4.is_private()
         || v4.is_link_local()
         || v4.is_broadcast()
-        || v4.is_documentation()
         || v4.is_multicast()
     {
         return false;
@@ -247,9 +246,12 @@ fn is_public_ipv4(v4: Ipv4Addr) -> bool {
     if octets[0] == 100 && (64..=127).contains(&octets[1]) {
         return false;
     }
-    // 192.0.0.0/24 IETF protocol assignments and 198.18.0.0/15 benchmarking.
-    if (octets[0] == 192 && octets[1] == 0 && octets[2] == 0)
+    // 192.0.0.0/24 IETF protocol assignments, the 198.18.0.0/15 benchmarking range and the
+    // documentation ranges 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24.
+    if (octets[0] == 192 && octets[1] == 0 && (octets[2] == 0 || octets[2] == 2))
         || (octets[0] == 198 && (18..=19).contains(&octets[1]))
+        || (octets[0] == 198 && octets[1] == 51 && octets[2] == 100)
+        || (octets[0] == 203 && octets[1] == 0 && octets[2] == 113)
     {
         return false;
     }
@@ -258,17 +260,17 @@ fn is_public_ipv4(v4: Ipv4Addr) -> bool {
 }
 
 fn is_public_ipv6(v6: Ipv6Addr) -> bool {
-    if v6.is_unspecified()
-        || v6.is_loopback()
-        || v6.is_multicast()
-        || v6.is_unicast_link_local()
-        || v6.is_documentation()
-    {
+    if v6.is_unspecified() || v6.is_loopback() || v6.is_multicast() {
         return false;
     }
     let segments = v6.segments();
-    // Unique local fc00::/7 (includes fd00:ec2::254) and deprecated site-local fec0::/10.
-    if (segments[0] & 0xfe00) == 0xfc00 || (segments[0] & 0xffc0) == 0xfec0 {
+    // Link-local fe80::/10, unique local fc00::/7 (includes fd00:ec2::254), deprecated
+    // site-local fec0::/10 and documentation 2001:db8::/32 are not public unicast.
+    if (segments[0] & 0xffc0) == 0xfe80
+        || (segments[0] & 0xfe00) == 0xfc00
+        || (segments[0] & 0xffc0) == 0xfec0
+        || (segments[0] == 0x2001 && segments[1] == 0x0db8)
+    {
         return false;
     }
     // Public IPv6 is global unicast 2000::/3.
@@ -323,6 +325,63 @@ fn test_dns_override(host: &str) -> Option<Vec<IpAddr>> {
 /// chat-slot registration whose format is not `openai_chat` (strata chat posts
 /// `{base_url}/chat/completions`).
 async fn slot_skip_reason(mapping: SlotMapping, row: &EndpointRecord) -> Option<String> {
+    if let Some(raw) = row
+        .destination_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        && let Ok(parsed) = url::Url::parse(raw)
+        && let Some(host) = parsed.host()
+    {
+        match host {
+            url::Host::Ipv4(v4) => {
+                if !is_public_unicast(IpAddr::V4(v4)) {
+                    return Some(format!(
+                        "non_public_destination: host {v4} is not a public unicast address"
+                    ));
+                }
+            }
+            url::Host::Ipv6(v6) => {
+                if !is_public_unicast(IpAddr::V6(v6)) {
+                    return Some(format!(
+                        "non_public_destination: host {v6} is not a public unicast address"
+                    ));
+                }
+            }
+            url::Host::Domain(domain) => {
+                let normalized = domain.trim_end_matches('.').to_ascii_lowercase();
+                if normalized == "api.nonagentic.ai" {
+                    return Some(
+                        "platform_internal_destination: host api.nonagentic.ai is strata's own \
+                         platform endpoint"
+                            .to_owned(),
+                    );
+                }
+                if normalized == "localhost"
+                    || normalized.ends_with(".localhost")
+                    || normalized.ends_with(".internal")
+                    || normalized.ends_with(".cluster.local")
+                    || normalized.ends_with(".local")
+                {
+                    return Some(format!(
+                        "internal_destination: host {normalized} is internal and cannot be synced \
+                         to strata"
+                    ));
+                }
+                let port = parsed.port_or_known_default().unwrap_or(443);
+                if let Some(addresses) = resolve_host(&normalized, port).await
+                    && let Some(non_public) = addresses
+                        .into_iter()
+                        .find(|address| !is_public_unicast(*address))
+                {
+                    return Some(format!(
+                        "non_public_resolved_address: host {normalized} resolved to non-public \
+                         address {non_public}"
+                    ));
+                }
+            }
+        }
+    }
     let format = row
         .api_format
         .as_deref()
@@ -340,68 +399,6 @@ async fn slot_skip_reason(mapping: SlotMapping, row: &EndpointRecord) -> Option<
              posts {{base_url}}/chat/completions",
             format.unwrap_or_default()
         ));
-    }
-    let Some(raw) = row
-        .destination_url
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    else {
-        return None;
-    };
-    let Ok(parsed) = url::Url::parse(raw) else {
-        return None;
-    };
-    let Some(host) = parsed.host() else {
-        return None;
-    };
-    match host {
-        url::Host::Ipv4(v4) => {
-            if !is_public_unicast(IpAddr::V4(v4)) {
-                return Some(format!(
-                    "non_public_destination: host {v4} is not a public unicast address"
-                ));
-            }
-        }
-        url::Host::Ipv6(v6) => {
-            if !is_public_unicast(IpAddr::V6(v6)) {
-                return Some(format!(
-                    "non_public_destination: host {v6} is not a public unicast address"
-                ));
-            }
-        }
-        url::Host::Domain(domain) => {
-            let normalized = domain.trim_end_matches('.').to_ascii_lowercase();
-            if normalized == "api.nonagentic.ai" {
-                return Some(
-                    "platform_internal_destination: host api.nonagentic.ai is strata's own \
-                     platform endpoint"
-                        .to_owned(),
-                );
-            }
-            if normalized == "localhost"
-                || normalized.ends_with(".localhost")
-                || normalized.ends_with(".internal")
-                || normalized.ends_with(".cluster.local")
-                || normalized.ends_with(".local")
-            {
-                return Some(format!(
-                    "internal_destination: host {normalized} is internal and cannot be synced to \
-                     strata"
-                ));
-            }
-            let port = parsed.port_or_known_default().unwrap_or(443);
-            if let Some(addresses) = resolve_host(&normalized, port).await
-                && let Some(non_public) = addresses
-                    .into_iter()
-                    .find(|address| !is_public_unicast(*address))
-            {
-                return Some(format!(
-                    "non_public_resolved_address: host {normalized} resolved to non-public \
-                     address {non_public}"
-                ));
-            }
-        }
     }
     None
 }
