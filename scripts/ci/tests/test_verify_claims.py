@@ -515,8 +515,8 @@ class Claims(unittest.TestCase):
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        # Re-measured 2026-12-22 on design-pack-data 00c976c026: 2,209 outputs (the
-        # tranche-16 review published after the previous record, ledger rebuilt).
+        # Re-measured 2026-12-23 on the installed live design-pack-data bundle bf709b61bf
+        # (2,209 outputs; ADR-0041 governed_asset row included).
         self.assertEqual(len(rows), 2209, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
@@ -1220,12 +1220,12 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
             # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
             # 28 spend, one send.
-            # After merging #3200's media.jeveration_text_to_image (spend, 623 -> 624 spend
-            # candidates) with the #3381 discard-effect downgrade (write -> destructive): 622
-            # writes (622 before prompt_recipes.update), 46 destructive, 29 spend, one send.
-            # #3382 reconciles blog.publish with its declaration: effect publish (was a stale
-            # write observation) — 622 writes, one publish, 46 destructive, 29 spend, one send.
-            {"write": 622, "publish": 1, "destructive": 46, "spend": 29, "send": 1},
+            # Re-measured at the 2026-12-23 merge of the agent-platform adoption lane
+            # (#3353-#3356: ERP payment spend, authoring/ERP/release/run writes) with the lane's
+            # #3382 effect classes (blog.publish is the publish class; prompt_recipes.discard
+            # destructive; prompt_recipes.update write): 653 writes, one publish, 46 destructive,
+            # 32 spend, one send.
+            {"write": 653, "publish": 1, "destructive": 46, "spend": 32, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1351,17 +1351,21 @@ class WriteProofs(unittest.TestCase):
         # and #3138's T17 slice binds its new authoring.draft_catalogue action:
         # 560 bindings and 130 residuals reproduce.
         # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
+        # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
         # media.jeveration_text_to_image (spend):
-        # 567 bindings and 130 residuals reproduce.
-        # #3382 classifies the five declared write-class actions with an absent measured
-        # effect: decks.slide_preview gains its execution binding (deck_theme.rs), blog.publish
-        # is the publish class: 568 bindings and 130 residuals reproduce.
+        # 566 bindings and 130 residuals reproduce.
+        # Re-measured 2026-12-22 after the agent-platform adoption lane (#3353-#3356) adds its
+        # new authoring, ERP, release and run write bindings and residuals, then at the
+        # 2026-12-23 merge with the lane's #3382 classifications (decks.slide_preview bound,
+        # blog.publish publish class, benefits.realization_plan and
+        # development_projects.deploy/live_verify bound to their executed tests):
+        # 589 bindings and 146 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("568 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("589 bindings and 146 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

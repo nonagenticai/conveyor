@@ -143,11 +143,19 @@ async fn create_benefit(
                 "programme_id": programme,
                 "reference": "BEN-T",
                 "description": "A measured benefit",
+                "category": "delivery",
+                "objectives": ["deliver the measured improvement"],
+                "observable_outcome": "the measured outcome improves",
+                "kpis": ["cycle time"],
                 "baseline": {"value": 14},
                 "target": {"value": 8},
                 "measurement_method": "weekly timestamps",
-                "benefit_owner_job_id": job,
+                "cost": {"realization": "the existing delivery loop"},
                 "capabilities": ["delivery"],
+                "preconditions": ["the delivery loop keeps running"],
+                "risks": ["the measurement stops"],
+                "owner_job_id": job,
+                "benefit_owner_job_id": job,
                 "operational_area": "delivery"
             }),
             None,
@@ -156,11 +164,13 @@ async fn create_benefit(
         )
         .await;
     assert_eq!(status, 201, "{body}");
+    let id = id_of(output(&body), "id");
+    support::approve_benefit_profile_gate(running, &id).await;
     let etag = headers
         .get("etag")
         .cloned()
         .expect("the benefit carries an ETag");
-    (id_of(output(&body), "id"), etag)
+    (id, etag)
 }
 
 async fn create_tranche(
@@ -624,12 +634,8 @@ async fn msp_deletes_and_refusals() {
             "dev:alice",
             json!({
                 "project_id": project,
-                "kind": "risk",
-                "title": "Indexed risk",
-                "probability": "medium",
-                "impact": 3,
-                "owner_job_id": job,
-                "review_at": "2026-12-01",
+                "kind": "benefit",
+                "title": "Indexed benefit",
                 "links": {
                     "cards": [],
                     "requirements": [{"kind": "objective", "ref": "reduce cycle time"}],
@@ -652,11 +658,20 @@ async fn msp_deletes_and_refusals() {
                 "programme_id": programme,
                 "register_item_id": register_id,
                 "reference": "BEN-R",
+                "description": "Register-linked benefit",
+                "category": "delivery",
+                "objectives": ["deliver the measured improvement"],
+                "observable_outcome": "the measured outcome improves",
+                "kpis": ["cycle time"],
                 "baseline": {"value": 1},
                 "target": {"value": 2},
                 "measurement_method": "weekly",
-                "benefit_owner_job_id": job,
+                "cost": {"realization": "the existing delivery loop"},
                 "capabilities": ["delivery"],
+                "preconditions": ["the delivery loop keeps running"],
+                "risks": ["the measurement stops"],
+                "owner_job_id": job,
+                "benefit_owner_job_id": job,
                 "operational_area": "delivery"
             }),
             None,

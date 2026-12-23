@@ -67,6 +67,25 @@ class ProgrammeHierarchyTests(unittest.TestCase):
         self.assertEqual(len(violations), 4)
         self.assertFalse(any("#15" in line for line in violations))
 
+    def test_tranche_label_beside_one_project_key_resolves_the_project(self):
+        # @verify=PH.1 a tranche label T<n> beside one specific project key names the tranche,
+        # not a second project (the owner's tranche-15 labelling of the C2 issues, 2026-12-22).
+        record, issues = ph._fixture("tranchelabel", ("ONE", "TWO"), (7, 8))
+        issues[0]["labels"].append("T7")
+        tree = ph.build_hierarchy(record, issues)
+        row = next(item for item in tree["issues"] if item["number"] == 10)
+        self.assertEqual(row["project"]["key"], "ONE")
+        self.assertEqual(row["gap_codes"], [])
+
+    def test_two_specific_project_keys_stay_a_gap(self):
+        # @verify=PH.1 two specific project keys are still refused; only the tranche label is
+        # dropped.
+        record, issues = ph._fixture("twospecific", ("ONE", "TWO"), (7, 8))
+        issues[0]["labels"].extend(["TWO", "T7"])
+        tree = ph.build_hierarchy(record, issues)
+        row = next(item for item in tree["issues"] if item["number"] == 10)
+        self.assertIn("multiple_projects", row["gap_codes"])
+
     def test_unknown_explicit_label_is_named_beside_a_known_label(self):
         record, issues = ph._fixture("mixed", ("ONE", "TWO"), (1, 2))
         issues[0]["labels"].append("project:NOPE")

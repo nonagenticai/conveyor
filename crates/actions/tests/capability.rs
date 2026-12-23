@@ -646,10 +646,10 @@ async fn sre_agent_config_is_creatable() {
                 "ops.incident",
                 "ops.triage",
                 "ops.mitigate",
-                "ops.restart",
-                "ops.scale",
-                "ops.rollback",
-                "ops.flag_flip"
+                "ops.k8s_restart",
+                "ops.k8s_scale",
+                "ops.k8s_rollback",
+                "ops.k8s_flag_flip"
             ],
             "max_iterations": 10,
             "timeout_secs": 300,
@@ -677,10 +677,10 @@ async fn sre_agent_config_is_creatable() {
             "ops.incident",
             "ops.triage",
             "ops.mitigate",
-            "ops.restart",
-            "ops.scale",
-            "ops.rollback",
-            "ops.flag_flip"
+            "ops.k8s_restart",
+            "ops.k8s_scale",
+            "ops.k8s_rollback",
+            "ops.k8s_flag_flip"
         ]
     );
 

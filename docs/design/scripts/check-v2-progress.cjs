@@ -402,11 +402,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       `${programme.projects.length} live`,
       `${seedTotal} seed`,
       `${mspData.tranches.length} tranches`,
-      // The page lists the states the record actually carries (16 closed · 2 authorised after
-      // the 2026-12-22 snapshot; planned is absent when none is planned).
-      ...["closed", "authorised", "planned"]
-        .filter((state) => trancheStates[state])
-        .map((state) => `${trancheStates[state]} ${state}`),
+      ...Object.entries(trancheStates).map(([state, n]) => `${n} ${state}`),
       "review_missing",
       FMT(outputsCount),
       "architecture-artifact-instance",

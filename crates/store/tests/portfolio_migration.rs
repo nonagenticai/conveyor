@@ -14,7 +14,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 const TRANCHES_MIGRATION: &str =
-    include_str!("../../../migrations/0239_project_tranche_membership_backfill.sql");
+    include_str!("../../../migrations/0247_project_tranche_membership_backfill.sql");
 
 fn sqlstate(error: &sqlx::Error) -> Option<String> {
     match error {
@@ -252,13 +252,13 @@ async fn membership_count(pool: &PgPool, tenant: Uuid, project: Uuid) -> i64 {
     .expect("count tranche memberships")
 }
 
-/// 0239 backfills one active membership per project with a non-null `tranche_id`, for every
+/// 0247 backfills one active membership per project with a non-null `tranche_id`, for every
 /// tenant, under FORCE RLS as the schema owner; it never overwrites an existing membership and
 /// is idempotent.
 #[tokio::test]
 async fn the_tranche_membership_backfill_runs_under_rls_and_is_idempotent() {
-    // The prior release's schema: 0238 applied, 0239 not yet.
-    let db = support::TestDb::fresh_at(238).await;
+    // The prior release's schema: 0246 applied, 0247 not yet.
+    let db = support::TestDb::fresh_at(246).await;
     let a = support::seed_tenant(&db.super_pool, "tranche-backfill-a").await;
     let b = support::seed_tenant(&db.super_pool, "tranche-backfill-b").await;
     let tranche_one: Uuid = sqlx::query_scalar(
@@ -353,7 +353,7 @@ async fn the_tranche_membership_backfill_runs_under_rls_and_is_idempotent() {
     sqlx::raw_sql(TRANCHES_MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("apply the 0239 backfill under FORCE RLS");
+        .expect("apply the 0247 backfill under FORCE RLS");
 
     assert_eq!(
         active_tranches(&db.super_pool, a.tenant, a.project).await,
@@ -406,7 +406,7 @@ async fn the_tranche_membership_backfill_runs_under_rls_and_is_idempotent() {
     sqlx::raw_sql(TRANCHES_MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("re-apply the 0239 backfill");
+        .expect("re-apply the 0247 backfill");
     assert_eq!(
         membership_count(&db.super_pool, a.tenant, a.project).await,
         1,

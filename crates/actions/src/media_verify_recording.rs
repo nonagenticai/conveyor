@@ -367,13 +367,37 @@ fn ffprobe_binary() -> String {
     "ffprobe".to_owned()
 }
 
+/// The directories `run_ffprobe` may hold the film in, in order: the process temp dir first,
+/// then `/dev/shm` and `/var/tmp` (#3286: the deployed serve pod runs with a read-only root
+/// filesystem, so `/tmp` is not writable and the probe must fall back to a writable mount).
+fn probe_temp_dirs() -> Vec<std::path::PathBuf> {
+    vec![
+        std::env::temp_dir(),
+        std::path::PathBuf::from("/dev/shm"),
+        std::path::PathBuf::from("/var/tmp"),
+    ]
+}
+
 /// Run ffprobe over the film bytes through one bounded temporary file.
 async fn run_ffprobe(bytes: &[u8]) -> Result<Value, ProbeFailure> {
-    let path =
-        std::env::temp_dir().join(format!("conveyor-verify-recording-{}.mp4", Uuid::now_v7()));
-    std::fs::write(&path, bytes).map_err(|error| {
-        ProbeFailure::Unavailable(format!("cannot write the film for probing: {error}"))
-    })?;
+    let mut path = None;
+    let mut errors: Vec<String> = Vec::new();
+    for directory in probe_temp_dirs() {
+        let candidate = directory.join(format!("conveyor-verify-recording-{}.mp4", Uuid::now_v7()));
+        match std::fs::write(&candidate, bytes) {
+            Ok(()) => {
+                path = Some(candidate);
+                break;
+            }
+            Err(error) => errors.push(format!("{}: {error}", directory.display())),
+        }
+    }
+    let Some(path) = path else {
+        return Err(ProbeFailure::Unavailable(format!(
+            "cannot write the film for probing: {}",
+            errors.join("; ")
+        )));
+    };
     let tool = ffprobe_binary();
     let args = vec![
         "-v".to_owned(),

@@ -1100,7 +1100,7 @@ async fn write_ledger(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut tx, tenant, &event)
+    store::outbox::append_occurrence(&mut tx, tenant, &event)
         .await
         .map_err(|error| error.to_string())?;
     tx.commit().await.map_err(|error| error.to_string())?;
@@ -1148,7 +1148,7 @@ async fn write_credential_refused(
         correlation_id: None,
         causation_id: None,
     };
-    if let Err(error) = store::outbox::append(&mut tx, tenant, &event).await {
+    if let Err(error) = store::outbox::append_occurrence(&mut tx, tenant, &event).await {
         tracing::error!(%error, "broker: append the credential_refused event");
         return;
     }
@@ -1329,11 +1329,11 @@ mod tests {
     #[test]
     fn a_destructive_grant_admits_a_destructive_tool() {
         let anatomy = anatomy(
-            vec![grant("ops.scale", SideEffect::Destructive, true)],
+            vec![grant("ops.k8s_scale", SideEffect::Destructive, true)],
             true,
         );
         assert!(
-            enforce_release_grant(&anatomy, "ops.scale", Effect::Destructive).is_ok(),
+            enforce_release_grant(&anatomy, "ops.k8s_scale", Effect::Destructive).is_ok(),
             "a destructive ceiling must admit a destructive tool"
         );
     }

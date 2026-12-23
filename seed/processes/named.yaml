@@ -1993,6 +1993,7 @@ processes:
           audience: "{{run.inputs.audience}}"
           rqs: "{{run.inputs.rqs}}"
           sources: "{{run.inputs.sources}}"
+          dossier_toml: "{{steps.2.output.child_output.dossier.toml}}"
           published: "{{run.inputs.published}}"
           updated: "{{run.inputs.published}}"
           # The research hand-off's latest evidence date advances a stale planned published date
@@ -2119,10 +2120,12 @@ processes:
             - repo_path: "docs/blog/BACKLOG.md"
               backlog_edit:
                 anchor: "## Published"
-                row: "| {{run.inputs.backlog_row}} | `{{run.inputs.slug}}` | {{steps.3.output.series}} | {{steps.3.output.sources}} | {{run.inputs.rqs_text}} | published {{steps.3.output.published}} |"
+                row: "| {{run.inputs.backlog_row}} | `{{run.inputs.slug}}` | {{steps.3.output.series}} | {{steps.3.output.sources}} | {{steps.3.output.rqs}} | published {{steps.3.output.published}} |"
             - repo_path: "docs/blog/research-questions.md"
               register_edit:
-                # One edit per manifest RQ, from the brief's full rqs list; an empty list (a
-                # zero-RQ article) leaves the register untouched / omitted by blog.publish.
-                rqs: "{{run.inputs.rqs}}"
+                # One edit per manifest RQ, from the effective contract rqs list (after
+                # blog.contract_build caps evidence and downgrades an unsupported RQ stance to
+                # context); an empty list (a zero-RQ article) leaves the register untouched /
+                # omitted by blog.publish.
+                rqs: ["{{steps.3.output.rqs}}"]
                 article_slug: "{{run.inputs.slug}}"

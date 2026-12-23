@@ -135,3 +135,9 @@ Feature: the walk's portfolio routes are grounded
     Given I open "{{WALK_ORIGIN}}/projects/project-demo"
     Then I expect the page to have a "h1" element
     And I expect not to see "No walk destination for"
+
+  @route=/projects/:project_id/wp/:card_id
+  Scenario: /projects/:project_id/wp/:card_id mounts its detail view
+    Given I open "{{WALK_ORIGIN}}/projects/project-demo/wp/card-demo"
+    Then I expect the page to have a "h1" element
+    And I expect not to see "No walk destination for"

@@ -12,8 +12,10 @@ repository state and negatively on an isolated fixture that must be refused.
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -163,31 +165,119 @@ class DeclaredGateTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        # The mapped end-to-end S3 tests are #[ignore]d: the gate is honestly red.
-        self.assertNotEqual(completed.returncode, 0)
-        self.assertIn("crates/actions/tests/tool_job_storage.rs", completed.stderr)
-        self.assertIn("a_job_storage_round_trip_survives_a_new_process", completed.stderr)
-        self.assertIn("crates/actions/tests/s3_wire.rs", completed.stderr)
-        self.assertIn(
-            "the_job_storage_adapter_round_trips_under_the_tenant_prefix",
-            completed.stderr,
-        )
+        # T13 #3133: the three mapped wire tests are un-ignored and the wire proof receipt is
+        # bound, so the gate is green at the head.
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("clauses and 16 tests are mapped and bound", completed.stdout)
+        self.assertIn("S3_WIRE_PROVEN", completed.stdout)
+        self.assertIn("AES256", completed.stdout)
 
         module = load_by_path("check_t13_tool_platform_gate", ROOT / "scripts" / "check-t13-tool-platform-gate.py")
-        problems = module.mapping_problems()
-        self.assertTrue(
-            any("a_job_storage_round_trip_survives_a_new_process" in problem for problem in problems),
-            problems,
-        )
-        self.assertTrue(
-            any(
-                "the_job_storage_adapter_round_trips_under_the_tenant_prefix" in problem
-                for problem in problems
-            ),
-            problems,
-        )
+        self.assertEqual(module.mapping_problems(), [])
         self.assertEqual(module.binding_problems(), [])
         self.assertEqual(module.source_problems(), [])
+        self.assertEqual(module.wire_proof_problems(), [])
+
+        # The recorded T13 evidence receipt binds the gate and the wire proof receipt digest.
+        receipt_text = RECEIPT.read_text(encoding="utf-8")
+        receipt = json.loads(receipt_text)
+        gate_row = next(
+            check for check in receipt.get("checks", []) if check.get("id") == "T13-tool-platform-gate"
+        )
+        content = gate_row.get("content") or {}
+        self.assertEqual(content.get("schema"), "gate-content/v1")
+        self.assertIn(module.WIRE_PROOF_REL, content.get("source_files") or {})
+        self.assertEqual(
+            content.get("source_files", {}).get(module.WIRE_PROOF_REL),
+            "sha256:" + hashlib.sha256(
+                (ROOT / module.WIRE_PROOF_REL).read_bytes()
+            ).hexdigest(),
+        )
+
+        # --check validates the receipt content and snapshot (a fresh checkout has no design
+        # pack; bind the recorded snapshot revision as the CI verifier does).
+        env = dict(os.environ)
+        with tempfile.TemporaryDirectory() as tmp:
+            if not (ROOT / "docs" / "design" / "data" / "manifest.json").is_file():
+                snapshot_dir = Path(tmp) / "data"
+                snapshot_dir.mkdir(parents=True)
+                snapshot = receipt.get("snapshot") or {}
+                (snapshot_dir / "manifest.json").write_text(
+                    json.dumps(
+                        {
+                            "git_sha": snapshot.get("git_sha"),
+                            "generated_at": snapshot.get("generated_at"),
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                env["VERIFY_SNAPSHOT"] = str(snapshot_dir)
+            checked = subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    str(ROOT / "scripts" / "check-t13-tool-platform-gate.py"),
+                    "--check",
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            self.assertEqual(checked.returncode, 0, checked.stderr)
+            self.assertIn("passing over all 16 tests", checked.stdout)
+
+        # Negative fixture: a #[ignore] on a mapped test makes the gate exit non-zero naming it.
+        original_root = module.ROOT
+        original_manifest = module.MANIFEST
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {path for entries in module.CLAUSES.values() for path, _ in entries}
+            files.update({module.BROKER, module.STORAGE, module.TOOL_TESTS, module.PROVE_S3})
+            files.add("acceptance/programme/T13.toml")
+            for relative in sorted(files):
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((ROOT / relative).read_bytes())
+            wire = root / "crates/actions/tests/s3_wire.rs"
+            wire.write_text(
+                wire.read_text(encoding="utf-8").replace(
+                    "async fn the_s3_wire_round_trips_over_http_with_sigv4",
+                    '#[ignore = "negative fixture"]\nasync fn the_s3_wire_round_trips_over_http_with_sigv4',
+                    1,
+                ),
+                encoding="utf-8",
+            )
+            module.ROOT = root
+            module.MANIFEST = root / "acceptance/programme/T13.toml"
+            try:
+                problems = module.mapping_problems()
+            finally:
+                module.ROOT = original_root
+                module.MANIFEST = original_manifest
+            joined = "\n".join(problems)
+            self.assertIn("crates/actions/tests/s3_wire.rs", joined)
+            self.assertIn("the_s3_wire_round_trips_over_http_with_sigv4", joined)
+            self.assertIn("#[ignore]", joined)
+
+        # Negative fixtures for the wire proof receipt: a wrong marker, SSE, backend or digest
+        # is refused.
+        proof_path = ROOT / module.WIRE_PROOF_REL
+        proof = json.loads(proof_path.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            for label, mutate in (
+                ("marker", {"marker": "NOT_PROVEN"}),
+                ("sse", {"sse": "none"}),
+                ("backend", {"backend": "memory"}),
+                ("exit", {"exit": 1}),
+                ("digest", {"test_files": dict(proof["test_files"], **{"crates/actions/tests/s3_wire.rs": "sha256:" + "0" * 64})}),
+            ):
+                broken = dict(proof)
+                broken.update(mutate)
+                bad_path = Path(tmp) / f"bad-{label}.json"
+                bad_path.write_text(json.dumps(broken), encoding="utf-8")
+                problems = module.wire_proof_problems(ROOT, bad_path)
+                self.assertTrue(problems, f"wire proof {label} was not refused")
 
         # Positive verify-project fixture: the manifest gate is discharged when every
         # gate_check passes; negative: losing the capability check reds the gate by name.

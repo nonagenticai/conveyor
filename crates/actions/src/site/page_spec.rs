@@ -1729,7 +1729,7 @@ pub(crate) async fn emit_page_spec_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &event)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &event)
         .await
         .map_err(|error| {
             tracing::error!(%error, event = event_type, "site: append page-spec event");
@@ -2235,7 +2235,7 @@ async fn site_publish(
         correlation_id: None,
         causation_id: None,
     };
-    let event_row = store::outbox::append(&mut *tx, ctx.tenant, &event)
+    let event_row = store::outbox::append_occurrence(&mut *tx, ctx.tenant, &event)
         .await
         .map_err(|error| {
             tracing::error!(%error, action, "site.publish_page: append published event");

@@ -56,10 +56,10 @@ jobs:
       APP_ENV: development
       CONVEYOR_DEV_AUTH: "1"
       BIND_ADDR: 127.0.0.1:8930
-      # The e2e specs seed each tenant's canonical `llm_medium` / `decision_model` service rows
-      # and sealed tokens into the e2e database; the provider doubles are the external services
-      # apps/web/e2e/model-stub.mjs (8940) and laya-stub.mjs (8941). No CONVEYOR_EXTERNAL_*_URL
-      # default is consulted for model services.
+      # The job registers every active tenant's `decision_model` row against laya-stub.mjs
+      # (8941), and the e2e specs seed `llm_medium` rows as needed into the e2e database; the
+      # provider doubles are the external services apps/web/e2e/model-stub.mjs (8940) and
+      # laya-stub.mjs (8941). No CONVEYOR_EXTERNAL_*_URL default is consulted for model services.
       # #1480: the close path resolves a CI run and a merge ancestry against GitHub. The local
       # suite starts `apps/web/e2e/github-stub.mjs`; the token is a stub value, never a secret.
       GITHUB_READ_TOKEN: test-github-read-token
@@ -302,6 +302,39 @@ jobs:
           # -o /dev/null, not `| head`: under `pipefail` head closing the pipe makes curl exit 23
           # ("write error") even though the API answered — measured on the first run.
           curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/api/actions -o /dev/null
+
+      - name: register the Laya double and seal its token for every dev tenant
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          # SPEC_V2 §7.3: seeded tenants carry default decision policies whose `laya.classify`
+          # call resolves the tenant's canonical `decision_model` service row and sealed token.
+          # The suite starts laya-stub.mjs as the local Laya double (BYO-only after #3209, no
+          # environment fallback), so every active tenant carries the loopback registration and
+          # a test double token, never a secret. The direct row write mirrors
+          # `apps/web/e2e/service-fixtures.ts` (the production write guard refuses loopback).
+          docker exec -i web-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO tenant_service_endpoint
+            (tenant_id, service, destination_url, provider, api_format, model, settings)
+          SELECT id, 'decision_model', 'http://127.0.0.1:8941', 'systemone',
+                 'systemone_jev', 'jev-latest', '{}'::jsonb
+            FROM tenant
+           WHERE status = 'active'
+          ON CONFLICT (tenant_id, service) DO UPDATE
+            SET destination_url = EXCLUDED.destination_url,
+                provider = EXCLUDED.provider,
+                api_format = EXCLUDED.api_format,
+                model = EXCLUDED.model,
+                settings = EXCLUDED.settings,
+                updated_at = now();
+          SQL
+          # `laya.classify` declares the legacy `laya.token` auth; invoke canonicalises and
+          # falls back to it, so the one sealed double token authenticates every dev tenant.
+          for tenant in $(docker exec web-pg psql -U postgres -d conveyor_e2e -tAc \
+            "SELECT slug FROM tenant WHERE status = 'active' ORDER BY slug"); do
+            printf 'e2e-laya-token' | ./target/debug/conveyor admin upstream-token \
+              --tenant "$tenant" --service laya --token-stdin
+          done
 
       - name: install the web dependencies and a browser
         if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}

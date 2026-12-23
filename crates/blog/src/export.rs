@@ -45,6 +45,7 @@ pub fn export(rows: &ExportRows) -> Result<String, crate::BlogError> {
     let dossier = Dossier {
         meta: rows.meta.clone(),
         source,
+        conveyor_claim: Vec::new(),
         artefact: rows.artefacts.clone(),
         open_question: rows.open_questions.clone(),
     };

@@ -1,0 +1,43 @@
+{
+  "captions_srt_document_id": "01a29952-8fbe-77ac-ad3a-934f92d2f1d4",
+  "captions_vtt_document_id": "01a29952-e028-75e9-a556-1357e6199383",
+  "chapters": [
+    {
+      "duration_s": 2.0,
+      "index": 0,
+      "kind": "slide",
+      "narration_document": "01a29950-7699-7185-bb2b-001b96763e81",
+      "source": "0",
+      "start_s": 0.0,
+      "stretched": false,
+      "visual_document": "01a29951-d824-716b-a3d3-278650fcbd2d"
+    },
+    {
+      "duration_s": 2.0,
+      "index": 1,
+      "kind": "still",
+      "narration_document": "01a29950-7e60-7450-a041-d17366508764",
+      "source": "01a29950-6e17-76df-b94b-1a32cf78a143",
+      "start_s": 2.0,
+      "stretched": false,
+      "visual_document": "01a29950-6e17-76df-b94b-1a32cf78a143"
+    }
+  ],
+  "deck_pdf_document_id": "01a29953-49c2-77a9-87a7-c2ee6683b982",
+  "deck_pptx_document_id": "01a29953-4935-745b-895d-77332d48df4a",
+  "duration_s": 4.0,
+  "film_document_id": "01a29953-457d-7656-8cd1-645877422663",
+  "marks": [
+    {
+      "at_seconds": 1.0,
+      "chapter": 0,
+      "key": "intro"
+    },
+    {
+      "at_seconds": 2.5,
+      "chapter": 1,
+      "key": "outro"
+    }
+  ],
+  "marks_document_id": "01a29953-4655-7564-81e9-5851834f6a13"
+}

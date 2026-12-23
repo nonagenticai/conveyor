@@ -305,7 +305,7 @@ async fn seed_export_tx(
     ensure_seeded_proof_policy(&mut *conn, tenant, tenant_id).await?;
     seed_definition(&mut *conn, tenant_id, programme_id, definition, &mut counts).await?;
     // The projects were upserted before the tranches existed, and a tenant seeded after 0134
-    // never saw that migration's backfill (nor 0239's membership backfill): this is the seed's
+    // never saw that migration's backfill (nor 0247's membership backfill): this is the seed's
     // half of the same link.
     bind_project_tranches(&mut *conn, tenant_id, programme_id).await?;
     // #2604: the seed's declared `meta.depends_on` becomes typed `blocks` edges, the one
@@ -316,6 +316,9 @@ async fn seed_export_tx(
             crate::spine::PlanStoreError::Database(database) => SeedError::Database(database),
             other => SeedError::ProgrammeDocument(format!("project dependency backfill: {other}")),
         })?;
+    // SPEC_V2 §7.3: a freshly seeded tenant carries the default decision policies its mandatory
+    // decisions resolve against. Not counted in ProgrammeCounts (they are not programme rows).
+    crate::seed_ladder::seed_decision_policies_tx(&mut *conn, tenant).await?;
     Ok(counts)
 }
 
@@ -446,7 +449,7 @@ async fn ensure_seeded_proof_policy(
 ///
 /// A project whose `meta.tranche` is not a number, or names no tranche of this programme, keeps
 /// a null `tranche_id` — the same rule migration 0144's backfill applies to pre-existing rows.
-/// The active `project_tranche_membership` row follows `project.tranche_id` (migration 0239's
+/// The active `project_tranche_membership` row follows `project.tranche_id` (migration 0247's
 /// backfill shape): a stale active membership is closed with history and a missing one is
 /// inserted, so the stream × tranche matrix reads the same assignment as the start gate.
 async fn bind_project_tranches(

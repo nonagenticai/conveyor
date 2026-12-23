@@ -974,17 +974,36 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
+                // scaffold: 0239_authoring_sources.sql
+                (239, "authoring sources".to_owned()),
+                // scaffold: 0240_authoring_questions.sql
+                (240, "authoring questions".to_owned()),
+                // scaffold: 0241_authoring_classify.sql
+                (241, "authoring classify".to_owned()),
+                // scaffold: 0242_portfolio_recommendations.sql
+                (242, "portfolio recommendations".to_owned()),
+                // scaffold: 0243_erp_register.sql
+                (243, "erp register".to_owned()),
+                // scaffold: 0244_retire_in_use.sql
+                (244, "retire in use".to_owned()),
+                // scaffold: 0245_outbox_idempotency.sql
+                (245, "outbox idempotency".to_owned()),
+                // scaffold: 0246_release_withdraw.sql
+                (246, "release withdraw".to_owned()),
                 // Prompt-management follow-up: active `project_tranche_membership` rows
                 // backfilled from pre-existing `project.tranche_id` assignments
-                // (0239_project_tranche_membership_backfill.sql).
-                (239, "project tranche membership backfill".to_owned()),
-                // Prompt preparation policy (0240_prompt_prepare_policy.sql).
-                (240, "prompt prepare policy".to_owned()),
-                // Prompt compaction inference-call role (0241_prompt_compaction_call_role.sql).
-                (241, "prompt compaction call role".to_owned()),
+                // (0247_project_tranche_membership_backfill.sql; renumbered from 0239 at the
+                // 2026-12-23 merge over main's 0239-0246 set).
+                (247, "project tranche membership backfill".to_owned()),
+                // Prompt preparation policy (0248_prompt_prepare_policy.sql; renumbered from
+                // 0240 at the 2026-12-23 merge).
+                (248, "prompt prepare policy".to_owned()),
+                // Prompt compaction inference-call role (0249_prompt_compaction_call_role.sql;
+                // renumbered from 0241 at the 2026-12-23 merge).
+                (249, "prompt compaction call role".to_owned()),
                 // Signup removal lifecycle SECURITY DEFINER delete helpers
-                // (0242_tenant_removal.sql).
-                (242, "tenant removal".to_owned()),
+                // (0250_tenant_removal.sql; renumbered from 0242 at the 2026-12-23 merge).
+                (250, "tenant removal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

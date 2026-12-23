@@ -7,7 +7,7 @@
 # (the signup intake, Telegram decision and approve/reject/retry surfaces delivered under #2441
 #  P3 / #2987, plus the removal / removal-retry / stuck-request-resolve lifecycle PRV.P3.*
 #  delivered in this lane: routes /api/signup-approvals/{id}/removal, /removal-retry, /resolve,
-#  migration 0242_tenant_removal.sql, and the three dedicated tests in platform_provisioning.rs)
+#  migration 0250_tenant_removal.sql, and the three dedicated tests in platform_provisioning.rs)
 # #3047 fix: Laya shadow dedupe, deterministic saturation sampling, tool signal and labelled metrics
 #
 # Acceptance scenarios of this gap unit:
@@ -213,7 +213,7 @@ from pathlib import Path
 route = Path("crates/api/src/routes/signup.rs").read_text(encoding="utf-8")
 platform = Path("crates/store/src/platform.rs").read_text(encoding="utf-8")
 secret = Path("crates/store/src/secret.rs").read_text(encoding="utf-8")
-migration = Path("migrations/0242_tenant_removal.sql").read_text(encoding="utf-8")
+migration = Path("migrations/0250_tenant_removal.sql").read_text(encoding="utf-8")
 lib = Path("crates/api/src/lib.rs").read_text(encoding="utf-8")
 test = Path("crates/api/tests/platform_provisioning.rs").read_text(encoding="utf-8")
 assert 'path = "/api/signup-approvals/{id}/removal"' in route

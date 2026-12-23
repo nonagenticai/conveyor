@@ -18,6 +18,8 @@ mod blog_handoff;
 mod blog_integrity_prompts;
 #[path = "blog_optional_slices.rs"]
 mod blog_optional_slices;
+#[path = "blog_pilot_prompts.rs"]
+mod blog_pilot_prompts;
 #[path = "blog_research.rs"]
 mod blog_research;
 #[path = "blog_research_mapping.rs"]

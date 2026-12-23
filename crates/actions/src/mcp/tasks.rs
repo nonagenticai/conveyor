@@ -467,6 +467,7 @@ pub async fn update(
         conveyor_domain::RunStatus::Succeeded
             | conveyor_domain::RunStatus::Failed
             | conveyor_domain::RunStatus::Cancelled
+            | conveyor_domain::RunStatus::Abandoned
     ) {
         // A terminal replay acks: the client may retry after the task finished.
         return Ok(());

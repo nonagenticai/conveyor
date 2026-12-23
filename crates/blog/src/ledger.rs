@@ -386,9 +386,13 @@ pub fn check_dossier(input: &LedgerInput<'_>) -> Vec<Finding> {
             continue;
         }
         if let Some(url) = url_of(rest) {
-            let ok = candidates
-                .iter()
-                .any(|claim| same_url(&url, &field_str(claim.as_table(), "url")));
+            let ok = candidates.iter().any(|claim| {
+                let claim_url = field_str(claim.as_table(), "url");
+                // A captured repository-document URL is an artefact path, not a published
+                // secondary source locator: the same rule that refuses a repository-path
+                // section applies to a GitHub blob/raw/tree/edit or raw-host capture URL.
+                same_url(&url, &claim_url) && !crate::is_repository_document_reference(&claim_url)
+            });
             if !ok {
                 bad.push((
                     format!(
@@ -499,6 +503,96 @@ pub fn split_locator(locator: &str) -> (Option<String>, Option<String>) {
         .find(locator)
         .map(|matched| matched.as_str().trim().to_string());
     (chapter, pages)
+}
+
+/// The citation locators recorded for one dossier source, split into what the ledger accepts as
+/// an external citation locator and what is only a repository-artefact locator.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DossierSourceLocators {
+    /// The source id the locators belong to.
+    pub source_id: String,
+    /// Repository-document paths or URLs (`docs/design/…md §1 Presence`, GitHub blob URLs). They
+    /// are artefact references, never external source section/URL citations.
+    pub repository_paths: Vec<String>,
+    /// Captured external section headings (`§2 The stream`, `Visual Management definition`).
+    pub external_sections: Vec<String>,
+    /// Captured external URLs recorded on a claim's `url` field (never a repository-document URL).
+    pub external_urls: Vec<String>,
+}
+
+/// Every source id declared in a dossier TOML, in document order.
+pub fn dossier_source_ids(dossier_toml: &str) -> Vec<String> {
+    let Ok(root) = toml::from_str::<Value>(dossier_toml) else {
+        return Vec::new();
+    };
+    let mut ids = Vec::new();
+    for source in root
+        .get("source")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let id = field_str(source.as_table(), "id").trim().to_string();
+        if !id.is_empty() && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// The locator classes recorded for one dossier source, or `None` when the source is absent.
+///
+/// The classification mirrors [`check_dossier`]: a `sections` value naming a repository document
+/// is an artefact locator and can never back an external `§` citation; a claim `url` naming a
+/// repository document cannot back an external URL citation; only captured external section
+/// headings and capture URLs are suggested to the fixer/editor.
+pub fn dossier_source_locators(
+    dossier_toml: &str,
+    source_id: &str,
+) -> Option<DossierSourceLocators> {
+    let root: Value = toml::from_str(dossier_toml).ok()?;
+    let sources = root.get("source").and_then(Value::as_array)?;
+    let source = sources
+        .iter()
+        .find(|source| field_str(source.as_table(), "id").trim() == source_id.trim())?;
+    let mut locators = DossierSourceLocators {
+        source_id: source_id.trim().to_string(),
+        ..Default::default()
+    };
+    let push_unique = |values: &mut Vec<String>, value: String| {
+        if !value.is_empty() && !values.contains(&value) {
+            values.push(value);
+        }
+    };
+    for claim in source
+        .as_table()
+        .and_then(|table| table.get("claim"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let sections = field_str(claim.as_table(), "sections").trim().to_string();
+        let url = field_str(claim.as_table(), "url").trim().to_string();
+        if !sections.is_empty() {
+            if crate::is_repository_document_reference(&sections) {
+                push_unique(&mut locators.repository_paths, sections);
+            } else if sections.to_ascii_lowercase().starts_with("http://")
+                || sections.to_ascii_lowercase().starts_with("https://")
+            {
+                push_unique(&mut locators.external_urls, sections);
+            } else {
+                push_unique(&mut locators.external_sections, sections);
+            }
+        }
+        if !url.is_empty() {
+            if crate::is_repository_document_reference(&url) {
+                push_unique(&mut locators.repository_paths, url);
+            } else {
+                push_unique(&mut locators.external_urls, url);
+            }
+        }
+    }
+    Some(locators)
 }
 
 /// The homepage's `MAX_QUOTE_WORDS`.

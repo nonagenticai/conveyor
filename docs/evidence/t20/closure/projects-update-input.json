@@ -1,0 +1,17 @@
+{
+  "id": "01a249bc-6380-7de8-bf09-8367397aa880",
+  "meta": {
+    "acceptance_audit_at": "2026-12-21T06:05:44Z",
+    "acceptance_audit_reason": "P1 and P2 pass on executed evidence at 2026-12-21 (issue #3142): live Postgres 0119/0121/0122 read back; U2 409 authority_escalation_denied proved through HTTP; U5 apps/web Playwright 22/22 passed at the head; 17 expected outputs plus project-dossier and two architecture-artifact-instance rows read back published with gate/commit/owner provenance; closure-review output 01a29733-6fdb-7671-be32-ff6023267143 published. T20 is held open because the closure review carries open items carried by #3191 (walk Organisation routes), #3193 (U6 tranche-review copy) and #3192 (record reconciliation).",
+    "acceptance_audit_scope": "T20 closure evidence (issue #3142): executed Playwright, live-Postgres read-back, acceptance suites and live-record read-backs; Phase-G compliance review 01a29732-2df8-740a-9f70-e2a3e495ee71 level consistent; closure-review output 01a29733-6fdb-7671-be32-ff6023267143 published; project stays active pending the tranche rollup #1256",
+    "acceptance_audit_unit": "3142",
+    "closure_evidence_at": "2026-12-21T06:05:44Z",
+    "closure_evidence_ref": "docs/evidence/t20/closure/",
+    "closure_evidence_unit": "3142",
+    "closure_recommendation": "hold open \u2014 closure not warranted while the closure review carries open items (#3191, #3192, #3193); the tranche rollup #1256 carries the closure decision",
+    "closure_review_id": "01a29733-6fdb-7671-be32-ff6023267143",
+    "closure_review_published_at": "2026-12-21T06:05:24.591049Z",
+    "phase_g_compliance_review_id": "01a29732-2df8-740a-9f70-e2a3e495ee71",
+    "phase_g_compliance_review_level": "consistent"
+  }
+}

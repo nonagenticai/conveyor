@@ -618,6 +618,7 @@ fn drive_review_sentences(
     let map_value = serde_json::to_value(&map).expect("claim map serialises");
     let plan_value = serde_json::to_value(review_plan(&ReviewPlanIn {
         sentences: sentences.clone(),
+        cleared: Vec::new(),
     }))
     .expect("review plan serialises");
     // The collected verifier output is `{"output": "<JSON verdict text>", ...}`; converge
@@ -633,6 +634,7 @@ fn drive_review_sentences(
     let converge_value = serde_json::to_value(review_converge(&ReviewConvergeIn {
         sentences: sentences.clone(),
         verdicts,
+        cleared: Vec::new(),
     }))
     .expect("convergence serialises");
     assert_eq!(

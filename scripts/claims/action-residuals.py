@@ -129,8 +129,6 @@ def classify(row: dict) -> str:
     reason = (row.get("reason") or "").lower()
     if "broker-only internal action" in reason or "internal (broker-only)" in reason:
         return "broker"
-    if "declared at main after the 06:37 intake sweep" in reason:
-        return "intake"
     if "the branch declares it; the deployed" in reason:
         return "intake"
     if "landed" in reason and "after the deployed" in reason:
@@ -138,6 +136,8 @@ def classify(row: dict) -> str:
     # The policy defines `missing` as an action declared but not served by the deployed manifest
     # (deploy lag / next intake). A reason that says exactly that earns `missing`, not `intake`
     # ("served by a build newer than the one that answered the sweep").
+    if "declared at main after the 06:37 intake sweep" in reason:
+        return "missing"
     if "not served by the deployed manifest" in reason:
         return "missing"
     if "no live invocation yet" in reason:
@@ -424,8 +424,9 @@ def self_test() -> None:
         row("a.fixture", "UNPROVEN", "input fixture absent (id): x returned no rows"),
         row("a.rejected", "UNPROVEN", "input rejected (422): bad"),
         row("a.broker", "UNPROVEN", "broker-only internal action (403 internal_action)"),
-        row("a.intake", "UNPROVEN", "declared at main after the 06:37 intake sweep"),
+        row("a.intake", "UNPROVEN", "the branch declares it; the deployed manifest predates it"),
         row("a.missing", "UNPROVEN", "not served by the deployed manifest the last sweep measured"),
+        row("a.deploylag", "UNPROVEN", "declared at main after the 06:37 intake sweep"),
         row("a.upstream", "UNPROVEN", "upstream entitlement refusal (403 action-upstream-unauthenticated)"),
         row("a.empty", "HONEST-EMPTY", "typed not configured (503 action-service-unconfigured)",
             remediation=None),
@@ -441,12 +442,13 @@ def self_test() -> None:
     assert classify(ledger["rows"][4]) == "broker"
     assert classify(ledger["rows"][5]) == "intake"
     assert classify(ledger["rows"][6]) == "missing"
-    assert classify(ledger["rows"][7]) == "upstream"
+    assert classify(ledger["rows"][7]) == "missing"
+    assert classify(ledger["rows"][8]) == "upstream"
     assert classify(ledger["rows"][0]) == "unclassified"  # proven rows are never residual
 
     expected = expected_residuals(ledger, bindings)
     assert set(expected) == {
-        "a.fixture", "a.rejected", "a.broker", "a.intake", "a.missing", "a.upstream"
+        "a.fixture", "a.rejected", "a.broker", "a.intake", "a.missing", "a.deploylag", "a.upstream"
     }, expected
 
     document = build(ledger, bindings)

@@ -112,6 +112,7 @@ fn one_verifier_per_sentence() {
     let map_value = serde_json::to_value(&map).expect("the claim map serialises");
     let plan_value = serde_json::to_value(review_plan(&ReviewPlanIn {
         sentences: map.sentences.clone(),
+        cleared: Vec::new(),
     }))
     .expect("the plan serialises");
     assert_eq!(plan_value["count"], 6, "six unresolved sentences");
@@ -645,6 +646,7 @@ fn verifier_verdict_accepts_fenced_and_prose_json() {
     let out = review_converge(&ReviewConvergeIn {
         sentences: sentences.clone(),
         verdicts,
+        cleared: Vec::new(),
     });
     assert!(out.ok, "all wrapped verdicts pass: {:?}", out.failing);
     assert_eq!(out.resolved, 3);
@@ -660,6 +662,7 @@ fn verifier_verdict_accepts_fenced_and_prose_json() {
         let out = review_converge(&ReviewConvergeIn {
             sentences: vec![sentence(ClaimState::Unresolved, 1)],
             verdicts: vec![json!({"output": output})],
+            cleared: Vec::new(),
         });
         assert!(!out.ok, "{label}: a bad verdict must fail the sentence");
         assert_eq!(out.failing.len(), 1, "{label}: {:?}", out.failing);

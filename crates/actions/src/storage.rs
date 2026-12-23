@@ -11,17 +11,21 @@
 //! * **a size cap** — one object is at most [`MAX_OBJECT_BYTES`];
 //! * **no bucket administration** — there is no list, no bucket create and no delete-bucket on
 //!   this type. A job can write, read, head and delete its own keys and nothing else;
-//! * **server-side encryption** — [`Objects::from_env_sealed`] asks for SSE-S3 on every write;
-//! * **credentials stay here** — the adapter is constructed from the service's own sealed
-//!   configuration; a job never sees a key, a secret or an S3 URL (§11.3 step 4, §11.10).
+//! * **server-side encryption** — every sealed write requests SSE-S3 (`AES256`), and there is no
+//!   process-environment escape that disables it;
+//! * **credentials stay here** — the adapter opens the tenant's sealed MinIO credential profile
+//!   ([`MINIO_PROFILE_SECRET`]) through the platform's secret store; there is no process-env
+//!   fallback, and a job never sees a key, a secret or an S3 URL (§11.3 step 4, §11.10).
 //!
 //! The bytes go to the platform's shared MinIO bucket the documents adapter already uses — not a
 //! private store — and `artifact_service`/`storage-api` are not in the path.
 
 use bytes::Bytes;
+use conveyor_domain::TenantId;
+use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::integrations::objects::Objects;
+use crate::integrations::objects::{MINIO_PROFILE_SECRET, MinioProfile, Objects};
 
 /// The mandatory first path segment of every job object (§11.10).
 pub const TENANT_PREFIX: &str = "tenant";
@@ -36,7 +40,7 @@ const MAX_NAME_CHARS: usize = 128;
 /// Why a storage operation failed.
 #[derive(Debug, thiserror::Error)]
 pub enum StorageError {
-    /// `CONVEYOR_S3_*` is not configured; the caller answers `503`, never writes elsewhere.
+    /// No readable sealed MinIO credential profile; the caller answers `503`, never writes elsewhere.
     #[error("object storage is not configured")]
     Unavailable,
     /// The name is not one safe path segment (empty, too long, a separator or `..`).
@@ -84,18 +88,40 @@ pub struct JobStorage {
 }
 
 impl JobStorage {
-    /// Build from the environment; `None` when storage is not configured.
-    pub fn from_env() -> Option<Self> {
-        Objects::from_env_sealed().map(|objects| Self { objects })
+    /// Build from a sealed MinIO credential profile; every write requests SSE-S3 (`AES256`).
+    pub fn from_profile(profile: &MinioProfile) -> Result<Self, StorageError> {
+        Objects::from_profile(profile)
+            .map(|objects| Self { objects })
+            .map_err(storage_error)
     }
 
-    /// Open the store, refusing loudly when no endpoint is configured (T13 `v1-p1110-1`).
+    /// Open the tenant's sealed MinIO credential profile (SPEC_V2 §11.10).
     ///
-    /// The job-facing storage actions open through this method, so an unconfigured service
-    /// answers a configuration error (`503 storage_unavailable`) instead of constructing any
-    /// fallback — in particular, it never silently selects an in-memory store.
-    pub fn open() -> Result<Self, StorageError> {
-        Self::from_env().ok_or(StorageError::Unavailable)
+    /// The profile is the tenant secret [`MINIO_PROFILE_SECRET`], stored through the platform's
+    /// sealed credential mechanism. There is no process-environment credential fallback: an
+    /// absent or unreadable profile is [`StorageError::Unavailable`], which the job-facing
+    /// storage actions answer as `503 storage_unavailable` instead of constructing any fallback.
+    pub async fn open_for_tenant(
+        conn: &mut PgConnection,
+        tenant: TenantId,
+    ) -> Result<Self, StorageError> {
+        let bytes =
+            match conveyor_store::secret::open_named_tx(&mut *conn, tenant, MINIO_PROFILE_SECRET)
+                .await
+            {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        tenant = %tenant.as_uuid(),
+                        "storage: no readable sealed MinIO credential profile"
+                    );
+                    return Err(StorageError::Unavailable);
+                }
+            };
+        Objects::from_profile_json(&bytes)
+            .map(|objects| Self { objects })
+            .map_err(storage_error)
     }
 
     /// The key for one object: `tenant/<tenant>[/project/<project>][/run/<run>]/<name>`.

@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Run actions: `runs.create`, `.start`, `.finish`, `.cancel`, `.list` (S06 §5.2).
+//! Run actions: `runs.create`, `.start`, `.finish`, `.cancel`, `.abandon`, `.list` (S06 §5.2).
 //!
 //! Creation is refused `409 andon-engaged` (S06 §5.5) and deduped by `uq_run_live`; the
 //! queued row, its `run.execute` job and its `run.created` event commit in one transaction,
@@ -26,12 +26,25 @@ use crate::spec::HandlerOutput;
 
 use super::run_create::{BoundRun, create_bound_run_tx};
 use super::views::{
-    IdIn, RunAncestorsIn, RunAncestorsOut, RunCancelIn, RunCheckpointEditIn, RunCheckpointOut,
-    RunCheckpointsGetIn, RunCheckpointsOut, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut,
-    RunJobOut, RunListIn, RunOut, RunProcessRef, RunRestartPlanIn, RunRestartPlanOut,
+    IdIn, RunAbandonIn, RunAncestorsIn, RunAncestorsOut, RunCancelIn, RunCheckpointEditIn,
+    RunCheckpointOut, RunCheckpointsGetIn, RunCheckpointsOut, RunCreateIn, RunFinishIn, RunGetIn,
+    RunGetOut, RunJobOut, RunListIn, RunOut, RunProcessRef, RunRestartPlanIn, RunRestartPlanOut,
     RunRestartPlanStepOut, RunStepOut, RunTreeChildOut, RunTreeOut,
 };
 use super::{invalid, parse_run_status, run_error, store_error};
+
+/// An abandoned run is terminal and refuses every later transition with the stable
+/// `409 run_abandoned` refusal (MECH.3.2), never a generic state conflict.
+fn refuse_if_abandoned(status: RunStatus, run_id: Uuid, action: &str) -> Result<(), ActionError> {
+    if status == RunStatus::Abandoned {
+        return Err(ActionError::new(
+            409,
+            "run_abandoned",
+            format!("{action}: run {run_id} was abandoned and refuses later transitions"),
+        ));
+    }
+    Ok(())
+}
 
 /// One run as every run action returns it.
 pub(crate) fn run_out(record: &RunRecord) -> RunOut {
@@ -298,6 +311,7 @@ async fn runs_start(
         .await
         .map_err(|error| run_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(current.status, current.id, action)?;
     if current.status != RunStatus::Queued {
         return Err(ActionError::new(
             409,
@@ -363,6 +377,7 @@ async fn runs_finish(
         .await
         .map_err(|error| run_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(current.status, current.id, action)?;
     if current.status != RunStatus::Running {
         return Err(ActionError::new(
             409,
@@ -524,6 +539,7 @@ async fn runs_cancel(
         .await
         .map_err(|error| run_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(current.status, current.id, action)?;
     if !matches!(
         current.status,
         RunStatus::Queued | RunStatus::Running | RunStatus::WaitingApproval
@@ -634,6 +650,138 @@ async fn runs_cancel(
     Ok(HandlerOutput::ok(out).with_etag(cancelled.version.etag()))
 }
 
+/// Abandon a live run into the terminal `abandoned` state (MECH.3.2).
+///
+/// An abandoned run is terminal: every later transition — `runs.start`, `runs.finish`,
+/// `runs.cancel`, `runs.abandon` or a store transition — is refused `409 run_abandoned`. The
+/// same unit-of-work sweep `runs.cancel` performs runs in this transaction: pending gates are
+/// voided, queued steps skipped and live child runs cancelled, so no gate stays occupied and no
+/// child keeps executing under an abandoned parent. One `run.abandoned` event on the run's own
+/// topic records it.
+#[crate::action(
+    name = "runs.abandon",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_abandon(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunAbandonIn,
+) -> Result<HandlerOutput<RunOut>, ActionError> {
+    let action = "runs.abandon";
+    let current = store::run::get_run_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| run_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(current.status, current.id, action)?;
+    if !matches!(
+        current.status,
+        RunStatus::Queued | RunStatus::Running | RunStatus::WaitingApproval
+    ) {
+        return Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "run {} is {}; only a live run can be abandoned",
+                current.id, current.status
+            ),
+        ));
+    }
+
+    let abandoned = store::run::abandon_run_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| run_error(error, action))?;
+    void_run_approvals(&mut *tx, &ctx, abandoned.id).await?;
+
+    // A pending gate on an abandoned run can never be answered, and a queued step must not stay
+    // `queued` forever: the same sweep `runs.cancel` runs, in this transaction.
+    let skipped = store::process::skip_queued_run_steps_tx(&mut *tx, ctx.tenant, abandoned.id)
+        .await
+        .map_err(|error| crate::process::process_error(error, action))?;
+    for row in skipped {
+        emit_run_event(
+            &mut *tx,
+            &ctx,
+            abandoned.id,
+            "run_step.changed",
+            serde_json::json!({
+                "run_id": abandoned.id,
+                "position": row.position,
+                "attempt": row.attempt,
+                "status": "skipped",
+            }),
+            serde_json::Value::Null,
+        )
+        .await?;
+    }
+
+    // One run tree is one unit of work (CONTRACT §21): a live child under an abandoned parent
+    // is cancelled so it cannot run to completion for a parent nobody waits for.
+    let children = store::run::cancel_descendants_tx(&mut *tx, ctx.tenant, abandoned.id)
+        .await
+        .map_err(|error| run_error(error, action))?;
+    for child in &children {
+        store::process::skip_queued_run_steps_tx(&mut *tx, ctx.tenant, child.id)
+            .await
+            .map_err(|error| run_error(store::RunStoreError::Process(error), action))?;
+        emit_run_event(
+            &mut *tx,
+            &ctx,
+            child.id,
+            "run.cancelled",
+            serde_json::json!({ "run_id": child.id, "reason": "parent_abandoned" }),
+            serde_json::Value::Null,
+        )
+        .await?;
+    }
+
+    let record = read_record(tx, &ctx, abandoned.id, action).await?;
+    let out = run_out(&record);
+    let detail = input
+        .reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|reason| !reason.is_empty())
+        .unwrap_or("the run was abandoned")
+        .to_owned();
+    emit_run_event(
+        &mut *tx,
+        &ctx,
+        abandoned.id,
+        "run.abandoned",
+        serde_json::json!({ "run_id": abandoned.id, "reason": input.reason }),
+        serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
+    )
+    .await?;
+    // S7.2: an ask-linked run abandoned by the caller gets its terminal failure answer in the
+    // same transaction as the abandon and its event.
+    crate::executor::write_back_ask_failure_tx(
+        &mut *tx,
+        ctx.tenant,
+        abandoned.id,
+        "run.abandoned",
+        &detail,
+    )
+    .await
+    .map_err(|failure| {
+        tracing::error!(
+            run = %abandoned.id,
+            error = %failure.detail,
+            retryable = failure.retryable,
+            "write back the abandoned-run failure answer"
+        );
+        ActionError::internal()
+    })?;
+
+    Ok(HandlerOutput::ok(out).with_etag(abandoned.version.etag()))
+}
+
 /// `runs.nudge` — steer a live run at its next step or tool boundary.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct RunNudgeIn {
@@ -718,6 +866,7 @@ async fn runs_nudge(
         .await
         .map_err(|error| run_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    refuse_if_abandoned(run.status, run.id, action)?;
     if RunStatus::TERMINAL.contains(&run.status) {
         return Err(ActionError::new(
             409,

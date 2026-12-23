@@ -140,7 +140,7 @@ pub async fn write_progress_events(
             correlation_id: None,
             causation_id: None,
         };
-        if let Err(error) = store::outbox::append(&mut tx, key.tenant, &event).await {
+        if let Err(error) = store::outbox::append_occurrence(&mut tx, key.tenant, &event).await {
             tracing::error!(%error, run = %run_id, "progress: append the event");
             return;
         }

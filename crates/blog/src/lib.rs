@@ -35,6 +35,7 @@
 pub mod capture_status;
 pub mod context;
 pub mod contract;
+pub mod evidence;
 pub mod export;
 pub mod figure;
 pub mod finding;
@@ -62,9 +63,10 @@ pub use capture_status::{
 pub use check::{CheckEvidence, CheckInput, CheckReport, check, dossier_ledger_path};
 pub use claim_map::{
     Candidate, ClaimMapError, ClaimMapInput, ClaimMapResult, ClaimState, DatedArtefact,
-    SentenceMapping, claim_map, claim_map_dossier,
+    DossierProcessLeak, SentenceMapping, claim_map, claim_map_dossier, dossier_process_leak,
 };
 pub use index_check::{IndexArticle, IndexCheckInput, IndexCheckReport, index_check};
+pub use ledger::{DossierSourceLocators, dossier_source_ids, dossier_source_locators};
 pub use render::{Beat, Draft, Question, RenderContract, RenderError, render};
 pub use review::{
     ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FixerError,
@@ -86,7 +88,8 @@ pub use vocabulary::{
 };
 
 pub use model::{
-    ARTEFACT_KINDS, Artefact, Dossier, MAX_QUOTE_WORDS, Meta, OpenQuestion, Source, SourceClaim,
+    ARTEFACT_KINDS, Artefact, ConveyorClaim, Dossier, MAX_QUOTE_WORDS, Meta, OpenQuestion, Source,
+    SourceClaim,
 };
 
 use sha2::{Digest, Sha256};

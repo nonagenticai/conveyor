@@ -586,6 +586,111 @@ fn shared_config_parts(config: &Value) -> (Value, Vec<String>) {
     (values, locked)
 }
 
+/// Resolve one project's effective configuration from its programme's `shared_config` and the
+/// project's own overrides (`project.meta.shared_config`), keeping every locked programme key
+/// (SPEC_V2 §5.1). Returns `None` for a project that does not exist in the caller's tenant.
+///
+/// This is the production resolver the project, binding, policy, budget and cadence read paths
+/// consume; [`resolve_shared_config`] is its pure core.
+pub async fn effective_project_config_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<Value>, PortfolioStoreError> {
+    let row: Option<(Option<Uuid>, Value)> = sqlx::query_as(
+        "SELECT programme_id, COALESCE(meta, '{}'::jsonb)
+           FROM project
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((programme_id, meta)) = row else {
+        return Ok(None);
+    };
+    let overrides = meta
+        .get("shared_config")
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!({}));
+    let programme_config = match programme_id {
+        Some(id) => sqlx::query_scalar::<_, Value>(
+            "SELECT shared_config FROM programme WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .unwrap_or_else(|| serde_json::json!({})),
+        None => serde_json::json!({}),
+    };
+    Ok(Some(resolve_shared_config(&programme_config, &overrides)))
+}
+
+/// The project read path's effective configuration: the resolved `{values, locked}` document.
+pub async fn project_effective_config_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<Value>, PortfolioStoreError> {
+    effective_project_config_tx(conn, tenant, project_id).await
+}
+
+/// The binding read path's effective configuration: the resolved `{values, locked}` document.
+pub async fn binding_effective_config_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<Value>, PortfolioStoreError> {
+    effective_project_config_tx(conn, tenant, project_id).await
+}
+
+/// The policy read path's effective configuration: the resolved `{values, locked}` document.
+pub async fn policy_effective_config_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<Value>, PortfolioStoreError> {
+    effective_project_config_tx(conn, tenant, project_id).await
+}
+
+/// The budget read path's effective configuration: the resolved `{values, locked}` document.
+pub async fn budget_effective_config_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<Value>, PortfolioStoreError> {
+    effective_project_config_tx(conn, tenant, project_id).await
+}
+
+/// The cadence read path's effective configuration: the resolved `{values, locked}` document.
+pub async fn cadence_effective_config_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<Value>, PortfolioStoreError> {
+    effective_project_config_tx(conn, tenant, project_id).await
+}
+
+/// The first project of one programme in creation order — the project whose effective
+/// configuration a programme-scoped cadence read resolves against.
+pub async fn first_project_of_programme_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<Option<Uuid>, PortfolioStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT id FROM project
+          WHERE tenant_id = $1 AND programme_id = $2
+          ORDER BY created_at, id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
 const PROGRAMME_COLUMNS: &str = "id, portfolio_id, value_stream_id, name, status, owner_user_id, \
                                  shared_config, version, created_at, updated_at";
 

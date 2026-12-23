@@ -409,19 +409,6 @@ def resolve_issue(issue: dict, record: dict[str, Any], config: LinkConfig | None
     unknown_explicit = [key for key in explicit_project_keys if key not in known_keys]
     if unknown_explicit:
         _gap(gaps, "unknown_project", f"unknown project key: {', '.join(unknown_explicit)}")
-    project = None
-    if len(project_keys) > 1:
-        _gap(gaps, "multiple_projects", f"more than one project-key label: {', '.join(project_keys)}")
-    elif not project_keys:
-        if not explicit_project_keys:
-            _gap(gaps, "no_project", "no project-key label")
-    else:
-        project = known_keys.get(project_keys[0])
-        if project is None:
-            _gap(gaps, "unknown_project", f"unknown project key: {project_keys[0]}")
-
-    project_id = project["id"] if project else ""
-    project_tranche = project["tranche_number"] if project else None
 
     body = issue.get("body")
     has_body = isinstance(body, str) and body.strip() != ""
@@ -441,6 +428,33 @@ def resolve_issue(issue: dict, record: dict[str, Any], config: LinkConfig | None
             milestone_tranche = int(match.group(1))
         elif _parse_int(milestone) is not None:
             milestone_tranche = _parse_int(milestone)
+
+    # A tranche label `T<n>` collides with the tranche project's own key (`T0`..`T20` are both
+    # tranche labels and the per-tranche project keys). When an issue carries one or more tranche
+    # labels beside exactly one specific project-key label, the `T<n>` labels name the tranche
+    # and the other label names the project.
+    if len(project_keys) > 1:
+        tranche_labels = {
+            f"{config.tranche_milestone_prefix}{number}"
+            for number in record["tranche_by_number"]
+        }
+        specific = [key for key in project_keys if key not in tranche_labels]
+        if len(specific) == 1:
+            project_keys = specific
+
+    project = None
+    if len(project_keys) > 1:
+        _gap(gaps, "multiple_projects", f"more than one project-key label: {', '.join(project_keys)}")
+    elif not project_keys:
+        if not explicit_project_keys:
+            _gap(gaps, "no_project", "no project-key label")
+    else:
+        project = known_keys.get(project_keys[0])
+        if project is None:
+            _gap(gaps, "unknown_project", f"unknown project key: {project_keys[0]}")
+
+    project_id = project["id"] if project else ""
+    project_tranche = project["tranche_number"] if project else None
 
     if project is not None:
         if project_tranche is None:

@@ -1,0 +1,2357 @@
+{
+  "benefits": {
+    "profiles": 13,
+    "realised": 8,
+    "status_disagreements": 0,
+    "transitions": 13
+  },
+  "governance": {
+    "broken": 24,
+    "broken_gates": [
+      "architecture_board",
+      "authoring.review",
+      "baseline",
+      "cadences.approve_plan",
+      "card_done",
+      "change",
+      "charter",
+      "closure",
+      "development_projects.deploy_gate",
+      "development_projects.review",
+      "job_bindings.create",
+      "job_catalogue.update",
+      "meeting_minutes",
+      "meetings.minutes_publish",
+      "model_relationships.delete",
+      "ops.host_restart_unit",
+      "programme.release",
+      "secrets.delete",
+      "strategy.brand_identity.approve",
+      "strategy.claim.approve",
+      "t19_live_gate_mcp",
+      "t19_live_gate_web_v2",
+      "tasks.delete",
+      "tranche.resume"
+    ],
+    "gates": [
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "actions.describe",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "analyse.brand",
+        "refused": 14,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "analyse.content",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "analyse.inspect",
+        "refused": 7,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "analyse.report",
+        "refused": 14,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "analyse.site",
+        "refused": 13,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "annotations.list",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "approval_policies.get",
+        "refused": 25,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "approvals.decide",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "approvals.list",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.artifacts_approve",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.artifacts_get",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.artifacts_retire",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "architecture.artifacts_supersede",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.artifacts_update",
+        "refused": 14,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 1,
+        "gate": "architecture.assessments_supersede",
+        "refused": 0,
+        "rejected": 1,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.board_get",
+        "refused": 24,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.contracts_approve",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.contracts_get",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.contracts_request",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "architecture.phases_advance",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "architecture.reviews_record",
+        "refused": 38,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 283,
+        "decided": 283,
+        "gate": "architecture_board",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 2,
+        "decided": 2,
+        "gate": "authoring.review",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "authority.resolve",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 140,
+        "decided": 140,
+        "gate": "baseline",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benchmark_runs.start",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benchmark_sandbox.edit_file",
+        "refused": 19,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benchmark_sandbox.read_file",
+        "refused": 26,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benchmark_sandbox.run_tests",
+        "refused": 69,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 13,
+        "decided": 13,
+        "gate": "benefit_profile",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benefits.accountable_seat",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benefits.dependency_list",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benefits.measurement_list",
+        "refused": 13,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "benefits.realise",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benefits.transition_upsert",
+        "refused": 5,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "benefits.update",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.beat_slices",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.check_merge_plan",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.check_shape",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.claim_map",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.contract_build",
+        "refused": 7,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.cores_compose",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.dossier_merge",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.dossier_validate",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.metrics",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.pr_status",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.render",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.research_compose",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.review_fix",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.review_recheck",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.review_target",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.split_refuse",
+        "refused": 14,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.vocabulary_fetch",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.vocabulary_load",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "boards.get",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "book.coaching_transcript_read",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "book.delivery_read",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "book.downloads_read",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 25,
+        "decided": 25,
+        "gate": "cadences.approve_plan",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "cadences.credit_demo",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "cadences.demo",
+        "refused": 0,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "cadences.update",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "capabilities.get",
+        "refused": 13,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "capability_agents.update",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 332,
+        "decided": 332,
+        "gate": "card_done",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 10,
+        "decided": 11,
+        "gate": "cards.archive",
+        "refused": 0,
+        "rejected": 1,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "cards.comment",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "cards.create",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "cards.get",
+        "refused": 40,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "cards.move",
+        "refused": 61,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "cards.spec_get",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 54,
+        "decided": 54,
+        "gate": "change",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 51,
+        "decided": 51,
+        "gate": "charter",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 70,
+        "decided": 70,
+        "gate": "closure",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coach.ask",
+        "refused": 0,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coach.escalation",
+        "refused": 0,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coach.interrupt",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coach.kata",
+        "refused": 0,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coach.remedy",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coach.triage",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_jobs.artifacts",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_jobs.create",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_jobs.events",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_jobs.files",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_jobs.get",
+        "refused": 14,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.apply",
+        "refused": 13,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.architecture",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.blob",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.diagrams",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.diff",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.graph",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.impact",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.read",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.restore",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.revisions",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.search",
+        "refused": 7,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.status",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.symbols",
+        "refused": 7,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.traceability",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "coding_workspaces.tree",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "content.benchmark_record",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "data.catalog_get",
+        "refused": 10,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "data.glossary_get",
+        "refused": 10,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "data.lineage_query",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "decision_options.get",
+        "refused": 16,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "decisions.get",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "decisions.transition",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "decks.render",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "decks.slide_preview",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "dev.open",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "dev.verify",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "development_projects.charter",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 7,
+        "decided": 7,
+        "gate": "development_projects.deploy_gate",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "development_projects.get",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 8,
+        "decided": 8,
+        "gate": "development_projects.merge_gate",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 8,
+        "decided": 8,
+        "gate": "development_projects.review",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "discovery.citations",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "discovery.paper",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "discovery.references",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "documents.compose",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 5,
+        "decided": 5,
+        "gate": "documents.delete",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "documents.get",
+        "refused": 262,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "documents.ingest",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "documents.list",
+        "refused": 42,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 2401,
+        "decided": 2401,
+        "gate": "documents.publish",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "documents.request_publish",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "documents.revision_get",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "documents.update",
+        "refused": 30,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 3,
+        "gate": "e2e live gate",
+        "refused": 0,
+        "rejected": 2,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "evals.retire",
+        "refused": 0,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "github.actions_runs_get",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "github.actions_runs_logs",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "github.branches_get",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "github.commits_compare",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "github.commits_get",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "github.pulls_checks",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "github.pulls_get",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "github.pulls_list_files",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "governed_assets.get",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "governed_assets.list",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "human_approval",
+        "refused": 0,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "inference.chat",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "inference_usage.report",
+        "refused": 13,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "job_authorities.get",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 6,
+        "decided": 6,
+        "gate": "job_bindings.create",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "job_bindings.retire",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 17,
+        "decided": 17,
+        "gate": "job_catalogue.update",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "kata.open",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "knowledge.query",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "ladder.prepare",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "laya.classify",
+        "refused": 7,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "laya.judge",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "lead.handover_get",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "lean4.check",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "lessons.propose",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "media.generate_image",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "meeting_minutes",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "meetings.agenda_add",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "meetings.close",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 2,
+        "decided": 2,
+        "gate": "meetings.minutes_publish",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "meetings.type_get",
+        "refused": 22,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "metrics.job",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "metrics.usage",
+        "refused": 7,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "model_relationships.create",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "model_relationships.delete",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 8,
+        "decided": 8,
+        "gate": "model_views.delete",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "models.export_bpmn",
+        "refused": 17,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "models.publish",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "ops.host_logs",
+        "refused": 18,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "ops.host_metrics",
+        "refused": 18,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "ops.host_restart_unit",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "ops.host_status",
+        "refused": 18,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "ops.k8s_restart",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 5,
+        "decided": 5,
+        "gate": "ops.mitigate",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "ops.postmortem",
+        "refused": 4,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 3,
+        "decided": 3,
+        "gate": "ops.restart",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 2,
+        "decided": 2,
+        "gate": "ops.rollback",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "positions.chart",
+        "refused": 7,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "positions.escalate_for",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "procedures.get",
+        "refused": 13,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "procedures.ingest_process",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "procedures.list",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 42,
+        "decided": 42,
+        "gate": "procedures.publish",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "process_maps.get",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "process_runs.start",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "processes.get",
+        "refused": 14,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "processes.publish",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "produce.qc",
+        "refused": 16,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "programme.release",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "programme_lessons.propose",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "programmes.stream_matrix",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "projects.archive",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 89,
+        "decided": 94,
+        "gate": "projects.close",
+        "refused": 44,
+        "rejected": 5,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "projects.create",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "projects.get",
+        "refused": 5,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "projects.programme_meta",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "projects.update",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "prompt_recipes.get",
+        "refused": 16,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "proofs.attest",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "proofs.render",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "registers.create",
+        "refused": 7,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "registers.list",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "registers.update",
+        "refused": 80,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "retrieval.query",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "runs.cancel",
+        "refused": 8,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "runs.create",
+        "refused": 5,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "runs.get",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "scientific_formal.translate",
+        "refused": 19,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "scientific_formal.verify",
+        "refused": 19,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "scientific_stats.confidence_interval",
+        "refused": 18,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "scientific_stats.meta_analysis",
+        "refused": 18,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "scientific_stats.trend",
+        "refused": 18,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "secrets.delete",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 3,
+        "decided": 3,
+        "gate": "secrets.rotate",
+        "refused": 5,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "service_endpoint.get",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "service_endpoint.test",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "sheets.import",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "site.plan",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "site.verify",
+        "refused": 9,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "storage.get",
+        "refused": 16,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "strategy.brand_identity.approve",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 5,
+        "decided": 5,
+        "gate": "strategy.claim.approve",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "strategy.claim_use",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "studio.presence_list",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "studio.presence_report",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "studio.timeline_get",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "studio.timeline_revisions",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "t19_live_gate_mcp",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 1,
+        "gate": "t19_live_gate_web",
+        "refused": 0,
+        "rejected": 1,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "t19_live_gate_web_v2",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 3,
+        "decided": 3,
+        "gate": "tasks.delete",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "tool_bindings.retire",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "tool_bindings.update",
+        "refused": 5,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "tools.contract_check",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "tools.get",
+        "refused": 18,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "tools.probe",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "tools.retire",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "trace_links.create",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "trace_links.view",
+        "refused": 12,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 1,
+        "decided": 1,
+        "gate": "tranche.resume",
+        "refused": 0,
+        "rejected": 0,
+        "status": "broken"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "tranches.authorise",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 18,
+        "decided": 18,
+        "gate": "tranches.review",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "wbs.update",
+        "refused": 5,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "webscraper.scrape_url",
+        "refused": 6,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "workflow_runs.start",
+        "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "workflows.get",
+        "refused": 22,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "youtube.consent_url",
+        "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      }
+    ]
+  },
+  "provenance": {
+    "documents": 2208,
+    "unrecorded": 2208,
+    "with_source_commit": 0
+  },
+  "tranches": [
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 0,
+      "projects": {
+        "active": 5,
+        "archived": 0,
+        "closed": 3,
+        "draft": 0,
+        "paused": 0,
+        "total": 8
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:56:54.049258+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 1,
+      "projects": {
+        "active": 3,
+        "archived": 0,
+        "closed": 0,
+        "draft": 0,
+        "paused": 0,
+        "total": 3
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:57:05.108063+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 2,
+      "projects": {
+        "active": 1,
+        "archived": 0,
+        "closed": 1,
+        "draft": 0,
+        "paused": 0,
+        "total": 2
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:57:25.422669+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 3,
+      "projects": {
+        "active": 3,
+        "archived": 0,
+        "closed": 0,
+        "draft": 0,
+        "paused": 0,
+        "total": 3
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:57:34.227487+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 4,
+      "projects": {
+        "active": 9,
+        "archived": 0,
+        "closed": 1,
+        "draft": 0,
+        "paused": 0,
+        "total": 10
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:57:54.761681+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 5,
+      "projects": {
+        "active": 5,
+        "archived": 0,
+        "closed": 0,
+        "draft": 0,
+        "paused": 0,
+        "total": 5
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:58:05.508373+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 6,
+      "projects": {
+        "active": 3,
+        "archived": 1,
+        "closed": 1,
+        "draft": 0,
+        "paused": 0,
+        "total": 5
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:58:16.86135+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 7,
+      "projects": {
+        "active": 3,
+        "archived": 0,
+        "closed": 0,
+        "draft": 0,
+        "paused": 0,
+        "total": 3
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:58:27.632105+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 8,
+      "projects": {
+        "active": 3,
+        "archived": 0,
+        "closed": 0,
+        "draft": 0,
+        "paused": 0,
+        "total": 3
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:58:38.256367+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 9,
+      "projects": {
+        "active": 3,
+        "archived": 0,
+        "closed": 0,
+        "draft": 0,
+        "paused": 0,
+        "total": 3
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:58:49.724623+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 10,
+      "projects": {
+        "active": 3,
+        "archived": 0,
+        "closed": 0,
+        "draft": 0,
+        "paused": 0,
+        "total": 3
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:58:59.45366+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 11,
+      "projects": {
+        "active": 1,
+        "archived": 0,
+        "closed": 2,
+        "draft": 0,
+        "paused": 0,
+        "total": 3
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:59:09.113483+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 12,
+      "projects": {
+        "active": 1,
+        "archived": 0,
+        "closed": 0,
+        "draft": 0,
+        "paused": 0,
+        "total": 1
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:59:20.088062+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 13,
+      "projects": {
+        "active": 1,
+        "archived": 0,
+        "closed": 1,
+        "draft": 0,
+        "paused": 0,
+        "total": 2
+      },
+      "review": {
+        "decided_at": "2026-12-21T07:59:41.392959+00:00",
+        "decision": "close"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
+      "number": 14,
+      "projects": {
+        "active": 5,
+        "archived": 0,
+        "closed": 1,
+        "draft": 0,
+        "paused": 1,
+        "total": 6
+      },
+      "review": {
+        "decided_at": "2026-12-15T10:53:46.08644+00:00",
+        "decision": "continue"
+      }
+    },
+    {
+      "authorised": true,
+      "declared_state": "authorised",
+      "flags": [
+        "review_missing"
+      ],
+      "number": 15,
+      "projects": {
+        "active": 14,
+        "archived": 0,
+        "closed": 0,
+        "draft": 1,
+        "paused": 1,
+        "total": 14
+      },
+      "review": null
+    },
+    {
+      "authorised": false,
+      "declared_state": "planned",
+      "flags": [
+        "review_missing"
+      ],
+      "number": 16,
+      "projects": {
+        "active": 1,
+        "archived": 0,
+        "closed": 0,
+        "draft": 1,
+        "paused": 0,
+        "total": 1
+      },
+      "review": null
+    },
+    {
+      "authorised": false,
+      "declared_state": "planned",
+      "flags": [
+        "review_missing"
+      ],
+      "number": 17,
+      "projects": {
+        "active": 5,
+        "archived": 0,
+        "closed": 0,
+        "draft": 5,
+        "paused": 0,
+        "total": 5
+      },
+      "review": null
+    }
+  ],
+  "units": {
+    "by_status": {
+      "chartered": 1
+    },
+    "total": 1
+  }
+}
