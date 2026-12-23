@@ -1586,7 +1586,7 @@ async fn fill_or_type(
         ""
     };
     let script = format!(
-        "(() => {{ const el = document.querySelector({selector}); if (!el) return false; el.focus(); {clear} if (!el.isContentEditable && el.setSelectionRange && typeof el.value === 'string') {{ el.setSelectionRange(el.value.length, el.value.length); }} return true; }})()"
+        "(() => {{ const el = document.querySelector({selector}); if (!el) return false; el.focus(); {clear} if (!el.isContentEditable && typeof el.value === 'string') {{ try {{ el.setSelectionRange(el.value.length, el.value.length); }} catch (_) {{ /* email/number inputs reject selection ranges */ }} }} return true; }})()"
     );
     let focused = session.evaluate(&script, "fill").await?;
     if focused.as_bool() != Some(true) {

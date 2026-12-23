@@ -606,6 +606,7 @@ const FLOW_PAGE: &str = r#"<!doctype html>
 <body>
 <button id="first" type="button">First</button>
 <input id="name" type="text">
+<input id="email" type="email">
 <button id="second" type="button">Second</button>
 <div id="log"></div>
 <script>
@@ -621,8 +622,14 @@ const FLOW_PAGE: &str = r#"<!doctype html>
       log.textContent = state;
     }
   });
+  document.getElementById('email').addEventListener('input', (event) => {
+    if (event.target.value === 'ada@example.test' && state === 'first|Ada|') {
+      state += 'ada@example.test|';
+      log.textContent = state;
+    }
+  });
   document.getElementById('second').addEventListener('click', () => {
-    if (state === 'first|Ada|') {
+    if (state === 'first|Ada|ada@example.test|') {
       state += 'second';
       log.textContent = state;
     }
@@ -643,8 +650,9 @@ async fn scripted_steps_record_one_flow() {
             {"kind": "goto", "url": format!("http://127.0.0.1:{port}/")},
             {"kind": "click", "selector": "#first"},
             {"kind": "fill", "selector": "#name", "text": "Ada"},
+            {"kind": "fill", "selector": "#email", "text": "ada@example.test"},
             {"kind": "click", "selector": "#second"},
-            {"kind": "wait_for_text", "text": "first|Ada|second"},
+            {"kind": "wait_for_text", "text": "first|Ada|ada@example.test|second"},
             {"kind": "mark", "key": "complete"}
         ],
         "allow_network": true,
@@ -662,7 +670,15 @@ async fn scripted_steps_record_one_flow() {
     assert_eq!(result["output"], json!("flow001.mp4"), "{result}");
     assert_eq!(
         result["steps"],
-        json!(["goto", "click", "fill", "click", "wait_for_text", "mark"]),
+        json!([
+            "goto",
+            "click",
+            "fill",
+            "fill",
+            "click",
+            "wait_for_text",
+            "mark"
+        ]),
         "the steps ran in the requested order: {result}"
     );
     let marks = result["marks"].as_array().expect("marks is a list");
