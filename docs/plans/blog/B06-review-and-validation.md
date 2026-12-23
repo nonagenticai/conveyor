@@ -98,10 +98,19 @@ carries the matching live v11 `CITATION FIX RULE`: on a citation finding (`check
 `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule
 `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span`) the
 replacement must add a proper citation marker for that exact source id copied from the dossier
-slice — never merely reword prose, never drop the source, never copy a file path into the marker
-(`sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"` becomes
-`{{cite:imai-gemba-kaizen, §2 The stream}}`, or the slice's capture `url`); a `{{claim:…}}` marker
-is insufficient.
+slice — never merely reword prose, never drop the source, never copy a file path into the marker.
+A claim whose `sections` locator is a conveyor repository path (for example
+`sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"`) is a repository-artefact claim,
+not an external source section: the fixer/editor never derive a `{{cite:<source-id>, § <heading>}}`
+from it. When the dossier also records a captured external `url`, the fixer cites
+`{{cite:<source-id>, <capture URL>}}` (for example the live `https://www.lean.org/...` capture);
+otherwise it cites the repository document by its path or typed artefact ref with its
+`{{claim:<stable-id>}}` marker. The ledger refuses both a repository-path section and a
+repository-document URL as an external source citation, and `blog.review_target` carries this
+deterministic locator guidance from the dossier; a declared source whose claims are only
+repository paths and carry no captured external locator fails fast with
+`dossier_source_misattributed` instead of looping the fixer. A `{{claim:…}}` marker is insufficient
+for an external source citation.
 
 **Row 5 — join, then verify.** `blog.claim_map` splits the body into sentences, classifies the
 conveyor assertions, and joins each to dossier claims and their artefacts. A resolved sentence
@@ -112,7 +121,14 @@ only candidate is an **open** question is a failed assertion, not a pass. Determ
 fail a sentence carrying process commentary (`process_leak`), presenting design/planned/unbuilt
 material as built (`unbuilt_as_built`), or calling the observation date the document date
 (`observation_date_as_document_date`); like a failed verifier verdict, the failure routes the
-containing beat to the bounded fixer and is re-verified on the next attempt.
+containing beat to the bounded fixer and is re-verified on the next attempt. When the failing
+sentence's reason is `process_leak` and the dossier's own `[[open_question]]` carries process
+commentary (truncation, `SPEC_V2.md`, word count, what was read), `blog.review_target` fails fast
+with `dossier_process_leak` naming the leaking dossier row and label: the defect belongs to the
+dossier/research step, not article prose. An editor row-`evidence` failure naming the frozen
+manifest evidence/RQ fields (for example `evidence: demonstrated` with `RQ-8:supports` against a
+design-only article) fails fast with `contract_evidence_incoherence` naming the frozen fields,
+never the fixer; the generic evidence-row and citation-row failures still route to the fixer.
 
 **Correction.** `blog-fixer` receives only the failing sections and `blog.dossier_slice` of the
 claims those sections depend on; it may change those sections only. After each fix, the seeded
@@ -125,7 +141,12 @@ The re-check loop is bounded at **three attempts**: `Passed` routes through `cer
 `render_finalN` of the passing attempt's corrected sections, so the fix-loop pass records the
 passing review row `blog.publish` requires; `Recheck` routes to the next fix, and the third
 failure's `Terminal` decision routes to a typed refusal naming the last verdict — no fourth
-attempt is planned and no failed article is rendered as the hand-off.
+attempt is planned and no failed article is rendered as the hand-off. `blog.review_converge`
+returns the exact sentence texts it cleared (carried from a prior attempt or passed by a verifier
+now); each later `blog.review_plan`/`blog.review_converge` receives that `cleared` set, so an
+unchanged unresolved sentence with a passing verdict is carried without a fresh verifier call while
+a changed or previously failed sentence is planned and verified again. Every final rendered
+sentence has therefore been verified at least once, with unchanged pass criteria.
 
 ### 3.2 State and separation of duties
 
