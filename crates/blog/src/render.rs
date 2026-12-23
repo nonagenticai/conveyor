@@ -352,11 +352,12 @@ pub fn render_with_figures(
     validate_questions(draft)?;
     validate_figures(draft, figures)?;
 
+    let share_text = effective_share_text(contract, draft);
     let mut out = String::new();
 
     // -- the build manifest: the contract's keys in the manifest key order ---------------
     out.push_str("<!--build\n");
-    for (key, value) in manifest_fields(contract) {
+    for (key, value) in manifest_fields(contract, &share_text) {
         out.push_str(key);
         out.push_str(": ");
         out.push_str(&value);
@@ -787,7 +788,7 @@ fn validate_figures(draft: &Draft, figures: &[SplicedFigure]) -> Result<(), Rend
 /// The complete manifest the pinned checker requires, in a deterministic key order: every blog
 /// key, `desc` as the full `<meta name="description" content="…">` tag, `research` naming the
 /// dossier, and all ten remaining site keys (see `crates/blog/src/manifest.rs`).
-fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
+fn manifest_fields(contract: &RenderContract, share_text: &str) -> Vec<(&'static str, String)> {
     let desc = format!(
         r#"<meta name="description" content="{}">"#,
         contract.description
@@ -807,7 +808,7 @@ fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
         ("published", contract.published.clone()),
         ("updated", contract.updated.clone()),
         ("og-slug", contract.og_slug.clone()),
-        ("share-text", contract.share_text.clone()),
+        ("share-text", share_text.to_owned()),
         ("robots", contract.robots.clone()),
         ("theme", contract.theme.clone()),
         ("fonts", contract.fonts.clone()),
@@ -1245,6 +1246,112 @@ fn figure_marker_ids<'a>(text: &'a str, label: &str) -> Result<Vec<&'a str>, Ren
         rest = &after[end + 2..];
     }
     Ok(ids)
+}
+
+/// Remove every `{{cite:...}}` marker from raw prose, keeping the surrounding text intact.
+fn strip_cite_markers(text: &str) -> String {
+    const OPEN: &str = "{{cite:";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + OPEN.len()..];
+        let Some(end) = after.find("}}") else {
+            out.push_str(&rest[start..]);
+            return out;
+        };
+        let mut remaining = &after[end + 2..];
+        rejoin_around_removed_marker(&mut out, &mut remaining);
+        rest = remaining;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Split authored prose into whitespace-normalized sentences on the same punctuation boundary the
+/// checker's sentence count uses (`[.!?]` followed by whitespace or end of text).
+fn article_sentences(draft: &Draft) -> Vec<String> {
+    static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let splitter =
+        RE.get_or_init(|| Regex::new(r"[.!?](?:\s|$)").expect("sentence boundary regex"));
+    let mut sentences = Vec::new();
+    for beat in &draft.beats {
+        for paragraph in paragraphs(&beat.prose) {
+            let cleaned =
+                strip_cite_markers(&strip_claim_markers(&strip_figure_markers(&paragraph)));
+            let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+            let mut start = 0usize;
+            for boundary in splitter.find_iter(&collapsed) {
+                let end = boundary.start() + 1;
+                let sentence = collapsed[start..end].trim();
+                if !sentence.is_empty() {
+                    sentences.push(sentence.to_owned());
+                }
+                start = boundary.end();
+            }
+            let tail = collapsed[start..].trim();
+            if !tail.is_empty() {
+                sentences.push(tail.to_owned());
+            }
+        }
+    }
+    sentences
+}
+
+/// Separate a share-text value into its sentence body and trailing hashtag tokens.
+fn split_share_hashtags(text: &str) -> (String, Vec<&str>) {
+    let mut words = Vec::new();
+    let mut hashtags = Vec::new();
+    for word in text.split_whitespace() {
+        let is_hashtag = word.len() > 1
+            && word.starts_with('#')
+            && word[1..]
+                .chars()
+                .all(|ch| ch.is_alphanumeric() || ch == '_');
+        if is_hashtag {
+            hashtags.push(word);
+        } else {
+            words.push(word);
+        }
+    }
+    (words.join(" "), hashtags)
+}
+
+/// BLOG-SPEC §10 / row 36: `share-text` carries a sentence from the article rather than a
+/// paraphrase. A generated share text that already matches a sentence is kept; otherwise the
+/// contract's one-sentence claim (repeated verbatim in the lede by `validate_claim`) is used,
+/// keeping up to two hashtags from the generated value when the 200-character cap allows.
+fn effective_share_text(contract: &RenderContract, draft: &Draft) -> String {
+    let original = contract.share_text.trim();
+    let sentences = article_sentences(draft);
+    let (body, hashtags) = split_share_hashtags(original);
+    if !body.is_empty() && sentences.iter().any(|sentence| sentence == &body) {
+        return original.to_owned();
+    }
+    let claim = contract
+        .claim
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut share = if claim.is_empty() || claim.chars().count() > 200 {
+        sentences
+            .iter()
+            .find(|sentence| {
+                sentence.chars().count() <= 200
+                    && !sentence.to_ascii_lowercase().contains("this article")
+            })
+            .cloned()
+            .unwrap_or_else(|| original.to_owned())
+    } else {
+        claim
+    };
+    for tag in hashtags {
+        let candidate = format!("{share} {tag}");
+        if candidate.chars().count() <= 200 {
+            share = candidate;
+        }
+    }
+    share
 }
 
 /// Remove every `{{figure:<id>}}` marker from raw prose. The figure element is emitted separately,
