@@ -26,9 +26,10 @@
 //! ceiling is 180 s, so 120 s sits inside that ceiling while covering a cold load. The host is
 //! single-flight with a 5 s cooldown and answers `429` with `Retry-After`. The engine maps
 //! `408 | 425 | 429` to the retryable typed refusal `503 action-upstream-throttled`, makes one
-//! request and neither reads `Retry-After` nor retries inside the engine, so the caller (or the
-//! run executor's retry policy) honours the cooldown. This action changes no engine behaviour
-//! for any other action.
+//! request, and carries a valid upstream `Retry-After` as a bounded `retry_after_secs` and a
+//! `Retry-After` response header; it never retries inside the engine, so the caller (or the run
+//! executor's retry policy) honours the cooldown. This action changes no engine behaviour for
+//! any other action.
 //!
 //! **Billing.** The ledger records one image unit on the `jeveration` surface. No
 //! `commercial_price` row exists for `jeveration` at this baseline, so the report counts those

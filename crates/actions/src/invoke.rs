@@ -30,6 +30,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
+use chrono::{Datelike, NaiveDate, NaiveTime, Utc};
 use conveyor_auth::{Role, ScopePolicy};
 use conveyor_domain::ladder::{FailAction, FailPolicy, Outcome, Rung};
 use conveyor_domain::{Id, TenantId};
@@ -503,9 +504,10 @@ pub struct ActionError {
     /// The current representation a `412` should carry (CONTRACT §3).
     pub current: Option<Value>,
     /// How many SECONDS the caller should wait before retrying, when the failure is a wait rather
-    /// than a refusal. Set only on an in-flight idempotency conflict, where the claim names its own
+    /// than a refusal. Set on an in-flight idempotency conflict, where the claim names its own
     /// expiry — the caller may then defer for exactly that long instead of spending a retry
-    /// against a row that cannot move yet (conveyor#900).
+    /// against a row that cannot move yet (conveyor#900) — and on an upstream throttled refusal
+    /// (`408`/`425`/`429`) when the external service sent a valid, bounded `Retry-After` header.
     ///
     /// Seconds, not a `Duration`, on purpose: this struct is the `Err` of nearly every action
     /// handler, and a 24-byte `Option<Duration>` here trips `clippy::result_large_err` on every
@@ -744,12 +746,17 @@ impl ActionError {
     /// The ledger classifies these as an `outage`; the run executor retries an error whose status
     /// is `>= 500`, so a 4xx status here would fail a run whose own row says outage (#1697). The
     /// caller sees a 503 — try again later — which is the truth.
-    pub fn upstream_throttled(service: &str, status: u16) -> Self {
-        Self::new(
+    ///
+    /// `retry_after_secs` is the upstream's own valid, clamped `Retry-After` hint when it sent
+    /// one; `None` when the header is absent or unusable.
+    pub fn upstream_throttled(service: &str, status: u16, retry_after_secs: Option<u16>) -> Self {
+        let mut error = Self::new(
             503,
             "action-upstream-throttled",
             format!("{service} is throttled with {status}"),
-        )
+        );
+        error.retry_after_secs = retry_after_secs;
+        error
     }
 
     /// `502` for a 5xx from an external service.
@@ -3391,9 +3398,187 @@ fn media_units(
     }
 }
 
-/// What an external call yields once its body is read: the status and the whole body, or the
-/// transport error that stopped it.
-type ExternalResponse = Result<(reqwest::StatusCode, bytes::Bytes), reqwest::Error>;
+/// The longest upstream `Retry-After` conveyor carries to a caller, in whole seconds: the same
+/// ten-minute bound as the in-flight idempotency wait, so an absurd header cannot park a retry.
+const MAX_UPSTREAM_RETRY_AFTER_SECS: u16 = idempotency::MAX_IN_FLIGHT_WAIT_SECS as u16;
+
+fn http_month(token: &str) -> Option<u32> {
+    static MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    MONTHS
+        .iter()
+        .position(|name| name.eq_ignore_ascii_case(token))
+        .map(|index| index as u32 + 1)
+}
+
+fn http_weekday(token: &str, long: bool) -> Option<chrono::Weekday> {
+    use chrono::Weekday;
+    static SHORT: [(&str, Weekday); 7] = [
+        ("Mon", Weekday::Mon),
+        ("Tue", Weekday::Tue),
+        ("Wed", Weekday::Wed),
+        ("Thu", Weekday::Thu),
+        ("Fri", Weekday::Fri),
+        ("Sat", Weekday::Sat),
+        ("Sun", Weekday::Sun),
+    ];
+    static LONG: [(&str, Weekday); 7] = [
+        ("Monday", Weekday::Mon),
+        ("Tuesday", Weekday::Tue),
+        ("Wednesday", Weekday::Wed),
+        ("Thursday", Weekday::Thu),
+        ("Friday", Weekday::Fri),
+        ("Saturday", Weekday::Sat),
+        ("Sunday", Weekday::Sun),
+    ];
+    let table: &[(&str, Weekday)] = if long { &LONG } else { &SHORT };
+    table
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(token))
+        .map(|(_, weekday)| *weekday)
+}
+
+fn http_digits(token: &str, length: usize) -> Option<u32> {
+    if token.len() == length && token.bytes().all(|byte| byte.is_ascii_digit()) {
+        token.parse::<u32>().ok()
+    } else {
+        None
+    }
+}
+
+fn http_time(token: &str) -> Option<NaiveTime> {
+    let mut parts = token.split(':');
+    let hour = http_digits(parts.next()?, 2)?;
+    let minute = http_digits(parts.next()?, 2)?;
+    let second = http_digits(parts.next()?, 2)?;
+    if parts.next().is_some() {
+        return None;
+    }
+    NaiveTime::from_hms_opt(hour, minute, second)
+}
+
+/// RFC 850's two-digit year: a timestamp more than 50 years in the future (compared as a full
+/// instant — year, month, day and time — not by year alone) means the most recent past year
+/// with the same last two digits (RFC 9110 §5.6.7).
+fn http_two_digit_year(
+    yy: u32,
+    month: u32,
+    day: u32,
+    time: NaiveTime,
+    now: &chrono::DateTime<Utc>,
+) -> i32 {
+    let now_naive = now.naive_utc();
+    let now_year = now_naive.year();
+    let mut year = now_year - now_year.rem_euclid(100) + yy as i32;
+    let threshold_year = now_year + 50;
+    let more_than_fifty_years_ahead = year > threshold_year
+        || (year == threshold_year
+            && (month, day, time) > (now_naive.month(), now_naive.day(), now_naive.time()));
+    if more_than_fifty_years_ahead {
+        year -= 100;
+    }
+    year
+}
+
+/// Remaining whole seconds for an RFC 9110 §5.6.7 HTTP-date: IMF-fixdate, obsolete RFC 850, or
+/// asctime. Parsing is strict about the shapes (2-digit day in IMF/RFC 850, 4-digit year in
+/// IMF/asctime, 2-digit year in RFC 850, exact `HH:MM:SS`, GMT/UTC zone, and a weekday that
+/// matches the date); a past date is zero.
+fn http_date_seconds(value: &str) -> Option<u64> {
+    let now = Utc::now();
+    let tokens: Vec<&str> = value.split_whitespace().collect();
+    let (weekday, year, month, day, time) = match tokens.as_slice() {
+        [weekday, day, month, year, time, zone] => {
+            let weekday = weekday.strip_suffix(',')?;
+            if !zone.eq_ignore_ascii_case("GMT") && !zone.eq_ignore_ascii_case("UTC") {
+                return None;
+            }
+            let weekday = http_weekday(weekday, false)?;
+            let day = http_digits(day, 2)?;
+            let month = http_month(month)?;
+            let year = http_digits(year, 4)? as i32;
+            (weekday, year, month, day, http_time(time)?)
+        }
+        [weekday, date, time, zone] => {
+            let weekday = weekday.strip_suffix(',')?;
+            if !zone.eq_ignore_ascii_case("GMT") && !zone.eq_ignore_ascii_case("UTC") {
+                return None;
+            }
+            let weekday = http_weekday(weekday, true)?;
+            let mut parts = date.split('-');
+            let day = http_digits(parts.next()?, 2)?;
+            let month = http_month(parts.next()?)?;
+            let yy = http_digits(parts.next()?, 2)?;
+            if parts.next().is_some() {
+                return None;
+            }
+            let time = http_time(time)?;
+            let year = http_two_digit_year(yy, month, day, time, &now);
+            (weekday, year, month, day, time)
+        }
+        [weekday, month, day, time, year] => {
+            let weekday = http_weekday(weekday, false)?;
+            if !(1..=2).contains(&day.len()) {
+                return None;
+            }
+            let day = http_digits(day, day.len())?;
+            let month = http_month(month)?;
+            let year = http_digits(year, 4)? as i32;
+            (weekday, year, month, day, http_time(time)?)
+        }
+        _ => return None,
+    };
+    let date = NaiveDate::from_ymd_opt(year, month, day)?;
+    if date.weekday() != weekday {
+        return None;
+    }
+    let when = date.and_time(time).and_utc();
+    if when <= now {
+        Some(0)
+    } else {
+        Some((when - now).num_seconds().max(0) as u64)
+    }
+}
+
+/// The upstream's `Retry-After` in whole seconds.
+///
+/// A `1*DIGIT` delay-seconds value is parsed digit by digit with saturation, so a valid value
+/// larger than `u64::MAX` clamps to [`MAX_UPSTREAM_RETRY_AFTER_SECS`] instead of reading as no
+/// hint. Otherwise the value is an RFC 9110 §5.6.7 HTTP-date — IMF-fixdate, obsolete RFC 850 or
+/// asctime — and the remaining whole seconds are carried; a date in the past is zero. A
+/// missing, non-UTF-8 or unparseable value is `None` — no hint, never a guessed wait — and a
+/// valid value is clamped to [`MAX_UPSTREAM_RETRY_AFTER_SECS`].
+fn upstream_retry_after_secs(headers: &reqwest::header::HeaderMap) -> Option<u16> {
+    let value = headers
+        .get(reqwest::header::RETRY_AFTER)?
+        .to_str()
+        .ok()?
+        .trim();
+    if value.is_empty() {
+        return None;
+    }
+    let seconds = if value.bytes().all(|byte| byte.is_ascii_digit()) {
+        let mut seconds: u64 = 0;
+        for byte in value.bytes() {
+            seconds = seconds
+                .saturating_mul(10)
+                .saturating_add(u64::from(byte - b'0'));
+            if seconds >= u64::from(MAX_UPSTREAM_RETRY_AFTER_SECS) {
+                return Some(MAX_UPSTREAM_RETRY_AFTER_SECS);
+            }
+        }
+        seconds
+    } else {
+        http_date_seconds(value)?
+    };
+    Some(seconds.min(u64::from(MAX_UPSTREAM_RETRY_AFTER_SECS)) as u16)
+}
+
+/// What an external call yields once its body is read: the status, the whole body and the
+/// clamped upstream `Retry-After` hint when the response carried a valid one, or the transport
+/// error that stopped it.
+type ExternalResponse = Result<(reqwest::StatusCode, bytes::Bytes, Option<u16>), reqwest::Error>;
 
 /// Send a METERED request (inference, imagegen, audio) and read its body in a task of its own.
 ///
@@ -3411,9 +3596,13 @@ async fn send_metered(
         let out = match builder.send().await {
             Ok(response) => {
                 let status = response.status();
+                let retry_after_secs = upstream_retry_after_secs(response.headers());
                 // The whole body, not just the headers: the router books usage on the terminal
                 // chunk, so stopping early would defeat the drain.
-                response.bytes().await.map(|body| (status, body))
+                response
+                    .bytes()
+                    .await
+                    .map(|body| (status, body, retry_after_secs))
             }
             Err(error) => Err(error),
         };
@@ -3463,8 +3652,12 @@ async fn read_stream(
     let deadline = tokio::time::Instant::now() + timeout;
     let mut response = builder.send().await?;
     let status = response.status();
+    let retry_after_secs = upstream_retry_after_secs(response.headers());
     if !status.is_success() {
-        return response.bytes().await.map(|body| (status, body));
+        return response
+            .bytes()
+            .await
+            .map(|body| (status, body, retry_after_secs));
     }
     // A service that answers the streamed request with an ordinary document (a stub, or a router
     // that honours the body but not the media type) is passed through untouched: the transport
@@ -3475,7 +3668,10 @@ async fn read_stream(
         .and_then(|value| value.to_str().ok())
         .is_some_and(|value| value.starts_with("text/event-stream"));
     if !event_stream {
-        return response.bytes().await.map(|body| (status, body));
+        return response
+            .bytes()
+            .await
+            .map(|body| (status, body, retry_after_secs));
     }
     let mut assembler = crate::invoke_stream::CompletionAssembler::default();
     let mut pending: Vec<u8> = Vec::new();
@@ -3541,11 +3737,15 @@ async fn read_stream(
         // tokens the router already booked.
         tracing::warn!(reason = %reason, "a streamed model answer ended as a failed call");
         let body = serde_json::json!({ "detail": reason }).to_string();
-        return Ok((reqwest::StatusCode::BAD_GATEWAY, bytes::Bytes::from(body)));
+        return Ok((
+            reqwest::StatusCode::BAD_GATEWAY,
+            bytes::Bytes::from(body),
+            None,
+        ));
     }
     let document = assembler.finish();
     let body = serde_json::to_vec(&document).unwrap_or_else(|_| b"{}".to_vec());
-    Ok((status, bytes::Bytes::from(body)))
+    Ok((status, bytes::Bytes::from(body), retry_after_secs))
 }
 
 /// Feed every complete line in `pending` to the fold, keeping an incomplete tail for the next read.
@@ -3579,8 +3779,9 @@ async fn send_once(
     let exchange = async {
         let response = builder.send().await?;
         let status = response.status();
+        let retry_after_secs = upstream_retry_after_secs(response.headers());
         let body = response.bytes().await?;
-        Ok::<_, reqwest::Error>((status, body))
+        Ok::<_, reqwest::Error>((status, body, retry_after_secs))
     };
     match tokio::time::timeout(timeout, exchange).await {
         Err(_) => Err(()),
@@ -4570,7 +4771,7 @@ async fn invoke_external(
             }
         };
 
-    let (status, body) = match result {
+    let (status, body, retry_after_secs) = match result {
         Err(_) => {
             return failure(
                 ActionError::timeout(call.name, timeout_ms),
@@ -4721,7 +4922,7 @@ async fn invoke_external(
         // must leave the arm as a retryable 5xx or a run fails while its row says outage (#1697).
         if matches!(status.as_u16(), 408 | 425 | 429) {
             return failure(
-                ActionError::upstream_throttled(service, status.as_u16()),
+                ActionError::upstream_throttled(service, status.as_u16(), retry_after_secs),
                 false,
                 Some((Some(status.as_u16()), cause.as_str())),
             )
@@ -5507,6 +5708,153 @@ mod tests {
         TenantId::from_uuid(Uuid::now_v7()).expect("non-nil")
     }
 
+    /// Format one instant as the three RFC 9110 HTTP-date forms (UTC, correct weekday).
+    fn http_date_samples(t: chrono::DateTime<Utc>) -> (String, String, String) {
+        let weekday_short = t.format("%a").to_string();
+        let weekday_long = t.format("%A").to_string();
+        let month = t.format("%b").to_string();
+        let time = t.format("%H:%M:%S").to_string();
+        let day = chrono::Datelike::day(&t);
+        let year = chrono::Datelike::year(&t);
+        let imf = format!("{weekday_short}, {day:02} {month} {year} {time} GMT");
+        let rfc850 = format!(
+            "{weekday_long}, {day:02}-{month}-{:02} {time} GMT",
+            year.rem_euclid(100)
+        );
+        let asctime = format!("{weekday_short} {month} {day:2} {time} {year}");
+        (imf, rfc850, asctime)
+    }
+
+    #[test]
+    fn a_valid_upstream_retry_after_is_parsed_and_bounded() {
+        let mut headers = reqwest::header::HeaderMap::new();
+        assert_eq!(upstream_retry_after_secs(&headers), None, "missing header");
+        let mut set = |raw: &str| {
+            headers.insert(
+                reqwest::header::RETRY_AFTER,
+                raw.parse::<reqwest::header::HeaderValue>().unwrap(),
+            );
+            upstream_retry_after_secs(&headers)
+        };
+        assert_eq!(set("5"), Some(5));
+        assert_eq!(set("999999"), Some(MAX_UPSTREAM_RETRY_AFTER_SECS));
+        assert_eq!(
+            set("18446744073709551616"),
+            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+            "a 1*DIGIT value beyond u64::MAX still clamps rather than reading as no hint"
+        );
+        assert_eq!(set("not-a-number"), None, "an invalid value is no hint");
+        assert_eq!(set("+5"), None, "a leading plus is not 1*DIGIT");
+        assert_eq!(set("5.5"), None, "a fractional delta is not 1*DIGIT");
+        assert_eq!(set(""), None, "an empty value is no hint");
+        assert_eq!(
+            set("Wed, 21 Oct 2015 07:28:00 GMT"),
+            Some(0),
+            "a fixed past IMF-fixdate is zero"
+        );
+        assert_eq!(
+            set("Wed, 21 Oct 2015 07:28:00 UTC"),
+            Some(0),
+            "UTC is accepted for the HTTP-date zone"
+        );
+        assert_eq!(
+            set("Mon, 21 Oct 2099 07:28:00 GMT"),
+            None,
+            "a wrong weekday is invalid (21 Oct 2099 is Wednesday)"
+        );
+        assert_eq!(
+            set("Wed, 21 Oct 99 07:28:00 GMT"),
+            None,
+            "IMF-fixdate requires a four-digit year"
+        );
+        assert_eq!(
+            set("Wed, 30 Feb 2099 07:28:00 GMT"),
+            None,
+            "an impossible calendar date is invalid"
+        );
+        assert_eq!(
+            set("Tuesday, 06-Nov-30 08:49:37 GMT"),
+            None,
+            "an RFC 850 wrong weekday is invalid"
+        );
+        assert_eq!(
+            set("Wednesday, 06-Nov-2030 08:49:37 GMT"),
+            None,
+            "RFC 850 requires a two-digit year"
+        );
+        assert_eq!(
+            set("Mon Oct 21 07:28:00 2099"),
+            None,
+            "an asctime wrong weekday is invalid"
+        );
+
+        // Past/future HTTP-date assertions are built from the current instant so they cannot rot.
+        let now = Utc::now();
+        let past = now - chrono::Duration::seconds(120);
+        let (imf, rfc850, asctime) = http_date_samples(past);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            assert_eq!(set(&raw), Some(0), "{label} past date is zero: {raw}");
+        }
+        let future = now + chrono::Duration::seconds(120);
+        let (imf, rfc850, asctime) = http_date_samples(future);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            let seconds = set(&raw).unwrap_or_else(|| panic!("{label} future date parses: {raw}"));
+            assert!(
+                (1..=180).contains(&seconds),
+                "{label} future delta {seconds} for {raw}"
+            );
+        }
+        let far_future = now + chrono::Duration::days(400);
+        let (imf, rfc850, asctime) = http_date_samples(far_future);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            assert_eq!(
+                set(&raw),
+                Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+                "{label} far-future date is clamped: {raw}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_rfc850_fifty_year_rule_compares_the_full_instant() {
+        let now = NaiveDate::from_ymd_opt(2026, 12, 23)
+            .unwrap()
+            .and_hms_opt(12, 0, 0)
+            .unwrap()
+            .and_utc();
+        let at = |hour, minute, second| NaiveTime::from_hms_opt(hour, minute, second).unwrap();
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(12, 0, 0), &now),
+            2076,
+            "exactly 50 years ahead stays in the current century"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(11, 59, 59), &now),
+            2076,
+            "one second less than 50 years ahead stays"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(12, 0, 1), &now),
+            1976,
+            "one second beyond 50 years in the future maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 24, at(0, 0, 0), &now),
+            1976,
+            "a later day in the threshold year maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(77, 1, 1, at(0, 0, 0), &now),
+            1977,
+            "a later year maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(75, 12, 23, at(12, 0, 0), &now),
+            2075,
+            "an earlier year in the current century stays"
+        );
+    }
+
     #[test]
     fn the_tenant_level_project_id_matches_the_billing_contract_and_is_an_involution() {
         let tenant = TenantId::parse("0195f48b-d000-7000-8000-000000000100").expect("uuid");
@@ -5800,7 +6148,7 @@ mod tests {
     async fn an_abrupt_stream_close_is_a_retryable_502() {
         let base = sse_upstream(vec![": keepalive\n\n", ": keepalive\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -5820,7 +6168,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -5837,7 +6185,7 @@ mod tests {
     async fn a_done_with_nothing_served_is_a_502() {
         let base = sse_upstream(vec!["data: [DONE]\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -5857,7 +6205,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -5876,7 +6224,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -5896,7 +6244,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -5919,7 +6267,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("a served answer survives a reset after [DONE]");
         assert_eq!(status, reqwest::StatusCode::OK);

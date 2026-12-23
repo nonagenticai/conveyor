@@ -202,6 +202,11 @@ async fn register(pg: &support::Pg, tenant: conveyor_domain::TenantId, base: &st
     support::seal_tenant_secret(pg, tenant, "jeveration.token", TEST_AUTH_HEADER_DUMMY).await;
 }
 
+/// Point the tenant's already-sealed Jeveration endpoint at another stub in the same test.
+async fn retarget(pg: &support::Pg, tenant: conveyor_domain::TenantId, base: &str) {
+    support::register_service_endpoint(pg, tenant, "jeveration", base, None).await;
+}
+
 /// @verify=JEVT2I.P1.1 — jeveration is a registered BYO service key with no environment fallback.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn jeveration_is_registrable_and_byo_only() {
@@ -479,12 +484,19 @@ async fn prompt_seed_and_unknown_fields_are_refused_before_the_call() {
 }
 
 /// @verify=JEVT2I.P2.4 — a host 429 cooldown maps to the retryable throttled refusal and the
-/// engine makes exactly one request (no auto-retry and no Retry-After propagation).
+/// engine makes exactly one request.
+/// @verify=THROTTLE.P1.1 — a host 429 with `Retry-After: 5` carries the bounded hint in
+/// `retry_after_secs`, makes one request, and never echoes the upstream body.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_host_429_maps_to_a_throttled_refusal_without_retry() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let host = Host::refusing(429, Some("5"), json!({"error": "cooldown"})).await;
+    let host = Host::refusing(
+        429,
+        Some("5"),
+        json!({"error": "cooldown", "token": "upstream-secret"}),
+    )
+    .await;
     register(&pg, seeded.tenant, &host.base).await;
 
     let error = invoke(
@@ -503,14 +515,282 @@ async fn a_host_429_maps_to_a_throttled_refusal_without_retry() {
         error.detail
     );
     assert_eq!(
-        error.retry_after_secs, None,
-        "the engine does not read or propagate the upstream Retry-After header"
+        error.retry_after_secs,
+        Some(5),
+        "the upstream Retry-After header is carried and bounded"
+    );
+    assert!(
+        !error.detail.contains("upstream-secret"),
+        "the upstream body is never echoed: {}",
+        error.detail
     );
     assert_eq!(
         host.hits(),
         1,
         "the engine does not retry a 429 inside the call"
     );
+}
+
+/// @verify=THROTTLE.P1.2 — a missing or invalid upstream `Retry-After` leaves no hint.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_host_429_without_a_valid_retry_after_has_no_hint() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let missing = Host::refusing(429, None, json!({"error": "cooldown"})).await;
+    register(&pg, seeded.tenant, &missing.base).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("a 429 cooldown is a refusal to the caller");
+    assert_eq!(error.status, 503, "{}", error.detail);
+    assert_eq!(error.code, "action-upstream-throttled");
+    assert_eq!(error.retry_after_secs, None, "a missing header is no hint");
+    assert_eq!(missing.hits(), 1);
+
+    let invalid = Host::refusing(429, Some("not-a-number"), json!({"error": "cooldown"})).await;
+    retarget(&pg, seeded.tenant, &invalid.base).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("a 429 cooldown is a refusal to the caller");
+    assert_eq!(error.status, 503, "{}", error.detail);
+    assert_eq!(error.code, "action-upstream-throttled");
+    assert_eq!(error.retry_after_secs, None, "an invalid header is no hint");
+    assert_eq!(invalid.hits(), 1);
+}
+
+/// @verify=THROTTLE.P1.3 — an oversized delta-seconds or an HTTP-date is parsed and clamped.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_host_429_retry_after_is_clamped_and_accepts_http_dates() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let huge = Host::refusing(429, Some("999999"), json!({"error": "cooldown"})).await;
+    register(&pg, seeded.tenant, &huge.base).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("a 429 cooldown is a refusal to the caller");
+    assert_eq!(error.status, 503, "{}", error.detail);
+    assert_eq!(error.code, "action-upstream-throttled");
+    assert_eq!(
+        error.retry_after_secs,
+        Some(600),
+        "an oversized delta-seconds value is clamped to the sane bound"
+    );
+    assert_eq!(huge.hits(), 1);
+
+    let dated = Host::refusing(
+        429,
+        Some("Wed, 21 Oct 2099 07:28:00 GMT"),
+        json!({"error": "cooldown"}),
+    )
+    .await;
+    retarget(&pg, seeded.tenant, &dated.base).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("a 429 cooldown is a refusal to the caller");
+    assert_eq!(error.status, 503, "{}", error.detail);
+    assert_eq!(error.code, "action-upstream-throttled");
+    assert_eq!(
+        error.retry_after_secs,
+        Some(600),
+        "an HTTP-date far in the future is parsed and clamped to the sane bound"
+    );
+    assert_eq!(dated.hits(), 1);
+}
+
+/// @verify=THROTTLE.P2.1 — the action-invoke problem response carries the clamped upstream
+/// `Retry-After` as a response header.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_action_invoke_problem_carries_the_retry_after_header() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let host = Host::refusing(
+        429,
+        Some("5"),
+        json!({"error": "cooldown", "token": "upstream-secret"}),
+    )
+    .await;
+    register(&pg, seeded.tenant, &host.base).await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, headers, body) = running
+        .invoke_full(
+            "media.jeveration_text_to_image",
+            "dev:alice",
+            json!({"prompt": "a red fox"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "action-upstream-throttled", "{body}");
+    assert_eq!(body["status"], 503, "{body}");
+    assert_eq!(
+        headers.get("retry-after").map(String::as_str),
+        Some("5"),
+        "the problem response carries the upstream Retry-After header: {headers:?}"
+    );
+    assert!(
+        !body.to_string().contains("upstream-secret"),
+        "the upstream body is never echoed in the problem: {body}"
+    );
+    assert_eq!(host.hits(), 1);
+}
+
+/// @verify=THROTTLE.P2.2 — an action-invoke 503 with no valid upstream hint has no header.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_action_invoke_problem_without_a_hint_has_no_retry_after_header() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let missing = Host::refusing(429, None, json!({"error": "cooldown"})).await;
+    register(&pg, seeded.tenant, &missing.base).await;
+    let (status, headers, body) = running
+        .invoke_full(
+            "media.jeveration_text_to_image",
+            "dev:alice",
+            json!({"prompt": "a red fox"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "action-upstream-throttled", "{body}");
+    assert!(
+        !headers.contains_key("retry-after"),
+        "a missing header emits no Retry-After: {headers:?}"
+    );
+    assert_eq!(missing.hits(), 1);
+
+    let invalid = Host::refusing(429, Some("not-a-number"), json!({"error": "cooldown"})).await;
+    retarget(&pg, seeded.tenant, &invalid.base).await;
+    let (status, headers, body) = running
+        .invoke_full(
+            "media.jeveration_text_to_image",
+            "dev:alice",
+            json!({"prompt": "a red fox"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "action-upstream-throttled", "{body}");
+    assert!(
+        !headers.contains_key("retry-after"),
+        "an invalid header emits no Retry-After: {headers:?}"
+    );
+    assert_eq!(invalid.hits(), 1);
+}
+
+/// @verify=THROTTLE.P2.3 — non-throttle upstream errors keep their mapping, carry no hint, and
+/// never echo the upstream body.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn non_throttled_upstream_errors_do_not_carry_retry_after() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let refused = Host::refusing(
+        422,
+        Some("5"),
+        json!({"error": "bad input", "token": "upstream-secret"}),
+    )
+    .await;
+    register(&pg, seeded.tenant, &refused.base).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("a 422 upstream refusal is a refusal to the caller");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "action-external-refused");
+    assert_eq!(error.retry_after_secs, None);
+    assert!(
+        !error.detail.contains("upstream-secret"),
+        "{}",
+        error.detail
+    );
+    let (status, headers, body) = running
+        .invoke_full(
+            "media.jeveration_text_to_image",
+            "dev:alice",
+            json!({"prompt": "a red fox"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "action-external-refused", "{body}");
+    assert!(!headers.contains_key("retry-after"), "{headers:?}");
+    assert!(!body.to_string().contains("upstream-secret"), "{body}");
+    assert_eq!(refused.hits(), 2);
+
+    let failed = Host::refusing(
+        503,
+        Some("5"),
+        json!({"error": "down", "token": "upstream-secret"}),
+    )
+    .await;
+    retarget(&pg, seeded.tenant, &failed.base).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("a 503 upstream failure is an upstream failure");
+    assert_eq!(error.status, 502, "{}", error.detail);
+    assert_eq!(error.code, "action-upstream-failed");
+    assert_eq!(error.retry_after_secs, None);
+    assert!(
+        !error.detail.contains("upstream-secret"),
+        "{}",
+        error.detail
+    );
+    let (status, headers, body) = running
+        .invoke_full(
+            "media.jeveration_text_to_image",
+            "dev:alice",
+            json!({"prompt": "a red fox"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 502, "{body}");
+    assert_eq!(body["type"], "action-upstream-failed", "{body}");
+    assert!(!headers.contains_key("retry-after"), "{headers:?}");
+    assert!(!body.to_string().contains("upstream-secret"), "{body}");
+    assert_eq!(failed.hits(), 2);
 }
 
 /// @verify=BYOPROBE.1 — a catalogued BYO toolkit probes the tenant-registered destination, and
