@@ -586,6 +586,7 @@ date = "2026-12-06"
     );
     let plan = review_plan(&ReviewPlanIn {
         sentences: map.sentences.clone(),
+        cleared: Vec::new(),
     });
     assert!(
         plan.is_plan(),
@@ -1393,6 +1394,8 @@ fn split_plan_still_refuses_without_fixer() {
 /// (manifest declared sources, marker contract, checker locator rule and fail/repair contract),
 /// the seeded `blog.review` mirrors the Rust builder, and `passedN` routes through a
 /// `certify_finalN` (`blog.review_certify`) node before `render_finalN`.
+/// `@verify=B023REV.3` — the prompts carry the repository-path exception and the seeded
+/// `blog.review` mirrors the Rust builder.
 #[test]
 fn review_prompts_require_declared_source_citation_and_fixer_repair() {
     for marker in [
@@ -1404,6 +1407,8 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         "Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article.",
         "Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list.",
         "If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs",
+        "Repository-path citation rule: a dossier claim whose `sections` locator is a conveyor repository path",
+        "never ask for a `§` citation derived from that repository path",
     ] {
         assert!(
             EDITOR_SYSTEM.contains(marker),
@@ -1417,6 +1422,8 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         "write \\{{cite:imai-gemba-kaizen, §2 The stream}}",
         "Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement.",
         "A \\{{claim:...}} marker is NOT a citation.",
+        "NEVER derive a section citation from a repository-path claim",
+        "Exception: a source whose slice claim locator is a repository path has no external section citation",
     ] {
         assert!(
             FIXER_SYSTEM.contains(marker),
@@ -1426,6 +1433,11 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
     assert!(
         FIXER_SYSTEM.contains(r"\{{cite:<source-id>, § <heading>}}"),
         "the template-escaped citation marker stays escaped: {FIXER_SYSTEM}"
+    );
+    assert!(
+        VERIFIER_SYSTEM
+            .contains("When failing with reason process_leak, name the leaking process term"),
+        "VERIFIER_SYSTEM names the leaking process term: {VERIFIER_SYSTEM}"
     );
 
     let definition = review_definition();
@@ -1496,6 +1508,8 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         for marker in [
             "If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding.",
             "Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited.",
+            "never write a § citation derived from that path",
+            "\\{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}",
         ] {
             assert!(
                 user.contains(marker),
@@ -1617,4 +1631,149 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             "the seeded workflow carries {id}"
         );
     }
+}
+
+/// `@verify=B023REV.6`, `@verify=B023REV.7` — the bounded fix loop plans only unresolved
+/// sentences not cleared in an earlier attempt, carries cleared unchanged sentences across
+/// attempts transitively, and always re-verifies changed or previously failed sentences.
+#[test]
+fn convergence_loop_carries_cleared_sentences_across_attempts() {
+    let sentence = |text: &str| SentenceMapping {
+        text: text.to_owned(),
+        state: ClaimState::Unresolved,
+        claim_id: None,
+        artefact: None,
+        candidates: vec![conveyor_blog::Candidate {
+            kind: "artefact".to_owned(),
+            id: Some("c000000000001".to_owned()),
+            text: "Presence is projected from live run and lease state.".to_owned(),
+            date: Some("2026-12-19".to_owned()),
+            note: None,
+        }],
+        reason: None,
+    };
+    let pass = |text: &str| {
+        json!({"output": serde_json::to_string(&json!({
+            "sentence": text,
+            "verdict": "pass",
+            "reason": "a dated artefact supports it"
+        })).expect("verdict json")})
+    };
+    let fail = |text: &str| {
+        json!({"output": serde_json::to_string(&json!({
+            "sentence": text,
+            "verdict": "fail",
+            "reason": "no dated artefact supports it"
+        })).expect("verdict json")})
+    };
+
+    // Attempt 0: A clears, B fails.
+    let a = sentence("Sentence A is supported.");
+    let b = sentence("Sentence B is unsupported.");
+    let first = review_converge(&ReviewConvergeIn {
+        sentences: vec![a.clone(), b.clone()],
+        verdicts: vec![pass(&a.text), fail(&b.text)],
+        cleared: Vec::new(),
+    });
+    assert!(!first.ok);
+    assert_eq!(first.failing.len(), 1);
+    assert_eq!(first.cleared, vec![a.text.clone()]);
+
+    // Attempt 1 plans only B (A's text is unchanged and cleared); B gains a verdict and fails
+    // again; a newly appearing sentence C is also planned only when it is new.
+    let plan1 = review_plan(&ReviewPlanIn {
+        sentences: vec![a.clone(), b.clone()],
+        cleared: first.cleared.clone(),
+    });
+    match plan1 {
+        conveyor_workflow::blog_review::ReviewPlanResult::Plan { items, count } => {
+            assert_eq!(count, 1, "only the failed sentence is planned again");
+            assert_eq!(items[0].text, b.text);
+        }
+        other => panic!("expected a plan: {other:?}"),
+    }
+    let b_changed = sentence("Sentence B is now supported.");
+    let second = review_converge(&ReviewConvergeIn {
+        sentences: vec![a.clone(), b_changed.clone()],
+        verdicts: vec![pass(&b_changed.text)],
+        cleared: first.cleared.clone(),
+    });
+    assert!(second.ok, "{:?}", second.failing);
+    assert_eq!(second.resolved, 2);
+    assert_eq!(
+        second.cleared,
+        vec![a.text.clone(), b_changed.text.clone()],
+        "A carried and the changed B verified now both clear"
+    );
+
+    // Attempt 2 sees A and B unchanged and C new: only C is planned; A and B are carried
+    // transitively through the prior convergence's cleared union.
+    let c = sentence("Sentence C is new.");
+    let plan2 = review_plan(&ReviewPlanIn {
+        sentences: vec![a.clone(), b_changed.clone(), c.clone()],
+        cleared: second.cleared.clone(),
+    });
+    match plan2 {
+        conveyor_workflow::blog_review::ReviewPlanResult::Plan { items, count } => {
+            assert_eq!(count, 1, "only the new sentence C is verified");
+            assert_eq!(items[0].text, c.text);
+        }
+        other => panic!("expected a plan: {other:?}"),
+    }
+    let third = review_converge(&ReviewConvergeIn {
+        sentences: vec![a, b_changed, c.clone()],
+        verdicts: vec![pass(&c.text)],
+        cleared: second.cleared.clone(),
+    });
+    assert!(third.ok, "{:?}", third.failing);
+    assert_eq!(third.resolved, 3);
+    assert_eq!(third.cleared.len(), 3);
+
+    // A sentence whose text changed back to a text not in the prior cleared set is planned and
+    // needs a fresh verdict again (every final sentence verified at least once).
+    let returned = sentence("Sentence B is unsupported.");
+    let plan_back = review_plan(&ReviewPlanIn {
+        sentences: vec![returned.clone()],
+        cleared: third.cleared.clone(),
+    });
+    match plan_back {
+        conveyor_workflow::blog_review::ReviewPlanResult::Plan { items, count } => {
+            assert_eq!(count, 1, "a changed-back sentence is verified again");
+            assert_eq!(items[0].text, returned.text);
+        }
+        other => panic!("expected a plan: {other:?}"),
+    }
+
+    // The graph threads each prior convergence's cleared union into the next plan and converge.
+    let definition = review_definition();
+    let input_of = |id: &str| {
+        definition
+            .node(id)
+            .and_then(|node| node.input_template.clone())
+            .expect("node input")
+    };
+    assert_eq!(
+        input_of("review_plan1")["cleared"],
+        json!("{{nodes.converge.output.cleared}}")
+    );
+    assert_eq!(
+        input_of("converge1")["cleared"],
+        json!("{{nodes.converge.output.cleared}}")
+    );
+    assert_eq!(
+        input_of("review_plan2")["cleared"],
+        json!("{{nodes.converge1.output.cleared}}")
+    );
+    assert_eq!(
+        input_of("converge2")["cleared"],
+        json!("{{nodes.converge1.output.cleared}}")
+    );
+    assert_eq!(
+        input_of("review_plan3")["cleared"],
+        json!("{{nodes.converge2.output.cleared}}")
+    );
+    assert_eq!(
+        input_of("converge3")["cleared"],
+        json!("{{nodes.converge2.output.cleared}}")
+    );
 }

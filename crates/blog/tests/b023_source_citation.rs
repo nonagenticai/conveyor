@@ -4,7 +4,7 @@
 //! passes when the article renders `{{cite:imai-gemba-kaizen, §2 The stream}}` or the captured
 //! published URL to a `<span class="cite">` span.
 
-mod common;
+use crate::common;
 
 use conveyor_blog::{
     Beat, CheckInput, CheckReport, Draft, Question, RenderContract, check, render,
