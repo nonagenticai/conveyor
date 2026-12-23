@@ -1,7 +1,7 @@
 {
   "files": {
-    "crates/actions/tests/coding_jobs.rs": "a84873cc52e396ed5ecb2f13f45b52975cb5505e3123cf47087f638dfb97946d",
-    "crates/actions/tests/coding_workspaces.rs": "4b25b71a344b046731e1c11101600295c3acd266b51e599989d5df6aafefb1db"
+    "crates/actions/tests/coding_jobs.rs": "257e7df8fe5776fd03ae34ba82ff37b61c2f76e1ddcb51f0ded9fabea8b55b9a",
+    "crates/actions/tests/coding_workspaces.rs": "e257ce825207a1447fe313c7f6ca98114b9294c946ca59ce9a8f825a69c2d80c"
   },
   "project": "CODING-DRILL",
   "schema": "test-pins/v1",
