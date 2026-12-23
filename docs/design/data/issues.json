@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-23T00:27:31Z"
+    "generated_at": "2026-12-23T00:53:02Z"
   },
   "issues": [
     {
@@ -1255,9 +1255,9 @@
     {
       "number": 3434,
       "title": "fix: B-023 review citation contract, contract-error fail-fast and verdict reuse",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3434",
-      "updatedAt": "2026-12-22T23:32:04Z",
+      "updatedAt": "2026-12-23T00:35:56Z",
       "labels": [
         {
           "name": "unit",
