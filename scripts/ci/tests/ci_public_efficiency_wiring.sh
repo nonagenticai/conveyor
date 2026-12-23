@@ -6,9 +6,18 @@
 #     each shard as the `nextest-bin` artifact, with checksum verification kept on both sides;
 #   * proof.yml carries the pinned rust-cache before its first cargo step.
 #
+# @verify=GATEFIX.13.1 design pack built once and consumed via artifact, nextest downloaded once, proof rust-cache precedes cargo
+#
 # Reads the workflow files only; no network, no compilation, seconds.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+
+for arg in "$@"; do
+  case "$arg" in
+    GATEFIX.13.1) ;;
+    *) echo "ci_public_efficiency_wiring: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 WF=.github/workflows/ci-public.yml
 PROOF=.github/workflows/proof.yml
@@ -108,4 +117,5 @@ if problems:
         print("FAIL:", problem)
     raise SystemExit(1)
 print("ok: #3332 design-pack build-once, nextest artifact and proof rust-cache wiring")
+print("ok: GATEFIX.13.1 design pack built once and consumed via artifact, nextest downloaded once, proof rust-cache precedes cargo")
 PY

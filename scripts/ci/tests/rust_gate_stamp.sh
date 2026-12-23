@@ -13,12 +13,22 @@
 # nothing compiles and no real cargo is executed. It also checks the link-shared-libs.sh
 # stat-only fast path (a correctly pointing symlink is not rewritten).
 #
-# Run directly:  bash scripts/ci/tests/rust_gate_stamp.sh
+# @verify=GATEFIX.10.1 matching tree+config reuses the pre-commit gate at push
+# @verify=GATEFIX.10.2 changed tree or config re-runs the gate
+#
+# Run directly:  bash scripts/ci/tests/rust_gate_stamp.sh [GATEFIX.10.1|GATEFIX.10.2]
 set -euo pipefail
 
 # A git hook invocation injects GIT_DIR/GIT_INDEX_FILE etc.; clear them so the fixture's git
 # commands never redirect into the caller's real checkout.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR GIT_PREFIX GIT_OBJECT_DIRECTORY
+
+for arg in "$@"; do
+  case "$arg" in
+    GATEFIX.10.1|GATEFIX.10.2) ;;
+    *) echo "rust_gate_stamp: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$here/../../.." && pwd)"
@@ -101,6 +111,7 @@ expect_rc "case1: pre-push reuse allowed for the identical committed tree" 0 "$r
 reuse_tree="$( ( cd "$r" && rgs_pre_push_reuse_allowed && printf '%s' "$RGS_REUSE_TREE" ) 2>/dev/null || true )"
 check "case1: RGS_REUSE_TREE names HEAD^{tree}" test "$reuse_tree" = "$head_tree"
 expect_rc "case1: rgs_should_reuse accepts exact tree+config match" 0 "$r" rgs_should_reuse "$head_tree" "$(cd "$r" && rgs_config_hash "$head_tree")"
+fail_after_case1=$fail
 
 # ── Case 2: changed tree => full gate ───────────────────────────────────────────────────────
 printf 'pub fn one() -> u8 { 3 }\n' >"$r/src/lib.rs"
@@ -143,6 +154,7 @@ check "case3: tree is unchanged" test "$(git -C "$r3" rev-parse 'HEAD^{tree}')" 
 expect_rc "case3: changed rust-gate config hash refuses reuse (same tree)" 1 "$r3" rgs_pre_push_reuse_allowed
 rm -f "$r3/.git/hooks/lib-rust-gate.sh"
 expect_rc "case3: restoring the config hash restores reuse" 0 "$r3" rgs_pre_push_reuse_allowed
+fail_after_case3=$fail
 
 # ── Case 4: missing / malformed / mismatched stamp => full gate ─────────────────────────────
 r4="$tmp/r4"; new_repo "$r4"
@@ -231,6 +243,13 @@ if [ -f "$link_helper" ]; then
   check "case8: symlink still resolves" test -e "$r8/.githooks/lib-secret-scan.sh"
 else
   bad "case8: link-shared-libs.sh missing"
+fi
+
+if [ "$fail_after_case1" -eq 0 ]; then
+  ok "GATEFIX.10.1 matching tree+config reuses the pre-commit gate at push"
+fi
+if [ "$fail_after_case3" -eq "$fail_after_case1" ]; then
+  ok "GATEFIX.10.2 changed tree or config re-runs the gate"
 fi
 
 echo "rust_gate_stamp: $pass passed, $fail failed"

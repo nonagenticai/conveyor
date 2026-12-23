@@ -4,9 +4,18 @@
 # `@verify=GEMBA-TOUCH.*` titles. The map-landmark test carries no @verify tag, so a grep of
 # GEMBA-TOUCH alone never ran it pre-merge.
 #
+# @verify=GATEFIX.16.1 walk-game-touch E2E_GREP selects the GEMBA-TOUCH specs and the building-map shell specs
+#
 # Offline: reads the workflow and exercises the grep as a Playwright RegExp. Seconds, no browser.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+
+for arg in "$@"; do
+  case "$arg" in
+    GATEFIX.16.1) ;;
+    *) echo "walk_game_touch_grep: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 python3 -I - <<'PY'
 import re
@@ -50,4 +59,5 @@ if problems:
         print(f"FAIL: {problem}")
     sys.exit(1)
 print("ok: walk-game-touch E2E_GREP selects the GEMBA-TOUCH specs and the building-map shell specs")
+print("ok: GATEFIX.16.1 walk-game-touch E2E_GREP selects the GEMBA-TOUCH specs and the building-map shell specs")
 PY

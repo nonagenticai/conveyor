@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 # Fixture matrix for scripts/ci/affected.sh. No compilation, no network.
+#
+# @verify=GATEFIX.14.1 a scripts/ci harness change selects no Rust packages
+# @verify=GATEFIX.14.2 a mixed crate and scripts/ci harness diff closes over the same packages as the crate diff alone
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+
+for arg in "$@"; do
+  case "$arg" in
+    GATEFIX.14.1|GATEFIX.14.2) ;;
+    *) echo "affected.sh: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 A="bash scripts/ci/affected.sh"
 fail=0
@@ -342,5 +352,30 @@ else
 fi
 rm -rf "$Dtmp"
 trap - EXIT
+
+# ── #3332 GATEFIX.14.1/14.2: scripts/ci harnesses are package-less in both selection modes ───
+g14_harness_default=$($A --files "scripts/ci/tests/foo.sh")
+g14_harness_fc=$($A --fail-closed --files "scripts/ci/tests/foo.sh" --json \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("mode"), len(d.get("packages") or []))')
+if [ -z "$g14_harness_default" ] && [ "$g14_harness_fc" = "affected 0" ]; then
+  echo "ok: GATEFIX.14.1 a scripts/ci harness change selects no Rust packages"
+else
+  echo "FAIL: GATEFIX.14.1 a scripts/ci harness change selected packages (default='$g14_harness_default' fail-closed='$g14_harness_fc')"
+  fail=1
+fi
+
+g14_crate_default=$($A --files "crates/walk-game/src/shell/map.rs")
+g14_mixed_default=$($A --files "crates/walk-game/src/shell/map.rs scripts/ci/tests/bevy_game_map_guide.sh")
+g14_crate_fc=$($A --fail-closed --files "crates/walk-game/src/shell/map.rs" --json \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print(",".join(sorted(d.get("packages") or [])))')
+g14_mixed_fc=$($A --fail-closed --files "crates/walk-game/src/shell/map.rs scripts/ci/tests/bevy_game_map_guide.sh" --json \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print(",".join(sorted(d.get("packages") or [])))')
+if [ -n "$g14_crate_default" ] && [ "$g14_mixed_default" = "$g14_crate_default" ] \
+   && [ -n "$g14_crate_fc" ] && [ "$g14_mixed_fc" = "$g14_crate_fc" ]; then
+  echo "ok: GATEFIX.14.2 a mixed crate and scripts/ci harness diff closes over the same packages as the crate diff alone"
+else
+  echo "FAIL: GATEFIX.14.2 mixed diff closure differs from crate-only (default '$g14_mixed_default' vs '$g14_crate_default'; fail-closed '$g14_mixed_fc' vs '$g14_crate_fc')"
+  fail=1
+fi
 
 exit "$fail"

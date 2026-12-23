@@ -12,8 +12,17 @@
 #      the document pages and index are still written;
 #   2. a clean checkout with no index still gets the null placeholder, and check-outputs parses it.
 #
-# Run: bash scripts/ci/tests/build_docs_preserve.sh
+# @verify=GATEFIX.11.1 parallel render output is byte-identical to serial and failures keep deterministic source order
+#
+# Run: bash scripts/ci/tests/build_docs_preserve.sh [GATEFIX.11.1]
 set -euo pipefail
+
+for arg in "$@"; do
+  case "$arg" in
+    GATEFIX.11.1) ;;
+    *) echo "build_docs_preserve: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 tmp="$(mktemp -d)"
@@ -158,3 +167,4 @@ grep 'plans/.*-link.html' "$tmp/link-parallel.err" > "$tmp/link-lines"
 head -1 "$tmp/link-lines" | grep -q 'plans/a-link.html:'
 tail -1 "$tmp/link-lines" | grep -q 'plans/z-link.html:'
 echo "build_docs_preserve: unresolved-link errors match serial order"
+echo "ok: GATEFIX.11.1 parallel render output is byte-identical to serial and failures are reported in deterministic source order"

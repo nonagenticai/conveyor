@@ -10,6 +10,9 @@
 # @verify=EARLYGATE.7 full mode runs every check; path-gated mode skips unchanged fixtures and still fails a broken changed shell
 # @verify=EARLYGATE.8 EARLY_GATE_FILES passes an explicit changed-file list
 # @verify=EARLYGATE.9 parallel runs print their checks in a fixed order
+# @verify=GATEFIX.9.1 path-gated mode skips unchanged fixtures and still fails a broken changed shell
+# @verify=GATEFIX.9.2 EARLY_GATE_FILES passes an explicit changed-file list
+# @verify=GATEFIX.9.3 parallel runs print their checks in a fixed order
 # @verify=claude-flow.hooks.1 the installer places .githooks/pre-push and it chains the shared pre-push hook
 #
 # No network, no compile, no browser. The hook/installer cases use throwaway repositories; the
@@ -18,6 +21,13 @@ set -euo pipefail
 
 REPO="$(git rev-parse --show-toplevel)"
 cd "$REPO"
+
+for arg in "$@"; do
+  case "$arg" in
+    GATEFIX.9.1|GATEFIX.9.2|GATEFIX.9.3) ;;
+    *) echo "early_gate: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 fail=0
 ok() { echo "ok: $1"; }
@@ -231,6 +241,7 @@ if [ "$g_rc" -eq 1 ] \
    && [[ "$g_out" == *"ok: fixture board (skipped: paths unchanged)"* ]] \
    && [[ "$g_out" != *"FAIL: fixture"* ]]; then
   ok "EARLYGATE.7 full mode runs every check; path-gated mode skips unchanged fixtures and still fails a broken changed shell"
+  ok "GATEFIX.9.1 path-gated mode skips unchanged fixtures and still fails a broken changed shell"
 else
   bad "EARLYGATE.7 path-gated skip/broken-shell case failed (rc=$g_rc)"
   printf '%s\n' "$g_out"
@@ -256,6 +267,7 @@ if [ "$e_rc" -eq 1 ] \
    && printf '%s\n' "$e2_out" | grep -qxF 'ok: fixture merge_proven' \
    && [[ "$e2_out" == *"ok: fixture board (skipped: paths unchanged)"* ]]; then
   ok "EARLYGATE.8 EARLY_GATE_FILES passes an explicit changed-file list"
+  ok "GATEFIX.9.2 EARLY_GATE_FILES passes an explicit changed-file list"
 else
   bad "EARLYGATE.8 explicit-file list case failed (rc=$e_rc rc2=$e2_rc)"
   printf '%s\n' "--- explicit python ---"; printf '%s\n' "$e_out"
@@ -298,6 +310,7 @@ if [ "$p_rc" -eq 0 ] && [ "$p_rc2" -eq 0 ] && [ "$p_out1" = "$p_out2" ] \
    && [ "$ls" -lt "$lp" ] && [ "$lp" -lt "$lw" ] \
    && [ "$lw" -lt "$lm" ] && [ "$lm" -lt "$lc" ] && [ "$lc" -lt "$lb" ]; then
   ok "EARLYGATE.9 parallel runs print their checks in a fixed order"
+  ok "GATEFIX.9.3 parallel runs print their checks in a fixed order"
 else
   bad "EARLYGATE.9 deterministic parallel order failed (rc=$p_rc rc2=$p_rc2 same=$([ "$p_out1" = "$p_out2" ] && echo yes || echo no) lines=$ls,$lp,$lw,$lm,$lc,$lb)"
   printf '%s\n' "$p_out1"

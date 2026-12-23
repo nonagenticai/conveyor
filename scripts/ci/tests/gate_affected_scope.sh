@@ -11,12 +11,15 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# @verify=GATEFIX.14.3 check 1c is skipped for tests-only paths in a served-spec crate and the lock writer never runs
+#
 # --docs-only runs the bounded case alone (P1.2's Verify line); the default runs all three.
 # GATEFIX.3.1/3.2 delegate to the dedicated check-1a end-of-gate harness (gate_1a_end.sh).
 MODE=all
 for arg in "$@"; do
   case "$arg" in
     --docs-only) MODE=docs-only ;;
+    GATEFIX.14.3) MODE=all ;;
     GATEFIX.3.1|GATEFIX.3.2)
       exec bash scripts/ci/tests/gate_1a_end.sh "$arg"
       ;;
@@ -456,18 +459,27 @@ printf '#[test] fn fixture() {}\n' > "$REPO/crates/api/tests/fixture.rs"
 printf 'pub fn helper() {}\n' > "$REPO/crates/api/src/tests/helpers.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m spec-test-only
+spec_test_only_ok=1
 if run_gate "demo-pkg"; then
   ok "gate-spec-test-only a test-only served-spec diff passes the gate"
 else
   bad "gate-spec-test-only a test-only served-spec diff must pass (see $SB/out.log)"; cat "$SB/out.log"
+  spec_test_only_ok=0
 fi
 grep -Fxq 'check 1c: skipped — the diff changes no served-spec source' "$SB/out.log" \
   && ok "gate-spec-test-only check 1c skips a test-only served-spec diff" \
-  || bad "gate-spec-test-only check 1c must print the skip line for test-only files"
+  || { bad "gate-spec-test-only check 1c must print the skip line for test-only files"; spec_test_only_ok=0; }
 if grep -q 'served-spec lock is STALE: fixture' "$SB/out.log"; then
   bad "gate-spec-test-only the served-spec lock writer must not run for test-only files"
+  spec_test_only_ok=0
 else
   ok "gate-spec-test-only the served-spec lock writer did not run for test-only files"
+fi
+if [ "$spec_test_only_ok" -eq 1 ]; then
+  echo "ok: GATEFIX.14.3 check 1c is skipped for tests-only paths in a served-spec crate and the lock writer never runs"
+else
+  echo "FAIL: GATEFIX.14.3 check 1c was not skipped for tests-only paths as the scenario requires"
+  fail=1
 fi
 
 # 3e. check 2 narrows a changed constant to the matched test target, not the closure: the
