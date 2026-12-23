@@ -16,7 +16,7 @@ Layer: application · Capability: **C-11** Sales · Business service: **BS-11** 
 [`capability-model.md`](../capability-model.md) §5, §6.
 
 > **Design target — action family served.** `sales.*` (2: `sales.advance`, `sales.approve`)
-> exists in `docs/design/data/actions.json` (1327 actions, version 1). The delivery project M3
+> exists in `docs/design/data/actions.json` (1382 actions, version 1). The delivery project M3
 > measures 0 actions / 0 modules / 0 tables (`unproven`), C-11 is `DEFERRED`, and the BDD's
 > `Verify:` lines remain `to create` until M3 builds them. A lead is also a typed card today
 > (`cards.*` with `card_types.*`/`custom_fields.*`); the typed-card substitution is still to be

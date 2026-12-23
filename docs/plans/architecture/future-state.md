@@ -27,7 +27,7 @@ mapping; the built state is the coverage record (`docs/design/data/coverage.json
 
 **Evidence rule.** Every target element below is one of: a named spec section (`docs/SPEC_V2.md` §…),
 a resolving repository path, a project row in `seed/programme.json`, an action family present in the
-served census (`docs/design/data/actions.json`, 1327 actions, version 1), or a table named in
+served census (`docs/design/data/actions.json`, 1382 actions, version 1), or a table named in
 `docs/SPEC_V2.md` §10.3 or §11.8. A target element that is none of these is **`to measure`** or is
 not in this document. No table or action name is invented.
 
@@ -324,7 +324,7 @@ chartered to close that gap; it is stated, not hidden.
 | **G-10** | MinIO bucket lifecycle unowned | the storage adapter and tenant-prefix boundary | T13 (adapter); **lifecycle owner: none named** | 3 | a tenant-prefixed object written and read with no S3 key in the prompt; the lifecycle owner remains `to measure` |
 | **G-11** | shared harness external; W1 `planned` | the publication seam into the harness | W1 (#2457) | 14 | W1.7: the harness serves the versioned content; W1.8: republishing needs no harness change |
 | **G-12** | backends owned outside the repo | the broker seam to the external backends | T13, T14 | 3, 4 | each published toolkit has a probe and one live call; a backend outage unbinds new runs |
-| **G-13** | proof-thin: 59/81 `unproven` | the proof rule per delivery | **none named** (programme-wide) | every review | a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review |
+| **G-13** | proof-thin: 55/81 `unproven` | the proof rule per delivery | **none named** (programme-wide) | every review | a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review |
 
 **Gaps with no delivering project:** G-06 (the external components' persistence and retention), G-10
 (the bucket-lifecycle owner), G-13 (the programme-wide proof obligation). They are `to measure` or

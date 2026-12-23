@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-22",
-    "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332",
+    "date": "2026-12-23",
+    "git_sha": "6b56c67aa73017938d42c39c386f0cb900f7013c",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,16 +10,16 @@
     }
   },
   "counts": {
-    "routes": 87,
-    "actions": 1327,
-    "attrs": 1211,
+    "routes": 88,
+    "actions": 1382,
+    "attrs": 1266,
     "manual": 116
   },
   "provenance": {
-    "app_sha256": "665da439bf74b3f70b09fa78a28dc7bf71debb0f46c461fbd255fd37231510bd",
-    "actions_sha256": "74d6f77636a4d38a8532309b2c9dc15d31d58cd0c92bbea7e76d3e347079f406",
-    "actions_json_sha256": "9849e08a6dacfc99a79ae35f0a7872ca4ff26f279d89b3fdac8b465d2d717f7b",
-    "scope_map_entries": 84
+    "app_sha256": "bbfcd09aec3b5110603209db8d1f5c9700c5e7416bdaa4220ff7eb4c76d69442",
+    "actions_sha256": "ba04a80a8924099c5418a3de5e880c0d9d34639aa0aa72af7aabd29f61c23250",
+    "actions_json_sha256": "33c8628a067f2f7c1520b54044bd37f6517e0ef100c81622ed572cce1aa1ae65",
+    "scope_map_entries": 85
   },
   "routes": [
     {
@@ -575,6 +575,15 @@
       "pattern": "/projects/:project_id",
       "walk": "/projects/:project_id",
       "view": "ProjectWorkspace",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/portfolio/projects.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/projects/:project_id/wp/:card_id",
+      "walk": "/projects/:project_id/wp/:card_id",
+      "view": "WorkPackageBoardScreen",
       "room": "portfolio",
       "owner": "T18",
       "spec": "e2e/portfolio/projects.spec.ts",
@@ -2155,6 +2164,51 @@
       "status": "absent"
     },
     {
+      "name": "authoring.answer",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.ask",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.asset_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "authoring.assets",
       "source": "attr",
       "kind": "internal",
@@ -2163,6 +2217,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.classify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
         "organisation:read"
       ],
@@ -2230,6 +2299,21 @@
       "status": "absent"
     },
     {
+      "name": "authoring.proposal_accept",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "authoring.publish",
       "source": "attr",
       "kind": "internal",
@@ -2245,6 +2329,36 @@
       "status": "absent"
     },
     {
+      "name": "authoring.questions",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.retire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "authoring.review",
       "source": "attr",
       "kind": "internal",
@@ -2255,6 +2369,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.waive",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -2782,13 +2911,13 @@
       "name": "benefits.realization_plan",
       "source": "attr",
       "kind": "internal",
-      "effect": "read",
+      "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
-      "idempotent": true,
+      "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
-        "portfolio:read"
+        "portfolio:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7455,6 +7584,21 @@
       "status": "absent"
     },
     {
+      "name": "development_projects.deploy",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "development_projects.deploy_gate",
       "source": "attr",
       "kind": "internal",
@@ -7516,6 +7660,21 @@
       "status": "absent"
     },
     {
+      "name": "development_projects.live_verify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "development_projects.merge_gate",
       "source": "attr",
       "kind": "internal",
@@ -7570,7 +7729,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 30000,
+      "timeout_ms": 75000,
       "scopes": [
         "projects:write"
       ],
@@ -8045,6 +8204,576 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.commitment_cancel",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.commitment_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.commitment_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.commitment_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.commitment_settle",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.commitment_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.contract_activate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.contract_cancel",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.contract_close",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.contract_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.contract_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.contract_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.contract_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.delivery_accept",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.delivery_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.delivery_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.delivery_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.delivery_problem",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.delivery_reject",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.delivery_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.invoice_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.invoice_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.invoice_issue",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.invoice_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.invoice_pay",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.invoice_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.invoice_void",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.party_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.party_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.party_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.party_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.payment_cancel",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.payment_capture",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.payment_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.payment_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.payment_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.payment_refund",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.payment_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -10186,6 +10915,21 @@
       "status": "absent"
     },
     {
+      "name": "job_releases.preview_conflicts",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "job_releases.publish",
       "source": "attr",
       "kind": "internal",
@@ -10208,6 +10952,21 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "job_releases.withdraw",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
         "organisation:write"
@@ -12913,21 +13672,6 @@
       "status": "absent"
     },
     {
-      "name": "ops.ci_status",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
       "name": "ops.dependency_health",
       "source": "attr",
       "kind": "internal",
@@ -12943,52 +13687,7 @@
       "status": "absent"
     },
     {
-      "name": "ops.deployments",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.events",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.flag_flip",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "destructive",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.flux_status",
+      "name": "ops.git_ci_status",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -13079,7 +13778,67 @@
       "status": "absent"
     },
     {
-      "name": "ops.logs",
+      "name": "ops.k8s_deployments",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_events",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_flag_flip",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_flux_status",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_logs",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -13089,6 +13848,81 @@
       "timeout_ms": 60000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_pods",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_restart",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_rollback",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.k8s_scale",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.metrics",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -13105,21 +13939,6 @@
       "scopes": [
         "cards:write",
         "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.pods",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -13152,51 +13971,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "cards:write",
-        "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.restart",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "destructive",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.rollback",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "destructive",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.scale",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "destructive",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
         "ops:write"
       ],
       "metadata_complete": true,
@@ -13550,6 +14324,51 @@
     },
     {
       "name": "portfolio.in_flight",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "portfolio.recommend",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "portfolio.recommendation_set_status",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "portfolio.recommendations",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -16856,6 +17675,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "processes:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runs.abandon",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:write"
       ],
       "metadata_complete": true,
       "status": "absent"

@@ -284,6 +284,36 @@ async fn in_flight_reads_one_portfolios_programmes_and_solo_projects() {
         programmes.iter().any(|row| row["id"] == programme_id),
         "the programme is in flight"
     );
+    // SPEC_V2 §10.5.9: the owning read carries the derived `work.progress` document and each
+    // project's observed activity window, so the delivery view reads the server's counts.
+    let progress = &output(&in_flight.body)["progress"];
+    assert!(
+        progress["portfolio"].is_object(),
+        "the portfolio progress entry is published: {}",
+        in_flight.body
+    );
+    for level in ["programme", "tranche", "project", "card"] {
+        assert!(
+            progress[level].is_object(),
+            "the {level} progress map is published: {}",
+            in_flight.body
+        );
+    }
+    assert!(
+        progress["project"][solo_id.as_str()]["total"].is_number(),
+        "the solo project carries its derived totals: {}",
+        in_flight.body
+    );
+    assert!(
+        progress["programme"][programme_id.as_str()]["state"].is_string(),
+        "the programme carries its derived state: {}",
+        in_flight.body
+    );
+    assert!(
+        output(&in_flight.body)["project_activity"].is_array(),
+        "the observed activity windows are published: {}",
+        in_flight.body
+    );
 
     let unknown = invoke(
         &pg.runtime,

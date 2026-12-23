@@ -1200,7 +1200,7 @@ async fn emit_endpoint_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, tenant, &row)
         .await
         .map_err(|error| {
             tracing::error!(%error, action, "append service endpoint event");

@@ -304,7 +304,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-357 tables in 13 bounded contexts; 4438 columns; 28 core entities.
+368 tables in 13 bounded contexts; 4590 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -317,7 +317,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_iteration` | architecture | force | mutable | 9 | `0141_project_stage_iterations.sql` |
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable | 12 | `0054_architecture.sql` |
-| `architecture_review_calendar` | architecture | force | mutable | 12 | `0241_waiver_review_calendar.sql` |
+| `architecture_review_calendar` | architecture | force | mutable | 12 | `0269_waiver_review_calendar.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 13 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 13 | `0054_architecture.sql` |
@@ -361,6 +361,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `development_project` | delivery | force | mutable | 15 | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only | 7 | `0068_development_project.sql` |
 | `epic` | delivery | force | mutable | 16 | `0145_safe_work_items.sql` |
+| `erp_commitment` | delivery | force | mutable | 15 | `0243_erp_register.sql` |
+| `erp_contract` | delivery | force | mutable | 13 | `0243_erp_register.sql` |
+| `erp_delivery` | delivery | force | mutable | 13 | `0243_erp_register.sql` |
+| `erp_invoice` | delivery | force | mutable | 15 | `0243_erp_register.sql` |
+| `erp_party` | delivery | force | mutable | 11 | `0243_erp_register.sql` |
+| `erp_payment` | delivery | force | mutable | 17 | `0243_erp_register.sql` |
 | `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
 | `github_branch_fact` | delivery | force | mutable | 6 | `0236_github_channel.sql` |
 | `github_check_run_fact` | delivery | force | mutable | 10 | `0236_github_channel.sql` |
@@ -374,6 +380,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `pi_objective` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
 | `pi_risk` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
 | `portfolio` | delivery | force | mutable | 10 | `0123_portfolio_hierarchy.sql` |
+| `portfolio_recommendation` | delivery | force | mutable | 13 | `0242_portfolio_recommendations.sql` |
 | `programme` | delivery | force | mutable | 12 | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable | 11 | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable | 14 | `0044_plan_spine.sql` |
@@ -455,8 +462,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `kata_revert` | kata | force | append-only | 10 | `0067_kata_gate.sql` |
 | `app_capture` | knowledge | force | mutable | 9 | `0165_app_review.sql` |
 | `asset_template` | knowledge | force | mutable | 11 | `0234_authoring_materialisation.sql` |
-| `authoring_asset` | knowledge | force | mutable | 17 | `0064_authoring.sql` |
-| `authoring_intake` | knowledge | force | mutable | 9 | `0064_authoring.sql` |
+| `authoring_artifact` | knowledge | force | mutable | 16 | `0239_authoring_sources.sql` |
+| `authoring_asset` | knowledge | force | mutable | 19 | `0064_authoring.sql` |
+| `authoring_asset_secret` | knowledge | force | append-only | 4 | `0244_retire_in_use.sql` |
+| `authoring_intake` | knowledge | force | mutable | 10 | `0064_authoring.sql` |
+| `authoring_question` | knowledge | force | mutable | 16 | `0240_authoring_questions.sql` |
+| `authoring_suggestion` | knowledge | force | mutable | 13 | `0241_authoring_classify.sql` |
 | `blog_artefact` | knowledge | force | append-only | 8 | `0167_blog_evidence.sql` |
 | `blog_article_evidence` | knowledge | force | append-only | 6 | `0167_blog_evidence.sql` |
 | `blog_claim` | knowledge | force | append-only | 15 | `0167_blog_evidence.sql` |
@@ -520,7 +531,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `job_binding` | organisation | force | mutable | 15 | `0040_organisation.sql` |
 | `job_catalogue` | organisation | force | mutable | 12 | `0040_organisation.sql` |
 | `job_department` | organisation | force | append-only | 6 | `0040_organisation.sql` |
-| `job_release` | organisation | force | mutable | 9 | `0040_organisation.sql` |
+| `job_release` | organisation | force | mutable | 11 | `0040_organisation.sql` |
 | `meeting` | organisation | force | mutable | 16 | `0065_meetings.sql` |
 | `meeting_agenda_item` | organisation | force | mutable | 15 | `0065_meetings.sql` |
 | `meeting_attendance` | organisation | force | mutable | 13 | `0065_meetings.sql` |
@@ -557,7 +568,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `email_send` | spine | force | append-only | 11 | `0195_email_send.sql` |
 | `email_sender` | spine | force | mutable | 13 | `0193_email_sender.sql` |
 | `email_suppression` | spine | force | append-only | 5 | `0194_email_suppression.sql` |
-| `event` | spine | force | append-only | 14 | `0001_platform.sql` |
+| `event` | spine | force | append-only | 15 | `0001_platform.sql` |
 | `gate_kind` | spine | none | configuration | 5 | `0149_gate_kind.sql` |
 | `gate_refusal` | spine | force | append-only | 6 | `0105_gate_refusal_ledger.sql` |
 | `host_registry` | spine | none | configuration | 10 | `0048_host_registry.sql` |

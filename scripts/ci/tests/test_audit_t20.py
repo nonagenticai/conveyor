@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[3]
 T20_ID = "01a249bc-6380-7de8-bf09-8367397aa880"
 MANIFEST = ROOT / "acceptance" / "programme" / "T20.toml"
 RECEIPT = ROOT / "docs" / "evidence" / "rework" / "T20.json"
-READBACK = ROOT / "docs" / "evidence" / "rework" / "T20" / "2026-12-16-projects-get.json"
+READBACK = ROOT / "docs" / "evidence" / "t20" / "closure" / "projects-get.json"
+CLOSURE = ROOT / "docs" / "evidence" / "t20" / "closure"
 PACK = ROOT / "docs" / "design"
 OUTPUTS_JS = PACK / "docs" / "outputs.js"
 CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
@@ -65,8 +66,9 @@ def t20_output_problems(outputs: list[dict], pack_root: Path) -> tuple[list[str]
     rows = [row for row in outputs if row.get("project_id") == T20_ID]
     if not rows:
         return ["no T20 outputs in the index"], rows
-    # T20 is active (its closure is the tranche rollup's decision, #1256), so no
-    # closure-review output exists yet; the P2 checks apply to every published output.
+    # T20 is active and holds open on its closure review; the P2 checks apply to every
+    # published output (the 20 pre-closure outputs plus the closure-review output once the
+    # snapshot is refreshed).
     for row in rows:
         identifier = str(row.get("id") or "?")
         provenance = row.get("provenance")
@@ -250,9 +252,10 @@ class OutputProvenanceTests(unittest.TestCase):
         # Every gap outside the shared output-commit mechanism must be absent.
         self.assertEqual(other, [])
         if shared:
-            # The shared mechanism (#2918 / batch branch) is not in this branch: every output
-            # lacks its commit. Recorded as the remaining shared-code gap, not disguised.
-            self.assertEqual(len(rows), 20, "the measured T20 output set changed")
+            # The shared output-commit mechanism (#2918) is in the snapshot: every output
+            # carries its commit. If a pre-mechanism snapshot is ever checked, the measured set
+            # is the 20 pre-closure outputs or the 21 including the closure-review output.
+            self.assertIn(len(rows), (20, 21), "the measured T20 output set changed")
             self.assertEqual(len(shared), 2 * len(rows), shared)
 
         # The committed index and its pages agree.
@@ -328,12 +331,88 @@ class StatusTruthTests(unittest.TestCase):
             f"status {row.get('status')!r} contradicts P1={p1_pass} P2={p2_pass} "
             f"gaps={gaps_recorded}",
         )
-        if not p2_pass:
-            self.assertEqual(row.get("status"), "active")
-            self.assertTrue(gaps_recorded)
-            self.assertEqual(meta.get("acceptance_audit_unit"), "2902")
-            self.assertIn("commit", meta.get("acceptance_audit_reason", ""))
-            self.assertIn("#2918", meta.get("acceptance_audit_scope", ""))
+        # The closure evidence (issue #3142) holds T20 active on its recorded open items.
+        closure_doc = json.loads((CLOSURE / "closure-review-act" / "documents-get.json").read_text())
+        review = json.loads((CLOSURE / "compliance-review-act" / "review-get.json").read_text())
+        self.assertEqual(row.get("status"), "active")
+        self.assertEqual(meta.get("closure_review_id"), closure_doc["id"])
+        self.assertTrue(str(closure_doc.get("published_at") or ""))
+        self.assertEqual(meta.get("phase_g_compliance_review_id"), review["id"])
+        self.assertEqual(meta.get("phase_g_compliance_review_level"), review["level"])
+        self.assertIn("hold open", str(meta.get("closure_recommendation") or "").lower())
+        self.assertEqual(meta.get("acceptance_audit_unit"), "3142")
+        self.assertIn("P1 and P2 pass", meta.get("acceptance_audit_reason", ""))
+
+
+class ClosureEvidenceTests(unittest.TestCase):
+    def test_live_record_readback_records_the_outputs_and_closure_output(self) -> None:
+        """The committed read-backs match the project's expected outputs and closure states."""
+        project = json.loads((CLOSURE / "projects-get.json").read_text())["project"]
+        self.assertEqual(project["id"], T20_ID)
+        self.assertEqual(project["key"], "T20")
+        self.assertEqual(len(project["meta"]["expected_outputs"]), 17)
+        self.assertEqual(project["meta"]["closure_outputs"], ["closure-review"])
+        docs = json.loads((CLOSURE / "documents-list.json").read_text())["items"]
+        published = [row for row in docs if row.get("published_at")]
+        categories = {}
+        for row in published:
+            categories.setdefault(row.get("category"), []).append(row)
+        for category in project["meta"]["expected_outputs"]:
+            self.assertEqual(len(categories.get(category, [])), 1, category)
+        self.assertEqual(len(categories.get("architecture-artifact-instance", [])), 2)
+        self.assertEqual(len(categories.get("project-dossier", [])), 1)
+        closure = categories.get("closure-review", [])
+        self.assertEqual(len(closure), 1)
+        closure_doc = json.loads(
+            (CLOSURE / "closure-review-act" / "documents-get.json").read_text()
+        )
+        self.assertEqual(closure[0]["id"], closure_doc["id"])
+        self.assertTrue(closure_doc.get("publishable"))
+        self.assertTrue(closure_doc.get("published_at"))
+        self.assertEqual((closure_doc.get("meta") or {}).get("gate"), json.loads(
+            (CLOSURE / "closure-review-act" / "gate-request.out").read_text()
+        )["id"])
+        body = closure_doc.get("body") or ""
+        for heading in ("## Outcome vs acceptance", "## Evidence", "## Open items", "## Decision"):
+            self.assertIn(heading, body)
+        self.assertNotIn("to record", body.lower())
+        self.assertNotIn("closure is not assessable", body.lower())
+
+    def test_live_phase_g_review_is_distinct_and_consistent(self) -> None:
+        """The Phase-G review is live on the contract, by a distinct actor, at a recorded level."""
+        review = json.loads((CLOSURE / "compliance-review-act" / "review-get.json").read_text())
+        contract = json.loads((CLOSURE / "contract-get.json").read_text())
+        self.assertEqual(review["project_id"], T20_ID)
+        self.assertEqual(review["contract_id"], "01a25037-799b-7738-b75e-5edf39723a09")
+        self.assertIn(review["level"], {
+            "irrelevant", "consistent", "compliant", "conformant", "fully_conformant",
+            "non_conformant",
+        })
+        self.assertEqual(review["level"], "consistent")
+        self.assertEqual(review["reviewed_by"], "01a1e8a7-8b23-76a9-9114-aafb95f7a545")
+        self.assertNotEqual(review["reviewed_by"], contract["requested_by"])
+        self.assertEqual(
+            (review.get("evidence") or {}).get("delegation_ref"),
+            "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+        )
+        text = (ROOT / "docs" / "plans" / "T20" / "compliance-review.md").read_text()
+        self.assertIn(review["id"], text)
+        self.assertIn("consistent", text)
+        self.assertNotIn("No review verdict exists yet", text)
+        self.assertNotIn("to record", text.lower())
+
+    def test_supporting_document_determination_matches_the_output_standard(self) -> None:
+        """msp-profile/safe-epic need no live class under the applicable T20 class."""
+        det = json.loads((CLOSURE / "supporting-document-determination.json").read_text())
+        self.assertEqual(det["output_class"], "v2-built")
+        self.assertEqual(det["class_closure"], ["closure-review"])
+        self.assertNotIn("benefit-profile", det["class_now"])
+        self.assertNotIn("epic", det["class_now"])
+        self.assertTrue(all(not row["required_by_class"] for row in det["supporting_documents"]))
+        closure = (ROOT / "docs" / "plans" / "T20" / "closure-review.md").read_text()
+        self.assertIn("supporting-document-determination.md", closure)
+        self.assertIn("benefit-profile", closure)
+        self.assertIn("epic", closure)
 
 
 if __name__ == "__main__":

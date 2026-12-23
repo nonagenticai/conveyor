@@ -65,8 +65,12 @@ pub const DEFAULT_SEVERITIES: [&str; 4] = ["sev1", "sev2", "sev3", "sev4"];
 pub const KATA_PROCESS: &str = "kata.open";
 
 /// The four §6.5 write verbs an incident may be mitigated by.
-pub const MITIGATION_ACTIONS: [&str; 4] =
-    ["ops.restart", "ops.scale", "ops.rollback", "ops.flag_flip"];
+pub const MITIGATION_ACTIONS: [&str; 4] = [
+    "ops.k8s_restart",
+    "ops.k8s_scale",
+    "ops.k8s_rollback",
+    "ops.k8s_flag_flip",
+];
 
 /// One incident, as the API answers it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -233,6 +237,54 @@ async fn severities_tx(conn: &mut PgConnection, tenant: conveyor_domain::TenantI
         .unwrap_or_else(|| DEFAULT_SEVERITIES.iter().map(|s| (*s).to_owned()).collect())
 }
 
+/// Decide an incident's severity through laya when the tenant has an effective
+/// `ops.incident` policy (SPEC_V2 §7.3). `None` means no policy exists, so the caller keeps
+/// the legacy caller-supplied severity path.
+async fn decide_severity_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    severities: &[String],
+    facts: serde_json::Value,
+    meta: serde_json::Value,
+) -> Result<Option<String>, ActionError> {
+    let Some(decision) = crate::decision_case::decide(
+        &mut *tx,
+        ctx,
+        crate::decision_case::CaseInput {
+            kind: INCIDENT_POLICY_KIND,
+            gate: None,
+            question: "What severity is this incident?",
+            facts: &facts,
+            project_id: None,
+            card_id: None,
+            meta: Some(meta),
+        },
+    )
+    .await?
+    else {
+        return Ok(None);
+    };
+    if !decision.accepted() {
+        return Err(crate::decision_case::refusal(
+            INCIDENT_POLICY_KIND,
+            &decision,
+        ));
+    }
+    let answer = decision.answer.trim().to_owned();
+    if !severities.iter().any(|candidate| candidate == &answer) {
+        return Err(ActionError::new(
+            503,
+            "gate_unavailable",
+            format!(
+                "the ops.incident decision answered {answer:?}, outside the configured \
+                 severity set {}",
+                severities.join(", ")
+            ),
+        ));
+    }
+    Ok(Some(answer))
+}
+
 /// The incident's card, refusing a card of another type.
 async fn incident_card_tx(
     conn: &mut PgConnection,
@@ -298,7 +350,7 @@ async fn emit(
     card_id: Uuid,
     payload: Value,
 ) -> Result<(), ActionError> {
-    store::outbox::append(
+    store::outbox::append_occurrence(
         &mut *conn,
         ctx.tenant,
         &store::NewEvent {
@@ -343,15 +395,56 @@ async fn ops_incident(
             "an incident names its service",
         ));
     }
-    let severities = severities_tx(&mut *tx, ctx.tenant).await;
-    let severity = input.severity.trim();
-    if !severities.iter().any(|candidate| candidate == severity) {
+    // Resolve the card's lane before deciding its severity: a missing lane is the lane's
+    // 404, never a gate refusal, and a lane on another board is a 422 (the same checks
+    // `cards.create` makes).
+    let lane = store::list::get_list_record_tx(&mut *tx, ctx.tenant, input.list_id)
+        .await
+        .map_err(|error| crate::board::list_error(error, "ops.incident"))?
+        .ok_or_else(|| ActionError::resource_not_found("lane"))?;
+    if lane.list.board_id != input.board_id {
         return Err(invalid(
-            "severity",
+            "list_id",
             "invalid_value",
-            format!("{severity:?} is not one of {}", severities.join(", ")),
+            "the lane is not on the given board",
         ));
     }
+    let severities = severities_tx(&mut *tx, ctx.tenant).await;
+    let requested_severity = input.severity.trim().to_owned();
+    let severity_facts = json!({
+        "service": service,
+        "title": &input.title,
+        "evidence": &input.evidence,
+        "run_id": input.run_id,
+    });
+    let severity_owned = match decide_severity_tx(
+        &mut *tx,
+        &ctx,
+        &severities,
+        severity_facts,
+        json!({"action": "ops.incident"}),
+    )
+    .await?
+    {
+        Some(answer) => answer,
+        None => {
+            if !severities
+                .iter()
+                .any(|candidate| candidate == &requested_severity)
+            {
+                return Err(invalid(
+                    "severity",
+                    "invalid_value",
+                    format!(
+                        "{requested_severity:?} is not one of {}",
+                        severities.join(", ")
+                    ),
+                ));
+            }
+            requested_severity
+        }
+    };
+    let severity = severity_owned.as_str();
     let detected_at = Utc::now().to_rfc3339();
     let name = input
         .title
@@ -442,14 +535,41 @@ async fn ops_triage(
         ));
     }
     let severities = severities_tx(&mut *tx, ctx.tenant).await;
-    let severity = input.severity.trim();
-    if !severities.iter().any(|candidate| candidate == severity) {
-        return Err(invalid(
-            "severity",
-            "invalid_value",
-            format!("{severity:?} is not one of {}", severities.join(", ")),
-        ));
-    }
+    let requested_severity = input.severity.trim().to_owned();
+    let severity_facts = json!({
+        "service": meta.get(META_SERVICE),
+        "narrative": &input.narrative,
+        "runbook_procedure_id": input.runbook_procedure_id,
+        "prior_severity": meta.get(META_SEVERITY),
+    });
+    let severity_owned = match decide_severity_tx(
+        &mut *tx,
+        &ctx,
+        &severities,
+        severity_facts,
+        json!({"action": "ops.triage", "incident_id": input.incident_id}),
+    )
+    .await?
+    {
+        Some(answer) => answer,
+        None => {
+            if !severities
+                .iter()
+                .any(|candidate| candidate == &requested_severity)
+            {
+                return Err(invalid(
+                    "severity",
+                    "invalid_value",
+                    format!(
+                        "{requested_severity:?} is not one of {}",
+                        severities.join(", ")
+                    ),
+                ));
+            }
+            requested_severity
+        }
+    };
+    let severity = severity_owned.as_str();
     let runbook = store::procedure::get_sop_tx(&mut *tx, ctx.tenant, input.runbook_procedure_id)
         .await
         .map_err(|error| store_failure("read the runbook procedure", error))?
@@ -516,24 +636,24 @@ fn target_mitigation(input: &IncidentMitigateIn) -> Result<String, String> {
         return Ok(format!("incident/{}/no-action-required", input.incident_id));
     }
     let underlying = match input.action.as_str() {
-        "ops.restart" => {
+        "ops.k8s_restart" => {
             let verb: RestartIn = serde_json::from_value(input.input.clone())
-                .map_err(|error| format!("ops.restart input: {error}"))?;
+                .map_err(|error| format!("ops.k8s_restart input: {error}"))?;
             target_restart(&verb)?
         }
-        "ops.scale" => {
+        "ops.k8s_scale" => {
             let verb: ScaleIn = serde_json::from_value(input.input.clone())
-                .map_err(|error| format!("ops.scale input: {error}"))?;
+                .map_err(|error| format!("ops.k8s_scale input: {error}"))?;
             target_scale(&verb)?
         }
-        "ops.rollback" => {
+        "ops.k8s_rollback" => {
             let verb: RollbackIn = serde_json::from_value(input.input.clone())
-                .map_err(|error| format!("ops.rollback input: {error}"))?;
+                .map_err(|error| format!("ops.k8s_rollback input: {error}"))?;
             target_rollback(&verb)?
         }
-        "ops.flag_flip" => {
+        "ops.k8s_flag_flip" => {
             let verb: FlagFlipIn = serde_json::from_value(input.input.clone())
-                .map_err(|error| format!("ops.flag_flip input: {error}"))?;
+                .map_err(|error| format!("ops.k8s_flag_flip input: {error}"))?;
             target_flag_flip(&verb)?
         }
         other => return Err(format!("{other} is not one of the four ops writes")),
@@ -660,25 +780,25 @@ async fn ops_mitigate(
     // The one dispatch: each arm calls the verb's handler inside this transaction, so the write
     // and the incident's record are one commit.
     let (action_version, read_back) = match input.action.as_str() {
-        "ops.restart" => {
+        "ops.k8s_restart" => {
             let verb: RestartIn = serde_json::from_value(input.input.clone())
                 .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
             let out = super::writes::ops_restart(&mut *tx, ctx.clone(), verb).await?;
             (verb_version(&input.action), out.value)
         }
-        "ops.scale" => {
+        "ops.k8s_scale" => {
             let verb: ScaleIn = serde_json::from_value(input.input.clone())
                 .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
             let out = super::writes::ops_scale(&mut *tx, ctx.clone(), verb).await?;
             (verb_version(&input.action), out.value)
         }
-        "ops.rollback" => {
+        "ops.k8s_rollback" => {
             let verb: RollbackIn = serde_json::from_value(input.input.clone())
                 .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
             let out = super::writes::ops_rollback(&mut *tx, ctx.clone(), verb).await?;
             (verb_version(&input.action), out.value)
         }
-        "ops.flag_flip" => {
+        "ops.k8s_flag_flip" => {
             let verb: FlagFlipIn = serde_json::from_value(input.input.clone())
                 .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
             let out = super::writes::ops_flag_flip(&mut *tx, ctx.clone(), verb).await?;

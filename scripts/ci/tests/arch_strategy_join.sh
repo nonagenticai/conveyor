@@ -22,11 +22,11 @@
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=CU4.1 the expand-only join-anchors migration `0242_strategy_architecture_join.sql`
+# @verify=CU4.1 the expand-only join-anchors migration `0270_strategy_architecture_join.sql`
 #                 adds the tenant-composite unique keys, the nullable `model` / `strategy_set` /
 #                 `campaign` anchors, the composite `model_project_fk`, the at-most-one CHECKs
 #                 and the partial indexes; it adds no table and the migrate.rs ledger names
-#                 `(242, "strategy architecture join")`; `check-migration-ledger.py --check` is 0.
+#                 `(270, "strategy architecture join")`; `check-migration-ledger.py --check` is 0.
 # @verify=CU4.2 existing rows survive unanchored (every new column nullable, no default, no
 #                 backfill/data statements); every new FK is tenant-composite on both sides;
 #                 the at-most-one CHECKs reject a double anchor; and the integration tests
@@ -93,7 +93,7 @@ tag = sys.argv[1]
 ROOT = Path.cwd()
 ERRORS = []
 
-MIGRATION_REL = "migrations/0242_strategy_architecture_join.sql"
+MIGRATION_REL = "migrations/0270_strategy_architecture_join.sql"
 MIGRATE_RS_REL = "crates/store/src/migrate.rs"
 CATALOGUE_REL = "docs/design/architecture/data-entities.json"
 DOC_REL = "docs/design/architecture/data-architecture.md"
@@ -256,8 +256,8 @@ def cu41_errors(sql, migrate_src):
         errs.append("migration must not create a new table")
     if re.search(r"\bDROP\s+TABLE\b", sql, re.I):
         errs.append("migration must not drop a table")
-    if '(242, "strategy architecture join".to_owned())' not in migrate_src:
-        errs.append("migrate.rs ledger omits (239, \"strategy architecture join\")")
+    if '(270, "strategy architecture join".to_owned())' not in migrate_src:
+        errs.append("migrate.rs ledger omits (270, \"strategy architecture join\")")
     return errs
 
 
@@ -1146,10 +1146,10 @@ if ERRORS:
 
 if tag == "CU4.1":
     print(
-        "ok: CU4.1 migration 0242_strategy_architecture_join.sql carries the tenant-composite "
+        "ok: CU4.1 migration 0270_strategy_architecture_join.sql carries the tenant-composite "
         "unique keys, the nullable model/strategy_set/campaign anchors, the composite "
         "model_project_fk, the at-most-one CHECKs and the partial indexes; no table is added; "
-        "the migrate.rs ledger names (239, \"strategy architecture join\") and "
+        "the migrate.rs ledger names (270, \"strategy architecture join\") and "
         "check-migration-ledger.py --check is 0; negative fixtures refused"
     )
 elif tag == "CU4.2":

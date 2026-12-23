@@ -163,6 +163,17 @@ CONTEXT_OVERRIDES = {
     # `capability` aggregate is classified by the inference `^capability` rule above and keeps
     # its inference context/owner (decision 03 §8 D-2; data-entities.json).
     "business_capability": "delivery",
+    # #3355: the governance ERP register (parties, contracts, commitments, invoices, payments,
+    # deliveries) holds programme/project procurement records — the delivery bounded context.
+    "erp_party": "delivery",
+    "erp_contract": "delivery",
+    "erp_commitment": "delivery",
+    "erp_invoice": "delivery",
+    "erp_payment": "delivery",
+    "erp_delivery": "delivery",
+    # #3354: read-only recommendations over programmes, projects and catalogue assets — a
+    # delivery-portfolio record, not a `portfolio_*` child the prefix rules see.
+    "portfolio_recommendation": "delivery",
     # #2359 P4: the per-step gate verdict is a run's work record; the work prefix rule names
     # `run`, `run_step` and `run_annotation` exactly, so this sibling needs the override.
     "run_step_gate": "work",

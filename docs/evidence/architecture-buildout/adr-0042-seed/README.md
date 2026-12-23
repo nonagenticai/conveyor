@@ -24,11 +24,11 @@ act: [`prepared-live-act.md`](prepared-live-act.md).
 
 `python3 -I scripts/seed-adr-register.py --check` exits 0:
 
-- `ADR sources: 41` — includes `docs/decisions/0042-c1-d1-improvement-baseline.md` (Accepted
+- `ADR sources: 42` — includes `docs/decisions/0042-c1-d1-improvement-baseline.md` (Accepted
   2026-12-22, issue #3342, owner decision Option A).
 - `SPEC_V2 decisions: 88 (19 recorded by an ADR, 69 unrecorded)`.
-- `rows: 110 (41 adr + 69 spec)`.
-- `dispositions: approved=105, draft=4, in_review=0, superseded=1, archived=0`.
+- `rows: 111 (42 adr + 69 spec)`.
+- `dispositions: approved=106, draft=4, in_review=0, superseded=1, archived=0`.
 - `check: OK`.
 
 The ADR row is derived from the source file exactly as `parse_adr` builds it: key `adr-0042`,
@@ -46,9 +46,9 @@ to the live record.
 
 See [`prepared-live-act.md`](prepared-live-act.md). On the 118-row live-register baseline
 (read-only `decisions.list`, 2026-12-20), a first `scripts/seed-adr-register.py --apply` with the
-now 110-row seed expects `created=2 updated=0 unchanged=108 transitions=4` (adr-0042 and
+now 111-row seed expects `created=3 updated=0 unchanged=108 transitions=6` (adr-0042 and
 spec-d100, each advanced draft → in_review → approved); a second apply writes nothing:
-`created=0 updated=0 unchanged=110 transitions=0`. Actual live read-back remains `live-pending`.
+`created=0 updated=0 unchanged=111 transitions=0`. Actual live read-back remains `live-pending`.
 
 ## 3. Live-pending reds recorded (not hidden, not fabricated)
 
@@ -58,9 +58,9 @@ Until the live row is seeded and the published pack is refreshed from the live r
 
 | Harness | Measured today | Status | Cause |
 |---|---|---|---|
-| `bash scripts/ci/tests/register_review.sh` | exit 1 | live-pending | REGREV.3 runs `check-registers --check` over the published pack; 1 P1 finding `adr_missing_row adr-0042` |
-| `bash scripts/ci/tests/seed_adr_register.sh docs/design/data` | exit 1 | live-pending | the 41-source / 110-row seed is checked against the 118-row published pack; `adr_missing_row adr-0042` |
-| `python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr` | exit 0 with 1 P1 finding `adr_missing_row adr-0042` (118 adr rows) | live-pending | the pack lacks the adr-0042 row until the live seed + pack refresh |
+| `bash scripts/ci/tests/register_review.sh` | exit 1 | live-pending | REGREV.3 runs `check-registers --check` over the published pack; 2 P1 findings `adr_missing_row adr-0041` and `adr_missing_row adr-0042` |
+| `bash scripts/ci/tests/seed_adr_register.sh docs/design/data` | exit 1 | live-pending | the 42-source / 111-row seed is checked against the 118-row published pack; `adr_missing_row adr-0042` |
+| `python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr` | exit 0 with 2 P1 findings `adr_missing_row adr-0041` and `adr_missing_row adr-0042` (118 adr rows) | live-pending | the pack lacks the adr-0042 row until the live seed + pack refresh |
 | `design-pack --data` adr-0042 red | red (as above) | live-pending | carried by the two harnesses above until the live acts run |
 
 These are the honest live-pending reds; no harness assertion is weakened, no published pack file

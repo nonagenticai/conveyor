@@ -1,0 +1,471 @@
+{
+  "schema": "t10-live-governance-plan/v1",
+  "issue": 3134,
+  "title": "T10 operate SAFe and MSP on the live record",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "snapshot_baseline": "origin/design-pack-data@289b12db0b70015b1617db15457e72f78dc30de1",
+  "snapshot_observed": "origin/design-pack-data@7867867c",
+  "test_file": "crates/actions/tests/t10_live_governance.rs",
+  "live_readback_dir": "docs/evidence/t10/live",
+  "live_readback_contract": {
+    "msp.json": "live snapshot msp.json (or msp slice of conveyor snapshot)",
+    "architecture.json": "live snapshot architecture.json",
+    "artefacts.json": "live snapshot artefacts.json",
+    "approvals.json": "approvals.list action output (items array or full page object), collected across pages",
+    "programme-health.json": "the live snapshot programme_health object (governance, benefits, tranches, units, provenance)",
+    "cadences-list.json": "cadences.list action output for the programme",
+    "credit-lists.json": "object map cadence_id -> cadences.credit_list action output (or {cadence_id: {items:[...]}})",
+    "tranche-review-list.json": "tranches.review_list action output for the programme",
+    "benefits-list.json": "benefits.list action output for the programme",
+    "realization-plan.json": "benefits.realization_plan action output for the benefit whose plan was updated",
+    "metrics-programme.json": "metrics.programme action output for the programme"
+  },
+  "scenarios": {
+    "T10P1.1": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p1_1_pi_cadences_are_approved_timeboxed_and_materialised"
+      },
+      "gate_clause": "PI planning materialises cards from the backlog by WSJF within WIP",
+      "source_markers": [
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "name = \"cadences.approve_plan\""
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "name = \"cadences.plan\""
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "store::spine::materialise_pi_tx"
+        },
+        {
+          "file": "crates/store/src/safe_cadence.rs",
+          "contains": "pub async fn ensure_pi_cadence_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "pub async fn materialise_pi_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "CadenceBoardMissing"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "CadenceCardTypeMissing"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "cadences-list.json",
+        "approvals.json",
+        "msp.json"
+      ]
+    },
+    "T10P1.2": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p1_2_safe_artefacts_are_typed_linked_rows"
+      },
+      "gate_clause": null,
+      "source_markers": [
+        {
+          "file": "crates/actions/src/portfolio/teams.rs",
+          "contains": "name = \"teams.create\""
+        },
+        {
+          "file": "crates/actions/src/portfolio/tranche_teams.rs",
+          "contains": "name = \"tranche_teams.add\""
+        },
+        {
+          "file": "crates/actions/src/portfolio/features.rs",
+          "contains": "name = \"features.create\""
+        },
+        {
+          "file": "crates/actions/src/portfolio/epics.rs",
+          "contains": "name = \"epics.create\""
+        },
+        {
+          "file": "crates/actions/src/portfolio/strategic_themes.rs",
+          "contains": "name = \"strategic_themes.create\""
+        },
+        {
+          "file": "crates/actions/src/portfolio/value_stream_budgets.rs",
+          "contains": "name = \"value_stream_budgets.create\""
+        },
+        {
+          "file": "crates/actions/src/portfolio/pi_commitments.rs",
+          "contains": "name = \"pi_objectives.create\""
+        },
+        {
+          "file": "crates/actions/src/portfolio/pi_commitments.rs",
+          "contains": "name = \"pi_risks.create\""
+        },
+        {
+          "file": "crates/actions/src/portfolio/pi_commitments.rs",
+          "contains": "name = \"pi_confidence_votes.cast\""
+        },
+        {
+          "file": "crates/actions/src/governance/runway.rs",
+          "contains": "name = \"nonfunctional_requirements.create\""
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"pi_objectives\": pi_objectives"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"pi_risks\": pi_risks"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"pi_confidence_votes\": pi_confidence_votes"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"tranche_teams\": tranche_teams"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"features\": features"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"epics\": epics"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"strategic_themes\": strategic_themes"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"value_stream_budgets\": value_stream_budgets"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"nonfunctional_requirements\": nonfunctional_requirements"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "msp.json",
+        "architecture.json"
+      ]
+    },
+    "T10P1.3": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p1_3_demo_credits_share_the_approval_record"
+      },
+      "gate_clause": "a deliverable without evidence cannot demo",
+      "source_markers": [
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "pub async fn credit_demo_record_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "NewApproval::new(\"cadences.demo\", \"demo\")"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "demo_evidence_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "DemoEvidenceUntyped"
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "credit_demo_record_tx"
+        },
+        {
+          "file": "apps/server/src/cadence.rs",
+          "contains": "spine::credit_demo_tx"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "a.gate = 'cadences.demo'"
+        }
+      ],
+      "forbid_markers": [
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "FROM programme_demo_credit"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "INSERT INTO programme_demo_credit"
+        }
+      ],
+      "live_readbacks": [
+        "msp.json",
+        "approvals.json",
+        "credit-lists.json"
+      ]
+    },
+    "T10P1.4": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p1_4_retros_close_and_lessons_belong_to_closed_retros"
+      },
+      "gate_clause": "retro produces lessons",
+      "source_markers": [
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "name = \"retros.record_findings\""
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "name = \"retros.close\""
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "name = \"programme_lessons.propose\""
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "pub async fn close_retro_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "cadence_id IS NULL"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"lessons\": lessons"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "msp.json"
+      ]
+    },
+    "T10P1.5": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p1_5_cadences_refine_shares_one_implementation"
+      },
+      "gate_clause": "PI planning materialises cards from the backlog by WSJF within WIP",
+      "source_markers": [
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "pub async fn refine_cadence_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "refine_backlog_rows_tx"
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "store::spine::refine_cadence_tx"
+        },
+        {
+          "file": "apps/server/src/cadence.rs",
+          "contains": "spine::refine_cadence_tx"
+        },
+        {
+          "file": "crates/actions/tests/cadence_execution.rs",
+          "contains": "a_refinement_rescores_wsjf_without_overwriting_the_prior_score"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "msp.json"
+      ]
+    },
+    "T10P2.1": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p2_1_tranche_reviews_carry_evidence_and_document"
+      },
+      "gate_clause": "an end-of-tranche review with no baselines, benefit status or risk evidence is refused",
+      "source_markers": [
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "name = \"tranches.review\""
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "tranche_review_document_required"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "pub async fn review_tranche_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "existing.document_id.is_none()"
+        },
+        {
+          "file": "crates/domain/src/spine.rs",
+          "contains": "pub fn tranche_review_has_evidence"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "r.document_id"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "msp.json",
+        "artefacts.json",
+        "approvals.json",
+        "tranche-review-list.json"
+      ]
+    },
+    "T10P2.2": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p2_2_benefit_profiles_are_six_group_gated_and_register_linked"
+      },
+      "gate_clause": null,
+      "source_markers": [
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "benefit_profile_approval_required"
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "register_item_id"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "BenefitProfileApprovalRequired"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "ensure_benefit_register_item_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "benefit_is_approved_tx"
+        },
+        {
+          "file": "crates/domain/src/spine.rs",
+          "contains": "pub fn benefit_profile_missing"
+        },
+        {
+          "file": "crates/domain/src/spine.rs",
+          "contains": "identification_and_purpose"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "msp.json",
+        "benefits-list.json",
+        "approvals.json"
+      ]
+    },
+    "T10P2.3": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p2_3_transition_baselines_are_measured_and_plan_names_owner"
+      },
+      "gate_clause": "a transition that never measured its baseline cannot report the benefit realized",
+      "source_markers": [
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "pub async fn set_realization_plan_post_closure_owner_tx"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "baseline_measured_at = COALESCE(t.baseline_measured_at"
+        },
+        {
+          "file": "crates/store/src/spine.rs",
+          "contains": "post_measured_at = COALESCE(t.post_measured_at"
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "governed_asset_id"
+        },
+        {
+          "file": "crates/actions/src/spine/mod.rs",
+          "contains": "post_closure_owner"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "msp.json",
+        "artefacts.json",
+        "realization-plan.json"
+      ]
+    },
+    "T10P2.4": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p2_4_benefit_status_agrees_with_realisation"
+      },
+      "gate_clause": null,
+      "source_markers": [
+        {
+          "file": "crates/domain/src/spine.rs",
+          "contains": "pub fn benefit_status_agrees"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "status_disagreement"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "status_disagreements"
+        },
+        {
+          "file": "crates/actions/src/metrics/mod.rs",
+          "contains": "benefit_status_disagreements"
+        },
+        {
+          "file": "crates/actions/src/metrics/mod.rs",
+          "contains": "realisation_state"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "msp.json",
+        "programme-health.json",
+        "metrics-programme.json"
+      ]
+    },
+    "T10P2.5": {
+      "proof": {
+        "file": "crates/actions/tests/t10_live_governance.rs",
+        "test": "t10p2_5_never_refused_gate_flag_has_a_governance_consumer"
+      },
+      "gate_clause": null,
+      "source_markers": [
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "broken_gates"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "FROM gate_refusal"
+        },
+        {
+          "file": "crates/store/src/snapshot.rs",
+          "contains": "\"governance\": {"
+        },
+        {
+          "file": "crates/actions/tests/t10_live_governance.rs",
+          "contains": "INSERT INTO gate_refusal"
+        },
+        {
+          "file": "crates/actions/tests/t10_live_governance.rs",
+          "contains": "benefit_review"
+        },
+        {
+          "file": "crates/actions/tests/t10_live_governance.rs",
+          "contains": "broken_gates"
+        }
+      ],
+      "forbid_markers": [],
+      "live_readbacks": [
+        "programme-health.json",
+        "approvals.json"
+      ]
+    }
+  }
+}

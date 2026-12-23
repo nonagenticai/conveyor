@@ -527,6 +527,51 @@ pub async fn reviewer_id(pg: &Pg) -> Uuid {
         .expect("the reviewer principal is seeded")
 }
 
+/// Open and approve the `benefit_profile` gate for one profile through the real actions:
+/// `dev:alice` requests, the distinct `dev:reviewer` approves, and the gate's target is
+/// `benefit/<id>`. Returns the approval id.
+pub async fn approve_benefit_profile_gate(running: &Running, benefit_id: &str) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "gate": "benefit_profile",
+                "kind": "benefit",
+                "target": format!("benefit/{benefit_id}"),
+                "description": format!("approve benefit profile {benefit_id}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status == 200 || status == 201,
+        "open the benefit_profile gate: {status} {body}"
+    );
+    let approval = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| {
+            body["id"]
+                .as_str()
+                .unwrap_or_else(|| panic!("approval id: {body}"))
+        })
+        .to_owned();
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": approval, "decision": "approve", "note": "BCM/SRO approval"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approve the benefit_profile gate: {decided}");
+    Uuid::parse_str(&approval).expect("approval id uuid")
+}
+
 /// The second distinct human [`seed`] provisions for the ops dual-control rule.
 pub async fn reviewer_two_id(pg: &Pg) -> Uuid {
     sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:reviewer2'")
@@ -2424,6 +2469,40 @@ pub async fn seal_tenant_secret(pg: &Pg, tenant: TenantId, name: &str, value: &s
     tx.commit().await.expect("commit the secret write");
 }
 
+/// The sealed MinIO credential profile JSON a test tenant stores under `minio.profile`.
+///
+/// The wire proof (`scripts/prove-s3.sh` / the CI S3 step) exports `CONVEYOR_S3_ENDPOINT`,
+/// `CONVEYOR_S3_ACCESS_KEY`, `CONVEYOR_S3_SECRET_KEY` and `CONVEYOR_S3_BUCKET`; every other test
+/// process asks for the isolated in-memory backend. The profile is a TEST FIXTURE: the job
+/// storage adapter itself never reads process environment credentials.
+pub fn minio_profile_json() -> Value {
+    if std::env::var("CONVEYOR_S3_BACKEND").ok().as_deref() == Some("memory") {
+        return json!({"backend": "memory"});
+    }
+    match std::env::var("CONVEYOR_S3_ENDPOINT") {
+        Ok(endpoint) if !endpoint.trim().is_empty() => json!({
+            "endpoint": endpoint,
+            "access_key": std::env::var("CONVEYOR_S3_ACCESS_KEY").unwrap_or_default(),
+            "secret_key": std::env::var("CONVEYOR_S3_SECRET_KEY").unwrap_or_default(),
+            "bucket": std::env::var("CONVEYOR_S3_BUCKET")
+                .unwrap_or_else(|_| "conveyor-documents".to_owned()),
+        }),
+        _ => json!({"backend": "memory"}),
+    }
+}
+
+/// Seal the tenant's `minio.profile` secret through the platform's sealing path.
+pub async fn seal_minio_profile(pg: &Pg, tenant: TenantId) {
+    // The name matches `conveyor_actions::integrations::objects::MINIO_PROFILE_SECRET`.
+    seal_tenant_secret(
+        pg,
+        tenant,
+        "minio.profile",
+        &minio_profile_json().to_string(),
+    )
+    .await;
+}
+
 /// Set an environment variable for THIS test process.
 ///
 /// Edition 2024 made `set_var` unsafe (other threads may read the environment). The test
@@ -2446,7 +2525,7 @@ pub fn unset_env(key: &str) {
     unsafe { std::env::remove_var(key) };
 }
 
-/// A stub Kubernetes API for the `ops.rollback` path: one Deployment at `current_revision`
+/// A stub Kubernetes API for the `ops.k8s_rollback` path: one Deployment at `current_revision`
 /// whose previous ReplicaSet carries `previous_revision`, accepting the merge-patch that
 /// restores its pod template. Returns the base URL and the PATCH counter.
 pub async fn ops_rollback_stub(

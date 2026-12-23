@@ -1101,7 +1101,7 @@ pub async fn seed_standard_tx(
             None,
         ),
         // conveyor#3111 (WP-14, BA1.3): the three missing Phase B Business-layer artefact types
-        // (migration 0243). Seeded non-mandatory so no live phase gate grows; a Board-adopted
+        // (migration 0271). Seeded non-mandatory so no live phase gate grows; a Board-adopted
         // profile may name them (P-BA-08, owner-decided 2026-12-19).
         (
             "business_footprint",
@@ -1130,7 +1130,7 @@ pub async fn seed_standard_tx(
             false,
             None,
         ),
-        // ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0246, session 18 2026-12-22): the Phase D
+        // ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0274, session 18 2026-12-22): the Phase D
         // Technology Architecture artefact types named by SPEC_V2 §8.1. Seeded non-mandatory at
         // D/HLD so no live phase gate grows (the standard's convention carries no `sd` plateau row;
         // plateau-plan.md's SD grouping is a tailoring choice for the Board's profile); positions

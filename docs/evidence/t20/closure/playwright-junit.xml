@@ -1,0 +1,54 @@
+<testsuites id="" name="" tests="22" failures="0" skipped="0" errors="0" time="36.472818">
+<testsuite name="org-chart.spec.ts" timestamp="2026-12-21T05:54:00.756Z" hostname="" tests="5" failures="0" skipped="0" time="7.088" errors="0">
+<testcase name="the chart renders the graph and a node is a URL" classname="org-chart.spec.ts" time="2.795">
+</testcase>
+<testcase name="a scope with no seat says what would create one" classname="org-chart.spec.ts" time="1.123">
+</testcase>
+<testcase name="a malformed scope is the server&apos;s 422 naming scope_id" classname="org-chart.spec.ts" time="1.11">
+</testcase>
+<testcase name="a failed chart read is the problem panel with the server&apos;s text" classname="org-chart.spec.ts" time="1.074">
+</testcase>
+<testcase name="a principal without positions.chart is the gate, not an empty chart" classname="org-chart.spec.ts" time="0.986">
+</testcase>
+</testsuite>
+<testsuite name="organisation.spec.ts" timestamp="2026-12-21T05:54:00.756Z" hostname="" tests="9" failures="0" skipped="0" time="17.567" errors="0">
+<testcase name="[four-state][empty] an empty tenant says so, never a fixture" classname="organisation.spec.ts" time="0.985">
+</testcase>
+<testcase name="[four-state][error] a failed organisation read is the error panel, with a retry" classname="organisation.spec.ts" time="1.14">
+</testcase>
+<testcase name="@verify=UI.1 [four-state][happy] the organisation renders the tenant&apos;s positions" classname="organisation.spec.ts" time="1.987">
+</testcase>
+<testcase name="@verify=D1.department.1 the organisation writes through its actions" classname="organisation.spec.ts" time="2.191">
+</testcase>
+<testcase name="the organisation group&apos;s other destinations render" classname="organisation.spec.ts" time="2.327">
+</testcase>
+<testcase name="[four-state][refusal] a self-approval is refused" classname="organisation.spec.ts" time="2.857">
+</testcase>
+<testcase name="@verify=D4.2 a structured request renders and its answer is recorded" classname="organisation.spec.ts" time="1.707">
+</testcase>
+<testcase name="the request list follows next_cursor" classname="organisation.spec.ts" time="1.867">
+</testcase>
+<testcase name="@verify=ORG1.1 the authority matrix renders from tenant rows and an absent read names its gate" classname="organisation.spec.ts" time="2.506">
+</testcase>
+</testsuite>
+<testsuite name="positions.spec.ts" timestamp="2026-12-21T05:54:00.756Z" hostname="" tests="4" failures="0" skipped="0" time="5.792" errors="0">
+<testcase name="a seat shows its chain, its delegations and the resolution per class" classname="positions.spec.ts" time="1.304">
+</testcase>
+<testcase name="a vacant seat says vacant" classname="positions.spec.ts" time="1.099">
+</testcase>
+<testcase name="an unknown seat id is a not-found state" classname="positions.spec.ts" time="1.668">
+</testcase>
+<testcase name="@verify=D4.3 a seat&apos;s queue and working set render its live card" classname="positions.spec.ts" time="1.721">
+</testcase>
+</testsuite>
+<testsuite name="raci.spec.ts" timestamp="2026-12-21T05:54:00.756Z" hostname="" tests="4" failures="0" skipped="0" time="4.132" errors="0">
+<testcase name="the matrix renders assignments and a second A is the server&apos;s refusal" classname="raci.spec.ts" time="0.733">
+</testcase>
+<testcase name="a revoke clears the row after the refetch" classname="raci.spec.ts" time="1.198">
+</testcase>
+<testcase name="an empty tenant says so, never a fixture" classname="raci.spec.ts" time="0.941">
+</testcase>
+<testcase name="a failed matrix read is the error panel, with a retry" classname="raci.spec.ts" time="1.26">
+</testcase>
+</testsuite>
+</testsuites>

@@ -22,7 +22,7 @@ use uuid::Uuid;
 pub enum Parent {
     /// `programme`.
     Programme,
-    /// `portfolio` — the scope anchor added to `model` by 0242.
+    /// `portfolio` — the scope anchor added to `model` by 0270.
     Portfolio,
     /// `project`.
     Project,

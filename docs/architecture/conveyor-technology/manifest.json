@@ -6,7 +6,7 @@
     "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_d — the machine-readable Phase D baseline, target and artefact entries",
     "crates/domain/src/profile/archimate.rs — the conveyor-archimate-3.2-v1 profile (61 element kinds / 11 relationship kinds, ArchiMate 3.2 registry relationship matrix)",
     ".claude/skills/archimate-modeller/SKILL.md — the Phase D viewpoint keys platform_decomposition, processing, environments_locations and their pinned legal edges",
-    "crates/store/src/architecture.rs seed_standard_tx — the six Phase D artifact_type rows seeded by migrations/0246_phase_d_technology_artifact_types.sql"
+    "crates/store/src/architecture.rs seed_standard_tx — the six Phase D artifact_type rows seeded by migrations/0274_phase_d_technology_artifact_types.sql"
   ],
   "models": [
     {

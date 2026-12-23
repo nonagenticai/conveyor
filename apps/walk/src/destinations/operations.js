@@ -79,7 +79,7 @@ function planned() {
       el("h1", { text: "Operations is planned" }),
       el("p", {
         class: "field-hint",
-        text: "ops.pods is not in this role's manifest; the screen appears when the operations family is granted.",
+        text: "ops.k8s_pods is not in this role's manifest; the screen appears when the operations family is granted.",
       }),
     ),
     title: "Operations is planned",
@@ -154,11 +154,11 @@ export async function render(ctx) {
     "ops.postmortem",
     "ops.resolve",
     "ops.host_restart_unit",
-    "ops.pods",
-    "ops.events",
-    "ops.ci_status",
-    "ops.deployments",
-    "ops.flux_status",
+    "ops.k8s_pods",
+    "ops.k8s_events",
+    "ops.git_ci_status",
+    "ops.k8s_deployments",
+    "ops.k8s_flux_status",
     "ops.host_metrics",
     "ops.dependency_health",
     "ops.stack",
@@ -227,7 +227,7 @@ export async function render(ctx) {
     ["ops.postmortem", "Postmortem"],
     ["ops.resolve", "Resolve"],
     ["ops.triage", "Triage an interruption"],
-    ["ops.flag_flip", "Flip a flag"],
+    ["ops.k8s_flag_flip", "Flip a flag"],
     ["ops.host_restart_unit", "Restart a unit"],
   ]) {
     if (ctx.hasAction(name)) actions.append(button(name, label));
@@ -263,7 +263,7 @@ export async function render(ctx) {
     },
     {
       title: "Pods",
-      action: "ops.pods",
+      action: "ops.k8s_pods",
       input: { namespace: "conveyor", limit: 50 },
       empty: "No pod in the conveyor namespace.",
       labels: ["Name", "Phase"],
@@ -272,7 +272,7 @@ export async function render(ctx) {
     },
     {
       title: "Events",
-      action: "ops.events",
+      action: "ops.k8s_events",
       input: { namespace: "conveyor", limit: 50 },
       empty: "No event in the conveyor namespace.",
       labels: ["Reason", "Object", "Message"],
@@ -281,7 +281,7 @@ export async function render(ctx) {
     },
     {
       title: "CI",
-      action: "ops.ci_status",
+      action: "ops.git_ci_status",
       input: {},
       empty: "No CI run came back.",
       labels: ["Run", "Branch", "Status", "Conclusion"],
@@ -296,7 +296,7 @@ export async function render(ctx) {
     },
     {
       title: "Deployments",
-      action: "ops.deployments",
+      action: "ops.k8s_deployments",
       input: { namespace: "conveyor" },
       empty: "No deployment in the conveyor namespace.",
       labels: ["Name", "Ready"],
@@ -305,7 +305,7 @@ export async function render(ctx) {
     },
     {
       title: "Flux",
-      action: "ops.flux_status",
+      action: "ops.k8s_flux_status",
       input: {},
       empty: "No Kustomization came back.",
       labels: ["Kustomization", "Ready", "Message"],

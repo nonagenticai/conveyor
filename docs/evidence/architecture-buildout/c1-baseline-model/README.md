@@ -31,7 +31,7 @@ Measured counts at HEAD:
   14, `metrics.*` 10. The 3 `baselines.{get,list,take}` actions are the plan-spine
   project/programme baseline (`migrations/0044_plan_spine.sql`), unrelated to a
   process-performance baseline.
-- `migrations/` — 240 files, highest prefix `0244_waiver_review_calendar_tenant_fk.sql`;
+- `migrations/` — 240 files, highest prefix `0272_waiver_review_calendar_tenant_fk.sql`;
   **next free number 0245**. `improvement_baseline` = 0 matches; `improvements.` = 0 matches.
 - `docs/decisions/` — highest is `0040-conversation-surface-decision-record.md`; next free 0041.
 - `docs/evidence/rework/C1.json` — red on `C1-baseline-model`; `C1-plan` command exits 0.

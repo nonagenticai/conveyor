@@ -35,7 +35,7 @@ where
 /// Create a model.
 ///
 /// The model is anchored to at most one of `project_id`, `programme_id` and `portfolio_id`
-/// (`model_scope_anchor_check`, 0242); naming more than one is refused `422`
+/// (`model_scope_anchor_check`, 0270); naming more than one is refused `422`
 /// `model-anchor-conflict`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ModelCreateIn {

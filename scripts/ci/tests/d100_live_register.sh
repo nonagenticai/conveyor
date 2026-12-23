@@ -8,14 +8,14 @@
 #
 # @verify=D100REG.1  the live register carries spec-d100 without changing other rows.
 #   Prepared state: the SPEC §15.1 D100 source row exists and matches the prepared row
-#   content and pinned content_sha256; the seed expects 110 rows (41 adr + 69 spec,
-#   approved 105) after ADR 0042; the prepared live act names
+#   content and pinned content_sha256; the seed expects 111 rows (42 adr + 69 spec,
+#   approved 106) after ADR 0042; the prepared live act names
 #   `scripts/seed-adr-register.py --apply` through `decisions.*` and the idempotent
 #   re-run expectation; the live row is honestly recorded as live-pending. Negative
 #   fixtures: an invented live row claimed present, a hash mismatch, and a
 #   session-signed owner/approval are refused.
 #
-# @verify=D100REG.2  the published pack and register check agree with the 110-row seed.
+# @verify=D100REG.2  the published pack and register check agree with the 111-row seed.
 #   Prepared state: the published pack is measured (118 adr rows, no spec-d100, no
 #   adr-0042, generated 2026-12-21); check-registers --only adr exits 0 with 1 P1 finding
 #   adr_missing_row adr-0042 (recorded honestly, live-pending until the pack refresh) and
@@ -105,8 +105,8 @@ for action in ("decisions.list", "decisions.create", "decisions.update", "decisi
     if action not in actions:
         err(f"prepared_live_act.actions does not name {action}")
 idem = pla.get("idempotent_rerun") or {}
-if idem.get("expected_second_apply") != "created=0 updated=0 unchanged=110 transitions=0":
-    err("idempotent re-run expectation must be 'created=0 updated=0 unchanged=110 transitions=0'")
+if idem.get("expected_second_apply") != "created=0 updated=0 unchanged=111 transitions=0":
+    err("idempotent re-run expectation must be 'created=0 updated=0 unchanged=111 transitions=0'")
 if pla.get("owner_or_approval_written") is not False:
     err("prepared_live_act.owner_or_approval_written must be false (no session-signed approval)")
 
@@ -146,7 +146,7 @@ for name, text in (("prepared-live-act.md", act), ("README.md", readme)):
         err(f"{name} carries a signed owner/approval field: {line.strip()!r}")
 
 for needle in ("LIVE-PENDING", "--apply", "decisions.create", "decisions.update",
-               "decisions.list", "created=0 updated=0 unchanged=110 transitions=0",
+               "decisions.list", "created=0 updated=0 unchanged=111 transitions=0",
                "publish-data.sh"):
     if needle not in act:
         err(f"prepared-live-act.md omits {needle!r}")
@@ -197,20 +197,20 @@ if register.errors:
     err(f"seed build_register reports errors: {register.errors[:3]}")
 adr_rows = [r for r in register.rows if r.adr_number is not None]
 spec_rows = [r for r in register.rows if r.spec_decision is not None and r.adr_number is None]
-if len(register.rows) != 110 or len(adr_rows) != 41 or len(spec_rows) != 69:
-    err(f"seed expected 110 rows (41 adr + 69 spec), got {len(register.rows)} "
+if len(register.rows) != 111 or len(adr_rows) != 42 or len(spec_rows) != 69:
+    err(f"seed expected 111 rows (42 adr + 69 spec), got {len(register.rows)} "
         f"({len(adr_rows)} adr + {len(spec_rows)} spec)")
 disp = Counter(r.status for r in register.rows)
-if disp.get("approved") != 105 or disp.get("draft") != 4 or disp.get("superseded") != 1:
-    err(f"seed dispositions expected approved=105 draft=4 superseded=1, got {dict(sorted(disp.items()))}")
+if disp.get("approved") != 106 or disp.get("draft") != 4 or disp.get("superseded") != 1:
+    err(f"seed dispositions expected approved=106 draft=4 superseded=1, got {dict(sorted(disp.items()))}")
 sc = measured.get("seed_check") or {}
-if (sc.get("adr_sources") != 41 or sc.get("rows_total") != 110 or sc.get("rows_adr") != 41
+if (sc.get("adr_sources") != 42 or sc.get("rows_total") != 111 or sc.get("rows_adr") != 42
         or sc.get("rows_spec") != 69):
-    err("evidence measured.seed_check must pin 41 adr sources / 110 rows (41 adr + 69 spec)")
+    err("evidence measured.seed_check must pin 42 adr sources / 111 rows (42 adr + 69 spec)")
 sc_disp = sc.get("dispositions") or {}
-if (sc_disp.get("approved") != 105 or sc_disp.get("draft") != 4
+if (sc_disp.get("approved") != 106 or sc_disp.get("draft") != 4
         or sc_disp.get("superseded") != 1):
-    err("evidence measured.seed_check.dispositions must pin approved=105, draft=4, superseded=1")
+    err("evidence measured.seed_check.dispositions must pin approved=106, draft=4, superseded=1")
 seed_row = next((r for r in register.rows if r.key == "spec-d100"), None)
 if seed_row is None:
     err("seed has no spec-d100 row")
@@ -268,14 +268,14 @@ if pp.get("last_spec_key") != last_spec:
     err(f"evidence published_pack.last_spec_key {pp.get('last_spec_key')!r} != measured {last_spec!r}")
 if pp.get("check_registers_exit_code") != 0:
     err("evidence must record the measured check-registers exit 0 (with its P1 finding)")
-if pp.get("check_registers_findings") != 1:
-    err("evidence must record the measured 1 check-registers finding (adr_missing_row adr-0042)")
+if pp.get("check_registers_findings") != 2:
+    err("evidence must record the measured 2 check-registers findings (adr_missing_row adr-0041 and adr-0042)")
 finding = pp.get("check_registers_finding") or {}
 if finding.get("check") != "adr_missing_row" or finding.get("subject") != "adr-0042":
     err("evidence check_registers_finding must be adr_missing_row adr-0042 (live-pending until pack refresh)")
 counts = pp.get("check_registers_counts") or {}
-if counts.get("P1") != 1 or counts.get("adr_rows") != len(adr_pack):
-    err(f"evidence check_registers_counts must pin P1=1, adr_rows={len(adr_pack)}")
+if counts.get("P1") != 2 or counts.get("adr_rows") != len(adr_pack):
+    err(f"evidence check_registers_counts must pin P1=2, adr_rows={len(adr_pack)}")
 st = measured.get("seed_test_on_pack") or {}
 if st.get("exit_code") != 1:
     err("evidence measured.seed_test_on_pack.exit_code must be 1 (adr_missing_row adr-0042, live-pending)")
@@ -287,14 +287,14 @@ if errors:
     for item in errors:
         print(f"FAIL: {item}", file=sys.stderr)
     raise SystemExit(1)
-print("ok: prepared D100 evidence matches SPEC D100, the 110-row seed, and the honest pack state")
+print("ok: prepared D100 evidence matches SPEC D100, the 111-row seed, and the honest pack state")
 PY
 }
 
 check_d100reg_1() {
   local out rc tmp
 
-  # Offline seed check: 41 ADR sources, 110 rows (41 adr + 69 spec), approved=105, OK.
+  # Offline seed check: 42 ADR sources, 111 rows (42 adr + 69 spec), approved=106, OK.
   set +e
   out="$("$py" -I scripts/seed-adr-register.py --check 2>&1)"
   rc=$?
@@ -305,8 +305,8 @@ check_d100reg_1() {
     fail=1
     return 0
   fi
-  for needle in "ADR sources: 41 " "rows: 110 (41 adr + 69 spec)" \
-    "dispositions: approved=105, draft=4, in_review=0, superseded=1, archived=0" "check: OK"; do
+  for needle in "ADR sources: 42 " "rows: 111 (42 adr + 69 spec)" \
+    "dispositions: approved=106, draft=4, in_review=0, superseded=1, archived=0" "check: OK"; do
     if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
       echo "FAIL: D100REG.1 seed --check output missing: $needle"
       fail=1
@@ -373,7 +373,7 @@ PY
   rm -rf "$tmp"
 
   if [ "$fail" -eq 0 ]; then
-    echo "ok: D100REG.1 SPEC D100 source row + prepared row hash, 110-row seed (41 adr + 69 spec, approved 105), prepared --apply act (decisions.*) and idempotent re-run; invented live row, hash mismatch and forged approval refused; live row live-pending"
+    echo "ok: D100REG.1 SPEC D100 source row + prepared row hash, 111-row seed (42 adr + 69 spec, approved 106), prepared --apply act (decisions.*) and idempotent re-run; invented live row, hash mismatch and forged approval refused; live row live-pending"
   fi
 }
 
@@ -381,7 +381,7 @@ check_d100reg_2() {
   local out rc tmp
 
   # The register check over the published pack: exit 0 with the one measured P1 finding
-  # adr_missing_row adr-0042 (the 110-row seed includes ADR 0042; the pack is the 118-row
+  # adr_missing_row adr-0041 and adr-0042 (the 111-row seed includes both; the pack is the 118-row
   # 2026-12-21 snapshot), 118 adr rows, no content mismatch.
   set +e
   out="$("$py" -I scripts/check-registers.py --snapshot docs/design/data --only adr 2>&1)"
@@ -393,7 +393,7 @@ check_d100reg_2() {
     fail=1
     return 0
   fi
-  for needle in '"findings": 1' '"adr_rows": 118' '"check": "adr_missing_row"' '"subject": "adr-0042"'; do
+  for needle in '"findings": 2' '"adr_rows": 118' '"check": "adr_missing_row"' '"subject": "adr-0042"' '"subject": "adr-0041"'; do
     if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
       echo "FAIL: D100REG.2 check-registers output missing: $needle"
       fail=1
@@ -424,7 +424,7 @@ check_d100reg_2() {
     fail=1
     return 0
   fi
-  for needle in "adr_missing_row" "adr-0042"; do
+  for needle in "adr_missing_row" "adr-0041" "adr-0042"; do
     if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
       echo "FAIL: D100REG.2 seed_adr_register.sh failure does not name $needle"
       fail=1
@@ -481,7 +481,7 @@ PY
   rm -rf "$tmp"
 
   if [ "$fail" -eq 0 ]; then
-    echo "ok: D100REG.2 pack measured 118 adr rows, check-registers exit 0 / 1 P1 finding adr_missing_row adr-0042 (file-backed ADRs only), spec-d100 honestly absent, seed test exit 1 live-pending + pack refresh live-pending; missing-row-clean and 0-finding fixtures refused"
+    echo "ok: D100REG.2 pack measured 118 adr rows, check-registers exit 0 / 2 P1 findings adr_missing_row adr-0041 and adr_missing_row adr-0042 (file-backed ADRs only), spec-d100 honestly absent, seed test exit 1 live-pending + pack refresh live-pending; missing-row-clean and 0-finding fixtures refused"
   fi
 }
 

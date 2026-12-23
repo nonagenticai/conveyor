@@ -383,9 +383,9 @@ if current:
 
         item3 = items.get(3, "")
         for needle in (
-            "derives 357 tables from the migrations",
+            "derives 368 tables from the migrations",
             DATA_ENTITIES_REL,
-            "357 tables in 13 bounded contexts; 4438 columns; 28 core entities",
+            "368 tables in 13 bounded contexts; 4590 columns; 28 core entities",
             "remains to measure",
         ):
             if needle not in item3:
@@ -395,14 +395,14 @@ if current:
         contexts = catalogue.get("contexts", {}) if isinstance(catalogue, dict) else {}
         columns = sum(len(e.get("columns") or []) for e in entities if isinstance(e, dict))
         core = sum(1 for e in entities if isinstance(e, dict) and e.get("core"))
-        if len(entities) != 357 or len(contexts) != 13 or columns != 4438 or core != 28:
+        if len(entities) != 368 or len(contexts) != 13 or columns != 4590 or core != 28:
             error(
                 f"{DATA_ENTITIES_REL} measures {len(entities)} tables / {len(contexts)} contexts / "
-                f"{columns} columns / {core} core entities, expected 357 / 13 / 4438 / 28"
+                f"{columns} columns / {core} core entities, expected 368 / 13 / 4590 / 28"
             )
         arch_doc = read(DATA_ARCH_REL)
-        if "357 tables in 13 bounded contexts; 4438 columns; 28 core entities." not in arch_doc:
-            error(f"{DATA_ARCH_REL} does not carry the generated 357/13/4438/28 line")
+        if "368 tables in 13 bounded contexts; 4590 columns; 28 core entities." not in arch_doc:
+            error(f"{DATA_ARCH_REL} does not carry the generated 368/13/4590/28 line")
 
         item9 = items.get(9, "")
         for needle in (
@@ -451,11 +451,11 @@ if current:
             if len(destinations) != 18 or any(r.get("verdict") != "exists" for r in destinations):
                 error(f"{V2_COVERAGE_REL} destination rows are not 18 exists (got {len(destinations)})")
             ext = [r.get("id") for r in rows if isinstance(r, dict) and r.get("verdict") == "extend"]
-            if ext != ["actions:operations"]:
-                error(f"{V2_COVERAGE_REL} extend rows {ext} != ['actions:operations']")
+            if ext:
+                error(f"{V2_COVERAGE_REL} extend rows {ext} != [] (all 84 rows exist after #3266's ops.k8s_* and ops.git_* actions)")
             counts = v2.get("counts", {})
-            if counts.get("exists") != 83 or counts.get("extend") != 1 or counts.get("new", 0) != 0:
-                error(f"{V2_COVERAGE_REL} counts {counts} != exists 83 / extend 1 / new 0")
+            if counts.get("exists") != 84 or counts.get("extend", 0) != 0 or counts.get("new", 0) != 0:
+                error(f"{V2_COVERAGE_REL} counts {counts} != exists 84 / extend 0 / new 0")
 
 if ERRORS:
     for line in ERRORS:

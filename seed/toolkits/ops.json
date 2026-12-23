@@ -9,32 +9,32 @@
   "status": "published",
   "health_path": "/health",
   "tools": [
-    { "key": "pods", "action": "ops.pods" },
-    { "key": "deployments", "action": "ops.deployments" },
-    { "key": "events", "action": "ops.events" },
-    { "key": "logs", "action": "ops.logs" },
-    { "key": "flux_status", "action": "ops.flux_status" },
+    { "key": "pods", "action": "ops.k8s_pods" },
+    { "key": "deployments", "action": "ops.k8s_deployments" },
+    { "key": "events", "action": "ops.k8s_events" },
+    { "key": "logs", "action": "ops.k8s_logs" },
+    { "key": "flux_status", "action": "ops.k8s_flux_status" },
     {
       "key": "restart",
-      "action": "ops.restart",
+      "action": "ops.k8s_restart",
       "idempotency": "required",
       "verification": "deployments"
     },
     {
       "key": "scale",
-      "action": "ops.scale",
+      "action": "ops.k8s_scale",
       "idempotency": "required",
       "verification": "deployments"
     },
     {
       "key": "rollback",
-      "action": "ops.rollback",
+      "action": "ops.k8s_rollback",
       "idempotency": "required",
       "verification": "deployments"
     },
     {
       "key": "flag_flip",
-      "action": "ops.flag_flip",
+      "action": "ops.k8s_flag_flip",
       "idempotency": "required",
       "verification": "deployments"
     }

@@ -284,6 +284,8 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "studio:read") => "StudioRead",
         ("scope", "studio:write") => "StudioWrite",
         ("scope", "studio:propose") => "StudioPropose",
+        // #3355: the governance ERP register's write scope.
+        ("scope", "erp:write") => "ErpWrite",
         (kind, other) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),

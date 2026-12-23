@@ -5,8 +5,13 @@
 //! idempotency claim and the audit row. A direct `reqwest::` call anywhere else is therefore a defect, and
 //! `externals_declared` asserts there is none outside the engine.
 //!
-//! The base URL is per service: `CONVEYOR_EXTERNAL_<SERVICE>_URL`. An unset service is `ActionError::unconfigured`
-//! — a visible refusal, never a call to a guessable default.
+//! The base URL of a deployment-only service (outside the tenant-services catalogue) is
+//! `CONVEYOR_EXTERNAL_<SERVICE>_URL`; an unset service is `ActionError::unconfigured` — a visible
+//! refusal, never a call to a guessable default. A catalogued tenant service (`llm_small`,
+//! `llm_medium`, `llm_large`, `decision_model`, ...) resolves only from the tenant's
+//! `tenant_service_endpoint` row: there is no environment or platform-default fallback, and an
+//! absent or unusable row is the typed `503 unconfigured` (the two strata services keep their
+//! deployment standard dependency).
 //!
 //! Every destination left here is a Rust service: the coding fleet, the billing shim, a mac-mini
 //! model server (speech, transcription, images, model calls), the strata retriever, the third-party
@@ -1271,6 +1276,20 @@ const fn spec(target: Target) -> ActionSpec {
             upload: None,
         },
     }
+}
+
+/// The coding externals that are reachable only through the `tools.call` broker (SPEC_V2 §11.3,
+/// §12 T13; #3133): all 28 `coding_jobs.*`, `coding_workspaces.*` and `coding_github.call`
+/// actions. They stay declared `ActionKind::External` destinations so the broker can dispatch
+/// them under a run's binding (one `tool_call` row per call), while a direct HTTP/MCP caller, an
+/// engine lane outside the broker, or a caller carrying a run usage context is refused
+/// `403 internal_action` before any backend request or ledger row. `coding_capabilities.get` is
+/// the read-only static capability document and stays directly callable (out of this rule's
+/// scope, issue #3133 open question 3).
+pub fn is_coding_destination(action: &str) -> bool {
+    action.starts_with("coding_jobs.")
+        || action.starts_with("coding_workspaces.")
+        || action == "coding_github.call"
 }
 
 // The V1 displays that named a Python destination — `workers.list`, `providers.list`,

@@ -254,6 +254,7 @@ async fn capabilities_get(
         knowledge: knowledge.iter().map(knowledge_out).collect(),
         ready: readiness.is_ready(),
         blocking: super::readiness::readiness_fields(&readiness),
+        readiness: super::readiness::readiness_out(&readiness),
     })
 }
 

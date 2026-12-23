@@ -974,40 +974,22 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
-                // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
-                // runtime owner role on both assessment tables (0239_skill_assessment_links.sql;
-                // renumbered from 0236 over main's 0236-0238 at the 2026-12-22 merge).
-                (239, "skill assessment links".to_owned()),
-                // conveyor#3147 (C-U1, absorbs DU2): the seven tenant-editable default capability
-                // domains and the 9→7 remap (0240_capability_domain_vocabulary.sql; renumbered
-                // from 0232 at the 2026-12-21 merge and to 0240 at the 2026-12-22 merge).
-                (240, "capability domain vocabulary".to_owned()),
-                // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
-                // (0241_waiver_review_calendar.sql; renumbered from 0235 at the 2026-12-21 merge
-                // and to 0241 at the 2026-12-22 merge).
-                (241, "waiver review calendar".to_owned()),
-                // conveyor#3159 (C-U4, absorbs DU1): tenant-composite scope anchors on
-                // `model`, `strategy_set` and `campaign` (0242_strategy_architecture_join.sql;
-                // renumbered from the planned 0226 at pickup, then 0239 to 0242 at the
-                // 2026-12-22 merge).
-                (242, "strategy architecture join".to_owned()),
-                // conveyor#3111 (WP-14, BA1.3): the three Phase B Business-layer artifact_type
-                // rows — business_footprint, functional_decomposition, value_stream_stages
-                // (0243_phase_b_business_artifact_types.sql).
-                (243, "phase b business artifact types".to_owned()),
-                // conveyor#3339 (WFK.1–WFK.2): the architecture review calendar's waiver
-                // reference becomes a tenant-composite FK (0244_waiver_review_calendar_tenant_fk.sql;
-                // renumbered from the issue's planned 0240 at pickup).
-                (244, "waiver review calendar tenant fk".to_owned()),
-                // conveyor#3165 (DU4, R-15): the retired duplicate `business_capability` table
-                // is dropped by a contract migration after one release with no reader; the
-                // merged `capability` aggregate is the one capability definition
-                // (0245_drop_business_capability.sql; renumbered at pickup from the planned
-                // 0228).
-                (245, "drop business capability".to_owned()),
-                // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
-                // 0246_phase_d_technology_artifact_types.sql, session 18 2026-12-22).
-                (246, "phase d technology artifact types".to_owned()),
+                // scaffold: 0239_authoring_sources.sql
+                (239, "authoring sources".to_owned()),
+                // scaffold: 0240_authoring_questions.sql
+                (240, "authoring questions".to_owned()),
+                // scaffold: 0241_authoring_classify.sql
+                (241, "authoring classify".to_owned()),
+                // scaffold: 0242_portfolio_recommendations.sql
+                (242, "portfolio recommendations".to_owned()),
+                // scaffold: 0243_erp_register.sql
+                (243, "erp register".to_owned()),
+                // scaffold: 0244_retire_in_use.sql
+                (244, "retire in use".to_owned()),
+                // scaffold: 0245_outbox_idempotency.sql
+                (245, "outbox idempotency".to_owned()),
+                // scaffold: 0246_release_withdraw.sql
+                (246, "release withdraw".to_owned()),
                 // Wave E (owner-lifted ruling 26, 2026-12-22 local build-out):
                 // 0247_sales_pipeline.sql — sales pipeline, company/contact, G5 link,
                 // opportunity, deal, sales_step tables.
@@ -1051,6 +1033,37 @@ mod tests {
                     "tenant composite document and board list fks".to_owned()
                 ),
                 (266, "campaign budget fk and role check".to_owned()),
+                // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
+                // runtime owner role on both assessment tables (0267_skill_assessment_links.sql;
+                // renumbered to 0267 at the 2026-12-23 merge over main's 0239-0246).
+                (267, "skill assessment links".to_owned()),
+                // conveyor#3151 (C-U1, absorbs DU2): the seven tenant-editable default capability
+                // domains and the 9→7 remap (0268_capability_domain_vocabulary.sql; renumbered to
+                // 0268 at the 2026-12-23 merge over main's 0239-0246).
+                (268, "capability domain vocabulary".to_owned()),
+                // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
+                // (0269_waiver_review_calendar.sql; renumbered to 0269 at the 2026-12-23 merge).
+                (269, "waiver review calendar".to_owned()),
+                // conveyor#3159 (C-U4, absorbs DU1): tenant-composite scope anchors on
+                // `model`, `strategy_set` and `campaign` (0270_strategy_architecture_join.sql;
+                // renumbered to 0270 at the 2026-12-23 merge).
+                (270, "strategy architecture join".to_owned()),
+                // conveyor#3111 (WP-14, BA1.3): the three Phase B Business-layer artifact_type
+                // rows — business_footprint, functional_decomposition, value_stream_stages
+                // (0271_phase_b_business_artifact_types.sql; renumbered to 0271 at the merge).
+                (271, "phase b business artifact types".to_owned()),
+                // conveyor#3339 (WFK.1–WFK.2): the architecture review calendar's waiver
+                // reference becomes a tenant-composite FK
+                // (0272_waiver_review_calendar_tenant_fk.sql; renumbered to 0272 at the merge).
+                (272, "waiver review calendar tenant fk".to_owned()),
+                // conveyor#3165 (DU4, R-15): the retired duplicate `business_capability` table
+                // is dropped by a contract migration after one release with no reader; the
+                // merged `capability` aggregate is the one capability definition
+                // (0273_drop_business_capability.sql; renumbered to 0273 at the merge).
+                (273, "drop business capability".to_owned()),
+                // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
+                // 0274_phase_d_technology_artifact_types.sql, renumbered at the 2026-12-23 merge).
+                (274, "phase d technology artifact types".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

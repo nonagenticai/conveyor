@@ -93,6 +93,30 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "accepted_by",
+      "definition": "The person actor who accepted the proposal; never an electronic signature.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "accepted_by_kind",
+      "definition": "The actor kind of the accepting person (human).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "accepted_by_role",
+      "definition": "The tenant membership role snapshot of the accepting person.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "accepted_ref",
+      "definition": "Reference to the human action the accepted recommendation links to.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "accepted_user_id",
       "definition": "Identifier of the Accepted user associated with a row.",
       "owner": "conveyor-platform-data-owner",
@@ -139,6 +163,12 @@
       "definition": "Identifier of the Action invocation associated with a row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "action_name",
+      "definition": "Registered action name dispatched by an action step.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "action_owner_job_id",
@@ -297,6 +327,18 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "amount_minor",
+      "definition": "Amount in minor currency units.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "analyse_action_invocation_id",
+      "definition": "Identifier of the recorded analyse.* action invocation that supplies provenance for this diagnostic.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "analysis",
       "definition": "Structured analysis payload produced for the coaching session.",
       "owner": "conveyor-work-data-owner",
@@ -331,6 +373,18 @@
       "definition": "The Answer business attribute recorded on a row.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "answered_at",
+      "definition": "Timestamp the question was answered or waived.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "answered_by",
+      "definition": "User that answered or waived the question.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "api_base",
@@ -427,6 +481,12 @@
       "definition": "Approval state of a governance row: pending, approved or rejected.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "approval_threshold_usd",
+      "definition": "Optional earlier USD threshold at which a paid call needs a person's approval.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "approve_each_round",
@@ -561,6 +621,12 @@
       "steward": "conveyor-benchmark-data-steward"
     },
     {
+      "term": "artefact_id",
+      "definition": "The strategy artefact that cites the claim.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "article_slug",
       "definition": "The Article slug business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
@@ -619,6 +685,12 @@
       "definition": "Identifier of the user performing the compliance assessment.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "asset_id",
+      "definition": "Identifier of the authoring asset.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "asset_kind",
@@ -729,6 +801,12 @@
       "steward": "conveyor-architecture-data-steward"
     },
     {
+      "term": "authoring_artifact",
+      "definition": "A source file uploaded to an authoring intake and its ingest state, ingest job and extracted passages.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "authoring_asset",
       "definition": "The `authoring_asset` table stores Authoring asset records in the knowledge bounded context.",
       "owner": "conveyor-knowledge-data-owner",
@@ -741,8 +819,26 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "authoring_asset_secret",
+      "definition": "Links an authoring asset to the stored secret material it owns, torn down when the asset is retired.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "authoring_intake",
       "definition": "The `authoring_intake` table stores Authoring intake records in the knowledge bounded context.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "authoring_question",
+      "definition": "A blocking or clarifying question asked on an authoring intake, backed by an approval row and answered or waived by a person.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "authoring_suggestion",
+      "definition": "A provenance-tagged proposed field value for an authoring asset, with its evidence and confidence.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
     },
@@ -891,6 +987,18 @@
       "steward": "conveyor-kata-data-steward"
     },
     {
+      "term": "basis_document_id",
+      "definition": "Identifier of the governed pricing basis document the line references.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "basis_document_version",
+      "definition": "Pinned version of the governed pricing basis document the line references.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "beat",
       "definition": "The Beat business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
@@ -1023,6 +1131,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "blocking",
+      "definition": "Whether an open question blocks authoring review.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "blog_artefact",
       "definition": "The `blog_artefact` table stores Blog artefact records in the knowledge bounded context.",
       "owner": "conveyor-knowledge-data-owner",
@@ -1093,6 +1207,12 @@
       "definition": "HTML body of the sent email, when present.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "body_template",
+      "definition": "The inline Markdown body template when no governed document is cited.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "body_text",
@@ -1215,10 +1335,22 @@
       "steward": "conveyor-inference-data-steward"
     },
     {
+      "term": "budget_id",
+      "definition": "The campaign budget the approval links to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "bus_stream_id",
       "definition": "Identifier of the Bus stream associated with a row.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "business_capability",
+      "definition": "A business capability (SAFe/TOGAF, SPEC_V2 \u00a78.2): an ability the organisation needs. A feature realises one through a trace_link(kind=realises) edge.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     },
     {
       "term": "business_case",
@@ -1311,10 +1443,52 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "campaign_budget",
+      "definition": "The campaign_budget table stores one campaign's programme spend budget in USD: the ceiling and the optional earlier approval threshold, versioned and tenant-scoped to the campaign.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_budget_approval",
+      "definition": "The campaign_budget_approval table is the append-only link from a campaign budget crossing (ceiling or approval threshold) to the existing approvals.* gate row, recording the trigger, proposed ceiling, observed spend and target.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_diagnostic",
+      "definition": "The campaign_diagnostic table stores one append-only campaign-scoped diagnostic measurement: read-time lead/handover/conversion counts, inference cost and a deterministic summary pinned to a recorded analyse.* invocation (provenance action, invocation id, input hash).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "campaign_id",
       "definition": "The `campaign_id` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "campaign_member",
+      "definition": "The campaign_member table records a tenant member assigned to a campaign with a role.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_performance_report",
+      "definition": "The campaign_performance_report table stores one append-only governed campaign-performance report generated from contained campaign_diagnostic rows, with measured/unmeasured counts and the document it wrote.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_target",
+      "definition": "The campaign_target table records a typed target assigned to a campaign (a target kind plus either an existing row id or a text reference) with its label and source.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_transition",
+      "definition": "The campaign_transition table is the append-only lifecycle transition log of a campaign: from and to status, the action, actor, reason and meta.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "can_comment",
@@ -1491,6 +1665,18 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "catalogue_id",
+      "definition": "Identifier of the i18n catalogue header the entry belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "catalogue_key",
+      "definition": "Stable key identifying the catalogue header.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "catch_up_policy",
       "definition": "The Catch up policy business attribute recorded on a row.",
       "owner": "conveyor-platform-data-owner",
@@ -1519,6 +1705,12 @@
       "definition": "Autonomy ceiling for the capability (off, assist, approval or automatic).",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "ceiling_usd",
+      "definition": "The USD spend ceiling for the campaign programme.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "certificate_sha256",
@@ -1615,6 +1807,12 @@
       "definition": "The Characters business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "chart_extent",
+      "definition": "The TOGAF chart core/extension extent for a diagram row (core or extension); NULL for catalogues, matrices and unclassified diagrams.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     },
     {
       "term": "charter",
@@ -1821,6 +2019,12 @@
       "steward": "conveyor-organisation-data-steward"
     },
     {
+      "term": "commitment_id",
+      "definition": "Identifier of the ERP commitment row.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "company",
       "definition": "The company attribute of a signup approval record.",
       "owner": "conveyor-platform-data-owner",
@@ -1829,6 +2033,12 @@
     {
       "term": "company_card_id",
       "definition": "Identifier of the company card linked to the contact.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "company_count",
+      "definition": "Number of typed company cards written.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
     },
@@ -1849,6 +2059,12 @@
       "definition": "Description of the compensating control applied while the exception is in force.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "complete",
+      "definition": "Whether the catalogue contains every required key.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "completed_at",
@@ -1983,6 +2199,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "consented_count",
+      "definition": "Count of leads for the campaign with recorded consent in the window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "consolidated_at",
       "definition": "Timestamp recorded for Consolidated at on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -2019,10 +2241,28 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "contact_count",
+      "definition": "Number of typed contact cards written.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "contact_email",
+      "definition": "Contact email address for the party.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "contact_id",
       "definition": "Identifier of the contact record for the opportunity.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "contact_name",
+      "definition": "Contact person name for the party.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     },
     {
       "term": "content",
@@ -2071,6 +2311,12 @@
       "definition": "The Contract kinds business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "contract_version",
+      "definition": "The contract row version that was accepted.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "control_id",
@@ -2133,6 +2379,12 @@
       "steward": "conveyor-inference-data-steward"
     },
     {
+      "term": "conversions",
+      "definition": "Count of distinct campaign lead cards with a recorded sales transition.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "converter_version",
       "definition": "The Converter version business attribute recorded on a row.",
       "owner": "conveyor-work-data-owner",
@@ -2167,6 +2419,12 @@
       "definition": "The Cost impact business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "cost_usd",
+      "definition": "Read-time sum of inference call cost in USD for the provenance invocation.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "country",
@@ -2236,9 +2494,9 @@
     },
     {
       "term": "currency",
-      "definition": "ISO currency code of the money amount.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
+      "definition": "ISO 4217 currency code.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     },
     {
       "term": "current",
@@ -2517,6 +2775,12 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "delay_hours",
+      "definition": "Hours to wait before executing the step after enrollment or the previous step.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "delegated_from",
       "definition": "The Delegated from business attribute recorded on a row.",
       "owner": "conveyor-organisation-data-owner",
@@ -2551,6 +2815,30 @@
       "definition": "The Delta usd business attribute recorded on a row.",
       "owner": "conveyor-operations-data-owner",
       "steward": "conveyor-operations-data-steward"
+    },
+    {
+      "term": "demand_sequence",
+      "definition": "The demand_sequence table stores a named demand-generation (newsletter/nurture) sequence with its consent and send caps (max steps, sends per enrollment/day, minimum hours between steps) and active/archived status.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "demand_sequence_enrollment",
+      "definition": "The demand_sequence_enrollment table stores one consented lead or lead card enrolled in a demand sequence, with its normalised email, state and step cursor.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "demand_sequence_step",
+      "definition": "The demand_sequence_step table stores one ordered step of a demand sequence: its position, delay in hours, email template reference or registered action name, and typed step input.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "demand_sequence_step_execution",
+      "definition": "The demand_sequence_step_execution table stores the append-only outcome of each attempted sequence step: dispatched/refused, typed outcome code, nested action invocation or email send id, and detail.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "department",
@@ -2661,6 +2949,12 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "diagnostic_count",
+      "definition": "Number of contained campaign_diagnostic rows read.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "dialogue",
       "definition": "The Dialogue business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
@@ -2697,6 +2991,24 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "discount_bps",
+      "definition": "The quote-level discount in basis points.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "discount_cents",
+      "definition": "Discount amount in minor units (cents).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "discovery_record",
+      "definition": "The discovery_record table stores one append-only record of a discovery.record run: campaign, ICP profile, board/list/owner, company/contact counts and the payload with typed card and evidence links.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "dismiss_reason",
       "definition": "The Dismiss reason business attribute recorded on a row.",
       "owner": "conveyor-work-data-owner",
@@ -2731,6 +3043,12 @@
       "definition": "Identifier of the Document associated with a row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "document_version",
+      "definition": "Pinned version of the governed document the row references.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "documentation",
@@ -2829,6 +3147,12 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "e_signature_claimed",
+      "definition": "Pinned false: no electronic signature is claimed for the sales contract.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "edited_at",
       "definition": "Timestamp recorded for Edited at on a row.",
       "owner": "conveyor-work-data-owner",
@@ -2907,6 +3231,12 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "email_send_id",
+      "definition": "Identifier of the email send row recorded for the step execution.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "email_sender",
       "definition": "The `email_sender` table stores the governed Microsoft 365 sender configuration and its sealed secret reference (#2377).",
       "owner": "conveyor-platform-data-owner",
@@ -2917,6 +3247,12 @@
       "definition": "The `email_suppression` table stores the normalized recipient suppression list for governed email sends (#2377).",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "email_template_ref",
+      "definition": "Reference to the governed email template document for an email step.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "enabled",
@@ -2997,6 +3333,12 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "enrollment_id",
+      "definition": "Identifier of the sequence enrollment the execution belongs to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "entity",
       "definition": "The `entity` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
@@ -3025,6 +3367,12 @@
       "definition": "The Entry action business attribute recorded on a row.",
       "owner": "conveyor-eval-data-owner",
       "steward": "conveyor-eval-data-steward"
+    },
+    {
+      "term": "entry_count",
+      "definition": "Number of catalogue entries stored under the header.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "entry_criteria",
@@ -3073,6 +3421,42 @@
       "definition": "The Equivalent business attribute recorded on a row.",
       "owner": "conveyor-licensing-data-owner",
       "steward": "conveyor-licensing-data-steward"
+    },
+    {
+      "term": "erp_commitment",
+      "definition": "A purchase order or commitment in the governance ERP register against a contract and optional programme, project or WBS node.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "erp_contract",
+      "definition": "A contract in the governance ERP register, optionally linked to a programme, project and document.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "erp_delivery",
+      "definition": "A delivery acceptance record in the governance ERP register tied to a programme, project or deliverable.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "erp_invoice",
+      "definition": "An invoice in the governance ERP register, payable or receivable.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "erp_party",
+      "definition": "A supplier, customer or partner in the governance ERP register.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "erp_payment",
+      "definition": "A payment or refund row in the governance ERP register, payable or receivable.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     },
     {
       "term": "error",
@@ -3363,6 +3747,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "extra",
+      "definition": "Additional caller-defined JSON metadata for the row.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "extract_state",
       "definition": "The `extract_state` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
@@ -3465,6 +3855,24 @@
       "steward": "conveyor-operations-data-steward"
     },
     {
+      "term": "field",
+      "definition": "Form field the question concerns.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "field_path",
+      "definition": "Dotted field path the suggestion proposes a value for.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "filename",
+      "definition": "Original filename of the uploaded source.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "files",
       "definition": "Rendered file paths carried by the site publish.",
       "owner": "conveyor-knowledge-data-owner",
@@ -3517,6 +3925,12 @@
       "definition": "The Fire when business attribute recorded on a row.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "firmographics",
+      "definition": "Structured firmographic criteria of the ICP profile.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "first_refused_at",
@@ -3601,6 +4015,12 @@
       "definition": "The `from_state` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "from_status",
+      "definition": "The campaign lifecycle status before the transition.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "from_type",
@@ -3843,6 +4263,12 @@
       "steward": "conveyor-inference-data-steward"
     },
     {
+      "term": "handovers_count",
+      "definition": "Count of lead handovers for the campaign leads in the window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "harness_paths",
       "definition": "The Harness paths business attribute recorded on a row.",
       "owner": "conveyor-eval-data-owner",
@@ -3945,10 +4371,58 @@
       "steward": "conveyor-eval-data-steward"
     },
     {
+      "term": "i18n_catalogue",
+      "definition": "The i18n_catalogue table stores one locale's catalogue header for a catalogue key and optional page route: required key set, completeness, published status and version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "i18n_catalogue_entry",
+      "definition": "The i18n_catalogue_entry table stores one key/value entry under an i18n catalogue header, unique per catalogue key.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "i18n_locale",
+      "definition": "The i18n_locale table stores one supported locale a tenant declares (ar, de, en, es, fr, he, nl, pl) with its direction and right-to-left flag.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "icp",
       "definition": "The ideal customer profile content of a strategy set.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "icp_claim_link",
+      "definition": "The icp_claim_link table links an ICP profile to an approved strategy claim it may cite.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_persona",
+      "definition": "The icp_persona table stores a versioned persona inside an ICP profile: role title, needs, pains and triggers, with its approved source document.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_profile",
+      "definition": "The icp_profile table stores a versioned ideal-customer-profile definition for a strategy set: name, summary, firmographics and criteria, with its approved source document.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_profile_id",
+      "definition": "The ICP profile the persona belongs to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_segment",
+      "definition": "The icp_segment table stores a versioned segment inside an ICP profile: description and criteria, with its approved source document.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "id",
@@ -4095,10 +4569,22 @@
       "steward": "conveyor-inference-data-steward"
     },
     {
+      "term": "inference_calls",
+      "definition": "Count of inference calls attributed to the provenance invocation.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "influence",
       "definition": "The Influence business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "ingest_job_id",
+      "definition": "Identifier of the strata ingest job handed the source.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "injected_at",
@@ -4271,6 +4757,12 @@
     {
       "term": "invocation_id",
       "definition": "Identifier of the Invocation associated with a row.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "invoice_id",
+      "definition": "Identifier of the ERP invoice row.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
     },
@@ -4515,6 +5007,12 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "knowledge_retrieval_leaf",
+      "definition": "The knowledge_retrieval_leaf table stores the leaf ids fetched from strata_rag for a knowledge retrieval ledger row (one row per contributing pack and leaf), closing the fetched-not-persisted leaf-id lineage gap.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "kpis",
       "definition": "The Kpis business attribute recorded on a row.",
       "owner": "conveyor-benefits-data-owner",
@@ -4579,6 +5077,12 @@
       "definition": "Timestamp recorded for Last seen at on a row.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "last_step_at",
+      "definition": "Timestamp of the last executed step for the enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "latency_ms",
@@ -4665,6 +5169,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "lead_link",
+      "definition": "The lead_link table stores a typed relationship between a CRM lead card and a contact or company (with a primary slot per target), used by opportunity.create to validate its contact/company links.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "lead_qualification",
       "definition": "The `lead_qualification` table stores append-only qualification snapshots (weighted criteria, score, threshold, band and evidence) for a lead card (#2916).",
       "owner": "conveyor-work-data-owner",
@@ -4675,6 +5185,18 @@
       "definition": "Identifier of the lead qualification snapshot for the handover.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "leads_count",
+      "definition": "Count of leads for the campaign in the measurement window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "leaf_id",
+      "definition": "Identifier of the fetched knowledge leaf in strata_rag.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "lean_source",
@@ -4743,6 +5265,36 @@
       "steward": "conveyor-inference-data-steward"
     },
     {
+      "term": "lifecycle_status",
+      "definition": "The campaign lifecycle status managed by the campaign management actions (draft, active, paused, closed or archived).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "lifecycle_updated_at",
+      "definition": "Timestamp of the last campaign lifecycle transition.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "line_count",
+      "definition": "Number of lines in the quote snapshot.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "line_total_cents",
+      "definition": "Computed line total in minor currency units (quantity times unit amount).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "lines",
+      "definition": "Commitment line items as JSON.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "link",
       "definition": "The Link business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -4797,6 +5349,12 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "locale_code",
+      "definition": "Locale code of the i18n catalogue header.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "location",
       "definition": "The Location business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -4845,6 +5403,12 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "master_entity_id",
+      "definition": "Identifier of the master-data entity linked to the party.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "match_rule",
       "definition": "The `match_rule` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
@@ -4875,10 +5439,34 @@
       "steward": "conveyor-eval-data-steward"
     },
     {
+      "term": "max_sends_per_day",
+      "definition": "Maximum number of sequence sends allowed per day.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "max_sends_per_enrollment",
+      "definition": "Maximum number of sends allowed per enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "max_steps",
+      "definition": "Maximum number of steps a sequence may define.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "measured_at",
       "definition": "Timestamp recorded for Measured at on a row.",
       "owner": "conveyor-benefits-data-owner",
       "steward": "conveyor-benefits-data-steward"
+    },
+    {
+      "term": "measured_count",
+      "definition": "Number of figures with a measured source.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "measurement",
@@ -4891,6 +5479,12 @@
       "definition": "The Measurement method business attribute recorded on a row.",
       "owner": "conveyor-benefits-data-owner",
       "steward": "conveyor-benefits-data-steward"
+    },
+    {
+      "term": "measures",
+      "definition": "JSON object with the copied provenance and deterministic measurement values.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "mechanism",
@@ -5097,6 +5691,18 @@
       "steward": "conveyor-operations-data-steward"
     },
     {
+      "term": "mime",
+      "definition": "MIME type of the uploaded source.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "min_hours_between_steps",
+      "definition": "Minimum hours between two executed steps of an enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "min_score",
       "definition": "The Min score business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -5283,6 +5889,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "needs",
+      "definition": "Structured needs of the persona.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "next_action",
       "definition": "Next recorded action for the opportunity.",
       "owner": "conveyor-work-data-owner",
@@ -5299,6 +5911,12 @@
       "definition": "Timestamp recorded for Next run at on a row.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "next_step_position",
+      "definition": "Position of the next pending sequence step for the enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "no_outbound_send",
@@ -5335,6 +5953,12 @@
       "definition": "The Note business attribute recorded on a row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "notes",
+      "definition": "Free-text notes recorded on the row.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     },
     {
       "term": "notified_at",
@@ -5401,6 +6025,12 @@
       "definition": "The Observed date business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "observed_spent_usd",
+      "definition": "The read-time campaign spend observed when the approval was requested.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "off_limits",
@@ -5523,6 +6153,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "outcome_code",
+      "definition": "Typed refusal or outcome code recorded for the step execution.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "outcome_reason",
       "definition": "The Outcome reason business attribute recorded on a row.",
       "owner": "conveyor-kata-data-owner",
@@ -5631,6 +6267,12 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "page_route",
+      "definition": "Optional page route the catalogue belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "pages",
       "definition": "The Pages business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
@@ -5639,6 +6281,18 @@
     {
       "term": "paid",
       "definition": "Whether the sales step is marked paid.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "paid_at",
+      "definition": "Timestamp the payment or invoice was paid.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "pains",
+      "definition": "Structured pains of the persona.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
     },
@@ -5739,6 +6393,12 @@
       "steward": "conveyor-organisation-data-steward"
     },
     {
+      "term": "party_id",
+      "definition": "Identifier of the ERP party row.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "pass_to_pass",
       "definition": "The Pass to pass business attribute recorded on a row.",
       "owner": "conveyor-benchmark-data-owner",
@@ -5749,6 +6409,12 @@
       "definition": "The `passage_id` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "passages",
+      "definition": "Extracted untrusted passages with their locators.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "patch",
@@ -5997,6 +6663,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "portfolio_recommendation",
+      "definition": "A deterministic, read-only recommendation (combine, split, unbound knowledge or low-value duplicate) over programmes, projects or catalogue assets.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "position",
       "definition": "The `position` table stores Position records in the organisation bounded context.",
       "owner": "conveyor-organisation-data-owner",
@@ -6085,6 +6757,18 @@
       "definition": "The Prices business attribute recorded on a row.",
       "owner": "conveyor-eval-data-owner",
       "steward": "conveyor-eval-data-steward"
+    },
+    {
+      "term": "pricing_basis",
+      "definition": "The pricing_basis table stores an approved, published governed pricing-basis document at a pinned version and currency; priced proposal lines reference it.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "pricing_basis_id",
+      "definition": "Identifier of the pricing basis row the proposal line references.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "principle_a_id",
@@ -6345,6 +7029,12 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "project_deliverable_id",
+      "definition": "Identifier of the project deliverable the delivery concerns.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "project_dependency",
       "definition": "The `project_dependency` table stores Project dependency records in the delivery bounded context.",
       "owner": "conveyor-delivery-data-owner",
@@ -6519,6 +7209,18 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "proposal_version",
+      "definition": "The proposal row version that was accepted.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "proposed_ceiling_usd",
+      "definition": "The proposed USD ceiling the person approves or rejects.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "proposer_id",
       "definition": "Identifier of the Proposer associated with a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -6675,6 +7377,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "qualified_count",
+      "definition": "Count of leads for the campaign with a qualified qualification band in the window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "quality_attribute",
       "definition": "The Quality attribute business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -6733,6 +7441,12 @@
       "definition": "The Quote business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "quote_id",
+      "definition": "The quote the line belongs to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "quote_page",
@@ -6921,6 +7635,12 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "refund_of",
+      "definition": "Identifier of the captured payment this refund reverses.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "refusal_count",
       "definition": "Numeric measure Refusal count recorded on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -7095,6 +7815,12 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "required_keys",
+      "definition": "JSON list of required catalogue keys.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "required_link_grade",
       "definition": "The Required link grade business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -7267,6 +7993,12 @@
       "definition": "The Retired reason business attribute recorded on a row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "retrieval_id",
+      "definition": "Identifier of the knowledge retrieval ledger row the leaf belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "retry_count",
@@ -7467,6 +8199,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "rtl",
+      "definition": "Whether the locale is right-to-left (ar and he).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "rubric",
       "definition": "The Rubric business attribute recorded on a row.",
       "owner": "conveyor-eval-data-owner",
@@ -7581,8 +8319,62 @@
       "steward": "conveyor-inference-data-steward"
     },
     {
+      "term": "sales_contract",
+      "definition": "The sales_contract table stores a governed sales contract document linked to a proposal/opportunity with its amount/currency, human approval gate state, send linkage and pinned e_signature_claimed=false.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_contract_acceptance",
+      "definition": "The sales_contract_acceptance table stores one append-only non-e-signature acceptance event for a contract version: the accepting person, terms snapshot and hash, approving decision and e_signature_claimed pinned false.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_document_template",
+      "definition": "The sales_document_template table stores one immutable versioned proposal/contract document template (inline body or governed document version) with its content hash.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "sales_pipeline",
       "definition": "The `sales_pipeline` table stores a sales pipeline board, project/campaign anchors, M3 procedure key and stage vocabulary (Wave E, M3, 2026-12-22).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_proposal",
+      "definition": "The sales_proposal table stores a governed sales proposal document linked to an opportunity with its total/currency, approval gate state and send linkage.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_proposal_acceptance",
+      "definition": "The sales_proposal_acceptance table stores one append-only non-e-signature acceptance event for a proposal version: the accepting person, terms snapshot and hash, approving decision and e_signature_claimed pinned false.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_proposal_claim",
+      "definition": "The sales_proposal_claim table stores the ordered link from a sales proposal to a person-approved strategy claim it cites.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_proposal_line",
+      "definition": "The sales_proposal_line table stores one priced line of a sales proposal: position, governed pricing-basis document and version, description, quantity, unit amount and computed line total.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_quote",
+      "definition": "The sales_quote table stores one immutable deterministic quote snapshot pinned to an approved pricing basis and governed document version, with explicit subtotal/discount/tax/total cents.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_quote_line",
+      "definition": "The sales_quote_line table stores one line of an immutable sales quote snapshot: position, description, quantity, unit amount and computed line total in cents.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
     },
@@ -7621,6 +8413,18 @@
       "definition": "The `schedule` table stores Schedule records in the spine bounded context.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "schedule_end_at",
+      "definition": "Optional end of the campaign's scheduled window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "schedule_start_at",
+      "definition": "Optional start of the campaign's scheduled window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "schema_hash",
@@ -7731,6 +8535,12 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "secret_id",
+      "definition": "Identifier of the stored secret sealed for the asset.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "secret_key_id",
       "definition": "Identifier of the Secret key associated with a row.",
       "owner": "conveyor-platform-data-owner",
@@ -7803,6 +8613,12 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "sent_to",
+      "definition": "Normalised recipient email the document was sent to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "seq",
       "definition": "Sequence number of a row.",
       "owner": "conveyor-data-owner",
@@ -7813,6 +8629,12 @@
       "definition": "The Sequence business attribute recorded on a row.",
       "owner": "conveyor-organisation-data-owner",
       "steward": "conveyor-organisation-data-steward"
+    },
+    {
+      "term": "sequence_id",
+      "definition": "Identifier of the demand sequence the row belongs to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "served_model",
@@ -8217,6 +9039,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "step_count",
+      "definition": "Number of steps executed or recorded for the enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "step_gate",
       "definition": "The `step_gate` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
@@ -8225,6 +9053,18 @@
     {
       "term": "step_id",
       "definition": "Identifier of the Step associated with a row.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "step_input",
+      "definition": "JSON input passed to the action step or email template rendering.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "step_kind",
+      "definition": "Kind of sequence step (email or action).",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
     },
@@ -8403,6 +9243,18 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "strategy_artefact",
+      "definition": "The strategy_artefact table stores one governed, versioned strategic-artefact record per strategy set and category, backed by a governed document.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_artefact_claim",
+      "definition": "The strategy_artefact_claim table links a strategy artefact to an approved strategy claim it cites.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "strategy_brand_fact",
       "definition": "The `strategy_brand_fact` table stores the append-only brand facts (supplied by `analyse.brand` or recorded by the caller) and their provenance for a strategy set (#2779).",
       "owner": "conveyor-knowledge-data-owner",
@@ -8439,6 +9291,12 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "structure",
+      "definition": "Structured artefact blocks (for example canvas sections) linked to the governed document.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "style",
       "definition": "The Style business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
@@ -8455,6 +9313,12 @@
       "definition": "Identifier of the Subject associated with a row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "subject_ids",
+      "definition": "Sorted identifiers of the subjects the recommendation names.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     },
     {
       "term": "subject_kind",
@@ -8491,6 +9355,12 @@
       "definition": "The Subject version business attribute recorded on a row.",
       "owner": "conveyor-benchmark-data-owner",
       "steward": "conveyor-benchmark-data-steward"
+    },
+    {
+      "term": "subtotal_cents",
+      "definition": "Sum of the quote line totals in minor units (cents).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "suggestion",
@@ -8643,6 +9513,12 @@
       "steward": "conveyor-architecture-data-steward"
     },
     {
+      "term": "target_kind",
+      "definition": "The typed target kind (for example lead, company or contact).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "target_model",
       "definition": "The Target model business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -8715,6 +9591,18 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "tax_bps",
+      "definition": "The quote-level tax rate in basis points.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "tax_cents",
+      "definition": "Tax amount in minor units (cents).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "team",
       "definition": "The `team` table stores Team records in the delivery bounded context.",
       "owner": "conveyor-delivery-data-owner",
@@ -8731,6 +9619,18 @@
       "definition": "The Template business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "template_key",
+      "definition": "The template key (for example proposal.default).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "template_kind",
+      "definition": "The template kind (proposal or contract).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "tenant",
@@ -8791,6 +9691,18 @@
       "definition": "The Terminal reason business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "terms_snapshot",
+      "definition": "The accepted terms snapshot text.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "terms_version",
+      "definition": "Version of the contract terms.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     },
     {
       "term": "test_frequency",
@@ -8967,6 +9879,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "to_status",
+      "definition": "The campaign lifecycle status after the transition.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "to_type",
       "definition": "The To type business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
@@ -9099,6 +10017,24 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
+      "term": "topic_keys",
+      "definition": "Knowledge topic keys the ingested source contributes to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "total_amount_minor",
+      "definition": "Commitment total in minor currency units.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "total_cents",
+      "definition": "Proposal total in minor currency units.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "total_tokens",
       "definition": "The Total tokens business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -9177,6 +10113,12 @@
       "steward": "conveyor-operations-data-steward"
     },
     {
+      "term": "triggers",
+      "definition": "Structured buying triggers of the persona.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "truncated",
       "definition": "Whether a conversation turn is truncated.",
       "owner": "conveyor-work-data-owner",
@@ -9231,6 +10173,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "unit_amount_cents",
+      "definition": "Unit amount in minor currency units for the priced proposal line.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "unit_usd",
       "definition": "The Unit usd business attribute recorded on a row.",
       "owner": "conveyor-licensing-data-owner",
@@ -9241,6 +10189,12 @@
       "definition": "The Units business attribute recorded on a row.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "unmeasured_count",
+      "definition": "Number of figures recorded unmeasured.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "updated_at",
@@ -9507,6 +10461,18 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "withdrawn_at",
+      "definition": "Timestamp the release was withdrawn.",
+      "owner": "conveyor-organisation-data-owner",
+      "steward": "conveyor-organisation-data-steward"
+    },
+    {
+      "term": "withdrawn_reason",
+      "definition": "Reason recorded when the release was withdrawn.",
+      "owner": "conveyor-organisation-data-owner",
+      "steward": "conveyor-organisation-data-steward"
+    },
+    {
       "term": "work_package_id",
       "definition": "Identifier of the Work package associated with a row.",
       "owner": "conveyor-organisation-data-owner",
@@ -9559,720 +10525,6 @@
       "definition": "Identifier of the Workflow step associated with a row.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "action_name",
-      "definition": "Registered action name dispatched by an action step.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "analyse_action_invocation_id",
-      "definition": "Identifier of the recorded analyse.* action invocation that supplies provenance for this diagnostic.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "basis_document_id",
-      "definition": "Identifier of the governed pricing basis document the line references.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "basis_document_version",
-      "definition": "Pinned version of the governed pricing basis document the line references.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "campaign_diagnostic",
-      "definition": "The campaign_diagnostic table stores one append-only campaign-scoped diagnostic measurement: read-time lead/handover/conversion counts, inference cost and a deterministic summary pinned to a recorded analyse.* invocation (provenance action, invocation id, input hash).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "catalogue_id",
-      "definition": "Identifier of the i18n catalogue header the entry belongs to.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "catalogue_key",
-      "definition": "Stable key identifying the catalogue header.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "complete",
-      "definition": "Whether the catalogue contains every required key.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "consented_count",
-      "definition": "Count of leads for the campaign with recorded consent in the window.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "conversions",
-      "definition": "Count of distinct campaign lead cards with a recorded sales transition.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "cost_usd",
-      "definition": "Read-time sum of inference call cost in USD for the provenance invocation.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "delay_hours",
-      "definition": "Hours to wait before executing the step after enrollment or the previous step.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "demand_sequence",
-      "definition": "The demand_sequence table stores a named demand-generation (newsletter/nurture) sequence with its consent and send caps (max steps, sends per enrollment/day, minimum hours between steps) and active/archived status.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "demand_sequence_enrollment",
-      "definition": "The demand_sequence_enrollment table stores one consented lead or lead card enrolled in a demand sequence, with its normalised email, state and step cursor.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "demand_sequence_step",
-      "definition": "The demand_sequence_step table stores one ordered step of a demand sequence: its position, delay in hours, email template reference or registered action name, and typed step input.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "demand_sequence_step_execution",
-      "definition": "The demand_sequence_step_execution table stores the append-only outcome of each attempted sequence step: dispatched/refused, typed outcome code, nested action invocation or email send id, and detail.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "document_version",
-      "definition": "Pinned version of the governed document the row references.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "e_signature_claimed",
-      "definition": "Pinned false: no electronic signature is claimed for the sales contract.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "email_send_id",
-      "definition": "Identifier of the email send row recorded for the step execution.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "email_template_ref",
-      "definition": "Reference to the governed email template document for an email step.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "enrollment_id",
-      "definition": "Identifier of the sequence enrollment the execution belongs to.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "entry_count",
-      "definition": "Number of catalogue entries stored under the header.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "handovers_count",
-      "definition": "Count of lead handovers for the campaign leads in the window.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "i18n_catalogue",
-      "definition": "The i18n_catalogue table stores one locale's catalogue header for a catalogue key and optional page route: required key set, completeness, published status and version.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "i18n_catalogue_entry",
-      "definition": "The i18n_catalogue_entry table stores one key/value entry under an i18n catalogue header, unique per catalogue key.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "i18n_locale",
-      "definition": "The i18n_locale table stores one supported locale a tenant declares (ar, de, en, es, fr, he, nl, pl) with its direction and right-to-left flag.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "inference_calls",
-      "definition": "Count of inference calls attributed to the provenance invocation.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "knowledge_retrieval_leaf",
-      "definition": "The knowledge_retrieval_leaf table stores the leaf ids fetched from strata_rag for a knowledge retrieval ledger row (one row per contributing pack and leaf), closing the fetched-not-persisted leaf-id lineage gap.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "last_step_at",
-      "definition": "Timestamp of the last executed step for the enrollment.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "lead_link",
-      "definition": "The lead_link table stores a typed relationship between a CRM lead card and a contact or company (with a primary slot per target), used by opportunity.create to validate its contact/company links.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "leads_count",
-      "definition": "Count of leads for the campaign in the measurement window.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "leaf_id",
-      "definition": "Identifier of the fetched knowledge leaf in strata_rag.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "line_total_cents",
-      "definition": "Computed line total in minor currency units (quantity times unit amount).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "locale_code",
-      "definition": "Locale code of the i18n catalogue header.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "max_sends_per_day",
-      "definition": "Maximum number of sequence sends allowed per day.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "max_sends_per_enrollment",
-      "definition": "Maximum number of sends allowed per enrollment.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "max_steps",
-      "definition": "Maximum number of steps a sequence may define.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "measures",
-      "definition": "JSON object with the copied provenance and deterministic measurement values.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "min_hours_between_steps",
-      "definition": "Minimum hours between two executed steps of an enrollment.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "next_step_position",
-      "definition": "Position of the next pending sequence step for the enrollment.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "notes",
-      "definition": "Free-text notes recorded on the pricing basis.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "outcome_code",
-      "definition": "Typed refusal or outcome code recorded for the step execution.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "page_route",
-      "definition": "Optional page route the catalogue belongs to.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "pricing_basis",
-      "definition": "The pricing_basis table stores an approved, published governed pricing-basis document at a pinned version and currency; priced proposal lines reference it.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "pricing_basis_id",
-      "definition": "Identifier of the pricing basis row the proposal line references.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "qualified_count",
-      "definition": "Count of leads for the campaign with a qualified qualification band in the window.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "required_keys",
-      "definition": "JSON list of required catalogue keys.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "retrieval_id",
-      "definition": "Identifier of the knowledge retrieval ledger row the leaf belongs to.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "rtl",
-      "definition": "Whether the locale is right-to-left (ar and he).",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "sales_contract",
-      "definition": "The sales_contract table stores a governed sales contract document linked to a proposal/opportunity with its amount/currency, human approval gate state, send linkage and pinned e_signature_claimed=false.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sales_proposal",
-      "definition": "The sales_proposal table stores a governed sales proposal document linked to an opportunity with its total/currency, approval gate state and send linkage.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sales_proposal_claim",
-      "definition": "The sales_proposal_claim table stores the ordered link from a sales proposal to a person-approved strategy claim it cites.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sales_proposal_line",
-      "definition": "The sales_proposal_line table stores one priced line of a sales proposal: position, governed pricing-basis document and version, description, quantity, unit amount and computed line total.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sent_to",
-      "definition": "Normalised recipient email the document was sent to.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sequence_id",
-      "definition": "Identifier of the demand sequence the row belongs to.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "step_count",
-      "definition": "Number of steps executed or recorded for the enrollment.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "step_input",
-      "definition": "JSON input passed to the action step or email template rendering.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "step_kind",
-      "definition": "Kind of sequence step (email or action).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "total_cents",
-      "definition": "Proposal total in minor currency units.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "unit_amount_cents",
-      "definition": "Unit amount in minor currency units for the priced proposal line.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "campaign_budget",
-      "definition": "The campaign_budget table stores one campaign's programme spend budget in USD: the ceiling and the optional earlier approval threshold, versioned and tenant-scoped to the campaign.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "ceiling_usd",
-      "definition": "The USD spend ceiling for the campaign programme.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "approval_threshold_usd",
-      "definition": "Optional earlier USD threshold at which a paid call needs a person's approval.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "campaign_budget_approval",
-      "definition": "The campaign_budget_approval table is the append-only link from a campaign budget crossing (ceiling or approval threshold) to the existing approvals.* gate row, recording the trigger, proposed ceiling, observed spend and target.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "budget_id",
-      "definition": "The campaign budget the approval links to.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "proposed_ceiling_usd",
-      "definition": "The proposed USD ceiling the person approves or rejects.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "observed_spent_usd",
-      "definition": "The read-time campaign spend observed when the approval was requested.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "campaign_transition",
-      "definition": "The campaign_transition table is the append-only lifecycle transition log of a campaign: from and to status, the action, actor, reason and meta.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "from_status",
-      "definition": "The campaign lifecycle status before the transition.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "to_status",
-      "definition": "The campaign lifecycle status after the transition.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "campaign_target",
-      "definition": "The campaign_target table records a typed target assigned to a campaign (a target kind plus either an existing row id or a text reference) with its label and source.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "target_kind",
-      "definition": "The typed target kind (for example lead, company or contact).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "campaign_member",
-      "definition": "The campaign_member table records a tenant member assigned to a campaign with a role.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "icp_profile",
-      "definition": "The icp_profile table stores a versioned ideal-customer-profile definition for a strategy set: name, summary, firmographics and criteria, with its approved source document.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "firmographics",
-      "definition": "Structured firmographic criteria of the ICP profile.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "icp_persona",
-      "definition": "The icp_persona table stores a versioned persona inside an ICP profile: role title, needs, pains and triggers, with its approved source document.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "icp_profile_id",
-      "definition": "The ICP profile the persona belongs to.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "needs",
-      "definition": "Structured needs of the persona.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "pains",
-      "definition": "Structured pains of the persona.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "triggers",
-      "definition": "Structured buying triggers of the persona.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "icp_segment",
-      "definition": "The icp_segment table stores a versioned segment inside an ICP profile: description and criteria, with its approved source document.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "icp_claim_link",
-      "definition": "The icp_claim_link table links an ICP profile to an approved strategy claim it may cite.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "strategy_artefact",
-      "definition": "The strategy_artefact table stores one governed, versioned strategic-artefact record per strategy set and category, backed by a governed document.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "structure",
-      "definition": "Structured artefact blocks (for example canvas sections) linked to the governed document.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "strategy_artefact_claim",
-      "definition": "The strategy_artefact_claim table links a strategy artefact to an approved strategy claim it cites.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "artefact_id",
-      "definition": "The strategy artefact that cites the claim.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "lifecycle_status",
-      "definition": "The campaign lifecycle status managed by the campaign management actions (draft, active, paused, closed or archived).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "schedule_start_at",
-      "definition": "Optional start of the campaign's scheduled window.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "schedule_end_at",
-      "definition": "Optional end of the campaign's scheduled window.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "lifecycle_updated_at",
-      "definition": "Timestamp of the last campaign lifecycle transition.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sales_quote",
-      "definition": "The sales_quote table stores one immutable deterministic quote snapshot pinned to an approved pricing basis and governed document version, with explicit subtotal/discount/tax/total cents.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "discount_bps",
-      "definition": "The quote-level discount in basis points.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "tax_bps",
-      "definition": "The quote-level tax rate in basis points.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "subtotal_cents",
-      "definition": "Sum of the quote line totals in minor units (cents).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "discount_cents",
-      "definition": "Discount amount in minor units (cents).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "tax_cents",
-      "definition": "Tax amount in minor units (cents).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "line_count",
-      "definition": "Number of lines in the quote snapshot.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sales_quote_line",
-      "definition": "The sales_quote_line table stores one line of an immutable sales quote snapshot: position, description, quantity, unit amount and computed line total in cents.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "quote_id",
-      "definition": "The quote the line belongs to.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sales_document_template",
-      "definition": "The sales_document_template table stores one immutable versioned proposal/contract document template (inline body or governed document version) with its content hash.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "template_key",
-      "definition": "The template key (for example proposal.default).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "template_kind",
-      "definition": "The template kind (proposal or contract).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "body_template",
-      "definition": "The inline Markdown body template when no governed document is cited.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sales_proposal_acceptance",
-      "definition": "The sales_proposal_acceptance table stores one append-only non-e-signature acceptance event for a proposal version: the accepting person, terms snapshot and hash, approving decision and e_signature_claimed pinned false.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "proposal_version",
-      "definition": "The proposal row version that was accepted.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "accepted_by",
-      "definition": "The person actor who accepted the proposal; never an electronic signature.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "accepted_by_kind",
-      "definition": "The actor kind of the accepting person (human).",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "accepted_by_role",
-      "definition": "The tenant membership role snapshot of the accepting person.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "terms_snapshot",
-      "definition": "The accepted terms snapshot text.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "sales_contract_acceptance",
-      "definition": "The sales_contract_acceptance table stores one append-only non-e-signature acceptance event for a contract version: the accepting person, terms snapshot and hash, approving decision and e_signature_claimed pinned false.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "contract_version",
-      "definition": "The contract row version that was accepted.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "campaign_performance_report",
-      "definition": "The campaign_performance_report table stores one append-only governed campaign-performance report generated from contained campaign_diagnostic rows, with measured/unmeasured counts and the document it wrote.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "diagnostic_count",
-      "definition": "Number of contained campaign_diagnostic rows read.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "measured_count",
-      "definition": "Number of figures with a measured source.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "unmeasured_count",
-      "definition": "Number of figures recorded unmeasured.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "discovery_record",
-      "definition": "The discovery_record table stores one append-only record of a discovery.record run: campaign, ICP profile, board/list/owner, company/contact counts and the payload with typed card and evidence links.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "company_count",
-      "definition": "Number of typed company cards written.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "contact_count",
-      "definition": "Number of typed contact cards written.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "chart_extent",
-      "definition": "The TOGAF chart core/extension extent for a diagram row (core or extension); NULL for catalogues, matrices and unclassified diagrams.",
-      "owner": "conveyor-architecture-data-owner",
-      "steward": "conveyor-architecture-data-steward"
     }
   ],
   "external_stores": [
@@ -13972,7 +14224,7 @@
     {
       "table": "architecture_review_calendar",
       "context": "architecture",
-      "created_in": "0241_waiver_review_calendar.sql",
+      "created_in": "0269_waiver_review_calendar.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `architecture_review_calendar` table stores the tenant-scoped waiver/PDCA review calendar: each waiver's next review date, PDCA stage (plan, do, check, act), cadence, accepting asset owner, reviewer and lifecycle status.",
@@ -15334,6 +15586,258 @@
       ]
     },
     {
+      "table": "authoring_artifact",
+      "context": "knowledge",
+      "created_in": "0239_authoring_sources.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A source file uploaded to an authoring intake and its ingest state, ingest job and extracted passages.",
+      "glossary_term": "authoring_artifact",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "authoring_intake",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "primary key",
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "intake_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references authoring_intake(id)"
+          ],
+          "definition": "Identifier of the authoring intake the row belongs to.",
+          "glossary_term": "intake_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "Identifier of the stored document holding the uploaded source.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "filename",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(filename) <> '')"
+          ],
+          "definition": "Original filename of the uploaded source.",
+          "glossary_term": "filename",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "mime",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(mime) <> '')"
+          ],
+          "definition": "MIME type of the uploaded source.",
+          "glossary_term": "mime",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "bytes",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (bytes >= 0)"
+          ],
+          "definition": "Size of the uploaded source in bytes.",
+          "glossary_term": "bytes",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "default": "'queued'",
+          "constraints": [
+            "check: (state <> 'failed' OR (error IS NOT NULL AND btrim(error) <> ''))",
+            "check: (state IN ('queued', 'ingesting', 'ingested', 'failed'))"
+          ],
+          "definition": "Current lifecycle state of the authoring artifact.",
+          "glossary_term": "state",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "ingest_job_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Identifier of the strata ingest job handed the source.",
+          "glossary_term": "ingest_job_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "topic_keys",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(topic_keys) = 'array')"
+          ],
+          "definition": "Knowledge topic keys the ingested source contributes to.",
+          "glossary_term": "topic_keys",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "passages",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(passages) = 'array')"
+          ],
+          "definition": "Extracted untrusted passages with their locators.",
+          "glossary_term": "passages",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "error",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (state <> 'failed' OR (error IS NOT NULL AND btrim(error) <> ''))"
+          ],
+          "definition": "Failure detail when ingest failed.",
+          "glossary_term": "error",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "User that created the row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "authoring_asset",
       "context": "knowledge",
       "created_in": "0064_authoring.sql",
@@ -15477,7 +15981,8 @@
           "constraints": [
             "check: (status <> 'published' OR published_at IS NOT NULL)",
             "check: (status <> 'published' OR published_target_table IS NOT NULL) NOT VALID",
-            "check: (status IN ('draft', 'reviewed', 'rejected', 'published'))"
+            "check: (status IN ('draft', 'reviewed', 'rejected', 'published'))",
+            "check: (status IN ('draft', 'reviewed', 'rejected', 'published', 'archived'))"
           ],
           "definition": "Lifecycle status of the Authoring asset row.",
           "glossary_term": "status",
@@ -15604,6 +16109,118 @@
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(meta) = 'object')"
+          ],
+          "definition": "Additional JSON metadata for the row.",
+          "glossary_term": "meta",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp the asset was retired and archived.",
+          "glossary_term": "archived_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "authoring_asset_secret",
+      "context": "knowledge",
+      "created_in": "0244_retire_in_use.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "Links an authoring asset to the stored secret material it owns, torn down when the asset is retired.",
+      "glossary_term": "authoring_asset_secret",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "authoring_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "secret",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "asset_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key",
+            "references authoring_asset(id)"
+          ],
+          "definition": "Identifier of the authoring asset.",
+          "glossary_term": "asset_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "secret_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key",
+            "references secret(id)"
+          ],
+          "definition": "Identifier of the stored secret sealed for the asset.",
+          "glossary_term": "secret_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -15623,6 +16240,10 @@
       "relationships": [
         {
           "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "conversation",
           "kind": "foreign_key"
         },
         {
@@ -15746,6 +16367,483 @@
           "default": "now()",
           "constraints": [],
           "definition": "Timestamp of the last update to the Authoring intake row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "conversation_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references conversation(id)"
+          ],
+          "definition": "Identifier of the conversation bound to the intake or question.",
+          "glossary_term": "conversation_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "authoring_question",
+      "context": "knowledge",
+      "created_in": "0240_authoring_questions.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A blocking or clarifying question asked on an authoring intake, backed by an approval row and answered or waived by a person.",
+      "glossary_term": "authoring_question",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "authoring_intake",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "conversation",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "intake_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references authoring_intake(id)"
+          ],
+          "definition": "Identifier of the authoring intake the row belongs to.",
+          "glossary_term": "intake_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "conversation_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references conversation(id)"
+          ],
+          "definition": "Identifier of the conversation bound to the intake or question.",
+          "glossary_term": "conversation_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "field",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(field) <> '')"
+          ],
+          "definition": "Form field the question concerns.",
+          "glossary_term": "field",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "prompt",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(prompt) <> '')"
+          ],
+          "definition": "Question text shown to the person.",
+          "glossary_term": "prompt",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "blocking",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true",
+          "constraints": [],
+          "definition": "Whether an open question blocks authoring review.",
+          "glossary_term": "blocking",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "default": "'asked'",
+          "constraints": [
+            "check: ( state <> 'answered' OR (answer IS NOT NULL AND btrim(answer) <> '') )",
+            "check: ( state = 'asked' OR (answered_by IS NOT NULL AND answered_at IS NOT NULL) )",
+            "check: (state IN ('asked', 'answered', 'waived'))"
+          ],
+          "definition": "Current lifecycle state of the authoring artifact.",
+          "glossary_term": "state",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "answer",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( state <> 'answered' OR (answer IS NOT NULL AND btrim(answer) <> '') )"
+          ],
+          "definition": "Answer recorded for the question.",
+          "glossary_term": "answer",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references approval(id)"
+          ],
+          "definition": "Identifier of the approval row carrying the question decision.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "answered_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( state = 'asked' OR (answered_by IS NOT NULL AND answered_at IS NOT NULL) )",
+            "references app_user(id)"
+          ],
+          "definition": "User that answered or waived the question.",
+          "glossary_term": "answered_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "answered_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( state = 'asked' OR (answered_by IS NOT NULL AND answered_at IS NOT NULL) )"
+          ],
+          "definition": "Timestamp the question was answered or waived.",
+          "glossary_term": "answered_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "User that created the row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "authoring_suggestion",
+      "context": "knowledge",
+      "created_in": "0241_authoring_classify.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A provenance-tagged proposed field value for an authoring asset, with its evidence and confidence.",
+      "glossary_term": "authoring_suggestion",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "authoring_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "authoring_intake",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "intake_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references authoring_intake(id)"
+          ],
+          "definition": "Identifier of the authoring intake the row belongs to.",
+          "glossary_term": "intake_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "field_path",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(field_path) <> '')"
+          ],
+          "definition": "Dotted field path the suggestion proposes a value for.",
+          "glossary_term": "field_path",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "value",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Proposed JSON value.",
+          "glossary_term": "value",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (source IN ('platform_default', 'tenant_evidence'))"
+          ],
+          "definition": "Provenance of the suggestion: platform default or tenant evidence.",
+          "glossary_term": "source",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Verbatim-validated evidence supporting the suggestion.",
+          "glossary_term": "evidence",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "confidence",
+          "type": "double precision",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (confidence >= 0 AND confidence <= 1)"
+          ],
+          "definition": "Confidence score clamped to the 0..1 interval.",
+          "glossary_term": "confidence",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "asset_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references authoring_asset(id)"
+          ],
+          "definition": "Identifier of the authoring asset.",
+          "glossary_term": "asset_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "User that created the row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
           "glossary_term": "updated_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
@@ -20752,48 +21850,6 @@
           "retention_class": "tenant-lifetime"
         },
         {
-          "name": "programme_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references programme(tenant_id, id)"
-          ],
-          "definition": "The programme the campaign rolls up to (tenant-composite FK to programme(tenant_id, id)).",
-          "glossary_term": "programme_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "project_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references project(tenant_id, id)"
-          ],
-          "definition": "The project the campaign delivers under (tenant-composite FK to project(tenant_id, id)).",
-          "glossary_term": "project_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "strategy_set_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references strategy_set(tenant_id, id)"
-          ],
-          "definition": "The strategy set the campaign executes (tenant-composite FK to strategy_set(tenant_id, id)).",
-          "glossary_term": "strategy_set_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
           "name": "lifecycle_status",
           "type": "text",
           "nullable": false,
@@ -20873,6 +21929,48 @@
           "glossary_term": "lifecycle_updated_at",
           "owner": "conveyor-work-data-owner",
           "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references programme(tenant_id, id)"
+          ],
+          "definition": "The programme the campaign rolls up to (tenant-composite FK to programme(tenant_id, id)).",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the campaign delivers under (tenant-composite FK to project(tenant_id, id)).",
+          "glossary_term": "project_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_set_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references strategy_set(tenant_id, id)"
+          ],
+          "definition": "The strategy set the campaign executes (tenant-composite FK to strategy_set(tenant_id, id)).",
+          "glossary_term": "strategy_set_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -27941,7 +29039,7 @@
           "default": null,
           "constraints": [
             "check: ((subject_kind IS NULL) = (subject_id IS NULL))",
-            "check: (subject_kind IS NULL OR subject_kind IN ('project', 'programme', 'portfolio', 'card', 'approval', 'meeting', 'project_request'))"
+            "check: (subject_kind IS NULL OR subject_kind IN ('project', 'programme', 'portfolio', 'card', 'approval', 'meeting', 'project_request', 'authoring_intake'))"
           ],
           "definition": "Kind of the polymorphic subject the Conversation row is anchored to (project, programme, portfolio, card, approval, meeting or project_request); set together with `subject_id`.",
           "glossary_term": "subject_kind",
@@ -34830,6 +35928,1318 @@
       ]
     },
     {
+      "table": "erp_commitment",
+      "context": "delivery",
+      "created_in": "0243_erp_register.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A purchase order or commitment in the governance ERP register against a contract and optional programme, project or WBS node.",
+      "glossary_term": "erp_commitment",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "erp_contract",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "wbs_node",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "contract_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references erp_contract(id)"
+          ],
+          "definition": "Identifier of the ERP contract row.",
+          "glossary_term": "contract_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Human-readable title of the row.",
+          "glossary_term": "title",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references programme(id)"
+          ],
+          "definition": "Identifier of the programme linked to the row.",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(id)"
+          ],
+          "definition": "Identifier of the project linked to the row.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "wbs_node_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references wbs_node(id)"
+          ],
+          "definition": "Identifier of the WBS node linked to the row.",
+          "glossary_term": "wbs_node_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "lines",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [],
+          "definition": "Commitment line items as JSON.",
+          "glossary_term": "lines",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "total_amount_minor",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (total_amount_minor >= 0)"
+          ],
+          "definition": "Commitment total in minor currency units.",
+          "glossary_term": "total_amount_minor",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "default": "'EUR'",
+          "constraints": [
+            "check: (currency ~ '^[A-Z]{3}$')"
+          ],
+          "definition": "ISO 4217 currency code.",
+          "glossary_term": "currency",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'open'",
+          "constraints": [
+            "check: (status IN ('open', 'cancelled', 'paid', 'closed'))"
+          ],
+          "definition": "Current lifecycle state of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "extra",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Additional caller-defined JSON metadata for the row.",
+          "glossary_term": "extra",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "erp_contract",
+      "context": "delivery",
+      "created_in": "0243_erp_register.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A contract in the governance ERP register, optionally linked to a programme, project and document.",
+      "glossary_term": "erp_contract",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "erp_party",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "party_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references erp_party(id)"
+          ],
+          "definition": "Identifier of the ERP party row.",
+          "glossary_term": "party_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Human-readable title of the row.",
+          "glossary_term": "title",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "terms_version",
+          "type": "int",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (terms_version >= 1)"
+          ],
+          "definition": "Version of the contract terms.",
+          "glossary_term": "terms_version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: (status IN ('draft', 'active', 'closed', 'cancelled'))"
+          ],
+          "definition": "Current lifecycle state of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references programme(id)"
+          ],
+          "definition": "Identifier of the programme linked to the row.",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(id)"
+          ],
+          "definition": "Identifier of the project linked to the row.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "Identifier of the stored document holding the uploaded source.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "extra",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Additional caller-defined JSON metadata for the row.",
+          "glossary_term": "extra",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "erp_delivery",
+      "context": "delivery",
+      "created_in": "0243_erp_register.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A delivery acceptance record in the governance ERP register tied to a programme, project or deliverable.",
+      "glossary_term": "erp_delivery",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project_deliverable",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Human-readable title of the row.",
+          "glossary_term": "title",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references programme(id)"
+          ],
+          "definition": "Identifier of the programme linked to the row.",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(id)"
+          ],
+          "definition": "Identifier of the project linked to the row.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_deliverable_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project_deliverable(id)"
+          ],
+          "definition": "Identifier of the project deliverable the delivery concerns.",
+          "glossary_term": "project_deliverable_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'",
+          "constraints": [
+            "check: (status IN ('pending', 'accepted', 'rejected', 'problem'))"
+          ],
+          "definition": "Current lifecycle state of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "accepted_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp the delivery was accepted.",
+          "glossary_term": "accepted_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free-text notes recorded on the row.",
+          "glossary_term": "notes",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "extra",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Additional caller-defined JSON metadata for the row.",
+          "glossary_term": "extra",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "erp_invoice",
+      "context": "delivery",
+      "created_in": "0243_erp_register.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "An invoice in the governance ERP register, payable or receivable.",
+      "glossary_term": "erp_invoice",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "erp_commitment",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "erp_contract",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "contract_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references erp_contract(id)"
+          ],
+          "definition": "Identifier of the ERP contract row.",
+          "glossary_term": "contract_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "commitment_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references erp_commitment(id)"
+          ],
+          "definition": "Identifier of the ERP commitment row.",
+          "glossary_term": "commitment_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "direction",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (direction IN ('payable', 'receivable'))"
+          ],
+          "definition": "Payable or receivable direction of the amount.",
+          "glossary_term": "direction",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "amount_minor",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (amount_minor > 0)"
+          ],
+          "definition": "Amount in minor currency units.",
+          "glossary_term": "amount_minor",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "default": "'EUR'",
+          "constraints": [
+            "check: (currency ~ '^[A-Z]{3}$')"
+          ],
+          "definition": "ISO 4217 currency code.",
+          "glossary_term": "currency",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: (status IN ('draft', 'issued', 'paid', 'void'))"
+          ],
+          "definition": "Current lifecycle state of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp the invoice was issued.",
+          "glossary_term": "issued_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "due_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp the invoice falls due.",
+          "glossary_term": "due_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "paid_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp the payment or invoice was paid.",
+          "glossary_term": "paid_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "extra",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Additional caller-defined JSON metadata for the row.",
+          "glossary_term": "extra",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "erp_party",
+      "context": "delivery",
+      "created_in": "0243_erp_register.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A supplier, customer or partner in the governance ERP register.",
+      "glossary_term": "erp_party",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "master_entity",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (kind IN ('supplier', 'customer', 'partner'))"
+          ],
+          "definition": "Kind that selects the variant of the row.",
+          "glossary_term": "kind",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')"
+          ],
+          "definition": "Display name of the row.",
+          "glossary_term": "name",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "contact_name",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Contact person name for the party.",
+          "glossary_term": "contact_name",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "contact_email",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Contact email address for the party.",
+          "glossary_term": "contact_email",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "master_entity_id",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references master_entity(entity)"
+          ],
+          "definition": "Identifier of the master-data entity linked to the party.",
+          "glossary_term": "master_entity_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "extra",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Additional caller-defined JSON metadata for the row.",
+          "glossary_term": "extra",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "erp_payment",
+      "context": "delivery",
+      "created_in": "0243_erp_register.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A payment or refund row in the governance ERP register, payable or receivable.",
+      "glossary_term": "erp_payment",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "erp_commitment",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "erp_contract",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "erp_invoice",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "erp_payment",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "check: (refund_of IS DISTINCT FROM id)",
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "direction",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (direction IN ('payable', 'receivable'))"
+          ],
+          "definition": "Payable or receivable direction of the amount.",
+          "glossary_term": "direction",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "amount_minor",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (amount_minor > 0)"
+          ],
+          "definition": "Amount in minor currency units.",
+          "glossary_term": "amount_minor",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "default": "'EUR'",
+          "constraints": [
+            "check: (currency ~ '^[A-Z]{3}$')"
+          ],
+          "definition": "ISO 4217 currency code.",
+          "glossary_term": "currency",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'",
+          "constraints": [
+            "check: (status IN ('pending', 'captured', 'failed', 'cancelled'))"
+          ],
+          "definition": "Current lifecycle state of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "refund_of",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (refund_of IS DISTINCT FROM id)",
+            "references erp_payment(id)"
+          ],
+          "definition": "Identifier of the captured payment this refund reverses.",
+          "glossary_term": "refund_of",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "paid_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp the payment or invoice was paid.",
+          "glossary_term": "paid_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Payment method used.",
+          "glossary_term": "method",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reference",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "External payment reference.",
+          "glossary_term": "reference",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "contract_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references erp_contract(id)"
+          ],
+          "definition": "Identifier of the ERP contract row.",
+          "glossary_term": "contract_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "commitment_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references erp_commitment(id)"
+          ],
+          "definition": "Identifier of the ERP commitment row.",
+          "glossary_term": "commitment_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "invoice_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references erp_invoice(id)"
+          ],
+          "definition": "Identifier of the ERP invoice row.",
+          "glossary_term": "invoice_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "extra",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Additional caller-defined JSON metadata for the row.",
+          "glossary_term": "extra",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "eval",
       "context": "eval",
       "created_in": "0026_s19_eval.sql",
@@ -37685,6 +40095,18 @@
           "constraints": [],
           "definition": "Timestamp recorded for Published at on the Event row.",
           "glossary_term": "published_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Hash of the event scope and canonical payload used to deduplicate identical outbox writes.",
+          "glossary_term": "idempotency_key",
           "owner": "conveyor-platform-data-owner",
           "classification": "internal",
           "retention_class": "operational"
@@ -45079,7 +47501,9 @@
           "nullable": false,
           "default": "'published'",
           "constraints": [
-            "check: (status IN ('published', 'retired'))"
+            "check: (status <> 'withdrawn' OR withdrawn_at IS NOT NULL) NOT VALID",
+            "check: (status IN ('published', 'retired'))",
+            "check: (status IN ('published', 'retired', 'withdrawn'))"
           ],
           "definition": "Lifecycle status of the Job release row.",
           "glossary_term": "status",
@@ -45119,6 +47543,32 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the Job release row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-organisation-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "withdrawn_reason",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Reason recorded when the release was withdrawn.",
+          "glossary_term": "withdrawn_reason",
+          "owner": "conveyor-organisation-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "withdrawn_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (status <> 'withdrawn' OR withdrawn_at IS NOT NULL) NOT VALID"
+          ],
+          "definition": "Timestamp the release was withdrawn.",
+          "glossary_term": "withdrawn_at",
           "owner": "conveyor-organisation-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -54727,6 +57177,200 @@
       ]
     },
     {
+      "table": "portfolio_recommendation",
+      "context": "delivery",
+      "created_in": "0242_portfolio_recommendations.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A deterministic, read-only recommendation (combine, split, unbound knowledge or low-value duplicate) over programmes, projects or catalogue assets.",
+      "glossary_term": "portfolio_recommendation",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (kind IN ('combine', 'split', 'unbound_knowledge', 'low_value_duplicate'))"
+          ],
+          "definition": "Kind that selects the variant of the row.",
+          "glossary_term": "kind",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (subject_kind IN ('programme', 'project', 'capability', 'asset'))"
+          ],
+          "definition": "Kind of subject the recommendation concerns.",
+          "glossary_term": "subject_kind",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_ids",
+          "type": "uuid[]",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (cardinality(subject_ids) > 0)"
+          ],
+          "definition": "Sorted identifiers of the subjects the recommendation names.",
+          "glossary_term": "subject_ids",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(evidence) = 'object')"
+          ],
+          "definition": "Verbatim-validated evidence supporting the suggestion.",
+          "glossary_term": "evidence",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'open'",
+          "constraints": [
+            "check: (status IN ('open', 'dismissed', 'accepted'))"
+          ],
+          "definition": "Current lifecycle state of the row.",
+          "glossary_term": "status",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "accepted_ref",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Reference to the human action the accepted recommendation links to.",
+          "glossary_term": "accepted_ref",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Optional human note recorded with the row.",
+          "glossary_term": "note",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "extra",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(extra) = 'object')"
+          ],
+          "definition": "Additional caller-defined JSON metadata for the row.",
+          "glossary_term": "extra",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the row.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp the row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "position",
       "context": "organisation",
       "created_in": "0119_organisation_position.sql",
@@ -63085,7 +65729,8 @@
           "nullable": false,
           "default": "'queued'",
           "constraints": [
-            "check: (status IN ('queued', 'running', 'waiting_approval', 'succeeded', 'failed', 'cancelled'))"
+            "check: (status IN ('queued', 'running', 'waiting_approval', 'succeeded', 'failed', 'cancelled'))",
+            "check: (status IN ('queued', 'running', 'waiting_approval', 'succeeded', 'failed', 'cancelled', 'abandoned'))"
           ],
           "definition": "Lifecycle status of the Run row.",
           "glossary_term": "status",

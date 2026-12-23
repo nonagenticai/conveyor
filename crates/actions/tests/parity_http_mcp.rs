@@ -5228,6 +5228,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("architecture.waivers_renew", json!({}), None),
         plain("audiobook.direction", json!({}), None),
         plain("audiobook.reroll", json!({}), None),
+        plain("authoring.answer", json!({}), None),
+        plain("authoring.ask", json!({}), None),
+        plain("authoring.asset_get", json!({}), None),
+        plain("authoring.classify", json!({}), None),
+        plain("authoring.proposal_accept", json!({}), None),
+        plain("authoring.questions", json!({}), None),
+        plain("authoring.retire", json!({}), None),
+        plain("authoring.waive", json!({}), None),
         plain("authority.autonomy", json!({}), None),
         plain("authority.autonomy_set", json!({}), None),
         plain("authority.halt_set", json!({}), None),
@@ -5429,7 +5437,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("decks.animate", json!({}), None),
         plain("decks.slide_preview", json!({}), None),
         plain("decks.templates", json!({}), None),
+        plain("development_projects.deploy", json!({}), None),
         plain("development_projects.github_state", json!({}), None),
+        plain("development_projects.live_verify", json!({}), None),
         plain("development_projects.sync_github", json!({}), None),
         plain("discovery.citations", json!({}), None),
         plain("discovery.get", json!({}), None),
@@ -5446,6 +5456,44 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("epics.list", json!({}), None),
         plain("epics.transition", json!({}), None),
         plain("epics.update", json!({}), None),
+        plain("erp.commitment_cancel", json!({}), None),
+        plain("erp.commitment_create", json!({}), None),
+        plain("erp.commitment_get", json!({}), None),
+        plain("erp.commitment_list", json!({}), None),
+        plain("erp.commitment_settle", json!({}), None),
+        plain("erp.commitment_update", json!({}), None),
+        plain("erp.contract_activate", json!({}), None),
+        plain("erp.contract_cancel", json!({}), None),
+        plain("erp.contract_close", json!({}), None),
+        plain("erp.contract_create", json!({}), None),
+        plain("erp.contract_get", json!({}), None),
+        plain("erp.contract_list", json!({}), None),
+        plain("erp.contract_update", json!({}), None),
+        plain("erp.delivery_accept", json!({}), None),
+        plain("erp.delivery_create", json!({}), None),
+        plain("erp.delivery_get", json!({}), None),
+        plain("erp.delivery_list", json!({}), None),
+        plain("erp.delivery_problem", json!({}), None),
+        plain("erp.delivery_reject", json!({}), None),
+        plain("erp.delivery_update", json!({}), None),
+        plain("erp.invoice_create", json!({}), None),
+        plain("erp.invoice_get", json!({}), None),
+        plain("erp.invoice_issue", json!({}), None),
+        plain("erp.invoice_list", json!({}), None),
+        plain("erp.invoice_pay", json!({}), None),
+        plain("erp.invoice_update", json!({}), None),
+        plain("erp.invoice_void", json!({}), None),
+        plain("erp.party_create", json!({}), None),
+        plain("erp.party_get", json!({}), None),
+        plain("erp.party_list", json!({}), None),
+        plain("erp.party_update", json!({}), None),
+        plain("erp.payment_cancel", json!({}), None),
+        plain("erp.payment_capture", json!({}), None),
+        plain("erp.payment_create", json!({}), None),
+        plain("erp.payment_get", json!({}), None),
+        plain("erp.payment_list", json!({}), None),
+        plain("erp.payment_refund", json!({}), None),
+        plain("erp.payment_update", json!({}), None),
         plain("features.create", json!({}), None),
         plain("features.get", json!({}), None),
         plain("features.list", json!({}), None),
@@ -5516,6 +5564,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("improvements.baseline_get", json!({}), None),
         plain("improvements.baseline_list", json!({}), None),
         plain("improvements.baseline_upsert", json!({}), None),
+        plain("job_releases.preview_conflicts", json!({}), None),
+        plain("job_releases.withdraw", json!({}), None),
         plain("jobs.create", json!({}), None),
         plain("jobs.release", json!({}), None),
         plain("jobs.retire", json!({}), None),
@@ -5569,6 +5619,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("opportunity.step_document", json!({}), None),
         plain("ops.dependency_health", json!({}), None),
         plain("ops.host_metrics", json!({}), None),
+        plain("ops.metrics", json!({}), None),
         plain("ops.stack", json!({}), None),
         plain("pi_confidence_votes.cast", json!({}), None),
         plain("pi_confidence_votes.list", json!({}), None),
@@ -5582,6 +5633,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.update", json!({}), None),
         plain("pipeline.create", json!({}), None),
         plain("pipeline.get", json!({}), None),
+        plain("portfolio.recommend", json!({}), None),
+        plain("portfolio.recommendation_set_status", json!({}), None),
+        plain("portfolio.recommendations", json!({}), None),
         plain("pricing.basis_create", json!({}), None),
         plain("pricing.basis_get", json!({}), None),
         plain("pricing.basis_list", json!({}), None),
@@ -5641,6 +5695,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("review.artifacts", json!({}), None),
         plain("review.reject", json!({}), None),
         plain("review.waive", json!({}), None),
+        plain("runs.abandon", json!({}), None),
         plain("runs.context_get", json!({}), None),
         plain("runs.pause", json!({}), None),
         plain("runs.regenerate", json!({}), None),
@@ -7051,14 +7106,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("approval_policies.list", json!({}), None),
         plain(
             "approval_policies.get",
-            json!({"action": "ops.restart"}),
+            json!({"action": "ops.k8s_restart"}),
             None,
         ),
         // Writing the STRICT default is the one `set` that cannot affect any other sample: it
         // is what a tenant with no row already gets, so the round stays idempotent.
         plain(
             "approval_policies.set",
-            json!({"action": "ops.restart", "approval": "required", "self_approval": "forbidden"}),
+            json!({"action": "ops.k8s_restart", "approval": "required", "self_approval": "forbidden"}),
             None,
         ),
         // ── S06's comms surface ─────────────────────────────────────────────────────────
@@ -8983,24 +9038,28 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // lookup or any approval gate. That refusal — not a reachable cluster — is the parity
         // property for this family.
         //
-        // `ops.ci_status` is GitHub, not the cluster, so it keeps its direct read lane and
+        // `ops.git_ci_status` is GitHub, not the cluster, so it keeps its direct read lane and
         // answers the same typed `ci-unconfigured` refusal on both transports (the seeded
         // tenant has no repository binding or sealed credential).
         expecting(
             plain(
-                "ops.pods",
+                "ops.k8s_pods",
                 json!({"namespace": "conveyor", "label_selector": "app=conveyor"}),
                 None,
             ),
             403,
         ),
         expecting(
-            plain("ops.deployments", json!({"namespace": "conveyor"}), None),
+            plain(
+                "ops.k8s_deployments",
+                json!({"namespace": "conveyor"}),
+                None,
+            ),
             403,
         ),
         expecting(
             plain(
-                "ops.events",
+                "ops.k8s_events",
                 json!({"namespace": "conveyor", "limit": 10}),
                 None,
             ),
@@ -9008,18 +9067,26 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(
             plain(
-                "ops.logs",
+                "ops.k8s_logs",
                 json!({"namespace": "conveyor", "pod": "conveyor-worker", "tail": 50}),
                 None,
             ),
             403,
         ),
         expecting(
-            plain("ops.flux_status", json!({"namespace": "flux-system"}), None),
+            plain(
+                "ops.k8s_flux_status",
+                json!({"namespace": "flux-system"}),
+                None,
+            ),
             403,
         ),
         expecting(
-            plain("ops.ci_status", json!({"branch": "main", "limit": 5}), None),
+            plain(
+                "ops.git_ci_status",
+                json!({"branch": "main", "limit": 5}),
+                None,
+            ),
             503,
         ),
         // The three gated cluster writes: the direct door is the same `403 internal_action`,
@@ -9027,7 +9094,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // the broker.
         expecting(
             plain(
-                "ops.restart",
+                "ops.k8s_restart",
                 json!({"namespace": "conveyor", "deployment": "conveyor"}),
                 None,
             ),
@@ -9035,7 +9102,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(
             plain(
-                "ops.scale",
+                "ops.k8s_scale",
                 json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 2}),
                 None,
             ),
@@ -9043,7 +9110,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(
             plain(
-                "ops.rollback",
+                "ops.k8s_rollback",
                 json!({"namespace": "conveyor", "deployment": "conveyor"}),
                 None,
             ),
@@ -9097,7 +9164,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             plain(
                 "ops.mitigate",
                 json!({"incident_id": "00000000-0000-0000-0000-000000000000",
-                       "action": "ops.scale",
+                       "action": "ops.k8s_scale",
                        "input": {"namespace": "conveyor", "deployment": "conveyor",
                                  "replicas": 2}}),
                 None,
@@ -9124,7 +9191,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(
             plain(
-                "ops.flag_flip",
+                "ops.k8s_flag_flip",
                 json!({"namespace": "conveyor", "deployment": "conveyor",
                        "flag": "FEATURE_X", "value": "on"}),
                 None,
@@ -9159,7 +9226,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             404,
         ),
         // The restart names no approval, so the gate refuses BEFORE the registry is read: the
-        // destructive refusal is identical to `ops.restart`'s on both transports.
+        // destructive refusal is identical to `ops.k8s_restart`'s on both transports.
         expecting(
             plain(
                 "ops.host_restart_unit",
@@ -9361,9 +9428,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             404,
         ),
         // ── the job-storage path and the tool-grant writer ────────────────────────────────
-        // `storage.put` is a real round trip on the in-memory backend (`CONVEYOR_S3_BACKEND`,
-        // set before the server starts); `storage.get` samples the typed miss, because the
-        // sweep's samples do not share rows. The binding writer and `tools.resume|retire`
+        // `storage.put` resolves the tenant's sealed MinIO profile for the in-memory backend
+        // (`{"backend":"memory"}`, sealed in the fixture) and round-trips; `storage.get` samples
+        // the typed miss, because the sweep's samples do not share rows. The binding writer and
+        // `tools.resume|retire`
         // sample their typed refusals here: their happy paths are `tool_platform.rs`'s
         // fixture, and the transport invariant is that HTTP and MCP answer the same body.
         expecting(
@@ -11751,6 +11819,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     support::set_env("CONVEYOR_STRATA_INGEST_URL", &stub.base);
     // `storage.put` round-trips on object_store's in-memory backend; nothing leaves the process.
     support::set_env("CONVEYOR_S3_BACKEND", "memory");
+    support::seal_minio_profile(&pg, seeded.tenant).await;
     let running = support::Running::start(&pg).await;
     let mut mcp = support::Mcp::connect(&running, "dev:alice").await;
     // S06c: a task-capable action answers with a task, which rmcp refuses to a client that did
@@ -12146,7 +12215,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     // sweep would compare a 403 (HTTP) with an `isError` (MCP) and prove nothing about the bodies.
     // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a direct call
     // gets (the #958 closure for the cluster verbs, the unconfigured-client refusal for
-    // `ops.ci_status`), so waiving their gate would prove nothing about the sample's subject.
+    // `ops.git_ci_status`), so waiving their gate would prove nothing about the sample's subject.
     let mut tx = begin_scoped(&pg.owner, ctx.tenant)
         .await
         .expect("scope the earned waivers");

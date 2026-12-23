@@ -9,7 +9,7 @@ import { createBoardCard, getJson, invoke } from "./helpers";
 const READY_DOR = {
   independent: { met: true, evidence: "one project, one unit; no blocked-by link" },
   negotiable: { met: true, evidence: "the outcome is fixed; the layout settles at delivery" },
-  valuable: { met: true, evidence: "the register names the output in one place" },
+  valuable: { met: true, evidence: "so-that: the story names the benefit, the register lists the output in one place" },
   estimable: { met: true, evidence: "the baseline and every file are named" },
   small: { met: true, evidence: "one work package, one lane" },
   testable: { met: true, evidence: "every scenario carries a @verify id" },

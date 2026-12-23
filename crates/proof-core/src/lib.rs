@@ -138,24 +138,28 @@ pub enum RunStatus {
     Failed,
     /// Withdrawn before finishing; terminal.
     Cancelled,
+    /// Abandoned by explicit owner decision; terminal, refuses later transitions.
+    Abandoned,
 }
 
 impl RunStatus {
     /// Every status.
-    pub const ALL: [RunStatus; 6] = [
+    pub const ALL: [RunStatus; 7] = [
         RunStatus::Queued,
         RunStatus::Running,
         RunStatus::WaitingApproval,
         RunStatus::Succeeded,
         RunStatus::Failed,
         RunStatus::Cancelled,
+        RunStatus::Abandoned,
     ];
 
     /// The terminal statuses. A run that holds one accepts no transition.
-    pub const TERMINAL: [RunStatus; 3] = [
+    pub const TERMINAL: [RunStatus; 4] = [
         RunStatus::Succeeded,
         RunStatus::Failed,
         RunStatus::Cancelled,
+        RunStatus::Abandoned,
     ];
 
     /// The stored `run.status`.
@@ -167,6 +171,7 @@ impl RunStatus {
             RunStatus::Succeeded => "succeeded",
             RunStatus::Failed => "failed",
             RunStatus::Cancelled => "cancelled",
+            RunStatus::Abandoned => "abandoned",
         }
     }
 
@@ -176,7 +181,10 @@ impl RunStatus {
     /// case split, while a generic slice membership would not be modelled.
     pub fn is_terminal(self) -> bool {
         match self {
-            RunStatus::Succeeded | RunStatus::Failed | RunStatus::Cancelled => true,
+            RunStatus::Succeeded
+            | RunStatus::Failed
+            | RunStatus::Cancelled
+            | RunStatus::Abandoned => true,
             RunStatus::Queued | RunStatus::Running | RunStatus::WaitingApproval => false,
         }
     }
@@ -197,7 +205,10 @@ impl RunStatus {
             | (RunStatus::Running, RunStatus::Failed)
             | (RunStatus::Running, RunStatus::Cancelled)
             | (RunStatus::WaitingApproval, RunStatus::Running)
-            | (RunStatus::WaitingApproval, RunStatus::Cancelled) => true,
+            | (RunStatus::WaitingApproval, RunStatus::Cancelled)
+            | (RunStatus::Queued, RunStatus::Abandoned)
+            | (RunStatus::Running, RunStatus::Abandoned)
+            | (RunStatus::WaitingApproval, RunStatus::Abandoned) => true,
             _ => false,
         }
     }
@@ -773,6 +784,9 @@ pub enum Scope {
     StudioWrite,
     /// Propose a typed timeline patch with its rationale — never apply one.
     StudioPropose,
+    /// Write the governance ERP register (parties, contracts, commitments, invoices, payments,
+    /// deliveries) — #3355.
+    ErpWrite,
 }
 
 impl Scope {
@@ -785,7 +799,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 84] = [
+    pub const ALL: [Scope; 85] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -870,6 +884,7 @@ impl Scope {
         Scope::StudioRead,
         Scope::StudioWrite,
         Scope::StudioPropose,
+        Scope::ErpWrite,
     ];
 
     /// The wire spelling (`<resource>:<verb>`).
@@ -959,6 +974,7 @@ impl Scope {
             Self::StudioRead => "studio:read",
             Self::StudioWrite => "studio:write",
             Self::StudioPropose => "studio:propose",
+            Self::ErpWrite => "erp:write",
         }
     }
 
@@ -1052,7 +1068,8 @@ impl Scope {
             | Self::WorkflowsWrite
             | Self::CapabilitiesWrite
             | Self::KataWrite
-            | Self::LessonsWrite => member,
+            | Self::LessonsWrite
+            | Self::ErpWrite => member,
             Self::ChannelsWrite
             | Self::CataloguesWrite
             | Self::ActionsWrite

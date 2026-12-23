@@ -153,6 +153,10 @@
       "class": "write",
       "target": "crates/actions/tests/narration.rs::direction_and_cast_pin_round_trip"
     },
+    "authoring.ask": {
+      "class": "write",
+      "target": "crates/actions/tests/authoring_assistant.rs::ask_raises_an_approval_answered_by_decide"
+    },
     "authoring.draft": {
       "class": "write",
       "target": "crates/actions/tests/asset_review.rs::an_asset_never_widens_a_tool_grant"
@@ -165,13 +169,25 @@
       "class": "write",
       "target": "crates/actions/tests/authoring.rs::documents_yield_linked_procedure_and_policy_drafts"
     },
+    "authoring.proposal_accept": {
+      "class": "write",
+      "target": "crates/actions/tests/authoring_assistant.rs::proposal_accept_drafts_and_never_publishes"
+    },
     "authoring.publish": {
       "class": "write",
       "target": "crates/api/tests/meetings_authoring.rs::policy_publish_requires_review"
     },
+    "authoring.retire": {
+      "class": "write",
+      "target": "crates/actions/tests/retire_in_use.rs::retire_is_terminal_tears_down_and_hides"
+    },
     "authoring.review": {
       "class": "write",
       "target": "crates/actions/tests/authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions"
+    },
+    "authoring.waive": {
+      "class": "write",
+      "target": "crates/actions/tests/authoring_assistant.rs::waived_question_is_recorded_and_named"
     },
     "authority.grant": {
       "class": "write",
@@ -741,6 +757,54 @@
       "class": "write",
       "target": "crates/actions/tests/portfolio_governance.rs::funding_guardrail"
     },
+    "erp.commitment_cancel": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::terminal_states_and_refund_bound"
+    },
+    "erp.commitment_create": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::terminal_states_and_refund_bound"
+    },
+    "erp.commitment_settle": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::terminal_states_and_refund_bound"
+    },
+    "erp.commitment_update": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::terminal_states_and_refund_bound"
+    },
+    "erp.contract_create": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::erp_rows_are_tenant_isolated"
+    },
+    "erp.contract_update": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::erp_rows_are_tenant_isolated"
+    },
+    "erp.party_create": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::erp_rows_are_tenant_isolated"
+    },
+    "erp.party_update": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::erp_rows_are_tenant_isolated"
+    },
+    "erp.payment_capture": {
+      "class": "spend",
+      "target": "crates/actions/tests/erp.rs::terminal_states_and_refund_bound"
+    },
+    "erp.payment_create": {
+      "class": "spend",
+      "target": "crates/actions/tests/erp.rs::payment_requires_spend_budget_and_approval_audit_no_values"
+    },
+    "erp.payment_refund": {
+      "class": "spend",
+      "target": "crates/actions/tests/erp.rs::terminal_states_and_refund_bound"
+    },
+    "erp.payment_update": {
+      "class": "write",
+      "target": "crates/actions/tests/erp.rs::erp_rows_are_tenant_isolated"
+    },
     "eval_audits.start": {
       "class": "write",
       "target": "crates/actions/tests/eval_audits.rs::start_writes_one_queued_audit_and_one_job_and_refuses_a_foreign_version"
@@ -924,6 +988,10 @@
     "job_releases.retire": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
+    },
+    "job_releases.withdraw": {
+      "class": "write",
+      "target": "crates/actions/tests/release_withdraw.rs::withdrawn_release_leaves_lists_and_refuses_apply"
     },
     "jobs.create": {
       "class": "write",
@@ -1329,7 +1397,7 @@
       "class": "write",
       "target": "crates/api/tests/ops_incident.rs::an_incident_resolves_with_a_linked_postmortem"
     },
-    "ops.scale": {
+    "ops.k8s_scale": {
       "class": "destructive",
       "target": "crates/actions/tests/approval_policies.rs::a_waived_policy_covers_only_its_action"
     },
@@ -1372,6 +1440,10 @@
     "pm.status": {
       "class": "write",
       "target": "crates/api/tests/pm_status.rs::status_report_cites_live_baseline_and_gates"
+    },
+    "portfolio.recommendation_set_status": {
+      "class": "write",
+      "target": "crates/actions/tests/portfolio_recommend.rs::near_duplicate_catalogue_assets_unchanged"
     },
     "portfolios.create": {
       "class": "write",
@@ -2345,6 +2417,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "authoring.answer": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "authority.autonomy_set": {
       "class": "destructive",
       "reason": "the deployed manifest serves this action as destructive; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
@@ -2603,6 +2681,90 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
+    "erp.contract_activate": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.contract_cancel": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.contract_close": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.delivery_accept": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.delivery_create": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.delivery_problem": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.delivery_reject": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.delivery_update": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.invoice_create": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.invoice_issue": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.invoice_pay": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.invoice_update": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.invoice_void": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "erp.payment_cancel": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "github.actions_runs_cancel": {
       "class": "write",
       "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
@@ -2795,7 +2957,7 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
-    "ops.flag_flip": {
+    "ops.k8s_flag_flip": {
       "class": "destructive",
       "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
       "owner": "programme owner",
@@ -2807,13 +2969,13 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
-    "ops.restart": {
+    "ops.k8s_restart": {
       "class": "destructive",
       "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
-    "ops.rollback": {
+    "ops.k8s_rollback": {
       "class": "destructive",
       "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
       "owner": "programme owner",
@@ -2888,6 +3050,12 @@
     "run.gate": {
       "class": "write",
       "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "runs.abandon": {
+      "class": "write",
+      "reason": "new write action declared by this lane; no dedicated execution test yet \u2014 review at the standing interval",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },

@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-23T00:53:02Z"
+    "generated_at": "2026-12-23T03:05:02Z"
   },
   "issues": [
     {
@@ -126,15 +126,15 @@
       "title": "media: harden verify_recording probe scratch cleanup/capacity, its read-only TMPDIR test and the demo-film live proof harness",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3444",
-      "updatedAt": "2026-12-22T21:36:42Z",
+      "updatedAt": "2026-12-23T02:06:16Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "T15",
@@ -751,15 +751,15 @@
       "title": "media: prove the jeveration toolkit live with dated T14 receipts and publish it after #3431",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3439",
-      "updatedAt": "2026-12-22T19:27:40Z",
+      "updatedAt": "2026-12-23T02:09:09Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T14",
@@ -871,15 +871,15 @@
       "title": "docs(design): reconcile the toolkit fixture and STUDIO-SPEC counts with the seed and run DPT3.1 in CI",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3438",
-      "updatedAt": "2026-12-22T19:27:08Z",
+      "updatedAt": "2026-12-23T02:06:22Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "T18",
@@ -989,9 +989,9 @@
     {
       "number": 3437,
       "title": "media: browser- and ffmpeg-gated demo-film tests silently return instead of failing on a missing tool",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3437",
-      "updatedAt": "2026-12-22T22:34:14Z",
+      "updatedAt": "2026-12-23T02:01:33Z",
       "labels": [
         {
           "name": "unit",
@@ -1112,15 +1112,15 @@
       "title": "media: arm the media_producer live binding, record production toolkit proof and re-run the default pod-probe demo film",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3436",
-      "updatedAt": "2026-12-22T21:32:34Z",
+      "updatedAt": "2026-12-23T02:06:25Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "T15",
@@ -1502,9 +1502,9 @@
     {
       "number": 3433,
       "title": "fix: B-023 pilot research, dossier attribution and contract evidence integrity",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3433",
-      "updatedAt": "2026-12-22T23:24:18Z",
+      "updatedAt": "2026-12-23T02:57:01Z",
       "labels": [
         {
           "name": "unit",
@@ -1791,9 +1791,9 @@
     {
       "number": 3431,
       "title": "fix: tools.probe resolves BYO tenant service endpoints for published toolkits",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3431",
-      "updatedAt": "2026-12-22T20:30:45Z",
+      "updatedAt": "2026-12-23T01:31:17Z",
       "labels": [
         {
           "name": "unit",
@@ -9996,9 +9996,9 @@
     {
       "number": 3356,
       "title": "chore: adopt five agent-platform hardening mechanisms \u2014 endpoint truthfulness, retire in-use teardown, outbox idempotency and abandon guard, release withdrawal, readiness not_applicable",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3356",
-      "updatedAt": "2026-12-22T18:08:15Z",
+      "updatedAt": "2026-12-23T02:32:24Z",
       "labels": [
         {
           "name": "unit",
@@ -10292,9 +10292,9 @@
     {
       "number": 3355,
       "title": "feat: governance ERP register (parties, contracts, commitments, invoices, payments, deliveries) with internal-toolkit exposure",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3355",
-      "updatedAt": "2026-12-22T18:08:15Z",
+      "updatedAt": "2026-12-23T02:32:23Z",
       "labels": [
         {
           "name": "unit",
@@ -10537,9 +10537,9 @@
     {
       "number": 3354,
       "title": "feat: deterministic portfolio and catalogue recommendations (combine, split, unbound knowledge, low-value duplicate)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3354",
-      "updatedAt": "2026-12-22T18:08:14Z",
+      "updatedAt": "2026-12-23T02:32:23Z",
       "labels": [
         {
           "name": "unit",
@@ -10705,9 +10705,9 @@
     {
       "number": 3353,
       "title": "feat: \u00a75.7 authoring intake assistant \u2014 source upload and ingest, blocking doubts, evidence-checked classification and provenance",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3353",
-      "updatedAt": "2026-12-22T18:08:14Z",
+      "updatedAt": "2026-12-23T02:32:22Z",
       "labels": [
         {
           "name": "unit",
@@ -17923,9 +17923,9 @@
     {
       "number": 3286,
       "title": "media: publish the media_production toolkit and prove the demo-film chain on the deployed conveyor",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3286",
-      "updatedAt": "2026-12-23T00:26:36Z",
+      "updatedAt": "2026-12-23T02:05:26Z",
       "labels": [
         {
           "name": "unit",
@@ -32043,7 +32043,7 @@
       "title": "T20: record the closure evidence \u2014 web proof, live-Postgres read-back, the 17 outputs and the Phase-G review",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3142",
-      "updatedAt": "2026-12-23T00:11:37Z",
+      "updatedAt": "2026-12-23T02:52:09Z",
       "labels": [
         {
           "name": "unit",
@@ -32196,43 +32196,43 @@
         "dod": [
           {
             "scenario": "T20P1.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P1.1` exit 0 at the PR head (web run receipt recorded; U5 result no longer NOT-RUN or to record)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P1.1` exit 0 at the PR head (web run receipt recorded; U5 result no longer NOT-RUN or to record)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_closure_evidence.sh T20P1.1"
           },
           {
             "scenario": "T20P1.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P1.2` exit 0 at the PR head (live-Postgres read-back of 0119, 0121 and 0122 recorded)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P1.2` exit 0 at the PR head (live-Postgres read-back of 0119, 0121 and 0122 recorded)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_closure_evidence.sh T20P1.2"
           },
           {
             "scenario": "T20P1.3",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P1.3` exit 0 at the PR head (suite results and U2 HTTP refusal recorded; no to record left in evidence.md)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P1.3` exit 0 at the PR head (suite results and U2 HTTP refusal recorded; no to record left in evidence.md)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_closure_evidence.sh T20P1.3"
           },
           {
             "scenario": "T20P2.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P2.1` exit 0 at the PR head (all 17 rows carry live artefact ids and publication status read back from the record)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P2.1` exit 0 at the PR head (all 17 rows carry live artefact ids and publication status read back from the record)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_closure_evidence.sh T20P2.1"
           },
           {
             "scenario": "T20P2.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P2.2` exit 0 at the PR head (closure-review output published and recorded; supporting-document determination recorded)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P2.2` exit 0 at the PR head (closure-review output published and recorded; supporting-document determination recorded)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_closure_evidence.sh T20P2.2"
           },
           {
             "scenario": "T20P3.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P3.1` exit 0 at the PR head (live Phase-G compliance_reviews row read back; compliance-review.md carries the verdict)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P3.1` exit 0 at the PR head (live Phase-G compliance_reviews row read back; compliance-review.md carries the verdict)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_closure_evidence.sh T20P3.1"
           },
           {
             "scenario": "T20P3.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P3.2` exit 0 at the PR head (closure review completed from recorded evidence; no to record remains; agrees with live row and rollup #1256)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t20_closure_evidence.sh T20P3.2` exit 0 at the PR head (closure review completed from recorded evidence; no to record remains; agrees with live row and rollup #1256)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_closure_evidence.sh T20P3.2"
           }
@@ -32278,7 +32278,7 @@
       "title": "T18: the L1\u2013L4 delivery view \u2014 Gantt, work-package route, architecture artefacts, work.progress",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3141",
-      "updatedAt": "2026-12-23T00:11:35Z",
+      "updatedAt": "2026-12-23T02:52:08Z",
       "labels": [
         {
           "name": "unit",
@@ -32487,67 +32487,67 @@
         "dod": [
           {
             "scenario": "VIEWP1.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the new harness records the L1 portfolio Gantt and \"no dated activity\" assertion at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the new harness records the L1 portfolio Gantt and \"no dated activity\" assertion at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP1.1"
           },
           {
             "scenario": "VIEWP1.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the new harness records the L3 project Gantt, dashed planned-track and undated-row assertions at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the new harness records the L3 project Gantt, dashed planned-track and undated-row assertions at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP1.2"
           },
           {
             "scenario": "VIEWP1.3",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the updated portfolio spec and harness record the rendered Gantt region and absence of a zero-Gantt assertion at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the updated portfolio spec and harness record the rendered Gantt region and absence of a zero-Gantt assertion at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP1.3"
           },
           {
             "scenario": "VIEWP2.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the new harness records the `/projects/:project_id/wp/:card_id` L4 board rendering and project scoping at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the new harness records the `/projects/:project_id/wp/:card_id` L4 board rendering and project scoping at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP2.1"
           },
           {
             "scenario": "VIEWP2.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the new harness records the L4 row link navigating to the work-package route and the honest missing-card state at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the new harness records the L4 row link navigating to the work-package route and the honest missing-card state at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP2.2"
           },
           {
             "scenario": "VIEWP2.3",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the re-frozen walk census, walk feature route and `build-web-coverage --check` result are recorded at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the re-frozen walk census, walk feature route and `build-web-coverage --check` result are recorded at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP2.3"
           },
           {
             "scenario": "VIEWP3.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the new harness records the type card, diagram entries, caption and unrecorded-notation/document assertions at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the new harness records the type card, diagram entries, caption and unrecorded-notation/document assertions at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP3.1"
           },
           {
             "scenario": "VIEWP3.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the new harness records the diagram-type counts, untyped count, three notations and empty-state assertions at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the new harness records the diagram-type counts, untyped count, three notations and empty-state assertions at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP3.2"
           },
           {
             "scenario": "VIEWP4.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the new harness records the server-read `work.progress` display at portfolio, programme, tranche, project and card levels at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the new harness records the server-read `work.progress` display at portfolio, programme, tranche, project and card levels at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP4.1"
           },
           {
             "scenario": "VIEWP4.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the new harness records the empty, `done_unproven`, `inconsistent` and execution-only assertions at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the new harness records the empty, `done_unproven`, `inconsistent` and execution-only assertions at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP4.2"
           },
           {
             "scenario": "VIEWP4.3",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 the updated portfolio spec and harness record the displayed `work.progress` counts and the absence of a zero-Gantt assertion at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 the updated portfolio spec and harness record the displayed `work.progress` counts and the absence of a zero-Gantt assertion at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_delivery_view.sh VIEWP4.3"
           }
@@ -32609,7 +32609,7 @@
       "title": "T1/T2: enforce the declared rules \u2014 shared_config inheritance, full trace chain, rule-based app-side INVEST DoR, mandatory laya and seeded decision policies",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3140",
-      "updatedAt": "2026-12-23T00:11:33Z",
+      "updatedAt": "2026-12-23T02:52:05Z",
       "labels": [
         {
           "name": "unit",
@@ -32790,55 +32790,55 @@
         "dod": [
           {
             "scenario": "RULESP1.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1"
           },
           {
             "scenario": "RULESP1.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2"
           },
           {
             "scenario": "RULESP2.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1"
           },
           {
             "scenario": "RULESP2.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2"
           },
           {
             "scenario": "RULESP3.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1"
           },
           {
             "scenario": "RULESP3.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2"
           },
           {
             "scenario": "RULESP4.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.1"
           },
           {
             "scenario": "RULESP4.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.2"
           },
           {
             "scenario": "RULESP4.3",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.3` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.3` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.3"
           }
@@ -33590,7 +33590,7 @@
       "title": "T6/T7/T14: live delivery and operations proofs \u2014 deploy/rollback, pod-failure receipt and ops metrics, real scale receipts, delivery units",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3136",
-      "updatedAt": "2026-12-23T00:11:40Z",
+      "updatedAt": "2026-12-23T02:52:12Z",
       "labels": [
         {
           "name": "unit",
@@ -33758,49 +33758,49 @@
         "dod": [
           {
             "scenario": "OPSP1.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.1"
           },
           {
             "scenario": "OPSP1.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.2"
           },
           {
             "scenario": "OPSP2.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.1"
           },
           {
             "scenario": "OPSP2.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.2"
           },
           {
             "scenario": "OPSP3.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.1"
           },
           {
             "scenario": "OPSP3.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.2"
           },
           {
             "scenario": "OPSP4.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP4.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP4.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP4.1"
           },
           {
             "scenario": "OPSP4.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP4.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP4.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP4.2"
           }
@@ -33850,7 +33850,7 @@
       "title": "T10: operate SAFe and MSP on the live record \u2014 PI cadence, artefacts, tranche review evidence, benefits and transitions",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3134",
-      "updatedAt": "2026-12-23T00:11:42Z",
+      "updatedAt": "2026-12-23T02:52:14Z",
       "labels": [
         {
           "name": "unit",
@@ -34045,61 +34045,61 @@
         "dod": [
           {
             "scenario": "T10P1.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P1.1"
           },
           {
             "scenario": "T10P1.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P1.2"
           },
           {
             "scenario": "T10P1.3",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.3` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.3` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P1.3"
           },
           {
             "scenario": "T10P1.4",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.4` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.4` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P1.4"
           },
           {
             "scenario": "T10P1.5",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.5` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P1.5` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P1.5"
           },
           {
             "scenario": "T10P2.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.1` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.1` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P2.1"
           },
           {
             "scenario": "T10P2.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.2` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.2` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P2.2"
           },
           {
             "scenario": "T10P2.3",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.3` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.3` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P2.3"
           },
           {
             "scenario": "T10P2.4",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.4` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.4` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P2.4"
           },
           {
             "scenario": "T10P2.5",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.5` at the PR head",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t10_live_governance.sh T10P2.5` at the PR head",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t10_live_governance.sh T10P2.5"
           }
@@ -34157,7 +34157,7 @@
       "title": "T13: prove the tool platform \u2014 real S3 round trip, broker-only coding path, sealed credentials, per-tool metrics",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3133",
-      "updatedAt": "2026-12-23T00:11:31Z",
+      "updatedAt": "2026-12-23T02:52:03Z",
       "labels": [
         {
           "name": "unit",
@@ -34327,49 +34327,49 @@
         "dod": [
           {
             "scenario": "T13P1.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.1` exit 0 at the PR head (wire tests un-ignored, real S3 endpoint, `S3_WIRE_PROVEN`)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.1` exit 0 at the PR head (wire tests un-ignored, real S3 endpoint, `S3_WIRE_PROVEN`)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.1"
           },
           {
             "scenario": "T13P1.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2` exit 0 at the PR head (gate refuses `#[ignore]` mapped tests and binds the wire proof)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2` exit 0 at the PR head (gate refuses `#[ignore]` mapped tests and binds the wire proof)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2"
           },
           {
             "scenario": "T13P2.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.1` exit 0 at the PR head (all 28 coding actions refuse direct invocation 403 `internal_action`)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.1` exit 0 at the PR head (all 28 coding actions refuse direct invocation 403 `internal_action`)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.1"
           },
           {
             "scenario": "T13P2.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.2` exit 0 at the PR head (coding calls pass through `tools.call`, one `tool_call` row)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.2` exit 0 at the PR head (coding calls pass through `tools.call`, one `tool_call` row)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.2"
           },
           {
             "scenario": "T13P3.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.1` exit 0 at the PR head (sealed MinIO credential profile, no env fallback)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.1` exit 0 at the PR head (sealed MinIO credential profile, no env fallback)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.1"
           },
           {
             "scenario": "T13P3.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.2` exit 0 at the PR head (SSE-S3 always requested; `CONVEYOR_S3_SSE=none` removed from code and `prove-s3.sh`)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.2` exit 0 at the PR head (SSE-S3 always requested; `CONVEYOR_S3_SSE=none` removed from code and `prove-s3.sh`)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.2"
           },
           {
             "scenario": "T13P4.1",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.1` exit 0 at the PR head (`tools.usage` returns success rate, p95 latency, error classes and cost)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.1` exit 0 at the PR head (`tools.usage` returns success rate, p95 latency, error classes and cost)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.1"
           },
           {
             "scenario": "T13P4.2",
-            "evidence": "PASS at `9ddb6862919117d3447f9dc5c41dc5e60d9fb597` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.2` exit 0 at the PR head (window/refused/zero-use truth preserved)",
+            "evidence": "PASS at `a926220f1bbc5acc95fa30773a0e3665d5543294` \u2014 `bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.2` exit 0 at the PR head (window/refused/zero-use truth preserved)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.2"
           }

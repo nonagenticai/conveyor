@@ -28,6 +28,8 @@ pub mod app_review;
 pub mod architecture;
 // T17 (#87, SPEC_V2 §5.7, §10.4): the tenant asset authoring family.
 pub mod authoring;
+// #3356 P2: retire an authoring asset with in-use checks and secret teardown.
+pub mod authoring_retire;
 // S17: the benchmark harness — suites, runs, cases.
 pub mod benchmark;
 // #1735 P3: the benchmark sandbox tools — read/edit/run_tests in the per-case session, dispatched
@@ -95,6 +97,9 @@ pub mod artifact_store;
 pub mod documents;
 // #2377 U3: governed outbound email over the Microsoft 365 sender.
 pub mod email;
+// #3355: the governance ERP register (parties, contracts, commitments, invoices, payments,
+// deliveries).
+pub mod erp;
 pub mod eval;
 pub mod executor;
 pub mod feedback;
@@ -181,7 +186,7 @@ pub mod narration;
 // conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
 pub mod music;
 pub mod openapi;
-// T7 (#170): the cluster operations read family — `ops.pods|deployments|events|logs|flux_status|
+// T7 (#170): the cluster operations read family — `ops.k8s_pods|deployments|events|logs|flux_status|
 // ci_status`, served by the `conveyor-ops` client.
 pub mod ops;
 // T0 (SPEC_V2 §4, §10.4): the organisation spine — industries, the job catalogue, immutable
@@ -189,6 +194,8 @@ pub mod ops;
 pub mod organisation;
 // T20 U1 (#1130, SPEC_V2 §4.7): the position graph — seats, their chart and their refusals.
 pub mod portfolio;
+// #3354: deterministic portfolio and catalogue recommendations.
+pub mod portfolio_recommend;
 // T20 U2 (#1136, SPEC_V2 §4.7): the seat-authority actions over that graph.
 pub mod authority;
 pub mod positions;
@@ -265,6 +272,8 @@ pub mod tool_authoring;
 // T2 (SPEC_V2 §7): the decision ladder — `ladder.*` over `decision_policies.*`,
 // `refinements.*` and `laya_configs.*`.
 pub mod ladder;
+// SPEC_V2 §7.3: the mandatory laya decision path shared by the production cases.
+pub mod decision_case;
 // #1693: `verify.command` — the second scenario executor, a non-browser argv command.
 pub mod verify;
 pub mod views;

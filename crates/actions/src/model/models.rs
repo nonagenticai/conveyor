@@ -98,7 +98,7 @@ async fn models_create(
     // A model's profile is fixed for its lifetime, so an unknown pair is refused here and
     // never re-defaulted later.
     profile_or_refuse(&input.language, &input.language_version)?;
-    // 0242's model_scope_anchor_check: at most one of project_id / programme_id / portfolio_id.
+    // 0270's model_scope_anchor_check: at most one of project_id / programme_id / portfolio_id.
     anchors_or_refuse(input.project_id, input.programme_id, input.portfolio_id)?;
 
     let record = store::model::create_model_tx(

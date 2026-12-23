@@ -76,6 +76,8 @@ pub mod approval_policy;
 pub mod audit;
 // T17 (#87, SPEC_V2 §5.7): the authoring intake, draft, review and publish lifecycle.
 pub mod authoring;
+/// #3356 P2: retire an authoring asset with in-use checks and secret teardown.
+pub mod authoring_retire;
 pub mod benchmark;
 // R09 (#1979): the typed blog evidence ledger — claims, artefacts, open questions, beat-to-claim
 // article evidence and the review record over the five tables 0167 creates.
@@ -185,6 +187,8 @@ pub mod memory;
 pub mod memory_records;
 // T11 (SPEC_V2 §7.5, §11.9; issue #84): the metrics read models, the versioned threshold
 // configuration and the reconciliation record — no metric is stored (D37).
+/// #3355: the governance ERP register.
+pub mod erp;
 pub mod metrics;
 pub mod migrate;
 pub mod model;
@@ -200,6 +204,8 @@ pub mod portfolio;
 /// The SAFe portfolio governance instruments (#1595 P5): strategic themes and the
 /// value-stream budgets the epic funding guardrail reads.
 pub mod portfolio_governance;
+/// #3354: deterministic portfolio and catalogue recommendations.
+pub mod portfolio_recommend;
 /// The SAFe PI commitment half (#1595 P4): PI objectives, ROAM risks and confidence votes,
 /// with their cadence's ART and the team-membership check.
 pub mod safe_cadence;
@@ -209,6 +215,8 @@ pub mod safe_levels;
 /// The SAFe work-item taxonomy (#1595 P3): business capabilities, epics, features and the
 /// story→feature link.
 pub mod safe_work_items;
+/// SPEC_V2 §7.3: the seeded default decision policies and option sets.
+pub mod seed_ladder;
 // conveyor#2671: sources, extracted passages and the seven-state transformation chain.
 pub mod source;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.

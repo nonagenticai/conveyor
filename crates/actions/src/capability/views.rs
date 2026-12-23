@@ -51,6 +51,10 @@ pub struct CapabilityOut {
 /// `ready`/`blocking` are computed on read by `capability::readiness` — the SAME projection
 /// `process_runs.start` refuses on (`409 capability_not_ready`). `blocking[]` is CONTRACT §17's
 /// name for the set; its elements are the API-wide `FieldError` the 409 carries as `errors[]`.
+///
+/// `readiness` is the additive summary of the same computation: `status` is
+/// `ready | blocked | not_applicable`, `counts` are the required-check tallies (all zero when
+/// `not_applicable`) and `detail` is a concrete sentence naming what the status means.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct CapabilityDetailOut {
     /// The capability itself.
@@ -65,10 +69,36 @@ pub struct CapabilityDetailOut {
     pub catalogue: Option<CapabilityCatalogueOut>,
     /// The packs bound to it, in pack-key order.
     pub knowledge: Vec<KnowledgeOut>,
-    /// Whether the capability may start a run now.
+    /// Whether the capability may start a run now (true for `ready` and `not_applicable`).
     pub ready: bool,
-    /// The blocking reasons; empty exactly when `ready` is true.
+    /// The blocking reasons; empty when `ready` is true or the readiness is `not_applicable`.
     pub blocking: Vec<crate::spec::FieldError>,
+    /// The readiness summary: status, required-check counts and a concrete detail.
+    pub readiness: ReadinessOut,
+}
+
+/// The readiness summary carried by `capabilities.get`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReadinessOut {
+    /// `ready | blocked | not_applicable`.
+    pub status: String,
+    /// The required-check counts; all zero when `status` is `not_applicable`.
+    pub counts: ReadinessCountsOut,
+    /// A concrete sentence naming what the status means.
+    pub detail: String,
+}
+
+/// The required-check counts behind a readiness status.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReadinessCountsOut {
+    /// Required checks that applied to this capability.
+    pub required: u32,
+    /// Required checks that passed.
+    pub passed: u32,
+    /// Required checks that failed (one per blocking reason).
+    pub blocking: u32,
+    /// Required checks not yet run; always `0` (readiness is synchronous).
+    pub todo: u32,
 }
 
 /// One capability → pack binding.

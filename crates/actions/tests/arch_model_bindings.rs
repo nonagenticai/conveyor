@@ -1567,7 +1567,7 @@ async fn cu6_store_carries_model_anchors_and_enforces_at_most_one() {
     assert_eq!(detached.project_id, None);
     tx.rollback().await.expect("rollback");
 
-    // 0242's model_scope_anchor_check refuses two anchors even with RLS bypassed.
+    // 0270's model_scope_anchor_check refuses two anchors even with RLS bypassed.
     let error = sqlx::query(
         "INSERT INTO model
              (tenant_id, language, language_version, title, programme_id, portfolio_id)
@@ -1959,7 +1959,7 @@ async fn cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear() {
     assert_absent(output(&switched), "programme_id");
     assert_absent(output(&switched), "portfolio_id");
 
-    // 0242's CHECK is still the backstop for a direct write.
+    // 0270's CHECK is still the backstop for a direct write.
     let error = sqlx::query(
         "INSERT INTO model
              (tenant_id, language, language_version, title, programme_id, portfolio_id)

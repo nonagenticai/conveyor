@@ -411,6 +411,16 @@ pub struct TraceViewRootOut {
     pub card_id: Option<String>,
 }
 
+/// One node reachable from the trace view's root along `trace_link` edges.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TraceViewNodeOut {
+    /// One of the trace end types (`governed_asset`, `architecture_artifact`,
+    /// `architecture_contract`, `wbs_node`, `card`, `run`, `approval`, …).
+    pub node_type: String,
+    /// The row id in that end type's table.
+    pub id: String,
+}
+
 /// One card in a trace view.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct TraceViewCardOut {
@@ -493,6 +503,8 @@ pub struct TraceViewEvidenceOut {
 pub struct TraceViewOut {
     /// The root row.
     pub root: TraceViewRootOut,
+    /// Every node reachable from the root along the §8.5 trace chain.
+    pub nodes: Vec<TraceViewNodeOut>,
     /// The cards the root reaches.
     pub cards: Vec<TraceViewCardOut>,
     /// The runs on those cards, newest first.

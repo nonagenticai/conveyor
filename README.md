@@ -322,7 +322,7 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `SERVICE_TOKEN_URL` | Secure-apps S2S token endpoint | — | no |
 | `TELEGRAM_GEORGE_USER_ID` | Legacy alias for CONVEYOR_SIGNUP_APPROVER_IDS | — | no |
 
-Repository issue reads (`GET /api/issues`) and `ops.ci_status` resolve the caller tenant's
+Repository issue reads (`GET /api/issues`) and `ops.git_ci_status` resolve the caller tenant's
 registered repository (`repository` row plus the sealed `secret` named by its
 `credential_secret_id`, the credential alias) — they never fall back to a platform repository
 or the retired `CONVEYOR_CI_TOKEN`. A tenant with no registered repository or no usable sealed
@@ -336,7 +336,7 @@ roles from `scripts/db-roles.sql`, and `CONVEYOR_SECRET_KEK` is a base64 32-byte
 key that exists only so repository and CI sealed credentials can be exercised locally.
 
 - **GitHub endpoint (disabled in dev):** `GITHUB_READ_TOKEN` is unset and no tenant repository
-  credential is seeded; `/api/issues` refuses `issue-registry-unconfigured` and `ops.ci_status`
+  credential is seeded; `/api/issues` refuses `issue-registry-unconfigured` and `ops.git_ci_status`
   refuses `ci-unconfigured`. Point `CONVEYOR_GITHUB_API_BASE` at a local stub when exercising
   the repository binding locally.
 - **Coding endpoint (disabled in dev):** `CONVEYOR_EXTERNAL_CODING_URL` is unset, so coding

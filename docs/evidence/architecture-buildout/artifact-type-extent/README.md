@@ -103,7 +103,7 @@ ALTER TABLE artifact_type
 - **Expand-only and RLS-safe backfill.** One nullable column plus a CHECK every existing row
   satisfies (all existing rows are NULL before the backfill); no table/column is dropped or
   renamed. The UPDATE mapping runs with `ALTER TABLE artifact_type NO FORCE ROW LEVEL
-  SECURITY;` and restores `FORCE ROW LEVEL SECURITY` afterwards (the 0102/0117/0243 pattern);
+  SECURITY;` and restores `FORCE ROW LEVEL SECURITY` afterwards (the 0102/0117/0271 pattern);
   the statement is idempotent (`ADD COLUMN IF NOT EXISTS`, `WHERE t.chart_extent IS NULL`).
 
 ## 4. Grounded backfill mapping

@@ -11,13 +11,13 @@
     "mode": "local-only; no commit, push, GitHub write, migration or live write executed"
   },
   "migration": {
-    "path": "migrations/0245_drop_business_capability.sql",
+    "path": "migrations/0273_drop_business_capability.sql",
     "version": 245,
     "description": "drop business capability",
     "kind": "contract (non-additive)",
     "statements": ["DROP TABLE business_capability;"],
     "cascade": false,
-    "renumbering": "issue planned 0228; next free id at pickup was 0245 (0244 was the highest migration)",
+    "renumbering": "issue planned 0228; next free id at pickup was 0273 (0272 was the highest migration)",
     "dependencies_in_schema": "only inbound FK is the self-parent FK in 0145; its indexes, RLS policy, constraints, comment and grants fall with the table; no view or other table references it",
     "historical_migrations_untouched": [
       "migrations/0145_safe_work_items.sql",

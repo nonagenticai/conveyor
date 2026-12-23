@@ -49,7 +49,7 @@
     "action_citation": "docs/plans/architecture/preliminary/architecture-skills-framework.md:115",
     "status": "pending",
     "owner_role": "architect",
-    "owner_role_citation": "migrations/0239_skill_assessment_links.sql:19",
+    "owner_role_citation": "migrations/0267_skill_assessment_links.sql:19",
     "board_or_owner_adoption": "pending",
     "live_assessment_row_written": false,
     "note": "No architecture_skill_assessment row is written by this pack. Live adoption via architecture.skills_assess is pending; the Board/owner decides; this assessment is prepared, not live."

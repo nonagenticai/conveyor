@@ -12,6 +12,8 @@
 //! read decides whether a spec exists. `cards.spec_put` emits no card event, so the panel
 //! refetches itself after a write.
 
+use std::collections::{HashMap, HashSet};
+
 use leptos::prelude::*;
 use serde_json::{Value, json};
 
@@ -241,9 +243,22 @@ pub fn WorkPackagePanel(
     applicable: Signal<bool>,
     // A document the host already read (`cards.get`); the panel's own read still runs.
     initial: Option<WorkPackageSpecOut>,
+    // The L4 board host names the project and the card's meta, so the panel can render the
+    // card's architecture artefacts from `architecture.artifacts_*` (SPEC_V2 §10.5.9).
+    #[prop(optional)] project_id: Option<String>,
+    #[prop(optional)] card_meta: Option<Value>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let has_put = ctx.has_action("cards.spec_put");
+    // The package's artefact key (the materialised rework package writes `meta.artefact`).
+    let artefact_key = card_meta
+        .as_ref()
+        .and_then(|meta| meta.get("artefact"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or_default()
+        .to_owned();
+    let artefacts_project = project_id.clone();
 
     // Outer `None` = not read yet; inner `None` = the card has no spec.
     let loaded = RwSignal::new(initial.map(Some));
@@ -490,6 +505,9 @@ pub fn WorkPackagePanel(
                         })}
                     </div>
                     {body}
+                    {artefacts_project.clone().map(|pid| view! {
+                        <WorkPackageArtefacts project_id=pid artefact_key=artefact_key.clone()/>
+                    })}
                     {move || notice.get().map(|text| view! {
                         <p class="notice" role="alert">{text}</p>
                     })}
@@ -499,5 +517,550 @@ pub fn WorkPackagePanel(
                 </section>
             }.into_any()
         }}
+    }
+}
+
+// ── the work package's architecture artefacts (SPEC_V2 §10.5.9) ─────────────────────────────
+
+fn str_field<'a>(row: &'a Value, key: &str) -> &'a str {
+    row.get(key).and_then(Value::as_str).unwrap_or_default()
+}
+
+/// Fold a key or display name for matching: lower-case, non-alphanumerics collapsed to `_`,
+/// the same fold the design reference applies to a rework package's `artefact` key.
+fn fold_key(value: &str) -> String {
+    let mut out = String::new();
+    let mut separator = false;
+    for ch in value.chars() {
+        if ch.is_ascii_alphanumeric() {
+            if separator && !out.is_empty() {
+                out.push('_');
+            }
+            separator = false;
+            out.push(ch.to_ascii_lowercase());
+        } else {
+            separator = true;
+        }
+    }
+    out
+}
+
+/// The recorded notation, else the notation the viewpoint names, else "notation not recorded".
+/// A `diagram_kind` alone never invents a notation.
+fn notation_of(meta: &Value) -> (String, bool) {
+    if let Some(explicit) = meta
+        .get("notation")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        return (explicit.to_owned(), true);
+    }
+    if let Some(viewpoint) = meta
+        .get("viewpoint")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        let lower = viewpoint.to_ascii_lowercase();
+        for prefix in ["archimate", "uml", "bpmn"] {
+            if lower.starts_with(prefix) {
+                let display = match prefix {
+                    "archimate" => "ArchiMate",
+                    "uml" => "UML",
+                    _ => "BPMN",
+                };
+                let mut out = display.to_owned();
+                let rest = viewpoint[prefix.len()..].trim_start();
+                let number: String = rest
+                    .chars()
+                    .take_while(|c| c.is_ascii_digit() || *c == '.')
+                    .collect();
+                if !number.is_empty() {
+                    out.push(' ');
+                    out.push_str(&number);
+                }
+                return (out, true);
+            }
+        }
+    }
+    ("notation not recorded".to_owned(), false)
+}
+
+/// An entry's description: `axis_b` when recorded, else the sentence carried under a value's
+/// named key, else its compact JSON — never invented.
+fn entry_description(entry: &Value) -> String {
+    let axis_b = str_field(entry, "axis_b").trim();
+    if !axis_b.is_empty() {
+        return axis_b.to_owned();
+    }
+    match entry.get("value").cloned().unwrap_or(Value::Null) {
+        Value::String(text) => text,
+        Value::Number(number) => number.to_string(),
+        Value::Null => String::new(),
+        other => {
+            for key in [
+                "note",
+                "statement",
+                "decision",
+                "evidence",
+                "description",
+                "source",
+            ] {
+                if let Some(text) = other
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                {
+                    return text.to_owned();
+                }
+            }
+            other.to_string()
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+struct ArtefactData {
+    standard: Vec<Value>,
+    artefacts: Vec<Value>,
+    entries: HashMap<String, Vec<Value>>,
+}
+
+async fn load_artefacts(ctx: AppCtx, project_id: &str) -> Result<ArtefactData, ApiError> {
+    let client = ctx.client();
+    let mut standard = Vec::new();
+    if ctx.has_action("architecture.profile_get") {
+        let invocation = client
+            .invoke(
+                "architecture.profile_get",
+                json!({}),
+                InvokeOptions::default(),
+            )
+            .await?;
+        standard = invocation
+            .output
+            .get("standard")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+    }
+    let mut artefacts = Vec::new();
+    if ctx.has_action("architecture.artifacts_list") {
+        let invocation = client
+            .invoke(
+                "architecture.artifacts_list",
+                json!({}),
+                InvokeOptions::default(),
+            )
+            .await?;
+        artefacts = invocation
+            .output
+            .get("items")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+    }
+    let mut entries: HashMap<String, Vec<Value>> = HashMap::new();
+    if ctx.has_action("architecture.artifacts_entries") {
+        for art in &artefacts {
+            if str_field(art, "artifact_kind") != "diagram" {
+                continue;
+            }
+            if str_field(art, "project_id") != project_id {
+                continue;
+            }
+            let id = str_field(art, "id");
+            if id.is_empty() {
+                continue;
+            }
+            if let Ok(invocation) = client
+                .invoke(
+                    "architecture.artifacts_entries",
+                    json!({ "id": id }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                let rows = invocation
+                    .output
+                    .get("items")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                entries.insert(id.to_owned(), rows);
+            }
+        }
+    }
+    Ok(ArtefactData {
+        standard,
+        artefacts,
+        entries,
+    })
+}
+
+/// The work package's architecture artefacts by type: the package's standard diagram type card
+/// (or the honest "not a diagram type" line), the project's diagram artefacts drawn from their
+/// own entries with a caption, and the Artefact repository view (standard diagram-type counts
+/// including untyped, and the three notations). Reads `architecture.artifacts_*`; no fixture.
+#[component]
+fn WorkPackageArtefacts(project_id: String, artefact_key: String) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let repo_open = RwSignal::new(false);
+    let project_for_load = project_id.clone();
+    let data = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let project_id = project_for_load.clone();
+        async move { load_artefacts(ctx, &project_id).await }
+    });
+    let retry = Callback::new(move |_| data.refetch());
+
+    view! {
+        <section class="panel" data-testid="work-package-artefacts">
+            <div class="panel-head">
+                <h2>"Architecture artefacts"</h2>
+                <button
+                    type="button"
+                    class="btn small"
+                    data-testid="wp-artefact-repository-toggle"
+                    on:click=move |_| repo_open.update(|open| *open = !*open)
+                >
+                    {move || if repo_open.get() { "Hide artefact repository" } else { "Artefact repository" }}
+                </button>
+            </div>
+            {move || match data.get() {
+                None => view! { <p class="muted">"Reading architecture artefacts…"</p> }.into_any(),
+                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                Some(Ok(data)) => {
+                    let standard = data.standard.clone();
+                    let entries = data.entries.clone();
+                    let package_key = artefact_key.trim().to_owned();
+                    let folded = fold_key(&package_key);
+                    let package_row = standard
+                        .iter()
+                        .find(|row| {
+                            let key = str_field(row, "key");
+                            let name = str_field(row, "name");
+                            !key.is_empty()
+                                && (fold_key(key) == folded || fold_key(name) == folded)
+                        })
+                        .cloned();
+                    let package_view = if package_key.is_empty() {
+                        view! {
+                            <p class="muted" data-testid="diagram-package-none">
+                                "This work package names no package artefact key."
+                            </p>
+                        }
+                        .into_any()
+                    } else if let Some(row) = package_row {
+                        if str_field(&row, "artifact_kind") == "diagram" {
+                            view! {
+                                <div
+                                    class="diagram-package-card"
+                                    data-testid="diagram-package-card"
+                                    data-type=str_field(&row, "key").to_owned()
+                                >
+                                    <span class="rail-label">"Diagram artefact"</span>
+                                    <article class="diagram-type-card">
+                                        <h4>{str_field(&row, "name").to_owned()}</h4>
+                                        <p class="mono">{str_field(&row, "key").to_owned()}</p>
+                                        <p class="muted">
+                                            {format!(
+                                                "phase {} · plateau {}",
+                                                str_field(&row, "phase_code"),
+                                                str_field(&row, "plateau"),
+                                            )}
+                                        </p>
+                                    </article>
+                                </div>
+                            }
+                            .into_any()
+                        } else {
+                            let kind = str_field(&row, "artifact_kind").to_owned();
+                            view! {
+                                <p class="diagram-package-none muted" data-testid="diagram-package-none">
+                                    "This package's artefact "
+                                    <span class="mono">{package_key.clone()}</span>
+                                    {format!(
+                                        " is not a standard diagram type ({kind}); it produces no diagram artefact."
+                                    )}
+                                </p>
+                            }
+                            .into_any()
+                        }
+                    } else {
+                        view! {
+                            <p class="diagram-package-none muted" data-testid="diagram-package-none">
+                                "This package's artefact "
+                                <span class="mono">{package_key.clone()}</span>
+                                " is not a standard diagram type; it produces no diagram artefact."
+                            </p>
+                        }
+                        .into_any()
+                    };
+
+                    let project_diagrams: Vec<Value> = data
+                        .artefacts
+                        .iter()
+                        .filter(|art| {
+                            str_field(art, "artifact_kind") == "diagram"
+                                && str_field(art, "project_id") == project_id.as_str()
+                        })
+                        .cloned()
+                        .collect();
+                    let project_view = if project_diagrams.is_empty() {
+                        view! {
+                            <p class="muted" data-testid="diagram-artefacts-empty">
+                                "No diagram artefact is recorded for this project."
+                            </p>
+                        }
+                        .into_any()
+                    } else {
+                        view! {
+                            <div data-testid="diagram-artefacts">
+                                {project_diagrams.into_iter().map(|art| {
+                                    let id = str_field(&art, "id").to_owned();
+                                    let title = str_field(&art, "title").to_owned();
+                                    let type_name = art
+                                        .get("artifact_type_id")
+                                        .and_then(Value::as_str)
+                                        .and_then(|tid| {
+                                            standard.iter().find(|row| {
+                                                row.get("id").and_then(Value::as_str) == Some(tid)
+                                            })
+                                        })
+                                        .map(|row| str_field(row, "name").to_owned())
+                                        .filter(|name| !name.is_empty())
+                                        .unwrap_or_else(|| "untyped (no standard row)".to_owned());
+                                    let meta = art.get("meta").cloned().unwrap_or(Value::Null);
+                                    let (notation, notation_recorded) = notation_of(&meta);
+                                    let viewpoint = meta
+                                        .get("viewpoint")
+                                        .and_then(Value::as_str)
+                                        .map(str::trim)
+                                        .unwrap_or_default()
+                                        .to_owned();
+                                    let diagram_kind = meta
+                                        .get("diagram_kind")
+                                        .and_then(Value::as_str)
+                                        .map(str::trim)
+                                        .unwrap_or_default()
+                                        .to_owned();
+                                    let document = art
+                                        .get("document_id")
+                                        .and_then(Value::as_str)
+                                        .map(|value| format!("document {}", short_id(Some(value))))
+                                        .unwrap_or_else(|| "no document linked".to_owned());
+                                    let mut parts = vec![
+                                        format!("Type {type_name}"),
+                                        format!("phase {}", str_field(&art, "phase_code")),
+                                        format!("plateau {}", str_field(&art, "plateau")),
+                                        format!("notation {notation}"),
+                                    ];
+                                    if !viewpoint.is_empty() {
+                                        parts.push(format!("viewpoint {viewpoint}"));
+                                    }
+                                    if !diagram_kind.is_empty() {
+                                        parts.push(format!("diagram kind {diagram_kind}"));
+                                    }
+                                    parts.push(document);
+                                    let caption = parts.join(" · ");
+                                    let rows = entries.get(&id).cloned().unwrap_or_default();
+                                    let drawing = if rows.is_empty() {
+                                        view! {
+                                            <p class="muted" data-testid="diagram-no-entries">
+                                                "This diagram records no entries, so there is nothing to draw; its row and metadata remain below."
+                                            </p>
+                                        }
+                                        .into_any()
+                                    } else {
+                                        view! {
+                                            <div
+                                                class="diagram-view"
+                                                data-testid="diagram-drawing"
+                                                role="img"
+                                                aria-label=title.clone()
+                                            >
+                                                {rows.into_iter().map(|entry| {
+                                                    let element = str_field(&entry, "axis_a").trim().to_owned();
+                                                    let description = entry_description(&entry);
+                                                    view! {
+                                                        <div class="diagram-row">
+                                                            <span class="diagram-node">{element}</span>
+                                                            <span class="diagram-edge">"→"</span>
+                                                            <span class="diagram-node detail">{description}</span>
+                                                        </div>
+                                                    }
+                                                }).collect_view()}
+                                            </div>
+                                        }
+                                        .into_any()
+                                    };
+                                    view! {
+                                        <article
+                                            class="diagram-artefact"
+                                            data-testid="diagram-artefact"
+                                            data-artifact-id=id.clone()
+                                            data-artifact-type=type_name.clone()
+                                            data-notation-recorded=notation_recorded.to_string()
+                                        >
+                                            <h4>{title.clone()}</h4>
+                                            {drawing}
+                                            <p class="muted diagram-caption" data-testid="diagram-caption">
+                                                {caption}
+                                            </p>
+                                        </article>
+                                    }
+                                }).collect_view()}
+                            </div>
+                        }
+                        .into_any()
+                    };
+
+                    // The Artefact repository view counts the standard's diagram types over the
+                    // tenant's diagram artefacts, with the untyped count and the three notations.
+                    let standard_ids: HashSet<String> = standard
+                        .iter()
+                        .filter_map(|row| row.get("id").and_then(Value::as_str).map(str::to_owned))
+                        .collect();
+                    let diagrams: Vec<&Value> = data
+                        .artefacts
+                        .iter()
+                        .filter(|art| str_field(art, "artifact_kind") == "diagram")
+                        .collect();
+                    let diagram_count = diagrams.len();
+                    let untyped_count = diagrams
+                        .iter()
+                        .filter(|art| match art.get("artifact_type_id").and_then(Value::as_str) {
+                            Some(tid) => !standard_ids.contains(tid),
+                            None => true,
+                        })
+                        .count() as i64;
+                    let diagram_types: Vec<Value> = standard
+                        .iter()
+                        .filter(|row| str_field(row, "artifact_kind") == "diagram")
+                        .cloned()
+                        .collect();
+                    let type_counts: Vec<(String, String, String, String, i64)> = diagram_types
+                        .iter()
+                        .map(|row| {
+                            let id = str_field(row, "id").to_owned();
+                            let count = diagrams
+                                .iter()
+                                .filter(|art| {
+                                    art.get("artifact_type_id").and_then(Value::as_str)
+                                        == Some(id.as_str())
+                                })
+                                .count() as i64;
+                            (
+                                id,
+                                str_field(row, "name").to_owned(),
+                                str_field(row, "key").to_owned(),
+                                format!(
+                                    "phase {} · plateau {}",
+                                    str_field(row, "phase_code"),
+                                    str_field(row, "plateau"),
+                                ),
+                                count,
+                            )
+                        })
+                        .collect();
+                    let standard_present = !diagram_types.is_empty();
+                    let repository_view = move || {
+                        if !repo_open.get() {
+                            return ().into_any();
+                        }
+                        let counts = type_counts.clone();
+                        view! {
+                            <section class="panel" data-testid="wp-artefact-repository">
+                                <h3>"Artefact repository"</h3>
+                                {if diagram_count == 0 {
+                                    view! {
+                                        <p class="muted" data-testid="artefact-repository-empty">
+                                            "No diagram artefact exists in this tenant yet."
+                                        </p>
+                                    }
+                                    .into_any()
+                                } else {
+                                    ().into_any()
+                                }}
+                                {if standard_present {
+                                    view! {
+                                        <div class="diagram-gallery" data-testid="diagram-type-gallery">
+                                            {counts.into_iter().map(|(_id, name, type_key, meta, count)| {
+                                                let type_attr = type_key.clone();
+                                                let noun = if count == 1 { " artefact" } else { " artefacts" };
+                                                view! {
+                                                    <article
+                                                        class="diagram-type-card"
+                                                        data-testid="diagram-type-card"
+                                                        data-type=type_attr
+                                                    >
+                                                        <h4>{name}</h4>
+                                                        <p class="mono">{type_key}</p>
+                                                        <p class="muted">{meta}</p>
+                                                        <p>
+                                                            <strong>{count.to_string()}</strong>
+                                                            {noun}
+                                                        </p>
+                                                    </article>
+                                                }
+                                            }).collect_view()}
+                                            <article
+                                                class="diagram-type-card untyped"
+                                                data-testid="diagram-type-untyped"
+                                            >
+                                                <h4>"Untyped"</h4>
+                                                <p class="muted">"diagrams with no standard type"</p>
+                                                <p>
+                                                    <strong>{untyped_count.to_string()}</strong>
+                                                    {if untyped_count == 1 { " artefact" } else { " artefacts" }}
+                                                </p>
+                                            </article>
+                                        </div>
+                                    }
+                                    .into_any()
+                                } else {
+                                    view! {
+                                        <p class="muted" data-testid="artefact-standard-empty">
+                                            "No adopted artefact standard is recorded for this tenant."
+                                        </p>
+                                    }
+                                    .into_any()
+                                }}
+                                <p class="rail-label">"Notations the skills model in"</p>
+                                <ul class="diagram-legend" data-testid="diagram-legend">
+                                    <li>
+                                        <strong>"ArchiMate 3.2"</strong>
+                                        <span class="muted">" — capability → outcome, one layer at a time"</span>
+                                    </li>
+                                    <li>
+                                        <strong>"UML 2.5.1"</strong>
+                                        <span class="muted">" — class, package, component, use case and sequence"</span>
+                                    </li>
+                                    <li>
+                                        <strong>"BPMN 2.0"</strong>
+                                        <span class="muted">" — start event → task → gateway → end event"</span>
+                                    </li>
+                                </ul>
+                            </section>
+                        }
+                        .into_any()
+                    };
+
+                    view! {
+                        <div>
+                            <h3>"Package artefact type"</h3>
+                            {package_view}
+                            <h3>"Project diagram artefacts"</h3>
+                            {project_view}
+                            {repository_view}
+                        </div>
+                    }
+                    .into_any()
+                }
+            }}
+        </section>
     }
 }

@@ -8,7 +8,7 @@
   "status": "satisfied-by-committed-source",
   "live_written": false,
   "live_status": "live-pending",
-  "method": "Read-only comparison of committed sources at HEAD (2026-12-22): decision register, capability catalogue decision, TRACEABILITY, capability model, the capability catalogue Rust test and active-key list, the domain constant, migration 0240, and the absence of any catalogue seed/migration rows. No network, no clock, no database, no live row and no approval were touched; no code was changed. Verified offline by scripts/ci/tests/r04_catalogue_adoption.sh R04.1 and R04.2.",
+  "method": "Read-only comparison of committed sources at HEAD (2026-12-22): decision register, capability catalogue decision, TRACEABILITY, capability model, the capability catalogue Rust test and active-key list, the domain constant, migration 0268, and the absence of any catalogue seed/migration rows. No network, no clock, no database, no live row and no approval were touched; no code was changed. Verified offline by scripts/ci/tests/r04_catalogue_adoption.sh R04.1 and R04.2.",
   "references": {
     "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption.md",
     "decision_register": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md",
@@ -19,8 +19,8 @@
     "active_keys": "crates/actions/src/model/tools.rs",
     "domains": "crates/store/src/capability_domain.rs",
     "portfolio_read": "crates/store/src/capability_portfolio.rs",
-    "migration_domains": "migrations/0240_capability_domain_vocabulary.sql",
-    "migration_drop_business_capability": "migrations/0245_drop_business_capability.sql",
+    "migration_domains": "migrations/0268_capability_domain_vocabulary.sql",
+    "migration_drop_business_capability": "migrations/0273_drop_business_capability.sql",
     "seed_agent_vocabulary": "seed/capability.json",
     "harness": "scripts/ci/tests/r04_catalogue_adoption.sh"
   },
@@ -122,7 +122,7 @@
       "checks": [
         "DECISION-REGISTER.md §1 records decision date and adoption date 2026-12-19 for every row; R-04 names the 7 L1 default domains and one definition/two usages; §3 sign-off records R-04 Owner 2026-12-19 / 2026-12-19; §1a records the owner outcome R-04.",
         "02-capability-catalogue-decision.md §3 lists the seven L1 default domains; §3d defines one definition (`capability`), two usages with meta.catalogue_id='business' and no second table.",
-        "migration 0240 seeds the seven default domains (ON CONFLICT DO NOTHING) and remaps the nine legacy domains; capability_domain.rs DOMAIN_CODES carries the seven codes and labels.",
+        "migration 0268 seeds the seven default domains (ON CONFLICT DO NOTHING) and remaps the nine legacy domains; capability_domain.rs DOMAIN_CODES carries the seven codes and labels.",
         "capability_catalogue.rs creates catalogue rows with meta.catalogue_id='business' and catalogue_version='2026-12-19'."
       ],
       "citations": [
@@ -134,8 +134,8 @@
         {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 40, "quote_contains": "L1 = 7 capability domains"},
         {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 115, "quote_contains": "one definition (`capability`), two usages"},
         {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 115, "quote_contains": "meta.catalogue_id='business'"},
-        {"path": "migrations/0240_capability_domain_vocabulary.sql", "line": 36, "quote_contains": "strategy_architecture"},
-        {"path": "migrations/0240_capability_domain_vocabulary.sql", "line": 42, "quote_contains": "platform_tools"},
+        {"path": "migrations/0268_capability_domain_vocabulary.sql", "line": 36, "quote_contains": "strategy_architecture"},
+        {"path": "migrations/0268_capability_domain_vocabulary.sql", "line": 42, "quote_contains": "platform_tools"},
         {"path": "crates/store/src/capability_domain.rs", "line": 22, "quote_contains": "pub const DOMAIN_CODES: [(&str, &str); 7]"},
         {"path": "crates/actions/tests/capability_catalogue.rs", "line": 314, "quote_contains": "catalogue_id"},
         {"path": "crates/actions/tests/capability_catalogue.rs", "line": 315, "quote_contains": "2026-12-19"},
@@ -148,7 +148,7 @@
       "status": "satisfied-by-committed-source",
       "checks": [
         "No catalogue seed file exists (seed/capability-catalogue.json absent); seed/capability.json holds the 20 agent-capability codes, none a C-ID and none carrying catalogue_id.",
-        "No migration inserts a C-## capability row: no non-comment C-## token appears in any migrations/*.sql; migration 0240 seeds only the seven domains.",
+        "No migration inserts a C-## capability row: no non-comment C-## token appears in any migrations/*.sql; migration 0268 seeds only the seven domains.",
         "capability_catalogue.rs creates exactly the 21 active entries (no C-11), asserts no C-11 id is created, and asserts capabilities.get C-11 returns 404.",
         "model/tools.rs ACTIVE_CAPABILITY_KEYS excludes c-11 and documents.rs expects 21 active capability elements (C-11 excluded).",
         "The planning read capabilities.portfolio selects only active catalogue rows (c.status='active' AND c.meta->>'catalogue_id'='business'); because no C-11 active catalogue row or seed exists, no C-11 planning read exists."
@@ -223,14 +223,14 @@
       "status": "live-pending"
     },
     {
-      "item": "live application of migration 0240 (the seven default domains) was not measured locally; no database was queried",
-      "citation": {"path": "migrations/0240_capability_domain_vocabulary.sql", "line": 1, "quote_contains": "0240_capability_domain_vocabulary.sql"},
+      "item": "live application of migration 0268 (the seven default domains) was not measured locally; no database was queried",
+      "citation": {"path": "migrations/0268_capability_domain_vocabulary.sql", "line": 1, "quote_contains": "0268_capability_domain_vocabulary.sql"},
       "status": "live-pending"
     }
   ],
   "observations": [
     {
-      "note": "Non-blocking comment staleness: capability_domain.rs:21 names the schema-seeding migration as 0237; at HEAD the seven-domain migration is migrations/0240_capability_domain_vocabulary.sql (renumbered from 0232 at the 2026-12-21 merge). Not a contradiction with the decision and not edited.",
+      "note": "Non-blocking comment staleness: capability_domain.rs:21 names the schema-seeding migration as 0237; at HEAD the seven-domain migration is migrations/0268_capability_domain_vocabulary.sql (renumbered from 0232 at the 2026-12-21 merge). Not a contradiction with the decision and not edited.",
       "path": "crates/store/src/capability_domain.rs",
       "line": 21
     },
@@ -240,8 +240,8 @@
       "line": 72
     },
     {
-      "note": "migrations/0232_tenant_service_endpoint_v2.sql and migrations/0237_inference_call_prompt_ref_shape.sql at HEAD are unrelated to the capability catalogue; the domain migration was renumbered from 0232 to 0240, and the retired table drop is 0245_drop_business_capability.sql.",
-      "path": "migrations/0240_capability_domain_vocabulary.sql",
+      "note": "migrations/0232_tenant_service_endpoint_v2.sql and migrations/0237_inference_call_prompt_ref_shape.sql at HEAD are unrelated to the capability catalogue; the domain migration was renumbered from 0232 to 0268, and the retired table drop is 0273_drop_business_capability.sql.",
+      "path": "migrations/0268_capability_domain_vocabulary.sql",
       "line": 1
     },
     {

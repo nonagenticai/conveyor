@@ -15,8 +15,8 @@ expected version 3 after create + two transitions, `meta.content_sha256`
 
 ```bash
 python3 -I scripts/seed-adr-register.py --check
-# expected: ADR sources: 41 · rows: 110 (41 adr + 69 spec) ·
-#           dispositions: approved=105, draft=4, in_review=0, superseded=1, archived=0 · check: OK
+# expected: ADR sources: 42 · rows: 111 (42 adr + 69 spec) ·
+#           dispositions: approved=106, draft=4, in_review=0, superseded=1, archived=0 · check: OK
 
 # read the live register (actions.decisions.list, paged limit 200):
 # baseline (2026-12-20): 118 rows; last SPEC decision row spec-d99; no adr-0042 / spec-d100
@@ -42,12 +42,12 @@ The seed script speaks `decisions.list`, then for the absent keys `decisions.cre
 an unchanged-key row whose content hash differs. Expected first apply on the 118-row baseline:
 
 ```
-apply: created=2 updated=0 unchanged=108 transitions=4
+apply: created=3 updated=0 unchanged=108 transitions=6
 ```
 
 (One created `adr-0042` and one created `spec-d100`, each with two transitions to `approved`; the
 other 108 seed rows are content-unchanged and never updated. No pre-existing row is altered. If
-spec-d100 is already present, adr-0042 alone is `created=1 updated=0 unchanged=109 transitions=2`.)
+spec-d100 is already present, adr-0042 alone is `created=1 updated=0 unchanged=110 transitions=2`.)
 
 ## 2. Read-back — LIVE-PENDING
 
@@ -65,7 +65,7 @@ Read `decisions.list` back and assert:
 Re-run the same `--apply` command. Expected:
 
 ```
-apply: created=0 updated=0 unchanged=110 transitions=0
+apply: created=0 updated=0 unchanged=111 transitions=0
 ```
 
 `apply_register` skips `decisions.update` when `meta.content_sha256` is unchanged and
@@ -90,7 +90,7 @@ python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr
 # direct presence check over docs/design/data/artefacts.json governed_assets:
 #   adr-0042 present, approved, version 3, meta.content_sha256 77cc60d0...
 bash scripts/ci/tests/seed_adr_register.sh docs/design/data
-# expected: 110 seed rows, no missing/mismatch
+# expected: 111 seed rows, no missing/mismatch
 bash scripts/ci/tests/register_review.sh
 # expected: exit 0 once the published pack carries adr-0042
 ```

@@ -42,6 +42,8 @@ mod context_manifest_race;
 mod context_manifest_schema;
 #[path = "demo_gate.rs"]
 mod demo_gate;
+#[path = "erp_register.rs"]
+mod erp_register;
 #[path = "eval_climb_schema.rs"]
 mod eval_climb_schema;
 #[path = "eval_constraints.rs"]
@@ -90,6 +92,8 @@ mod migration_0264_0266_constraints;
 mod model_aliases;
 #[path = "organisation.rs"]
 mod organisation;
+#[path = "outbox_idempotency.rs"]
+mod outbox_idempotency;
 #[path = "planned_cadence.rs"]
 mod planned_cadence;
 #[path = "pool.rs"]
@@ -210,6 +214,8 @@ mod terminal_reason_backfill;
 mod test_tenant;
 #[path = "tool.rs"]
 mod tool;
+#[path = "trace_chain_3140.rs"]
+mod trace_chain_3140;
 #[path = "tranche_review.rs"]
 mod tranche_review;
 #[path = "transitions.rs"]

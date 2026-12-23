@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-22",
-    "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332",
+    "date": "2026-12-23",
+    "git_sha": "6b56c67aa73017938d42c39c386f0cb900f7013c",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -476,6 +476,13 @@
       "walk": "/projects/:project_id",
       "room": "portfolio",
       "view": "ProjectWorkspace",
+      "owner": "T18"
+    },
+    {
+      "route": "/projects/:project_id/wp/:card_id",
+      "walk": "/projects/:project_id/wp/:card_id",
+      "room": "portfolio",
+      "view": "WorkPackageBoardScreen",
       "owner": "T18"
     },
     {

@@ -17,10 +17,10 @@ execution, no deploy, no commit or GitHub write from this session.
 
 ## What is prepared
 
-- **Contract migration:** `migrations/0245_drop_business_capability.sql` — a clean
+- **Contract migration:** `migrations/0273_drop_business_capability.sql` — a clean
   `DROP TABLE business_capability;` (no `CASCADE`; the only inbound FK is its own self-parent FK
   in `0145`, and its indexes, policy, constraints, comment and grants fall with the table).
-  Renumbered at pickup from the planned `0228`; `0244` was the highest migration.
+  Renumbered at pickup from the planned `0228`; `0272` was the highest migration.
 - **Ledger:** `crates/store/src/migrate.rs` carries `(245, "drop business capability")`.
   `python3 scripts/check-migration-ledger.py --check` exits 0 (the ledger matched 241 migrations at DU4's commit; 242 after 0246).
 - **Data catalogue regenerated** with the sanctioned `python3 scripts/check-data-architecture.py
@@ -44,14 +44,14 @@ execution, no deploy, no commit or GitHub write from this session.
 `migrations/README.md` requires:
 
 - `backward_compatible: false` — the drop is a contract (non-additive) migration; an
-  application-only rollback from a database carrying 0245 is refused (`schema_restore_required`
+  application-only rollback from a database carrying 0273 is refused (`schema_restore_required`
   by `RollbackBoundary::decide`).
 - `restore_path`: restore the record database to the matching schema generation immediately
-  before 0245 (`migration_generation` 244) from the last verified backup/dump through the gated
+  before 0273 (`migration_generation` 272) from the last verified backup/dump through the gated
   ops restore path, pin the prior image digest, and record the restore and `/health` as the
   rollback evidence.
 - `deploy_executed: false`, `status: prepared-live-pending`, `tested: false` — no live deploy or
-  restore is invented; the release that applies 0245 records its own digest and
+  restore is invented; the release that applies 0273 records its own digest and
   `migration_generation` live.
 
 ## Live status

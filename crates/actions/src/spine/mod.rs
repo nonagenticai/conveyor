@@ -67,7 +67,7 @@ async fn emit_spine_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             tracing::error!(%error, entity, op, action = ctx.action, "append the spine.changed event");
@@ -175,6 +175,20 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "baseline",
             "benefit_profile_incomplete",
             format!("a benefit profile is missing: {missing:?}"),
+        ),
+        PlanStoreError::Illegal(PlanError::BenefitProfileApprovalRequired { status }) => {
+            ActionError::new(
+                409,
+                "benefit_profile_approval_required",
+                format!(
+                    "benefit status {status:?} needs an approved benefit_profile gate naming this profile"
+                ),
+            )
+        }
+        PlanStoreError::Illegal(PlanError::WbsOutsideProgramme { item_id }) => invalid(
+            "item_ids",
+            "wbs_outside_programme",
+            format!("item {item_id} does not belong to the cadence's programme"),
         ),
         PlanStoreError::Illegal(PlanError::BenefitMapIncomplete { missing }) => invalid(
             "output_ref",
@@ -1047,7 +1061,8 @@ pub struct InFlightProgrammeOut {
     pub version: i64,
 }
 
-/// `portfolio.in_flight`'s output: the project page plus the in-flight programmes.
+/// `portfolio.in_flight`'s output: the project page plus the in-flight programmes, the derived
+/// `work.progress` document and each project's observed activity window.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct InFlightPageOut {
     /// The in-flight projects — the page envelope's rows, unchanged.
@@ -1057,6 +1072,15 @@ pub struct InFlightPageOut {
     /// The cursor for the next page, if there is one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_cursor: Option<String>,
+    /// The tenant's derived `work.progress` (SPEC_V2 §10.5.9): `portfolio`, and maps keyed by id
+    /// for `programme`, `tranche`, `project` and `card`. Computed by the same store read the
+    /// snapshot publishes; no client authors a percentage or derives these counts.
+    #[serde(default)]
+    pub progress: Value,
+    /// Each project's observed activity window (`work.project_activity`): `started_at` and
+    /// `last_activity_at` over its cards and runs. A project with no event is absent.
+    #[serde(default)]
+    pub project_activity: Value,
 }
 
 /// `portfolio.in_flight` — the shared page envelope and the portfolio to read.
@@ -1244,6 +1268,8 @@ pub struct BenefitOut {
     pub programme_id: String,
     /// The project, if any.
     pub project_id: Option<String>,
+    /// The benefit register row that indexes this profile, when linked.
+    pub register_item_id: Option<String>,
     /// The reference.
     pub reference: String,
     /// The description.
@@ -1293,6 +1319,7 @@ fn benefit_out(record: &BenefitRecord) -> BenefitOut {
         id: record.id.to_string(),
         programme_id: record.programme_id.to_string(),
         project_id: record.project_id.map(|id| id.to_string()),
+        register_item_id: record.register_item_id.map(|id| id.to_string()),
         reference: record.reference.clone(),
         description: record.description.clone(),
         category: record.category.clone(),
@@ -3583,6 +3610,20 @@ async fn portfolio_in_flight(
     let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant, input.portfolio_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
+    // The delivery view's derived counts and activity windows (SPEC_V2 §10.5.9): the same store
+    // read the public snapshot publishes, exposed here for the signed-in tenant's own rows.
+    let progress = store::progress::work_progress_tenant_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "portfolio.in_flight: derive work.progress");
+            ActionError::internal()
+        })?;
+    let project_activity = store::progress::project_activity_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "portfolio.in_flight: read project activity");
+            ActionError::internal()
+        })?;
     Ok(InFlightPageOut {
         items: in_flight
             .projects
@@ -3607,6 +3648,8 @@ async fn portfolio_in_flight(
             })
             .collect(),
         next_cursor: None,
+        progress,
+        project_activity,
     })
 }
 
@@ -5097,11 +5140,18 @@ async fn benefits_strategy(
     })
 }
 
-/// `benefits.realization_plan` — baseline and post target per transition.
+/// `benefits.realization_plan` — baseline and post target per transition. Naming both
+/// `governed_asset_id` and `post_closure_owner` also records the plan's post-closure owner.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BenefitRealizationPlanIn {
     /// The benefit profile.
     pub benefit_id: Uuid,
+    /// The `benefits_realization_plan` governed asset to update with its post-closure owner.
+    #[serde(default)]
+    pub governed_asset_id: Option<Uuid>,
+    /// The tenant job that continues measurement after programme closure.
+    #[serde(default)]
+    pub post_closure_owner: Option<Uuid>,
 }
 
 /// One realization record as the plan read carries it.
@@ -5148,10 +5198,10 @@ pub struct BenefitRealizationPlanOut {
     name = "benefits.realization_plan",
     version = 1,
     kind = "internal",
-    scopes = ["portfolio:read"],
-    idempotent = true,
+    scopes = ["portfolio:write"],
+    idempotent = false,
     timeout_ms = 30000,
-    effect = "read",
+    effect = "write",
     confirm = "none",
     tenancy = "tenant"
 )]
@@ -5164,6 +5214,34 @@ async fn benefits_realization_plan(
         .await
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such benefit profile"))?;
+    match (input.governed_asset_id, input.post_closure_owner) {
+        (Some(plan_id), Some(owner_job_id)) => {
+            store::spine::set_realization_plan_post_closure_owner_tx(
+                &mut *tx,
+                ctx.tenant,
+                plan_id,
+                owner_job_id,
+            )
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?;
+            emit_spine_event(&mut *tx, &ctx, "governed_asset", plan_id, "updated").await?;
+        }
+        (Some(_), None) => {
+            return Err(invalid(
+                "post_closure_owner",
+                "required",
+                "name the tenant job that continues measurement after closure",
+            ));
+        }
+        (None, Some(_)) => {
+            return Err(invalid(
+                "governed_asset_id",
+                "required",
+                "name the benefits_realization_plan governed asset to update",
+            ));
+        }
+        (None, None) => {}
+    }
     let transitions = store::spine::get_transition_tx(&mut *tx, ctx.tenant, input.benefit_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?
@@ -5650,8 +5728,43 @@ async fn cadences_list(
     let records = store::spine::list_cadences_tx(&mut *tx, ctx.tenant, input.programme_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
+    let mut items: Vec<CadenceOut> = records.iter().map(cadence_out).collect();
+    // SPEC_V2 §5.1: the cadence read path resolves the project's effective configuration from
+    // its programme's `shared_config` and the project overrides; a non-empty resolved document
+    // is returned on the cadence row rather than either raw document.
+    if let Some(project_id) =
+        store::portfolio::first_project_of_programme_tx(&mut *tx, ctx.tenant, input.programme_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "cadences.list: resolve the programme's project");
+                ActionError::internal()
+            })?
+        && let Some(effective) =
+            store::portfolio::cadence_effective_config_tx(&mut *tx, ctx.tenant, project_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "cadences.list: resolve the effective cadence config");
+                    ActionError::internal()
+                })?
+    {
+        let non_empty = effective
+            .get("values")
+            .and_then(Value::as_object)
+            .is_some_and(|values| !values.is_empty())
+            || effective
+                .get("locked")
+                .and_then(Value::as_array)
+                .is_some_and(|locked| !locked.is_empty());
+        if non_empty {
+            for item in &mut items {
+                if let Value::Object(map) = &mut item.meta {
+                    map.insert("effective_config".to_owned(), effective.clone());
+                }
+            }
+        }
+    }
     Ok(Page {
-        items: records.iter().map(cadence_out).collect(),
+        items,
         next_cursor: None,
     })
 }
@@ -6252,51 +6365,19 @@ async fn demo_record_tx(
     cadence_id: Uuid,
     deliverable_id: Uuid,
 ) -> Result<(CadenceDemoOut, bool), ActionError> {
-    let cadence = store::spine::get_cadence_tx(&mut *tx, ctx.tenant, cadence_id)
-        .await
-        .map_err(|error| spine_error(error, ctx.action))?
-        .ok_or_else(|| ActionError::resource_not_found("such cadence row"))?;
-    if cadence.kind != "demo" {
-        return Err(invalid(
-            "cadence_id",
-            "cadence_wrong_kind",
-            format!(
-                "the cadence is {}; a demo needs a demo cadence",
-                cadence.kind
-            ),
-        ));
+    let (record, created) = store::spine::credit_demo_record_tx(
+        &mut *tx,
+        ctx.tenant,
+        cadence_id,
+        deliverable_id,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    if created {
+        emit_spine_event(&mut *tx, ctx, "approval", record.approval.id, "created").await?;
     }
-    let evidence = store::spine::demo_evidence_tx(&mut *tx, ctx.tenant, deliverable_id)
-        .await
-        .map_err(|error| spine_error(error, ctx.action))?;
-    if let Some(existing) =
-        store::approval::find_demo_approval_tx(&mut *tx, ctx.tenant, cadence_id, deliverable_id)
-            .await
-            .map_err(|error| plan_approval_error(error, ctx.action))?
-    {
-        return Ok((demo_record_out(&existing), false));
-    }
-    let deliverable = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, deliverable_id)
-        .await
-        .map_err(|error| spine_error(error, ctx.action))?
-        .ok_or_else(|| ActionError::resource_not_found("such deliverable"))?;
-    let mut new = store::approval::NewApproval::new("cadences.demo", "demo");
-    new.project_id = Some(deliverable.project_id);
-    new.requested_by = Some(ctx.actor_id);
-    new.meta = serde_json::json!({
-        "cadence_id": cadence_id.to_string(),
-        "deliverable_id": deliverable_id.to_string(),
-        "evidence": evidence,
-    });
-    let approval = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
-        .await
-        .map_err(|error| plan_approval_error(error, ctx.action))?;
-    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval.id)
-        .await
-        .map_err(|error| plan_approval_error(error, ctx.action))?
-        .ok_or_else(ActionError::internal)?;
-    emit_spine_event(&mut *tx, ctx, "approval", record.approval.id, "created").await?;
-    Ok((demo_record_out(&record), true))
+    Ok((demo_record_out(&record), created))
 }
 
 /// `cadences.retro` — turn a retro's findings into their evidenced lessons.
@@ -6525,34 +6606,13 @@ async fn cadences_refine(
             "a refinement names at least one backlog item",
         ));
     }
-    let mut items = Vec::with_capacity(input.item_ids.len());
-    for item_id in &input.item_ids {
-        let node = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, *item_id)
+    // The action and the worker tick share ONE implementation (`refine_cadence_tx`): it
+    // re-scores the programme backlog with WSJF history, flags stale/unscorable rows and
+    // materialises the refinement cadence.
+    let outcome =
+        store::spine::refine_cadence_tx(&mut *tx, ctx.tenant, input.cadence_id, &input.item_ids)
             .await
-            .map_err(|error| spine_error(error, ctx.action))?
-            .ok_or_else(|| ActionError::resource_not_found("such WBS node"))?;
-        let programme = store::spine::wbs_programme_tx(&mut *tx, ctx.tenant, *item_id)
-            .await
-            .map_err(|error| store_error(error, ctx.action))?;
-        if programme != Some(cadence.programme_id) {
-            return Err(invalid(
-                "item_ids",
-                "wbs_outside_programme",
-                format!("item {item_id} does not belong to the cadence's programme"),
-            ));
-        }
-        let inputs = node.inputs();
-        let score = wsjf(inputs).map_err(|error| spine_error(error.into(), ctx.action))?;
-        let prior_score =
-            store::spine::record_wsjf_score_tx(&mut *tx, ctx.tenant, *item_id, score, &inputs)
-                .await
-                .map_err(|error| spine_error(error, ctx.action))?;
-        items.push(RefinedItemOut {
-            wbs_node_id: item_id.to_string(),
-            score,
-            prior_score,
-        });
-    }
+            .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(
         &mut *tx,
         &ctx,
@@ -6563,7 +6623,15 @@ async fn cadences_refine(
     .await?;
     Ok(HandlerOutput::ok(CadenceRefineOut {
         cadence_id: cadence.id.to_string(),
-        items,
+        items: outcome
+            .items
+            .into_iter()
+            .map(|item| RefinedItemOut {
+                wbs_node_id: item.wbs_node_id.to_string(),
+                score: item.score,
+                prior_score: item.prior_score,
+            })
+            .collect(),
     }))
 }
 

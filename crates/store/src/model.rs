@@ -74,7 +74,7 @@ pub enum ModelStoreError {
         /// The value that was refused.
         value: String,
     },
-    /// More than one of `project_id`, `programme_id` and `portfolio_id` was named. 0242's
+    /// More than one of `project_id`, `programme_id` and `portfolio_id` was named. 0270's
     /// `model_scope_anchor_check` is the same invariant at the database.
     #[error("at most one of project_id, programme_id and portfolio_id may be set on a model")]
     MultipleAnchors,
@@ -160,11 +160,11 @@ pub struct ModelRecord {
     /// The model id.
     pub id: Uuid,
     /// The owning project, when it has one. At most one of the three anchors is set
-    /// (`model_scope_anchor_check`, 0242).
+    /// (`model_scope_anchor_check`, 0270).
     pub project_id: Option<Uuid>,
-    /// The owning programme, when the model is anchored to one (0242).
+    /// The owning programme, when the model is anchored to one (0270).
     pub programme_id: Option<Uuid>,
-    /// The owning portfolio, when the model is anchored to one (0242).
+    /// The owning portfolio, when the model is anchored to one (0270).
     pub portfolio_id: Option<Uuid>,
     /// `archimate` or `uml`.
     pub language: String,
@@ -220,7 +220,7 @@ pub struct NewModel {
 ///
 /// The three scope anchors use `Option<Option<Uuid>>`: `None` leaves the current value
 /// untouched, `Some(None)` clears it, and `Some(Some(id))` sets it. The resulting anchors must
-/// still satisfy 0242's at-most-one rule (`model_scope_anchor_check`).
+/// still satisfy 0270's at-most-one rule (`model_scope_anchor_check`).
 #[derive(Clone, Debug, Default)]
 pub struct ModelPatch {
     /// The new title.
@@ -282,7 +282,7 @@ const MODEL_COLUMNS: &str = "id, project_id, programme_id, portfolio_id, languag
 
 /// Refuse more than one of the three scope anchors, before the statement runs.
 ///
-/// Mirrors 0242's `model_scope_anchor_check` so the caller gets a named store error instead
+/// Mirrors 0270's `model_scope_anchor_check` so the caller gets a named store error instead
 /// of a `23514` reaching the action layer as a `500`.
 pub fn validate_model_anchors(
     project_id: Option<Uuid>,

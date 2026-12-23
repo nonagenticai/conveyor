@@ -14,8 +14,8 @@ D100). Full content: `evidence.json` `d100_source_row`.
 
 ```bash
 python3 -I scripts/seed-adr-register.py --check
-# expected: ADR sources: 41 · rows: 110 (41 adr + 69 spec) ·
-#           dispositions: approved=105, draft=4, in_review=0, superseded=1, archived=0 · check: OK
+# expected: ADR sources: 42 · rows: 111 (42 adr + 69 spec) ·
+#           dispositions: approved=106, draft=4, in_review=0, superseded=1, archived=0 · check: OK
 
 # read the live register (actions.decisions.list, paged limit 200):
 # expected baseline: 118 rows, spec-d99 the last spec row, no spec-d100 and no adr-0042
@@ -39,10 +39,10 @@ python3 -I scripts/seed-adr-register.py --apply \
 The seed script speaks `decisions.list`, then for the absent keys `decisions.create` and
 `decisions.transition` (`draft` -> `in_review` -> `approved`); `decisions.update` is the path
 for an unchanged-key row whose content hash differs. Expected first apply on the 118-row
-register with the 110-row seed (41 adr + 69 spec, ADR 0042 included):
+register with the 111-row seed (42 adr + 69 spec, ADR 0042 included):
 
 ```
-apply: created=2 updated=0 unchanged=108 transitions=4
+apply: created=3 updated=0 unchanged=108 transitions=6
 ```
 
 (One created `spec-d100` and one created `adr-0042`, each with two transitions to `approved`;
@@ -68,7 +68,7 @@ Read `decisions.list` back and assert:
 Re-run the same `--apply` command. Expected:
 
 ```
-apply: created=0 updated=0 unchanged=110 transitions=0
+apply: created=0 updated=0 unchanged=111 transitions=0
 ```
 
 `apply_register` skips `decisions.update` when `meta.content_sha256` is unchanged and
@@ -94,7 +94,7 @@ python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr
 #   spec-d100 present, approved, meta.content_sha256 880035c3...;
 #   adr-0042 present, approved, meta.content_sha256 77cc60d0...; adr rows 118 -> 120
 bash scripts/ci/tests/seed_adr_register.sh docs/design/data
-# expected: 110 seed rows, no missing/mismatch
+# expected: 111 seed rows, no missing/mismatch
 ```
 
 Today (2026-12-22, before the live apply and pack refresh) the published 118-row pack reports

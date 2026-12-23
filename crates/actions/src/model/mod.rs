@@ -84,7 +84,7 @@ pub fn profile_or_refuse(language: &str, version: &str) -> Result<&'static Profi
 pub const ANCHOR_FIELDS: [&str; 3] = ["project_id", "programme_id", "portfolio_id"];
 
 /// A `422` when more than one of `project_id`, `programme_id` and `portfolio_id` is set on a
-/// model — the same invariant as 0242's `model_scope_anchor_check`.
+/// model — the same invariant as 0270's `model_scope_anchor_check`.
 ///
 /// `conflicting` names the anchors that are actually set, so `errors[]` points at the real
 /// conflicting fields rather than a fixed column.
@@ -176,7 +176,7 @@ pub async fn emit_model_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             // The outbox insert is part of the mutation's transaction, so this refusal rolls
