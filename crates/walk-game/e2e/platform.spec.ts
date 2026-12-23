@@ -375,7 +375,9 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
   });
   let room: string | null = null;
   let point: { x: number; y: number } | null = null;
-  for (const candidate of ["cellWP-103", "cellWP-101", "op0", "op4", "team0"]) {
+  // The trace board is in the foreground and hides the projected centre of
+  // WP-101. The projection alone does not establish a clear line of sight.
+  for (const candidate of ["cellWP-102", "cellWP-103", "cellWP-101", "op0", "op4", "team0"]) {
     const at = await page.evaluate((id) => window.__walkGame.roomScreen(id), candidate);
     if (at === null) continue;
     // On screen at all: `roomScreen` reports the projection, which can sit outside the canvas
@@ -384,7 +386,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
     // nothing at all).
     const onScreen = at.x > 0 && at.x < canvas!.width && at.y > 110 && at.y < canvas!.height;
     if (!onScreen) continue;
-    const underPanel = at.x < 420 && at.y > 110 && at.y < panelBottom + 20;
+    const underPanel = at.x > canvas!.width - 260 && at.y < panelBottom + 20;
     if (underPanel) continue;
     room = candidate;
     point = at;

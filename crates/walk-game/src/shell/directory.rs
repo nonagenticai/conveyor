@@ -4,6 +4,8 @@
 //! and Enter changes the storey (the room list rebuilds for it). Tab reaches the room list;
 //! Up/Down and Enter open the room's record — its work sheet — and close the directory.
 
+mod people;
+
 use bevy::input_focus::AutoFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::{ReselectListRow, ValueChange};
@@ -54,18 +56,21 @@ pub fn open(
         stack,
         ModalSpec {
             key: "directory",
-            title: "Floor directory".to_string(),
+            title: "Directory".to_string(),
             width: 720.0,
         },
     );
     commands.entity(dialog).insert(DirectoryMarker);
     state.dialog = Some(dialog);
+    // Keep the launcher before both lists in tab order. The floor list gets
+    // initial focus so one Tab still goes directly to its rooms.
+    people::launcher(commands, dialog, tokens, building.rooms.len());
     style::spawn_line(
         commands,
         dialog,
         tokens,
         TextRole::Hint,
-        "Floors: Up/Down, Enter. Tab to the rooms, Up/Down and Enter to open a record.",
+        "Choose a floor to go there. Tab to rooms, then press Enter to inspect.",
     );
     let rows: Vec<ListRowSpec> = building
         .levels
@@ -83,7 +88,7 @@ pub fn open(
             key: "directory.floors",
             rows,
             active: Some(active as usize),
-            max_height: 250.0,
+            max_height: 198.0,
         },
     );
     commands.entity(floors_list).insert(AutoFocus);
@@ -122,16 +127,26 @@ pub(crate) fn sync(
     stack: Res<ModalStack>,
     building: Res<BuildingData>,
     mut state: ResMut<DirectoryState>,
+    people: people::Roster,
 ) {
+    people.refresh(&mut commands, &theme.tokens, &building.0);
     if !stack.is_open("directory") {
-        return;
-    }
-    if state.shown_floor == Some(state.floor) {
         return;
     }
     let Some(dialog) = state.dialog else {
         return;
     };
+    if stack.is_changed() {
+        let visibility = if stack.top() == Some("directory") {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        };
+        commands.entity(dialog).insert(visibility);
+    }
+    if state.shown_floor == Some(state.floor) {
+        return;
+    }
     if let Some(container) = state.container.take() {
         commands.entity(container).despawn();
     }
@@ -161,7 +176,7 @@ pub(crate) fn sync(
         .iter()
         .map(|room| ListRowSpec {
             title: room.label.clone(),
-            subtitle: format!("{} · {}", room.kind, room.role),
+            subtitle: format!("{} · {}", room.agent, room.role),
         })
         .collect();
     let ids: Vec<String> = rooms.iter().map(|room| room.id.clone()).collect();
@@ -173,7 +188,7 @@ pub(crate) fn sync(
             key: "directory.rooms",
             rows,
             active: None,
-            max_height: 250.0,
+            max_height: 218.0,
         },
     );
     state.container = Some(container);

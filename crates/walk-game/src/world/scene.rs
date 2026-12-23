@@ -79,12 +79,22 @@ pub(crate) fn setup(
     // A little flat ambient on top: the environment map is a sky seen through glass, and the
     // interior's own bounce off warm floors and walls is not in it.
     commands.insert_resource(GlobalAmbientLight {
-        // The LOOK-3 fill: the environment cube carries the room's bounce; this is the cool
-        // sky-side fill that keeps the shadowed walls from going black.
-        color: Color::srgb(0.46, 0.62, 0.72),
-        brightness: 90.0,
+        // Cool fill keeps detail in faces turned away from the warm fixtures.
+        color: Color::srgb(0.62, 0.77, 0.94),
+        brightness: 168.0,
         ..default()
     });
+    commands.spawn((
+        super::camera::PortraitLight,
+        PointLight {
+            intensity: 0.,
+            radius: 0.32,
+            range: 1.85,
+            color: Color::srgb(1., 0.96, 0.91),
+            shadow_maps_enabled: false,
+            ..default()
+        },
+    ));
     // The sun: low from the south-west, so it rakes deep through the curtain wall and throws
     // the mullions' and furniture's shadows across the aisle. One shadow cascade (the WebGL2
     // cap); a steeper angle only lights the strip of floor beside the glass.
@@ -161,12 +171,13 @@ pub(crate) fn setup(
             ..default()
         },
         ChromaticAberration {
-            intensity: 0.008,
+            // Keep nameplates, timber slats and distant signs sharp at the frame edge.
+            intensity: 0.002,
             max_samples: 4,
             ..default()
         },
         LensDistortion {
-            intensity: 0.05,
+            intensity: 0.025,
             scale: 1.01,
             ..default()
         },
@@ -186,6 +197,8 @@ pub(crate) fn setup(
         boom_transform(avatar_start, &boom),
     ));
 
+    scene::spawn_city(&mut commands, meshes.as_mut(), &art);
+    environment::spawn_viaduct(&mut commands, &mut meshes, &mut materials);
     scene::spawn_stair_flights(&mut commands, meshes.as_mut(), &art, &building.0.stairs);
     spawn_floor(
         &mut commands,
@@ -219,6 +232,7 @@ pub fn spawn_floor(
         .id();
     commands.entity(root).with_children(|parent| {
         scene::furnish(parent, meshes, materials, art, building, level, colliders);
+        environment::fixture_spill(parent, meshes, materials, level);
     });
     commands
         .entity(root)
@@ -259,6 +273,9 @@ pub(super) fn apply_floor_change(
         if physical.is_none() {
             travel.reset();
         }
+        // A chair and its saved return point belong to the departing floor.
+        commands.insert_resource(crate::model::seating::PlayerSeat::default());
+        commands.insert_resource(scene::PlayerSeatDrop::default());
         active.level = target;
         selection.room = None;
         *prompt = WorldPrompt::default();
@@ -288,7 +305,7 @@ pub(super) fn apply_floor_change(
                 let occupied =
                     crate::building::plan_floor(&building.0, target).is_some_and(|floor| {
                         floor.stations.iter().any(|station| {
-                            scene::colleague_body(station).overlaps(
+                            crate::building::colleague_body(station).overlaps(
                                 position.x,
                                 position.z,
                                 AVATAR_RADIUS,
