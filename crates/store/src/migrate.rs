@@ -1083,6 +1083,9 @@ mod tests {
                 // (0278_capability_domain_vocabulary.sql; renumbered from 0268 at the 2026-12-23
                 // merge over main's 0268_dev_gate_set.sql).
                 (278, "capability domain vocabulary".to_owned()),
+                // GTM G3: the append-only tenant-scoped read model for direct `produce.qc`
+                // invocation verdicts/findings/evidence (0279_produce_qc_result.sql).
+                (279, "produce qc result".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

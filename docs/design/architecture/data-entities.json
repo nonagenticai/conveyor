@@ -2733,6 +2733,12 @@
       "steward": "conveyor-organisation-data-steward"
     },
     {
+      "term": "decks",
+      "definition": "The judged deck output evidence of a produce.qc evaluation: stored document id, content type, byte length, slide/page count and sha256.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "dedupe_key",
       "definition": "The Dedupe key business attribute recorded on a row.",
       "owner": "conveyor-organisation-data-owner",
@@ -6919,6 +6925,12 @@
       "definition": "The Produce note business attribute recorded on a row.",
       "owner": "conveyor-benchmark-data-owner",
       "steward": "conveyor-benchmark-data-steward"
+    },
+    {
+      "term": "produce_qc_result",
+      "definition": "The produce_qc_result table stores one append-only direct produce.qc invocation result (verdict, findings, judged media and deck evidence) for a tenant, optionally anchored to a project.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "produce_status",
@@ -59793,6 +59805,189 @@
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "produce_qc_result",
+      "context": "work",
+      "created_in": "0279_produce_qc_result.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The produce_qc_result table stores one append-only direct produce.qc invocation result (verdict, findings, judged media and deck evidence) for a tenant, optionally anchored to a project, with request/actor provenance; procedure-run steps stay on run_step.output.",
+      "glossary_term": "produce_qc_result",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "GTM G3 local build-out 2026-12-24; direct produce.qc result read model; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the produce.qc result row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the produce.qc result row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The optional project anchor the caller named; the direct result is readable under this project.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "default": "'produce.qc'",
+          "constraints": [
+            "check: (action = 'produce.qc')"
+          ],
+          "definition": "The action that produced the result (always produce.qc).",
+          "glossary_term": "action",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "request_id",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (request_id IS NULL OR btrim(request_id) <> '')"
+          ],
+          "definition": "The request id the audit row records, when the caller supplied one.",
+          "glossary_term": "request_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "actor_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The acting user recorded for the direct invocation.",
+          "glossary_term": "actor_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "verdict",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (verdict IN ('pass', 'fail'))"
+          ],
+          "definition": "The QC verdict (pass or fail).",
+          "glossary_term": "verdict",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "findings",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(findings) = 'array')"
+          ],
+          "definition": "The findings array returned by produce.qc.",
+          "glossary_term": "findings",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(evidence) = 'array')"
+          ],
+          "definition": "The judged media evidence array returned by produce.qc.",
+          "glossary_term": "evidence",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "decks",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(decks) = 'array')"
+          ],
+          "definition": "The judged deck output evidence array returned by produce.qc.",
+          "glossary_term": "decks",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the direct QC result was recorded.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
         }
       ]
     },

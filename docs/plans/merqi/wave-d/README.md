@@ -51,7 +51,7 @@ index. Every action named below exists in
 |---|---|---|---|
 | **D1** | One conveyor-owned page planned, published, verified and stored as a governed page document | `site.plan` → `site.publish` → `site.verify` → `documents.create` | live-pending: #3164, #3337, owner approval |
 | **D2** | One article through the blog pipeline (research → authoring → review → publish PR → merge-SHA verification) | `blog.start`, `blog.research_plan`, `blog.research_compose`, `blog.dossier_merge`, `blog.beat_slices`; `blog.framings_plan`, `blog.cores_compose`, `blog.check_merge_plan`, `blog.check_shape`, `blog.render`, `blog.og_render`; `blog.check`, `blog.claim_map`, `blog.review_plan`, `blog.review_converge`, `blog.review_target`, `blog.review_fix`, `blog.review_recheck`, `blog.review_certify`; `blog.publish`, `blog.pr_status`; `blog.verify_start`, `blog.verify_retrieval` | live-pending: #3164, #3337, owner approval |
-| **D3** | One asset produced and policy-checked | `produce.deck` (over `decks.render`), real invoke-boundary controls (no approval-policy gate; `produce.qc` omitted as incompatible) | live-pending: #3164, #3337, owner approval |
+| **D3** | One asset produced and policy-checked | `produce.deck` (over `decks.render`), locally built approval-policy gate and invoke-boundary controls, `produce.qc` deck-output QC (D3.2 over the stored `DeckRenderOut.document_id` through `deck_documents`) | live-pending: #3164, #3337, owner approval |
 | **D5** | One diagnostics measurement tied to the campaign, closing publish → proof | `analyse.site` over the D1.4 `documents.create` document (supporting: `analyse.content`, `analyse.report`); campaign-scoped `campaign.diagnose` → `campaign.diagnostics_get`/`campaign.diagnostics_list` (`migrations/0255_campaign_diagnostics.sql`, local) | live-pending: #3164, #3337, owner approval |
 | **D6** | Every step leaves an `action_invocation` row visible in the console audit | `action_invocation` row per non-replay invocation; console read `audit.list` on `/audit` (reads co-written `audit_event`) | live read-back live-pending: #3164, #3337, owner approval |
 
@@ -134,13 +134,25 @@ already built in this repository:
   `assist`/`approval` require an approved approval, `automatic` proceeds; no ceiling set leaves
   the prior behaviour) (`crates/actions/src/invoke.rs`).
 - **Output:** `produce.deck` returns `DeckRenderOut` (`format`, `media_type`, `bytes`, `sha256`,
-  `pages`, `base64` or `document_id`) — no job id (`crates/actions/src/deck.rs`).
-- **Omitted check:** `produce.qc` is not wired. It accepts only job UUIDs whose kind is
-  `media.probe_video`, `media.analyze_video` or `media.analyze_audio`
-  (`crates/actions/src/produce/qc.rs`); a deck output is not such a job, and no deck-output QC
-  action exists. Recording `produce.qc` as a D3 step would be an unexecutable wiring.
+  `pages`, `base64` or `document_id`) — no job id (`crates/actions/src/deck.rs`); request
+  `as: "document"` so `document_id` is populated and can feed the QC step.
+- **Deck-output QC — locally built (GTM G3):** step D3.2 `produce.qc` judges the stored deck
+  document (`DeckRenderOut.document_id`) through the `deck_documents` input with
+  `deck_requirements` (`min_slides`/`max_slides`, `QcDeckRequirements`). `produce.qc` supports
+  the PPTX, POTX, PDF, PNG-ZIP and THMX deck output content types, derives the slide/page count
+  from the stored bytes, returns `QcDeckEvidenceOut` in `QcOut.decks` with `document_id`,
+  `content_type`, `bytes`, `slides` and `sha256`, and keeps its existing media-job input
+  unchanged. A missing document or missing bytes is a 200 `evidence_unavailable` finding, a
+  non-deck document is `unsupported_evidence`, and unmet slide requirements are
+  `slides_below_min`/`slides_above_max` (an uncountable count is `not_measured`)
+  (`crates/actions/src/produce/qc.rs`, `crates/actions/tests/deck_output_quality.rs`). A direct
+  `produce.qc` invocation outside a procedure step also persists its verdict, findings and
+  judged evidence in the append-only tenant-scoped `produce_qc_result` table
+  (`migrations/0279_produce_qc_result.sql`, `crates/store/src/qc_read.rs`). Locally built source
+  only; runtime/preflight verdict pending and the live clause stays live-pending.
 - **Live run clause:** one asset produced through `produce.deck` (`decks.render`), subject to the
-  real invoke-boundary controls above. **Status:** live-pending #3164, #3337 and owner approval.
+  real invoke-boundary controls above, and judged by `produce.qc` over the stored deck
+  `document_id` (D3.2). **Status:** live-pending #3164, #3337 and owner approval.
 
 ### D5 — diagnostics measurement tied to the campaign
 

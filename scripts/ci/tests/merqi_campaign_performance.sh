@@ -61,7 +61,9 @@ if TAG not in ("CPERF.1", "CPERF.2", "CPERF.3"):
     raise SystemExit(2)
 
 MIGRATION = "migrations/0261_campaign_performance_discovery.sql"
+MIGRATION_QC = "migrations/0279_produce_qc_result.sql"
 ACTIONS = "crates/actions/src/campaign_performance.rs"
+PRODUCE_QC = "crates/actions/src/produce/qc.rs"
 STORE = "crates/store/src/campaign_performance.rs"
 QC_STORE = "crates/store/src/qc_read.rs"
 TESTS = "crates/actions/tests/campaign_performance.rs"
@@ -70,7 +72,7 @@ QC_DOC = "docs/plans/merqi/M5B/acceptance/qc.md"
 
 REQUIRED_FILES = {
     "CPERF.1": [MIGRATION],
-    "CPERF.2": [ACTIONS, STORE, QC_STORE, TESTS],
+    "CPERF.2": [ACTIONS, PRODUCE_QC, STORE, QC_STORE, MIGRATION_QC, TESTS],
     "CPERF.3": [PERF_DOC, QC_DOC],
 }
 
@@ -448,6 +450,137 @@ def store_problems(text):
     return problems
 
 
+def migration_qc_problems(text):
+    problems = []
+    if not text.strip():
+        return [f"{MIGRATION_QC} is empty"]
+    table = re.search(
+        r"CREATE TABLE produce_qc_result\s*\((.*?)\n\);", text, re.S
+    )
+    if not table:
+        problems.append(f"{MIGRATION_QC} must CREATE TABLE produce_qc_result")
+        body = ""
+    else:
+        body = table.group(1)
+    for column in (
+        "id",
+        "tenant_id",
+        "project_id",
+        "action",
+        "request_id",
+        "actor_id",
+        "verdict",
+        "findings",
+        "evidence",
+        "decks",
+        "created_at",
+    ):
+        if not re.search(rf"^\s*{column}\s+", body, re.M):
+            problems.append(f"produce_qc_result lacks column {column}")
+    for needle, message in (
+        ("CHECK (verdict IN ('pass', 'fail'))", "produce_qc_result needs the pass/fail verdict check"),
+        ("jsonb_typeof(findings) = 'array'", "produce_qc_result needs the findings array check"),
+        ("jsonb_typeof(evidence) = 'array'", "produce_qc_result needs the evidence array check"),
+        ("jsonb_typeof(decks) = 'array'", "produce_qc_result needs the decks array check"),
+    ):
+        if needle not in text:
+            problems.append(message)
+    if not has(
+        text,
+        r"ALTER TABLE produce_qc_result\s+ENABLE ROW LEVEL SECURITY",
+    ):
+        problems.append("produce_qc_result must ENABLE ROW LEVEL SECURITY")
+    if not has(
+        text,
+        r"ALTER TABLE produce_qc_result\s+FORCE ROW LEVEL SECURITY",
+    ):
+        problems.append("produce_qc_result must FORCE ROW LEVEL SECURITY")
+    if not has(
+        text,
+        r"CREATE POLICY tenant_isolation ON produce_qc_result\s+FOR ALL\s+"
+        r"USING \(tenant_id = app_current_tenant\(\)\)\s+"
+        r"WITH CHECK \(tenant_id = app_current_tenant\(\)\)",
+    ):
+        problems.append(
+            "produce_qc_result needs a tenant_isolation policy on app_current_tenant()"
+        )
+    if not has(
+        text,
+        r"FOREIGN KEY \(tenant_id, project_id\)\s+REFERENCES project \(tenant_id, id\)",
+    ):
+        problems.append(
+            "produce_qc_result needs a composite tenant FK to project (tenant_id, id)"
+        )
+    if not has(
+        text,
+        r"FOREIGN KEY \(tenant_id\)\s+REFERENCES tenant \(id\)",
+    ):
+        problems.append("produce_qc_result needs a tenant FK to tenant (id)")
+    if not has(
+        text,
+        r"CREATE FUNCTION refuse_produce_qc_result_rewrite\(\) RETURNS trigger",
+    ):
+        problems.append(
+            "produce_qc_result needs the refuse_produce_qc_result_rewrite trigger function"
+        )
+    if not has(
+        text,
+        r"CREATE TRIGGER produce_qc_result_append_only\s+"
+        r"BEFORE UPDATE OR DELETE ON produce_qc_result\s+"
+        r"FOR EACH ROW\s+EXECUTE FUNCTION refuse_produce_qc_result_rewrite\(\)",
+    ):
+        problems.append(
+            "produce_qc_result needs the append-only BEFORE UPDATE OR DELETE trigger produce_qc_result_append_only"
+        )
+    if re.search(r"\bDROP\s+(TABLE|COLUMN|CONSTRAINT)\b", text, re.I):
+        problems.append("migration is not expand-only: DROP found")
+    if re.search(r"\bTRUNCATE\b", text, re.I):
+        problems.append("migration is not expand-only: TRUNCATE found")
+    if re.search(r"\bDELETE FROM\b", text, re.I):
+        problems.append("migration is not expand-only: DELETE FROM found")
+    return problems
+
+
+def qc_action_problems(text):
+    problems = []
+    if not text.strip():
+        return [f"{PRODUCE_QC} is empty"]
+    for needle, message in (
+        ("pub jobs: Vec<Uuid>", "produce.qc must keep its media jobs: Vec<Uuid> input"),
+        ("pub deck_documents: Vec<Uuid>", "produce.qc must accept deck_documents: Vec<Uuid>"),
+        (
+            "pub deck_requirements: QcDeckRequirements",
+            "produce.qc must accept deck_requirements: QcDeckRequirements",
+        ),
+        ("pub min_slides: Option<u32>", "QcDeckRequirements must declare min_slides"),
+        ("pub max_slides: Option<u32>", "QcDeckRequirements must declare max_slides"),
+        ("pub decks: Vec<QcDeckEvidenceOut>", "produce.qc output must carry QcDeckEvidenceOut decks"),
+        ('"slides_below_min"', "produce.qc must report slides_below_min"),
+        ('"slides_above_max"', "produce.qc must report slides_above_max"),
+        ('"not_measured"', "produce.qc must report not_measured"),
+        ('"unsupported_evidence"', "produce.qc must report unsupported_evidence"),
+        ('"evidence_unavailable"', "produce.qc must report evidence_unavailable"),
+        (
+            'fetch_bytes(&mut *tx, ctx.tenant, *document_id, "produce.qc")',
+            "produce.qc must read stored deck bytes through fetch_bytes",
+        ),
+        ("project_exists_tx(", "produce.qc must validate project_id tenant-scoped"),
+        (
+            "insert_direct_qc_result_tx(",
+            "produce.qc must persist direct invocation results through insert_direct_qc_result_tx",
+        ),
+        (
+            ".and_then(|usage| usage.run_step_id)",
+            "produce.qc must skip direct persistence inside a procedure step (run_step_id)",
+        ),
+    ):
+        if needle not in text:
+            problems.append(message)
+    if "deck_documents" not in text or "EVIDENCE_KINDS" not in text:
+        problems.append("produce.qc must keep media EVIDENCE_KINDS and add deck_documents")
+    return problems
+
+
 def qc_store_problems(text):
     problems = []
     if not has(text, r"pub async fn list_project_qc_steps_tx\("):
@@ -460,10 +593,22 @@ def qc_store_problems(text):
         ("rs.action = 'produce.qc'", "qc_read must filter run_step.action = 'produce.qc'"),
         ("rs.output->>'verdict'", "qc_read must read the verdict from run_step.output"),
         ("rs.output->'findings'", "qc_read must read findings from run_step.output"),
+        ("COALESCE(rs.output->'decks'", "qc_read must read decks from run_step.output"),
         ("ORDER BY r.created_at DESC", "qc_read must return newest run first"),
+        ("INSERT INTO produce_qc_result", "qc_read must insert into produce_qc_result"),
+        ("FROM produce_qc_result", "qc_read must read produce_qc_result"),
+        ("WHERE tenant_id = $1", "qc_read direct select must bind tenant_id"),
+        (
+            "AND ($2::uuid IS NULL OR project_id = $2)",
+            "qc_read direct select must bind the optional project filter",
+        ),
+        ("ORDER BY created_at DESC, id DESC", "qc_read must return direct results newest first"),
     ):
         if needle not in text:
             problems.append(message)
+    for function in ("insert_direct_qc_result_tx", "list_direct_qc_results_tx"):
+        if not has(text, rf"pub async fn {function}\("):
+            problems.append(f"{QC_STORE} must define pub async fn {function}")
     return problems
 
 
@@ -494,6 +639,10 @@ def test_problems(text):
         ("conveyor_actions::registry::registry()", "tests must inspect the closed input schema"),
         ("campaign_performance_report", "tests must check the stored report row/document"),
         ("no_estimation", "tests must check the no_estimation payload flag"),
+        ("produce_qc_result", "tests must cover the direct produce.qc result persistence"),
+        ("list_direct_qc_results_tx", "tests must read direct results through the read model"),
+        ("deck_documents", "tests must cover deck-output QC persistence"),
+        ("run_step_id", "tests must cover the procedure-step direct-persistence skip"),
     ):
         if needle not in text:
             problems.append(message)
@@ -566,6 +715,16 @@ def qc_doc_problems(text):
         ("unmeasured", "documentation must record unmeasured sources"),
         ("no project anchor", "documentation must name the unanchored campaign reason"),
         ("produce.qc", "documentation must keep produce.qc"),
+        ("0279_produce_qc_result.sql", "documentation must name migration 0279"),
+        ("produce_qc_result", "documentation must name the produce_qc_result table"),
+        ("deck_documents", "documentation must name the deck_documents input"),
+        ("QcDeckRequirements", "documentation must name QcDeckRequirements"),
+        ("min_slides", "documentation must name min_slides"),
+        ("max_slides", "documentation must name max_slides"),
+        ("list_direct_qc_results_tx", "documentation must name the direct read model"),
+        ("slides_below_min", "documentation must name slides_below_min"),
+        ("unsupported_evidence", "documentation must name unsupported_evidence"),
+        ("evidence_unavailable", "documentation must name evidence_unavailable"),
     ):
         if needle not in text:
             problems.append(f"{QC_DOC}: {message}")
@@ -586,6 +745,8 @@ def base_errors(data):
             action_problems(data[ACTIONS])
             + store_problems(data[STORE])
             + qc_store_problems(data[QC_STORE])
+            + migration_qc_problems(data[MIGRATION_QC])
+            + qc_action_problems(data[PRODUCE_QC])
             + test_problems(data[TESTS])
         )
     return perf_doc_problems(data[PERF_DOC]) + qc_doc_problems(data[QC_DOC])
@@ -867,6 +1028,149 @@ elif TAG == "CPERF.2":
             "@verify=CPERF.2",
             replace_in(TESTS, "@verify=CPERF.2", "@verify=REMOVED"),
         ),
+        (
+            "QC result migration RLS enable dropped",
+            "produce_qc_result must ENABLE ROW LEVEL SECURITY",
+            replace_in(
+                MIGRATION_QC,
+                "ALTER TABLE produce_qc_result ENABLE ROW LEVEL SECURITY;",
+                "",
+            ),
+        ),
+        (
+            "QC result migration RLS force dropped",
+            "produce_qc_result must FORCE ROW LEVEL SECURITY",
+            replace_in(
+                MIGRATION_QC,
+                "ALTER TABLE produce_qc_result FORCE ROW LEVEL SECURITY;",
+                "",
+            ),
+        ),
+        (
+            "QC result migration tenant policy dropped",
+            "tenant_isolation policy",
+            replace_in(
+                MIGRATION_QC,
+                "CREATE POLICY tenant_isolation ON produce_qc_result FOR ALL",
+                "-- policy removed",
+            ),
+        ),
+        (
+            "QC result migration project FK single-column",
+            "composite tenant FK to project",
+            replace_in(
+                MIGRATION_QC,
+                "FOREIGN KEY (tenant_id, project_id)",
+                "FOREIGN KEY (project_id)",
+            ),
+        ),
+        (
+            "QC result migration append-only trigger removed",
+            "append-only BEFORE UPDATE OR DELETE trigger",
+            replace_in(
+                MIGRATION_QC,
+                "CREATE TRIGGER produce_qc_result_append_only",
+                "-- trigger removed",
+            ),
+        ),
+        (
+            "QC result migration decks column removed",
+            "lacks column decks",
+            regex_in(
+                MIGRATION_QC,
+                r"\n\s*decks\s+jsonb NOT NULL DEFAULT '\[\]'::jsonb",
+                "",
+            ),
+        ),
+        (
+            "QC result migration destructive DROP added",
+            "expand-only",
+            regex_in(MIGRATION_QC, r"\Z", "\nDROP TABLE produce_qc_result;\n"),
+        ),
+        (
+            "QC deck_documents input dropped",
+            "must accept deck_documents",
+            replace_in(PRODUCE_QC, "pub deck_documents: Vec<Uuid>,", ""),
+        ),
+        (
+            "QC deck_requirements input dropped",
+            "must accept deck_requirements",
+            replace_in(PRODUCE_QC, "pub deck_requirements: QcDeckRequirements,", ""),
+        ),
+        (
+            "QC slides finding removed",
+            "produce.qc must report slides_below_min",
+            replace_in(PRODUCE_QC, '"slides_below_min"', '"slides_below"'),
+        ),
+        (
+            "QC deck fetch_bytes removed",
+            "produce.qc must read stored deck bytes through fetch_bytes",
+            replace_in(
+                PRODUCE_QC,
+                'fetch_bytes(&mut *tx, ctx.tenant, *document_id, "produce.qc")',
+                "fetch_bytes_missing",
+            ),
+        ),
+        (
+            "QC direct persistence removed",
+            "insert_direct_qc_result_tx",
+            replace_in(PRODUCE_QC, "insert_direct_qc_result_tx(", "insert_missing("),
+        ),
+        (
+            "QC procedure-step guard removed",
+            "skip direct persistence inside a procedure step",
+            replace_in(
+                PRODUCE_QC,
+                ".and_then(|usage| usage.run_step_id)",
+                ".and_then(|usage| usage.run_id)",
+            ),
+        ),
+        (
+            "QC direct read function removed",
+            "must define pub async fn list_direct_qc_results_tx",
+            replace_in(
+                QC_STORE,
+                "pub async fn list_direct_qc_results_tx(",
+                "pub async fn list_missing(",
+            ),
+        ),
+        (
+            "QC direct insert function removed",
+            "must define pub async fn insert_direct_qc_result_tx",
+            replace_in(
+                QC_STORE,
+                "pub async fn insert_direct_qc_result_tx(",
+                "pub async fn insert_missing(",
+            ),
+        ),
+        (
+            "QC direct select tenant scope dropped",
+            "qc_read direct select must bind tenant_id",
+            replace_in(
+                QC_STORE,
+                "WHERE tenant_id = $1",
+                "WHERE tenant_id = tenant_id",
+            ),
+        ),
+        (
+            "QC direct select project filter dropped",
+            "optional project filter",
+            replace_in(
+                QC_STORE,
+                "AND ($2::uuid IS NULL OR project_id = $2)",
+                "AND $2 IS NULL",
+            ),
+        ),
+        (
+            "QC direct persistence test dropped",
+            "tests must cover the direct produce.qc result persistence",
+            replace_in(TESTS, "produce_qc_result", "other_table"),
+        ),
+        (
+            "QC deck persistence test dropped",
+            "tests must cover deck-output QC persistence",
+            replace_in(TESTS, "deck_documents", "jobs"),
+        ),
     ]
     summary = (
         "campaign.performance_generate/get/list and campaign.qc_findings_get: closed input, "
@@ -948,6 +1252,26 @@ else:
             "qc unmeasured removed",
             "record unmeasured sources",
             replace_in(QC_DOC, "unmeasured", "measured"),
+        ),
+        (
+            "qc migration 0279 removed",
+            "name migration 0279",
+            replace_in(QC_DOC, "0279_produce_qc_result.sql", "removed.sql"),
+        ),
+        (
+            "qc result table removed",
+            "name the produce_qc_result table",
+            replace_in(QC_DOC, "produce_qc_result", "unknown_table"),
+        ),
+        (
+            "qc deck_documents removed",
+            "name the deck_documents input",
+            replace_in(QC_DOC, "deck_documents", "jobs"),
+        ),
+        (
+            "qc deck requirements removed",
+            "name QcDeckRequirements",
+            replace_in(QC_DOC, "QcDeckRequirements", "DeckReq"),
         ),
     ]
     summary = (

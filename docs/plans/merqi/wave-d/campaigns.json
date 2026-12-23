@@ -375,7 +375,7 @@
         {
           "id": "D3.1",
           "action": "produce.deck",
-          "role": "produce one deck asset through the named deck primitive over decks.render; returns DeckRenderOut (format, media_type, bytes, sha256, pages, base64 or document_id) and no job id",
+          "role": "produce one deck asset through the named deck primitive over decks.render; returns DeckRenderOut (format, media_type, bytes, sha256, pages, base64 or document_id) and no job id; request as=document so document_id is populated and feeds D3.2",
           "effect": "write",
           "idempotent": true,
           "source": "crates/actions/src/deck.rs",
@@ -383,11 +383,25 @@
             "type": "DeckRenderOut",
             "job_id": null
           }
+        },
+        {
+          "id": "D3.2",
+          "action": "produce.qc",
+          "role": "judge the stored deck document produced by D3.1 (DeckRenderOut.document_id, requested with as=document) against deck_requirements using produce.qc deck_documents; returns QcOut (verdict, findings, evidence, decks) and keeps the media-job input unchanged",
+          "effect": "read",
+          "idempotent": true,
+          "source": "crates/actions/src/produce/qc.rs",
+          "outputs": {
+            "type": "QcOut",
+            "verdict": "pass|fail",
+            "findings": "QcFindingOut[]",
+            "decks": "QcDeckEvidenceOut[]"
+          }
         }
       ],
       "live_run": {
         "status": "live-pending",
-        "clause": "one asset produced through produce.deck (decks.render), subject to the declared approval_target policy gate and the real invoke-boundary controls (scope, seat authority, tenant halt, autonomy ceiling); the policy gate is locally built source only and produce.qc is not wired because it cannot consume a deck output",
+        "clause": "one asset produced through produce.deck (decks.render), subject to the declared approval_target policy gate and the real invoke-boundary controls (scope, seat authority, tenant halt, autonomy ceiling), followed by produce.qc judging the stored deck document_id through deck_documents; the policy gate and the deck-output produce.qc check are locally built source only and the live run is live-pending",
         "blocked_by": [
           "#3164"
         ],
@@ -409,12 +423,22 @@
           }
         ]
       },
-      "omitted_checks": [
-        {
-          "action": "produce.qc",
-          "reason": "produce.qc accepts only job UUIDs whose kind is media.probe_video, media.analyze_video or media.analyze_audio (crates/actions/src/produce/qc.rs), while produce.deck returns DeckRenderOut with no job id (crates/actions/src/deck.rs); no deck-output QC action exists, so produce.qc is omitted rather than wired to an incompatible input"
-        }
-      ]
+      "quality_check": {
+        "action": "produce.qc",
+        "step_id": "D3.2",
+        "source": "crates/actions/src/produce/qc.rs",
+        "field": "deck_documents",
+        "input": {
+          "deck_documents": "D3.1 DeckRenderOut.document_id (produce.deck with as=document)",
+          "deck_requirements": {
+            "min_slides": "optional",
+            "max_slides": "optional"
+          }
+        },
+        "status": "built-locally-live-pending",
+        "reason": "produce.qc accepts stored deck output documents through deck_documents with deck_requirements (min_slides/max_slides) while keeping its media job input; the judged evidence is returned in QcOut.decks and direct invocations persist to produce_qc_result",
+        "gap": "deck-output QC is locally built source only: no live produce.deck/produce.qc invocation is claimed on a deployed tenant, and the runtime/preflight verdict is pending"
+      }
     },
     "D5": {
       "row": "D5",
@@ -569,6 +593,19 @@
           "action_invocation_row": {
             "table": "action_invocation",
             "action": "produce.deck",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list"
+        },
+        {
+          "step": "D3.2",
+          "row": "D3",
+          "status": "live-pending",
+          "action": "produce.qc",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "produce.qc",
             "outcome": "ok|refused|error|timeout",
             "visible_in": "audit.list"
           },

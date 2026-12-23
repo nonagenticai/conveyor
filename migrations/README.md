@@ -72,9 +72,9 @@ reserved for the lane's whole life; unused numbers are released only when the la
 |---|---|---|
 | `lane/self-development` | `0267`–`0268` | `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql` |
 | `issue/3501-image-broker-timeout` | `0269`–`0269` | `0269_tool_timeout_bound_1500.sql` |
-| `lane/architecture-buildout` | `0270`–`0278` | `0270_waiver_review_calendar.sql`, `0271_strategy_architecture_join.sql`, `0272_phase_b_business_artifact_types.sql`, `0273_waiver_review_calendar_tenant_fk.sql`, `0274_drop_business_capability.sql`, `0275_phase_d_technology_artifact_types.sql`, `0276_architecture_standard_diagram_types.sql`, `0277_skill_assessment_links.sql`, `0278_capability_domain_vocabulary.sql` (`0277`–`0278` renumbered from the lane's `0267`–`0268` at the 2026-12-23 merge; the lane's old `0269`–`0277` were renumbered to `0270`–`0278` over main's new `0269` block) |
+| `lane/architecture-buildout` | `0270`–`0279` | `0270_waiver_review_calendar.sql`, `0271_strategy_architecture_join.sql`, `0272_phase_b_business_artifact_types.sql`, `0273_waiver_review_calendar_tenant_fk.sql`, `0274_drop_business_capability.sql`, `0275_phase_d_technology_artifact_types.sql`, `0276_architecture_standard_diagram_types.sql`, `0277_skill_assessment_links.sql`, `0278_capability_domain_vocabulary.sql`, `0279_produce_qc_result.sql` (`0277`–`0278` renumbered from the lane's `0267`–`0268` at the 2026-12-23 merge; the lane's old `0269`–`0277` were renumbered to `0270`–`0278` over main's new `0269` block; `0279` adds the direct `produce.qc` result read model) |
 
-The next free number after the reserved blocks is `0279`.
+The next free number after the reserved blocks is `0280`.
 
 ### Observed unmerged migrations pending renumber
 
@@ -89,5 +89,5 @@ Only the **Reserved blocks** table above claims numbers.
 | `lane/research-capability` | `0243`–`0245` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0278_capability_domain_vocabulary.sql`; the next free number is
-`0279`.
+The latest migration is `0279_produce_qc_result.sql`; the next free number is
+`0280`.

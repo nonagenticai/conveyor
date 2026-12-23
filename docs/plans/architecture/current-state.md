@@ -225,12 +225,12 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-23, HEAD `6b56c67aa7`; `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **273 migration files** under `migrations/` through `0278_capability_domain_vocabulary.sql` (main's `0267`–`0269` keep their numbers; the lane's old `0267`–`0268` were renumbered to `0277`–`0278` and its old `0269`–`0277` to `0270`–`0278` at the 2026-12-23 merges); the catalogue
-`docs/design/architecture/data-entities.json` derives **369 tables in 13 bounded contexts**, 28 core entities, **356 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
+`ls migrations/*.sql | wc -l`): **274 migration files** under `migrations/` through `0279_produce_qc_result.sql` (main's `0267`–`0269` keep their numbers; the lane's old `0267`–`0268` were renumbered to `0277`–`0278` and its old `0269`–`0277` to `0270`–`0278` at the 2026-12-23 merges; the lane's `0279_produce_qc_result.sql` adds the direct `produce.qc` result read model); the catalogue
+`docs/design/architecture/data-entities.json` derives **370 tables in 13 bounded contexts**, 28 core entities, **357 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
-`source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 909 foreign-key relationships across 331
-entities, 1750 glossary terms (a non-empty `glossary_term` on all 369 rows), and a lifecycle split of 251 mutable-in-place / 109 append-only / 9 configuration with
+`source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 912 foreign-key relationships across 332
+entities, 1752 glossary terms (a non-empty `glossary_term` on all 370 rows), and a lifecycle split of 251 mutable-in-place / 110 append-only / 9 configuration with
 zero soft-delete tables. `coverage.json` attributes **151 table sightings across 32 projects**,
 **444 action declarations across 34 projects** and **57 module sightings across 34 projects**; a
 table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is
@@ -422,7 +422,7 @@ state.
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 369 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `369 tables in 13 bounded contexts; 4600 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the merged tree — (369 tables; 273 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0278_capability_domain_vocabulary.sql`), while the **live** table count remains to measure.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 370 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `370 tables in 13 bounded contexts; 4611 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the merged tree — (370 tables; 274 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0279_produce_qc_result.sql`), while the **live** table count remains to measure.
 4. Whether the 1401 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
@@ -430,7 +430,7 @@ state.
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (369 tables; 273 migrations at the merged tree; 269 at `6b56c67aa7`).
+   (370 tables; 274 migrations at the merged tree; 269 at `6b56c67aa7`).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
    `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and

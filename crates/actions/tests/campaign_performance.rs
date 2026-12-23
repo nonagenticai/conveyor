@@ -1103,3 +1103,233 @@ async fn qc_findings_are_reachable_from_the_campaign_record() {
         .await;
     assert_eq!(status, 422, "{refused}");
 }
+
+/// GTM G3: a direct `produce.qc` invocation outside a procedure step persists its verdict,
+/// findings and judged evidence in the tenant-scoped append-only `produce_qc_result` table and
+/// the read model returns them with the same honest shape as run-step findings.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn direct_produce_qc_invocation_is_persisted_and_read_tenant_scoped() {
+    let (pg, running, seeded) = fixture().await;
+    let suffix = Uuid::now_v7().simple().to_string();
+    let programme_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name, owner_user_id)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("QC direct programme {suffix}"))
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the qc programme");
+    let project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'QC direct project', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("QCDIR-{}", &suffix[..8]))
+    .bind(programme_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the qc project");
+    let tenant = conveyor_domain::TenantId::from_uuid(seeded.tenant_id).expect("tenant");
+
+    // A direct produce.qc invocation with a missing job and a project anchor persists its
+    // verdict/findings (the job finding is a 200 fail, not a transport error).
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            TOKEN,
+            json!({
+                "jobs": [Uuid::now_v7()],
+                "project_id": project_id,
+                "requirements": {}
+            }),
+            None,
+            None,
+            Some("rid-direct-qc"),
+        )
+        .await;
+    assert_eq!(status, 200, "direct produce.qc: {body}");
+    assert_eq!(output(&body)["verdict"], json!("fail"), "{body}");
+    assert_eq!(
+        output(&body)["findings"][0]["code"],
+        json!("evidence_unavailable"),
+        "{body}"
+    );
+
+    let mut tx = conveyor_store::scope::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the qc read");
+    let rows =
+        conveyor_store::qc_read::list_direct_qc_results_tx(&mut *tx, tenant, Some(project_id), 10)
+            .await
+            .expect("read the direct qc results");
+    tx.commit().await.expect("commit the qc read");
+    assert_eq!(rows.len(), 1, "one persisted direct result");
+    assert_eq!(rows[0].verdict, "fail");
+    assert_eq!(rows[0].project_id, Some(project_id));
+    assert_eq!(rows[0].request_id.as_deref(), Some("rid-direct-qc"));
+    assert_eq!(rows[0].actor_id, Some(seeded.user_id));
+    assert_eq!(rows[0].findings[0]["code"], json!("evidence_unavailable"));
+    assert_eq!(rows[0].evidence, json!([]));
+    assert_eq!(rows[0].decks, json!([]));
+
+    // A direct deck-output QC persists the judged deck evidence beside the findings.
+    let (status, generated) = running
+        .invoke(
+            "media.generate_deck",
+            TOKEN,
+            json!({
+                "title": "Direct QC deck",
+                "slides": [
+                    {"layout": "title", "title": "Opening"},
+                    {"layout": "bullets", "title": "Findings", "bullets": ["one", "two"]}
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "media.generate_deck: {generated}");
+    let deck_document_id = text(output(&generated), "document_id");
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            TOKEN,
+            json!({
+                "deck_documents": [deck_document_id],
+                "project_id": project_id,
+                "deck_requirements": {"min_slides": 2, "max_slides": 2}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "direct deck produce.qc: {body}");
+    assert_eq!(output(&body)["verdict"], json!("pass"), "{body}");
+
+    let mut tx = conveyor_store::scope::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the deck qc read");
+    let rows =
+        conveyor_store::qc_read::list_direct_qc_results_tx(&mut *tx, tenant, Some(project_id), 10)
+            .await
+            .expect("read the direct deck qc results");
+    tx.commit().await.expect("commit the deck qc read");
+    assert_eq!(rows.len(), 2, "both direct results persisted");
+    let deck_row = rows
+        .iter()
+        .find(|row| row.verdict == "pass")
+        .expect("the direct deck result row");
+    assert_eq!(deck_row.decks[0]["document_id"], json!(deck_document_id));
+    assert_eq!(deck_row.decks[0]["slides"], json!(2));
+    assert_eq!(
+        deck_row.decks[0]["content_type"],
+        json!("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+    );
+    assert_eq!(deck_row.findings, json!([]));
+
+    // A procedure-step invocation keeps its result on run_step.output and writes no direct row.
+    let request = conveyor_actions::InvokeRequest {
+        credential_alias: None,
+        action: "produce.qc".to_owned(),
+        input: json!({"jobs": [Uuid::now_v7()], "project_id": project_id}),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        request_id: Some("process.step:qc".to_owned()),
+        trace_id: Some("run:qc".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: Some(conveyor_actions::UsageContext {
+            caller_kind: conveyor_domain::inference::CallerKind::ProcessStep,
+            run_id: Some(Uuid::now_v7()),
+            run_step_id: Some(Uuid::now_v7()),
+            conversation_turn_id: None,
+            eval_run_id: None,
+            prompt_ref: None,
+            prompt_version: None,
+            prompt_sha256: None,
+            call_role: Some("attempt".to_owned()),
+            correlation_id: None,
+            benchmark_case_id: None,
+        }),
+    };
+    let outcome =
+        conveyor_actions::invoke(&pg.runtime, conveyor_actions::registry(), tenant, request)
+            .await
+            .expect("the procedure-step qc invocation");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let count_after = count(
+        &pg,
+        seeded.tenant_id,
+        "SELECT count(*)::bigint FROM produce_qc_result WHERE tenant_id = $1",
+    )
+    .await;
+    assert_eq!(
+        count_after, 2,
+        "a procedure step writes no direct result row"
+    );
+
+    // Another tenant sees none of this project's direct results.
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let other_tenant = conveyor_domain::TenantId::from_uuid(other.tenant_id).expect("other tenant");
+    let mut tx = conveyor_store::scope::begin_scoped(&pg.runtime, other_tenant)
+        .await
+        .expect("scope the other tenant");
+    let other_rows = conveyor_store::qc_read::list_direct_qc_results_tx(
+        &mut *tx,
+        other_tenant,
+        Some(project_id),
+        10,
+    )
+    .await
+    .expect("read the other tenant's direct results");
+    tx.commit().await.expect("commit the other-tenant read");
+    assert!(
+        other_rows.is_empty(),
+        "another tenant sees no direct result"
+    );
+
+    // The table is append-only by trigger and RLS ENABLE + FORCE.
+    let result_id = rows[0].id;
+    let update = sqlx::query(
+        "UPDATE produce_qc_result SET verdict = 'pass'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(result_id)
+    .execute(&pg.super_pool)
+    .await;
+    assert_eq!(
+        update.as_ref().err().and_then(sqlstate).as_deref(),
+        Some("23514"),
+        "append-only result update is refused: {update:?}"
+    );
+    let delete = sqlx::query("DELETE FROM produce_qc_result WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(result_id)
+        .execute(&pg.super_pool)
+        .await;
+    assert_eq!(
+        delete.as_ref().err().and_then(sqlstate).as_deref(),
+        Some("23514"),
+        "append-only result delete is refused: {delete:?}"
+    );
+    let (enabled, forced): (bool, bool) = sqlx::query_as(
+        "SELECT relrowsecurity, relforcerowsecurity FROM pg_class \
+          WHERE relname = 'produce_qc_result'",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("pg_class row for produce_qc_result");
+    assert!(enabled, "produce_qc_result has ENABLE ROW LEVEL SECURITY");
+    assert!(forced, "produce_qc_result has FORCE ROW LEVEL SECURITY");
+}

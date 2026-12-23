@@ -22,18 +22,17 @@
 #                 missing document step, missing page, live run claimed, missing blocker, wrong
 #                 D2 blockers) are refused.
 # @verify=WVD.2 the D3 definition names a produce.*/decks.* asset action (produce.deck over
-#                 decks.render) and records its locally built approval-policy gate: produce.deck
-#                 and decks.render declare approval_target targets, approval_policies.get returns
-#                 the tenant policy (or strict human-only default), approval_policies.set records
-#                 the policy, and the handler requires an approved approval or an in-force earned
-#                 waiver before output is returned or stored (built-locally-live-pending, no live
-#                 claim); the real invoke-boundary controls (scope, seat authority, tenant halt,
-#                 autonomy ceiling) are named, produce.qc is omitted because it accepts only media
-#                 job UUIDs while produce.deck returns DeckRenderOut with no job id, and the live
-#                 run stays live-pending; negative fixtures (missing asset/delegate, unknown
-#                 action, false enforced/absent policy claim, wrong approval target,
-#                 not_applicable claim, qc-after-deck incompatible wiring, missing policy check,
-#                 non-live status) are refused.
+#                 decks.render), records its locally built approval-policy gate (produce.deck and
+#                 decks.render declare approval_target targets, approval_policies.get/set,
+#                 built-locally-live-pending) and wires the locally built deck-output QC:
+#                 D3.2 produce.qc consumes the stored DeckRenderOut.document_id through
+#                 deck_documents with deck_requirements (QcDeckRequirements min_slides/max_slides)
+#                 and a built-locally-live-pending quality_check; the real invoke-boundary
+#                 controls (scope, seat authority, tenant halt, autonomy ceiling) are named and
+#                 the live run stays live-pending; negative fixtures (missing asset/delegate,
+#                 unknown action, false policy claim, wrong approval target, not_applicable,
+#                 produce.qc before a deck producer, missing/miswired quality_check, stale
+#                 omitted_checks, missing policy check, non-live status) are refused.
 # @verify=WVD.3 the D5 definition names an analyse.* diagnostics measurement tied to the
 #                 campaign closing publish -> proof (analyse.site over the D1.4 documents.create
 #                 DocumentOut.id with the campaign intent), with the live run marked live-pending;
@@ -322,8 +321,18 @@ def action_io_problems(data, actions):
         )
     for needle in (
         "pub jobs: Vec<Uuid>",
+        "pub deck_documents: Vec<Uuid>",
+        "pub deck_requirements: QcDeckRequirements",
+        "pub min_slides: Option<u32>",
+        "pub max_slides: Option<u32>",
         "EVIDENCE_KINDS.contains(&job.kind.as_str())",
         '"unsupported_evidence"',
+        '"slides_below_min"',
+        '"slides_above_max"',
+        '"not_measured"',
+        'fetch_bytes(&mut *tx, ctx.tenant, *document_id, "produce.qc")',
+        "insert_direct_qc_result_tx(",
+        "run_step_id",
     ):
         if needle not in qc:
             problems.append(f"{QC_SRC_REL} lacks {needle!r}")
@@ -334,16 +343,20 @@ def action_io_problems(data, actions):
         if f'name = "{kind}"' not in media:
             problems.append(f"crates/actions/src/media.rs does not declare {kind}")
 
+    deck_output_actions = {"produce.deck", "decks.render", "media.generate_deck"}
     rows = data.get("rows") or {}
     for row_key in ("D3",):
         steps = [s for s in (rows.get(row_key) or {}).get("steps", []) if isinstance(s, dict)]
         seen = []
         for step in steps:
             action = step.get("action")
-            if action == "produce.qc" and not any(prev in evidence_kinds for prev in seen):
+            if action == "produce.qc" and not any(
+                prev in evidence_kinds or prev in deck_output_actions for prev in seen
+            ):
                 problems.append(
                     f"{row_key} step {step.get('id')} produce.qc cannot consume prior action(s) "
-                    f"{seen!r}: qc accepts only job UUIDs whose kind is {sorted(evidence_kinds)}"
+                    f"{seen!r}: qc accepts media job evidence {sorted(evidence_kinds)} or a prior "
+                    f"deck output producer {sorted(deck_output_actions)}"
                 )
             seen.append(action)
     d3 = rows.get("D3") or {}
@@ -352,11 +365,58 @@ def action_io_problems(data, actions):
         problems.append("D3 asset output type must be DeckRenderOut")
     if asset_out.get("produces_job_id") is not False:
         problems.append("D3 asset output must record produces_job_id false (DeckRenderOut has no job_id)")
-    if d3.get("quality_check") is not None:
-        problems.append(
-            "D3 names a quality_check: no deck-output check action exists and produce.qc cannot "
-            "consume DeckRenderOut"
-        )
+    if not any(
+        isinstance(step, dict) and step.get("action") == "produce.qc"
+        for step in d3.get("steps", [])
+    ):
+        problems.append("D3 steps do not name produce.qc for the deck-output QC step")
+    qc_check = d3.get("quality_check")
+    if not isinstance(qc_check, dict):
+        problems.append("D3 quality_check is absent: no deck-output QC step is wired")
+    else:
+        if qc_check.get("action") != "produce.qc":
+            problems.append("D3 quality_check action must be produce.qc (the deck-output QC input)")
+        if qc_check.get("action") not in actions:
+            problems.append(
+                f"D3 quality_check action {qc_check.get('action')!r} is absent from {ACTIONS_REL}"
+            )
+        step_id = qc_check.get("step_id")
+        matching = [
+            step
+            for step in d3.get("steps", [])
+            if isinstance(step, dict)
+            and step.get("id") == step_id
+            and step.get("action") == "produce.qc"
+        ]
+        if not matching:
+            problems.append(f"D3 quality_check step {step_id!r} is not a named D3 produce.qc step")
+        elif matching[0].get("source") != QC_SRC_REL:
+            problems.append(f"D3 quality_check step source must be {QC_SRC_REL}")
+        if qc_check.get("source") != QC_SRC_REL:
+            problems.append(f"D3 quality_check source must be {QC_SRC_REL}")
+        if qc_check.get("field") != "deck_documents":
+            problems.append("D3 quality_check field must be deck_documents")
+        input_wiring = qc_check.get("input")
+        if not isinstance(input_wiring, dict) or "document_id" not in str(
+            input_wiring.get("deck_documents", "")
+        ):
+            problems.append(
+                "D3 quality_check input must name D3.1 DeckRenderOut.document_id in deck_documents"
+            )
+        if qc_check.get("status") != "built-locally-live-pending":
+            problems.append("D3 quality_check status must be built-locally-live-pending")
+        if not str(qc_check.get("reason", "")).strip():
+            problems.append("D3 quality_check reason is absent")
+        if not str(qc_check.get("gap", "")).strip():
+            problems.append("D3 quality_check gap note is absent")
+    omitted = d3.get("omitted_checks")
+    if isinstance(omitted, list):
+        for entry in omitted:
+            if isinstance(entry, dict) and entry.get("action") == "produce.qc":
+                problems.append(
+                    "D3 omitted_checks still claims produce.qc is omitted; the deck-output "
+                    "produce.qc step is wired through deck_documents"
+                )
     return problems
 def find_step_index(steps, step_id):
     for index, step in enumerate(steps):
@@ -538,6 +598,11 @@ def readme_problems(text):
         "not_applicable",
         "approval_policies.get",
         "produce.qc",
+        "D3.2",
+        "deck_documents",
+        "QcDeckRequirements",
+        "produce_qc_result",
+        "0279_produce_qc_result.sql",
         "analyse.site",
         "audit.list",
         "audit_event",
@@ -556,6 +621,17 @@ def readme_problems(text):
     ):
         if needle not in text:
             problems.append(f"README.md lacks {needle!r}")
+    for stale in (
+        "produce.qc is not wired",
+        "produce.qc` is omitted",
+        "no deck-output QC action exists",
+        "produce.qc` omitted as incompatible",
+    ):
+        if stale in text:
+            problems.append(
+                f"README.md carries the stale claim {stale!r}: deck-output QC is wired "
+                "through produce.qc deck_documents"
+            )
     if "open #3250" in text or "open #3273" in text:
         problems.append("README.md must not call #3250 or #3273 open (measured CLOSED 2026-12-22)")
     if "every invocation writes one" in text:
@@ -745,18 +821,6 @@ def d3_problems(data, actions):
         if needle not in invoke:
             problems.append(f"{INVOKE_REL} lacks the invoke-boundary control {needle!r}")
 
-    omitted = row.get("omitted_checks")
-    if not isinstance(omitted, list) or not any(
-        isinstance(entry, dict) and entry.get("action") == "produce.qc" for entry in omitted
-    ):
-        problems.append("D3 omitted_checks must record produce.qc as omitted and why")
-    else:
-        for entry in omitted:
-            if not isinstance(entry, dict):
-                continue
-            reason = str(entry.get("reason", "")).lower()
-            if "produce.deck" in reason and "job" in reason and "media." in reason:
-                pass
     problems.extend(live_pending_problems(row.get("live_run"), "D3"))
     return problems
 
@@ -1089,10 +1153,17 @@ elif TAG == "WVD.2":
         ("policy check reason dropped", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("reason", "")),
         ("policy check subject mismatch", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("subject_action", "produce.still")),
         ("enforced controls halt dropped", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("enforced_controls", [c for c in d["rows"]["D3"]["policy_check"]["enforced_controls"] if c.get("name") != "tenant_halt"])),
-        ("produce.qc wired after produce.deck (incompatible input)", lambda d: d["rows"]["D3"]["steps"].append({"id": "D3.2", "action": "produce.qc", "role": "invalid qc after deck", "effect": "read", "idempotent": True, "source": "crates/actions/src/produce/qc.rs"})),
-        ("produce.qc claimed as quality_check for deck", lambda d: d["rows"]["D3"].__setitem__("quality_check", {"action": "produce.qc", "source": "crates/actions/src/produce/qc.rs"})),
+        ("D3 produce.qc before deck producer", lambda d: d["rows"]["D3"]["steps"].insert(0, {"id": "D3.0", "action": "produce.qc", "role": "invalid qc before deck", "effect": "read", "idempotent": True, "source": "crates/actions/src/produce/qc.rs"})),
+        ("D3 quality_check removed", lambda d: d["rows"]["D3"].pop("quality_check", None)),
+        ("D3 quality_check action wrong", lambda d: d["rows"]["D3"]["quality_check"].__setitem__("action", "produce.still")),
+        ("D3 quality_check step unlisted", lambda d: d["rows"]["D3"]["quality_check"].__setitem__("step_id", "D3.9")),
+        ("D3 quality_check field wrong", lambda d: d["rows"]["D3"]["quality_check"].__setitem__("field", "jobs")),
+        ("D3 quality_check input dropped", lambda d: d["rows"]["D3"]["quality_check"].__setitem__("input", {})),
+        ("D3 quality_check status claimed live", lambda d: d["rows"]["D3"]["quality_check"].__setitem__("status", "live")),
+        ("D3 quality_check reason dropped", lambda d: d["rows"]["D3"]["quality_check"].__setitem__("reason", "")),
+        ("D3 produce.qc step removed", lambda d: d["rows"]["D3"]["steps"].__setitem__(slice(None), [s for s in d["rows"]["D3"]["steps"] if s.get("action") != "produce.qc"])),
+        ("D3 omitted qc claim restored", lambda d: d["rows"]["D3"].__setitem__("omitted_checks", [{"action": "produce.qc", "reason": "produce.qc is omitted as incompatible"}])),
         ("D3 asset output falsely claims a job id", lambda d: d["rows"]["D3"]["asset"]["output"].__setitem__("produces_job_id", True)),
-        ("D3 omitted qc note removed", lambda d: d["rows"]["D3"].__setitem__("omitted_checks", [])),
         ("D3 live status done", lambda d: d["rows"]["D3"]["live_run"].__setitem__("status", "done")),
         ("D3 live claimed", lambda d: d["rows"]["D3"]["live_run"].__setitem__("claimed", True)),
     ]
@@ -1101,12 +1172,10 @@ elif TAG == "WVD.2":
     if errs:
         fail_and_exit(errs)
     print(
-        f"ok: WVD.2 D3 names produce.deck (over decks.render) and records the locally built "
-        f"approval-policy gate (produce.deck/decks.render declare approval_targets, "
-        f"approval_policies.get required, status built-locally-live-pending; real invoke controls: "
-        f"scope/seat authority/tenant halt/autonomy ceiling); produce.qc is omitted because it "
-        f"cannot consume DeckRenderOut (no job id); live-pending #3164/#3337/owner approval; "
-        f"{refused} negative fixtures refused"
+        f"ok: WVD.2 D3 names produce.deck (over decks.render), the locally built approval-policy "
+        f"gate and deck-output QC (D3.2 produce.qc over DeckRenderOut.document_id through "
+        f"deck_documents/deck_requirements, built-locally-live-pending), and live-pending "
+        f"#3164/#3337/owner approval; {refused} negative fixtures refused"
     )
 
 elif TAG == "WVD.3":
@@ -1157,6 +1226,7 @@ elif TAG == "WVD.4":
         ("D1.2 audit step removed", lambda d: drop_item_by_key(d["rows"]["D6"]["steps"], "step", "D1.2")),
         ("D1.4 documents.create audit step removed", lambda d: drop_item_by_key(d["rows"]["D6"]["steps"], "step", "D1.4")),
         ("D3.1 row removed", lambda d: drop_item_by_key(d["rows"]["D6"]["steps"], "step", "D3.1")),
+        ("D3.2 row removed", lambda d: drop_item_by_key(d["rows"]["D6"]["steps"], "step", "D3.2")),
         ("D5.1 row action mismatched", lambda d: step_by_id(d["rows"]["D6"]["steps"], "D5.1")["action_invocation_row"].__setitem__("action", "analyse.unknown")),
         ("D5.1 visible_in changed", lambda d: step_by_id(d["rows"]["D6"]["steps"], "D5.1")["action_invocation_row"].__setitem__("visible_in", "events.list")),
         ("console read action unknown", lambda d: d["rows"]["D6"]["console_audit"].__setitem__("read_action", "audit.unknown")),
