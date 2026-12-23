@@ -39,6 +39,27 @@ allowed-actions:
   - architecture.board_get
   - architecture.board_list
   - architecture.waivers_list
+  - models.create
+  - models.publish
+  - models.render
+  - model_elements.create
+  - model_relationships.create
+  - model_views.create
+  - model_views.generate
+  - model_views.get
+  - model_views.list
+  - model_views.update
+  - view_objects.create
+  - view_connections.create
+  - documents.create
+  - documents.request_publish
+  - documents.publish
+  - procedures.ingest_process
+  - procedures.review_source
+  - procedures.publish
+  - architecture.artifacts_supersede
+  - trace_links.create
+  - cards.spec_put
 ---
 
 # solution-architect
@@ -139,7 +160,7 @@ existing surface.
 | A project Phase C/D ArchiMate diagram (PR-DIAG-01) | `archimate-modeller` |
 | A project delivery process `process_flow` (PR-DIAG-03) | `bpmn-modeller`, with `system-architect` where a system's architecture is in scope |
 | A delivery-item BDD (PR-DIAG-04) | `bdd-delivery` |
-| PR-DIAG-01/02/03 need model/view/document/procedure actions outside the seed allowlist | allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| PR-DIAG-01/02/03 need model/view/document/procedure actions | reconciled: `models.*`, `model_elements.create`, `model_relationships.create`, `model_views.*`, `view_objects.create`, `view_connections.create`, `documents.*` and `procedures.*` are in the allowlist (see `architecture-roles-and-capabilities.md` §7.1) |
 | A live acceptance needs an independent verdict | `quality-manager` |
 
 ## Verify

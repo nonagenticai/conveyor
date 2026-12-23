@@ -26,7 +26,8 @@
 #                 system_architect active internal_agent jobs with least-privilege grants
 #                 (no approve/decide action), and solution_architect active; dispositions
 #                 counted (21 bound / 5 governance-only / 12 standby); role agents, role texts,
-#                 the five skills, the CLAUDE.md § Roles rows and the role-text evidence agree.
+#                 the six skills (no destructive grant), the CLAUDE.md § Roles rows and the
+#                 role-text evidence (role text and allowed_actions) agree.
 # @verify=ARCHROLE.2 the line-management architecture capability has its procedures
 #                 (PR-LMA-01..03 plus the re-seated PR-ARCH-01/02/03/04/06/07/08/14) and its
 #                 artefact standard LMA-AS-1 in line-management-architecture-procedures.md, with
@@ -309,7 +310,7 @@ design = read(DESIGN_DOC)
 
 
 if tag == "ARCHROLE.1":
-    for key in NEW_ROLES:
+    for key in NEW_ROLES + ("solution_architect",):
         job = jobs.get(key)
         if not job:
             error(f"seed/organisation.json has no {key} job")
@@ -329,10 +330,9 @@ if tag == "ARCHROLE.1":
         bad_grants = forbidden_in(grant_ops)
         if bad_grants:
             error(f"{key} grants forbidden action(s) {bad_grants}")
-        if key in ("programme_architect", "domain_architect", "system_architect"):
-            destructive = sorted(op for op, effect in grant_ops.items() if effect == "destructive")
-            if destructive:
-                error(f"{key} must hold no destructive grant: {destructive}")
+        destructive = sorted(op for op, effect in grant_ops.items() if effect == "destructive")
+        if destructive:
+            error(f"{key} must hold no destructive grant: {destructive}")
         agent = agents.get(key)
         if agent is None:
             error(f"seed/role-agents.json has no {key} agent")
@@ -379,6 +379,14 @@ if tag == "ARCHROLE.1":
             error(f"role-text evidence has no {key} row")
         elif recorded.get("role_text") != text:
             error(f"role-text evidence for {key} differs from seed/role-agents.json")
+        if recorded is not None and agent is not None:
+            if sorted(recorded.get("allowed_actions") or []) != sorted(
+                agent.get("allowed_actions") or []
+            ):
+                error(
+                    f"role-text evidence allowed_actions for {key} differ from "
+                    "seed/role-agents.json"
+                )
         if roles.get(key, {}).get("disposition") != "bound":
             error(f"{key} disposition is {roles.get(key, {}).get('disposition')!r}, expected bound")
         if bound_roles.get(key) != [key]:

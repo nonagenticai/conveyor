@@ -3,7 +3,6 @@ name: strategic-architect
 description: Use when the line-management strategic architecture must be set or reviewed — the Motivation/Strategy model, business model, operating model, go-to-market, three-horizon and enterprise-continuum artefacts, and their strategy-set, campaign, benefit and trace links; runs PR-LMA-01 under LMA-AS-1.
 allowed-actions:
   - architecture.artifacts_create
-  - architecture.artifacts_delete
   - architecture.artifacts_entries
   - architecture.artifacts_get
   - architecture.artifacts_link
@@ -12,6 +11,7 @@ allowed-actions:
   - architecture.artifacts_retire
   - architecture.artifacts_supersede
   - architecture.artifacts_update
+  - architecture.profile_get
   - benefits.trace
   - campaign.create
   - capabilities.bind_knowledge
@@ -23,12 +23,24 @@ allowed-actions:
   - capabilities.publish
   - capabilities.retire
   - capabilities.update
+  - cards.spec_get
+  - cards.spec_put
+  - documents.create
+  - documents.get
+  - documents.list
+  - documents.publish
+  - documents.request_publish
+  - documents.update
   - model_elements.create
   - model_relationships.create
+  - model_views.create
+  - model_views.generate
+  - model_views.get
+  - model_views.list
+  - model_views.update
   - models.compare
   - models.completeness
   - models.create
-  - models.delete
   - models.export_bpmn
   - models.export_xmi
   - models.gaps
@@ -48,13 +60,14 @@ allowed-actions:
   - strategy.set_get
   - surfaces.show
   - trace_links.create
-  - trace_links.delete
   - trace_links.list
   - trace_links.view
   - value_streams.create
   - value_streams.get
   - value_streams.list
   - value_streams.update
+  - view_connections.create
+  - view_objects.create
 ---
 
 # strategic-architect
@@ -108,7 +121,7 @@ named gate approvers sign decisions through their own acts.
 | When | Hand to |
 |---|---|
 | The Motivation/Strategy views of a seeded ArchiMate 3.2 diagram key (`principle_derivation`, `principle_realization`, `business_capability_map`, `value_stream_stages`, `benefits_diagram`) are required | `archimate-modeller` under PR-DIAG-01, with the `strategy-architect` model-authoring skill |
-| PR-DIAG-01 needs profile read, view creation or document publication (steps 1, 4 and 8) | outside this role's seed allowlist — allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| PR-DIAG-01 needs profile read, view creation or document publication (steps 1, 4 and 8) | handled by this role: `architecture.profile_get`, `model_views.*`, `view_objects.create`, `view_connections.create` and `documents.*` are in the reconciled allowlist (see `architecture-roles-and-capabilities.md` §7.1) |
 | The enterprise standard, taxonomy or plateau roadmap is the question | `enterprise-architect` |
 | A decision, approval or Board act | the Architecture Board / the project manager (distinct approver; never this role) |
 

@@ -29,12 +29,15 @@ allowed-actions:
   - architecture.skills_list
   - architecture.types_create
   - architecture.waivers_list
+  - cards.spec_get
+  - cards.spec_put
   - documents.compose
   - documents.create
   - documents.download
   - documents.get
   - documents.list
   - documents.preview
+  - documents.publish
   - documents.request_publish
   - documents.revision_get
   - documents.revision_list
@@ -60,6 +63,7 @@ allowed-actions:
   - models.impact
   - models.import_xmi
   - models.list
+  - models.publish
   - models.render
   - models.traceability
   - models.update
@@ -68,6 +72,7 @@ allowed-actions:
   - procedures.list
   - procedures.validate
   - surfaces.show
+  - trace_links.create
   - view_connections.create
   - view_connections.update
   - view_objects.create
@@ -135,7 +140,7 @@ the owner and the named gate approvers sign decisions through their own acts.
 | A bounded domain's baseline/target views | `domain-architect` |
 | A delivery-level design or one system's architecture | `solution-architect` / `system-architect` |
 | The contract chain or Phase-G compliance | `programme-architect` |
-| PR-DIAG-01/02 steps 6 and 8 need model publication or document publication | outside this role's seed allowlist — allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| PR-DIAG-01/02 steps 6 and 8 need model publication or document publication | handled by this role: `models.publish` and `documents.publish` are in the reconciled allowlist (see `architecture-roles-and-capabilities.md` §7.1) |
 | A decision, approval or Board act | the Architecture Board / owner (distinct approver; never this role) |
 
 ## Links

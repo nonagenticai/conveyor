@@ -24,8 +24,11 @@ allowed-actions:
   - cards.list
   - cards.spec_get
   - documents.compose
+  - documents.create
   - documents.get
   - documents.list
+  - documents.publish
+  - documents.request_publish
   - documents.revision_get
   - documents.revision_list
   - documents.update
@@ -37,12 +40,17 @@ allowed-actions:
   - model_elements.list
   - model_relationships.create
   - model_relationships.list
+  - model_views.create
+  - model_views.generate
   - model_views.get
   - model_views.list
+  - model_views.update
   - models.compare
   - models.completeness
+  - models.create
   - models.get
   - models.list
+  - models.publish
   - models.render
   - models.traceability
   - models.validate
@@ -58,6 +66,8 @@ allowed-actions:
   - trace_links.create
   - trace_links.list
   - trace_links.view
+  - view_connections.create
+  - view_objects.create
 ---
 
 # system-architect
@@ -131,7 +141,7 @@ Architecture Board, the owner and the named gate approvers sign decisions throug
 | ArchiMate system views (PR-DIAG-01) | `archimate-modeller` |
 | A project delivery process `process_flow` (PR-DIAG-03) | `bpmn-modeller` with `solution-architect` |
 | A delivery-item BDD (PR-DIAG-04) | `bdd-delivery` |
-| PR-DIAG-01/02 need model/view/document actions outside this allowlist | allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| PR-DIAG-01/02 need model/view/document actions | reconciled: `models.create`, `models.publish`, `model_views.*`, `view_objects.create`, `view_connections.create` and `documents.*` are in the allowlist (see `architecture-roles-and-capabilities.md` §7.1) |
 | The accepted design and enabler intake | `solution-architect` / `programme-architect` |
 | A decision, approval or Board act | the Architecture Board / `solution-architect` (never this role) |
 

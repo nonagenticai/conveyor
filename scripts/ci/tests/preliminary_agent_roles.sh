@@ -63,6 +63,7 @@ OWNERS = {
     "architecture.profile_get": (
         {
             "architect",
+            "strategic_architect",
             "enterprise_architect",
             "solution_architect",
             "programme_architect",

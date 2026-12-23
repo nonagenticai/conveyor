@@ -25,9 +25,12 @@ allowed-actions:
   - cards.list
   - cards.spec_get
   - documents.compose
+  - documents.create
   - documents.get
   - documents.list
   - documents.preview
+  - documents.publish
+  - documents.request_publish
   - documents.revision_get
   - documents.revision_list
   - documents.update
@@ -51,6 +54,7 @@ allowed-actions:
   - models.impact
   - models.import_xmi
   - models.list
+  - models.publish
   - models.render
   - models.traceability
   - models.update
@@ -135,7 +139,7 @@ owner and the named gate approvers sign decisions through their own acts.
 | When | Hand to |
 |---|---|
 | A bounded domain's ArchiMate baseline/target views (PR-DIAG-01) | `archimate-modeller`; `enterprise_architect` is the lead role and `domain_architect` supports the bounded-domain views |
-| PR-DIAG-01 steps 6 and 8 need model publication or document publication | outside this role's seed allowlist — allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| PR-DIAG-01 steps 6 and 8 need model publication or document publication | handled by this role: `models.publish` and `documents.create` / `documents.request_publish` / `documents.publish` are in the reconciled allowlist (see `architecture-roles-and-capabilities.md` §7.1) |
 | The enterprise standard, principles or a catalogue/matrix change | `enterprise-architect` / `standards-author` |
 | A decision, approval or Board act | the Architecture Board / `enterprise-architect` (never this role) |
 

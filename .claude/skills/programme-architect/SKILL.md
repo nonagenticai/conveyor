@@ -29,8 +29,11 @@ allowed-actions:
   - cards.list
   - cards.spec_get
   - documents.compose
+  - documents.create
   - documents.get
   - documents.list
+  - documents.publish
+  - documents.request_publish
   - documents.revision_get
   - documents.revision_list
   - documents.update
@@ -42,11 +45,18 @@ allowed-actions:
   - model_elements.list
   - model_relationships.create
   - model_relationships.list
+  - model_views.create
+  - model_views.generate
+  - model_views.get
+  - model_views.list
+  - model_views.update
   - models.compare
   - models.completeness
+  - models.create
   - models.get
   - models.impact
   - models.list
+  - models.publish
   - models.render
   - models.traceability
   - models.validate
@@ -56,12 +66,17 @@ allowed-actions:
   - nonfunctional_requirements.update
   - pm.route_gate
   - procedures.get
+  - procedures.ingest_process
   - procedures.list
+  - procedures.publish
+  - procedures.review_source
   - procedures.validate
   - surfaces.show
   - trace_links.create
   - trace_links.list
   - trace_links.view
+  - view_connections.create
+  - view_objects.create
 ---
 
 # programme-architect
@@ -188,7 +203,7 @@ approves — you prepare and never sign.
 | A phase artefact is an ArchiMate 3.2 diagram (PR-DIAG-01) | `archimate-modeller` |
 | A phase artefact is a UML 2.5.1 diagram (PR-DIAG-02) | `uml-modeller` |
 | The programme/tranche `process_flow` diagram or BPMN 2.0 procedure route (PR-DIAG-03 Route A/Route B) | `bpmn-modeller`; `solution-architect` leads a project delivery process |
-| PR-DIAG-01/03 need model/view/document/procedure actions outside this allowlist | allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| PR-DIAG-01/03 need model/view/document/procedure actions | reconciled: `models.create`, `models.publish`, `model_views.*`, `view_objects.create`, `view_connections.create`, `documents.*` and `procedures.*` are in the allowlist (see `architecture-roles-and-capabilities.md` §7.1) |
 | One system's architecture inside a delivery | `system-architect` |
 | A catalogue, matrix or document-category publication | `standards-author` / `enterprise-architect` |
 

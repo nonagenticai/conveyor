@@ -240,8 +240,10 @@ roles, dispositions, skills and CLAUDE.md rows statically.
   `bdd-delivery` skill are harness playbooks executed by the named lead roles; they are not
   seeded runtime jobs or seed role-agent rows. `PR-DIAG-01…04` are drafts like the rest: no live
   procedure, model publication, artefact or approval row is claimed.
-- No seed allowlist is edited by this document; the measured role-skill gaps in §7.1 remain
-  **allowlist reconciliation pending (seed role-agents + role-text)**.
+- The seed role allowlists, organisation grants, skill frontmatter, role texts and role-text
+  evidence were reconciled against the skill-mandated and `PR-DIAG-01…04` action set on
+  2026-12-23 (§7.1); the three destructive grants previously held by `strategic_architect` were
+  removed and approval/decision actions remain forbidden.
 
 ## 7. Diagram authoring ownership
 
@@ -274,21 +276,41 @@ mandatory) is a **matrix** and `driver_goal_objective` (seeded at a/psa, mandato
 `strategic_architect` under PR-LMA-01. `value_stream_map` is **not seeded** — no `artifact_type`
 row exists for it; the seeded value-stream diagram key is `value_stream_stages` above.
 
-### 7.1 Role allowlist reconciliation note (measured, 2026-12-22)
+### 7.1 Role allowlist reconciliation (reconciled, measured 2026-12-23)
 
 Measured against `seed/role-agents.json` `allowed_actions` (mirrored in `seed/organisation.json`
-`definition.grants` and the role text) and each `.claude/skills/<role>/SKILL.md` frontmatter. These
-are **allowlist reconciliation pending (seed role-agents + role-text)**: this document grants
-nothing and no seed file is edited here.
+`definition.grants` and the role text), each `.claude/skills/<role>/SKILL.md` frontmatter and
+`docs/evidence/agent-wiring/role-text.json`. Every action named by the six skills and by
+`PR-DIAG-01…04` exists in the action registry (`crates/actions/src`). For all six roles the seed
+allowlist, organisation grants, skill frontmatter, role text and role-text evidence are equal.
+Approval and decision actions (`architecture.artifacts_approve`, `architecture.contracts_approve`,
+`architecture.board_decide`, `architecture.board_sit_decide`, `approvals.decide`) remain forbidden,
+and no role holds a destructive grant. **No named action is absent from the registry.**
 
-| Role | Seed allowlist / skill frontmatter | Actions the skill mandate or `PR-DIAG-01…04` names that the seed allowlist does not hold |
-|---|---|---|
-| `strategic_architect` | 53 / 53 (equal) | `architecture.profile_get`; model views (`model_views.create`, `model_views.generate`, `model_views.get`, `model_views.list`, `model_views.update`, `view_objects.create`, `view_connections.create`); documents (`documents.create`, `documents.get`, `documents.list`, `documents.update`, `documents.request_publish`, `documents.publish`); BDD card spec (`cards.spec_put`, `cards.spec_get`) — PR-DIAG-01 steps 1/4/8 and PR-DIAG-04 |
-| `enterprise_architect` | 70 / 70 (equal) | `models.publish`, `documents.publish` (PR-DIAG-01/02 steps 6/8), `trace_links.create`, `cards.spec_put` / `cards.spec_get` (PR-DIAG-04); `architecture.artifacts_approve` is the distinct approver's act, not a gap |
-| `domain_architect` | 66 / 66 (equal) | `models.publish`; documents (`documents.create`, `documents.request_publish`, `documents.publish`) — PR-DIAG-01 steps 6/8 |
-| `programme_architect` | 60 / 60 (equal) | `models.create`, `models.publish`; model views (`model_views.create`, `model_views.generate`, `model_views.get`, `model_views.list`, `model_views.update`, `view_objects.create`, `view_connections.create`); documents (`documents.create`, `documents.request_publish`, `documents.publish`); Route B procedure actions (`procedures.ingest_process`, `procedures.review_source`, `procedures.publish`) — PR-DIAG-01 and PR-DIAG-03. It **does** hold `architecture.phases_advance`; the skill refusal has been reworded to the PR-ARCH-13 gate, not a denial of the grant |
-| `system_architect` | 56 / 56 (equal) | `models.create`, `models.publish`; model views (`model_views.create`, `model_views.generate`, `model_views.update`, `view_objects.create`, `view_connections.create`); documents (`documents.create`, `documents.request_publish`, `documents.publish`) — PR-DIAG-01/02 steps 2/4/6/8 |
-| `solution_architect` | seed 37 / grants 37; skill frontmatter was **7** and is reconciled to the seed 37 in this change | `models.create`, `models.publish`, `models.render`, `model_elements.create`, `model_relationships.create`, `model_views.create`, `model_views.generate`, `model_views.get`, `model_views.list`, `model_views.update`, `view_objects.create`, `view_connections.create`, `documents.create`, `documents.request_publish`, `documents.publish`, `procedures.ingest_process`, `procedures.review_source`, `procedures.publish`, `architecture.artifacts_supersede`, `trace_links.create`, `cards.spec_put` — PR-DIAG-01/02/03/04 |
+| Role | Before (seed = grants = skill) | Actions added | Destructive actions removed | After (seed = grants = skill = role-text evidence) |
+|---|---|---|---|---|
+| `strategic_architect` | 53 | 16: `architecture.profile_get`; `cards.spec_get`, `cards.spec_put`; `documents.create`, `documents.get`, `documents.list`, `documents.publish`, `documents.request_publish`, `documents.update`; `model_views.create`, `model_views.generate`, `model_views.get`, `model_views.list`, `model_views.update`; `view_connections.create`, `view_objects.create` — PR-DIAG-01 steps 1/4/8 and PR-DIAG-04 | 3: `architecture.artifacts_delete`, `models.delete`, `trace_links.delete` | 66 |
+| `enterprise_architect` | 70 | 5: `cards.spec_get`, `cards.spec_put`, `documents.publish`, `models.publish`, `trace_links.create` — PR-DIAG-01/02 steps 6/8 and PR-DIAG-04 | 0 | 75 |
+| `domain_architect` | 66 | 4: `documents.create`, `documents.publish`, `documents.request_publish`, `models.publish` — PR-DIAG-01 steps 6/8 | 0 | 70 |
+| `programme_architect` | 60 | 15: `documents.create`, `documents.publish`, `documents.request_publish`; `model_views.create`, `model_views.generate`, `model_views.get`, `model_views.list`, `model_views.update`; `models.create`, `models.publish`; `procedures.ingest_process`, `procedures.publish`, `procedures.review_source`; `view_connections.create`, `view_objects.create` — PR-DIAG-01 and PR-DIAG-03 | 0 | 75 |
+| `system_architect` | 56 | 10: `documents.create`, `documents.publish`, `documents.request_publish`; `model_views.create`, `model_views.generate`, `model_views.update`; `models.create`, `models.publish`; `view_connections.create`, `view_objects.create` — PR-DIAG-01/02 steps 2/4/6/8 | 0 | 66 |
+| `solution_architect` | 37 (role-text evidence was 33) | 21: `architecture.artifacts_supersede`; `cards.spec_put`; `documents.create`, `documents.publish`, `documents.request_publish`; `model_elements.create`, `model_relationships.create`; `model_views.create`, `model_views.generate`, `model_views.get`, `model_views.list`, `model_views.update`; `models.create`, `models.publish`, `models.render`; `procedures.ingest_process`, `procedures.publish`, `procedures.review_source`; `trace_links.create`; `view_connections.create`, `view_objects.create` — PR-DIAG-01/02/03/04 | 0 | 58 |
+
+Notes:
+
+- `strategic_architect` held three destructive grants (`architecture.artifacts_delete`,
+  `models.delete`, `trace_links.delete`); they were removed from the seed allowlist, the
+  organisation grants, the skill frontmatter and the role text so no architecture role holds a
+  destructive grant. The role authors and links; it does not delete.
+- `solution_architect` role-text evidence listed 33 actions (it lacked `architecture.board_get`,
+  `architecture.board_list`, `architecture.profile_get` and `architecture.waivers_list`); the
+  evidence is reconciled to the 58 seed actions.
+- `procedures.review_source` is in the `programme_architect` and `solution_architect` allowlists
+  because PR-DIAG-03 Route B names it; the human review gate stands (a person reviews, and the
+  action refuses self-review with `source.self_review_forbidden`).
+- `architecture.artifacts_approve` is the distinct approver's act, not a role grant, and remains
+  forbidden (with `architecture.contracts_approve`, `architecture.board_decide`,
+  `architecture.board_sit_decide` and `approvals.decide`) on every role.
 
 `strategy-architect` is harness-only with no seed role-agent row (its allowlist is tested by
 `scripts/ci/tests/arch_strategy_architect.sh` CU7.1–CU7.2), so it has no seed reconciliation. The
