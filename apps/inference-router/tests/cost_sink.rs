@@ -5,7 +5,16 @@ use conveyor_inference_router::provider::BoxFuture;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use tokio::sync::{Mutex as AsyncMutex, MutexGuard as AsyncMutexGuard};
 use tracing_subscriber::fmt::MakeWriter;
+
+/// The four tests share one process under plain `cargo test`; serializing them keeps the
+/// thread-local tracing subscriber of the log test isolated from the other tests' emits.
+static SERIAL: std::sync::OnceLock<AsyncMutex<()>> = std::sync::OnceLock::new();
+
+async fn serial() -> AsyncMutexGuard<'static, ()> {
+    SERIAL.get_or_init(|| AsyncMutex::new(())).lock().await
+}
 
 fn sample_event() -> CostEvent {
     CostEvent::default()
@@ -65,6 +74,7 @@ impl CostWriter for PendingWriter {
 /// @verify=rc1.1 — a dropped connection reconnects on the next emit.
 #[tokio::test]
 async fn reconnects_after_io_error() {
+    let _serial = serial().await;
     let writer = ScriptedWriter::new(vec![connection_lost(), Ok(())]);
     let sink = RedisCostSink::with_writer(
         writer.clone(),
@@ -90,6 +100,7 @@ async fn reconnects_after_io_error() {
 /// @verify=rc1.2 — boot-time Redis outage does not disable metering permanently.
 #[tokio::test]
 async fn connect_stays_lazy_when_redis_is_down() {
+    let _serial = serial().await;
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("ephemeral port");
     let port = listener.local_addr().expect("bound address").port();
     drop(listener);
@@ -113,6 +124,7 @@ async fn connect_stays_lazy_when_redis_is_down() {
 /// @verify=rc1.3 — a hung Redis connection bounds the emit.
 #[tokio::test]
 async fn emit_times_out_on_a_hung_connection() {
+    let _serial = serial().await;
     let sink = RedisCostSink::with_writer(
         Arc::new(PendingWriter),
         "billing:costs".to_owned(),
@@ -167,6 +179,7 @@ impl<'a> MakeWriter<'a> for LogBuffer {
 /// @verify=rc2.1 — repeated failures log once until recovery.
 #[tokio::test]
 async fn logs_failure_once_per_transition() {
+    let _serial = serial().await;
     let buffer = LogBuffer::default();
     let subscriber = tracing_subscriber::fmt()
         .with_writer(buffer.clone())
