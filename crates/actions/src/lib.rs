@@ -284,5 +284,3 @@ pub mod media_image;
 pub mod media_selectors;
 // #2935 P4: `media.verify_recording` — the generalised recording/film verification action.
 pub mod media_verify_recording;
-
-// preflight validation touch (issue #3528; reverted in the next commit)
