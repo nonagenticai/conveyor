@@ -787,7 +787,7 @@ test("cancelling the archive dialog catches up an event deferred while it was op
   });
 });
 
-test("clearing a custom field opens the typed-evidence dialog and carries the waiver", async ({
+test("clearing_a_custom_field_opens_the_typed_evidence_dialog_and_carries_the_waiver", async ({
   page,
   request,
 }) => {
@@ -808,12 +808,68 @@ test("clearing a custom field opens the typed-evidence dialog and carries the wa
   const reason = "e2e: clearing the field value is the gate subject";
   const gates = recordGateRequests(page);
 
+  // Hold the board's SSE stream so its initial replay cannot refetch before the row is
+  // interacted with, then release it once with `resync` to force the replay refetch that used
+  // to rebuild the FieldRow and drop the chosen field and typed value mid-interaction.
+  let streams = 0;
+  let releaseFrame!: () => void;
+  const frameGate = new Promise<void>((resolve) => {
+    releaseFrame = resolve;
+  });
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`board:${fixture.boardId}`)) return route.fallback();
+    streams += 1;
+    if (streams === 1) {
+      await frameGate;
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body:
+          'id: 1\nevent: stream.live\ndata: {"last_event_id":0}\n\n' +
+          "id: 2\nevent: resync\ndata: {}\n\n",
+      });
+    }
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "overloaded",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "event stream temporarily overloaded",
+      }),
+    });
+  });
+
   await page.goto(`/board/${fixture.boardId}`);
   const row = page
     .locator("div.formrow", { hasText: title })
     .filter({ has: page.getByRole("button", { name: "Clear" }) });
   await expect(row).toBeVisible();
+  await expect.poll(() => streams).toBe(1);
   await row.locator("select").selectOption(field.id);
+  await row.locator("input").fill("replacement value");
+
+  const refetched = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname === `/api/boards/${fixture.boardId}`,
+    { timeout: 30_000 },
+  );
+  releaseFrame();
+  // The finite first stream ends only after the frame was handed to the board's SSE handler;
+  // the reconnect is the proof that happened.
+  await expect.poll(() => streams).toBeGreaterThanOrEqual(2);
+  const refetchedResponse = await refetched;
+  expect(refetchedResponse.ok()).toBe(true);
+  await refetchedResponse.finished();
+
+  // The replay refetch rebuilt the row; the chosen field and typed value must survive the
+  // remount instead of silently resetting.
+  await expect(row.locator("select")).toHaveValue(field.id);
+  await expect(row.locator("input")).toHaveValue("replacement value");
+
   await row.getByRole("button", { name: "Clear" }).click();
   const dialog = page.getByTestId("evidence-dialog");
   await expect(dialog).toBeVisible();

@@ -12,8 +12,8 @@
 # @verify=CI-PREFLIGHT-AFFECTED.3 crate diffs run their affected packages in parallel under a timeout
 # @verify=PFAFF.1 a timed-out affected-test run is labelled timeout-not-compile-verdict and exits 124
 # @verify=PFAFF.2 a cargo compile failure exits cargo's rc without the timeout notice
-# @verify=PFAFF.3 a 35-package affected set runs split/parallel within a short budget
-# @verify=PFAFF.4 the affected package count and applied split bound are logged
+# @verify=PFAFF.3 a 35-package affected set runs parallel (--test-threads=4) within a short budget
+# @verify=PFAFF.4 the affected package count and applied parallel bound are logged
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -45,8 +45,16 @@ pin_gaps() { # <workflow-file> -> missing assertions, one per line
     || out+="needs_redis is not true"$'\n'
   grep -qE '^[[:space:]]+test_command:[[:space:]]*bash scripts/ci/preflight-affected-tests\.sh[[:space:]]*$' "$f" \
     || out+="test_command does not call scripts/ci/preflight-affected-tests.sh"$'\n'
-  grep -qE '^[[:space:]]+timeout_minutes:[[:space:]]*75[[:space:]]*$' "$f" \
-    || out+="timeout_minutes is not bounded to 75"$'\n'
+  grep -qE '^[[:space:]]+timeout_minutes:[[:space:]]*150[[:space:]]*$' "$f" \
+    || out+="timeout_minutes is not 150"$'\n'
+  local wf_timeout="" script_default=""
+  wf_timeout="$(grep -oE '^[[:space:]]+timeout_minutes:[[:space:]]*[0-9]+' "$f" | grep -oE '[0-9]+' | head -1 || true)"
+  script_default="$(grep -oE 'PREFLIGHT_TEST_TIMEOUT_SECONDS:-[0-9]+' scripts/ci/preflight-affected-tests.sh | head -1 | sed 's/.*:-//' || true)"
+  if [ -z "$wf_timeout" ] || [ -z "$script_default" ]; then
+    out+="timeout budget could not be read (workflow=${wf_timeout:-none} script=${script_default:-none})"$'\n'
+  elif [ $((wf_timeout * 60)) -lt $((script_default + 600)) ]; then
+    out+="workflow timeout ${wf_timeout}m leaves less than 600s over the script budget ${script_default}s"$'\n'
+  fi
   printf '%s' "$out"
 }
 
@@ -65,6 +73,14 @@ if runs CI-PREFLIGHT-AFFECTED.1; then
     bad "CI-PREFLIGHT-AFFECTED.1 mutation control accepted a workflow without test_after_lint"
   fi
   rm -f "$mut"
+  mut_to="$(mktemp "${TMPDIR:-/tmp}/preflight-wf-timeout-mutant.XXXXXX")"
+  sed -E 's/^([[:space:]]+timeout_minutes:[[:space:]]*)150([[:space:]]*)$/\175\2/' "$WF" > "$mut_to"
+  if [ -n "$(pin_gaps "$mut_to")" ]; then
+    ok "CI-PREFLIGHT-AFFECTED.1 mutation control refuses a 75-minute job timeout under the script budget"
+  else
+    bad "CI-PREFLIGHT-AFFECTED.1 mutation control accepted a 75-minute job timeout under the script budget"
+  fi
+  rm -f "$mut_to"
 fi
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/preflight-affected-fixture.XXXXXX")"
@@ -351,7 +367,7 @@ run_broad() { # <outfile>
   t0="$(date +%s)"
   (cd "$repo35" && git checkout -q issue/broad && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state35" \
     FAKE_CARGO_CPU_PER_PKG=0.5 \
-    PREFLIGHT_TEST_TIMEOUT_SECONDS=15 PREFLIGHT_TEST_PARALLEL=4 PREFLIGHT_TEST_THREADS=4 \
+    PREFLIGHT_TEST_TIMEOUT_SECONDS=15 PREFLIGHT_TEST_THREADS=4 \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || broad_rc=$?
   t1="$(date +%s)"
@@ -370,69 +386,40 @@ if runs PFAFF.3; then
   test_invocations="$(grep -c '^test ' "$state35/argv.log" 2>/dev/null || true)"
   test_lines="$(grep '^test ' "$state35/argv.log" 2>/dev/null || true)"
   if [ -n "$test_lines" ]; then
-    bad_thread_shards="$(printf '%s\n' "$test_lines" | awk '$0 !~ /--test-threads=1$/ {n++} END {print n+0}')"
+    bad_thread_lines="$(printf '%s\n' "$test_lines" | awk '$0 !~ /--test-threads=4$/ {n++} END {print n+0}')"
   else
-    bad_thread_shards=999
+    bad_thread_lines=999
   fi
-  # Total thread budget: 4 shards x 1 test thread each = 4 <= PREFLIGHT_TEST_THREADS (4).
-  # A shard set that kept the old full per-shard budget (4 shards x 4 = 16) fails here.
+  # Total thread budget: the single invocation runs with 4 test threads (<= budget 4).
+  # The fake cargo models CPU work divided by --test-threads: 35 packages x 0.5 s = 17.5 s at
+  # 1 thread would exceed the 15 s budget and time out; at 4 threads it takes ~4.4 s.
   thread_budget_check="$(python3 -I - "$state35/invocations.log" <<'PY'
 import sys
 
 budget = 4
 try:
     with open(sys.argv[1], encoding="utf-8") as handle:
-        threads = [
-            int(parts[3])
-            for line in handle
-            if len((parts := line.split())) >= 4
-        ]
+        rows = [line.split() for line in handle if len(line.split()) >= 4]
 except OSError as exc:
     print(f"cannot read invocations: {exc}")
     raise SystemExit(0)
+threads = [int(parts[3]) for parts in rows]
 total = sum(threads)
-if len(threads) >= 2 and total <= budget and all(value >= 1 for value in threads):
+if len(rows) == 1 and 1 <= total <= budget and all(value >= 1 for value in threads):
     print(f"OK total={total} budget={budget}")
 else:
-    print(f"threads={threads} total={total} budget={budget}")
-PY
-)"
-  overlap_check="$(python3 -I - "$state35/invocations.log" <<'PY'
-import sys
-
-rows = []
-try:
-    with open(sys.argv[1], encoding="utf-8") as handle:
-        for line in handle:
-            parts = line.split()
-            if len(parts) < 2:
-                continue
-            try:
-                rows.append((int(parts[0]), int(parts[1])))
-            except ValueError:
-                continue
-except OSError as exc:
-    print(f"cannot read invocations: {exc}")
-    raise SystemExit(0)
-rows.sort()
-overlap = any(
-    rows[j][0] < rows[i][1]
-    for i in range(len(rows))
-    for j in range(i + 1, len(rows))
-)
-print("OK" if len(rows) >= 2 and overlap else f"no parallel overlap across {len(rows)} invocations")
+    print(f"invocations={len(rows)} threads={threads} total={total} budget={budget}")
 PY
 )"
   if [ "$broad_rc" -eq 0 ] \
      && [ "$broad_elapsed" -le 12 ] \
      && [ "$markers" -eq 35 ] \
-     && [ "${test_invocations:-0}" -ge 2 ] \
-     && [ "$bad_thread_shards" -eq 0 ] \
-     && [ "$overlap_check" = "OK" ] \
+     && [ "${test_invocations:-0}" -eq 1 ] \
+     && [ "$bad_thread_lines" -eq 0 ] \
      && [[ "$thread_budget_check" == OK* ]]; then
-    ok "PFAFF.3 35-package affected set split into parallel CPU-bound shards, per-shard --test-threads=1 keeps total 4 <= budget 4 ($thread_budget_check), rc=0 in ${broad_elapsed}s <= 12s budget"
+    ok "PFAFF.3 35-package affected set runs in one --test-threads=4 invocation, every package runs, rc=0 in ${broad_elapsed}s <= 12s budget ($thread_budget_check)"
   else
-    bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_shards=${bad_thread_shards:-?} overlap='$overlap_check' thread_budget='$thread_budget_check' out=$(tr '\n' ' ' < "$out")"
+    bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_lines=${bad_thread_lines:-?} thread_budget='$thread_budget_check' out=$(tr '\n' ' ' < "$out")"
   fi
 fi
 
@@ -441,10 +428,10 @@ if runs PFAFF.4; then
   run_broad "$out"
   if [ "$broad_rc" -eq 0 ] \
      && grep -q 'affected package count: 35' "$out" \
-     && grep -q 'split bound: 4 parallel shards' "$out" \
-     && grep -q -- '--test-threads=1 per shard' "$out" \
+     && grep -q 'parallel bound: single cargo invocation' "$out" \
+     && grep -q -- '--test-threads=4' "$out" \
      && grep -q 'thread budget=4' "$out"; then
-    ok "PFAFF.4 output names the affected package count (35), the applied split bound (4 parallel shards), per-shard threads (1) and the thread budget (4)"
+    ok "PFAFF.4 output names the affected package count (35), the parallel bound (single invocation, --test-threads=4) and the thread budget (4)"
   else
     bad "PFAFF.4 rc=$broad_rc out=$(tr '\n' ' ' < "$out")"
   fi
