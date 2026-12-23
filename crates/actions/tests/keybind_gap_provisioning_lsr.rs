@@ -1322,23 +1322,22 @@ async fn prv_p3_1_removal_schema_contract_and_absent_route_refusal() {
         "a failed removal is visible in the needs-attention queue"
     );
 
-    // The removal route does not exist yet: the API refuses it.
+    // The removal routes are registered: a second removal is refused with a typed 409 that
+    // points at removal-retry, and removal-retry refuses a removal record with no tenant.
     support::seed(&pg, "dev-a", "alice", "Alice").await;
     make_super_admin(&pg, "alice").await;
     let running = support::Running::start_with_config(signup_config(&pg, None)).await;
     let (status, body) = running
         .http(
             reqwest::Method::POST,
-            &format!("/api/signup-approvals/{}/remove", row.id),
+            &format!("/api/signup-approvals/{}/removal", row.id),
             Some("dev:alice"),
             &[],
-            None,
+            Some(json!({"reason": "duplicate removal"})),
         )
         .await;
-    assert!(
-        status == 404 || status == 405,
-        "no removal route is registered yet: {status} {body}"
-    );
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "removal_in_progress", "{body}");
     let (status, body) = running
         .http(
             reqwest::Method::POST,
@@ -1348,10 +1347,8 @@ async fn prv_p3_1_removal_schema_contract_and_absent_route_refusal() {
             None,
         )
         .await;
-    assert!(
-        status == 404 || status == 405,
-        "no removal-retry route is registered yet: {status} {body}"
-    );
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "tenant_unverified", "{body}");
 }
 
 /// @verify=PRV.P3.2 — a failed removal cannot be retried through the provisioning retry
@@ -1397,7 +1394,7 @@ async fn prv_p3_2_removal_retry_refusal_and_no_double_deletion() {
         "{body}"
     );
 
-    // No removal-retry endpoint exists yet.
+    // The removal-retry route refuses a removal record with no recorded tenant.
     let (status, body) = running
         .http(
             reqwest::Method::POST,
@@ -1407,10 +1404,8 @@ async fn prv_p3_2_removal_retry_refusal_and_no_double_deletion() {
             None,
         )
         .await;
-    assert!(
-        status == 404 || status == 405,
-        "no removal-retry route is registered yet: {status} {body}"
-    );
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "tenant_unverified", "{body}");
 
     // The row is untouched and no store transition can claim/reject it again.
     assert!(
@@ -1505,28 +1500,26 @@ async fn prv_p3_3_stuck_request_visibility_and_resolve_refusal() {
         )
         .await;
     assert_eq!(status, 409, "{body}");
-    assert_eq!(body["type"], "tenant_unverified", "{body}");
+    assert_eq!(body["type"], "retry_budget_exhausted", "{body}");
     assert!(
         body["detail"]
             .as_str()
-            .is_some_and(|detail| detail.contains("resolve it by hand")),
+            .is_some_and(|detail| detail.contains("resolve the request instead")),
         "{body}"
     );
 
-    // No operator resolve route exists yet; the row stays as recorded.
+    // The operator resolve route is registered and refuses an outcome that claims a removal.
     let (status, body) = running
         .http(
             reqwest::Method::POST,
             &format!("/api/signup-approvals/{}/resolve", row.id),
             Some("dev:alice"),
             &[],
-            None,
+            Some(json!({"outcome": "removed"})),
         )
         .await;
-    assert!(
-        status == 404 || status == 405,
-        "no resolve route is registered yet: {status} {body}"
-    );
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_request_body", "{body}");
     let saved = signup::load(&pg.owner, row.id)
         .await
         .expect("load")
