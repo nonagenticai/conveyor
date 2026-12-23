@@ -990,17 +990,6 @@ mod tests {
                 (245, "outbox idempotency".to_owned()),
                 // scaffold: 0246_release_withdraw.sql
                 (246, "release withdraw".to_owned()),
-                // Prompt-management follow-up: active `project_tranche_membership` rows
-                // backfilled from pre-existing `project.tranche_id` assignments
-                // (0247_project_tranche_membership_backfill.sql).
-                (269, "project tranche membership backfill".to_owned()),
-                // Prompt preparation policy (0248_prompt_prepare_policy.sql).
-                (270, "prompt prepare policy".to_owned()),
-                // Prompt compaction inference-call role (0249_prompt_compaction_call_role.sql).
-                (271, "prompt compaction call role".to_owned()),
-                // Signup removal lifecycle SECURITY DEFINER delete helpers
-                // (0250_tenant_removal.sql).
-                (272, "tenant removal".to_owned()),
                 // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
                 // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
                 // the canonical `llm_medium`/`decision_model` rows and secrets
@@ -1010,6 +999,21 @@ mod tests {
                 // protected paths, required checks and the explicit auto-merge policy
                 // (0268_dev_gate_set.sql).
                 (268, "dev gate set".to_owned()),
+                // conveyor#3501: the toolkit broker and published tool row carry
+                // media.generate_image's 1,500 s budget (0269_tool_timeout_bound_1500.sql;
+                // renumbered from 0247 over main's 0267-0268 at the 2026-12-23 merge).
+                (269, "tool timeout bound 1500".to_owned()),
+                // Prompt-management follow-up: active `project_tranche_membership` rows
+                // backfilled from pre-existing `project.tranche_id` assignments
+                // (0270_project_tranche_membership_backfill.sql).
+                (270, "project tranche membership backfill".to_owned()),
+                // Prompt preparation policy (0271_prompt_prepare_policy.sql).
+                (271, "prompt prepare policy".to_owned()),
+                // Prompt compaction inference-call role (0272_prompt_compaction_call_role.sql).
+                (272, "prompt compaction call role".to_owned()),
+                // Signup removal lifecycle SECURITY DEFINER delete helpers
+                // (0273_tenant_removal.sql).
+                (273, "tenant removal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
