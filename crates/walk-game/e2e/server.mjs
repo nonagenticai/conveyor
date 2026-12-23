@@ -129,10 +129,20 @@ createServer(async (request, response) => {
     response.writeHead(403).end("forbidden");
     return;
   }
-  const gzipOK = (request.headers["accept-encoding"] ?? "").split(",").some(entry => {
-    const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q\s*=\s*/);
-    return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
-  });
+  const gzipOK = String(request.headers["accept-encoding"] ?? "")
+    .split(",")
+    .some((entry) => {
+      const [coding, ...params] = entry.split(";");
+      if (coding.trim().toLowerCase() !== "gzip") return false;
+      let q = 1;
+      for (const param of params) {
+        const [key, ...value] = param.split("=");
+        if (key.trim().toLowerCase() === "q" && value.length > 0) {
+          q = Number(value.join("=").trim());
+        }
+      }
+      return q > 0;
+    });
   const encode = gzipOK && packedAssets.has(pathname);
   try {
     const body = encode ? await packed(pathname) : await readFile(target);
