@@ -81,16 +81,39 @@ else
   bad "DORGATE.5b the record does not count one attested scenario: $out"
 fi
 
-# A produced result attests a lean/live row by id, and an all-passed corpus exits 0.
+# A produced result attests a lean/live row by id, and cannot overrule a skipped test or attest
+# the absent one.
+issue_live="$tmp/issue-live.md"
+cat "$issue" >"$issue_live"
+cat >>"$issue_live" <<'EOF'
+
+@verify=SA.4
+Scenario: a live outcome
+  Given a live receipt
+  When the attestation runs
+  Then a produced record at the head attests it
+
+Verify: `live: service_endpoint.test`
+EOF
 produced="$tmp/produced.json"
 cat >"$produced" <<'EOF'
-{"schema":"unit-verification/v1","head_sha":"abc1234","producer":"lean-model","scenarios":[{"id":"SA.2","kind":"lean","passed":true,"detail":"the proof built"}]}
+{"schema":"unit-verification/v1","head_sha":"abc1234","producer":"lean-model","scenarios":[{"id":"SA.2","kind":"lean","passed":true,"detail":"a produced row for a skipped test"},{"id":"SA.4","kind":"live","passed":true,"detail":"the proof built"}]}
 EOF
 rc=0
-out=$(python3 scripts/ci/scenario_attest.py --issue-body "$issue" --head-sha abc1234 \
+out=$(python3 scripts/ci/scenario_attest.py --issue-body "$issue_live" --head-sha abc1234 \
   --junit "$junit" --result "$produced" --json 2>&1) || rc=$?
-if [ "$rc" -eq 1 ] && [[ "$out" == *'"passed": 2'* ]]; then
-  ok "DORGATE.5c a produced result attests its id and cannot attest the absent one"
+if [ "$rc" -eq 1 ] && python3 - "$out" <<'PY'
+import json
+import sys
+
+record = json.loads(sys.argv[1])
+rows = {row["id"]: row for row in record["scenarios"]}
+assert rows["SA.2"]["passed"] is False, rows["SA.2"]
+assert rows["SA.4"]["passed"] is True, rows["SA.4"]
+assert record["passed"] == 2, record
+PY
+then
+  ok "DORGATE.5c a produced result attests its live id and cannot overrule a skipped test or attest the absent one"
 else
   bad "DORGATE.5c produced-result case: exit $rc: $out"
 fi

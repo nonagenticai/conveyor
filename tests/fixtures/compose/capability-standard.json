@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "categories": ["capability-fixture"],
+  "aliases": {},
+  "classes": [],
+  "templates": {
+    "capability-fixture": {
+      "standard": "FIXTURE",
+      "level": "programme",
+      "subject_kind": "capability",
+      "mandatory": true,
+      "spec": "SPEC-fixture",
+      "required": ["Scope", "Evidence"],
+      "optional": [],
+      "sources": {
+        "Scope": [{"kind": "rows", "file": "programme.json", "pointer": "/programme"}],
+        "Evidence": [{"kind": "rows", "file": "msp.json", "pointer": "/items"}]
+      },
+      "skeleton": "# Capability fixture\n\n## Scope\n\nThe capability the standard applies to.\n\n## Evidence\n\nThe recorded proof for each acceptance claim.\n"
+    }
+  }
+}

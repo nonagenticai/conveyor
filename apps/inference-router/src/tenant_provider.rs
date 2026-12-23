@@ -4,9 +4,18 @@
 //!
 //! ```text
 //! KEK   = base64(INFERENCE_ROUTER_SECRET_KEK)                 32 bytes, pod env only
-//! kek_t = HKDF-SHA256(ikm = KEK, salt = tenant_id, info = "inference-router-provider-secret-v1")
+//! kek_t = HKDF-SHA256(ikm = KEK_N, salt = tenant_id,
+//!                     info = "inference-router-provider-secret-v<N>")
 //! ct    = XChaCha20-Poly1305(kek_t, nonce, plaintext)         nonce(24) || ciphertext || tag(16)
 //! ```
+//!
+//! A key generation is a `kek:v<N>` key id plus its 32-byte KEK. Generation 1 uses the original
+//! HKDF `info` (`inference-router-provider-secret-v1`), so existing `kek:v1` rows stay readable;
+//! every generation has its own `info` (`inference-router-provider-secret-v<N>`). A [`Sealer`]
+//! holds the current generation (used for sealing) and an optional previous generation (accepted
+//! for opening while rows are lazily re-wrapped). A malformed key id is
+//! [`ProviderError::MalformedKeyId`]; a well-formed generation this sealer does not hold is
+//! [`ProviderError::UnknownKeyId`].
 //!
 //! The plaintext key never reaches SQL or an API response: responses expose metadata, `has_key`
 //! and `fingerprint` only. A row's ciphertext opened under another tenant's key fails the AEAD
@@ -31,16 +40,41 @@ use uuid::Uuid;
 
 use crate::provider::{self, Provider};
 
-/// The one key generation this build writes and reads.
+/// The original key generation id, also the default for `INFERENCE_ROUTER_SECRET_KEK_ID`.
 pub const KEY_ID: &str = "kek:v1";
-/// HKDF `info` for the per-tenant expansion.
-const HKDF_INFO: &[u8] = b"inference-router-provider-secret-v1";
 /// XChaCha20 nonce length.
 pub const NONCE_LEN: usize = 24;
 /// Poly1305 tag length.
 pub const TAG_LEN: usize = 16;
 /// Default per-request timeout for a BYO provider.
 const DEFAULT_BYO_TIMEOUT: Duration = Duration::from_secs(600);
+
+/// Parse a `kek:v<N>` key id into its generation number (`N >= 1`). Leading zeroes and any
+/// other spelling are malformed.
+pub fn key_generation(key_id: &str) -> Result<u32, ProviderError> {
+    let malformed = || ProviderError::MalformedKeyId(key_id.to_owned());
+    let Some(rest) = key_id.strip_prefix("kek:v") else {
+        return Err(malformed());
+    };
+    if rest.is_empty() || !rest.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(malformed());
+    }
+    let generation = rest.parse::<u32>().map_err(|_| malformed())?;
+    if generation < 1 {
+        return Err(malformed());
+    }
+    let canonical = format!("kek:v{generation}");
+    if key_id != canonical.as_str() {
+        return Err(malformed());
+    }
+    Ok(generation)
+}
+
+/// The HKDF `info` for a key generation. Generation 1 keeps the original string so existing
+/// `kek:v1` ciphertext stays readable; every generation gets its own domain separation.
+fn hkdf_info(generation: u32) -> Vec<u8> {
+    format!("inference-router-provider-secret-v{generation}").into_bytes()
+}
 
 /// Why a seal, an open or a provider row failed.
 #[derive(Debug, thiserror::Error)]
@@ -49,6 +83,8 @@ pub enum ProviderError {
     KeyUnavailable,
     #[error("the stored provider key cannot be opened")]
     Undecryptable,
+    #[error("provider key id {0:?} is malformed (expected kek:v<N>)")]
+    MalformedKeyId(String),
     #[error("provider key generation {0:?} is not available")]
     UnknownKeyId(String),
     #[error("invalid provider definition: {0}")]
@@ -59,10 +95,19 @@ pub enum ProviderError {
     Database(#[from] sqlx::Error),
 }
 
-/// The KEK and the per-tenant derivation.
+#[derive(Clone)]
+struct KeyGeneration {
+    key_id: String,
+    generation: u32,
+    kek: [u8; 32],
+}
+
+/// The current KEK generation plus an optional previous generation for rotation. Sealing always
+/// uses the current generation; opening accepts either by key id.
 #[derive(Clone)]
 pub struct Sealer {
-    kek: [u8; 32],
+    current: KeyGeneration,
+    previous: Option<KeyGeneration>,
 }
 
 impl std::fmt::Debug for Sealer {
@@ -71,32 +116,128 @@ impl std::fmt::Debug for Sealer {
     }
 }
 
+fn decode_kek(encoded: &str) -> Result<[u8; 32], ProviderError> {
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(encoded.trim())
+        .map_err(|_| ProviderError::KeyUnavailable)?;
+    bytes.try_into().map_err(|_| ProviderError::KeyUnavailable)
+}
+
 impl Sealer {
+    /// A single-generation `kek:v1` sealer (the pre-rotation behaviour).
     pub fn from_base64(encoded: &str) -> Result<Self, ProviderError> {
-        use base64::Engine as _;
-        let bytes = base64::engine::general_purpose::STANDARD
-            .decode(encoded.trim())
-            .map_err(|_| ProviderError::KeyUnavailable)?;
-        let kek: [u8; 32] = bytes
-            .try_into()
-            .map_err(|_| ProviderError::KeyUnavailable)?;
-        Ok(Self { kek })
+        Self::from_base64_generations(KEY_ID, encoded, None)
     }
 
+    /// Build a sealer from base64 current/previous KEKs, validating both key ids.
+    pub fn from_base64_generations(
+        current_id: &str,
+        current_encoded: &str,
+        previous: Option<(&str, &str)>,
+    ) -> Result<Self, ProviderError> {
+        let current = decode_kek(current_encoded)?;
+        let previous = match previous {
+            Some((key_id, encoded)) => Some((key_id.to_owned(), decode_kek(encoded)?)),
+            None => None,
+        };
+        Self::from_key_material(
+            current_id,
+            current,
+            previous
+                .as_ref()
+                .map(|(key_id, kek)| (key_id.as_str(), *kek)),
+        )
+    }
+
+    /// A single-generation `kek:v1` sealer from raw bytes.
     pub fn from_bytes(kek: [u8; 32]) -> Self {
-        Self { kek }
+        Self::from_key_material(KEY_ID, kek, None).expect("kek:v1 is a valid key id")
     }
 
-    fn tenant_key(&self, tenant: Uuid) -> [u8; 32] {
-        let hkdf = Hkdf::<sha2::Sha256>::new(Some(tenant.as_bytes()), &self.kek);
+    /// Build a sealer from raw KEK bytes for the current and optional previous generation.
+    pub fn from_key_material(
+        current_id: &str,
+        current: [u8; 32],
+        previous: Option<(&str, [u8; 32])>,
+    ) -> Result<Self, ProviderError> {
+        let generation = key_generation(current_id)?;
+        let current = KeyGeneration {
+            key_id: current_id.to_owned(),
+            generation,
+            kek: current,
+        };
+        let previous = match previous {
+            Some((key_id, kek)) => {
+                let generation = key_generation(key_id)?;
+                if key_id == current.key_id {
+                    return Err(ProviderError::Invalid(format!(
+                        "duplicate provider key id {key_id:?}"
+                    )));
+                }
+                Some(KeyGeneration {
+                    key_id: key_id.to_owned(),
+                    generation,
+                    kek,
+                })
+            }
+            None => None,
+        };
+        Ok(Self { current, previous })
+    }
+
+    /// Build the sealer from the configured current/previous KEK generations, or `None` when no
+    /// KEK is configured. Key ids were already validated by the config parser.
+    pub fn from_config(config: &crate::config::Config) -> Result<Option<Self>, ProviderError> {
+        let Some(current) = config.secret_kek.as_ref() else {
+            return Ok(None);
+        };
+        let previous = config
+            .secret_kek_previous
+            .as_ref()
+            .zip(config.secret_kek_previous_id.as_deref());
+        Ok(Some(Self::from_base64_generations(
+            &config.secret_kek_id,
+            current.expose(),
+            previous.map(|(kek, key_id)| (key_id, kek.expose())),
+        )?))
+    }
+
+    /// The key id new ciphertext is sealed under.
+    pub fn current_key_id(&self) -> &str {
+        &self.current.key_id
+    }
+
+    /// Whether a key id names the previous generation held for rotation.
+    pub fn is_previous_key_id(&self, key_id: &str) -> bool {
+        self.previous
+            .as_ref()
+            .is_some_and(|generation| generation.key_id == key_id)
+    }
+
+    fn key_for_id(&self, key_id: &str) -> Result<&KeyGeneration, ProviderError> {
+        key_generation(key_id)?;
+        if self.current.key_id == key_id {
+            return Ok(&self.current);
+        }
+        if let Some(previous) = &self.previous
+            && previous.key_id == key_id
+        {
+            return Ok(previous);
+        }
+        Err(ProviderError::UnknownKeyId(key_id.to_owned()))
+    }
+
+    fn tenant_key(&self, generation: &KeyGeneration, tenant: Uuid) -> [u8; 32] {
+        let hkdf = Hkdf::<sha2::Sha256>::new(Some(tenant.as_bytes()), &generation.kek);
         let mut okm = [0u8; 32];
-        hkdf.expand(HKDF_INFO, &mut okm)
+        hkdf.expand(&hkdf_info(generation.generation), &mut okm)
             .expect("32 bytes is a valid HKDF-SHA256 output length");
         okm
     }
 
     pub fn seal(&self, tenant: Uuid, plaintext: &[u8]) -> Result<(Vec<u8>, String), ProviderError> {
-        let cipher = XChaCha20Poly1305::new((&self.tenant_key(tenant)).into());
+        let cipher = XChaCha20Poly1305::new((&self.tenant_key(&self.current, tenant)).into());
         let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
         let sealed = cipher
             .encrypt(&nonce, plaintext)
@@ -104,7 +245,7 @@ impl Sealer {
         let mut out = Vec::with_capacity(NONCE_LEN + sealed.len());
         out.extend_from_slice(&nonce[..]);
         out.extend_from_slice(&sealed);
-        Ok((out, KEY_ID.to_owned()))
+        Ok((out, self.current.key_id.clone()))
     }
 
     pub fn open(
@@ -113,15 +254,13 @@ impl Sealer {
         ciphertext: &[u8],
         key_id: &str,
     ) -> Result<Vec<u8>, ProviderError> {
-        if key_id != KEY_ID {
-            return Err(ProviderError::UnknownKeyId(key_id.to_owned()));
-        }
+        let generation = self.key_for_id(key_id)?;
         if ciphertext.len() < NONCE_LEN + TAG_LEN {
             return Err(ProviderError::Undecryptable);
         }
         let (nonce, body) = ciphertext.split_at(NONCE_LEN);
         let nonce: [u8; NONCE_LEN] = nonce.try_into().map_err(|_| ProviderError::Undecryptable)?;
-        let cipher = XChaCha20Poly1305::new((&self.tenant_key(tenant)).into());
+        let cipher = XChaCha20Poly1305::new((&self.tenant_key(generation, tenant)).into());
         cipher
             .decrypt(&XNonce::from(nonce), body)
             .map_err(|_| ProviderError::Undecryptable)
@@ -723,7 +862,19 @@ pub async fn upsert(
         row.map(row_from_tuple)
     };
     let change = input.api_key.clone().unwrap_or(ApiKeyChange::Keep);
-    let (provider_id, action, result) = if let Some(existing) = existing {
+    // An update that keeps the key can also lazily move a previous-generation ciphertext to the
+    // current key after it commits. Capture the stored generation before `existing` is consumed.
+    let keep_rewrap = if matches!(&change, ApiKeyChange::Keep) {
+        existing.as_ref().and_then(|row| {
+            row.api_key_ciphertext
+                .clone()
+                .zip(row.api_key_key_id.clone())
+                .map(|(ciphertext, key_id)| (row.id, ciphertext, key_id))
+        })
+    } else {
+        None
+    };
+    let (provider_id, action, mut result) = if let Some(existing) = existing {
         let provider = input
             .provider
             .clone()
@@ -884,7 +1035,72 @@ pub async fn upsert(
     .await?;
     bump_epoch(&mut tx).await?;
     tx.commit().await?;
+    // Best-effort lazy re-wrap: the CAS update is separate from the audited upsert, leaves the
+    // fingerprint unchanged and does not bump the version or write an audit row.
+    if let (Some(sealer), Some((row_id, old_ciphertext, old_key_id))) = (sealer, keep_rewrap)
+        && sealer.is_previous_key_id(&old_key_id)
+    {
+        match sealer.open(tenant, &old_ciphertext, &old_key_id) {
+            Ok(plaintext) => {
+                if let Some((new_ciphertext, new_key_id)) =
+                    cas_rewrap(pool, sealer, tenant, row_id, &old_ciphertext, &plaintext).await
+                {
+                    result.api_key_ciphertext = Some(new_ciphertext);
+                    result.api_key_key_id = Some(new_key_id);
+                }
+            }
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    %row_id,
+                    "provider key re-wrap skipped: stored key could not be opened under the previous generation"
+                );
+            }
+        }
+    }
     Ok(result)
+}
+
+/// Seal `plaintext` under the current generation and CAS-update the row only if its ciphertext is
+/// still the old generation. Returns the new material when the update landed. Never fails the
+/// caller: errors are logged and `None` is returned.
+async fn cas_rewrap(
+    pool: &PgPool,
+    sealer: &Sealer,
+    tenant: Uuid,
+    row_id: Uuid,
+    old_ciphertext: &[u8],
+    plaintext: &[u8],
+) -> Option<(Vec<u8>, String)> {
+    let (new_ciphertext, new_key_id) = match sealer.seal(tenant, plaintext) {
+        Ok(value) => value,
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                %row_id,
+                "provider key re-wrap failed: could not seal under the current key"
+            );
+            return None;
+        }
+    };
+    match sqlx::query(
+        "UPDATE tenant_provider SET api_key_ciphertext = $2, api_key_key_id = $3 \
+         WHERE id = $1 AND api_key_ciphertext = $4",
+    )
+    .bind(row_id)
+    .bind(&new_ciphertext)
+    .bind(&new_key_id)
+    .bind(old_ciphertext)
+    .execute(pool)
+    .await
+    {
+        Ok(done) if done.rows_affected() > 0 => Some((new_ciphertext, new_key_id)),
+        Ok(_) => None,
+        Err(error) => {
+            tracing::warn!(%error, %row_id, "provider key re-wrap failed: CAS update errored");
+            None
+        }
+    }
 }
 
 /// Delete one provider owned by `tenant`. Returns the deleted name, or `None` when absent.
@@ -1046,6 +1262,11 @@ impl TenantProviderStore {
         let plaintext = sealer
             .open(tenant, ciphertext, key_id)
             .map_err(|error| ResolveError::Undecryptable(credential_id, error.to_string()))?;
+        // Lazy re-wrap: when the row was opened under the previous generation, move it to the
+        // current generation with a CAS update. Best effort: errors are logged, never returned.
+        if sealer.is_previous_key_id(key_id) {
+            let _ = cas_rewrap(pool, sealer, tenant, row.id, ciphertext, &plaintext).await;
+        }
         let api_key = String::from_utf8(plaintext)
             .map_err(|_| ResolveError::Undecryptable(credential_id, "not UTF-8".to_owned()))?;
         let identity = format!("byo:{credential_id}");

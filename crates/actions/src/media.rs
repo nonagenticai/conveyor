@@ -47,6 +47,16 @@ pub struct CapabilitiesIn {}
 
 /// The browser kind — an HTML document to a PDF or a PNG.
 pub const RENDER_HTML: &str = "media.render_html";
+/// `media.render_mermaid` — Mermaid source to one static SVG document (CONTENT WP2, conveyor#2943).
+pub const RENDER_MERMAID: &str = "media.render_mermaid";
+/// The pinned `@mermaid-js/mermaid-cli` version installed in the browser image (AD6).
+pub const MERMAID_CLI_VERSION: &str = "11.4.2";
+/// The renderer name recorded on every Mermaid render and figure plan.
+pub const MERMAID_RENDERER_NAME: &str = "@mermaid-js/mermaid-cli";
+/// The default Mermaid SVG width when the source/SVG names none.
+pub const MERMAID_DEFAULT_WIDTH: u32 = 960;
+/// The default Mermaid SVG height when the source/SVG names none.
+pub const MERMAID_DEFAULT_HEIGHT: u32 = 600;
 /// Shots to one encoded video.
 pub const COMPILE_VIDEO: &str = "media.compile_video";
 /// Poster frames from a video.
@@ -199,8 +209,9 @@ pub const GHERKIN_REPORT: &str = "report.json";
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 17] = [
+pub const KINDS: [&str; 18] = [
     RENDER_HTML,
+    RENDER_MERMAID,
     COMPILE_VIDEO,
     THUMBNAIL,
     CONCAT_AUDIO,
@@ -260,8 +271,9 @@ pub const DIRECT_KINDS: [&str; 6] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 13] = [
+pub const WRITE_KINDS: [&str; 14] = [
     RENDER_HTML,
+    RENDER_MERMAID,
     COMPILE_VIDEO,
     THUMBNAIL,
     CONCAT_AUDIO,
@@ -535,6 +547,11 @@ struct Declared {
 fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
     let text = |field: &str| params.get(field).and_then(Value::as_str);
     match kind {
+        // browser/mermaid.rs writes `{name}.svg`, name `diagram`.
+        RENDER_MERMAID => vec![Declared {
+            name: format!("{}.svg", text("name").unwrap_or("diagram")),
+            content_type: "image/svg+xml",
+        }],
         // browser/render.rs:78 — `format!("{name}.{format}")`, name `render`, format `pdf`.
         RENDER_HTML => {
             let name = text("name").unwrap_or("render");
@@ -1438,8 +1455,22 @@ pub enum RenderFormat {
     Pdf,
 }
 
+/// One bounded clip rectangle for `media.render_html`.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderClipIn {
+    /// Left edge in CSS pixels.
+    pub x: f64,
+    /// Top edge in CSS pixels.
+    pub y: f64,
+    /// Width in CSS pixels.
+    pub width: f64,
+    /// Height in CSS pixels.
+    pub height: f64,
+}
+
 /// `media.render_html` input.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RenderHtmlIn {
     /// Stored documents this job's work directory must contain, keyed by the bare file name
@@ -1469,6 +1500,18 @@ pub struct RenderHtmlIn {
     /// A document already in the job's work directory. Pass exactly one of `html` and `input`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input: Option<String>,
+    /// Device scale factor (1–3); defaults to 1.
+    #[serde(default, alias = "scale", skip_serializing_if = "Option::is_none")]
+    pub device_scale_factor: Option<f64>,
+    /// Capture the full scrollable page for a PNG.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full_page: Option<bool>,
+    /// Clip the render to a bounded CSS-pixel rectangle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<RenderClipIn>,
+    /// Omit the page background (transparent PNG).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub omit_background: Option<bool>,
 }
 
 impl RenderHtmlIn {
@@ -1490,7 +1533,184 @@ impl RenderHtmlIn {
         if let Some(name) = &self.name {
             require_file_name("name", name)?;
         }
+        let width = self.width.unwrap_or(1280);
+        let height = self.height.unwrap_or(720);
+        let scale = self.device_scale_factor.unwrap_or(1.0);
+        let clip = self
+            .clip
+            .map(|clip| conveyor_media::browser::render::RenderClip {
+                x: clip.x,
+                y: clip.y,
+                width: clip.width,
+                height: clip.height,
+            });
+        if let Err(error) = conveyor_media::browser::render::validate_render_budget(
+            width,
+            height,
+            scale,
+            clip.as_ref(),
+        ) {
+            return Err(refused_field(error.field, error.code, error.detail));
+        }
         serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+// ── media.render_mermaid ─────────────────────────────────────────────────────────────────
+
+/// `media.render_mermaid` input: a stored Mermaid source document (or inline source) rendered to
+/// a static SVG with the pinned renderer version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderMermaidIn {
+    /// Stored documents keyed by an input file name, when the source is named through `input`.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// A document already in the job's work directory naming the Mermaid source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<String>,
+    /// The active document holding the Mermaid source text.
+    #[serde(
+        default,
+        alias = "document_id",
+        alias = "document",
+        alias = "source_document",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub source_document_id: Option<Uuid>,
+    /// Inline Mermaid source. Pass exactly one of `source` and `source_document_id`.
+    #[serde(default, alias = "mermaid", skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// The output file stem; defaults to `diagram` (writing `diagram.svg`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Fallback width when the rendered SVG carries no measurable size; defaults to 960.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// Fallback height when the rendered SVG carries no measurable size; defaults to 600.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// Must be false/absent: a media job has no egress. `true` is refused typed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_network: Option<bool>,
+}
+
+impl RenderMermaidIn {
+    async fn prepare(
+        self,
+        conn: &mut PgConnection,
+        tenant: conveyor_domain::TenantId,
+    ) -> Result<Value, ActionError> {
+        let action = RENDER_MERMAID;
+        if self.allow_network == Some(true) {
+            return Err(refused_field(
+                "allow_network",
+                "egress_not_permitted",
+                "media.render_mermaid renders offline; allow_network must be false",
+            ));
+        }
+        let mut source_document_id = self.source_document_id;
+        if self.source.is_none() && source_document_id.is_none() {
+            if let Some(input_name) = self.input.as_deref() {
+                let leaf = input_name.strip_prefix("inputs/").unwrap_or(input_name);
+                source_document_id = self.documents.as_ref().and_then(|documents| {
+                    documents
+                        .get(input_name)
+                        .or_else(|| documents.get(leaf))
+                        .copied()
+                });
+                if source_document_id.is_none() {
+                    return Err(invalid(
+                        "documents",
+                        "the input document is not declared in `documents`",
+                    ));
+                }
+            } else if let Some(documents) = self.documents.as_ref()
+                && documents.len() == 1
+            {
+                source_document_id = documents.values().next().copied();
+            }
+        }
+        let (source, source_document_id) = match (self.source, source_document_id) {
+            (Some(source), None) => (source, None),
+            (None, Some(document_id)) => {
+                let (_, bytes) = crate::content::common::document_bytes_tx(
+                    &mut *conn,
+                    tenant,
+                    document_id,
+                    action,
+                )
+                .await?;
+                let text = String::from_utf8(bytes).map_err(|_| {
+                    refused_field(
+                        "source_document_id",
+                        "not_text",
+                        "the Mermaid source document is not UTF-8 text",
+                    )
+                })?;
+                (text, Some(document_id))
+            }
+            (Some(_), Some(_)) => {
+                return Err(invalid(
+                    "source",
+                    "pass exactly one of source or source_document_id, not both",
+                ));
+            }
+            (None, None) => {
+                return Err(invalid(
+                    "source",
+                    "one of source or source_document_id is required",
+                ));
+            }
+        };
+        if source.trim().is_empty() {
+            return Err(refused_field(
+                "source",
+                "required",
+                "the Mermaid source is empty",
+            ));
+        }
+        if let Err(error) = conveyor_media::svg_safety::validate_mermaid_source(&source) {
+            return Err(refused_field("source", error.code, error.detail));
+        }
+        let width = self.width.unwrap_or(MERMAID_DEFAULT_WIDTH);
+        let height = self.height.unwrap_or(MERMAID_DEFAULT_HEIGHT);
+        for (field, value) in [("width", width), ("height", height)] {
+            if !(64..=4096).contains(&value) {
+                return Err(invalid(
+                    field,
+                    format!("{field} must be between 64 and 4096"),
+                ));
+            }
+        }
+        let name = self.name.unwrap_or_else(|| "diagram".to_owned());
+        require_file_name("name", &name)?;
+        let mut params = serde_json::Map::new();
+        params.insert(
+            "source_sha256".to_owned(),
+            serde_json::json!(sha256_hex(source.as_bytes())),
+        );
+        params.insert("source".to_owned(), serde_json::json!(source));
+        params.insert(
+            "renderer".to_owned(),
+            serde_json::json!(MERMAID_RENDERER_NAME),
+        );
+        params.insert(
+            "renderer_version".to_owned(),
+            serde_json::json!(MERMAID_CLI_VERSION),
+        );
+        params.insert("output_format".to_owned(), serde_json::json!("svg"));
+        params.insert("allow_network".to_owned(), serde_json::json!(false));
+        params.insert("width".to_owned(), serde_json::json!(width));
+        params.insert("height".to_owned(), serde_json::json!(height));
+        params.insert("name".to_owned(), serde_json::json!(name));
+        if let Some(document_id) = source_document_id {
+            params.insert(
+                "source_document_id".to_owned(),
+                serde_json::json!(document_id.to_string()),
+            );
+        }
+        Ok(Value::Object(params))
     }
 }
 
@@ -3658,6 +3878,27 @@ async fn media_render_html(
     enqueue_render_html(tx, &ctx, input).await
 }
 
+/// Render a Mermaid source document to one static SVG through the pinned renderer.
+#[crate::action(
+    name = "media.render_mermaid",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_render_mermaid(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderMermaidIn,
+) -> Result<MediaJobOut, ActionError> {
+    let params = input.prepare(&mut *tx, ctx.tenant).await?;
+    enqueue_job(tx, &ctx, RENDER_MERMAID, params, None).await
+}
+
 /// Enqueue a `media.render_html` job from outside this action family — the `produce.still` seam
 /// (#1725 P7).
 ///
@@ -4497,36 +4738,16 @@ mod tests {
     #[test]
     fn render_html_requires_exactly_one_document() {
         let both = RenderHtmlIn {
-            documents: None,
-            format: None,
-            width: None,
-            height: None,
-            wait_ms: None,
-            name: None,
             html: Some("<p>x</p>".into()),
             input: Some("inputs/source".into()),
+            ..Default::default()
         };
         assert!(both.params().is_err(), "two documents must be refused");
-        let neither = RenderHtmlIn {
-            documents: None,
-            format: None,
-            width: None,
-            height: None,
-            wait_ms: None,
-            name: None,
-            html: None,
-            input: None,
-        };
+        let neither = RenderHtmlIn::default();
         assert!(neither.params().is_err(), "no document must be refused");
         let empty = RenderHtmlIn {
-            documents: None,
-            format: None,
-            width: None,
-            height: None,
-            wait_ms: None,
-            name: None,
             html: Some(String::new()),
-            input: None,
+            ..Default::default()
         };
         assert!(empty.params().is_err(), "an empty document must be refused");
     }
@@ -4583,8 +4804,9 @@ mod declared {
     /// this table had to grow with them. W6 adds the proxy and waveform kinds, whose executors
     /// write one file each. `media.inspect_app` archives one `screenshots.zip` per run, so it
     /// writes exactly one artefact too.
-    const ONE_ARTEFACT: [&str; 11] = [
+    const ONE_ARTEFACT: [&str; 12] = [
         RENDER_HTML,
+        RENDER_MERMAID,
         COMPILE_VIDEO,
         PRODUCE_VIDEO,
         RECORD_BROWSER,

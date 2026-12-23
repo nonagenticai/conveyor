@@ -3158,6 +3158,118 @@
       "surface": "context.manifest_get"
     },
     {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP2 render action delivered by conveyor#2943; the walk hosts no mermaid-render surface yet",
+      "signer": "conveyor#2943 delivery author",
+      "surface": "media.render_mermaid"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP2 API-first action (conveyor#2943); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2943 delivery author",
+      "surface": "content.render_chart"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP2 API-first action (conveyor#2943); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2943 delivery author",
+      "surface": "content.figure_check"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP2 API-first action (conveyor#2943); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2943 delivery author",
+      "surface": "content.copy_check"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP2 API-first action (conveyor#2943); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2943 delivery author",
+      "surface": "content.evidence_check"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP2 API-first action (conveyor#2943); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2943 delivery author",
+      "surface": "content.seo_a11y_check"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.page_render"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.page_commit"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.page_open_pr"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.page_status"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.page_merge"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.page_cleanup"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.public_link_check"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.newsletter_preview"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.newsletter_send"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-17",
+      "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
+      "signer": "conveyor#2944 delivery author",
+      "surface": "content.video_input_pack"
+    },
+    {
       "disposition": "exempt",
       "expires": "2027-03-15",
       "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",

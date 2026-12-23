@@ -45,6 +45,11 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      - name: Materialise the programme snapshot
+        # The contract resolves a numeric Programme Tranche against the rendered snapshot's
+        # tranche rows (conveyor#3328, ARMP3.2). The bundle is public and read-only; a failed
+        # install fails the run rather than letting the check read no tranche source.
+        run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
       - name: Check
         # Inputs and context go through env, never interpolated into the script.
         env:
@@ -53,7 +58,8 @@ jobs:
           NUMBER: ${{ inputs.issue_number || github.event.issue.number }}
         run: |
           set +e
-          python3 scripts/ci/board.py --repo "$REPO" --contract "$NUMBER" --apply
+          python3 scripts/ci/board.py --repo "$REPO" --contract "$NUMBER" --apply \
+            --tranche-table docs/design/data/msp.json
           rc=$?
           # 0 = contract complete, 1 = gaps (the label and comment carry the verdict).
           # 2 = the instrument is broken; that must not read as a pass.

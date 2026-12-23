@@ -19,6 +19,22 @@ fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
+# The online readiness modes resolve the Programme Tranche against the rendered snapshot
+# (conveyor#3328); pin a closed, authorised, reviewed tranche 1 table so the fixture does not
+# depend on a materialised design pack.
+tranche_table="$tmp/tranche-table.json"
+cat >"$tranche_table" <<'JSON'
+{
+  "tranches": [
+    {"id": "t1", "number": 1, "state": "closed", "authorised_at": "2026-11-21T00:00:00+00:00"}
+  ],
+  "tranche_reviews": [
+    {"id": "r1", "tranche_id": "t1", "decision": "continue"}
+  ],
+  "tranche_reconciliation": []
+}
+JSON
+
 # DORGATE.3 — the branch-creation guard denies a not-ready unit, audits a reasoned override and
 # fails open on an unreadable verdict. Its subject is the repo hook suite, so the case runs it
 # whole; the scenario's three promises are that suite's unready-claim cases.
@@ -106,7 +122,7 @@ sed 's/EVIDENCE_CELL/to fill/' "$complete" >"$unfilled"
 # DORGATE.1 — the DoD evidence is judged where it can be: an issue body may carry the placeholder
 # (the evidence exists only at the PR head), and the same table with a filled cell raises no gap.
 rc=0
-out=$(python3 scripts/ci/board.py --contract-body "$unfilled" --json 2>&1) || rc=$?
+out=$(python3 scripts/ci/board.py --contract-body "$unfilled" --tranche-table "$tranche_table" --json 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] && [[ "$out" == *'"ready": true'* ]] && [[ "$out" == *'"schema": "unit-contract/v1"'* ]]; then
   ok "DORGATE.1a the issue-time contract accepts the DoD placeholder and emits unit-contract/v1"
 else
@@ -141,7 +157,8 @@ PY
 )
 rc=0
 out=$(BOARD_CLAIM_ISSUE_JSON="$issue_json" BOARD_LANE_COUNT_JSON='{"count":0,"cap":24,"lanes":[]}' \
-  python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check 9101 2>&1) || rc=$?
+  python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check 9101 \
+  --tranche-table "$tranche_table" 2>&1) || rc=$?
 if [ "$rc" -eq 1 ] && [[ "$out" == *"not ready"* ]] && [[ "$out" != *"active lane"* ]]; then
   ok "DORGATE.2 the claim check refuses an unready unit before the cap"
 else
@@ -165,7 +182,8 @@ PY
 )
 rc=0
 out=$(BOARD_CLAIM_ISSUE_JSON="$ready_json" BOARD_LANE_COUNT_JSON="$cap_json" \
-  python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check 9102 2>&1) || rc=$?
+  python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check 9102 \
+  --tranche-table "$tranche_table" 2>&1) || rc=$?
 if [ "$rc" -eq 1 ] && [[ "$out" == *"active lane"* ]]; then
   ok "DORGATE.2b a ready unit still meets the cap gate"
 else
@@ -193,7 +211,8 @@ for number, path in ((9201, sys.argv[1]), (9202, sys.argv[2])):
 print(json.dumps(rows))
 PY
 )
-out=$(BOARD_OPEN_UNITS_JSON="$queue_json" python3 scripts/ci/board.py --repo nonagenticai/conveyor --not-ready 2>&1)
+out=$(BOARD_OPEN_UNITS_JSON="$queue_json" python3 scripts/ci/board.py --repo nonagenticai/conveyor --not-ready \
+  --tranche-table "$tranche_table" 2>&1)
 first=$(printf '%s\n' "$out" | head -1)
 if [[ "$first" == "#9202"* ]]; then
   ok "DORGATE.8 the not-ready queue leads with the fewest gaps"

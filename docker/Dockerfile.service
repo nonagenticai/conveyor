@@ -63,8 +63,22 @@ RUN apt-get update \
        esac \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out/service /usr/local/bin/service
+# CONTENT WP2 (conveyor#2943, AD6): the browser image pins @mermaid-js/mermaid-cli for
+# `media.render_mermaid`; static SVG only, no egress, no script or external references.
+ARG MERMAID_CLI_VERSION=11.4.2
+# hadolint ignore=DL3008
+RUN if [ "${TOOLS}" = "chromium" ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends nodejs npm \
+      && npm install -g --no-audit --no-fund "@mermaid-js/mermaid-cli@${MERMAID_CLI_VERSION}" \
+      && npm cache clean --force \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
 # The browser executor reads this; a service image never touches it.
 ENV CHROME_BIN=/usr/bin/chromium \
+    PUPPETEER_SKIP_DOWNLOAD=1 \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+    MERMAID_CLI_VERSION=${MERMAID_CLI_VERSION} \
     BIND_ADDR=0.0.0.0:8080
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/service"]

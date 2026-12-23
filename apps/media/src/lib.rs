@@ -12,6 +12,9 @@
 pub mod common;
 pub mod contract;
 
+/// Shared static SVG safety validation for the Mermaid executor and content figures.
+pub mod svg_safety;
+
 pub mod browser;
 pub mod ffmpeg;
 
