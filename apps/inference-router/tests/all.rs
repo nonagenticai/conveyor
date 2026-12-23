@@ -18,6 +18,8 @@ mod capability_scheduling;
 mod capture_write;
 #[path = "catalogue.rs"]
 mod catalogue;
+#[path = "cost_sink.rs"]
+mod cost_sink;
 #[path = "empty_completion.rs"]
 mod empty_completion;
 #[path = "hint_canary.rs"]
