@@ -264,7 +264,9 @@ async fn an_import_preserves_view_viewpoint_and_metamodel_and_export_carries_the
     assert_eq!(status, 200, "export: {body}");
     let xml = output(&body)["xml"].as_str().expect("xml");
     assert!(
-        xml.contains("<!-- conveyor-view: viewpoint=Capability Map; metamodel=ArchiMate 3.2 -->"),
+        xml.contains(
+            "<!-- conveyor-view: viewpoint=Capability%20Map; metamodel=ArchiMate%203.2 -->"
+        ),
         "the view's metadata is carried back out in the comment carrier: {xml}"
     );
     assert!(

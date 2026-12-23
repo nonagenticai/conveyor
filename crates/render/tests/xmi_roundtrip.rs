@@ -453,9 +453,9 @@ fn an_archimate_view_viewpoint_and_metamodel_survive_the_round_trip() {
         exported.unsupported
     );
     assert!(
-        exported
-            .xml
-            .contains("<!-- conveyor-view: viewpoint=Capability Map; metamodel=ArchiMate 3.2 -->"),
+        exported.xml.contains(
+            "<!-- conveyor-view: viewpoint=Capability%20Map; metamodel=ArchiMate%203.2 -->"
+        ),
         "the metadata travels in a schema-legal comment: {}",
         exported.xml
     );
@@ -482,9 +482,9 @@ fn an_archimate_view_viewpoint_and_metamodel_survive_the_round_trip() {
     let rebuilt = stored(&imported, model.model.id);
     let reexported = export_xmi(&rebuilt).expect("re-export the stored model");
     assert!(
-        reexported
-            .xml
-            .contains("<!-- conveyor-view: viewpoint=Capability Map; metamodel=ArchiMate 3.2 -->"),
+        reexported.xml.contains(
+            "<!-- conveyor-view: viewpoint=Capability%20Map; metamodel=ArchiMate%203.2 -->"
+        ),
         "{}",
         reexported.xml
     );
