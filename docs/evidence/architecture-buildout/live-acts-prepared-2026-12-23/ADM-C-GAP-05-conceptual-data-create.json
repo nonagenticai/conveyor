@@ -8,7 +8,7 @@
     "plateau": "hld",
     "artifact_kind": "diagram",
     "title": "Conveyor — Conceptual Data Diagram (Phase C, HLD)",
-    "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 6b56c67aa7 (269 committed migration files ending 0274_phase_d_technology_artifact_types.sql; migrations 0251–0257 , 0258–0261 and 0263–0266 committed and included).",
+    "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD ec07fe9384 (272 committed migration files ending 0277_capability_domain_vocabulary.sql; migrations 0251–0277 committed and included, with 0262 never committed).",
     "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type conceptual_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; no count or concept is invented",
     "stakeholders": [
       "Architecture Board",
@@ -56,7 +56,7 @@
             "delivery"
           ],
           "context_table_counts": {
-            "delivery": 56
+            "delivery": 57
           },
           "concepts": [
             "programme",
@@ -77,7 +77,7 @@
             "project_stakeholder",
             "lesson"
           ],
-          "description": "The delivery spine programme → programme_tranche → project → development_project, baselines, registers, WBS nodes, proofs, repositories, stakeholder_profile and lesson. Measured tables: 56 across delivery.",
+          "description": "The delivery spine programme → programme_tranche → project → development_project, baselines, registers, WBS nodes, proofs, repositories, stakeholder_profile and lesson. Measured tables: 57 across delivery.",
           "source": "docs/design/architecture/data-architecture.md §3.2",
           "measured_source": "docs/design/architecture/data-entities.json"
         },

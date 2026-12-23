@@ -315,9 +315,9 @@ for path in migration_files:
     text = path.read_text(encoding="utf-8", errors="ignore")
     if re.search(r"(?is)\bDROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?capability_tenant_code_key\b", text):
         error(f"migration {path.name} drops capability_tenant_code_key")
-m0237 = ROOT / "migrations/0268_capability_domain_vocabulary.sql"
+m0237 = ROOT / "migrations/0277_capability_domain_vocabulary.sql"
 if not m0237.is_file():
-    error("migrations/0268_capability_domain_vocabulary.sql missing (C-U1)")
+    error("migrations/0277_capability_domain_vocabulary.sql missing (C-U1)")
 else:
     text0237 = m0237.read_text(encoding="utf-8", errors="ignore")
     if "DROP TABLE capability" in text0237:

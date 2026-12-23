@@ -23,7 +23,7 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-const MIGRATION: &str = include_str!("../../../migrations/0268_capability_domain_vocabulary.sql");
+const MIGRATION: &str = include_str!("../../../migrations/0277_capability_domain_vocabulary.sql");
 
 const SEVEN: [&str; 7] = [
     "strategy_architecture",

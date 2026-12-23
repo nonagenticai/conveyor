@@ -1,4 +1,4 @@
--- 0277_dev_gate_set.sql — T6: the repository development gate set (SPEC_V2 §9.3, §12 T6; (renumbered from 0268 at the 2026-12-23 merge over lane/architecture-buildout 0267-0275)
+-- 0268_dev_gate_set.sql — T6: the repository development gate set (SPEC_V2 §9.3, §12 T6;
 -- docs/plans/inception/T6/02-architecture-design.md I4/I5/D3/D8; conveyor#3326).
 --
 -- Forward only: never edited after this slice closes (CONTRACT §2).

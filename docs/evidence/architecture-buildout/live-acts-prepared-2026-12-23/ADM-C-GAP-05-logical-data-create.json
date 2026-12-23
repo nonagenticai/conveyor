@@ -8,8 +8,8 @@
     "plateau": "hld",
     "artifact_kind": "diagram",
     "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
-    "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 6b56c67aa7.",
-    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 6b56c67aa7, committed migrations 0251–0257 , 0258–0261 and 0263–0266 included",
+    "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD ec07fe9384.",
+    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD ec07fe9384, committed migrations 0251–0277 included, with 0262 never committed",
     "stakeholders": [
       "Architecture Board",
       "Programme governance seats",
@@ -79,7 +79,7 @@
             "context_table_counts": {
               "spine": 46,
               "architecture": 39,
-              "delivery": 56,
+              "delivery": 57,
               "organisation": 21,
               "work": 86,
               "knowledge": 50,
@@ -92,7 +92,7 @@
               "licensing": 3
             }
           },
-          "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 56, organisation 21, work 86, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 6b56c67aa7).",
+          "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 57, organisation 21, work 86, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD ec07fe9384).",
           "source": "docs/design/architecture/data-architecture.md §4.4",
           "measured_source": "docs/design/architecture/data-entities.json"
         },
@@ -106,10 +106,10 @@
           "name": "Tenancy and the RLS boundary",
           "section": "§5",
           "counts": {
-            "force_rls_tables": 355,
+            "force_rls_tables": 356,
             "tenancy_allowlist": 13
           },
-          "description": "Every tenant-scoped table enables and forces RLS with one tenant_isolation policy; 13 tables are deliberately global and named in tenancy_allowlist: app_user, commercial_price, data_classification_class, data_retention_class, dependency_registry, gate_kind, host_registry, master_entity, platform_admin, signup_approvals, source_of_truth_matrix, tenant, worker_heartbeat (355 force-RLS, 13 none at committed HEAD).",
+          "description": "Every tenant-scoped table enables and forces RLS with one tenant_isolation policy; 13 tables are deliberately global and named in tenancy_allowlist: app_user, commercial_price, data_classification_class, data_retention_class, dependency_registry, gate_kind, host_registry, master_entity, platform_admin, signup_approvals, source_of_truth_matrix, tenant, worker_heartbeat (356 force-RLS, 13 none at committed HEAD).",
           "source": "docs/design/architecture/data-architecture.md §5",
           "measured_source": "docs/design/architecture/data-entities.json"
         },
@@ -124,24 +124,24 @@
           "section": "§6",
           "counts": {
             "lifecycle": {
-              "mutable": 250,
+              "mutable": 251,
               "append_only": 109,
               "configuration": 9
             },
             "retention_counts": {
-              "tenant_lifetime": 257,
+              "tenant_lifetime": 258,
               "permanent": 99,
               "operational": 10,
               "snapshot_window": 2
             },
             "classifications": {
-              "internal": 243,
+              "internal": 244,
               "confidential": 112,
               "restricted": 12,
               "public": 1
             }
           },
-          "description": "Every table carries a declared lifecycle_class (mutable 250, append-only 109, configuration 9 at committed HEAD; 0 soft-delete); retention_class is permanent, tenant-lifetime, operational, snapshot-window or external-policy; classifications are internal, confidential, restricted and public; --check refuses a declaration that contradicts its columns.",
+          "description": "Every table carries a declared lifecycle_class (mutable 251, append-only 109, configuration 9 at committed HEAD; 0 soft-delete); retention_class is permanent, tenant-lifetime, operational, snapshot-window or external-policy; classifications are internal, confidential, restricted and public; --check refuses a declaration that contradicts its columns.",
           "source": "docs/design/architecture/data-architecture.md §6",
           "measured_source": "docs/design/architecture/data-entities.json"
         },
@@ -214,15 +214,15 @@
           "name": "Physical catalogue (generated)",
           "section": "§10",
           "counts": {
-            "tables": 368,
+            "tables": 369,
             "contexts": 13,
-            "columns": 4590,
+            "columns": 4600,
             "core_entities": 28,
-            "glossary_terms": 1746,
-            "fk_relationships": 908,
-            "entities_with_fk": 330
+            "glossary_terms": 1750,
+            "fk_relationships": 909,
+            "entities_with_fk": 331
           },
-          "description": "The generated physical catalogue: 368 tables in 13 bounded contexts, 4590 columns, 28 core entities, 1746 glossary terms, 908 foreign-key relationships on 330 entities, 13 tenancy_allowlist tables (355 force-RLS, 13 none), 269 committed migration files ending 0274_phase_d_technology_artifact_types.sql at HEAD 6b56c67aa7.",
+          "description": "The generated physical catalogue: 369 tables in 13 bounded contexts, 4600 columns, 28 core entities, 1750 glossary terms, 909 foreign-key relationships on 331 entities, 13 tenancy_allowlist tables (356 force-RLS, 13 none), 272 committed migration files ending 0277_capability_domain_vocabulary.sql at HEAD ec07fe9384.",
           "source": "docs/design/architecture/data-architecture.md §10",
           "measured_source": "docs/design/architecture/data-entities.json"
         },

@@ -152,20 +152,20 @@
           "section": "§3.3",
           "counts": {
             "classification_counts": {
-              "internal": 243,
+              "internal": 244,
               "confidential": 112,
               "restricted": 12,
               "public": 1
             },
             "retention_counts": {
-              "tenant_lifetime": 257,
+              "tenant_lifetime": 258,
               "permanent": 99,
               "operational": 10,
               "snapshot_window": 2
             },
-            "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 243, confidential 112, restricted 12 at committed HEAD 6b56c67aa7); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 257, permanent 99, operational 10, snapshot-window 2)."
+            "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 112, restricted 12 at committed HEAD ec07fe9384); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 99, operational 10, snapshot-window 2)."
           },
-          "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 243, confidential 112, restricted 12 at committed HEAD 6b56c67aa7); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 257, permanent 99, operational 10, snapshot-window 2).",
+          "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 112, restricted 12 at committed HEAD ec07fe9384); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 99, operational 10, snapshot-window 2).",
           "source": "docs/plans/architecture/data-architecture-review.md §3.3; docs/design/architecture/data-entities.json"
         },
         "position": 8

@@ -200,13 +200,13 @@
         "axis_b": "",
         "value": {
           "category": "migration",
-          "migration_id": "0268",
-          "file": "migrations/0268_capability_domain_vocabulary.sql",
+          "migration_id": "0277",
+          "file": "migrations/0277_capability_domain_vocabulary.sql",
           "unit": "C-U1 (absorbs DU2)",
           "name": "capability domain vocabulary",
-          "description": "Migration migrations/0268_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (268, capability domain vocabulary); renumbered from 0232 then 0240 to 0268 at the 2026-12-23 merge",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (268, capability domain vocabulary); renumbered from 0232 then 0240 to 0268 at the 2026-12-23 merge",
-          "source": "migrations/0268_capability_domain_vocabulary.sql; crates/store/src/migrate.rs",
+          "description": "Migration migrations/0277_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (277, capability domain vocabulary); renumbered from 0232 then 0240 to 0268 and to 0277 at the 2026-12-23 merge",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (277, capability domain vocabulary); renumbered from 0232 then 0240 to 0268 and to 0277 at the 2026-12-23 merge",
+          "source": "migrations/0277_capability_domain_vocabulary.sql; crates/store/src/migrate.rs",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },
         "position": 10
@@ -300,8 +300,8 @@
           "file": "migrations/0274_phase_d_technology_artifact_types.sql",
           "unit": "#3157 follow-up (session 18)",
           "name": "phase d technology artifact types",
-          "description": "Migration migrations/0274_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (274, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 at the 2026-12-23 merge; the highest committed migration at HEAD 6b56c67aa7 (269 committed migration files, vector ends 274; next free 0275)",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (274, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 at the 2026-12-23 merge; the highest committed migration at HEAD 6b56c67aa7 (269 committed migration files, vector ends 274; next free 0275)",
+          "description": "Migration migrations/0274_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (274, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 at the 2026-12-23 merge; at HEAD ec07fe9384 the highest committed migration is migrations/0277_capability_domain_vocabulary.sql (272 committed migration files, vector ends 277; next free 0278)",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (274, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 at the 2026-12-23 merge; at HEAD ec07fe9384 the highest committed migration is migrations/0277_capability_domain_vocabulary.sql (272 committed migration files, vector ends 277; next free 0278)",
           "source": "migrations/0274_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },

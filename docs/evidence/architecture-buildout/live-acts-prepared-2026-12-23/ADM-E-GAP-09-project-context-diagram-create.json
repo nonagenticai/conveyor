@@ -38,15 +38,15 @@
         "axis_b": "",
         "value": {
           "work_package": "C-U1",
-          "scope": "Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0268_capability_domain_vocabulary.sql)",
+          "scope": "Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0277_capability_domain_vocabulary.sql)",
           "organisation": "Programme governance seats; delivery teams and agent sessions",
           "functions": "Capability-based planning (C-20)",
           "services": "capabilities.portfolio, capability actions",
           "applications": "conveyor-server single binary",
           "data": "capability rows (21 active capabilities, 7 domain defaults)",
-          "technology": "PostgreSQL 19 record database; migration 0268_capability_domain_vocabulary.sql",
+          "technology": "PostgreSQL 19 record database; migration 0277_capability_domain_vocabulary.sql",
           "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
-          "description": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0268_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0268_capability_domain_vocabulary.sql"
+          "description": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0277_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0277_capability_domain_vocabulary.sql"
         },
         "position": 1
       },

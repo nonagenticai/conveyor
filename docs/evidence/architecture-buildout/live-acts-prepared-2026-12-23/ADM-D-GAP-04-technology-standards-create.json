@@ -190,7 +190,7 @@
         "value": {
           "category": "serialization-config",
           "standard": "serde, serde_json, serde-saphyr, toml",
-          "value": "serde 1.0.229; serde_json 1.0.157; serde-saphyr =3.0.0 (pure-Rust YAML); toml 1.2.1; include_dir 0.7.4",
+          "value": "serde 1.0.229; serde_json 1.0.157; serde-saphyr =3.0.0 (pure-Rust YAML); toml 1.2.1",
           "status": "applied in the repository",
           "source": "Cargo.toml"
         },

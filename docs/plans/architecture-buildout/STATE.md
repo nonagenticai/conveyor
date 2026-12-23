@@ -82,7 +82,7 @@ artifact or a sanctioned `cargo-guard` build because the `trace_links.create` de
 
 | Slice | Commit | Summary |
 |---|---|---|
-| #3154 | `099a219409` | `architecture.assessments_remove` (destructive, approval-gated, duplicate-group check; mirrors regenerated to 1198 actions), `maturity_plan` behavioural tests, prepared dated target plan, migration `0267_skill_assessment_links.sql` (composite `job_catalogue` FK NOT VALID, `owner_role` default `architect`), `skills_assess` validation, `maturity_skills_hardening.sh` MSH.1/MSH.2 |
+| #3154 | `099a219409` | `architecture.assessments_remove` (destructive, approval-gated, duplicate-group check; mirrors regenerated to 1198 actions), `maturity_plan` behavioural tests, prepared dated target plan, migration `0276_skill_assessment_links.sql` (composite `job_catalogue` FK NOT VALID, `owner_role` default `architect`), `skills_assess` validation, `maturity_skills_hardening.sh` MSH.1/MSH.2 |
 | #3155 | `8a68d20315` | PR-ARCH-09 (RCDA decision cycle) + PR-ARCH-10 (architecture runway) drafted (14 procedures/96 steps/55 scenarios), prepared publication evidence, `architecture_runway.rs` integration test + prepared backlog evidence, `rcda_procedure_publication.sh` RCDAP.1/RCDAP.2 |
 | Audit fixes | `efb56a9d1d` | `validator-deep` PASS-WITH-FINDINGS: live clauses (recorded target plan, tenant publication, tenant backlog read-back) explicitly marked `live-pending` and not claimed; `architecture.assessments_remove` grant added to role `architect` (seed/organisation, role-agents, role-text receipt); case-insensitive job matching + trimmed role echo; below-baseline milestone fixed |
 
@@ -246,7 +246,7 @@ Captured while wave-1 gates were running; no code changes, no push, no live writ
   `origin/main` by 9 (`79fceed790`); renumber lane migrations
   `0232_capability_domain_vocabulary.sql` → `0237` and `0235_waiver_review_calendar.sql`
   → `0238` (main holds 0232 `tenant_service_endpoint_v2` and 0235 `slot_sync_outbox`), keep
-  `0267_skill_assessment_links.sql`; next free = `0239`; update the ledger and every literal
+  `0276_skill_assessment_links.sql`; next free = `0239`; update the ledger and every literal
   listed in WP-08-PREP.md §4.
 - Both new docs reword retired data-principle citations so `check-principles.py`,
   `early-gate.sh` and `arch_pf1_v5.sh PU1.1/PU1.5` are green at this commit.

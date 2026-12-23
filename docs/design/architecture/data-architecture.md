@@ -409,7 +409,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `benefit_profile` | benefits | force | mutable | 28 | `0044_plan_spine.sql` |
 | `benefit_transition` | benefits | force | mutable | 14 | `0044_plan_spine.sql` |
 | `governed_asset_benefit_binding` | benefits | force | append-only | 5 | `0136_benefit_plan_structures.sql` |
-| `dev_gate_set` | delivery | force | mutable | 10 | `0277_dev_gate_set.sql` |
+| `dev_gate_set` | delivery | force | mutable | 10 | `0268_dev_gate_set.sql` |
 | `development_closure` | delivery | force | append-only | 17 | `0068_development_project.sql` |
 | `development_project` | delivery | force | mutable | 15 | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only | 7 | `0068_development_project.sql` |

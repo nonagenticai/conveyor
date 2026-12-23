@@ -1033,51 +1033,52 @@ mod tests {
                     "tenant composite document and board list fks".to_owned()
                 ),
                 (266, "campaign budget fk and role check".to_owned()),
-                // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
-                // runtime owner role on both assessment tables (0267_skill_assessment_links.sql;
-                // renumbered to 0267 at the 2026-12-23 merge over main's 0239-0246).
-                (267, "skill assessment links".to_owned()),
-                // conveyor#3151 (C-U1, absorbs DU2): the seven tenant-editable default capability
-                // domains and the 9→7 remap (0268_capability_domain_vocabulary.sql; renumbered to
-                // 0268 at the 2026-12-23 merge over main's 0239-0246).
-                (268, "capability domain vocabulary".to_owned()),
+                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
+                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
+                // the canonical `llm_medium`/`decision_model` rows and secrets
+                // (0267_tenant_service_endpoint_contract_drop.sql; main's number kept at the
+                // 2026-12-23 merge; the lane's old 0267/0268 moved to 0276/0277).
+                (267, "tenant service endpoint contract drop".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (0268_dev_gate_set.sql; main's number kept at the 2026-12-23 merge).
+                (268, "dev gate set".to_owned()),
                 // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
-                // (0269_waiver_review_calendar.sql; renumbered to 0269 at the 2026-12-23 merge).
+                // (0269_waiver_review_calendar.sql).
                 (269, "waiver review calendar".to_owned()),
                 // conveyor#3159 (C-U4, absorbs DU1): tenant-composite scope anchors on
-                // `model`, `strategy_set` and `campaign` (0270_strategy_architecture_join.sql;
-                // renumbered to 0270 at the 2026-12-23 merge).
+                // `model`, `strategy_set` and `campaign` (0270_strategy_architecture_join.sql).
                 (270, "strategy architecture join".to_owned()),
                 // conveyor#3111 (WP-14, BA1.3): the three Phase B Business-layer artifact_type
                 // rows — business_footprint, functional_decomposition, value_stream_stages
-                // (0271_phase_b_business_artifact_types.sql; renumbered to 0271 at the merge).
+                // (0271_phase_b_business_artifact_types.sql).
                 (271, "phase b business artifact types".to_owned()),
                 // conveyor#3339 (WFK.1–WFK.2): the architecture review calendar's waiver
                 // reference becomes a tenant-composite FK
-                // (0272_waiver_review_calendar_tenant_fk.sql; renumbered to 0272 at the merge).
+                // (0272_waiver_review_calendar_tenant_fk.sql).
                 (272, "waiver review calendar tenant fk".to_owned()),
                 // conveyor#3165 (DU4, R-15): the retired duplicate `business_capability` table
                 // is dropped by a contract migration after one release with no reader; the
                 // merged `capability` aggregate is the one capability definition
-                // (0273_drop_business_capability.sql; renumbered to 0273 at the merge).
+                // (0273_drop_business_capability.sql).
                 (273, "drop business capability".to_owned()),
                 // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
-                // 0274_phase_d_technology_artifact_types.sql, renumbered at the 2026-12-23 merge).
+                // 0274_phase_d_technology_artifact_types.sql).
                 (274, "phase d technology artifact types".to_owned()),
                 // WP-2 / WP-3 seeds: the two remaining UML diagram families, the thirteen
                 // ArchiMate 3.2 standard viewpoints and the two Preliminary catalog types
                 // (0275_architecture_standard_diagram_types.sql).
                 (275, "architecture standard diagram types".to_owned()),
-                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
-                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
-                // the canonical `llm_medium`/`decision_model` rows and secrets
-                // (0276_tenant_service_endpoint_contract_drop.sql; renumbered from main's 0267
-                // at the 2026-12-23 merge over the lane's 0267-0275).
-                (276, "tenant service endpoint contract drop".to_owned()),
-                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
-                // protected paths, required checks and the explicit auto-merge policy
-                // (0277_dev_gate_set.sql; renumbered from main's 0268 at the 2026-12-23 merge).
-                (277, "dev gate set".to_owned()),
+                // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
+                // runtime owner role on both assessment tables
+                // (0276_skill_assessment_links.sql; renumbered from 0267 at the 2026-12-23
+                // merge over main's 0267_tenant_service_endpoint_contract_drop.sql).
+                (276, "skill assessment links".to_owned()),
+                // conveyor#3151 (C-U1, absorbs DU2): the seven tenant-editable default capability
+                // domains and the 9→7 remap
+                // (0277_capability_domain_vocabulary.sql; renumbered from 0268 at the 2026-12-23
+                // merge over main's 0268_dev_gate_set.sql).
+                (277, "capability domain vocabulary".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

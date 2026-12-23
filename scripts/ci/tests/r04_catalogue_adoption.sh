@@ -78,7 +78,7 @@ PATHS = {
     "domains_rs": "crates/store/src/capability_domain.rs",
     "portfolio_rs": "crates/store/src/capability_portfolio.rs",
     "documents_rs": "crates/actions/src/model/documents.rs",
-    "mig_0268": "migrations/0268_capability_domain_vocabulary.sql",
+    "mig_0268": "migrations/0277_capability_domain_vocabulary.sql",
     "mig_0273": "migrations/0273_drop_business_capability.sql",
     "seed_cap": "seed/capability.json",
     "future_state": "docs/plans/architecture/future-state.md",

@@ -183,8 +183,8 @@ def check_ledger():
         int(v)
         for v in re.findall(r'\(\s*(\d+),\s*"[^"]+"\.to_owned\(\)\s*,?\s*\)', text)
     ]
-    if not versions or max(versions) != 275:
-        error(f"crates/store/src/migrate.rs highest ledger version is {max(versions) if versions else None}, expected 275")
+    if not versions or max(versions) != 277:
+        error(f"crates/store/src/migrate.rs highest ledger version is {max(versions) if versions else None}, expected 277")
 
 
 def stdtpl_1():
