@@ -5416,7 +5416,7 @@ async fn record_failure_event(pool: &PgPool, tenant: TenantId, event: &FailureEv
             correlation_id: None,
             causation_id: None,
         };
-        store::outbox::append(&mut tx, tenant, &row)
+        store::outbox::append_occurrence(&mut tx, tenant, &row)
             .await
             .map_err(|error| sqlx::Error::Decode(Box::new(error)))?;
         tx.commit().await?;

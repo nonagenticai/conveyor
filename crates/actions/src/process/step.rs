@@ -2660,7 +2660,7 @@ async fn ensure_gate_open(
         }
         Err(store::ApprovalStoreError::Conflict) => Ok(true),
         Err(store::ApprovalStoreError::Run(
-            RunStoreError::Illegal(_) | RunStoreError::NotFound,
+            RunStoreError::Illegal(_) | RunStoreError::RunAbandoned | RunStoreError::NotFound,
         )) => Ok(true),
         Err(store::ApprovalStoreError::Database(error)) => {
             Err(StepFailure::retryable(format!("database: {error}")))
@@ -2724,7 +2724,11 @@ async fn resolve_gate_inner(
             // `waiting_approval -> running`; a run that moved (cancelled, reaped) wins.
             match store::run::transition_run_tx(conn, tenant, run_id, RunStatus::Running).await {
                 Ok(_) => {}
-                Err(RunStoreError::Illegal(_) | RunStoreError::NotFound) => return Ok(()),
+                Err(
+                    RunStoreError::Illegal(_)
+                    | RunStoreError::RunAbandoned
+                    | RunStoreError::NotFound,
+                ) => return Ok(()),
                 Err(error) => {
                     return Err(StepFailure::retryable(format!("database: {error}")));
                 }
@@ -2789,7 +2793,11 @@ async fn resolve_gate_inner(
             // the chain (including `fail_run`) is written against a running run.
             match store::run::transition_run_tx(conn, tenant, run_id, RunStatus::Running).await {
                 Ok(_) => {}
-                Err(RunStoreError::Illegal(_) | RunStoreError::NotFound) => return Ok(()),
+                Err(
+                    RunStoreError::Illegal(_)
+                    | RunStoreError::RunAbandoned
+                    | RunStoreError::NotFound,
+                ) => return Ok(()),
                 Err(error) => {
                     return Err(StepFailure::retryable(format!("database: {error}")));
                 }
@@ -2886,7 +2894,9 @@ async fn finish_run_succeeded(
             emit_run_event(conn, tenant, context, "run.succeeded", payload).await
         }
         // Cancelled while the step ran: the cancel owns the terminal state and its event.
-        Err(RunStoreError::Illegal(_) | RunStoreError::NotFound) => Ok(()),
+        Err(RunStoreError::Illegal(_) | RunStoreError::RunAbandoned | RunStoreError::NotFound) => {
+            Ok(())
+        }
         Err(error) => Err(StepFailure::retryable(format!("database: {error}"))),
     }
 }
@@ -3002,7 +3012,7 @@ async fn emit_run_event(
     event_type: &str,
     payload: Value,
 ) -> Result<(), StepFailure> {
-    store::outbox::append(
+    store::outbox::append_occurrence(
         conn,
         tenant,
         &store::outbox::NewEvent {

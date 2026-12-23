@@ -389,7 +389,7 @@ async fn review_remind(
             tracing::error!(?error, "review.remind: item tenant");
             ActionError::internal()
         })?;
-        store::outbox::append(
+        store::outbox::append_occurrence(
             &mut *tx,
             tenant,
             &store::NewEvent {

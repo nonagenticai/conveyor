@@ -3268,6 +3268,370 @@
       "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
       "signer": "conveyor#2944 delivery author",
       "surface": "content.video_input_pack"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "authoring.answer"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "authoring.ask"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "authoring.asset_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "authoring.classify"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "authoring.proposal_accept"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "authoring.questions"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "authoring.retire"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "authoring.waive"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.commitment_cancel"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.commitment_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.commitment_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.commitment_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.commitment_settle"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.commitment_update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.contract_activate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.contract_cancel"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.contract_close"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.contract_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.contract_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.contract_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.contract_update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.delivery_accept"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.delivery_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.delivery_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.delivery_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.delivery_problem"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.delivery_reject"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.delivery_update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.invoice_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.invoice_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.invoice_issue"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.invoice_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.invoice_pay"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.invoice_update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.invoice_void"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.party_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.party_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.party_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.party_update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.payment_cancel"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.payment_capture"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.payment_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.payment_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.payment_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.payment_refund"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "erp.payment_update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side job release lifecycle action (#3356): the walk jobs destination has no withdraw or conflict-preview control yet",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "job_releases.preview_conflicts"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side job release lifecycle action (#3356): the walk jobs destination has no withdraw or conflict-preview control yet",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "job_releases.withdraw"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side portfolio recommendation action (#3354): the walk renders no recommendation panel yet; the read/write is served over the action API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "portfolio.recommend"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side portfolio recommendation action (#3354): the walk renders no recommendation panel yet; the read/write is served over the action API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "portfolio.recommendation_set_status"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side portfolio recommendation action (#3354): the walk renders no recommendation panel yet; the read/write is served over the action API",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "portfolio.recommendations"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side run control action (#3356): the walk has no abandon control; the API/MCP surface owns it",
+      "signer": "conveyor#3353-#3356 delivery author",
+      "surface": "runs.abandon"
     }
   ],
   "schema": 1

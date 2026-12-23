@@ -37,6 +37,10 @@ use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
 
+pub mod classify;
+pub mod questions;
+pub mod sources;
+
 /// The asset kinds §5.7 produces. The migration's CHECK repeats the set; this constant is what
 /// a caller is refused against before a statement runs, so the refusal is typed.
 pub const ASSET_KINDS: [&str; 9] = [
@@ -229,6 +233,39 @@ pub enum AuthoringError {
     /// The brief names no tenant asset kind the pipeline can draft.
     #[error("the brief names no tenant asset to draft")]
     NoAssetsInBrief,
+    /// A blocking authoring question on the asset's intake is still `asked`.
+    #[error(
+        "blocking authoring question(s) still open: {}",
+        .question_ids.iter().map(Uuid::to_string).collect::<Vec<_>>().join(", ")
+    )]
+    QuestionOpen {
+        /// The open blocking question ids, in creation order.
+        question_ids: Vec<Uuid>,
+    },
+    /// The intake already holds the maximum number of open questions.
+    #[error("the intake already has {max} open authoring questions")]
+    TooManyQuestions {
+        /// The bound.
+        max: i64,
+    },
+    /// The question is not in the state the requested transition needs.
+    #[error("the authoring question is {state}, not open")]
+    QuestionNotOpen {
+        /// The current state.
+        state: String,
+    },
+    /// An answer or waiver decision recorded no text where one was required.
+    #[error("an authoring question answer must not be empty")]
+    AnswerMissing,
+    /// The approval does not name an authoring question in this tenant.
+    #[error("the approval does not name an authoring question")]
+    ApprovalNotQuestion,
+    /// The suggestion's field path cannot be drafted as an authoring asset.
+    #[error("{field_path:?} is not a draftable authoring suggestion field")]
+    SuggestionUndraftable {
+        /// The refused field path.
+        field_path: String,
+    },
 }
 
 /// Why an authoring read or write failed.
@@ -240,6 +277,9 @@ pub enum AuthoringStoreError {
     /// The request breaks a §5.7 rule.
     #[error(transparent)]
     Illegal(#[from] AuthoringError),
+    /// An approval row could not be opened or read.
+    #[error(transparent)]
+    Approval(#[from] crate::approval::ApprovalStoreError),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -307,6 +347,21 @@ pub async fn intake_create_tx(
         .bind(sources)
         .bind(actor)
         .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// One intake by id, or `None` when it is not this tenant's.
+pub async fn intake_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<IntakeRecord>, AuthoringStoreError> {
+    let sql =
+        format!("SELECT {INTAKE_COLUMNS} FROM authoring_intake WHERE tenant_id = $1 AND id = $2");
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
         .await?)
 }
 
@@ -489,6 +544,16 @@ pub async fn asset_review_tx(
             status: current.status,
         }
         .into());
+    }
+    // P2 (#3353): a blocking doubt on the asset's intake still `asked` refuses the review
+    // BEFORE the approval is consumed or the asset moves — the asset stays draft and the
+    // approved review approval is left untouched for the retry after the question is answered
+    // or waived.
+    if let Some(intake_id) = current.intake_id {
+        let open = questions::open_blocking_question_ids_tx(&mut *conn, tenant, intake_id).await?;
+        if !open.is_empty() {
+            return Err(AuthoringError::QuestionOpen { question_ids: open }.into());
+        }
     }
     let approval_status: Option<String> = sqlx::query_scalar(
         "SELECT status FROM approval

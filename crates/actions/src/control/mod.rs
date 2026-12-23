@@ -109,6 +109,13 @@ pub fn run_error(error: store::RunStoreError, action: &str) -> ActionError {
             ),
         ),
         store::RunStoreError::Illegal(illegal) => run_illegal(illegal),
+        // MECH.3.2: an abandoned run is terminal and refuses every later transition with its own
+        // stable refusal code.
+        store::RunStoreError::RunAbandoned => ActionError::new(
+            409,
+            "run_abandoned",
+            format!("{action}: the run was abandoned and refuses later transitions"),
+        ),
         store::RunStoreError::UnknownStatus(raw) => {
             tracing::error!(status = %raw, "a stored run.status is outside the six the domain knows");
             ActionError::internal()
@@ -212,6 +219,48 @@ pub fn run_error(error: store::RunStoreError, action: &str) -> ActionError {
                      publish a new release and bind it"
                 ),
             )
+        }
+        // #3356 P4: applying a withdrawn (or pin-conflicting) release through a binding is the
+        // named refusal, not an internal failure.
+        store::RunStoreError::Organisation(error)
+            if matches!(
+                error.as_ref(),
+                conveyor_store::organisation::OrganisationStoreError::ReleaseWithdrawn { .. }
+                    | conveyor_store::organisation::OrganisationStoreError::PinConflict { .. }
+            ) =>
+        {
+            match *error {
+                conveyor_store::organisation::OrganisationStoreError::ReleaseWithdrawn { id } => {
+                    ActionError::new(
+                        409,
+                        "release_withdrawn",
+                        format!(
+                            "release_withdrawn: release {id} is withdrawn; it cannot be applied"
+                        ),
+                    )
+                }
+                conveyor_store::organisation::OrganisationStoreError::PinConflict {
+                    release_id,
+                    conflicts,
+                } => {
+                    let detail = match release_id {
+                        Some(id) => {
+                            format!("release_pin_conflict: release {id} has conflicting pins")
+                        }
+                        None => "release_pin_conflict: the release pins conflict".to_owned(),
+                    };
+                    let errors = conflicts
+                        .into_iter()
+                        .map(|conflict| FieldError {
+                            field: conflict.pin,
+                            code: conflict.kind,
+                            detail: conflict.detail,
+                        })
+                        .collect();
+                    ActionError::new(409, "release_pin_conflict", detail).with_errors(errors)
+                }
+                _ => unreachable!("guarded by the match arm above"),
+            }
         }
         store::RunStoreError::Organisation(error) => {
             tracing::error!(%error, action, "the organisation spine refused the run's binding");

@@ -44,7 +44,7 @@ pub async fn resume_run(
     };
     if matches!(
         run.status,
-        RunStatus::Succeeded | RunStatus::Failed | RunStatus::Cancelled
+        RunStatus::Succeeded | RunStatus::Failed | RunStatus::Cancelled | RunStatus::Abandoned
     ) {
         tx.commit()
             .await
