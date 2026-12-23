@@ -2434,7 +2434,7 @@ async fn opportunity_step_document(
                 Some(reference) => parse_template_version_ref(reference)?,
                 None => None,
             };
-            resolve_step_template_tx(
+            let (body, meta) = resolve_step_template_tx(
                 &mut *tx,
                 ctx.tenant,
                 stage,
@@ -2444,7 +2444,8 @@ async fn opportunity_step_document(
                 &card,
                 action,
             )
-            .await?
+            .await?;
+            (body, Some(meta))
         }
         None => {
             let body = input.body.unwrap_or_default();

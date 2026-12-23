@@ -418,11 +418,11 @@ async fn an_out_of_profile_construct_is_reported_and_the_rest_imports() {
     support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
-    // `Equipment` is the physical layer — outside the curated profile (S08 §5.4).
+    // A construct outside the ArchiMate 3.2 profile is reported, not dropped.
     let document = ARCHIMATE_XMI.replace(
         r#"<element identifier="id-component" xsi:type="ApplicationComponent"><name xml:lang="en">Conveyor</name></element>"#,
         r#"<element identifier="id-component" xsi:type="ApplicationComponent"><name xml:lang="en">Conveyor</name></element>
-    <element identifier="id-rack" xsi:type="Equipment"><name xml:lang="en">Rack 4</name></element>"#,
+    <element identifier="id-rack" xsi:type="UnclassifiedConcept"><name xml:lang="en">Rack 4</name></element>"#,
     );
 
     let (status, body) = running

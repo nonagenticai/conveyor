@@ -472,8 +472,9 @@ async fn board_gate() {
         "the refusal names the author decision: {refused}"
     );
 
-    let decided = arch::ok(
+    let (status, decided) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "approvals.decide",
         json!({
             "approval_id": gate_id,
@@ -483,6 +484,7 @@ async fn board_gate() {
         None,
     )
     .await;
+    assert_eq!(status, 200, "the distinct holder approves: {decided}");
     assert_eq!(text(&decided, "status"), "approved", "{decided}");
     let approver = support::reviewer_id(&f.pg).await;
     let approvers: i64 = sqlx::query_scalar(

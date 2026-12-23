@@ -72,6 +72,19 @@ async fn board_context(f: &arch::Fixture, card_name: &str) -> BoardContext {
 }
 
 async fn open_body(f: &arch::Fixture, key: &str, with_policy: bool) -> Value {
+    // A sitting's convener authority requires the convening principal to be named in the body's
+    // members; a position-only member list is valid for a board that never convenes a meeting.
+    let members = if with_policy {
+        json!([
+            {
+                "user_id": f.seeded.user_id.to_string(),
+                "role": "chief architect",
+            },
+            { "role": "programme architect" },
+        ])
+    } else {
+        json!([{ "role": "chief architect" }, { "role": "programme architect" }])
+    };
     let mut input = json!({
         "kind": "architecture_board",
         "key": key,
@@ -79,7 +92,7 @@ async fn open_body(f: &arch::Fixture, key: &str, with_policy: bool) -> Value {
         "charter": "Govern the architecture lifecycle under the adopted charter",
         "commissioning_authority": "P0 programme board",
         "decision_limits": { "spend": "none", "scope": "phase gates" },
-        "members": [{ "role": "chief architect" }, { "role": "programme architect" }],
+        "members": members,
     });
     if with_policy {
         input["meeting_type_key"] = json!(key);

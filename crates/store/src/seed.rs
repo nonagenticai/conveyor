@@ -2298,7 +2298,7 @@ pub async fn seed_catalogue(
         // (`seed/sales-templates.json`) are installed beside the catalogue vocabulary,
         // look-up-first, so a tenant's own template versions are never overwritten. The counts
         // are not folded into `ImportCounts`, which accounts for `seed/catalogue.json` rows.
-        crate::pricing::seed_sales_templates_tx(&mut *tx, tenant)
+        crate::pricing::seed_sales_templates_tx(&mut tx, tenant)
             .await
             .map_err(|error| SeedError::SalesTemplates(error.to_string()))?;
         tx.commit().await?;

@@ -2793,7 +2793,6 @@ async fn standard_type(h: &Harness, key: &str) -> Uuid {
 
 async fn approved_artifact(
     h: &Harness,
-    token: &str,
     approver: &str,
     project_id: Uuid,
     key: &str,
@@ -3217,17 +3216,7 @@ async fn architecture_and_benefits_acceptance() {
         // E's contract and artefacts are both required at E; F has its own set. Every phase
         // after Preliminary names a live contract in the tailored profile.
         for &(key, kind) in artifacts {
-            approved_artifact(
-                &h,
-                ALICE,
-                REVIEWER,
-                architecture_id,
-                key,
-                phase,
-                plateau,
-                kind,
-            )
-            .await;
+            approved_artifact(&h, REVIEWER, architecture_id, key, phase, plateau, kind).await;
         }
         let contract_kind = match phase {
             "preliminary" => None,
@@ -3771,7 +3760,6 @@ async fn the_buildout_runs_under_the_capability() {
     // principal.
     let principles = approved_artifact(
         &h,
-        ALICE,
         DELEGATE,
         p0,
         "principles_catalog",

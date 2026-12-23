@@ -195,7 +195,7 @@ fn svc_10_2_contract_fields() {
     );
     assert_eq!(
         contract.verification,
-        "cargo test -p conveyor-actions --test board"
+        "cargo test -p conveyor-actions --test integration board"
     );
     assert_eq!(contract.action, "cards.move");
     assert_eq!(contract.actions, ["cards.move"]);
@@ -231,7 +231,7 @@ fn svc_08_2_contract_fields() {
     );
     assert_eq!(
         contract.verification,
-        "cargo test -p conveyor-actions --test pm_gate_proof"
+        "cargo test -p conveyor-actions --test integration pm_gate_proof"
     );
     assert_eq!(contract.action, "approvals.decide");
     assert_eq!(contract.actions, ["approvals.decide"]);
@@ -266,7 +266,7 @@ fn svc_10_4_contract_fields_and_and_inherits_then() {
     );
     assert_eq!(
         contract.verification,
-        "cargo test -p conveyor-actions --test card_done_gate"
+        "cargo test -p conveyor-actions --test integration card_done_gate"
     );
     assert_eq!(contract.action, "cards.move");
     assert_eq!(contract.actions, ["cards.move"]);

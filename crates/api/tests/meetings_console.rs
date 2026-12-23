@@ -11,17 +11,21 @@ use uuid::Uuid;
 #[tokio::test(flavor = "multi_thread")]
 async fn a_governance_body_convenes_its_standing_meeting() {
     let f = meetings::fixture().await;
+    let members = json!([{
+        "user_id": f.seeded.user_id.to_string(),
+        "role": "chief architect",
+    }]);
     let body: Uuid = sqlx::query_scalar(
         "INSERT INTO governance_body
              (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
               members, status)
          VALUES ($1, 'architecture_board', 'architecture_board', 'Architecture Board',
                  'Convene the standing Architecture Board meeting', 'Programme board',
-                 '{\"approval\": \"contracts\"}'::jsonb,
-                 '[{\"role\": \"chief architect\"}]'::jsonb, 'active')
+                 '{\"approval\": \"contracts\"}'::jsonb, $2, 'active')
          RETURNING id",
     )
     .bind(f.seeded.tenant_id)
+    .bind(members)
     .fetch_one(&f.pg.super_pool)
     .await
     .expect("the governance body");

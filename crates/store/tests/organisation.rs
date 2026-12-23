@@ -776,8 +776,9 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
     assert_eq!(draft_releases, 0, "a draft row compiles no release");
 }
 
-/// P6.1 — the nine SAFe roles are seeded catalogue rows, not prose: each resolves by key, stays a
-/// draft (no procedure, limits or grants were invented for it), and therefore compiles no release.
+/// P6.1 — the SAFe roles are seeded catalogue rows, not prose: the drafts resolve by key, stay a
+/// draft (no procedure, limits or grants were invented for them), and compile no release.
+/// `system_architect` was promoted to an active described architecture role, so it is excluded.
 #[tokio::test]
 async fn the_safe_roles_are_seeded_as_draft_jobs() {
     let db = support::TestDb::fresh().await;
@@ -794,7 +795,6 @@ async fn the_safe_roles_are_seeded_as_draft_jobs() {
         "product_management",
         "business_owner",
         "epic_owner",
-        "system_architect",
         "lace",
         "scm_coach",
         "scrum_master",
