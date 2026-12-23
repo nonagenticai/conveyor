@@ -121,9 +121,15 @@ if [ -z "$PY" ]; then
 fi
 
 # The pack is a build output (#1273). design-pack.sh --data builds it before this test; a
-# standalone run on a fresh checkout materialises it here.
+# standalone run on a fresh checkout materialises it here. The gap-ledger checker reads snapshot
+# data and the standards record, never a rendered page, so when pandoc is absent (the Scenario
+# attestation runner on a fresh checkout) build the data-only half and keep the fetched pages.
 if [ ! -f docs/design/data/manifest.json ]; then
-  bash scripts/ci/build-design-pack.sh
+  if command -v pandoc >/dev/null 2>&1; then
+    bash scripts/ci/build-design-pack.sh
+  else
+    bash scripts/ci/build-design-pack.sh --data-only
+  fi
 fi
 
 ledger=docs/evidence/v2-gap-ledger.json
