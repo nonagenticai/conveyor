@@ -993,7 +993,7 @@ async fn the_manifest_matches_the_type_files_exactly() {
     .fetch_all(&db.super_pool)
     .await
     .expect("the test tenant's published card-type processes");
-    let tenant_entries: Vec<Entry> = rows
+    let mut tenant_entries: Vec<Entry> = rows
         .into_iter()
         .map(|(key, code, list)| Entry {
             key,
@@ -1001,6 +1001,11 @@ async fn the_manifest_matches_the_type_files_exactly() {
             list: list.unwrap_or_default(),
         })
         .collect();
+    // Sort in Rust: the database's `ORDER BY p.key` follows the server collation (CI's
+    // en_US-like locale places `testing_…` before `test_process_…`), while the manifest is
+    // sorted in Rust byte order. The assertion compares against the manifest, so normalise
+    // to the manifest's ordering instead of depending on the database locale.
+    tenant_entries.sort_by(|left, right| left.key.cmp(&right.key));
     assert_eq!(
         tenant_entries, manifest.processes,
         "the test tenant's published card-type processes match the manifest index"
