@@ -3,7 +3,8 @@
 //! loop item id with `invalid_research_item`.
 
 use conveyor_workflow::blog_research::{
-    ResearchItem, ResearchPlanIn, ResearchPlanResult, compose_research_with_plan, research_plan,
+    ResearchItem, ResearchPlanIn, ResearchPlanResult, compose_research_with_plan,
+    normalize_research_entry, research_plan,
 };
 use serde_json::json;
 
@@ -339,4 +340,254 @@ fn compose_refuses_invalid_joined_and_ambiguous_source_ids() {
             refusal.detail
         );
     }
+}
+
+/// `@verify=B023CMP.1` — the run-01a2a119 shape where claims holds only the captured lean.org
+/// definition and the repository-path design claims appear only in `artefacts[].claim` is
+/// promoted deterministically into source-less `conveyor_claims` with the repo_path ref as
+/// locator; the claims-list, conveyor_claims-list, artefact-only and claim_id-alias shapes all
+/// produce the same canonical research reference.
+#[test]
+fn compose_promotes_artefact_only_repo_path_claims() {
+    let external = "Visual management is the placement in plain view of tools, parts, production activities and indicators of production performance so that work status is understood at a glance by everyone in the workplace.";
+    let presence = "Presence is a computed read projected from live run and lease state, never a stored heartbeat.";
+    let stream = "Presence is published on a tenant-wide SSE topic on every run transition, making work flow visible in real time.";
+    let repo_path = "docs/design/GEMBA-WALK-PRESENCE.md";
+    let capture = json!({
+        "document_id": "382e24d9-4f7c-56f2-aa68-e06b36ad6248",
+        "url": "https://www.lean.org/lexicon-terms/visual-management/"
+    });
+    let artefact = |claim: &str| {
+        json!({
+            "claim": claim,
+            "kind": "repo_path",
+            "ref": repo_path,
+            "date": "2026-12-19"
+        })
+    };
+    let entry = |claims: Value, conveyor_claims: Value, artefacts: Value| {
+        let mut object = json!({
+            "source_id": "imai-gemba-kaizen",
+            "kind": "secondary",
+            "capture": capture.clone(),
+            "claims": claims,
+            "artefacts": artefacts,
+            "open_questions": []
+        });
+        if !conveyor_claims.is_null() {
+            object["conveyor_claims"] = conveyor_claims;
+        }
+        object
+    };
+    let external_claim = json!({"text": external, "locator": "Visual Management definition"});
+    let presence_locator = format!("{repo_path} §1 Presence");
+    let stream_locator = format!("{repo_path} §2 The stream");
+    let artefacts = json!([artefact(presence), artefact(stream)]);
+
+    let claims_list = entry(
+        json!([
+            external_claim.clone(),
+            {"text": presence, "locator": presence_locator.clone()},
+            {"text": stream, "locator": stream_locator.clone()}
+        ]),
+        Value::Null,
+        artefacts.clone(),
+    );
+    let conveyor_list = entry(
+        json!([external_claim.clone()]),
+        json!([
+            {"text": presence, "locator": presence_locator.clone()},
+            {"text": stream, "locator": stream_locator.clone()}
+        ]),
+        artefacts.clone(),
+    );
+    let artefact_only = entry(
+        json!([external_claim.clone()]),
+        Value::Null,
+        artefacts.clone(),
+    );
+    let claim_id_alias = entry(
+        json!([
+            {"id": "claim-1", "text": presence, "locator": presence_locator.clone()},
+            external_claim.clone()
+        ]),
+        Value::Null,
+        json!([
+            {
+                "claim_id": "claim-1",
+                "kind": "repo_path",
+                "ref": repo_path,
+                "date": "2026-12-19"
+            },
+            artefact(stream)
+        ]),
+    );
+
+    let plan = vec![ResearchItem {
+        id: "research-1".to_owned(),
+        question: "RQ-8:supports".to_owned(),
+        source_ids: vec!["imai-gemba-kaizen".to_owned()],
+        artefact_ids: vec![
+            format!("nonagenticai/conveyor {repo_path} §1 Presence"),
+            format!("nonagenticai/conveyor {repo_path} §2 The stream"),
+        ],
+        sources: "imai-gemba-kaizen".to_owned(),
+        artefacts: format!(
+            "nonagenticai/conveyor {repo_path} §1 Presence, nonagenticai/conveyor {repo_path} §2 The stream"
+        ),
+    }];
+    let sources = vec!["imai-gemba-kaizen".to_owned()];
+
+    let mut canonical: Option<Value> = None;
+    for (label, input) in [
+        ("claims-list", &claims_list),
+        ("conveyor_claims-list", &conveyor_list),
+        ("artefact-only", &artefact_only),
+        ("claim_id-alias", &claim_id_alias),
+    ] {
+        let items = vec![json!({"output": input.to_string()})];
+        let composed = compose_research_with_plan(&items, &plan, &sources)
+            .unwrap_or_else(|error| panic!("{label} composes: {} — {}", error.code, error.detail));
+        assert_eq!(composed.len(), 1, "{label}");
+        assert_eq!(
+            composed[0]["claims"].as_array().map(Vec::len),
+            Some(1),
+            "{label}: only the external captured-source claim stays in claims: {}",
+            composed[0]
+        );
+        assert_eq!(composed[0]["claims"][0]["text"], json!(external), "{label}");
+        let conveyor = composed[0]["conveyor_claims"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{label}: conveyor_claims present"));
+        assert_eq!(
+            conveyor.len(),
+            2,
+            "{label}: two conveyor claims: {conveyor:?}"
+        );
+        assert_eq!(conveyor[0]["text"], json!(presence), "{label}");
+        assert_eq!(conveyor[1]["text"], json!(stream), "{label}");
+        for claim in conveyor {
+            assert_eq!(
+                claim["locator"],
+                json!(repo_path),
+                "{label}: locator is the repository path without the section suffix"
+            );
+        }
+        match &canonical {
+            Some(expected) => assert_eq!(&composed[0], expected, "{label} canonical form"),
+            None => canonical = Some(composed[0].clone()),
+        }
+    }
+
+    let normalized = normalize_research_entry(artefact_only.clone());
+    assert_eq!(
+        normalize_research_entry(normalized.clone()),
+        normalized,
+        "normalize_research_entry is idempotent"
+    );
+    assert_eq!(
+        canonical.unwrap(),
+        normalized,
+        "direct normalize_research_entry matches the compose canonical output"
+    );
+}
+
+/// `@verify=B023CMP.2` — an artefact whose claim matches neither claims nor conveyor_claims is
+/// refused by compose with `artefact_claim_unresolved` naming the source, artefact
+/// index/kind/ref/date and missing claim text/id; a repo_path artefact with an empty claim or a
+/// stable-id-looking missing claim is refused with the same detailed error (never promoted).
+#[test]
+fn compose_refuses_unresolved_artefact_with_detail() {
+    let external = "Visual management is the placement in plain view of tools, parts, production activities and indicators of production performance so that work status is understood at a glance by everyone in the workplace.";
+    let capture = json!({
+        "document_id": "382e24d9-4f7c-56f2-aa68-e06b36ad6248",
+        "url": "https://www.lean.org/lexicon-terms/visual-management/"
+    });
+    let plan = vec![ResearchItem {
+        id: "research-1".to_owned(),
+        question: "RQ-8:supports".to_owned(),
+        source_ids: vec!["imai-gemba-kaizen".to_owned()],
+        artefact_ids: vec!["metric:rework-rate".to_owned()],
+        sources: "imai-gemba-kaizen".to_owned(),
+        artefacts: "metric:rework-rate".to_owned(),
+    }];
+    let sources = vec!["imai-gemba-kaizen".to_owned()];
+
+    let missing_metric = json!({
+        "source_id": "imai-gemba-kaizen",
+        "kind": "secondary",
+        "capture": capture.clone(),
+        "claims": [{"text": external, "locator": "Visual Management definition"}],
+        "artefacts": [{
+            "claim": "A measured result.",
+            "kind": "metric",
+            "ref": "metric:rework-rate",
+            "date": "2026-12-19"
+        }]
+    });
+    let items = vec![json!({"output": missing_metric.to_string()})];
+    let refusal = compose_research_with_plan(&items, &plan, &sources)
+        .expect_err("a missing non-repo artefact claim refuses");
+    assert_eq!(refusal.code, "artefact_claim_unresolved");
+    assert_eq!(refusal.index, 0);
+    for marker in [
+        "imai-gemba-kaizen",
+        "artefact[0]",
+        "metric",
+        "metric:rework-rate",
+        "2026-12-19",
+        "A measured result.",
+        "claims",
+        "conveyor_claims",
+    ] {
+        assert!(
+            refusal.detail.contains(marker),
+            "detail {:?} names {marker:?}",
+            refusal.detail
+        );
+    }
+
+    let empty_claim = json!({
+        "source_id": "imai-gemba-kaizen",
+        "kind": "secondary",
+        "capture": capture.clone(),
+        "claims": [{"text": external, "locator": "Visual Management definition"}],
+        "artefacts": [{
+            "kind": "repo_path",
+            "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+            "date": "2026-12-19"
+        }]
+    });
+    let empty_items = vec![json!({"output": empty_claim.to_string()})];
+    let empty_refusal = compose_research_with_plan(&empty_items, &plan, &sources)
+        .expect_err("an artefact with no claim refuses");
+    assert_eq!(empty_refusal.code, "artefact_claim_unresolved");
+    assert!(
+        empty_refusal.detail.contains("artefact[0]")
+            && empty_refusal.detail.contains("no claim text or claim_id"),
+        "{}",
+        empty_refusal.detail
+    );
+
+    let missing_stable_id = json!({
+        "source_id": "imai-gemba-kaizen",
+        "kind": "secondary",
+        "capture": capture.clone(),
+        "claims": [{"text": external, "locator": "Visual Management definition"}],
+        "artefacts": [{
+            "claim": "c0123456789ab",
+            "kind": "repo_path",
+            "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+            "date": "2026-12-19"
+        }]
+    });
+    let id_items = vec![json!({"output": missing_stable_id.to_string()})];
+    let id_refusal = compose_research_with_plan(&id_items, &plan, &sources)
+        .expect_err("a missing stable-id claim refuses instead of being promoted");
+    assert_eq!(id_refusal.code, "artefact_claim_unresolved");
+    assert!(
+        id_refusal.detail.contains("c0123456789ab") && id_refusal.detail.contains("artefact[0]"),
+        "{}",
+        id_refusal.detail
+    );
 }
