@@ -38,8 +38,9 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   locally; the drop migration is renumbered at pickup from the previously planned
   `0228_drop_business_capability.sql` (the 0228 migration at HEAD is
   `0228_tenant_memory_store.sql`) and is `0273_drop_business_capability.sql`. Session 18 added
-  `0274_phase_d_technology_artifact_types.sql`; at HEAD the highest migration id is
-  `0266_campaign_budget_fk_and_role_check.sql`, so the next free migration id is **0267**.
+  `0274_phase_d_technology_artifact_types.sql`, and session 24 added
+  `0275_architecture_standard_diagram_types.sql`; at HEAD the highest migration id is
+  `0275_architecture_standard_diagram_types.sql`, so the next free migration id is **0276**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0273_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);

@@ -1,0 +1,47 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.contracts_request",
+  "subject_gap": "ADM-H-GAP-02",
+  "request": {
+    "kind": "request_for_architecture",
+    "phase_code": "h",
+    "title": "Request for Architecture Work — compliance-review coverage gap (G-07)",
+    "body": {
+      "subject": "Further architecture work to close the recorded compliance-review coverage gap (G-07)",
+      "business_request": "Request for Architecture Work for the recorded gap: 100 of 151 live architecture_contract rows carry no recorded compliance review (measured 2026-12-16); the request opens further architecture work when the current architecture no longer meets its purpose.",
+      "driver": "G-07 (01-prior/02 §5); PT-2 (UNITS.md §3)",
+      "scope": "The 100 live architecture_contract rows without a compliance review; review via architecture.reviews_record with one compliance level per contract (governance-baseline §3).",
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5 G-07",
+        "docs/plans/architecture/preliminary/governance-baseline.md §3, §7",
+        "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3"
+      ],
+      "lean_canvas": "authored 2026-12-22 (ADM-H-GAP-03 closed): the nine-block Lean Canvas is in phase_h.lean_canvas and ADM-PHASES.md §3.4 — problem, customer_segments, unique_value_proposition, solution, channels, key_metrics and unfair_advantage sourced; revenue_streams and cost_structure stay explicit GAP (no source states them).",
+      "reviewer": "Design Board — prepared, live-pending (governance-baseline §2; docs/plans/architecture/preliminary/design-board-charter.md)",
+      "chain": "request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent (approved contract trace chain; governance-baseline §5; T9 §4.3)"
+    }
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id the contract governs; resolve via projects.list; not invented"
+    },
+    {
+      "field": "purpose",
+      "placeholder": "PLACEHOLDER — contract purpose (AS-06.3 metadata); not invented"
+    },
+    {
+      "field": "scope",
+      "placeholder": "PLACEHOLDER — contract scope (AS-06.3 metadata); not invented"
+    },
+    {
+      "field": "review_date",
+      "placeholder": "PLACEHOLDER — ISO review date (AS-06.3 metadata); not invented"
+    }
+  ],
+  "notes": "Prepared architecture.contracts_request payload for kind request_for_architecture, phase h from phase_h.contract. No contract row is claimed (live-pending). The request is reviewed by the Design Board (prepared, live-pending).",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_h.contract"
+  ]
+}

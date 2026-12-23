@@ -52,13 +52,16 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     `conveyor-software-delivery` v3 cited from the read-only receipt (key, name, id, version,
     status, adopted_at, board_decision_id, phase_set preliminary–h, the four contract kinds, the
     artifact_requirements) checked field-by-field against the receipt, the adm_profile schema
-    from migrations/0054, the 36-row receipt vs 47-row seeded standard, and the per-phase
+    from migrations/0054, the 36-row receipt vs 64-row seeded standard (47 before migration
+    0275's 17 rows), and the per-phase
     receipt requirement vs seeded mandatory set comparison; the terminology register (34 terms
     TERM-01..TERM-34, each with a definition and a verbatim quote found in its cited committed
-    source; no seeded artifact_type key exists for it); the architecture capability project plan
-    (5 ARCH projects, 11 milestones MS-01..MS-11, 28 work packages WP-01..WP-28, 6 roles, 2
-    capabilities and 6 foundations grounded in PROGRAMME.md, the preliminary-phase assessment and
-    the roles document); the three seeded mandatory Preliminary artefacts `principles_catalog`,
+    source; by owner decision 2026-12-23 the seeded type terminology_register exists locally in
+    migration 0275 / seed_standard_tx, live artefact row live-pending); the architecture capability
+    project plan (5 ARCH projects, 11 milestones MS-01..MS-11, 28 work packages WP-01..WP-28,
+    6 roles, 2 capabilities and 6 foundations grounded in PROGRAMME.md, the preliminary-phase
+    assessment and the roles document; the seeded type project_plan exists locally in migration
+    0275 / seed_standard_tx, live artefact row live-pending); the three seeded mandatory Preliminary artefacts `principles_catalog`,
     `principle_derivation` and `principle_realization` (33 AP-01..AP-33 entries each, grounded in
     the PF-1 v5 catalogue snapshot and the P0 preliminary derivation/realization views); served
     from the snapshot, no live row claimed.
@@ -381,8 +384,9 @@ def load_seed_standard(errors: list[str]) -> dict[str, tuple[str, str, str, str,
         segment,
     )
     standard = {key: (name, kind, phase, plateau, mandatory == "true") for key, name, kind, phase, plateau, mandatory in rows}
-    if len(standard) != 47:
-        errors.append(f"{STORE_REL}: parsed {len(standard)} seeded artefact types, expected 47")
+    # 47 rows before migration 0275's 17 diagram / Preliminary rows (2026-12-23) = 64.
+    if len(standard) != 64:
+        errors.append(f"{STORE_REL}: parsed {len(standard)} seeded artefact types, expected 64")
     return standard
 
 
@@ -1633,13 +1637,13 @@ def main() -> int:
             for col in want_columns:
                 if col not in adm_mig_text:
                     errors.append(f"{MIGRATION_REL}: adm_profile column {col!r} not found")
-        if p_adm.get("receipt_standard_row_count") != 36 or p_adm.get("seeded_standard_row_count") != 47:
-            errors.append("phase_preliminary.adm_profile row counts must be 36 (receipt) and 47 (seeded standard)")
+        if p_adm.get("receipt_standard_row_count") != 36 or p_adm.get("seeded_standard_row_count") != 64:
+            errors.append("phase_preliminary.adm_profile row counts must be 36 (receipt) and 64 (seeded standard)")
         taxonomy_text = read_text(ROOT / P_TAXONOMY_REL, errors, P_TAXONOMY_REL)
-        if "reads 36 rows" not in taxonomy_text or "47 rows" not in taxonomy_text:
-            errors.append(f"{P_TAXONOMY_REL}: does not state the 36-row receipt and the 47-row standard")
-        if len(seed_standard) != 47:
-            errors.append(f"seeded standard parsed {len(seed_standard)} rows, expected 47")
+        if "reads 36 rows" not in taxonomy_text or "64 rows" not in taxonomy_text:
+            errors.append(f"{P_TAXONOMY_REL}: does not state the 36-row receipt and the 64-row standard")
+        if len(seed_standard) != 64:
+            errors.append(f"seeded standard parsed {len(seed_standard)} rows, expected 64")
         preq = p_adm.get("phase_requirements")
         if not isinstance(preq, list) or [(r.get("phase"), r.get("plateau")) for r in preq if isinstance(r, dict)] != P_PHASE_PLATEAU:
             errors.append("phase_preliminary.adm_profile.phase_requirements must cover preliminary..h at psa/hld")
@@ -2167,13 +2171,17 @@ def main() -> int:
               "ADM-G-GAP-03", "ADM-G-GAP-04",
               "ADM-P-GAP-01", "ADM-P-GAP-02", "ADM-P-GAP-03",
               "ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04",
+              "ADM-C-GAP-06",
               "ADM-B-GAP-01", "ADM-B-GAP-03"}
+    # Closed locally on 2026-12-23 by a documentation change (no live act): the organisation
+    # bounded-context conceptual description in data-architecture.md §3.11 (ADM-C-GAP-06).
+    CLOSED_LOCALLY = {"ADM-C-GAP-06"}
     LIVE_PENDING = {"ADM-D-GAP-04", "ADM-E-GAP-09", "ADM-H-GAP-01", "ADM-H-GAP-02",
                     "ADM-H-GAP-04", "ADM-A-GAP-01", "ADM-A-GAP-06",
                     "ADM-F-GAP-03", "ADM-F-GAP-04", "ADM-G-GAP-05", "ADM-G-GAP-06",
                     "ADM-G-GAP-07",
                     "ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07",
-                    "ADM-C-GAP-05", "ADM-C-GAP-06", "ADM-C-GAP-07",
+                    "ADM-C-GAP-05", "ADM-C-GAP-07",
                     "ADM-B-GAP-02", "ADM-B-GAP-04"}
     all_gap_ids: list[str] = []
     all_gap_texts: list[str] = []
@@ -2189,8 +2197,12 @@ def main() -> int:
             all_gap_texts.append(text)
             if gid not in CLOSED and gid not in LIVE_PENDING:
                 errors.append(f"{phase_name} gap {gid}: not classified in the closure-state sets")
-            if gid in CLOSED and "closed 2026-12-22" not in text:
-                errors.append(f"{phase_name} gap {gid}: a closed row must say closed 2026-12-22 in the payload text")
+            if gid in CLOSED:
+                if gid in CLOSED_LOCALLY:
+                    if "closed-locally 2026-12-23" not in text:
+                        errors.append(f"{phase_name} gap {gid}: a locally-closed row must say closed-locally 2026-12-23 in the payload text")
+                elif "closed 2026-12-22" not in text:
+                    errors.append(f"{phase_name} gap {gid}: a closed row must say closed 2026-12-22 in the payload text")
             if gid in LIVE_PENDING:
                 if "closed 2026-12-22" in text:
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must not claim closed")
@@ -2198,8 +2210,8 @@ def main() -> int:
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must state the literal 'live-pending'")
     if len(all_gap_ids) != 53 or len(set(all_gap_ids)) != 53:
         errors.append(f"gap register must hold 53 unique rows, got {len(all_gap_ids)} ({len(set(all_gap_ids))} unique)")
-    if len(CLOSED) != 32 or len(LIVE_PENDING) != 21:
-        errors.append(f"closure-state sets must hold 32 closed and 21 live-pending, got {len(CLOSED)}/{len(LIVE_PENDING)}")
+    if len(CLOSED) != 33 or len(LIVE_PENDING) != 20:
+        errors.append(f"closure-state sets must hold 33 closed and 20 live-pending, got {len(CLOSED)}/{len(LIVE_PENDING)}")
     if set(CLOSED) - set(all_gap_ids) or set(LIVE_PENDING) - set(all_gap_ids):
         errors.append("closure-state sets name gap ids that are absent from the payload")
 
@@ -2358,7 +2370,7 @@ def main() -> int:
             "ADM-B-GAP-01",
             "ADM-B-GAP-04",
             "53 recorded GAP rows",
-            "32 closed and 21 open",
+            "33 closed and 20 open",
         ):
             if needle not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing {needle!r}")
@@ -2458,7 +2470,7 @@ def main() -> int:
         "artefacts principles_catalog/principle_derivation/principle_realization (33 entries each, 7 gaps); "
         "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries plus data_entity_catalog "
         "13 entries (368 tables measured, 7 gaps); Phase B business_capability_map 21 entries + 3 optional views "
-        "+ 2 notation keys (4 gaps); 53 gap rows (32 closed, 21 live-pending); all 18 mandatory seeded keys covered; "
+        "+ 2 notation keys (4 gaps); 53 gap rows (33 closed, 20 live-pending); all 18 mandatory seeded keys covered; "
         "model 143/263/4; prepared/live-pending, no approval claimed"
     )
     return 0

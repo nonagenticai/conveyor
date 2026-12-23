@@ -557,7 +557,7 @@ DATA=(
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1"
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.2"
   "bash scripts/ci/tests/merqi_wave_e_definitions.sh"
-  # session 20 (2026-12-22): the architecture buildout harnesses — ADM phase coverage (ADMC.1–5),
+  # session 20 (2026-12-22): the architecture buildout harnesses — ADM phase coverage (ADMC.1–6),
   # Phase D technology model (ARCHTECH.1–4), ArchiMate 3.2 profile and registry matrix
   # (ARCHPROF.1–4), the independent matrix cross-check (ARCHMTX.1–2) and the prepared maturity
   # re-assessment (MATR.1). All static/offline.
@@ -566,6 +566,7 @@ DATA=(
   "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3"
   "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4"
   "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.5"
+  "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.6"
   "bash scripts/ci/tests/arch_technology_model.sh ARCHTECH.1"
   "bash scripts/ci/tests/arch_technology_model.sh ARCHTECH.2"
   "bash scripts/ci/tests/arch_technology_model.sh ARCHTECH.3"
@@ -811,6 +812,41 @@ DATA=(
   "bash scripts/ci/tests/arch_procedure_acceptance.sh PRARCH.1"
   "bash scripts/ci/tests/arch_procedure_acceptance.sh PRARCH.2"
   "bash scripts/ci/tests/arch_procedure_acceptance.sh PRARCH.3"
+  # WP-6 (2026-12-23): wire the passing offline scenarios of the previously unreferenced harnesses
+  # — studio roadmap static scenarios (REM.2, ROADMAP-DOC, M8-PLAN, ROADMAP-ROWS; the live and
+  # public-studio ones need a token/network), the offline studio claim-record checks (P1.1, P1.2,
+  # P4.1, P5.1, P5.2; the v2/browser ones run in SURFACES via check-v2.cjs), derived-data currency
+  # (STUD.1–3), DB-truth remainder DBT.4 (DBT.2 is left unwired: its migration-counter
+  # expectation is stale) and tranche-17 activation (T17ACT.1–3). All static/offline.
+  "bash scripts/ci/tests/studio_roadmap.sh REM.2"
+  "bash scripts/ci/tests/studio_roadmap.sh ROADMAP-DOC"
+  "bash scripts/ci/tests/studio_roadmap.sh M8-PLAN"
+  "bash scripts/ci/tests/studio_roadmap.sh ROADMAP-ROWS"
+  "bash scripts/ci/tests/studio_claims.sh P1.1"
+  "bash scripts/ci/tests/studio_claims.sh P1.2"
+  "bash scripts/ci/tests/studio_claims.sh P4.1"
+  "bash scripts/ci/tests/studio_claims.sh P5.1"
+  "bash scripts/ci/tests/studio_claims.sh P5.2"
+  "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1"
+  "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2"
+  "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3"
+  "bash scripts/ci/tests/db_not_seed_refactor.sh DBT.4"
+  "bash scripts/ci/tests/tranche17_activation.sh T17ACT.1"
+  "bash scripts/ci/tests/tranche17_activation.sh T17ACT.2"
+  "bash scripts/ci/tests/tranche17_activation.sh T17ACT.3"
+  "bash scripts/ci/tests/db_not_seed_refactor.sh DBT.2"
+  # session 24 (2026-12-23): UML 2.5.1 profile completion (UMLPROF.1–3), the seeded standard
+  # diagram/viewpoint types (STDTPL.1–2), the four architecture service BDDs (SVCBDD.1–2) and
+  # the prepared live-act payload pack (LIVEACT.1–2). All static/offline with negative fixtures.
+  "bash scripts/ci/tests/arch_uml_profile_full.sh UMLPROF.1"
+  "bash scripts/ci/tests/arch_uml_profile_full.sh UMLPROF.2"
+  "bash scripts/ci/tests/arch_uml_profile_full.sh UMLPROF.3"
+  "bash scripts/ci/tests/arch_standard_diagram_types.sh STDTPL.1"
+  "bash scripts/ci/tests/arch_standard_diagram_types.sh STDTPL.2"
+  "bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.1"
+  "bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.2"
+  "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1"
+  "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.2"
 )
 
 

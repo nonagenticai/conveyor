@@ -5483,7 +5483,7 @@
         "source": "migrations/0054_architecture.sql §2 (adm_profile)"
       },
       "receipt_standard_row_count": 36,
-      "seeded_standard_row_count": 47,
+      "seeded_standard_row_count": 64,
       "phase_requirements": [
         {
           "phase": "preliminary",
@@ -5626,7 +5626,7 @@
       "source": "docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; migrations/0054_architecture.sql; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1; crates/store/src/architecture.rs seed_standard_tx"
     },
     "terminology_register": {
-      "status": "prepared package content — no seeded artifact_type key exists for a terminology register and no live artefact row is claimed (ADM-P-GAP-04)",
+      "status": "prepared package content — by owner decision 2026-12-23 the seeded artifact_type type terminology_register exists locally (migration 0275 / seed_standard_tx); no live artefact row, publish or approval is claimed (ADM-P-GAP-04)",
       "terms": [
         {
           "id": "TERM-01",
@@ -5870,7 +5870,7 @@
       "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/SPEC_V2.md §8.1, §8.2; docs/plans/architecture/preliminary/governance-baseline.md; docs/plans/architecture/preliminary/rcda-practice.md; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1"
     },
     "capability_project_plan": {
-      "status": "prepared package content — PROGRAMME.md read-only snapshot 2026-12-21 cited; no live project, WBS, artefact or approval row is claimed by this package (ADM-P-GAP-05)",
+      "status": "prepared package content — PROGRAMME.md read-only snapshot 2026-12-21 cited; by owner decision 2026-12-23 the seeded artifact_type type project_plan exists locally (migration 0275 / seed_standard_tx); no live project, WBS, artefact or approval row is claimed by this package (ADM-P-GAP-05)",
       "programme": {
         "name": "conveyor buildout",
         "id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
@@ -6496,7 +6496,7 @@
       {
         "id": "ADM-P-GAP-02",
         "scenario": "ADMC.5",
-        "text": "Terminology register: closed 2026-12-22 — 34 terms TERM-01…TERM-34 authored in ADM-PHASES.md §8.2 and phase_preliminary.terminology_register, each with a definition, a verbatim quote and a committed source citation; no definition is invented and no new decision is made; no seeded artifact_type key exists for a terminology register (ADM-P-GAP-04).",
+        "text": "Terminology register: closed 2026-12-22 — 34 terms TERM-01…TERM-34 authored in ADM-PHASES.md §8.2 and phase_preliminary.terminology_register, each with a definition, a verbatim quote and a committed source citation; no definition is invented and no new decision is made; by owner decision 2026-12-23 the seeded artifact_type type terminology_register exists locally in migration 0275 / seed_standard_tx (ADM-P-GAP-04 stays open — live-pending for the live artefact row and approval).",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/SPEC_V2.md §8.1, §8.2; docs/plans/architecture/preliminary/governance-baseline.md; docs/plans/architecture/preliminary/rcda-practice.md; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1"
       },
       {
@@ -6508,13 +6508,13 @@
       {
         "id": "ADM-P-GAP-04",
         "scenario": "ADMC.5",
-        "text": "Terminology register has no seeded artifact_type key and no live artefact row: open — live-pending. The seeded standard (seed_standard_tx, 47 rows) has no terminology-register type; the three seeded Preliminary types are principles_catalog, principle_derivation and principle_realization. Live act: an owner/Board decision and architecture.types_create (or a governed document) followed by architecture.artifacts_create and architecture.artifacts_approve by a distinct approver; no type or row is invented here.",
+        "text": "Terminology register seeded type exists locally; live artefact row and approval open — live-pending. By owner decision 2026-12-23 the standard artifact_type row exists locally in migration 0275 / seed_standard_tx: key terminology_register, name Terminology Register, catalog / preliminary / psa. The register content (34 terms, §8.2) is prepared only: no live architecture_artifact row, publish or Board approval is recorded. Live act: architecture.artifacts_create for the seeded type (artifact_type_id resolved through architecture.profile_get) with the 34 prepared entries, then architecture.artifacts_approve by a distinct approver; no live row or approval is claimed.",
         "source": "crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1, §2; migrations/0054_architecture.sql"
       },
       {
         "id": "ADM-P-GAP-05",
         "scenario": "ADMC.5",
-        "text": "Project plan is not a typed artefact and the project-brief outputs are absent: open — live-pending. PROGRAMME.md §2 records 0 documents / 0 artefacts / 0 deliverables / 0 baselines for each ARCH project in the 2026-12-21 snapshot; the plan content is prepared only and no artifact_type exists for a project plan. Live act: record the project-brief outputs through the unit paths and architecture.artifacts_create then architecture.artifacts_approve for any typed plan artefact by a distinct approver; no live row is claimed.",
+        "text": "Project plan seeded type exists locally; project-brief outputs absent and live artefact row open — live-pending. By owner decision 2026-12-23 the standard artifact_type row exists locally in migration 0275 / seed_standard_tx: key project_plan, name Architecture Capability Project Plan, catalog / preliminary / psa. PROGRAMME.md §2 records 0 documents / 0 artefacts / 0 deliverables / 0 baselines for each ARCH project in the 2026-12-21 snapshot; the plan content (§8.3) is prepared only. Live act: record the project-brief outputs through the unit paths and architecture.artifacts_create then architecture.artifacts_approve by a distinct approver for the project_plan type; no live row is claimed.",
         "source": "docs/plans/architecture-buildout/PROGRAMME.md §2; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §4; crates/store/src/architecture.rs seed_standard_tx"
       },
       {
@@ -9888,7 +9888,7 @@
       {
         "id": "ADM-C-GAP-06",
         "scenario": "ADMC.5",
-        "text": "Conceptual model coverage of the organisation bounded context: open — live-pending. data-architecture.md §3 has ten conceptual-model subsections describing 12 of the 13 bounded contexts; the organisation context (21 tables measured in committed data-entities.json) has no §3 subsection, so CD-01…CD-10 do not invent one. Live act: author the organisation-context conceptual description in docs/design/architecture/data-architecture.md §3 (documentation change, regenerated through check-data-architecture.py --write/--check); no content is invented here.",
+        "text": "Conceptual model coverage of the organisation bounded context: closed-locally 2026-12-23 — docs/design/architecture/data-architecture.md §3.11 authors the organisation bounded context (21 tables, measured in committed data-entities.json) strictly from data-entities.json and the migration comments: industry, department, job/job_catalogue/job_department/job_release/job_binding, organisation_layer/organisation_layer_setting, job_authority, position/position_authority/position_delegation, raci_assignment, meeting/meeting_type/meeting_agenda_item/meeting_attendance/meeting_position, collaboration_request and message_thread. This is a documentation change with no live act; the live Phase C artefact rows remain live-pending under ADM-C-GAP-05.",
         "source": "docs/design/architecture/data-architecture.md §3, §4.4; docs/design/architecture/data-entities.json"
       },
       {

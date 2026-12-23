@@ -1,0 +1,26 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.contracts_approve",
+  "subject_gap": "ADM-F-GAP-04",
+  "request": {},
+  "proposed": [
+    {
+      "field": "id",
+      "placeholder": "PLACEHOLDER — id of the delivery_contract contract returned by architecture.contracts_request; not invented"
+    },
+    {
+      "field": "approval_id",
+      "placeholder": "PLACEHOLDER — approved architecture-board decision id about this contract (required for a delivery_contract); not invented"
+    },
+    {
+      "field": "delegation_ref",
+      "placeholder": "PLACEHOLDER — published P0 standing-delegation decision output the Board acted under; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.contracts_approve payload for the delivery_contract contract; by an actor other than the requester (409 requester_is_approver otherwise). No approval is claimed (live-pending).",
+  "sources": [
+    "docs/plans/architecture/preliminary/governance-baseline.md §5",
+    "crates/actions/src/architecture.rs"
+  ]
+}

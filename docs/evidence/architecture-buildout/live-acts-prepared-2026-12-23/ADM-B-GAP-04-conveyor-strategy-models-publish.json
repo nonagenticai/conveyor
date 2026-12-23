@@ -1,0 +1,21 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "models.publish",
+  "subject_gap": "ADM-B-GAP-04",
+  "request": {},
+  "proposed": [
+    {
+      "field": "id",
+      "placeholder": "PLACEHOLDER — model id returned by models.create for project CONVEYOR-STRATEGY; not invented"
+    },
+    {
+      "field": "If-Match",
+      "placeholder": "PLACEHOLDER — current model version after models.validate; read back with models.get; not invented"
+    }
+  ],
+  "notes": "Prepared models.publish payload; publish freezes the validated graph into a new revision and writes content_hash. No publish or content_hash is claimed (live-pending).",
+  "sources": [
+    "docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+  ]
+}

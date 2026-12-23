@@ -1,0 +1,42 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.reviews_waive",
+  "subject_gap": "ADM-G-GAP-06",
+  "request": {},
+  "proposed": [
+    {
+      "field": "review_id",
+      "placeholder": "PLACEHOLDER — live compliance review id; not invented"
+    },
+    {
+      "field": "owner_user_id",
+      "placeholder": "PLACEHOLDER — accepting asset owner (distinct from the reviewer; may be the contract requester); not invented"
+    },
+    {
+      "field": "reason",
+      "placeholder": "PLACEHOLDER — why the deviation is accepted; not invented"
+    },
+    {
+      "field": "cost_impact",
+      "placeholder": "PLACEHOLDER — additional cost text; not invented"
+    },
+    {
+      "field": "risk_impact",
+      "placeholder": "PLACEHOLDER — risk text (low/medium, or cite Board approval for high/unknown); not invented"
+    },
+    {
+      "field": "reassessment_at",
+      "placeholder": "PLACEHOLDER — future reassessment datetime; not invented"
+    },
+    {
+      "field": "approval_id",
+      "placeholder": "PLACEHOLDER — approved architecture-board decision id about the compliance review (required for high/unknown risk); not invented"
+    }
+  ],
+  "notes": "Prepared waiver where a compliance review needs one (governance-baseline §4). The contract requester cannot waive (409 requester_is_waiver_owner); the reviewer cannot waive their own finding or accept ownership. No waiver is claimed (live-pending).",
+  "sources": [
+    "docs/plans/architecture/preliminary/governance-baseline.md §4, §7",
+    "crates/actions/src/architecture.rs"
+  ]
+}

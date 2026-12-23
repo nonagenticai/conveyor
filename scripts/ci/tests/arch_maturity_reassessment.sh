@@ -54,7 +54,7 @@ EXPECTED_LIVE_PENDING = {
     "ADM-A-GAP-01", "ADM-A-GAP-06", "ADM-F-GAP-03", "ADM-F-GAP-04",
     "ADM-G-GAP-05", "ADM-G-GAP-06", "ADM-G-GAP-07",
     "ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07",
-    "ADM-C-GAP-05", "ADM-C-GAP-06", "ADM-C-GAP-07",
+    "ADM-C-GAP-05", "ADM-C-GAP-07",
     "ADM-B-GAP-02", "ADM-B-GAP-04",
 }
 
@@ -252,7 +252,7 @@ def validate_doc(text, dims, baseline, stage, ids):
 
 
 def validate_gap_register(payload, adm_doc, maturity_text):
-    """Pin the ADM gap register totals and the 21 live-pending ids against the JSON and docs."""
+    """Pin the ADM gap register totals and the 20 live-pending ids against the JSON and docs."""
     errors = []
     if not isinstance(payload, dict) or not payload:
         return ["ADM-PHASE-ARTEFACTS.json payload is missing or empty"]
@@ -272,16 +272,16 @@ def validate_gap_register(payload, adm_doc, maturity_text):
     for gap in gaps:
         gid = str(gap.get("id", ""))
         text = str(gap.get("text", ""))
-        if "closed 2026-12-22" in text:
+        if "closed 2026-12-22" in text or "closed-locally 2026-12-23" in text:
             closed.add(gid)
         elif "live-pending" in text.lower():
             live.add(gid)
         else:
-            errors.append(f"ADM gap {gid} is neither closed 2026-12-22 nor live-pending")
-    if len(closed) != 32:
-        errors.append(f"ADM gap register closed count is {len(closed)}, expected 32")
-    if len(live) != 21:
-        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 21")
+            errors.append(f"ADM gap {gid} is neither closed 2026-12-22/2026-12-23 nor live-pending")
+    if len(closed) != 33:
+        errors.append(f"ADM gap register closed count is {len(closed)}, expected 33")
+    if len(live) != 20:
+        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 20")
     if live != EXPECTED_LIVE_PENDING:
         errors.append(
             f"ADM gap live-pending ids differ: missing={sorted(EXPECTED_LIVE_PENDING - live)} "
@@ -292,12 +292,12 @@ def validate_gap_register(payload, adm_doc, maturity_text):
             errors.append(f"ADM-PHASES.md does not name live-pending gap {gid}")
         if gid not in maturity_text:
             errors.append(f"maturity-reassessment-2026-12-22.md does not name live-pending gap {gid}")
-    for needle in ("Gap register (53 rows)", "Closure state (53 rows)", "32 closed",
-                   "21 open — live-pending"):
+    for needle in ("Gap register (53 rows)", "Closure state (53 rows)", "33 closed",
+                   "20 open — live-pending"):
         if needle not in adm_doc:
             errors.append(f"ADM-PHASES.md lacks the gap-register statement {needle!r}")
-    for needle in ("53-row ADM gap register", "32 rows closed", "21 rows live-pending",
-                   "21 ADM gap rows"):
+    for needle in ("53-row ADM gap register", "33 rows closed", "20 rows live-pending",
+                   "20 ADM gap rows"):
         if needle not in maturity_text:
             errors.append(f"maturity-reassessment-2026-12-22.md lacks the gap-register statement {needle!r}")
     for stale in ("24-row ADM gap register", "17 rows closed", "7 rows live-pending",

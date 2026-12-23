@@ -274,8 +274,8 @@ if tag == "ADMC.1":
         error(f"check_model.py exited {code}: {out.strip().splitlines()[:3]}")
     standard = parse_standard()
     elem_kinds, rel_kinds = parse_profile()
-    if len(standard) != 47:
-        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 47")
+    if len(standard) != 64:
+        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 64")
     if len(elem_kinds) != 61 or len(rel_kinds) != 11:
         error(f"profile parsed {len(elem_kinds)} kinds / {len(rel_kinds)} relationships, expected 61 / 11")
     for kind in TECH_KINDS:
@@ -1149,8 +1149,8 @@ elif tag == "ADMC.4":
 
 elif tag == "ADMC.5":
     standard = parse_standard()
-    if len(standard) != 47:
-        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 47")
+    if len(standard) != 64:
+        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 64")
     pp = payload.get("phase_preliminary") or {}
     pc = payload.get("phase_c") or {}
     for label, obj in (("Preliminary", pp), ("Phase C", pc)):
@@ -1178,8 +1178,8 @@ elif tag == "ADMC.5":
                   "phase_set", "contract_kinds", "artifact_requirements"):
         if la.get(field) != live_profile.get(field):
             error(f"Preliminary adm_profile live_adopted.{field} does not equal the receipt profile_get value")
-    if adm.get("receipt_standard_row_count") != 36 or adm.get("seeded_standard_row_count") != 47:
-        error("Preliminary adm_profile row counts must be 36 (receipt) and 47 (seeded standard)")
+    if adm.get("receipt_standard_row_count") != 36 or adm.get("seeded_standard_row_count") != 64:
+        error("Preliminary adm_profile row counts must be 36 (receipt) and 64 (seeded standard)")
     preq = adm.get("phase_requirements") or []
     want_phases = [("preliminary", "psa"), ("a", "psa"), ("b", "hld"), ("c", "hld"), ("d", "hld"),
                    ("e", "hld"), ("f", "hld"), ("g", "hld"), ("h", "hld")]
@@ -1341,8 +1341,8 @@ elif tag == "ADMC.5":
          ("ADM-P-GAP-01", "ADM-P-GAP-02", "ADM-P-GAP-03"),
          ("ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07")),
         ("Phase C", pc.get("gaps") or [], "ADM-C-GAP",
-         ("ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04"),
-         ("ADM-C-GAP-05", "ADM-C-GAP-06", "ADM-C-GAP-07")),
+         ("ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04", "ADM-C-GAP-06"),
+         ("ADM-C-GAP-05", "ADM-C-GAP-07")),
     ):
         if len(gaps) != 7 or [g.get("id") for g in gaps if isinstance(g, dict)] != [f"{prefix}-{i:02d}" for i in range(1, 8)]:
             error(f"{label} gaps must be {prefix}-01..{prefix}-07")
@@ -1355,8 +1355,12 @@ elif tag == "ADMC.5":
             text = str(g.get("text", ""))
             if not text.strip() or not str(g.get("source", "")).strip():
                 error(f"{label} gap {g.get('id')} missing text/source")
-            if g.get("id") in closed_ids and "closed 2026-12-22" not in text:
-                error(f"{g.get('id')} must record closed 2026-12-22")
+            if g.get("id") in closed_ids:
+                if g.get("id") == "ADM-C-GAP-06":
+                    if "closed-locally 2026-12-23" not in text:
+                        error(f"{g.get('id')} must record closed-locally 2026-12-23")
+                elif "closed 2026-12-22" not in text:
+                    error(f"{g.get('id')} must record closed 2026-12-22")
             if g.get("id") in live_ids and ("live-pending" not in text or "closed 2026-12-22" in text):
                 error(f"{g.get('id')} must stay open — live-pending")
     def walk_forbidden_5(node, path):
@@ -1484,8 +1488,8 @@ elif tag == "ADMC.5":
 
 elif tag == "ADMC.6":
     standard = parse_standard()
-    if len(standard) != 47:
-        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 47")
+    if len(standard) != 64:
+        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 64")
     mandatory_keys = {k: v for k, v in standard.items() if v[3]}
     if len(mandatory_keys) != 18:
         error(f"seeded mandatory artifact_type keys are {len(mandatory_keys)}, expected 18")
@@ -1644,7 +1648,7 @@ elif tag == "ADMC.6":
                    "value_stream_stages", "business_use_case", "process_flow",
                    "view-business-footprint", "view-actor-role-process", "view-functional-decomposition",
                    "view-value-stream-process", "ADM-B-GAP-01", "ADM-B-GAP-04",
-                   "53 recorded GAP rows", "32 closed and 21 open", "`principles_catalog`",
+                   "53 recorded GAP rows", "33 closed and 20 open", "`principles_catalog`",
                    "`principle_derivation`", "`principle_realization`", "`data_entity_catalog`",
                    "ADM-P-GAP-07", "ADM-C-GAP-07"):
         must_contain(doc, needle, "ADM-PHASES.md")

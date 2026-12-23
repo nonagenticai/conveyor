@@ -226,7 +226,7 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-23, HEAD `6b56c67aa7`; `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **269 migration files** under `migrations/`; the catalogue
+`ls migrations/*.sql | wc -l`): **269 migration files** under `migrations/` (measured at HEAD `6b56c67aa7`; the session-24 tree holds **270 migration files** through `0275_architecture_standard_diagram_types.sql`); the catalogue
 `docs/design/architecture/data-entities.json` derives **368 tables in 13 bounded contexts**, 28 core entities, **355 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
@@ -423,7 +423,7 @@ state.
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 368 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `368 tables in 13 bounded contexts; 4590 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over 269 committed migrations), while the **live** table count remains to measure.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 368 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `368 tables in 13 bounded contexts; 4590 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over 269 committed migrations at HEAD `6b56c67aa7` (270 at session 24, 2026-12-23)), while the **live** table count remains to measure.
 4. Whether the 1382 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
@@ -431,7 +431,7 @@ state.
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (368 tables; 269 migrations).
+   (368 tables; 269 migrations at HEAD `6b56c67aa7`; 270 at session 24).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
    `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and

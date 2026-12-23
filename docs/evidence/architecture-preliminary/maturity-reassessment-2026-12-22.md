@@ -149,11 +149,13 @@ evidence is cited by its committed path, not as a probe run here.
   `programme-architecture.md`, `plateau-plan.md`).
 - **Authored ADM content.** `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md`
   §1–§9 and `ADM-PHASE-ARTEFACTS.json` author the Phase A/C/D/E/F/G/H and Preliminary content;
-  the 53-row ADM gap register records 32 rows closed (2 by migration 0274, 30 by authored content
-  2026-12-22) and 21 rows live-pending (`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`,
-  `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-F-GAP-03`,
+  the 53-row ADM gap register records 33 rows closed (2 by migration 0274, 30 by authored content
+  2026-12-22, and 1 closed-locally 2026-12-23: `ADM-C-GAP-06` by the organisation-context
+  conceptual description in `docs/design/architecture/data-architecture.md` §3.11 — a
+  documentation change, no live act) and 20 rows live-pending (`ADM-D-GAP-04`, `ADM-E-GAP-09`,
+  `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-F-GAP-03`,
   `ADM-F-GAP-04`, `ADM-G-GAP-05`, `ADM-G-GAP-06`, `ADM-G-GAP-07`, `ADM-P-GAP-04`,
-  `ADM-P-GAP-05`, `ADM-P-GAP-06`, `ADM-P-GAP-07`, `ADM-C-GAP-05`, `ADM-C-GAP-06`,
+  `ADM-P-GAP-05`, `ADM-P-GAP-06`, `ADM-P-GAP-07`, `ADM-C-GAP-05`,
   `ADM-C-GAP-07`, `ADM-B-GAP-02`, `ADM-B-GAP-04`; `ADM-PHASES.md` §5; `ADM-D-GAP-04` stays open live-pending).
 - **Why not 4.** The models and artefacts are offline drafts or prepared package content; no live
   artefact row, Board approval or `models.publish` exists for this buildout (ADM-D-GAP-04;
@@ -354,11 +356,11 @@ input; the Board/authorised caller decides and records; the assessor never signs
 - **No Skills Framework re-assessment.** The seven-category `architecture_skill_assessment`
   baseline (`architecture-skills-framework.md` §2) is not re-assessed here.
 - **No claim of live publication or approval of authored artefacts.** Procedures are drafts, ADM
-  content is offline prepared content, and the 21 ADM gap rows (`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-B-GAP-02`, `ADM-B-GAP-04`,
+  content is offline prepared content, and the 20 ADM gap rows (`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-B-GAP-02`, `ADM-B-GAP-04`,
   `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`,
   `ADM-F-GAP-03`, `ADM-F-GAP-04`, `ADM-G-GAP-05`, `ADM-G-GAP-06`, `ADM-G-GAP-07`,
   `ADM-P-GAP-04`, `ADM-P-GAP-05`, `ADM-P-GAP-06`, `ADM-P-GAP-07`, `ADM-C-GAP-05`,
-  `ADM-C-GAP-06`, `ADM-C-GAP-07`) stay live-pending.
+  `ADM-C-GAP-07`) stay live-pending.
 - **No measured score above Defined.** Every proposed score is at most 3; no dimension is claimed
   Managed (4) or Measured (5), and held dimensions are carried at the recorded baseline, not
   re-measured live.

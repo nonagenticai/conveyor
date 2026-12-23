@@ -1,0 +1,267 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-C-GAP-07",
+  "request": {
+    "phase_code": "c",
+    "plateau": "hld",
+    "artifact_kind": "catalog",
+    "title": "Conveyor — Data Entity/Data Component Catalog (Phase C, HLD)",
+    "purpose": "Phase C data entity/data component catalogue: the 13 bounded contexts of the record database with their pinned table counts and core entities from the committed catalogue docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §4.4, §10 (368 tables in 13 bounded contexts at committed HEAD 6b56c67aa7); §1.1 names the data-entities.json catalogue as the data family's one owner; prepared package content, not a live architecture_artifact.",
+    "scope": "Phase C (Data Architecture), plateau HLD; seeded mandatory type data_entity_catalog (catalog/c/hld); 13 bounded-context entries with pinned table counts and core entities; prepared package content only, no live artefact row claimed",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Data owners and stewards"
+    ],
+    "entries": [
+      {
+        "axis_a": "spine",
+        "axis_b": "",
+        "value": {
+          "name": "spine",
+          "category": "bounded_context",
+          "owns": "Tenancy, identity, the control plane, messaging and the approval ladder",
+          "table_count": 46,
+          "core_entities": [
+            "app_user",
+            "approval",
+            "approval_decision",
+            "decision",
+            "membership",
+            "tenant"
+          ],
+          "measured_head": "6b56c67aa7",
+          "description": "spine bounded context: Tenancy, identity, the control plane, messaging and the approval ladder; 46 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "architecture",
+        "axis_b": "",
+        "value": {
+          "name": "architecture",
+          "category": "bounded_context",
+          "owns": "ADM artefacts, models, governance, requirements and their revisions",
+          "table_count": 39,
+          "core_entities": [
+            "architecture_artifact",
+            "artifact_type",
+            "model"
+          ],
+          "measured_head": "6b56c67aa7",
+          "description": "architecture bounded context: ADM artefacts, models, governance, requirements and their revisions; 39 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "delivery",
+        "axis_b": "",
+        "value": {
+          "name": "delivery",
+          "category": "bounded_context",
+          "owns": "Programme, tranche, project and unit delivery records",
+          "table_count": 56,
+          "core_entities": [
+            "development_project",
+            "programme",
+            "programme_tranche",
+            "project",
+            "project_register_item",
+            "wbs_node"
+          ],
+          "measured_head": "6b56c67aa7",
+          "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 49 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "organisation",
+        "axis_b": "",
+        "value": {
+          "name": "organisation",
+          "category": "bounded_context",
+          "owns": "Jobs, departments, positions, authority and decision forums",
+          "table_count": 21,
+          "core_entities": [],
+          "measured_head": "6b56c67aa7",
+          "description": "organisation bounded context: Jobs, departments, positions, authority and decision forums; 21 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "work",
+        "axis_b": "",
+        "value": {
+          "name": "work",
+          "category": "bounded_context",
+          "owns": "Boards, cards, runs, processes and conversations",
+          "table_count": 86,
+          "core_entities": [
+            "board",
+            "card",
+            "list",
+            "process",
+            "process_step",
+            "run"
+          ],
+          "measured_head": "6b56c67aa7",
+          "description": "work bounded context: Boards, cards, runs, processes and conversations; 86 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "knowledge",
+        "axis_b": "",
+        "value": {
+          "name": "knowledge",
+          "category": "bounded_context",
+          "owns": "Documents, authoring, procedures (SOPs) and knowledge retrieval",
+          "table_count": 50,
+          "core_entities": [
+            "document",
+            "procedure"
+          ],
+          "measured_head": "6b56c67aa7",
+          "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 46 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "inference",
+        "axis_b": "",
+        "value": {
+          "name": "inference",
+          "category": "bounded_context",
+          "owns": "Model providers, prompts, tools, runners and agent capabilities",
+          "table_count": 28,
+          "core_entities": [
+            "tool",
+            "tool_call"
+          ],
+          "measured_head": "6b56c67aa7",
+          "description": "inference bounded context: Model providers, prompts, tools, runners and agent capabilities; 28 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 6
+      },
+      {
+        "axis_a": "benefits",
+        "axis_b": "",
+        "value": {
+          "name": "benefits",
+          "category": "bounded_context",
+          "owns": "Benefit profiles, links, measurements and transitions",
+          "table_count": 6,
+          "core_entities": [
+            "benefit_profile"
+          ],
+          "measured_head": "6b56c67aa7",
+          "description": "benefits bounded context: Benefit profiles, links, measurements and transitions; 6 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 7
+      },
+      {
+        "axis_a": "kata",
+        "axis_b": "",
+        "value": {
+          "name": "kata",
+          "category": "bounded_context",
+          "owns": "Continuous-improvement cycles and their measurements",
+          "table_count": 7,
+          "core_entities": [
+            "kata",
+            "kata_revert"
+          ],
+          "measured_head": "6b56c67aa7",
+          "description": "kata bounded context: Continuous-improvement cycles and their measurements; 7 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 8
+      },
+      {
+        "axis_a": "operations",
+        "axis_b": "",
+        "value": {
+          "name": "operations",
+          "category": "bounded_context",
+          "owns": "Andon, coaching, feedback and operational metrics",
+          "table_count": 10,
+          "core_entities": [],
+          "measured_head": "6b56c67aa7",
+          "description": "operations bounded context: Andon, coaching, feedback and operational metrics; 10 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 9
+      },
+      {
+        "axis_a": "benchmark",
+        "axis_b": "",
+        "value": {
+          "name": "benchmark",
+          "category": "bounded_context",
+          "owns": "Benchmark suites, cases and runs",
+          "table_count": 4,
+          "core_entities": [],
+          "measured_head": "6b56c67aa7",
+          "description": "benchmark bounded context: Benchmark suites, cases and runs; 4 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 10
+      },
+      {
+        "axis_a": "eval",
+        "axis_b": "",
+        "value": {
+          "name": "eval",
+          "category": "bounded_context",
+          "owns": "Evaluation cases, runs, grades and traces",
+          "table_count": 12,
+          "core_entities": [],
+          "measured_head": "6b56c67aa7",
+          "description": "eval bounded context: Evaluation cases, runs, grades and traces; 12 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 11
+      },
+      {
+        "axis_a": "licensing",
+        "axis_b": "",
+        "value": {
+          "name": "licensing",
+          "category": "bounded_context",
+          "owns": "App licences and commercial pricing",
+          "table_count": 3,
+          "core_entities": [],
+          "measured_head": "6b56c67aa7",
+          "description": "licensing bounded context: App licences and commercial pricing; 3 tables in the pinned data-entities.json catalogue measurement at HEAD 6b56c67aa7.",
+          "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
+        },
+        "position": 12
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'data_entity_catalog'; resolve via architecture.profile_get; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_c.artefacts[3]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack. Also covered by the C2 roadmap units #2781–#2784 and the H3 owner decision recorded in docs/plans/architecture/data-architecture-review.md §4, §5, §7.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_c.artefacts[3]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

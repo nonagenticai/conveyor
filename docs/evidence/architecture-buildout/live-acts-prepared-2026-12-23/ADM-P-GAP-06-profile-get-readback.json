@@ -1,0 +1,13 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.profile_get",
+  "subject_gap": "ADM-P-GAP-06",
+  "request": {
+    "key": "conveyor-software-delivery"
+  },
+  "notes": "Prepared read-back after profile_tailor: architecture.profile_get for conveyor-software-delivery confirms the e/f/g/h requirement sets and reads the 64-row seeded standard. A read-back is not a write and no result is claimed (live-pending).",
+  "sources": [
+    "docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get"
+  ]
+}

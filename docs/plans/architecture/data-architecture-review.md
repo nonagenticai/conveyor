@@ -23,6 +23,8 @@ This review covers the **full scope of conveyor data**: every store the conveyor
 **Re-measured at HEAD `6b56c67aa7` (2026-12-22).** `python3 -I scripts/check-data-architecture.py --root . --check`
 reports **368 tables in 13 bounded contexts**, 4590 columns and 28 core entities, clean
 (269 migration files, `0001_platform.sql` … `0274_phase_d_technology_artifact_types.sql`). The catalogue
+The HEAD `6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23)
+holds **270 migration files** through `0275_architecture_standard_diagram_types.sql`.
 carries 368 entities, 13 `tenancy_allowlist` tables (355 force-RLS, 13 none), 250 mutable / 109
 append-only / 9 configuration lifecycle classes, 908 foreign-key relationships on 330 entities,
 1746 glossary terms (`glossary_term` non-empty on all 368 rows) and notes on 58 tables. The findings register (§4) records the gaps as measured
@@ -40,7 +42,7 @@ evidence paths cited by this re-measurement: `docs/design/architecture/data-enti
 | Measurement | Command | Result |
 |---|---|---|
 | Record catalogue counts | `python3 -I scripts/check-data-architecture.py --check` | 368 tables, 28 core, 13 contexts, clean |
-| Migration files | `ls migrations/*.sql \| wc -l` | 269 (`0001_platform.sql` … `0274_phase_d_technology_artifact_types.sql`) |
+| Migration files | `ls migrations/*.sql \| wc -l` | 269 (`0001_platform.sql` … `0274_phase_d_technology_artifact_types.sql`; the session-24 tree holds 270 through `0275_architecture_standard_diagram_types.sql`) |
 | Catalogue shape | `python3 -I -c "import json; d=json.load(open('docs/design/architecture/data-entities.json')); …"` | 368 entities, 13 contexts, 13 allowlist tables, 28 core; keys `table, context, created_in, tenancy, lifecycle_class, definition, glossary_term, owner, classification, retention_class, core, notes, relationships, lifecycle_exceptions, columns`; 3 entities with `renamed_in`; 908 FK relationships on 330 entities; 1746 glossary terms; 4590 columns; notes non-empty on 58 entities |
 | Lifecycle / tenancy split | same catalogue | lifecycle: 250 `mutable`, 109 `append-only`, 9 `configuration`; tenancy: 355 `force`, 13 `none`; zero soft-delete tables |
 | External app stores | `python3 -I` replay of `apps/*/migrations/*.sql` and `apps/research/discovery-migrations/*.sql` | 4 services, 24 migration files, 88 `CREATE TABLE` statements (research 10, licenses 22, inference-router 9, scientific 47) |

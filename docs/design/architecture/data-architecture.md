@@ -169,6 +169,58 @@ records; `feedback` is the feedback intake; `metric_threshold` and `metric_recon
 measured-level thresholds and the reconciliation record. `app_licence` and `commercial_price` are the
 licensing and commercial records.
 
+### 3.11 Organisation, jobs, meetings and authority
+
+The `organisation` bounded context owns **jobs, departments, positions, authority and decision
+forums** (`data-entities.json` `contexts.organisation`): 21 tenant-scoped tables, all FORCE RLS with
+tenant isolation, all catalogued under the owner `conveyor-organisation-data-owner`. Nineteen are
+`mutable`; `job_department` and `position_delegation` are `append-only` / `permanent`. `job` is the
+one `restricted` / `operational` table; the other 20 are `internal` / `tenant-lifetime`. None is a
+`core` ERD entity.
+
+**Organisation spine and job releases** (`0001_platform.sql`, `0040_organisation.sql`,
+`0074_organisation_layers.sql`, `0109_release_layers.sql`):
+
+| Table | Role |
+|---|---|
+| `industry` | Top of the organisation spine: one tenant may hold several industries, each with `key`, `name` and `status` (`active` \| `retired`); the departments inside it are ordered. |
+| `department` | One department concept, not a fork: the `(tenant, name, parent_id)` table grows `industry_id`, `ordinal`, `is_primary` and `archetype`; ordered inside an industry with exactly one primary department per industry. |
+| `job_catalogue` | The position/job definition: the editable draft anatomy lives in `definition` (`job_key`, `industry_id`, `family`, `title`, `status`, `meta`); a catalogue row is never executed directly. |
+| `job_department` | The ordered placement of a job in one or more departments of its industry, from 1, with exactly one primary (`job_department_*` FKs to `job_catalogue` and `department`). |
+| `job_release` | The immutable compiled release: `release_hash` (SHA-256 over the canonical snapshot) and `release_snapshot`; publishing again writes a new row, never an edit. |
+| `job_binding` | Position × release × executor binding: pins `job_id`, `release_id`, `release_hash`, `release_snapshot`, `capability_id`, `process_id`, `capability_agent_id` and `executor_kind`. |
+| `organisation_layer` | Release knowledge layers base → industry → department archetype → department → job: one row per `(tenant, level, scope, kind)` with an optional `value` and a `required` flag that tightens downward only. |
+| `organisation_layer_setting` | The layer/kind declarations a release compiles from: one declaration of one kind at one layer, with `archetype` keying rows by `(industry, archetype)`; stores declarations only, never a compiled result. |
+| `job` | V1's durable work queue (`kind`, `dedupe_key`, `status` `pending` \| `running` \| `succeeded` \| `failed` \| `dead`, `payload`, `run_after`, `attempts`, `max_attempts`, lease fields, `last_error`, `continuation`). Distinct from `job_catalogue` (the position): two concepts, two stores, neither renamed into the other; a job is claimed by a state transition guarded by `lease_token`, not by `If-Match`. |
+
+**Authority, seats and RACI** (`0095_job_authority.sql`, `0119_organisation_position.sql`,
+`0123_portfolio_hierarchy.sql`, `0144_safe_levels.sql`, `0121_organisation_raci.sql`):
+
+| Table | Role |
+|---|---|
+| `job_authority` | The tenant's meta-role × action authority matrix: stores only the cells a tenant changed; an absent row is the compiled default; a binding narrows, never grants. |
+| `position` | A seat, not a person: one command edge (`parent_position_id`), one scope (`scope_kind` over `tenant`, `department`, `portfolio`, `value_stream`, `programme`, `tranche`, `project`, `team`, `work_package` and `capability`, with exactly one matching scope FK and none for `tenant`), an optional holder (`holder_user_id` NULL = vacant) and optional `job_id`/`binding_id`; the line chain is tenant → department → job and the change chain is the tenant-scoped portfolio seat → programme → project → work package; `chain_of_command` is the only ancestry read. |
+| `position_authority` | Withholds or grants one `decision_class` on one `action` for one seat (`allowed`, `max_effect`, `updated_by`). |
+| `position_delegation` | Moves an authority to a user (`from_user_id` → `to_user_id`) and lapses on its own `ends_at`; append-only. |
+| `raci_assignment` | A RACI `letter` on one subject (capability, department, programme, project or work package) naming a `position_id`, never a user; exactly one A per subject, R with no A refuses `responsible_required`, and one holder as A and R refuses `dual_control_same_holder`. |
+
+**Decision forums** (`0065_meetings.sql`):
+
+| Table | Role |
+|---|---|
+| `meeting_type` | The versioned forum policy: agenda sources, required participation, quorum, decision rule, evidence minimum, decision window, timebox, allowed outcomes, convener authority. A meeting pins `meeting_type_id` and `meeting_type_version`, so a policy change never rewrites an in-flight forum. |
+| `meeting` | One instance on one card: convener (`convener_kind`, `convener_id`, `convener_governance_body_id`), type and version, `cadence_slot`, `opens_at`, `decision_window_end`, `closed_at`, `status`. |
+| `meeting_agenda_item` | The resolved objects of an agenda item: `resolved_kind`/`resolved_id`, `participating_departments`, `evidence_refs`, `outcome`, `outcome_ref`, `defer_reason`, `closed_at`. |
+| `meeting_attendance` | The seats: `participant_kind`/`participant_id`, `seat`, `department_id`, `invitation_state`, `response_state`, `delegated_from`. |
+| `meeting_position` | The deliberation: `stance`, `rationale`, `conditions`, `commitment`, `surface`; one live position per participant per item, and a changed stance supersedes the old row (`superseded_at`). The meeting is a card plus a typed record; no table here is a second decision store — a meeting decision is an `approval_decision` row through the participant extension. |
+
+**Collaboration** (`0122_collaboration.sql`): three layers, one rule — only an `approval` decides.
+
+| Table | Role |
+|---|---|
+| `collaboration_request` | The structured layer: requester and addressee seats (`from_position_id`, `to_position_id`), a subject (`subject_kind`, `subject_id`), a closed-set `kind`, a `verdict` (NULL until the addressee answers) and, for a handoff, the `card_id` that carries the work ("a handoff is still a card"). |
+| `message_thread` | The messaging layer's subject anchor: the subject is a card or an approval (`subject_kind`), `position_id` is the seat the thread belongs to, and `resolution_kind` (`card` \| `approval`) + `resolution_id` name the work it resolves into — never a second decision store. |
+
 ## 4. The logical model
 
 ### 4.1 Keys, scope and versioning

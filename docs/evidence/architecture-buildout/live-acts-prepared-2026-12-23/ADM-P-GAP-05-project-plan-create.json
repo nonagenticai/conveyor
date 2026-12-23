@@ -1,0 +1,887 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-P-GAP-05",
+  "request": {
+    "phase_code": "preliminary",
+    "plateau": "psa",
+    "artifact_kind": "catalog",
+    "title": "Conveyor — Architecture Capability Project Plan (Preliminary, PSA)",
+    "purpose": "Prepared architecture capability project plan content from PROGRAMME.md (tranche 17, five ARCH projects, 11 milestones MS-01…MS-11, 28 work packages WP-01…WP-28), 6 roles, 2 capabilities and 6 foundations (ADM-PHASES.md §8.3).",
+    "scope": "Preliminary phase, plateau PSA; seeded type project_plan (catalog/preliminary/psa, owner decision 2026-12-23, migration 0275 / seed_standard_tx); prepared package content only, no live row claimed",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Delivery teams and agent sessions"
+    ],
+    "entries": [
+      {
+        "axis_a": "ARCH-PRELIM",
+        "axis_b": "",
+        "value": {
+          "id": "ARCH-PRELIM",
+          "category": "project",
+          "name": "ARCH-PRELIM — Preliminary foundations, governance & harness",
+          "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+          "adm_phase": "Preliminary",
+          "milestones": 2,
+          "work_packages": 6,
+          "project_brief_output": "absent: 0 docs / 0 artefacts / 0 deliverables / 0 baselines [Q8]",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §2",
+          "description": "ARCH-PRELIM project in tranche 17: Preliminary phase, 2 milestones and 6 work packages; project-brief output absent: 0 docs / 0 artefacts / 0 deliverables / 0 baselines [Q8]."
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "ARCH-PRINCIPLES",
+        "axis_b": "",
+        "value": {
+          "id": "ARCH-PRINCIPLES",
+          "category": "project",
+          "name": "ARCH-PRINCIPLES — PF-1 v5 principles & citation truth",
+          "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+          "adm_phase": "Preliminary",
+          "milestones": 2,
+          "work_packages": 3,
+          "project_brief_output": "absent: 0 / 0 / 0 / 0 [Q8]",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §2",
+          "description": "ARCH-PRINCIPLES project in tranche 17: Preliminary phase, 2 milestones and 3 work packages; project-brief output absent: 0 / 0 / 0 / 0 [Q8]."
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "ARCH-DATA",
+        "axis_b": "",
+        "value": {
+          "id": "ARCH-DATA",
+          "category": "project",
+          "name": "ARCH-DATA — Capability catalogue, data truth & portfolio",
+          "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+          "adm_phase": "C",
+          "milestones": 2,
+          "work_packages": 5,
+          "project_brief_output": "absent: 0 / 0 / 0 / 0 [Q8]",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §2",
+          "description": "ARCH-DATA project in tranche 17: C phase, 2 milestones and 5 work packages; project-brief output absent: 0 / 0 / 0 / 0 [Q8]."
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "ARCH-MODEL",
+        "axis_b": "",
+        "value": {
+          "id": "ARCH-MODEL",
+          "category": "project",
+          "name": "ARCH-MODEL — Motivation & Strategy model core and trace",
+          "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+          "adm_phase": "A",
+          "milestones": 3,
+          "work_packages": 7,
+          "project_brief_output": "absent: 0 / 0 / 0 / 0 [Q8]",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §2",
+          "description": "ARCH-MODEL project in tranche 17: A phase, 3 milestones and 7 work packages; project-brief output absent: 0 / 0 / 0 / 0 [Q8]."
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "ARCH-BIZ",
+        "axis_b": "",
+        "value": {
+          "id": "ARCH-BIZ",
+          "category": "project",
+          "name": "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate",
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+          "adm_phase": "B",
+          "milestones": 2,
+          "work_packages": 7,
+          "project_brief_output": "absent: 0 / 0 / 0 / 0 [Q8]",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §2",
+          "description": "ARCH-BIZ project in tranche 17: B phase, 2 milestones and 7 work packages; project-brief output absent: 0 / 0 / 0 / 0 [Q8]."
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "MS-01",
+        "axis_b": "",
+        "value": {
+          "id": "MS-01",
+          "category": "milestone",
+          "name": "M1 — Preliminary governance and capability baseline complete",
+          "project": "ARCH-PRELIM",
+          "work_packages": [
+            "P1.M1.1",
+            "P1.M1.2",
+            "P1.M1.3",
+            "P1.M1.4"
+          ],
+          "work_package_count": 4,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-PRELIM: M1 — Preliminary governance and capability baseline complete; 4 work packages (positions in the §3 WBS table)."
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "MS-02",
+        "axis_b": "",
+        "value": {
+          "id": "MS-02",
+          "category": "milestone",
+          "name": "M2 — Artefact metadata and ADM phase coverage enforced",
+          "project": "ARCH-PRELIM",
+          "work_packages": [
+            "P1.M2.1",
+            "P1.M2.2"
+          ],
+          "work_package_count": 2,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-PRELIM: M2 — Artefact metadata and ADM phase coverage enforced; 2 work packages (positions in the §3 WBS table)."
+        },
+        "position": 6
+      },
+      {
+        "axis_a": "MS-03",
+        "axis_b": "",
+        "value": {
+          "id": "MS-03",
+          "category": "milestone",
+          "name": "M1 — PF-1 v5 published and citations re-keyed",
+          "project": "ARCH-PRINCIPLES",
+          "work_packages": [
+            "P2.M1.1",
+            "P2.M1.2"
+          ],
+          "work_package_count": 2,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-PRINCIPLES: M1 — PF-1 v5 published and citations re-keyed; 2 work packages (positions in the §3 WBS table)."
+        },
+        "position": 7
+      },
+      {
+        "axis_a": "MS-04",
+        "axis_b": "",
+        "value": {
+          "id": "MS-04",
+          "category": "milestone",
+          "name": "M2 — Derivation, realization and evidence truth",
+          "project": "ARCH-PRINCIPLES",
+          "work_packages": [
+            "P2.M2.1"
+          ],
+          "work_package_count": 1,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-PRINCIPLES: M2 — Derivation, realization and evidence truth; 1 work packages (positions in the §3 WBS table)."
+        },
+        "position": 8
+      },
+      {
+        "axis_a": "MS-05",
+        "axis_b": "",
+        "value": {
+          "id": "MS-05",
+          "category": "milestone",
+          "name": "M1 — Capability catalogue and data truth live",
+          "project": "ARCH-DATA",
+          "work_packages": [
+            "P3.M1.1",
+            "P3.M1.2",
+            "P3.M1.3"
+          ],
+          "work_package_count": 3,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-DATA: M1 — Capability catalogue and data truth live; 3 work packages (positions in the §3 WBS table)."
+        },
+        "position": 9
+      },
+      {
+        "axis_a": "MS-06",
+        "axis_b": "",
+        "value": {
+          "id": "MS-06",
+          "category": "milestone",
+          "name": "M2 — Strategy anchors and legacy contract convergence",
+          "project": "ARCH-DATA",
+          "work_packages": [
+            "P3.M2.1",
+            "P3.M2.2"
+          ],
+          "work_package_count": 2,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-DATA: M2 — Strategy anchors and legacy contract convergence; 2 work packages (positions in the §3 WBS table)."
+        },
+        "position": 10
+      },
+      {
+        "axis_a": "MS-07",
+        "axis_b": "",
+        "value": {
+          "id": "MS-07",
+          "category": "milestone",
+          "name": "M1 — Model-backed ADM artefacts and trace bridge",
+          "project": "ARCH-MODEL",
+          "work_packages": [
+            "P4.M1.1",
+            "P4.M1.2"
+          ],
+          "work_package_count": 2,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-MODEL: M1 — Model-backed ADM artefacts and trace bridge; 2 work packages (positions in the §3 WBS table)."
+        },
+        "position": 11
+      },
+      {
+        "axis_a": "MS-08",
+        "axis_b": "",
+        "value": {
+          "id": "MS-08",
+          "category": "milestone",
+          "name": "M2 — Programme Motivation/Strategy model core and benefit trace",
+          "project": "ARCH-MODEL",
+          "work_packages": [
+            "P4.M2.1",
+            "P4.M2.2"
+          ],
+          "work_package_count": 2,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-MODEL: M2 — Programme Motivation/Strategy model core and benefit trace; 2 work packages (positions in the §3 WBS table)."
+        },
+        "position": 12
+      },
+      {
+        "axis_a": "MS-09",
+        "axis_b": "",
+        "value": {
+          "id": "MS-09",
+          "category": "milestone",
+          "name": "M3 — Strategy skill, console and model binding",
+          "project": "ARCH-MODEL",
+          "work_packages": [
+            "P4.M3.1",
+            "P4.M3.2",
+            "P4.M3.3"
+          ],
+          "work_package_count": 3,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-MODEL: M3 — Strategy skill, console and model binding; 3 work packages (positions in the §3 WBS table)."
+        },
+        "position": 13
+      },
+      {
+        "axis_a": "MS-10",
+        "axis_b": "",
+        "value": {
+          "id": "MS-10",
+          "category": "milestone",
+          "name": "M1 — Phase B business layer and strategy artefacts authored",
+          "project": "ARCH-BIZ",
+          "work_packages": [
+            "P5.M1.1",
+            "P5.M1.2",
+            "P5.M1.3",
+            "P5.M1.4",
+            "P5.M1.5"
+          ],
+          "work_package_count": 5,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-BIZ: M1 — Phase B business layer and strategy artefacts authored; 5 work packages (positions in the §3 WBS table)."
+        },
+        "position": 14
+      },
+      {
+        "axis_a": "MS-11",
+        "axis_b": "",
+        "value": {
+          "id": "MS-11",
+          "category": "milestone",
+          "name": "M2 — Live ADM gate enforced and T9 closure findings delivered",
+          "project": "ARCH-BIZ",
+          "work_packages": [
+            "P5.M2.1",
+            "P5.M2.2"
+          ],
+          "work_package_count": 2,
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3",
+          "description": "Milestone in ARCH-BIZ: M2 — Live ADM gate enforced and T9 closure findings delivered; 2 work packages (positions in the §3 WBS table)."
+        },
+        "position": 15
+      },
+      {
+        "axis_a": "WP-01",
+        "axis_b": "",
+        "value": {
+          "id": "WP-01",
+          "project": "ARCH-PRELIM",
+          "milestone": "M1 — Preliminary governance and capability baseline complete",
+          "wbs_id": "P1.M1.1",
+          "title": "complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA",
+          "issues": "#3153",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 16
+      },
+      {
+        "axis_a": "WP-02",
+        "axis_b": "",
+        "value": {
+          "id": "WP-02",
+          "project": "ARCH-PRELIM",
+          "milestone": "M1 — Preliminary governance and capability baseline complete",
+          "wbs_id": "P1.M1.2",
+          "title": "harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner",
+          "issues": "#3154",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 17
+      },
+      {
+        "axis_a": "WP-03",
+        "axis_b": "",
+        "value": {
+          "id": "WP-03",
+          "project": "ARCH-PRELIM",
+          "milestone": "M1 — Preliminary governance and capability baseline complete",
+          "wbs_id": "P1.M1.3",
+          "title": "publish the RCDA procedure drafts and exercise the architecture runway backlog",
+          "issues": "#3155",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 18
+      },
+      {
+        "axis_a": "WP-04",
+        "axis_b": "",
+        "value": {
+          "id": "WP-04",
+          "project": "ARCH-PRELIM",
+          "milestone": "M1 — Preliminary governance and capability baseline complete",
+          "wbs_id": "P1.M1.4",
+          "title": "give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring",
+          "issues": "#3156",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 19
+      },
+      {
+        "axis_a": "WP-05",
+        "axis_b": "",
+        "value": {
+          "id": "WP-05",
+          "project": "ARCH-PRELIM",
+          "milestone": "M2 — Artefact metadata and ADM phase coverage enforced",
+          "wbs_id": "P1.M2.1",
+          "title": "enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit",
+          "issues": "#3152",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 20
+      },
+      {
+        "axis_a": "WP-06",
+        "axis_b": "",
+        "value": {
+          "id": "WP-06",
+          "project": "ARCH-PRELIM",
+          "milestone": "M2 — Artefact metadata and ADM phase coverage enforced",
+          "wbs_id": "P1.M2.2",
+          "title": "close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content",
+          "issues": "#3157",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 21
+      },
+      {
+        "axis_a": "WP-07",
+        "axis_b": "",
+        "value": {
+          "id": "WP-07",
+          "project": "ARCH-PRINCIPLES",
+          "milestone": "M1 — PF-1 v5 published and citations re-keyed",
+          "wbs_id": "P2.M1.1",
+          "title": "P-U1 re-author PF-1 v5 principles catalogue (AP-01…AP-33) with repo re-key",
+          "issues": "#3146 (primary), #3158",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 22
+      },
+      {
+        "axis_a": "WP-08",
+        "axis_b": "",
+        "value": {
+          "id": "WP-08",
+          "project": "ARCH-PRINCIPLES",
+          "milestone": "M1 — PF-1 v5 published and citations re-keyed",
+          "wbs_id": "P2.M1.2",
+          "title": "refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03)",
+          "issues": "#3120",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 23
+      },
+      {
+        "axis_a": "WP-09",
+        "axis_b": "",
+        "value": {
+          "id": "WP-09",
+          "project": "ARCH-PRINCIPLES",
+          "milestone": "M2 — Derivation, realization and evidence truth",
+          "wbs_id": "P2.M2.1",
+          "title": "P-U3 derivation/realization refresh, phase-gate refusal and evidence truth",
+          "issues": "#3161",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 24
+      },
+      {
+        "axis_a": "WP-10",
+        "axis_b": "",
+        "value": {
+          "id": "WP-10",
+          "project": "ARCH-DATA",
+          "milestone": "M1 — Capability catalogue and data truth live",
+          "wbs_id": "P3.M1.1",
+          "title": "C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232)",
+          "issues": "#3147",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 25
+      },
+      {
+        "axis_a": "WP-11",
+        "axis_b": "",
+        "value": {
+          "id": "WP-11",
+          "project": "ARCH-DATA",
+          "milestone": "M1 — Capability catalogue and data truth live",
+          "wbs_id": "P3.M1.2",
+          "title": "database-is-the-truth refactor — drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold the retired data principles (R-02/R-04/R-12/R-14/R-15/R-16/R-17)",
+          "issues": "#3117",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 26
+      },
+      {
+        "axis_a": "WP-12",
+        "axis_b": "",
+        "value": {
+          "id": "WP-12",
+          "project": "ARCH-DATA",
+          "milestone": "M1 — Capability catalogue and data truth live",
+          "wbs_id": "P3.M1.3",
+          "title": "C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point",
+          "issues": "#3150",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 27
+      },
+      {
+        "axis_a": "WP-13",
+        "axis_b": "",
+        "value": {
+          "id": "WP-13",
+          "project": "ARCH-DATA",
+          "milestone": "M2 — Strategy anchors and legacy contract convergence",
+          "wbs_id": "P3.M2.1",
+          "title": "C-U4 0226 join anchors, strict campaign.create and campaign.get|list",
+          "issues": "#3159",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 28
+      },
+      {
+        "axis_a": "WP-14",
+        "axis_b": "",
+        "value": {
+          "id": "WP-14",
+          "project": "ARCH-DATA",
+          "milestone": "M2 — Strategy anchors and legacy contract convergence",
+          "wbs_id": "P3.M2.2",
+          "title": "DU4 contract migration 0228 drop business_capability",
+          "issues": "#3165",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 29
+      },
+      {
+        "axis_a": "WP-15",
+        "axis_b": "",
+        "value": {
+          "id": "WP-15",
+          "project": "ARCH-MODEL",
+          "milestone": "M1 — Model-backed ADM artefacts and trace bridge",
+          "wbs_id": "P4.M1.1",
+          "title": "C-U2 trace_link END_TYPES 10→18 and trace meta column (0233)",
+          "issues": "#3148",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 30
+      },
+      {
+        "axis_a": "WP-16",
+        "axis_b": "",
+        "value": {
+          "id": "WP-16",
+          "project": "ARCH-MODEL",
+          "milestone": "M1 — Model-backed ADM artefacts and trace bridge",
+          "wbs_id": "P4.M1.2",
+          "title": "C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model",
+          "issues": "#3149",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 31
+      },
+      {
+        "axis_a": "WP-17",
+        "axis_b": "",
+        "value": {
+          "id": "WP-17",
+          "project": "ARCH-MODEL",
+          "milestone": "M2 — Programme Motivation/Strategy model core and benefit trace",
+          "wbs_id": "P4.M2.1",
+          "title": "C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20)",
+          "issues": "#3151",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 32
+      },
+      {
+        "axis_a": "WP-18",
+        "axis_b": "",
+        "value": {
+          "id": "WP-18",
+          "project": "ARCH-MODEL",
+          "milestone": "M2 — Programme Motivation/Strategy model core and benefit trace",
+          "wbs_id": "P4.M2.2",
+          "title": "C-U5 benefits.trace read and benefit_link text-ref resolution",
+          "issues": "#3160",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 33
+      },
+      {
+        "axis_a": "WP-19",
+        "axis_b": "",
+        "value": {
+          "id": "WP-19",
+          "project": "ARCH-MODEL",
+          "milestone": "M3 — Strategy skill, console and model binding",
+          "wbs_id": "P4.M3.1",
+          "title": "C-U7 strategy-architect skill, viewpoints and allowlist tests",
+          "issues": "#3162",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 34
+      },
+      {
+        "axis_a": "WP-20",
+        "axis_b": "",
+        "value": {
+          "id": "WP-20",
+          "project": "ARCH-MODEL",
+          "milestone": "M3 — Strategy skill, console and model binding",
+          "wbs_id": "P4.M3.2",
+          "title": "C-U8 console Motivation & Strategy tab, benefit rail and Playwright",
+          "issues": "#3163",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 35
+      },
+      {
+        "axis_a": "WP-21",
+        "axis_b": "",
+        "value": {
+          "id": "WP-21",
+          "project": "ARCH-MODEL",
+          "milestone": "M3 — Strategy skill, console and model binding",
+          "wbs_id": "P4.M3.3",
+          "title": "C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check",
+          "issues": "#3164",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 36
+      },
+      {
+        "axis_a": "WP-22",
+        "axis_b": "",
+        "value": {
+          "id": "WP-22",
+          "project": "ARCH-BIZ",
+          "milestone": "M1 — Phase B business layer and strategy artefacts authored",
+          "wbs_id": "P5.M1.1",
+          "title": "adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08)",
+          "issues": "#3111",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 37
+      },
+      {
+        "axis_a": "WP-23",
+        "axis_b": "",
+        "value": {
+          "id": "WP-23",
+          "project": "ARCH-BIZ",
+          "milestone": "M1 — Phase B business layer and strategy artefacts authored",
+          "wbs_id": "P5.M1.2",
+          "title": "extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7)",
+          "issues": "#3115",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 38
+      },
+      {
+        "axis_a": "WP-24",
+        "axis_b": "",
+        "value": {
+          "id": "WP-24",
+          "project": "ARCH-BIZ",
+          "milestone": "M1 — Phase B business layer and strategy artefacts authored",
+          "wbs_id": "P5.M1.3",
+          "title": "author the adopted Table C strategy artefacts — BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates",
+          "issues": "#3116",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 39
+      },
+      {
+        "axis_a": "WP-25",
+        "axis_b": "",
+        "value": {
+          "id": "WP-25",
+          "project": "ARCH-BIZ",
+          "milestone": "M1 — Phase B business layer and strategy artefacts authored",
+          "wbs_id": "P5.M1.4",
+          "title": "author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08)",
+          "issues": "#3119",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 40
+      },
+      {
+        "axis_a": "WP-26",
+        "axis_b": "",
+        "value": {
+          "id": "WP-26",
+          "project": "ARCH-BIZ",
+          "milestone": "M1 — Phase B business layer and strategy artefacts authored",
+          "wbs_id": "P5.M1.5",
+          "title": "author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05)",
+          "issues": "#3121",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 41
+      },
+      {
+        "axis_a": "WP-27",
+        "axis_b": "",
+        "value": {
+          "id": "WP-27",
+          "project": "ARCH-BIZ",
+          "milestone": "M2 — Live ADM gate enforced and T9 closure findings delivered",
+          "wbs_id": "P5.M2.1",
+          "title": "apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects",
+          "issues": "#3137",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 42
+      },
+      {
+        "axis_a": "WP-28",
+        "axis_b": "",
+        "value": {
+          "id": "WP-28",
+          "project": "ARCH-BIZ",
+          "milestone": "M2 — Live ADM gate enforced and T9 closure findings delivered",
+          "wbs_id": "P5.M2.2",
+          "title": "T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
+          "issues": "#3067",
+          "source": "docs/plans/architecture-buildout/PROGRAMME.md §3"
+        },
+        "position": 43
+      },
+      {
+        "axis_a": "role:strategic_architect",
+        "axis_b": "",
+        "value": {
+          "role": "Strategic architect",
+          "runtime_key": "strategic_architect",
+          "capability": "Line-management (strategic)",
+          "skill": "strategic-architect",
+          "mandate": "Turns strategic intent into the strategic architecture: drivers→capabilities→value streams→target; business model, operating model, go-to-market, three-horizon and enterprise-continuum artefacts",
+          "source": "docs/plans/architecture/architecture-roles-and-capabilities.md §1"
+        },
+        "position": 44
+      },
+      {
+        "axis_a": "role:enterprise_architect",
+        "axis_b": "",
+        "value": {
+          "role": "Enterprise architect",
+          "runtime_key": "enterprise_architect",
+          "capability": "Line-management (strategic + tactical)",
+          "skill": "enterprise-architect",
+          "mandate": "Owns the enterprise architecture baseline and target, the gap closure, the plateau/tranche roadmap, the tailored ADM profile, the taxonomy and artefact standard, the repository, the governance calendar, maturity/skills and Board support",
+          "source": "docs/plans/architecture/architecture-roles-and-capabilities.md §1"
+        },
+        "position": 45
+      },
+      {
+        "axis_a": "role:programme_architect",
+        "axis_b": "",
+        "value": {
+          "role": "Programme architect",
+          "runtime_key": "programme_architect",
+          "capability": "Change-management (programme, MSP)",
+          "skill": "programme-architect",
+          "mandate": "Runs the architecture contract chain inside a programme/tranche: Statement of Architecture Work, Request for Architecture Work, delivery contract, phase advance, Phase-G compliance review, waiver/PDCA, just-in-time architecture decisions and the runway at programme level",
+          "source": "docs/plans/architecture/architecture-roles-and-capabilities.md §1"
+        },
+        "position": 46
+      },
+      {
+        "axis_a": "role:solution_architect",
+        "axis_b": "",
+        "value": {
+          "role": "Solution (project) architect",
+          "runtime_key": "solution_architect",
+          "capability": "Change-management (project, SAFe)",
+          "skill": "solution-architect",
+          "mandate": "Designs one delivery: analysis and architecture inception, options, typed artefacts, delivery contract request, RCDA decision cycle, just-in-time architecture in the sprint/PI, architecture-runway enabler intake",
+          "source": "docs/plans/architecture/architecture-roles-and-capabilities.md §1"
+        },
+        "position": 47
+      },
+      {
+        "axis_a": "role:domain_architect",
+        "axis_b": "",
+        "value": {
+          "role": "Domain architect",
+          "runtime_key": "domain_architect",
+          "capability": "Line-management (strategic + tactical)",
+          "skill": null,
+          "mandate": "a bounded domain's baseline/target and standards conformance, under the enterprise architect",
+          "source": "docs/plans/architecture/architecture-roles-and-capabilities.md §1 (domain and system roles); §5"
+        },
+        "position": 48
+      },
+      {
+        "axis_a": "role:system_architect",
+        "axis_b": "",
+        "value": {
+          "role": "System architect",
+          "runtime_key": "system_architect",
+          "capability": "Change-management (project, SAFe)",
+          "skill": null,
+          "mandate": "a system's architecture inside a delivery, under the solution architect",
+          "source": "docs/plans/architecture/architecture-roles-and-capabilities.md §1 (domain and system roles); §5"
+        },
+        "position": 49
+      },
+      {
+        "axis_a": "capability:line-management-architecture",
+        "axis_b": "",
+        "value": {
+          "key": "line-management-architecture",
+          "name": "Line-management architecture (continuous)",
+          "definition": "The organisation's standing architecture practice at the strategic and tactical levels. It is always on: it does not wait for a project; it sets and maintains the strategic architecture, the enterprise baseline/target, the standards and the roadmap that projects consume.",
+          "role_owners": [
+            "strategic_architect",
+            "enterprise_architect",
+            "domain_architect"
+          ],
+          "source": "docs/plans/architecture/architecture-roles-and-capabilities.md §2"
+        },
+        "position": 50
+      },
+      {
+        "axis_a": "capability:change-management-architecture",
+        "axis_b": "",
+        "value": {
+          "key": "change-management-architecture",
+          "name": "Change-management architecture (non-continuous)",
+          "definition": "The architecture working inside the change machine — programmes (MSP) and projects/sprints/PIs (SAFe) — following their processes and procedures. It delivers the architecture just in time for the change and feeds the runway enablers that keep the change machine fed.",
+          "role_owners": [
+            "programme_architect",
+            "solution_architect",
+            "system_architect"
+          ],
+          "source": "docs/plans/architecture/architecture-roles-and-capabilities.md §3"
+        },
+        "position": 51
+      },
+      {
+        "axis_a": "foundation:F-01",
+        "axis_b": "",
+        "value": {
+          "name": "Principles catalogue",
+          "state": "BUILT: architecture_artifact(type='principles_catalog'), entries, Board approval; PF-1 v5 AP-01…AP-33 adopted 2026-12-19 (R-01/R-02) and re-authored by #3146: snapshot docs/architecture/principles/catalogue.v5.json",
+          "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        },
+        "position": 52
+      },
+      {
+        "axis_a": "foundation:F-02",
+        "axis_b": "",
+        "value": {
+          "name": "Tailored ADM profile",
+          "state": "BUILT: adm_profile (migrations/0054_architecture.sql:48-72), architecture.profile_get/profile_tailor; live adopted profile conveyor-software-delivery v3, adopted 2026-11-19, phase set preliminary–h, contract kinds a→SoAW, f→delivery_contract, g→statement_of_intent, h→request_for_architecture",
+          "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        },
+        "position": 53
+      },
+      {
+        "axis_a": "foundation:F-03",
+        "axis_b": "",
+        "value": {
+          "name": "Artefact standard + repository",
+          "state": "BUILT: artifact_type seeded rows (crates/store/src/architecture.rs seed_standard_tx), architecture_artifact* tables, 11 architecture.artifacts_* actions + types_create + repository_search; taxonomy and mandatory metadata standard adopted 2026-12-19 (Table B #6, artifact-taxonomy-and-metadata.md)",
+          "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        },
+        "position": 54
+      },
+      {
+        "axis_a": "foundation:F-04",
+        "axis_b": "",
+        "value": {
+          "name": "Architecture Board",
+          "state": "BUILT: governance_body(kind=architecture_board); live row conveyor-architecture-board active v2; Design Board kind permitted, charter prepared (design-board-charter.md)",
+          "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        },
+        "position": 55
+      },
+      {
+        "axis_a": "foundation:F-05",
+        "axis_b": "",
+        "value": {
+          "name": "Governance, compliance, contracts, waivers",
+          "state": "BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0241/0244",
+          "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        },
+        "position": 56
+      },
+      {
+        "axis_a": "foundation:F-06",
+        "axis_b": "",
+        "value": {
+          "name": "Maturity + Skills Framework + capability project plan",
+          "state": "INSTRUMENTS BUILT: architecture_maturity (9 dims 0–5), architecture_skill_assessment (7 categories); recorded baseline in docs/evidence/t9-live/architecture-reads-20261210T194140Z.json; maturity model and Skills Framework adopted 2026-12-19 (Table B #2/#3); the capability project plan is the tranche-17 WBS (five ARCH projects, 11 milestones, 28 work packages)",
+          "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        },
+        "position": 57
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'project_plan'; resolve via architecture.profile_get; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_preliminary.capability_project_plan. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_preliminary.capability_project_plan",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}
