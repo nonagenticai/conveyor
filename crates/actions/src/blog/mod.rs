@@ -4246,13 +4246,235 @@ struct DerivedTarget {
     reason: String,
 }
 
+/// Whether a deterministic check rule is a citation/source-parity rule.
+fn is_citation_rule(rule: &str) -> bool {
+    matches!(
+        rule,
+        conveyor_blog::contract::rules::SOURCES_DECLARED_NOT_CITED
+            | conveyor_blog::contract::rules::SOURCES_CITED_NOT_DECLARED
+            | conveyor_blog::contract::rules::SOURCES_CITATION_OUTSIDE_SPAN
+    )
+}
+
+/// The first error finding whose rule is a citation/source-parity rule.
+fn citation_check_finding(
+    check: Option<&conveyor_blog::CheckReport>,
+) -> Option<&conveyor_blog::Finding> {
+    check.and_then(|report| {
+        report.findings.iter().find(|finding| {
+            finding.level == conveyor_blog::Severity::Error && is_citation_rule(&finding.rule)
+        })
+    })
+}
+
+/// Whether the failure text names a citation/source-parity failure.
+fn is_citation_text(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    [
+        "citation",
+        "cite",
+        "cited",
+        "cites",
+        "never cites",
+        "declared source",
+    ]
+    .iter()
+    .any(|term| lower.contains(term))
+}
+
+/// Whether the editor's row `evidence` failure is about the frozen manifest evidence/RQ fields
+/// rather than article prose. The manifest is frozen during review, so the fixer cannot repair
+/// it; review fails fast with an actionable contract error instead of burning fixer attempts.
+fn manifest_evidence_incoherence(
+    verdict: &conveyor_blog::EditorVerdict,
+    check: Option<&conveyor_blog::CheckReport>,
+) -> Option<String> {
+    if verdict.row != conveyor_blog::Row::Evidence
+        || verdict.verdict != conveyor_blog::Verdict::Fail
+    {
+        return None;
+    }
+    let reason = verdict.reason.to_ascii_lowercase();
+    let quote = verdict.quote.to_ascii_lowercase();
+    let reason_terms = [
+        "manifest",
+        "evidence level",
+        "evidence field",
+        "rq-",
+        "rqs",
+        "stance",
+        "coherent",
+        "incoherent",
+        "demonstrated",
+        "hypothesis",
+        "frozen",
+    ];
+    // An article quote that merely says the evidence is a design record is prose the fixer can
+    // act on; only a manifest-field name in the quote (or the editor's reason) is contract.
+    let quote_terms = [
+        "manifest evidence",
+        "manifest field",
+        "manifest contract",
+        "evidence level",
+        "evidence field",
+        "rq-",
+        "rqs",
+        "stance",
+        "demonstrated",
+        "hypothesis",
+    ];
+    let reason_citation = is_citation_text(&reason);
+    // A citation-repair reason ("missing citation for <source>") is fixable prose even when its
+    // quote happens to mention a design record; manifest incoherence is named in the reason or in
+    // a non-citation quote.
+    let strong = reason_terms.iter().any(|term| reason.contains(term))
+        || (!reason_citation && quote_terms.iter().any(|term| quote.contains(term)));
+    let citation_signal = reason_citation || citation_check_finding(check).is_some();
+    // Only a manifest-field mention reframes the failure as the frozen contract; a generic
+    // evidence beat complaint ("the evidence is not sufficient") stays with the article fixer.
+    let manifest_field_text = !citation_signal && reason.contains("manifest");
+    if !strong && !manifest_field_text {
+        return None;
+    }
+    Some(format!(
+        "the editor failed review row 6 (evidence) on frozen manifest evidence/RQ fields, not on \
+         article prose: quote {:?}, reason {:?}. The review cannot repair the frozen manifest \
+         (evidence and rqs); correct the brief/outline/blog.contract_build evidence level and RQ \
+         stances so they match the evidence the article shows, then rerun review.",
+        verdict.quote, verdict.reason
+    ))
+}
+
+/// Whether the editor failed row `evidence` on a citation/declared-source defect the fixer can
+/// repair by editing the evidence beat.
+fn editor_citation_failure(
+    verdict: &conveyor_blog::EditorVerdict,
+    check: Option<&conveyor_blog::CheckReport>,
+) -> bool {
+    if verdict.row != conveyor_blog::Row::Evidence
+        || verdict.verdict != conveyor_blog::Verdict::Fail
+    {
+        return false;
+    }
+    is_citation_text(&format!("{} {}", verdict.reason, verdict.quote))
+        || citation_check_finding(check).is_some()
+}
+
+/// The deterministic citation guidance for the source(s) named by a citation failure.
+///
+/// For a legacy/dossier claim whose `sections` is a conveyor repository path, a `§` citation
+/// derived from it is rejected by the ledger (`sources.cited_not_declared`). Guide the fixer to
+/// the captured external URL or section the ledger accepts, or fail fast with
+/// `dossier_source_misattributed` when the source has only repository-path claims — never let a
+/// fixer loop over an impossible citation.
+fn citation_locator_guidance(
+    dossier_toml: Option<&str>,
+    failure_text: &str,
+) -> Result<Option<String>, ActionError> {
+    let Some(dossier_toml) = dossier_toml.filter(|toml| !toml.trim().is_empty()) else {
+        return Ok(None);
+    };
+    let source_ids = conveyor_blog::dossier_source_ids(dossier_toml);
+    if source_ids.is_empty() {
+        return Ok(None);
+    }
+    let lower = failure_text.to_ascii_lowercase();
+    let named: Vec<&String> = source_ids
+        .iter()
+        .filter(|id| lower.contains(&id.to_ascii_lowercase()))
+        .collect();
+    let targets: Vec<&String> = if !named.is_empty() {
+        named
+    } else if source_ids.len() == 1 && is_citation_text(&lower) {
+        vec![&source_ids[0]]
+    } else {
+        Vec::new()
+    };
+    let mut guidance = Vec::new();
+    for source_id in targets {
+        let Some(locators) =
+            conveyor_blog::dossier_source_locators(dossier_toml, source_id.as_str())
+        else {
+            continue;
+        };
+        if locators.repository_paths.is_empty() {
+            continue;
+        }
+        let paths = locators.repository_paths.join(", ");
+        if let Some(url) = locators.external_urls.first() {
+            guidance.push(format!(
+                "source '{source_id}' has repository-path claim sections ({paths}); never write a \
+                 § heading citation derived from them. Cite its captured external URL instead: \
+                 {{{{cite:{source_id}, {url}}}}}"
+            ));
+        } else if let Some(heading) = locators
+            .external_sections
+            .iter()
+            .map(|section| section.trim_start_matches('§').trim())
+            .find(|section| !section.is_empty())
+        {
+            guidance.push(format!(
+                "source '{source_id}' has repository-path claim sections ({paths}); never write a \
+                 § heading citation derived from them. Cite its captured external section \
+                 instead: {{{{cite:{source_id}, § {heading}}}}}"
+            ));
+        } else {
+            return Err(bad(
+                "dossier_source_misattributed",
+                format!(
+                    "source '{source_id}' is declared but its dossier claims are only conveyor \
+                     repository paths ({paths}) with no captured external section or URL; a \
+                     conveyor repository path is an artefact, not an external source citation. \
+                     Repair the research capture/dossier for '{source_id}' (capture the published \
+                     secondary source, not a repository document) and rerun review; the fixer \
+                     cannot invent an external locator."
+                ),
+            ));
+        }
+    }
+    if guidance.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(format!("Citation contract: {}.", guidance.join("; "))))
+    }
+}
+
+/// The typed fail-fast refusal for a dossier open question that leaks process commentary.
+fn dossier_process_leak_error(leak: &conveyor_blog::DossierProcessLeak) -> ActionError {
+    bad(
+        "dossier_process_leak",
+        format!(
+            "the dossier {} leaks process commentary ({}): {:?}; sanitise the dossier \
+             open_question at the research/merge step rather than looping the article fixer",
+            leak.row, leak.leak, leak.text
+        ),
+    )
+}
+
 /// Derive the structural beat from the first actual failure, refusing typed when none maps.
 fn derive_review_target(
     verdict: &conveyor_blog::EditorVerdict,
     convergence: Option<&conveyor_workflow::blog_review::ReviewConvergeOut>,
     check: Option<&conveyor_blog::CheckReport>,
     sections: &conveyor_blog::ArticleSections,
+    dossier_toml: Option<&str>,
 ) -> Result<DerivedTarget, ActionError> {
+    let convergence_process_leak = convergence.is_some_and(|result| {
+        !result.ok
+            && result.failing.iter().any(|failing| {
+                let lower = failing.reason.to_ascii_lowercase();
+                lower.contains("process_leak")
+                    || lower.contains("process leak")
+                    || conveyor_blog::claim_map::process_leak_reason(&failing.sentence).is_some()
+            })
+    });
+    let verdict_process_leak = verdict.verdict == conveyor_blog::Verdict::Fail
+        && verdict.row == conveyor_blog::Row::ProcessLeak;
+    if (convergence_process_leak || verdict_process_leak)
+        && let Some(leak) = dossier_toml.and_then(conveyor_blog::dossier_process_leak)
+    {
+        return Err(dossier_process_leak_error(&leak));
+    }
     if let Some(convergence) = convergence
         && !convergence.ok
     {
@@ -4271,11 +4493,17 @@ fn derive_review_target(
                 ),
             )
         })?;
+        let mut reason = failing.reason.clone();
+        if conveyor_blog::claim_map::process_leak_reason(&failing.sentence).is_some()
+            && !reason.to_ascii_lowercase().contains("process_leak")
+        {
+            reason = format!("process_leak: {reason}");
+        }
         return Ok(DerivedTarget {
             beat,
             source: "convergence",
             evidence: failing.sentence.clone(),
-            reason: failing.reason.clone(),
+            reason,
         });
     }
     match verdict.verdict {
@@ -4284,6 +4512,9 @@ fn derive_review_target(
             "the editor returned unverifiable; no beat can be derived and no fixer runs".to_owned(),
         )),
         conveyor_blog::Verdict::Fail => {
+            if let Some(detail) = manifest_evidence_incoherence(verdict, check) {
+                return Err(bad("contract_evidence_incoherence", detail));
+            }
             // The editor quotes the exact sentence it judged; locate that quote in the authored
             // beats first (a leak or status failure can sit in any beat), then fall back to the
             // row's fixed structural beat.
@@ -4299,18 +4530,42 @@ fn derive_review_target(
                     ),
                 ));
             }
+            let mut reason = if verdict.reason.trim().is_empty() {
+                format!(
+                    "the editor failed review row {}",
+                    verdict.row.checklist_row()
+                )
+            } else {
+                verdict.reason.clone()
+            };
+            if verdict.row == conveyor_blog::Row::ProcessLeak
+                && !reason.to_ascii_lowercase().contains("process_leak")
+            {
+                reason = format!("process_leak: {reason}");
+            }
+            if editor_citation_failure(verdict, check) {
+                let check_messages = check
+                    .map(|report| {
+                        report
+                            .findings
+                            .iter()
+                            .filter(|finding| is_citation_rule(&finding.rule))
+                            .map(|finding| finding.message.as_str())
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    })
+                    .unwrap_or_default();
+                let failure_text =
+                    format!("{} {} {}", verdict.reason, verdict.quote, check_messages);
+                if let Some(guidance) = citation_locator_guidance(dossier_toml, &failure_text)? {
+                    reason = format!("{reason} {guidance}");
+                }
+            }
             Ok(DerivedTarget {
                 beat,
                 source: "editor_row",
                 evidence: verdict.quote.clone(),
-                reason: if verdict.reason.trim().is_empty() {
-                    format!(
-                        "the editor failed review row {}",
-                        verdict.row.checklist_row()
-                    )
-                } else {
-                    verdict.reason.clone()
-                },
+                reason,
             })
         }
         conveyor_blog::Verdict::Pass => {
@@ -4346,14 +4601,20 @@ fn derive_review_target(
                     ),
                 ));
             }
+            let mut reason = format!(
+                "the deterministic check reported rule {}: {}",
+                finding.rule, finding.message
+            );
+            if is_citation_rule(&finding.rule)
+                && let Some(guidance) = citation_locator_guidance(dossier_toml, &finding.message)?
+            {
+                reason = format!("{reason} {guidance}");
+            }
             Ok(DerivedTarget {
                 beat: beat.to_owned(),
                 source: "check_finding",
                 evidence: finding.message.clone(),
-                reason: format!(
-                    "the deterministic check reported rule {}: {}",
-                    finding.rule, finding.message
-                ),
+                reason,
             })
         }
     }
@@ -4452,6 +4713,7 @@ async fn blog_review_target(
         input.convergence.as_ref(),
         input.check.as_ref(),
         &input.sections,
+        input.dossier_toml.as_deref(),
     )?;
     let (dossier_slice, slice_document_id) = load_review_slice(
         tx,

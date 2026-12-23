@@ -478,685 +478,879 @@ workflows:
   # its check, fresh editor and re-check. The drift test compares this seeded graph to
   # blog_review::review_definition().
   - key: blog.review
-    title: One fresh verifier per unresolved sentence, a deterministic convergence, and the bounded review-fix-reverify chain
+    title: "One fresh verifier per unresolved sentence, a deterministic convergence, and the bounded review-fix-reverify chain"
     definition:
       schema: 1
       nodes:
-        - id: check
-          kind: action
-          action: blog.check
+        - id: "check"
+          kind: "action"
+          action: "blog.check"
           input_template:
-            vocabulary: "{{run.inputs.vocabulary}}"
             article:
-              slug: "{{run.inputs.article.slug}}"
-              source: "{{run.inputs.article.source}}"
-              og_cards: "{{run.inputs.article.og_cards}}"
               dossier_present: "{{run.inputs.article.dossier_present}}"
               dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: claim_map
-          kind: action
-          action: blog.claim_map
+              og_cards: "{{run.inputs.article.og_cards}}"
+              slug: "{{run.inputs.article.slug}}"
+              source: "{{run.inputs.article.source}}"
+            vocabulary: "{{run.inputs.vocabulary}}"
+        - id: "claim_map"
+          kind: "action"
+          action: "blog.claim_map"
           input_template:
-            slug: "{{run.inputs.slug}}"
             body: "{{run.inputs.body}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: review_plan
-          kind: action
-          action: blog.review_plan
+            slug: "{{run.inputs.slug}}"
+        - id: "review_plan"
+          kind: "action"
+          action: "blog.review_plan"
           input_template:
             sentences: "{{steps.2.output.sentences}}"
-        - id: review.ok
-          kind: condition
+        - id: "review.ok"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{steps.3.output.kind}}"
             right: "plan"
-        - id: sentences
-          kind: loop
+        - id: "sentences"
+          kind: "loop"
           items: "{{steps.3.output.items}}"
           max_iterations: 96
-        - id: verify
-          kind: action
-          action: agent.run
-          timeout_ms: 600000
+        - id: "verify"
+          kind: "action"
+          action: "agent.run"
           input_template:
-            model: "local-llm"
-            max_turns: 20
             max_tool_calls: 50
-            timeout_ms: 600000
+            max_turns: 20
             messages:
-              - {role: "system", content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows \"we have not measured this\"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. A sentence is NEVER a non-claim, and must fail, when: (a) it carries process commentary (truncation, extraction, word count, internal spec identifiers or file paths such as SPEC_V2.md, BLOG-SPEC or *.md, dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read) — fail with reason process_leak; (b) it presents design, planned, proposed, draft or unbuilt material as built, working, live, implemented, deployed or 'works as designed'. Each candidate note may record capture_status and capture_date; the candidate date is the observation date, not the document date. A candidate whose note has capture_status design, planned, proposed, draft or unbuilt is design material, not built behaviour: a sentence that attributes it to the design or proposal and uses design language passes, but a sentence that states it as present built fact fails with reason unbuilt_as_built; (c) it states a candidate artefact's observation date (its date field) as the source document's own date while the candidate note's capture_date is different — fail with reason observation_date_as_document_date. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. A literal verdict \"not_a_claim\" is also accepted and clears the sentence."}
-              - {role: "user", content: "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence. A candidate row's note may carry capture_status and capture_date; the candidate date is the observation date, not the document date. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured) AND carries no process commentary and no unbuilt-as-built claim, answer pass with reason not_a_claim. NEVER pass: a sentence with process commentary (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read or fetched) — fail with reason process_leak; a sentence presenting design/planned/proposed/draft/unbuilt material as built, working, live, implemented, deployed or 'works as designed' when the candidate note's capture_status is design/planned/proposed/draft/unbuilt — fail with reason unbuilt_as_built (a sentence that attributes it to the design or proposal passes); a sentence stating a candidate artefact's observation date as the document date when capture_date differs — fail with reason observation_date_as_document_date. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted."}
-        - id: converge
-          kind: action
-          action: blog.review_converge
+              - content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows \"we have not measured this\"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. A sentence is NEVER a non-claim, and must fail, when: (a) it carries process commentary (truncation, extraction, word count, internal spec identifiers or file paths such as SPEC_V2.md, BLOG-SPEC or *.md, dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read) — fail with reason process_leak; (b) it presents design, planned, proposed, draft or unbuilt material as built, working, live, implemented, deployed or 'works as designed'. Each candidate note may record capture_status and capture_date; the candidate date is the observation date, not the document date. A candidate whose note has capture_status design, planned, proposed, draft or unbuilt is design material, not built behaviour: a sentence that attributes it to the design or proposal and uses design language passes, but a sentence that states it as present built fact fails with reason unbuilt_as_built; (c) it states a candidate artefact's observation date (its date field) as the source document's own date while the candidate note's capture_date is different — fail with reason observation_date_as_document_date. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. When failing with reason process_leak, name the leaking process term or dossier open_question in `reason` so the fixer and the operator see what leaked. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. A literal verdict \"not_a_claim\" is also accepted and clears the sentence."
+                role: "system"
+              - content: "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence. A candidate row's note may carry capture_status and capture_date; the candidate date is the observation date, not the document date. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured) AND carries no process commentary and no unbuilt-as-built claim, answer pass with reason not_a_claim. NEVER pass: a sentence with process commentary (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read or fetched) — fail with reason process_leak; a sentence presenting design/planned/proposed/draft/unbuilt material as built, working, live, implemented, deployed or 'works as designed' when the candidate note's capture_status is design/planned/proposed/draft/unbuilt — fail with reason unbuilt_as_built (a sentence that attributes it to the design or proposal passes); a sentence stating a candidate artefact's observation date as the document date when capture_date differs — fail with reason observation_date_as_document_date. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 600000
+          timeout_ms: 600000
+        - id: "converge"
+          kind: "action"
+          action: "blog.review_converge"
           input_template:
             sentences: "{{steps.2.output.sentences}}"
             verdicts: "{{loops.sentences.outputs}}"
-        - id: editor
-          kind: action
-          action: agent.run
-          timeout_ms: 600000
+        - id: "editor"
+          kind: "action"
+          action: "agent.run"
           input_template:
-            model: "local-llm"
-            max_turns: 20
             max_tool_calls: 50
-            timeout_ms: 600000
+            max_turns: 20
             messages:
-              - {role: "system", content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows and is coherent with the RQ stances), 12 (the first 40 words answer the title), status_fidelity (design/planned/unbuilt material is not presented as built or working and dates match source capture metadata) and process_leak (no process diary or internal machinery vocabulary). Status and date rule: the dossier's [[artefact]] note records capture_status and capture_date; the artefact date is the observation date, not the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, the article must describe the design or proposal and attribute it, never state that the mechanism is built, works, is live, implemented, deployed or 'works as designed', and must never call the observation date the document date; fail row status_fidelity quoting the offending sentence. A document date is the note's capture_date; an older or missing date is not a reason to fail unless the date stated contradicts it. Process rule: the reader never sees our process (BLOG-SPEC §3): fail row process_leak quoting any sentence about truncation, extraction, word count, internal spec identifiers or file paths (SPEC_V2.md, BLOG-SPEC, *.md), dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read. Evidence/RQ rule: fail row evidence when evidence: hypothesis coexists with an RQ stance supports or refutes. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words, status_fidelity, process_leak>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class=\"cite\">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \\{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6, 12, status_fidelity and process_leak as usual."}
-              - {role: "user", content: "Article: {{run.inputs.body}}. First 40 words: {{steps.1.output.evidence.first_40_words}}. Manifest sources: {{run.inputs.contract.sources}}. Evidence level: {{run.inputs.contract.evidence}}. RQ stances: {{run.inputs.contract.rqs}}. Published: {{run.inputs.contract.published}}. Dossier (capture metadata in [[artefact]] note): {{run.inputs.dossier_toml}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \\{{cite:<source-id>, ...}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."}
-        - id: certify
-          kind: action
-          action: blog.review_certify
+              - content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows and is coherent with the RQ stances), 12 (the first 40 words answer the title), status_fidelity (design/planned/unbuilt material is not presented as built or working and dates match source capture metadata) and process_leak (no process diary or internal machinery vocabulary). Status and date rule: the dossier's [[artefact]] note records capture_status and capture_date; the artefact date is the observation date, not the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, the article must describe the design or proposal and attribute it, never state that the mechanism is built, works, is live, implemented, deployed or 'works as designed', and must never call the observation date the document date; fail row status_fidelity quoting the offending sentence. A document date is the note's capture_date; an older or missing date is not a reason to fail unless the date stated contradicts it. Process rule: the reader never sees our process (BLOG-SPEC §3): fail row process_leak quoting any sentence about truncation, extraction, word count, internal spec identifiers or file paths (SPEC_V2.md, BLOG-SPEC, *.md), dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read. Evidence/RQ rule: fail row evidence when evidence: hypothesis coexists with an RQ stance supports or refutes. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words, status_fidelity, process_leak>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class=\"cite\">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \\{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6, 12, status_fidelity and process_leak as usual. Repository-path citation rule: a dossier claim whose `sections` locator is a conveyor repository path (for example `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`) is a conveyor artefact claim, never an external source section: never ask for a `§` citation derived from that repository path. A declared source backed by such a claim is cited through its captured external capture URL when the dossier records one (for example `\\{{cite:<source-id>, https://...}}`), or the article cites the repository document by its path or typed artefact ref with its `\\{{claim:<stable-id>}}` marker. If a declared source has only repository-path claims and the dossier records no captured external locator, fail row evidence naming the misattributed source id so review stops at the dossier contract instead of asking for an impossible citation. Dossier process rule: if the dossier's own `[[open_question]]` text carries process commentary (truncation, SPEC_V2.md, word count, what was read), fail row process_leak naming the leaked process term and do not treat it as evidence."
+                role: "system"
+              - content: "Article: {{run.inputs.body}}. First 40 words: {{steps.1.output.evidence.first_40_words}}. Manifest sources: {{run.inputs.contract.sources}}. Evidence level: {{run.inputs.contract.evidence}}. RQ stances: {{run.inputs.contract.rqs}}. Published: {{run.inputs.contract.published}}. Dossier (capture metadata in [[artefact]] note): {{run.inputs.dossier_toml}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \\{{cite:<source-id>, ...}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 600000
+          timeout_ms: 600000
+        - id: "certify"
+          kind: "action"
+          action: "blog.review_certify"
           input_template:
-            writer_run: "{{run.inputs.writer_run}}"
-            verifier_run: "{{run.id}}"
-            verdict: "{{nodes.editor.output.output}}"
             convergence: "{{nodes.converge.output}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: clean
-          kind: condition
+            verdict: "{{nodes.editor.output.output}}"
+            verifier_run: "{{run.id}}"
+            writer_run: "{{run.inputs.writer_run}}"
+        - id: "clean"
+          kind: "condition"
           predicate:
             op: "and"
             of:
-              - {op: "eq", left: "{{nodes.certify.output.accepted}}", right: true}
-              - {op: "eq", left: "{{nodes.check.output.ok}}", right: true}
-        - id: fixable
-          kind: condition
+              - op: "eq"
+                left: "{{nodes.certify.output.accepted}}"
+                right: true
+              - op: "eq"
+                left: "{{nodes.check.output.ok}}"
+                right: true
+        - id: "fixable"
+          kind: "condition"
           predicate:
             op: "or"
             of:
               - op: "and"
                 of:
-                  - {op: "eq", left: "{{nodes.certify.output.accepted}}", right: true}
-                  - {op: "eq", left: "{{nodes.check.output.ok}}", right: false}
+                  - op: "eq"
+                    left: "{{nodes.certify.output.accepted}}"
+                    right: true
+                  - op: "eq"
+                    left: "{{nodes.check.output.ok}}"
+                    right: false
               - op: "and"
                 of:
-                  - {op: "eq", left: "{{nodes.certify.output.accepted}}", right: false}
-                  - {op: "eq", left: "{{nodes.certify.output.publication_state}}", right: "fail"}
-              - {op: "eq", left: "{{nodes.converge.output.ok}}", right: false}
-        - id: unaccepted_refuse
-          kind: action
-          action: blog.split_refuse
+                  - op: "eq"
+                    left: "{{nodes.certify.output.accepted}}"
+                    right: false
+                  - op: "eq"
+                    left: "{{nodes.certify.output.publication_state}}"
+                    right: "fail"
+              - op: "eq"
+                left: "{{nodes.converge.output.ok}}"
+                right: false
+        - id: "unaccepted_refuse"
+          kind: "action"
+          action: "blog.split_refuse"
           input_template:
             code: "review_terminal"
-            last_verdict: "{{nodes.certify.output.publication_state}}"
             detail: "{{nodes.certify.output}}"
-        - id: render_clean
-          kind: action
-          action: blog.render
+            last_verdict: "{{nodes.certify.output.publication_state}}"
+        - id: "render_clean"
+          kind: "action"
+          action: "blog.render"
           input_template:
             contract: "{{run.inputs.contract}}"
             draft:
-              sections:
-                - {id: "claim", text: "{{run.inputs.sections.beats.claim}}"}
-                - {id: "classical", text: "{{run.inputs.sections.beats.classical}}"}
-                - {id: "transfer", text: "{{run.inputs.sections.beats.transfer}}"}
-                - {id: "mechanism", text: "{{run.inputs.sections.beats.mechanism}}"}
-                - {id: "evidence", text: "{{run.inputs.sections.beats.evidence}}"}
-                - {id: "frontier", text: "{{run.inputs.sections.beats.frontier}}"}
-                - {id: "action", text: "{{run.inputs.sections.beats.action}}"}
               questions: "{{run.inputs.questions}}"
-        - id: target1
-          kind: action
-          action: blog.review_target
+              sections:
+                - id: "claim"
+                  text: "{{run.inputs.sections.beats.claim}}"
+                - id: "classical"
+                  text: "{{run.inputs.sections.beats.classical}}"
+                - id: "transfer"
+                  text: "{{run.inputs.sections.beats.transfer}}"
+                - id: "mechanism"
+                  text: "{{run.inputs.sections.beats.mechanism}}"
+                - id: "evidence"
+                  text: "{{run.inputs.sections.beats.evidence}}"
+                - id: "frontier"
+                  text: "{{run.inputs.sections.beats.frontier}}"
+                - id: "action"
+                  text: "{{run.inputs.sections.beats.action}}"
+        - id: "target1"
+          kind: "action"
+          action: "blog.review_target"
           input_template:
-            verdict: "{{nodes.editor.output.output}}"
-            convergence: "{{nodes.converge.output}}"
-            check: "{{nodes.check.output}}"
-            sections: "{{run.inputs.sections}}"
             beat_slices: "{{run.inputs.beat_slices}}"
+            check: "{{nodes.check.output}}"
+            convergence: "{{nodes.converge.output}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: fix1
-          kind: action
-          action: agent.run
-          timeout_ms: 300000
-          input_template:
-            model: "local-llm"
-            max_turns: 8
-            max_tool_calls: 20
-            timeout_ms: 300000
-            messages:
-              - {role: "system", content: "You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. Status and date rule: the dossier slice's [[artefact]] note may record capture_status and capture_date; the artefact date is the observation date, never the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, rewrite the failing sentence to describe the design or proposal and attribute it, never stating that the mechanism is built, works, is live, implemented, deployed or 'works as designed'; use capture_date when a document date is stated and never call the observation date the document date. Process rule: remove every process commentary sentence (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read/fetched/could not be read); state a gap only as an honest limit of the evidence and never copy an internal open_question note. CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span` — you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source. The marker format is \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} copied from the Dossier slice (for a secondary source never write ch. N; for a primary source use \\{{cite:<source-id>, ch. N, pp. X–Y}}). Do not copy the file path into the marker: if the slice shows `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`, write \\{{cite:imai-gemba-kaizen, §2 The stream}}; if the slice gives `url = \"https://...\"`, you may write \\{{cite:<source-id>, https://...}}. The renderer turns the marker into <span class=\"cite\">(<source-id>, <locator>)</span>, and the checker requires the span text to start with the exact source id, a comma, and a locator such as §2 The stream, ch. 4 or https://... A \\{{claim:...}} marker is NOT a citation. Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement. Keep the beat's supported prose, claim markers and citations; do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."}
-              - {role: "user", content: "Attempt 1/3. Failing beat: {{nodes.target1.output.beat}}. Current beat text: {{nodes.target1.output.beat_text}}. Failure source: {{nodes.target1.output.source}}. Failing evidence: {{nodes.target1.output.evidence}}. Reason: {{nodes.target1.output.reason}}. Dossier slice: {{nodes.target1.output.dossier_slice}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. The dossier slice's [[artefact]] note may record capture_status and capture_date: if capture_status is design/planned/proposed/draft/unbuilt, describe the design or proposal and attribute it, never state built/working/as designed, and use capture_date not the observation date; remove process commentary (truncation, word counts, internal spec identifiers or paths, dossier/checker/agent/beat/skill) and never copy an internal open_question note. If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."}
-        - id: apply1
-          kind: action
-          action: blog.review_fix
-          input_template:
             sections: "{{run.inputs.sections}}"
+            verdict: "{{nodes.editor.output.output}}"
+        - id: "fix1"
+          kind: "action"
+          action: "agent.run"
+          input_template:
+            max_tool_calls: 20
+            max_turns: 8
+            messages:
+              - content: "You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. Status and date rule: the dossier slice's [[artefact]] note may record capture_status and capture_date; the artefact date is the observation date, never the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, rewrite the failing sentence to describe the design or proposal and attribute it, never stating that the mechanism is built, works, is live, implemented, deployed or 'works as designed'; use capture_date when a document date is stated and never call the observation date the document date. Process rule: remove every process commentary sentence (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read/fetched/could not be read); state a gap only as an honest limit of the evidence and never copy an internal open_question note. When the failing evidence is a process_leak failure, remove the leaked process terms entirely from the replaced beat instead of keeping the sentence with an explanation, and never reproduce a dossier open_question's process note. CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span` — you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source. The marker format is \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} copied from the Dossier slice (for a secondary source never write ch. N; for a primary source use \\{{cite:<source-id>, ch. N, pp. X–Y}}). Do not copy the file path into the marker. A claim whose `sections` locator is a conveyor repository path (for example `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`) is a conveyor artefact claim, never an external source citation: NEVER derive a section citation from a repository-path claim (`do not write` \\{{cite:imai-gemba-kaizen, §2 The stream}} from a repository-path section); use the slice's captured external `url = \"https://...\"` as \\{{cite:<source-id>, https://...}} when it is a captured external URL, or cite the repository document by its repository path or typed artefact ref with its \\{{claim:<stable-id>}} marker, and never invent a locator. For a captured external section heading such as `sections = \"§2 The stream\"`, write \\{{cite:imai-gemba-kaizen, §2 The stream}}; if the slice gives `url = \"https://...\"`, you may write \\{{cite:<source-id>, https://...}}. The renderer turns the marker into <span class=\"cite\">(<source-id>, <locator>)</span>, and the checker requires the span text to start with the exact source id, a comma, and a locator such as §2 The stream, ch. 4 or https://... A \\{{claim:...}} marker is NOT a citation. Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement. Exception: a source whose slice claim locator is a repository path has no external section citation; when the slice also carries a captured external `url`, cite that URL, and when it carries none, cite the repository document by its path/artefact ref with its \\{{claim:<stable-id>}} marker and emit no repository-path section citation. Keep the beat's supported prose, claim markers and citations; do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."
+                role: "system"
+              - content: "Attempt 1/3. Failing beat: {{nodes.target1.output.beat}}. Current beat text: {{nodes.target1.output.beat_text}}. Failure source: {{nodes.target1.output.source}}. Failing evidence: {{nodes.target1.output.evidence}}. Reason: {{nodes.target1.output.reason}}. Dossier slice: {{nodes.target1.output.dossier_slice}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. The dossier slice's [[artefact]] note may record capture_status and capture_date: if capture_status is design/planned/proposed/draft/unbuilt, describe the design or proposal and attribute it, never state built/working/as designed, and use capture_date not the observation date; remove process commentary (truncation, word counts, internal spec identifiers or paths, dossier/checker/agent/beat/skill) and never copy an internal open_question note. If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited. Exception: when the source's dossier claim locator is a conveyor repository path (for example `docs/design/GEMBA-WALK-PRESENCE.md §2 The stream`), never write a § citation derived from that path; use the slice's captured external `url = \"https://...\"` as \\{{cite:<source-id>, https://...}} when present (for example `\\{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}`), or cite the repository document by its path or typed artefact ref with its \\{{claim:<stable-id>}} marker when no captured external url exists — never invent a locator. When Failure source is convergence and the Reason names process_leak, remove every leaked process term from the replacement and never copy an internal open_question note. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 300000
+          timeout_ms: 300000
+        - id: "apply1"
+          kind: "action"
+          action: "blog.review_fix"
+          input_template:
             request: "{{nodes.fix1.output.output}}"
-        - id: render1
-          kind: action
-          action: blog.render
+            sections: "{{run.inputs.sections}}"
+        - id: "render1"
+          kind: "action"
+          action: "blog.render"
           input_template:
             contract: "{{run.inputs.contract}}"
             draft:
-              sections:
-                - {id: "claim", text: "{{nodes.apply1.output.sections.beats.claim}}"}
-                - {id: "classical", text: "{{nodes.apply1.output.sections.beats.classical}}"}
-                - {id: "transfer", text: "{{nodes.apply1.output.sections.beats.transfer}}"}
-                - {id: "mechanism", text: "{{nodes.apply1.output.sections.beats.mechanism}}"}
-                - {id: "evidence", text: "{{nodes.apply1.output.sections.beats.evidence}}"}
-                - {id: "frontier", text: "{{nodes.apply1.output.sections.beats.frontier}}"}
-                - {id: "action", text: "{{nodes.apply1.output.sections.beats.action}}"}
               questions: "{{run.inputs.questions}}"
-        - id: check1
-          kind: action
-          action: blog.check
+              sections:
+                - id: "claim"
+                  text: "{{nodes.apply1.output.sections.beats.claim}}"
+                - id: "classical"
+                  text: "{{nodes.apply1.output.sections.beats.classical}}"
+                - id: "transfer"
+                  text: "{{nodes.apply1.output.sections.beats.transfer}}"
+                - id: "mechanism"
+                  text: "{{nodes.apply1.output.sections.beats.mechanism}}"
+                - id: "evidence"
+                  text: "{{nodes.apply1.output.sections.beats.evidence}}"
+                - id: "frontier"
+                  text: "{{nodes.apply1.output.sections.beats.frontier}}"
+                - id: "action"
+                  text: "{{nodes.apply1.output.sections.beats.action}}"
+        - id: "check1"
+          kind: "action"
+          action: "blog.check"
           input_template:
-            vocabulary: "{{run.inputs.vocabulary}}"
             article:
-              slug: "{{run.inputs.slug}}"
-              source: "{{nodes.render1.output.html}}"
-              og_cards: "{{run.inputs.article.og_cards}}"
               dossier_present: "{{run.inputs.article.dossier_present}}"
               dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: claim_map1
-          kind: action
-          action: blog.claim_map
+              og_cards: "{{run.inputs.article.og_cards}}"
+              slug: "{{run.inputs.slug}}"
+              source: "{{nodes.render1.output.html}}"
+            vocabulary: "{{run.inputs.vocabulary}}"
+        - id: "claim_map1"
+          kind: "action"
+          action: "blog.claim_map"
           input_template:
-            slug: "{{run.inputs.slug}}"
             body: "{{nodes.render1.output.body}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: review_plan1
-          kind: action
-          action: blog.review_plan
+            slug: "{{run.inputs.slug}}"
+        - id: "review_plan1"
+          kind: "action"
+          action: "blog.review_plan"
           input_template:
+            cleared: "{{nodes.converge.output.cleared}}"
             sentences: "{{nodes.claim_map1.output.sentences}}"
-        - id: review1.ok
-          kind: condition
+        - id: "review1.ok"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{nodes.review_plan1.output.kind}}"
             right: "plan"
-        - id: sentences1
-          kind: loop
+        - id: "sentences1"
+          kind: "loop"
           items: "{{nodes.review_plan1.output.items}}"
           max_iterations: 96
-        - id: verify1
-          kind: action
-          action: agent.run
-          timeout_ms: 600000
+        - id: "verify1"
+          kind: "action"
+          action: "agent.run"
           input_template:
-            model: "local-llm"
-            max_turns: 20
             max_tool_calls: 50
-            timeout_ms: 600000
+            max_turns: 20
             messages:
-              - {role: "system", content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows \"we have not measured this\"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. A sentence is NEVER a non-claim, and must fail, when: (a) it carries process commentary (truncation, extraction, word count, internal spec identifiers or file paths such as SPEC_V2.md, BLOG-SPEC or *.md, dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read) — fail with reason process_leak; (b) it presents design, planned, proposed, draft or unbuilt material as built, working, live, implemented, deployed or 'works as designed'. Each candidate note may record capture_status and capture_date; the candidate date is the observation date, not the document date. A candidate whose note has capture_status design, planned, proposed, draft or unbuilt is design material, not built behaviour: a sentence that attributes it to the design or proposal and uses design language passes, but a sentence that states it as present built fact fails with reason unbuilt_as_built; (c) it states a candidate artefact's observation date (its date field) as the source document's own date while the candidate note's capture_date is different — fail with reason observation_date_as_document_date. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. A literal verdict \"not_a_claim\" is also accepted and clears the sentence."}
-              - {role: "user", content: "Unresolved sentence: {{loops.sentences1.item.text}}. Candidate rows: {{loops.sentences1.item.candidates_text}}. Decide whether a dated artefact supports the sentence. A candidate row's note may carry capture_status and capture_date; the candidate date is the observation date, not the document date. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured) AND carries no process commentary and no unbuilt-as-built claim, answer pass with reason not_a_claim. NEVER pass: a sentence with process commentary (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read or fetched) — fail with reason process_leak; a sentence presenting design/planned/proposed/draft/unbuilt material as built, working, live, implemented, deployed or 'works as designed' when the candidate note's capture_status is design/planned/proposed/draft/unbuilt — fail with reason unbuilt_as_built (a sentence that attributes it to the design or proposal passes); a sentence stating a candidate artefact's observation date as the document date when capture_date differs — fail with reason observation_date_as_document_date. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted."}
-        - id: converge1
-          kind: action
-          action: blog.review_converge
+              - content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows \"we have not measured this\"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. A sentence is NEVER a non-claim, and must fail, when: (a) it carries process commentary (truncation, extraction, word count, internal spec identifiers or file paths such as SPEC_V2.md, BLOG-SPEC or *.md, dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read) — fail with reason process_leak; (b) it presents design, planned, proposed, draft or unbuilt material as built, working, live, implemented, deployed or 'works as designed'. Each candidate note may record capture_status and capture_date; the candidate date is the observation date, not the document date. A candidate whose note has capture_status design, planned, proposed, draft or unbuilt is design material, not built behaviour: a sentence that attributes it to the design or proposal and uses design language passes, but a sentence that states it as present built fact fails with reason unbuilt_as_built; (c) it states a candidate artefact's observation date (its date field) as the source document's own date while the candidate note's capture_date is different — fail with reason observation_date_as_document_date. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. When failing with reason process_leak, name the leaking process term or dossier open_question in `reason` so the fixer and the operator see what leaked. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. A literal verdict \"not_a_claim\" is also accepted and clears the sentence."
+                role: "system"
+              - content: "Unresolved sentence: {{loops.sentences1.item.text}}. Candidate rows: {{loops.sentences1.item.candidates_text}}. Decide whether a dated artefact supports the sentence. A candidate row's note may carry capture_status and capture_date; the candidate date is the observation date, not the document date. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured) AND carries no process commentary and no unbuilt-as-built claim, answer pass with reason not_a_claim. NEVER pass: a sentence with process commentary (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read or fetched) — fail with reason process_leak; a sentence presenting design/planned/proposed/draft/unbuilt material as built, working, live, implemented, deployed or 'works as designed' when the candidate note's capture_status is design/planned/proposed/draft/unbuilt — fail with reason unbuilt_as_built (a sentence that attributes it to the design or proposal passes); a sentence stating a candidate artefact's observation date as the document date when capture_date differs — fail with reason observation_date_as_document_date. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 600000
+          timeout_ms: 600000
+        - id: "converge1"
+          kind: "action"
+          action: "blog.review_converge"
           input_template:
+            cleared: "{{nodes.converge.output.cleared}}"
             sentences: "{{nodes.claim_map1.output.sentences}}"
             verdicts: "{{loops.sentences1.outputs}}"
-        - id: split_refuse1
-          kind: action
-          action: blog.split_refuse
+        - id: "split_refuse1"
+          kind: "action"
+          action: "blog.split_refuse"
           input_template:
             kind: "{{nodes.review_plan1.output.kind}}"
             sentences: "{{nodes.review_plan1.output.sentences}}"
-        - id: editor1
-          kind: action
-          action: agent.run
-          timeout_ms: 600000
+        - id: "editor1"
+          kind: "action"
+          action: "agent.run"
           input_template:
-            model: "local-llm"
-            max_turns: 20
             max_tool_calls: 50
-            timeout_ms: 600000
+            max_turns: 20
             messages:
-              - {role: "system", content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows and is coherent with the RQ stances), 12 (the first 40 words answer the title), status_fidelity (design/planned/unbuilt material is not presented as built or working and dates match source capture metadata) and process_leak (no process diary or internal machinery vocabulary). Status and date rule: the dossier's [[artefact]] note records capture_status and capture_date; the artefact date is the observation date, not the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, the article must describe the design or proposal and attribute it, never state that the mechanism is built, works, is live, implemented, deployed or 'works as designed', and must never call the observation date the document date; fail row status_fidelity quoting the offending sentence. A document date is the note's capture_date; an older or missing date is not a reason to fail unless the date stated contradicts it. Process rule: the reader never sees our process (BLOG-SPEC §3): fail row process_leak quoting any sentence about truncation, extraction, word count, internal spec identifiers or file paths (SPEC_V2.md, BLOG-SPEC, *.md), dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read. Evidence/RQ rule: fail row evidence when evidence: hypothesis coexists with an RQ stance supports or refutes. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words, status_fidelity, process_leak>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class=\"cite\">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \\{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6, 12, status_fidelity and process_leak as usual."}
-              - {role: "user", content: "Article: {{nodes.render1.output.body}}. First 40 words: {{nodes.check1.output.evidence.first_40_words}}. Manifest sources: {{run.inputs.contract.sources}}. Evidence level: {{run.inputs.contract.evidence}}. RQ stances: {{run.inputs.contract.rqs}}. Published: {{run.inputs.contract.published}}. Dossier (capture metadata in [[artefact]] note): {{run.inputs.dossier_toml}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \\{{cite:<source-id>, ...}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."}
-        - id: recheck1
-          kind: action
-          action: blog.review_recheck
+              - content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows and is coherent with the RQ stances), 12 (the first 40 words answer the title), status_fidelity (design/planned/unbuilt material is not presented as built or working and dates match source capture metadata) and process_leak (no process diary or internal machinery vocabulary). Status and date rule: the dossier's [[artefact]] note records capture_status and capture_date; the artefact date is the observation date, not the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, the article must describe the design or proposal and attribute it, never state that the mechanism is built, works, is live, implemented, deployed or 'works as designed', and must never call the observation date the document date; fail row status_fidelity quoting the offending sentence. A document date is the note's capture_date; an older or missing date is not a reason to fail unless the date stated contradicts it. Process rule: the reader never sees our process (BLOG-SPEC §3): fail row process_leak quoting any sentence about truncation, extraction, word count, internal spec identifiers or file paths (SPEC_V2.md, BLOG-SPEC, *.md), dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read. Evidence/RQ rule: fail row evidence when evidence: hypothesis coexists with an RQ stance supports or refutes. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words, status_fidelity, process_leak>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class=\"cite\">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \\{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6, 12, status_fidelity and process_leak as usual. Repository-path citation rule: a dossier claim whose `sections` locator is a conveyor repository path (for example `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`) is a conveyor artefact claim, never an external source section: never ask for a `§` citation derived from that repository path. A declared source backed by such a claim is cited through its captured external capture URL when the dossier records one (for example `\\{{cite:<source-id>, https://...}}`), or the article cites the repository document by its path or typed artefact ref with its `\\{{claim:<stable-id>}}` marker. If a declared source has only repository-path claims and the dossier records no captured external locator, fail row evidence naming the misattributed source id so review stops at the dossier contract instead of asking for an impossible citation. Dossier process rule: if the dossier's own `[[open_question]]` text carries process commentary (truncation, SPEC_V2.md, word count, what was read), fail row process_leak naming the leaked process term and do not treat it as evidence."
+                role: "system"
+              - content: "Article: {{nodes.render1.output.body}}. First 40 words: {{nodes.check1.output.evidence.first_40_words}}. Manifest sources: {{run.inputs.contract.sources}}. Evidence level: {{run.inputs.contract.evidence}}. RQ stances: {{run.inputs.contract.rqs}}. Published: {{run.inputs.contract.published}}. Dossier (capture metadata in [[artefact]] note): {{run.inputs.dossier_toml}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \\{{cite:<source-id>, ...}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 600000
+          timeout_ms: 600000
+        - id: "recheck1"
+          kind: "action"
+          action: "blog.review_recheck"
           input_template:
-            state: {}
             check: "{{nodes.check1.output}}"
-            verdict: "{{nodes.editor1.output.output}}"
             convergence: "{{nodes.converge1.output}}"
-        - id: passed1
-          kind: condition
+            state: {}
+            verdict: "{{nodes.editor1.output.output}}"
+        - id: "passed1"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{nodes.recheck1.output.decision}}"
             right: "Passed"
-        - id: again1
-          kind: condition
+        - id: "again1"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{nodes.recheck1.output.decision}}"
             right: "Recheck"
-        - id: target2
-          kind: action
-          action: blog.review_target
+        - id: "target2"
+          kind: "action"
+          action: "blog.review_target"
           input_template:
-            verdict: "{{nodes.editor1.output.output}}"
-            convergence: "{{nodes.converge1.output}}"
-            check: "{{nodes.check1.output}}"
-            sections: "{{nodes.apply1.output.sections}}"
             beat_slices: "{{run.inputs.beat_slices}}"
+            check: "{{nodes.check1.output}}"
+            convergence: "{{nodes.converge1.output}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: fix2
-          kind: action
-          action: agent.run
-          timeout_ms: 300000
-          input_template:
-            model: "local-llm"
-            max_turns: 8
-            max_tool_calls: 20
-            timeout_ms: 300000
-            messages:
-              - {role: "system", content: "You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. Status and date rule: the dossier slice's [[artefact]] note may record capture_status and capture_date; the artefact date is the observation date, never the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, rewrite the failing sentence to describe the design or proposal and attribute it, never stating that the mechanism is built, works, is live, implemented, deployed or 'works as designed'; use capture_date when a document date is stated and never call the observation date the document date. Process rule: remove every process commentary sentence (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read/fetched/could not be read); state a gap only as an honest limit of the evidence and never copy an internal open_question note. CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span` — you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source. The marker format is \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} copied from the Dossier slice (for a secondary source never write ch. N; for a primary source use \\{{cite:<source-id>, ch. N, pp. X–Y}}). Do not copy the file path into the marker: if the slice shows `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`, write \\{{cite:imai-gemba-kaizen, §2 The stream}}; if the slice gives `url = \"https://...\"`, you may write \\{{cite:<source-id>, https://...}}. The renderer turns the marker into <span class=\"cite\">(<source-id>, <locator>)</span>, and the checker requires the span text to start with the exact source id, a comma, and a locator such as §2 The stream, ch. 4 or https://... A \\{{claim:...}} marker is NOT a citation. Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement. Keep the beat's supported prose, claim markers and citations; do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."}
-              - {role: "user", content: "Attempt 2/3. Failing beat: {{nodes.target2.output.beat}}. Current beat text: {{nodes.target2.output.beat_text}}. Failure source: {{nodes.target2.output.source}}. Failing evidence: {{nodes.target2.output.evidence}}. Reason: {{nodes.target2.output.reason}}. Dossier slice: {{nodes.target2.output.dossier_slice}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. The dossier slice's [[artefact]] note may record capture_status and capture_date: if capture_status is design/planned/proposed/draft/unbuilt, describe the design or proposal and attribute it, never state built/working/as designed, and use capture_date not the observation date; remove process commentary (truncation, word counts, internal spec identifiers or paths, dossier/checker/agent/beat/skill) and never copy an internal open_question note. If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."}
-        - id: apply2
-          kind: action
-          action: blog.review_fix
-          input_template:
             sections: "{{nodes.apply1.output.sections}}"
+            verdict: "{{nodes.editor1.output.output}}"
+        - id: "fix2"
+          kind: "action"
+          action: "agent.run"
+          input_template:
+            max_tool_calls: 20
+            max_turns: 8
+            messages:
+              - content: "You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. Status and date rule: the dossier slice's [[artefact]] note may record capture_status and capture_date; the artefact date is the observation date, never the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, rewrite the failing sentence to describe the design or proposal and attribute it, never stating that the mechanism is built, works, is live, implemented, deployed or 'works as designed'; use capture_date when a document date is stated and never call the observation date the document date. Process rule: remove every process commentary sentence (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read/fetched/could not be read); state a gap only as an honest limit of the evidence and never copy an internal open_question note. When the failing evidence is a process_leak failure, remove the leaked process terms entirely from the replaced beat instead of keeping the sentence with an explanation, and never reproduce a dossier open_question's process note. CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span` — you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source. The marker format is \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} copied from the Dossier slice (for a secondary source never write ch. N; for a primary source use \\{{cite:<source-id>, ch. N, pp. X–Y}}). Do not copy the file path into the marker. A claim whose `sections` locator is a conveyor repository path (for example `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`) is a conveyor artefact claim, never an external source citation: NEVER derive a section citation from a repository-path claim (`do not write` \\{{cite:imai-gemba-kaizen, §2 The stream}} from a repository-path section); use the slice's captured external `url = \"https://...\"` as \\{{cite:<source-id>, https://...}} when it is a captured external URL, or cite the repository document by its repository path or typed artefact ref with its \\{{claim:<stable-id>}} marker, and never invent a locator. For a captured external section heading such as `sections = \"§2 The stream\"`, write \\{{cite:imai-gemba-kaizen, §2 The stream}}; if the slice gives `url = \"https://...\"`, you may write \\{{cite:<source-id>, https://...}}. The renderer turns the marker into <span class=\"cite\">(<source-id>, <locator>)</span>, and the checker requires the span text to start with the exact source id, a comma, and a locator such as §2 The stream, ch. 4 or https://... A \\{{claim:...}} marker is NOT a citation. Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement. Exception: a source whose slice claim locator is a repository path has no external section citation; when the slice also carries a captured external `url`, cite that URL, and when it carries none, cite the repository document by its path/artefact ref with its \\{{claim:<stable-id>}} marker and emit no repository-path section citation. Keep the beat's supported prose, claim markers and citations; do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."
+                role: "system"
+              - content: "Attempt 2/3. Failing beat: {{nodes.target2.output.beat}}. Current beat text: {{nodes.target2.output.beat_text}}. Failure source: {{nodes.target2.output.source}}. Failing evidence: {{nodes.target2.output.evidence}}. Reason: {{nodes.target2.output.reason}}. Dossier slice: {{nodes.target2.output.dossier_slice}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. The dossier slice's [[artefact]] note may record capture_status and capture_date: if capture_status is design/planned/proposed/draft/unbuilt, describe the design or proposal and attribute it, never state built/working/as designed, and use capture_date not the observation date; remove process commentary (truncation, word counts, internal spec identifiers or paths, dossier/checker/agent/beat/skill) and never copy an internal open_question note. If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited. Exception: when the source's dossier claim locator is a conveyor repository path (for example `docs/design/GEMBA-WALK-PRESENCE.md §2 The stream`), never write a § citation derived from that path; use the slice's captured external `url = \"https://...\"` as \\{{cite:<source-id>, https://...}} when present (for example `\\{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}`), or cite the repository document by its path or typed artefact ref with its \\{{claim:<stable-id>}} marker when no captured external url exists — never invent a locator. When Failure source is convergence and the Reason names process_leak, remove every leaked process term from the replacement and never copy an internal open_question note. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 300000
+          timeout_ms: 300000
+        - id: "apply2"
+          kind: "action"
+          action: "blog.review_fix"
+          input_template:
             request: "{{nodes.fix2.output.output}}"
-        - id: render2
-          kind: action
-          action: blog.render
+            sections: "{{nodes.apply1.output.sections}}"
+        - id: "render2"
+          kind: "action"
+          action: "blog.render"
           input_template:
             contract: "{{run.inputs.contract}}"
             draft:
-              sections:
-                - {id: "claim", text: "{{nodes.apply2.output.sections.beats.claim}}"}
-                - {id: "classical", text: "{{nodes.apply2.output.sections.beats.classical}}"}
-                - {id: "transfer", text: "{{nodes.apply2.output.sections.beats.transfer}}"}
-                - {id: "mechanism", text: "{{nodes.apply2.output.sections.beats.mechanism}}"}
-                - {id: "evidence", text: "{{nodes.apply2.output.sections.beats.evidence}}"}
-                - {id: "frontier", text: "{{nodes.apply2.output.sections.beats.frontier}}"}
-                - {id: "action", text: "{{nodes.apply2.output.sections.beats.action}}"}
               questions: "{{run.inputs.questions}}"
-        - id: check2
-          kind: action
-          action: blog.check
+              sections:
+                - id: "claim"
+                  text: "{{nodes.apply2.output.sections.beats.claim}}"
+                - id: "classical"
+                  text: "{{nodes.apply2.output.sections.beats.classical}}"
+                - id: "transfer"
+                  text: "{{nodes.apply2.output.sections.beats.transfer}}"
+                - id: "mechanism"
+                  text: "{{nodes.apply2.output.sections.beats.mechanism}}"
+                - id: "evidence"
+                  text: "{{nodes.apply2.output.sections.beats.evidence}}"
+                - id: "frontier"
+                  text: "{{nodes.apply2.output.sections.beats.frontier}}"
+                - id: "action"
+                  text: "{{nodes.apply2.output.sections.beats.action}}"
+        - id: "check2"
+          kind: "action"
+          action: "blog.check"
           input_template:
-            vocabulary: "{{run.inputs.vocabulary}}"
             article:
-              slug: "{{run.inputs.slug}}"
-              source: "{{nodes.render2.output.html}}"
-              og_cards: "{{run.inputs.article.og_cards}}"
               dossier_present: "{{run.inputs.article.dossier_present}}"
               dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: claim_map2
-          kind: action
-          action: blog.claim_map
+              og_cards: "{{run.inputs.article.og_cards}}"
+              slug: "{{run.inputs.slug}}"
+              source: "{{nodes.render2.output.html}}"
+            vocabulary: "{{run.inputs.vocabulary}}"
+        - id: "claim_map2"
+          kind: "action"
+          action: "blog.claim_map"
           input_template:
-            slug: "{{run.inputs.slug}}"
             body: "{{nodes.render2.output.body}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: review_plan2
-          kind: action
-          action: blog.review_plan
+            slug: "{{run.inputs.slug}}"
+        - id: "review_plan2"
+          kind: "action"
+          action: "blog.review_plan"
           input_template:
+            cleared: "{{nodes.converge1.output.cleared}}"
             sentences: "{{nodes.claim_map2.output.sentences}}"
-        - id: review2.ok
-          kind: condition
+        - id: "review2.ok"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{nodes.review_plan2.output.kind}}"
             right: "plan"
-        - id: sentences2
-          kind: loop
+        - id: "sentences2"
+          kind: "loop"
           items: "{{nodes.review_plan2.output.items}}"
           max_iterations: 96
-        - id: verify2
-          kind: action
-          action: agent.run
-          timeout_ms: 600000
+        - id: "verify2"
+          kind: "action"
+          action: "agent.run"
           input_template:
-            model: "local-llm"
-            max_turns: 20
             max_tool_calls: 50
-            timeout_ms: 600000
+            max_turns: 20
             messages:
-              - {role: "system", content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows \"we have not measured this\"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. A sentence is NEVER a non-claim, and must fail, when: (a) it carries process commentary (truncation, extraction, word count, internal spec identifiers or file paths such as SPEC_V2.md, BLOG-SPEC or *.md, dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read) — fail with reason process_leak; (b) it presents design, planned, proposed, draft or unbuilt material as built, working, live, implemented, deployed or 'works as designed'. Each candidate note may record capture_status and capture_date; the candidate date is the observation date, not the document date. A candidate whose note has capture_status design, planned, proposed, draft or unbuilt is design material, not built behaviour: a sentence that attributes it to the design or proposal and uses design language passes, but a sentence that states it as present built fact fails with reason unbuilt_as_built; (c) it states a candidate artefact's observation date (its date field) as the source document's own date while the candidate note's capture_date is different — fail with reason observation_date_as_document_date. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. A literal verdict \"not_a_claim\" is also accepted and clears the sentence."}
-              - {role: "user", content: "Unresolved sentence: {{loops.sentences2.item.text}}. Candidate rows: {{loops.sentences2.item.candidates_text}}. Decide whether a dated artefact supports the sentence. A candidate row's note may carry capture_status and capture_date; the candidate date is the observation date, not the document date. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured) AND carries no process commentary and no unbuilt-as-built claim, answer pass with reason not_a_claim. NEVER pass: a sentence with process commentary (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read or fetched) — fail with reason process_leak; a sentence presenting design/planned/proposed/draft/unbuilt material as built, working, live, implemented, deployed or 'works as designed' when the candidate note's capture_status is design/planned/proposed/draft/unbuilt — fail with reason unbuilt_as_built (a sentence that attributes it to the design or proposal passes); a sentence stating a candidate artefact's observation date as the document date when capture_date differs — fail with reason observation_date_as_document_date. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted."}
-        - id: converge2
-          kind: action
-          action: blog.review_converge
+              - content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows \"we have not measured this\"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. A sentence is NEVER a non-claim, and must fail, when: (a) it carries process commentary (truncation, extraction, word count, internal spec identifiers or file paths such as SPEC_V2.md, BLOG-SPEC or *.md, dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read) — fail with reason process_leak; (b) it presents design, planned, proposed, draft or unbuilt material as built, working, live, implemented, deployed or 'works as designed'. Each candidate note may record capture_status and capture_date; the candidate date is the observation date, not the document date. A candidate whose note has capture_status design, planned, proposed, draft or unbuilt is design material, not built behaviour: a sentence that attributes it to the design or proposal and uses design language passes, but a sentence that states it as present built fact fails with reason unbuilt_as_built; (c) it states a candidate artefact's observation date (its date field) as the source document's own date while the candidate note's capture_date is different — fail with reason observation_date_as_document_date. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. When failing with reason process_leak, name the leaking process term or dossier open_question in `reason` so the fixer and the operator see what leaked. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. A literal verdict \"not_a_claim\" is also accepted and clears the sentence."
+                role: "system"
+              - content: "Unresolved sentence: {{loops.sentences2.item.text}}. Candidate rows: {{loops.sentences2.item.candidates_text}}. Decide whether a dated artefact supports the sentence. A candidate row's note may carry capture_status and capture_date; the candidate date is the observation date, not the document date. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured) AND carries no process commentary and no unbuilt-as-built claim, answer pass with reason not_a_claim. NEVER pass: a sentence with process commentary (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read or fetched) — fail with reason process_leak; a sentence presenting design/planned/proposed/draft/unbuilt material as built, working, live, implemented, deployed or 'works as designed' when the candidate note's capture_status is design/planned/proposed/draft/unbuilt — fail with reason unbuilt_as_built (a sentence that attributes it to the design or proposal passes); a sentence stating a candidate artefact's observation date as the document date when capture_date differs — fail with reason observation_date_as_document_date. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 600000
+          timeout_ms: 600000
+        - id: "converge2"
+          kind: "action"
+          action: "blog.review_converge"
           input_template:
+            cleared: "{{nodes.converge1.output.cleared}}"
             sentences: "{{nodes.claim_map2.output.sentences}}"
             verdicts: "{{loops.sentences2.outputs}}"
-        - id: split_refuse2
-          kind: action
-          action: blog.split_refuse
+        - id: "split_refuse2"
+          kind: "action"
+          action: "blog.split_refuse"
           input_template:
             kind: "{{nodes.review_plan2.output.kind}}"
             sentences: "{{nodes.review_plan2.output.sentences}}"
-        - id: editor2
-          kind: action
-          action: agent.run
-          timeout_ms: 600000
+        - id: "editor2"
+          kind: "action"
+          action: "agent.run"
           input_template:
-            model: "local-llm"
-            max_turns: 20
             max_tool_calls: 50
-            timeout_ms: 600000
+            max_turns: 20
             messages:
-              - {role: "system", content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows and is coherent with the RQ stances), 12 (the first 40 words answer the title), status_fidelity (design/planned/unbuilt material is not presented as built or working and dates match source capture metadata) and process_leak (no process diary or internal machinery vocabulary). Status and date rule: the dossier's [[artefact]] note records capture_status and capture_date; the artefact date is the observation date, not the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, the article must describe the design or proposal and attribute it, never state that the mechanism is built, works, is live, implemented, deployed or 'works as designed', and must never call the observation date the document date; fail row status_fidelity quoting the offending sentence. A document date is the note's capture_date; an older or missing date is not a reason to fail unless the date stated contradicts it. Process rule: the reader never sees our process (BLOG-SPEC §3): fail row process_leak quoting any sentence about truncation, extraction, word count, internal spec identifiers or file paths (SPEC_V2.md, BLOG-SPEC, *.md), dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read. Evidence/RQ rule: fail row evidence when evidence: hypothesis coexists with an RQ stance supports or refutes. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words, status_fidelity, process_leak>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class=\"cite\">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \\{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6, 12, status_fidelity and process_leak as usual."}
-              - {role: "user", content: "Article: {{nodes.render2.output.body}}. First 40 words: {{nodes.check2.output.evidence.first_40_words}}. Manifest sources: {{run.inputs.contract.sources}}. Evidence level: {{run.inputs.contract.evidence}}. RQ stances: {{run.inputs.contract.rqs}}. Published: {{run.inputs.contract.published}}. Dossier (capture metadata in [[artefact]] note): {{run.inputs.dossier_toml}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \\{{cite:<source-id>, ...}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."}
-        - id: recheck2
-          kind: action
-          action: blog.review_recheck
+              - content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows and is coherent with the RQ stances), 12 (the first 40 words answer the title), status_fidelity (design/planned/unbuilt material is not presented as built or working and dates match source capture metadata) and process_leak (no process diary or internal machinery vocabulary). Status and date rule: the dossier's [[artefact]] note records capture_status and capture_date; the artefact date is the observation date, not the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, the article must describe the design or proposal and attribute it, never state that the mechanism is built, works, is live, implemented, deployed or 'works as designed', and must never call the observation date the document date; fail row status_fidelity quoting the offending sentence. A document date is the note's capture_date; an older or missing date is not a reason to fail unless the date stated contradicts it. Process rule: the reader never sees our process (BLOG-SPEC §3): fail row process_leak quoting any sentence about truncation, extraction, word count, internal spec identifiers or file paths (SPEC_V2.md, BLOG-SPEC, *.md), dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read. Evidence/RQ rule: fail row evidence when evidence: hypothesis coexists with an RQ stance supports or refutes. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words, status_fidelity, process_leak>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class=\"cite\">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \\{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6, 12, status_fidelity and process_leak as usual. Repository-path citation rule: a dossier claim whose `sections` locator is a conveyor repository path (for example `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`) is a conveyor artefact claim, never an external source section: never ask for a `§` citation derived from that repository path. A declared source backed by such a claim is cited through its captured external capture URL when the dossier records one (for example `\\{{cite:<source-id>, https://...}}`), or the article cites the repository document by its path or typed artefact ref with its `\\{{claim:<stable-id>}}` marker. If a declared source has only repository-path claims and the dossier records no captured external locator, fail row evidence naming the misattributed source id so review stops at the dossier contract instead of asking for an impossible citation. Dossier process rule: if the dossier's own `[[open_question]]` text carries process commentary (truncation, SPEC_V2.md, word count, what was read), fail row process_leak naming the leaked process term and do not treat it as evidence."
+                role: "system"
+              - content: "Article: {{nodes.render2.output.body}}. First 40 words: {{nodes.check2.output.evidence.first_40_words}}. Manifest sources: {{run.inputs.contract.sources}}. Evidence level: {{run.inputs.contract.evidence}}. RQ stances: {{run.inputs.contract.rqs}}. Published: {{run.inputs.contract.published}}. Dossier (capture metadata in [[artefact]] note): {{run.inputs.dossier_toml}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \\{{cite:<source-id>, ...}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 600000
+          timeout_ms: 600000
+        - id: "recheck2"
+          kind: "action"
+          action: "blog.review_recheck"
           input_template:
-            state: "{{nodes.recheck1.output.state}}"
             check: "{{nodes.check2.output}}"
-            verdict: "{{nodes.editor2.output.output}}"
             convergence: "{{nodes.converge2.output}}"
-        - id: passed2
-          kind: condition
+            state: "{{nodes.recheck1.output.state}}"
+            verdict: "{{nodes.editor2.output.output}}"
+        - id: "passed2"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{nodes.recheck2.output.decision}}"
             right: "Passed"
-        - id: again2
-          kind: condition
+        - id: "again2"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{nodes.recheck2.output.decision}}"
             right: "Recheck"
-        - id: target3
-          kind: action
-          action: blog.review_target
+        - id: "target3"
+          kind: "action"
+          action: "blog.review_target"
           input_template:
-            verdict: "{{nodes.editor2.output.output}}"
-            convergence: "{{nodes.converge2.output}}"
-            check: "{{nodes.check2.output}}"
-            sections: "{{nodes.apply2.output.sections}}"
             beat_slices: "{{run.inputs.beat_slices}}"
+            check: "{{nodes.check2.output}}"
+            convergence: "{{nodes.converge2.output}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: fix3
-          kind: action
-          action: agent.run
-          timeout_ms: 300000
-          input_template:
-            model: "local-llm"
-            max_turns: 8
-            max_tool_calls: 20
-            timeout_ms: 300000
-            messages:
-              - {role: "system", content: "You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. Status and date rule: the dossier slice's [[artefact]] note may record capture_status and capture_date; the artefact date is the observation date, never the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, rewrite the failing sentence to describe the design or proposal and attribute it, never stating that the mechanism is built, works, is live, implemented, deployed or 'works as designed'; use capture_date when a document date is stated and never call the observation date the document date. Process rule: remove every process commentary sentence (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read/fetched/could not be read); state a gap only as an honest limit of the evidence and never copy an internal open_question note. CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span` — you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source. The marker format is \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} copied from the Dossier slice (for a secondary source never write ch. N; for a primary source use \\{{cite:<source-id>, ch. N, pp. X–Y}}). Do not copy the file path into the marker: if the slice shows `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`, write \\{{cite:imai-gemba-kaizen, §2 The stream}}; if the slice gives `url = \"https://...\"`, you may write \\{{cite:<source-id>, https://...}}. The renderer turns the marker into <span class=\"cite\">(<source-id>, <locator>)</span>, and the checker requires the span text to start with the exact source id, a comma, and a locator such as §2 The stream, ch. 4 or https://... A \\{{claim:...}} marker is NOT a citation. Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement. Keep the beat's supported prose, claim markers and citations; do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."}
-              - {role: "user", content: "Attempt 3/3. Failing beat: {{nodes.target3.output.beat}}. Current beat text: {{nodes.target3.output.beat_text}}. Failure source: {{nodes.target3.output.source}}. Failing evidence: {{nodes.target3.output.evidence}}. Reason: {{nodes.target3.output.reason}}. Dossier slice: {{nodes.target3.output.dossier_slice}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. The dossier slice's [[artefact]] note may record capture_status and capture_date: if capture_status is design/planned/proposed/draft/unbuilt, describe the design or proposal and attribute it, never state built/working/as designed, and use capture_date not the observation date; remove process commentary (truncation, word counts, internal spec identifiers or paths, dossier/checker/agent/beat/skill) and never copy an internal open_question note. If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."}
-        - id: apply3
-          kind: action
-          action: blog.review_fix
-          input_template:
             sections: "{{nodes.apply2.output.sections}}"
+            verdict: "{{nodes.editor2.output.output}}"
+        - id: "fix3"
+          kind: "action"
+          action: "agent.run"
+          input_template:
+            max_tool_calls: 20
+            max_turns: 8
+            messages:
+              - content: "You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. Status and date rule: the dossier slice's [[artefact]] note may record capture_status and capture_date; the artefact date is the observation date, never the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, rewrite the failing sentence to describe the design or proposal and attribute it, never stating that the mechanism is built, works, is live, implemented, deployed or 'works as designed'; use capture_date when a document date is stated and never call the observation date the document date. Process rule: remove every process commentary sentence (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read/fetched/could not be read); state a gap only as an honest limit of the evidence and never copy an internal open_question note. When the failing evidence is a process_leak failure, remove the leaked process terms entirely from the replaced beat instead of keeping the sentence with an explanation, and never reproduce a dossier open_question's process note. CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span` — you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source. The marker format is \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} copied from the Dossier slice (for a secondary source never write ch. N; for a primary source use \\{{cite:<source-id>, ch. N, pp. X–Y}}). Do not copy the file path into the marker. A claim whose `sections` locator is a conveyor repository path (for example `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`) is a conveyor artefact claim, never an external source citation: NEVER derive a section citation from a repository-path claim (`do not write` \\{{cite:imai-gemba-kaizen, §2 The stream}} from a repository-path section); use the slice's captured external `url = \"https://...\"` as \\{{cite:<source-id>, https://...}} when it is a captured external URL, or cite the repository document by its repository path or typed artefact ref with its \\{{claim:<stable-id>}} marker, and never invent a locator. For a captured external section heading such as `sections = \"§2 The stream\"`, write \\{{cite:imai-gemba-kaizen, §2 The stream}}; if the slice gives `url = \"https://...\"`, you may write \\{{cite:<source-id>, https://...}}. The renderer turns the marker into <span class=\"cite\">(<source-id>, <locator>)</span>, and the checker requires the span text to start with the exact source id, a comma, and a locator such as §2 The stream, ch. 4 or https://... A \\{{claim:...}} marker is NOT a citation. Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement. Exception: a source whose slice claim locator is a repository path has no external section citation; when the slice also carries a captured external `url`, cite that URL, and when it carries none, cite the repository document by its path/artefact ref with its \\{{claim:<stable-id>}} marker and emit no repository-path section citation. Keep the beat's supported prose, claim markers and citations; do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."
+                role: "system"
+              - content: "Attempt 3/3. Failing beat: {{nodes.target3.output.beat}}. Current beat text: {{nodes.target3.output.beat_text}}. Failure source: {{nodes.target3.output.source}}. Failing evidence: {{nodes.target3.output.evidence}}. Reason: {{nodes.target3.output.reason}}. Dossier slice: {{nodes.target3.output.dossier_slice}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. The dossier slice's [[artefact]] note may record capture_status and capture_date: if capture_status is design/planned/proposed/draft/unbuilt, describe the design or proposal and attribute it, never state built/working/as designed, and use capture_date not the observation date; remove process commentary (truncation, word counts, internal spec identifiers or paths, dossier/checker/agent/beat/skill) and never copy an internal open_question note. If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited. Exception: when the source's dossier claim locator is a conveyor repository path (for example `docs/design/GEMBA-WALK-PRESENCE.md §2 The stream`), never write a § citation derived from that path; use the slice's captured external `url = \"https://...\"` as \\{{cite:<source-id>, https://...}} when present (for example `\\{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}`), or cite the repository document by its path or typed artefact ref with its \\{{claim:<stable-id>}} marker when no captured external url exists — never invent a locator. When Failure source is convergence and the Reason names process_leak, remove every leaked process term from the replacement and never copy an internal open_question note. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 300000
+          timeout_ms: 300000
+        - id: "apply3"
+          kind: "action"
+          action: "blog.review_fix"
+          input_template:
             request: "{{nodes.fix3.output.output}}"
-        - id: render3
-          kind: action
-          action: blog.render
+            sections: "{{nodes.apply2.output.sections}}"
+        - id: "render3"
+          kind: "action"
+          action: "blog.render"
           input_template:
             contract: "{{run.inputs.contract}}"
             draft:
-              sections:
-                - {id: "claim", text: "{{nodes.apply3.output.sections.beats.claim}}"}
-                - {id: "classical", text: "{{nodes.apply3.output.sections.beats.classical}}"}
-                - {id: "transfer", text: "{{nodes.apply3.output.sections.beats.transfer}}"}
-                - {id: "mechanism", text: "{{nodes.apply3.output.sections.beats.mechanism}}"}
-                - {id: "evidence", text: "{{nodes.apply3.output.sections.beats.evidence}}"}
-                - {id: "frontier", text: "{{nodes.apply3.output.sections.beats.frontier}}"}
-                - {id: "action", text: "{{nodes.apply3.output.sections.beats.action}}"}
               questions: "{{run.inputs.questions}}"
-        - id: check3
-          kind: action
-          action: blog.check
+              sections:
+                - id: "claim"
+                  text: "{{nodes.apply3.output.sections.beats.claim}}"
+                - id: "classical"
+                  text: "{{nodes.apply3.output.sections.beats.classical}}"
+                - id: "transfer"
+                  text: "{{nodes.apply3.output.sections.beats.transfer}}"
+                - id: "mechanism"
+                  text: "{{nodes.apply3.output.sections.beats.mechanism}}"
+                - id: "evidence"
+                  text: "{{nodes.apply3.output.sections.beats.evidence}}"
+                - id: "frontier"
+                  text: "{{nodes.apply3.output.sections.beats.frontier}}"
+                - id: "action"
+                  text: "{{nodes.apply3.output.sections.beats.action}}"
+        - id: "check3"
+          kind: "action"
+          action: "blog.check"
           input_template:
-            vocabulary: "{{run.inputs.vocabulary}}"
             article:
-              slug: "{{run.inputs.slug}}"
-              source: "{{nodes.render3.output.html}}"
-              og_cards: "{{run.inputs.article.og_cards}}"
               dossier_present: "{{run.inputs.article.dossier_present}}"
               dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: claim_map3
-          kind: action
-          action: blog.claim_map
+              og_cards: "{{run.inputs.article.og_cards}}"
+              slug: "{{run.inputs.slug}}"
+              source: "{{nodes.render3.output.html}}"
+            vocabulary: "{{run.inputs.vocabulary}}"
+        - id: "claim_map3"
+          kind: "action"
+          action: "blog.claim_map"
           input_template:
-            slug: "{{run.inputs.slug}}"
             body: "{{nodes.render3.output.body}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: review_plan3
-          kind: action
-          action: blog.review_plan
+            slug: "{{run.inputs.slug}}"
+        - id: "review_plan3"
+          kind: "action"
+          action: "blog.review_plan"
           input_template:
+            cleared: "{{nodes.converge2.output.cleared}}"
             sentences: "{{nodes.claim_map3.output.sentences}}"
-        - id: review3.ok
-          kind: condition
+        - id: "review3.ok"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{nodes.review_plan3.output.kind}}"
             right: "plan"
-        - id: sentences3
-          kind: loop
+        - id: "sentences3"
+          kind: "loop"
           items: "{{nodes.review_plan3.output.items}}"
           max_iterations: 96
-        - id: verify3
-          kind: action
-          action: agent.run
-          timeout_ms: 600000
+        - id: "verify3"
+          kind: "action"
+          action: "agent.run"
           input_template:
-            model: "local-llm"
-            max_turns: 20
             max_tool_calls: 50
-            timeout_ms: 600000
+            max_turns: 20
             messages:
-              - {role: "system", content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows \"we have not measured this\"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. A sentence is NEVER a non-claim, and must fail, when: (a) it carries process commentary (truncation, extraction, word count, internal spec identifiers or file paths such as SPEC_V2.md, BLOG-SPEC or *.md, dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read) — fail with reason process_leak; (b) it presents design, planned, proposed, draft or unbuilt material as built, working, live, implemented, deployed or 'works as designed'. Each candidate note may record capture_status and capture_date; the candidate date is the observation date, not the document date. A candidate whose note has capture_status design, planned, proposed, draft or unbuilt is design material, not built behaviour: a sentence that attributes it to the design or proposal and uses design language passes, but a sentence that states it as present built fact fails with reason unbuilt_as_built; (c) it states a candidate artefact's observation date (its date field) as the source document's own date while the candidate note's capture_date is different — fail with reason observation_date_as_document_date. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. A literal verdict \"not_a_claim\" is also accepted and clears the sentence."}
-              - {role: "user", content: "Unresolved sentence: {{loops.sentences3.item.text}}. Candidate rows: {{loops.sentences3.item.candidates_text}}. Decide whether a dated artefact supports the sentence. A candidate row's note may carry capture_status and capture_date; the candidate date is the observation date, not the document date. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured) AND carries no process commentary and no unbuilt-as-built claim, answer pass with reason not_a_claim. NEVER pass: a sentence with process commentary (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read or fetched) — fail with reason process_leak; a sentence presenting design/planned/proposed/draft/unbuilt material as built, working, live, implemented, deployed or 'works as designed' when the candidate note's capture_status is design/planned/proposed/draft/unbuilt — fail with reason unbuilt_as_built (a sentence that attributes it to the design or proposal passes); a sentence stating a candidate artefact's observation date as the document date when capture_date differs — fail with reason observation_date_as_document_date. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted."}
-        - id: converge3
-          kind: action
-          action: blog.review_converge
+              - content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows \"we have not measured this\"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. A sentence is NEVER a non-claim, and must fail, when: (a) it carries process commentary (truncation, extraction, word count, internal spec identifiers or file paths such as SPEC_V2.md, BLOG-SPEC or *.md, dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read) — fail with reason process_leak; (b) it presents design, planned, proposed, draft or unbuilt material as built, working, live, implemented, deployed or 'works as designed'. Each candidate note may record capture_status and capture_date; the candidate date is the observation date, not the document date. A candidate whose note has capture_status design, planned, proposed, draft or unbuilt is design material, not built behaviour: a sentence that attributes it to the design or proposal and uses design language passes, but a sentence that states it as present built fact fails with reason unbuilt_as_built; (c) it states a candidate artefact's observation date (its date field) as the source document's own date while the candidate note's capture_date is different — fail with reason observation_date_as_document_date. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. When failing with reason process_leak, name the leaking process term or dossier open_question in `reason` so the fixer and the operator see what leaked. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. A literal verdict \"not_a_claim\" is also accepted and clears the sentence."
+                role: "system"
+              - content: "Unresolved sentence: {{loops.sentences3.item.text}}. Candidate rows: {{loops.sentences3.item.candidates_text}}. Decide whether a dated artefact supports the sentence. A candidate row's note may carry capture_status and capture_date; the candidate date is the observation date, not the document date. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured) AND carries no process commentary and no unbuilt-as-built claim, answer pass with reason not_a_claim. NEVER pass: a sentence with process commentary (truncation, extraction, word count, internal spec identifiers or paths such as SPEC_V2.md/BLOG-SPEC/*.md, dossier, checker, agent, beat, skill, what was read or fetched) — fail with reason process_leak; a sentence presenting design/planned/proposed/draft/unbuilt material as built, working, live, implemented, deployed or 'works as designed' when the candidate note's capture_status is design/planned/proposed/draft/unbuilt — fail with reason unbuilt_as_built (a sentence that attributes it to the design or proposal passes); a sentence stating a candidate artefact's observation date as the document date when capture_date differs — fail with reason observation_date_as_document_date. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 600000
+          timeout_ms: 600000
+        - id: "converge3"
+          kind: "action"
+          action: "blog.review_converge"
           input_template:
+            cleared: "{{nodes.converge2.output.cleared}}"
             sentences: "{{nodes.claim_map3.output.sentences}}"
             verdicts: "{{loops.sentences3.outputs}}"
-        - id: split_refuse3
-          kind: action
-          action: blog.split_refuse
+        - id: "split_refuse3"
+          kind: "action"
+          action: "blog.split_refuse"
           input_template:
             kind: "{{nodes.review_plan3.output.kind}}"
             sentences: "{{nodes.review_plan3.output.sentences}}"
-        - id: editor3
-          kind: action
-          action: agent.run
-          timeout_ms: 600000
+        - id: "editor3"
+          kind: "action"
+          action: "agent.run"
           input_template:
-            model: "local-llm"
-            max_turns: 20
             max_tool_calls: 50
-            timeout_ms: 600000
+            max_turns: 20
             messages:
-              - {role: "system", content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows and is coherent with the RQ stances), 12 (the first 40 words answer the title), status_fidelity (design/planned/unbuilt material is not presented as built or working and dates match source capture metadata) and process_leak (no process diary or internal machinery vocabulary). Status and date rule: the dossier's [[artefact]] note records capture_status and capture_date; the artefact date is the observation date, not the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, the article must describe the design or proposal and attribute it, never state that the mechanism is built, works, is live, implemented, deployed or 'works as designed', and must never call the observation date the document date; fail row status_fidelity quoting the offending sentence. A document date is the note's capture_date; an older or missing date is not a reason to fail unless the date stated contradicts it. Process rule: the reader never sees our process (BLOG-SPEC §3): fail row process_leak quoting any sentence about truncation, extraction, word count, internal spec identifiers or file paths (SPEC_V2.md, BLOG-SPEC, *.md), dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read. Evidence/RQ rule: fail row evidence when evidence: hypothesis coexists with an RQ stance supports or refutes. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words, status_fidelity, process_leak>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class=\"cite\">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \\{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6, 12, status_fidelity and process_leak as usual."}
-              - {role: "user", content: "Article: {{nodes.render3.output.body}}. First 40 words: {{nodes.check3.output.evidence.first_40_words}}. Manifest sources: {{run.inputs.contract.sources}}. Evidence level: {{run.inputs.contract.evidence}}. RQ stances: {{run.inputs.contract.rqs}}. Published: {{run.inputs.contract.published}}. Dossier (capture metadata in [[artefact]] note): {{run.inputs.dossier_toml}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \\{{cite:<source-id>, ...}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."}
-        - id: recheck3
-          kind: action
-          action: blog.review_recheck
+              - content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows and is coherent with the RQ stances), 12 (the first 40 words answer the title), status_fidelity (design/planned/unbuilt material is not presented as built or working and dates match source capture metadata) and process_leak (no process diary or internal machinery vocabulary). Status and date rule: the dossier's [[artefact]] note records capture_status and capture_date; the artefact date is the observation date, not the document's own date. If capture_status is design, planned, proposed, draft or unbuilt, the article must describe the design or proposal and attribute it, never state that the mechanism is built, works, is live, implemented, deployed or 'works as designed', and must never call the observation date the document date; fail row status_fidelity quoting the offending sentence. A document date is the note's capture_date; an older or missing date is not a reason to fail unless the date stated contradicts it. Process rule: the reader never sees our process (BLOG-SPEC §3): fail row process_leak quoting any sentence about truncation, extraction, word count, internal spec identifiers or file paths (SPEC_V2.md, BLOG-SPEC, *.md), dossier, checker, agent, beat or skill, or what was read, fetched, checked or could not be read. Evidence/RQ rule: fail row evidence when evidence: hypothesis coexists with an RQ stance supports or refutes. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words, status_fidelity, process_leak>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \\{{cite:<source-id>, § <heading>}} or \\{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class=\"cite\">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \\{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6, 12, status_fidelity and process_leak as usual. Repository-path citation rule: a dossier claim whose `sections` locator is a conveyor repository path (for example `sections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"`) is a conveyor artefact claim, never an external source section: never ask for a `§` citation derived from that repository path. A declared source backed by such a claim is cited through its captured external capture URL when the dossier records one (for example `\\{{cite:<source-id>, https://...}}`), or the article cites the repository document by its path or typed artefact ref with its `\\{{claim:<stable-id>}}` marker. If a declared source has only repository-path claims and the dossier records no captured external locator, fail row evidence naming the misattributed source id so review stops at the dossier contract instead of asking for an impossible citation. Dossier process rule: if the dossier's own `[[open_question]]` text carries process commentary (truncation, SPEC_V2.md, word count, what was read), fail row process_leak naming the leaked process term and do not treat it as evidence."
+                role: "system"
+              - content: "Article: {{nodes.render3.output.body}}. First 40 words: {{nodes.check3.output.evidence.first_40_words}}. Manifest sources: {{run.inputs.contract.sources}}. Evidence level: {{run.inputs.contract.evidence}}. RQ stances: {{run.inputs.contract.rqs}}. Published: {{run.inputs.contract.published}}. Dossier (capture metadata in [[artefact]] note): {{run.inputs.dossier_toml}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \\{{cite:<source-id>, ...}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
+                role: "user"
+            model: "local-llm"
+            timeout_ms: 600000
+          timeout_ms: 600000
+        - id: "recheck3"
+          kind: "action"
+          action: "blog.review_recheck"
           input_template:
-            state: "{{nodes.recheck2.output.state}}"
             check: "{{nodes.check3.output}}"
-            verdict: "{{nodes.editor3.output.output}}"
             convergence: "{{nodes.converge3.output}}"
-        - id: passed3
-          kind: condition
+            state: "{{nodes.recheck2.output.state}}"
+            verdict: "{{nodes.editor3.output.output}}"
+        - id: "passed3"
+          kind: "condition"
           predicate:
             op: "eq"
             left: "{{nodes.recheck3.output.decision}}"
             right: "Passed"
-        - id: split_refuse
-          kind: action
-          action: blog.split_refuse
+        - id: "split_refuse"
+          kind: "action"
+          action: "blog.split_refuse"
           input_template:
             kind: "{{steps.3.output.kind}}"
             sentences: "{{steps.3.output.sentences}}"
-        - id: terminal_refuse1
-          kind: action
-          action: blog.split_refuse
+        - id: "terminal_refuse1"
+          kind: "action"
+          action: "blog.split_refuse"
           input_template:
             code: "review_terminal"
-            last_verdict: "{{nodes.recheck1.output.decision.Terminal.last_verdict}}"
             detail: "{{nodes.recheck1.output.decision.Terminal.finding}}"
-        - id: terminal_refuse2
-          kind: action
-          action: blog.split_refuse
+            last_verdict: "{{nodes.recheck1.output.decision.Terminal.last_verdict}}"
+        - id: "terminal_refuse2"
+          kind: "action"
+          action: "blog.split_refuse"
           input_template:
             code: "review_terminal"
-            last_verdict: "{{nodes.recheck2.output.decision.Terminal.last_verdict}}"
             detail: "{{nodes.recheck2.output.decision.Terminal.finding}}"
-        - id: terminal_refuse3
-          kind: action
-          action: blog.split_refuse
+            last_verdict: "{{nodes.recheck2.output.decision.Terminal.last_verdict}}"
+        - id: "terminal_refuse3"
+          kind: "action"
+          action: "blog.split_refuse"
           input_template:
             code: "review_terminal"
-            last_verdict: "{{nodes.recheck3.output.decision.Terminal.last_verdict}}"
             detail: "{{nodes.recheck3.output.decision.Terminal.finding}}"
-        - id: render_final1
-          kind: action
-          action: blog.render
+            last_verdict: "{{nodes.recheck3.output.decision.Terminal.last_verdict}}"
+        - id: "render_final1"
+          kind: "action"
+          action: "blog.render"
           input_template:
             contract: "{{run.inputs.contract}}"
             draft:
-              sections:
-                - {id: "claim", text: "{{nodes.apply1.output.sections.beats.claim}}"}
-                - {id: "classical", text: "{{nodes.apply1.output.sections.beats.classical}}"}
-                - {id: "transfer", text: "{{nodes.apply1.output.sections.beats.transfer}}"}
-                - {id: "mechanism", text: "{{nodes.apply1.output.sections.beats.mechanism}}"}
-                - {id: "evidence", text: "{{nodes.apply1.output.sections.beats.evidence}}"}
-                - {id: "frontier", text: "{{nodes.apply1.output.sections.beats.frontier}}"}
-                - {id: "action", text: "{{nodes.apply1.output.sections.beats.action}}"}
               questions: "{{run.inputs.questions}}"
-        - id: render_final2
-          kind: action
-          action: blog.render
+              sections:
+                - id: "claim"
+                  text: "{{nodes.apply1.output.sections.beats.claim}}"
+                - id: "classical"
+                  text: "{{nodes.apply1.output.sections.beats.classical}}"
+                - id: "transfer"
+                  text: "{{nodes.apply1.output.sections.beats.transfer}}"
+                - id: "mechanism"
+                  text: "{{nodes.apply1.output.sections.beats.mechanism}}"
+                - id: "evidence"
+                  text: "{{nodes.apply1.output.sections.beats.evidence}}"
+                - id: "frontier"
+                  text: "{{nodes.apply1.output.sections.beats.frontier}}"
+                - id: "action"
+                  text: "{{nodes.apply1.output.sections.beats.action}}"
+        - id: "render_final2"
+          kind: "action"
+          action: "blog.render"
           input_template:
             contract: "{{run.inputs.contract}}"
             draft:
-              sections:
-                - {id: "claim", text: "{{nodes.apply2.output.sections.beats.claim}}"}
-                - {id: "classical", text: "{{nodes.apply2.output.sections.beats.classical}}"}
-                - {id: "transfer", text: "{{nodes.apply2.output.sections.beats.transfer}}"}
-                - {id: "mechanism", text: "{{nodes.apply2.output.sections.beats.mechanism}}"}
-                - {id: "evidence", text: "{{nodes.apply2.output.sections.beats.evidence}}"}
-                - {id: "frontier", text: "{{nodes.apply2.output.sections.beats.frontier}}"}
-                - {id: "action", text: "{{nodes.apply2.output.sections.beats.action}}"}
               questions: "{{run.inputs.questions}}"
-        - id: render_final3
-          kind: action
-          action: blog.render
+              sections:
+                - id: "claim"
+                  text: "{{nodes.apply2.output.sections.beats.claim}}"
+                - id: "classical"
+                  text: "{{nodes.apply2.output.sections.beats.classical}}"
+                - id: "transfer"
+                  text: "{{nodes.apply2.output.sections.beats.transfer}}"
+                - id: "mechanism"
+                  text: "{{nodes.apply2.output.sections.beats.mechanism}}"
+                - id: "evidence"
+                  text: "{{nodes.apply2.output.sections.beats.evidence}}"
+                - id: "frontier"
+                  text: "{{nodes.apply2.output.sections.beats.frontier}}"
+                - id: "action"
+                  text: "{{nodes.apply2.output.sections.beats.action}}"
+        - id: "render_final3"
+          kind: "action"
+          action: "blog.render"
           input_template:
             contract: "{{run.inputs.contract}}"
             draft:
-              sections:
-                - {id: "claim", text: "{{nodes.apply3.output.sections.beats.claim}}"}
-                - {id: "classical", text: "{{nodes.apply3.output.sections.beats.classical}}"}
-                - {id: "transfer", text: "{{nodes.apply3.output.sections.beats.transfer}}"}
-                - {id: "mechanism", text: "{{nodes.apply3.output.sections.beats.mechanism}}"}
-                - {id: "evidence", text: "{{nodes.apply3.output.sections.beats.evidence}}"}
-                - {id: "frontier", text: "{{nodes.apply3.output.sections.beats.frontier}}"}
-                - {id: "action", text: "{{nodes.apply3.output.sections.beats.action}}"}
               questions: "{{run.inputs.questions}}"
-        - id: certify_final1
-          kind: action
-          action: blog.review_certify
+              sections:
+                - id: "claim"
+                  text: "{{nodes.apply3.output.sections.beats.claim}}"
+                - id: "classical"
+                  text: "{{nodes.apply3.output.sections.beats.classical}}"
+                - id: "transfer"
+                  text: "{{nodes.apply3.output.sections.beats.transfer}}"
+                - id: "mechanism"
+                  text: "{{nodes.apply3.output.sections.beats.mechanism}}"
+                - id: "evidence"
+                  text: "{{nodes.apply3.output.sections.beats.evidence}}"
+                - id: "frontier"
+                  text: "{{nodes.apply3.output.sections.beats.frontier}}"
+                - id: "action"
+                  text: "{{nodes.apply3.output.sections.beats.action}}"
+        - id: "certify_final1"
+          kind: "action"
+          action: "blog.review_certify"
           input_template:
-            writer_run: "{{run.inputs.writer_run}}"
-            verifier_run: "{{run.id}}"
-            verdict: "{{nodes.editor1.output.output}}"
             convergence: "{{nodes.converge1.output}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: certify_final2
-          kind: action
-          action: blog.review_certify
-          input_template:
-            writer_run: "{{run.inputs.writer_run}}"
+            verdict: "{{nodes.editor1.output.output}}"
             verifier_run: "{{run.id}}"
-            verdict: "{{nodes.editor2.output.output}}"
+            writer_run: "{{run.inputs.writer_run}}"
+        - id: "certify_final2"
+          kind: "action"
+          action: "blog.review_certify"
+          input_template:
             convergence: "{{nodes.converge2.output}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
-        - id: certify_final3
-          kind: action
-          action: blog.review_certify
-          input_template:
-            writer_run: "{{run.inputs.writer_run}}"
+            verdict: "{{nodes.editor2.output.output}}"
             verifier_run: "{{run.id}}"
-            verdict: "{{nodes.editor3.output.output}}"
+            writer_run: "{{run.inputs.writer_run}}"
+        - id: "certify_final3"
+          kind: "action"
+          action: "blog.review_certify"
+          input_template:
             convergence: "{{nodes.converge3.output}}"
             dossier_toml: "{{run.inputs.dossier_toml}}"
+            verdict: "{{nodes.editor3.output.output}}"
+            verifier_run: "{{run.id}}"
+            writer_run: "{{run.inputs.writer_run}}"
       edges:
-        - {from: check, to: claim_map}
-        - {from: claim_map, to: review_plan}
-        - {from: review_plan, to: review.ok}
-        - {from: review.ok, to: sentences, when: "true"}
-        - {from: review.ok, to: split_refuse, when: "false"}
-        - {from: sentences, to: verify, when: "each"}
-        - {from: verify, to: sentences}
-        - {from: sentences, to: converge, when: "done"}
-        - {from: converge, to: editor}
-        - {from: editor, to: certify}
-        - {from: certify, to: clean}
-        - {from: clean, to: render_clean, when: "true"}
-        - {from: clean, to: fixable, when: "false"}
-        - {from: fixable, to: target1, when: "true"}
-        - {from: fixable, to: unaccepted_refuse, when: "false"}
-        - {from: target1, to: fix1}
-        - {from: fix1, to: apply1}
-        - {from: apply1, to: render1}
-        - {from: render1, to: check1}
-        - {from: check1, to: claim_map1}
-        - {from: claim_map1, to: review_plan1}
-        - {from: review_plan1, to: review1.ok}
-        - {from: review1.ok, to: sentences1, when: "true"}
-        - {from: review1.ok, to: split_refuse1, when: "false"}
-        - {from: sentences1, to: verify1, when: "each"}
-        - {from: verify1, to: sentences1}
-        - {from: sentences1, to: converge1, when: "done"}
-        - {from: converge1, to: editor1}
-        - {from: editor1, to: recheck1}
-        - {from: recheck1, to: passed1}
-        - {from: passed1, to: certify_final1, when: "true"}
-        - {from: certify_final1, to: render_final1}
-        - {from: passed1, to: again1, when: "false"}
-        - {from: again1, to: target2, when: "true"}
-        - {from: again1, to: terminal_refuse1, when: "false"}
-        - {from: target2, to: fix2}
-        - {from: fix2, to: apply2}
-        - {from: apply2, to: render2}
-        - {from: render2, to: check2}
-        - {from: check2, to: claim_map2}
-        - {from: claim_map2, to: review_plan2}
-        - {from: review_plan2, to: review2.ok}
-        - {from: review2.ok, to: sentences2, when: "true"}
-        - {from: review2.ok, to: split_refuse2, when: "false"}
-        - {from: sentences2, to: verify2, when: "each"}
-        - {from: verify2, to: sentences2}
-        - {from: sentences2, to: converge2, when: "done"}
-        - {from: converge2, to: editor2}
-        - {from: editor2, to: recheck2}
-        - {from: recheck2, to: passed2}
-        - {from: passed2, to: certify_final2, when: "true"}
-        - {from: certify_final2, to: render_final2}
-        - {from: passed2, to: again2, when: "false"}
-        - {from: again2, to: target3, when: "true"}
-        - {from: again2, to: terminal_refuse2, when: "false"}
-        - {from: target3, to: fix3}
-        - {from: fix3, to: apply3}
-        - {from: apply3, to: render3}
-        - {from: render3, to: check3}
-        - {from: check3, to: claim_map3}
-        - {from: claim_map3, to: review_plan3}
-        - {from: review_plan3, to: review3.ok}
-        - {from: review3.ok, to: sentences3, when: "true"}
-        - {from: review3.ok, to: split_refuse3, when: "false"}
-        - {from: sentences3, to: verify3, when: "each"}
-        - {from: verify3, to: sentences3}
-        - {from: sentences3, to: converge3, when: "done"}
-        - {from: converge3, to: editor3}
-        - {from: editor3, to: recheck3}
-        - {from: recheck3, to: passed3}
-        - {from: passed3, to: certify_final3, when: "true"}
-        - {from: certify_final3, to: render_final3}
-        - {from: passed3, to: terminal_refuse3, when: "false"}
+        - from: "check"
+          to: "claim_map"
+        - from: "claim_map"
+          to: "review_plan"
+        - from: "review_plan"
+          to: "review.ok"
+        - from: "review.ok"
+          to: "sentences"
+          when: "true"
+        - from: "review.ok"
+          to: "split_refuse"
+          when: "false"
+        - from: "sentences"
+          to: "verify"
+          when: "each"
+        - from: "verify"
+          to: "sentences"
+        - from: "sentences"
+          to: "converge"
+          when: "done"
+        - from: "converge"
+          to: "editor"
+        - from: "editor"
+          to: "certify"
+        - from: "certify"
+          to: "clean"
+        - from: "clean"
+          to: "render_clean"
+          when: "true"
+        - from: "clean"
+          to: "fixable"
+          when: "false"
+        - from: "fixable"
+          to: "target1"
+          when: "true"
+        - from: "fixable"
+          to: "unaccepted_refuse"
+          when: "false"
+        - from: "target1"
+          to: "fix1"
+        - from: "fix1"
+          to: "apply1"
+        - from: "apply1"
+          to: "render1"
+        - from: "render1"
+          to: "check1"
+        - from: "check1"
+          to: "claim_map1"
+        - from: "claim_map1"
+          to: "review_plan1"
+        - from: "review_plan1"
+          to: "review1.ok"
+        - from: "review1.ok"
+          to: "sentences1"
+          when: "true"
+        - from: "review1.ok"
+          to: "split_refuse1"
+          when: "false"
+        - from: "sentences1"
+          to: "verify1"
+          when: "each"
+        - from: "verify1"
+          to: "sentences1"
+        - from: "sentences1"
+          to: "converge1"
+          when: "done"
+        - from: "converge1"
+          to: "editor1"
+        - from: "editor1"
+          to: "recheck1"
+        - from: "recheck1"
+          to: "passed1"
+        - from: "passed1"
+          to: "certify_final1"
+          when: "true"
+        - from: "certify_final1"
+          to: "render_final1"
+        - from: "passed1"
+          to: "again1"
+          when: "false"
+        - from: "again1"
+          to: "target2"
+          when: "true"
+        - from: "again1"
+          to: "terminal_refuse1"
+          when: "false"
+        - from: "target2"
+          to: "fix2"
+        - from: "fix2"
+          to: "apply2"
+        - from: "apply2"
+          to: "render2"
+        - from: "render2"
+          to: "check2"
+        - from: "check2"
+          to: "claim_map2"
+        - from: "claim_map2"
+          to: "review_plan2"
+        - from: "review_plan2"
+          to: "review2.ok"
+        - from: "review2.ok"
+          to: "sentences2"
+          when: "true"
+        - from: "review2.ok"
+          to: "split_refuse2"
+          when: "false"
+        - from: "sentences2"
+          to: "verify2"
+          when: "each"
+        - from: "verify2"
+          to: "sentences2"
+        - from: "sentences2"
+          to: "converge2"
+          when: "done"
+        - from: "converge2"
+          to: "editor2"
+        - from: "editor2"
+          to: "recheck2"
+        - from: "recheck2"
+          to: "passed2"
+        - from: "passed2"
+          to: "certify_final2"
+          when: "true"
+        - from: "certify_final2"
+          to: "render_final2"
+        - from: "passed2"
+          to: "again2"
+          when: "false"
+        - from: "again2"
+          to: "target3"
+          when: "true"
+        - from: "again2"
+          to: "terminal_refuse2"
+          when: "false"
+        - from: "target3"
+          to: "fix3"
+        - from: "fix3"
+          to: "apply3"
+        - from: "apply3"
+          to: "render3"
+        - from: "render3"
+          to: "check3"
+        - from: "check3"
+          to: "claim_map3"
+        - from: "claim_map3"
+          to: "review_plan3"
+        - from: "review_plan3"
+          to: "review3.ok"
+        - from: "review3.ok"
+          to: "sentences3"
+          when: "true"
+        - from: "review3.ok"
+          to: "split_refuse3"
+          when: "false"
+        - from: "sentences3"
+          to: "verify3"
+          when: "each"
+        - from: "verify3"
+          to: "sentences3"
+        - from: "sentences3"
+          to: "converge3"
+          when: "done"
+        - from: "converge3"
+          to: "editor3"
+        - from: "editor3"
+          to: "recheck3"
+        - from: "recheck3"
+          to: "passed3"
+        - from: "passed3"
+          to: "certify_final3"
+          when: "true"
+        - from: "certify_final3"
+          to: "render_final3"
+        - from: "passed3"
+          to: "terminal_refuse3"
+          when: "false"

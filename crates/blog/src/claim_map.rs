@@ -616,6 +616,50 @@ fn candidate_guard(
     None
 }
 
+/// One dossier open question that itself carries process commentary.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DossierProcessLeak {
+    /// The human row name (`open_question #1`).
+    pub row: String,
+    /// The dossier text that leaks process commentary.
+    pub text: String,
+    /// The process-leak label (`document truncation`, `internal spec identifier`, …).
+    pub leak: &'static str,
+}
+
+/// The first dossier `[[open_question]]` whose text carries process commentary.
+///
+/// The review fixer edits article prose, not the dossier: when a dossier open question leaks
+/// truncation/spec/read commentary the defect belongs to the dossier/research step. Review uses
+/// this deterministic guard to fail fast with `dossier_process_leak` instead of looping the fixer.
+pub fn dossier_process_leak(dossier_toml: &str) -> Option<DossierProcessLeak> {
+    let root: toml::Value = toml::from_str(dossier_toml).ok()?;
+    for (index, question) in root
+        .get("open_question")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let Some(text) = question
+            .get("text")
+            .and_then(toml::Value::as_str)
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+        else {
+            continue;
+        };
+        if let Some(leak) = process_leak_reason(text) {
+            return Some(DossierProcessLeak {
+                row: format!("open_question {}", index + 1),
+                text: text.to_owned(),
+                leak,
+            });
+        }
+    }
+    None
+}
+
 /// A process-leak phrase in visible prose: truncation/extraction/word-count commentary, internal
 /// spec identifiers or paths, and internal machinery vocabulary (BLOG-SPEC §3/§13 row 32).
 pub fn process_leak_reason(visible: &str) -> Option<&'static str> {
