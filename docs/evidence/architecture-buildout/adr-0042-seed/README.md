@@ -44,30 +44,39 @@ to the live record.
 
 ## 2. Prepared live act — live-pending
 
-See [`prepared-live-act.md`](prepared-live-act.md). On the 118-row live-register baseline
-(read-only `decisions.list`, 2026-12-20), a first `scripts/seed-adr-register.py --apply` with the
-now 111-row seed expects `created=3 updated=0 unchanged=108 transitions=6` (adr-0042 and
-spec-d100, each advanced draft → in_review → approved); a second apply writes nothing:
-`created=0 updated=0 unchanged=111 transitions=0`. Actual live read-back remains `live-pending`.
+See [`prepared-live-act.md`](prepared-live-act.md). On the current 119-row published record
+(`bf709b61bf`, `adr-0041` staged; adr-0042 and spec-d100 absent), a first
+`scripts/seed-adr-register.py --apply` with the 111-row seed expects
+`created=2 updated=7 unchanged=102 transitions=4` (adr-0042 + spec-d100 created, two transitions
+each; seven content-mismatched spec rows updated through `decisions.update`); a second apply
+writes nothing: `created=0 updated=0 unchanged=111 transitions=0`. Actual live read-back remains
+`live-pending`.
 
 ## 3. Live-pending reds recorded (not hidden, not fabricated)
 
-The published design-pack snapshot `docs/design/data/artefacts.json` was generated
-2026-12-21T20:41:58.858628+00:00, before ADR 0042 existed; it carries 118 `adr` rows and no `adr-0042` row.
-Until the live row is seeded and the published pack is refreshed from the live record:
+The published design-pack snapshot on `refs/heads/design-pack-data` is now `bf709b61bf`
+(2026-12-22T21:03Z): **119 `adr` rows including `adr-0041`** (approved, version 3, content_sha256
+`6f46321b…`), still no `adr-0042` and no `spec-d100`. **The operator runs the live seed and the
+design-pack-data refresh** (owner decision 2026-12-23); the full command pack, including the
+staging push that unblocks PR CI and the post-merge publisher dispatch, is in
+[`prepared-live-act.md`](prepared-live-act.md) §0–§4. Until the operator runs it:
 
 | Harness | Measured today | Status | Cause |
 |---|---|---|---|
-| `bash scripts/ci/tests/register_review.sh` | exit 1 | live-pending | REGREV.3 runs `check-registers --check` over the published pack; 2 P1 findings `adr_missing_row adr-0041` and `adr_missing_row adr-0042` |
-| `bash scripts/ci/tests/seed_adr_register.sh docs/design/data` | exit 1 | live-pending | the 42-source / 111-row seed is checked against the 118-row published pack; `adr_missing_row adr-0042` |
-| `python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr` | exit 0 with 2 P1 findings `adr_missing_row adr-0041` and `adr_missing_row adr-0042` (118 adr rows) | live-pending | the pack lacks the adr-0042 row until the live seed + pack refresh |
-| `design-pack --data` adr-0042 red | red (as above) | live-pending | carried by the two harnesses above until the live acts run |
+| `bash scripts/ci/tests/register_review.sh` | exit 1 | live-pending | REGREV.3 runs `check-registers --check` over the 119-row pack; 1 P1 finding `adr_missing_row adr-0042` (2 findings on the earlier 118-row snapshot: adr-0041 + adr-0042) |
+| `bash scripts/ci/tests/seed_adr_register.sh docs/design/data` | exit 1 | live-pending | the 42-source / 111-row seed is checked against the published pack; `adr_missing_row adr-0042` |
+| `bash scripts/ci/tests/record_hygiene.sh` | exit 1 | live-pending | REC.1 invokes the seed test above; same finding |
+| `python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr` | exit 0 with 1 P1 finding `adr_missing_row adr-0042` (119 adr rows) | live-pending | the pack lacks the adr-0042 and spec-d100 rows until the live seed + pack refresh |
+| `design-pack --data` adr reds | red (as above) | live-pending | carried by the harnesses above until the live acts run |
 
 These are the honest live-pending reds; no harness assertion is weakened, no published pack file
-is spec-edited, and no receipt is claimed green. After the live apply and pack refresh the
-expected read-back is `adr-0042` present (`kind='adr'`, `status='approved'`, version 3, meta
-content hash `77cc60d0…`), `adr` rows 118 → 120 (adr-0042 plus spec-d100 once both are seeded), and
-`check-registers --only adr` with no `adr_missing_row` or `adr_content_mismatch`.
+is spec-edited, and no receipt is claimed green. The live apply on the current 119-row record
+expects `created=2 updated=7 unchanged=102 transitions=4` (adr-0042 + spec-d100 created; seven
+content-mismatched spec rows updated); after the operator's staging push the expected read-back
+is `adr-0041` (`6f46321b…`), `adr-0042` (`77cc60d0…`, approved, version 3) and `spec-d100`
+(`880035c3…`, approved), **121 `adr` rows**, `check-registers --only adr` with no `adr_missing_row`
+or `adr_content_mismatch`, and `d100_live_register.sh` accepting the 119-row intermediate and
+121-row executed states.
 
 ## 4. What is not claimed
 
