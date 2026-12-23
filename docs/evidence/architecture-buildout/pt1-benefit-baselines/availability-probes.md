@@ -57,7 +57,7 @@ Result: `(no matching pod)`. No old-practice application pod is present in the c
 | w2v `run_usage` table (`cost_usd`) | `~/Movies/nonagenticai/w2v_orchestrator/src/database/models.py:1414` (`RunUsage`), `:1474` (`cost_usd`) | schema definition only; no rows |
 | w2v metering writer | `~/Movies/nonagenticai/w2v_orchestrator/src/services/llm/metering.py:122`, `:160`, `:183` | writes `RunUsage` rows; no metered data locally |
 | conveyor `inference_usage.report` | `crates/actions/src/inference/usage.rs:15` | registered action, `effect = "read"` |
-| conveyor `billing.rollup` | `crates/actions/src/integrations/external.rs:2477` | registered action, `effect = "read"` (the issue baseline cites `:276` on main@6638; line moved on this branch) |
+| conveyor `billing.rollup` | `crates/actions/src/integrations/external.rs:2496` | registered action, `effect = "read"` (the issue baseline cites `:276` on main@6638; line moved on this branch) |
 
 ## 5. Local committed read-only data snapshot (`docs/design/data/`, generated_at 2026-12-21T08:18:20Z)
 

@@ -62,7 +62,7 @@
         "metrics": ["metrics.flow", "metrics.job", "metrics.maturity", "metrics.predictability", "metrics.programme", "metrics.reconcile", "metrics.reconciliation", "metrics.threshold_get", "metrics.threshold_update", "metrics.usage"]
       },
       "baselines_actions": ["baselines.get", "baselines.list", "baselines.take"],
-      "baselines_note": "plan-spine project/programme baseline actions (crates/actions/src/spine/mod.rs:2063,2183,2207; migrations/0044_plan_spine.sql:70,203), unrelated to process-performance baseline"
+      "baselines_note": "plan-spine project/programme baseline actions (crates/actions/src/spine/mod.rs:2090,2210,2234; migrations/0044_plan_spine.sql:70,203), unrelated to process-performance baseline"
     },
     "migrations": {
       "file_count": 240,

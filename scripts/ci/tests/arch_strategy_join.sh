@@ -94,6 +94,7 @@ ROOT = Path.cwd()
 ERRORS = []
 
 MIGRATION_REL = "migrations/0270_strategy_architecture_join.sql"
+GTM_MIGRATION_REL = "migrations/0249_gtm_engine.sql"
 MIGRATE_RS_REL = "crates/store/src/migrate.rs"
 CATALOGUE_REL = "docs/design/architecture/data-entities.json"
 DOC_REL = "docs/design/architecture/data-architecture.md"
@@ -201,9 +202,15 @@ def balanced_block(src, open_index):
 
 
 # ── CU4.1 ────────────────────────────────────────────────────────────────────────────────
-CU41_EXPECTED = [
+# The programme/project tenant-composite unique keys are created in 0249 (the GTM engine
+# migration that first references them); 0270 adds only the portfolio key and must not re-add
+# the two earlier keys (a duplicate ALTER would fail a fresh migrate).
+CU41_EARLY_KEYS = (
     "ALTER TABLE programme ADD CONSTRAINT programme_tenant_id_key UNIQUE (tenant_id, id)",
     "ALTER TABLE project ADD CONSTRAINT project_tenant_id_key UNIQUE (tenant_id, id)",
+)
+
+CU41_EXPECTED = [
     "ALTER TABLE portfolio ADD CONSTRAINT portfolio_tenant_id_key UNIQUE (tenant_id, id)",
     "ALTER TABLE model ADD COLUMN programme_id uuid, ADD COLUMN portfolio_id uuid",
     "ALTER TABLE model DROP CONSTRAINT model_project_fk",
@@ -247,11 +254,22 @@ CU41_EXPECTED = [
 ]
 
 
-def cu41_errors(sql, migrate_src):
+def cu41_errors(sql, migrate_src, early_sql=""):
     errs = []
     for expected in CU41_EXPECTED:
         if expected not in sql:
             errs.append(f"migration omits {expected!r}")
+    for expected in CU41_EARLY_KEYS:
+        if expected not in early_sql:
+            errs.append(f"{GTM_MIGRATION_REL} omits {expected!r}")
+        elif expected in sql:
+            errs.append(f"migration re-adds {expected!r} already created by {GTM_MIGRATION_REL}")
+    # The keys must precede the first tenant-composite FK that references them in 0249.
+    for table in ("programme", "project"):
+        key = f"ALTER TABLE {table} ADD CONSTRAINT {table}_tenant_id_key UNIQUE (tenant_id, id)"
+        ref = f"REFERENCES {table} (tenant_id, id)"
+        if key in early_sql and ref in early_sql and early_sql.index(key) > early_sql.index(ref):
+            errs.append(f"0249 references {table} (tenant_id, id) before creating its unique key")
     if re.search(r"\bCREATE\s+TABLE\b", sql, re.I):
         errs.append("migration must not create a new table")
     if re.search(r"\bDROP\s+TABLE\b", sql, re.I):
@@ -767,9 +785,11 @@ def cu48_errors(lead_src, other_tests):
 # ── dispatch ──────────────────────────────────────────────────────────────────────────────
 if tag == "CU4.1":
     migration = read(MIGRATION_REL)
+    early_migration = read(GTM_MIGRATION_REL)
     migrate_src = read(MIGRATE_RS_REL)
     sql = sql_norm(migration)
-    problems = cu41_errors(sql, migrate_src)
+    early_sql = sql_norm(early_migration)
+    problems = cu41_errors(sql, migrate_src, early_sql)
     for problem in problems:
         error(problem)
     # Negative fixtures: each mutation must be refused.
@@ -780,10 +800,6 @@ if tag == "CU4.1":
                 "(tenant_id, project_id) REFERENCES project (tenant_id, id)",
                 "(project_id) REFERENCES project (id)",
             ),
-        ),
-        (
-            "missing programme_tenant_id_key",
-            re.sub(r"ALTER TABLE programme ADD CONSTRAINT programme_tenant_id_key[^;]*;", "", sql),
         ),
         (
             "missing model at-most-one CHECK",
@@ -801,8 +817,18 @@ if tag == "CU4.1":
         ),
     ]
     for label, mutant in mutants:
-        if not cu41_errors(mutant, migrate_src):
+        if not cu41_errors(mutant, migrate_src, early_sql):
             error(f"negative fixture: cu41_errors accepted {label}")
+    if not cu41_errors(
+        sql,
+        migrate_src,
+        re.sub(r"ALTER TABLE programme ADD CONSTRAINT programme_tenant_id_key[^;]*;", "", early_sql),
+    ):
+        error("negative fixture: cu41_errors accepted a chain missing programme_tenant_id_key")
+    if not cu41_errors(
+        sql + f" {CU41_EARLY_KEYS[0]};", migrate_src, early_sql
+    ):
+        error("negative fixture: cu41_errors accepted 0270 re-adding programme_tenant_id_key")
     code, out = run(["python3", "scripts/check-migration-ledger.py", "--check"])
     if code != 0:
         error(f"check-migration-ledger.py --check exited {code}: {out.strip()}")
@@ -1146,9 +1172,10 @@ if ERRORS:
 
 if tag == "CU4.1":
     print(
-        "ok: CU4.1 migration 0270_strategy_architecture_join.sql carries the tenant-composite "
-        "unique keys, the nullable model/strategy_set/campaign anchors, the composite "
-        "model_project_fk, the at-most-one CHECKs and the partial indexes; no table is added; "
+        "ok: CU4.1 migrations 0249/0270 carry the tenant-composite unique keys (programme and "
+        "project at 0249 before their first FK, portfolio at 0270), the nullable "
+        "model/strategy_set/campaign anchors, the composite model_project_fk, the at-most-one "
+        "CHECKs and the partial indexes; no table is added; "
         "the migrate.rs ledger names (270, \"strategy architecture join\") and "
         "check-migration-ledger.py --check is 0; negative fixtures refused"
     )

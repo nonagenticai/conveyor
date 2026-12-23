@@ -9,16 +9,16 @@
 --
 -- Tenant-composite keys so every new FK carries `tenant_id` (FK checks bypass RLS).
 -- `strategy_set` already carries `strategy_set_tenant_id_key UNIQUE (tenant_id, id)`
--- (0200_strategy_capability.sql); the three other unique keys are added here.
+-- (0200_strategy_capability.sql); `programme_tenant_id_key` and `project_tenant_id_key` are
+-- created earlier by 0249_gtm_engine.sql (their first consumer); `portfolio_tenant_id_key`
+-- is added here.
 -- The three tables already carry ENABLE + FORCE ROW LEVEL SECURITY with `tenant_isolation`
 -- (0009_s08_models.sql, 0200_strategy_capability.sql, 0208_campaign_lead_sales.sql), so no
 -- policy statement is added. Forward only: never edit after this slice closes
 -- (migrations/README.md).
 
 -- ── Tenant-composite unique keys ─────────────────────────────────────────────────────────
--- `strategy_set_tenant_id_key` already exists (0200). These three are free at 0238.
-ALTER TABLE programme ADD CONSTRAINT programme_tenant_id_key UNIQUE (tenant_id, id);
-ALTER TABLE project   ADD CONSTRAINT project_tenant_id_key   UNIQUE (tenant_id, id);
+-- `strategy_set_tenant_id_key` already exists (0200); programme/project were added at 0249.
 ALTER TABLE portfolio ADD CONSTRAINT portfolio_tenant_id_key UNIQUE (tenant_id, id);
 
 -- ── model: programme / portfolio anchors and composite project FK ────────────────────────

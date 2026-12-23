@@ -21,7 +21,7 @@ Measured 2026-12-22 at `lane/architecture-buildout@e7dcfc43d1b8ca15ae94c095b5319
 |---|---|---|
 | Acceptance manifest | `acceptance/programme/C1.toml:30-45` (`C1-baseline-model`, P0) | Requires an `improvements.*` action in `docs/design/data/actions.json` **and** the literal `improvement_baseline` in `migrations/*.sql`; fails with `C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations` (exit 1, measured by running the manifest command directly). |
 | Plan | `docs/plans/maturity/C1-measurement-and-improvement.md:133-140` (§6) and `:148-151` (§7) | `improvement_baseline` and `improvements.baseline_upsert|get|list` are **"Proposed (not built; the name is the plan's)"**, gated on C1-D1 first proving the live schema cannot express the baseline by composition. |
-| Receipt | `docs/evidence/rework/C1.json:27-35,139` | Recorded verdict is red for the same reason. `docs/evidence/claims.json:3492` records `UNPROVEN` with that failure. |
+| Receipt | `docs/evidence/rework/C1.json:27-35,139` | Recorded verdict is red for the same reason. `docs/evidence/claims.json:3671` records `UNPROVEN` with that failure. |
 | Plan's own reuse bias | `docs/plans/maturity/C1-measurement-and-improvement.md:22-24, 60, 126-131, 144-146` | "Reuse, no new store"; "Existing families only"; baseline rows are existing instruments. |
 
 Measured counts at HEAD:
@@ -120,14 +120,14 @@ migration, API invocation, database write or Rust compile/runtime verdict is cla
 - `scripts/ci/tests/c1_baseline_model_decision.sh` — static scenarios C1BL.1 and C1BL.2 (the
   C1-baseline-model command passes statically once the generated registry snapshot contains the
   three source-declared actions; negative fixtures refused).
-- Main-thread wiring is present at HEAD: `pub mod improvements;` in `crates/actions/src/lib.rs:108`
-  and `crates/store/src/lib.rs:262`; migration ledger entry `(250, "improvement baseline")` in
-  `crates/store/src/migrate.rs:1023`; `improvement_baseline` in the append-only revoke list of
+- Main-thread wiring is present at HEAD: `pub mod improvements;` in `crates/actions/src/lib.rs:113`
+  and `crates/store/src/lib.rs:270`; migration ledger entry `(250, "improvement baseline")` in
+  `crates/store/src/migrate.rs:1005`; `improvement_baseline` in the append-only revoke list of
   `scripts/grants-runtime.sql:147`; registry mirrors `docs/design/data/actions.json`
-  (`improvements.baseline_get|list|upsert`), `crates/actions/tests/registry.rs:814-816`,
-  `crates/actions/tests/parity_http_mcp.rs:5516-5518` and the 1327-action pin at
-  `crates/api/src/lib.rs:549`; the `crates/actions/tests/all.rs:980-981` module mount; and the
-  data-architecture catalogue entry (`docs/design/architecture/data-architecture.md:512`,
+  (`improvements.baseline_get|list|upsert`), `crates/actions/tests/registry.rs:862-864`,
+  `crates/actions/tests/parity_http_mcp.rs:5564-5566` and the 1382-action pin at
+  `crates/api/src/lib.rs:560`; the `crates/actions/tests/all.rs:1004-1005` module mount; and the
+  data-architecture catalogue entry (`docs/design/architecture/data-architecture.md:523`,
   `docs/design/architecture/data-entities.json` `improvement_baseline`). The historical receipt
   `docs/evidence/rework/C1.json` is not rewritten; `C1-baseline-model` runtime/verify-project
   evidence remains to be re-run after preflight.

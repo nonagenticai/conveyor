@@ -18,17 +18,27 @@
 --   * `gtm_measurement` records the `analyse.*` action invocation that closes publish -> proof
 --     for a campaign (one measurement per action invocation per tenant).
 --
--- Expand-only (new tables and indexes only; no existing table is altered). Forward only: never
--- edit after this slice closes (migrations/README.md). Every table carries tenant_id and ENABLE +
--- FORCE ROW LEVEL SECURITY on `app_current_tenant()` (the 0156/0192/0200 pattern), and every
--- store statement also binds tenant_id explicitly. The schema-wide runtime GRANT in
--- scripts/grants-runtime.sql covers the new tables; no explicit grant line is needed.
+-- Expand-only (new tables, indexes and two unique keys on existing tables; no existing row is
+-- altered). Forward only: never edit after this slice closes (migrations/README.md). Every
+-- table carries tenant_id and ENABLE + FORCE ROW LEVEL SECURITY on `app_current_tenant()`
+-- (the 0156/0192/0200 pattern), and every store statement also binds tenant_id explicitly. The
+-- schema-wide runtime GRANT in scripts/grants-runtime.sql covers the new tables; no explicit
+-- grant line is needed.
 --
 -- Tenant-composite FKs (`(tenant_id, x)` -> `(tenant_id, id)`) bind `gtm_run` to `gtm_plan`,
 -- `gtm_cadence` and `run` (all carry a `(tenant_id, id)` unique key; `run_tenant_id_key` is
--- 0238:51). Existing tables that carry no tenant-composite unique key (`procedure`,
--- `action_invocation`, `campaign`, `document`) keep the single-column FK plus explicit
--- tenant-scoped reads in the store/action layer (the 0208/0212/0247 pattern).
+-- 0238:51); `gtm_plan`/`gtm_run` bind `strategy_set`, `programme` and `project` the same way.
+-- `programme` and `project` (0002) carry no `(tenant_id, id)` key yet — the two keys are added
+-- below before their first consumer (0270 runs after this migration). Existing tables that
+-- carry no tenant-composite unique key (`procedure`, `action_invocation`, `campaign`,
+-- `document`) keep the single-column FK plus explicit tenant-scoped reads in the store/action
+-- layer (the 0208/0212/0247 pattern).
+
+-- ── Tenant-composite unique keys required by the FKs below ────────────────────────────────
+-- Expand-only: every existing row satisfies them because `id` is already the primary key.
+-- `strategy_set_tenant_id_key` already exists (0200_strategy_capability.sql).
+ALTER TABLE programme ADD CONSTRAINT programme_tenant_id_key UNIQUE (tenant_id, id);
+ALTER TABLE project   ADD CONSTRAINT project_tenant_id_key   UNIQUE (tenant_id, id);
 
 -- ── gtm_plan — one subject's GTM engine plan ──────────────────────────────────────────────
 CREATE TABLE gtm_plan (
