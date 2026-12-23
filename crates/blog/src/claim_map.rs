@@ -215,27 +215,16 @@ pub fn claim_map_dossier_with_sections(
             });
             continue;
         }
-        // 0b. A citation marker on the sentence must name a source that carries a dossier source
-        // claim. A citation to a source with no claim (or a dangling capture) does not cover the
-        // sentence.
+        // 0b. Citation markers are checked for coverage below: a marker naming a source with no
+        // dossier source claim (or a dangling capture) does not cover an external assertion, but
+        // an internal claim-marker or artefact-joined sentence keeps its existing resolution.
         let cited_sources = citation_source_ids(&sentence);
-        if let Some(missing) = cited_sources
+        let missing_citation = cited_sources
             .iter()
-            .find(|sid| !external_claims.contains_key(*sid))
-        {
-            sentences.push(SentenceMapping {
-                text: sentence,
-                state: ClaimState::Failed,
-                claim_id: None,
-                artefact: None,
-                candidates: Vec::new(),
-                reason: Some(format!(
-                    "uncited_external: citation names source '{missing}', which has no dossier source claim"
-                )),
-            });
-            continue;
-        }
-        let cited = !cited_sources.is_empty();
+            .find(|sid| !external_claims.contains_key(*sid));
+        let cited = cited_sources
+            .iter()
+            .any(|sid| external_claims.contains_key(sid));
         // 1. A valid {{claim:<stable-id>}} marker naming a dossier artefact claim resolves the
         // sentence deterministically. A marker that names no claim, or a claim without a dated
         // artefact, does not resolve: it falls through to the claim-text/open-question joins.
@@ -296,15 +285,19 @@ pub fn claim_map_dossier_with_sections(
             && !cited
             && requires_citation(&visible, beat.as_deref(), &external_vocab)
         {
+            let reason = match missing_citation {
+                Some(missing) => format!(
+                    "uncited_external: citation names source '{missing}', which has no dossier source claim"
+                ),
+                None => "uncited_external: external/classical assertion has no citation marker naming a dossier source claim".to_string(),
+            };
             sentences.push(SentenceMapping {
                 text: sentence,
                 state: ClaimState::Failed,
                 claim_id: None,
                 artefact: None,
                 candidates: Vec::new(),
-                reason: Some(
-                    "uncited_external: external/classical assertion has no citation marker naming a dossier source claim".to_string(),
-                ),
+                reason: Some(reason),
             });
             continue;
         }
