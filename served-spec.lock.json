@@ -2,7 +2,7 @@
   "version": 1,
   "operations": {
     "DELETE /api/admin/tenants/{tenant_id}/services/{service}": "e78d5c36a1d8bb0b45f8ef6f1f78d4fe9556b28eafa656264e044dc757b87ef9",
-    "GET /api/actions": "5ddaf12a857e9b5ea7142eb7894c0ecaf7c38bd4619bec6cea0c49ceef38f6cc",
+    "GET /api/actions": "006e50636c370c259fa1de5f34df4145a39a9c26fa121d96877de5a9c87e3ce0",
     "GET /api/admin/tenant-services/catalog": "a5f3d96a7fcb3141cc996ca8ecc7a4715f7d0043d623542204b946fc5a5072e3",
     "GET /api/admin/tenants/{tenant_id}/services": "bd95f2032ba014bf6a9834951cdf50ad484bd873ce4f5100813826f7aec1779b",
     "GET /api/admin/tenants/{tenant_id}/services/{service}": "5df67df4fb4e08c4d542a8df35dec3e84b79040952f25cb5b8a826cff12d6e79",
