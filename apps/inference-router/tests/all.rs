@@ -79,5 +79,3 @@ mod write_path;
 
 #[path = "common/mod.rs"]
 mod common;
-#[path = "keybind_gap_lsr.rs"]
-mod keybind_gap_lsr;

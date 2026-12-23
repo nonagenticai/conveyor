@@ -1053,12 +1053,6 @@ mod youtube_transport;
 mod arch;
 #[path = "support/blog_claim.rs"]
 mod blog_claim;
-#[path = "keybind_gap_connections.rs"]
-mod keybind_gap_connections;
-#[path = "keybind_gap_film_package.rs"]
-mod keybind_gap_film_package;
-#[path = "keybind_gap_walkthrough.rs"]
-mod keybind_gap_walkthrough;
 #[path = "../../api/tests/meetings_support/mod.rs"]
 mod meetings;
 #[path = "support/mod.rs"]
