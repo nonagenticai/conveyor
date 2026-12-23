@@ -946,6 +946,7 @@ pub(super) fn interact(
                         &room.id,
                         &format!("{floor} · {}", room.label),
                         None,
+                        super::notebook::Seed::None,
                     );
                 }
             } else if tools || keys.just_pressed(KeyCode::KeyT) {

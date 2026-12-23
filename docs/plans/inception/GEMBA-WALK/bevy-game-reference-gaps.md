@@ -2,6 +2,26 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Notebook editing, follow-up threads and round summaries · 2026-12-23
+
+Open a station notebook and use **Edit** to change a saved observation, read a follow-up chain
+three generations deep, or **Round summary** to draft a summary naming the stops the round
+visited.
+
+- The [observation model](../../../../crates/walk-game/src/model/observations.rs) adds the
+  station-owned edit payload (`documents.update` with the loaded version), a
+  multi-generation [follow-up thread](../../../../crates/walk-game/src/model/observations.rs)
+  that stops at a missing, foreign or cyclic link, and a round-summary draft helper; its
+  native tests cover all three.
+- The [notebook](../../../../crates/walk-game/src/world/notebook.rs) renders the full validated
+  chain, edits the loaded draft through the granted `documents.update` action, and seeds the
+  form from the visited stops the [round](../../../../crates/walk-game/src/model/round.rs)
+  recorded.
+
+**Still open** Direct evidence attachments, publishing or revision history in the notebook and
+live tenant persistence remain open. The local API returned 502, so authenticated tenant
+workflows remain unverified.
+
 ## Narrow screens, 200 percent zoom and focus return · 2026-12-23
 
 Measure the game at 390 CSS pixels and raise the game zoom to 200 percent. Dialogs scroll
@@ -151,7 +171,7 @@ The release build passed 302 native tests and 13 full-quality Chrome scenarios a
 
 Press **O** or tap **Notes** during a conversation. Closing the notebook returns to the colleague. **Follow up** saves a separate workspace draft with a parent document ID. On subsequent visits, the notebook retrieves one preceding entry and checks the station, ID and document status before rendering it. **Remove link** keeps the typed text. Retrying an unchanged save in the open form reuses the same idempotency key. Closing the form discards that key.
 
-**Job activity → Record observation** links a draft to the selected ledger row. The [reference](../../../../crates/walk-game/src/model/observations.rs) carries only validated run and call UUIDs, tool name and toolkit version. Inputs, results and evidence stay in the ledger. **Open run** requires run access. Document metadata can be edited elsewhere and serves only as a reference. Direct evidence attachments, round summaries, tracing multiple generations of follow-ups and editing existing observations remain open.
+**Job activity → Record observation** links a draft to the selected ledger row. The [reference](../../../../crates/walk-game/src/model/observations.rs) carries only validated run and call UUIDs, tool name and toolkit version. Inputs, results and evidence stay in the ledger. **Open run** requires run access. Document metadata can be edited elsewhere and serves only as a reference. The later notebook edit, follow-up thread and round-summary slice adds editing through `documents.update`, a validated multi-generation thread and a round summary draft; direct evidence attachments remain open.
 
 [Colleague behavior](../../../../crates/walk-game/src/model/character_motion/attention.rs) waits for a stable approach before greeting. One nearby colleague turns, pauses work, nods and looks away. Standing colleagues can wave. Conversation gestures alternate hands with coordinated head, neck and shoulder movement. Idle pairs vary the pause before replying. Facial animation is covered in the later conversation pass above.
 
