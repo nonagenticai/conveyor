@@ -2415,10 +2415,27 @@ this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap
   `192b5b2ec9`, `cf5e7f9e5f`, `ef5e26a9e8`, `4fb73f39c0`, `1e9f7ad9cf`, `9b7b0cc1c2`,
   `490ec7c269`, `9c22f6c781`, `6de0eef659`, `2cc1bb0ab9`, `fc4c971312`, `1e044b2e5f`,
   `ebc5159084`, `3c3f5eee64` (plus this ledger and generated-docs commits). 396 commits ahead of
-  origin/main 0b85cd0257, 0 behind. Two further main merges landed after the renumbering:
+  origin/main 0b85cd0257, 0 behind. Two further main merges landed after the first renumbering:
   `1e044b2e5f` (1ce39fff6d — blog publish body/quote fix, which changed
   `crates/actions/src/invoke.rs` and invalidated the rework gate evidence until re-recorded) and
-  `3c3f5eee64` (0b85cd0257 — gate-affected string-constant digit fix; clean).
+  `3c3f5eee64` (0b85cd0257 — gate-affected string-constant digit fix; clean). Then `29e7ae44c1`
+  merged origin/main `f118b11c87` (#3501, which added main's applied
+  `0269_tool_timeout_bound_1500.sql`): main's 0269 kept its number and the lane's unmerged
+  0269–0277 block was renumbered to 0270–0278 (nine files, headers, migrate.rs vector, README
+  reserved block 0270–0278, reservation harness; 273 migrations, highest
+  `0278_capability_domain_vocabulary.sql`, next free 0279). `edda31876c` then aligned the ADM
+  package, prepared live-act payloads, data-architecture review/current-state/diagram captions,
+  procedures action count (1401), store test comments and the affected harnesses (ADMC, MSH, WFK,
+  STDTPL, DU4, ARCHTECH, ARCH3100, LIVEACT, OUTG, MATR, PT2GOV, PRICING, SVCBDD, BA, CU4, CU6,
+  GOVP, DBT.2, MRES, DATA-DOC.3) with the merged truth; served-spec.lock kept main's
+  post-#3501 values (tools.call 162e57…, tools.resume ebb84a…), confirmed by a fresh
+  merged-tree conveyor binary built at 23:46 (`/tmp/s28-conveyor`, 1458 operations,
+  `served-spec-lock.sh --check` OK); the earlier working-tree refresh that reverted those two
+  hashes to the pre-merge values (e51a25…/e3f987…) was produced from a pre-merge binary and
+  discarded. Final lane state: 401 commits ahead of origin/main f118b11c87,
+  0 behind; the peer session `land-conveyor-worktree-prs` FF-pushed the lane to
+  `origin/issue/3151-architecture-model-chain` (PR #3449 carries it; PR body update is left to
+  the pushing session because this session's owner constraint forbids GitHub writes).
 - **Independent audit (`validator-deep`, read-only, over `6a8c430d49..9b7b0cc1c2`):** verdict NO with
   1 HIGH + 1 MEDIUM + lows; HIGH fixed — `docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md`
   still stated next free migration id 0276 (`db_not_seed_refactor.sh DBT.2` exit 1); now states 0277

@@ -9,35 +9,37 @@ the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
 > **State 2026-12-23 (session 27, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` is `0b85cd0257`; the lane `lane/architecture-buildout` is at local HEAD
-> `3c3f5eee64` + the final session-27 ledger/docs commits (396 commits ahead of origin/main, 0
-> behind, not yet pushed). PR #3449 (`issue/3151-architecture-model-chain`) is still at its old remote head
-> `2497565cb1`, open non-draft, auto-merge armed, CONFLICTING/DIRTY — pushing this lane HEAD to it
-> resolves the conflict. Session 27 (no push / GitHub / live writes): proof pipeline refreshed to
-> **44 sources / 177 scenarios** (45 binding files; contracts 176 / 1 gap; verdicts 2 proven,
-> 174 extraction-wall, 1 spec-mismatch, 0 contradicted; `svc-12.4` the one named gap; `svc-31.2`
-> re-measured and its stale contradicted witness retired); `origin/main` merged six times
-> (`0fdb51c32f`, `04748a1b3e`, `7015218a71`, `2c86bfbc41`, `1ce39fff6d`, `0b85cd0257`) with
-> migration renumbering per repo
-> convention (main's 0267/0268 kept; lane's to 0276 `skill_assessment_links` / 0277
-> `capability_domain_vocabulary`; 272 migrations, next free 0278); merged runtime counts **1401
-> actions** (1296 internal / 105 external), data architecture 369 tables / 4600 columns, walk census
-> 88 routes / 1401 actions, claims 3,790 rows (3090 PROVEN), served-spec.lock 1458 operations;
-> workspace clippy 0; fresh PG19 + Redis with 272 migrations + both seeds; Playwright full suite
-> pre-merge 640 passed / 2 failed (both portfolio flake specs subsequently hardened in `1e9f7ad9cf`)
-> and merged-bundle targeted board+tools+portfolio **60 passed / 0 failed**; static checkers, proof
-> checks, claims/coverage checks, ADM/package checkers and `served-spec-lock --check` green;
+> `origin/main` is `f118b11c87`; the lane `lane/architecture-buildout` is 401 commits ahead, 0
+> behind (HEAD at the session-27 final ledger commit). The peer session
+> `land-conveyor-worktree-prs` FF-pushed the lane to `origin/issue/3151-architecture-model-chain`
+> (PR #3449 now carries it, non-draft, auto-merge armed). After `f118b11c87` added main's applied
+> `0269_tool_timeout_bound_1500.sql`, merge `29e7ae44c1` renumbered the lane's block to
+> `0270`–`0278` (273 migrations, highest `0278_capability_domain_vocabulary.sql`, next free 0279)
+> and `edda31876c` aligned the ADM package, prepared payloads, data-architecture docs/diagrams,
+> procedures action count and affected harnesses; served-spec.lock kept main's post-#3501
+> values (tools.call 162e57…, tools.resume ebb84a…), confirmed by a fresh merged-tree server
+> binary (1458 operations, --check OK). Session 27 (no push / GitHub / live writes from this session): proof
+> pipeline refreshed to **44 sources / 177 scenarios** (45 binding files; contracts 176 / 1 gap;
+> verdicts 2 proven, 174 extraction-wall, 1 spec-mismatch, 0 contradicted; `svc-12.4` the one
+> named gap; `svc-31.2` re-measured and its stale contradicted witness retired); `origin/main`
+> merged seven times (`0fdb51c32f`, `04748a1b3e`, `7015218a71`, `2c86bfbc41`, `1ce39fff6d`,
+> `0b85cd0257`, `f118b11c87`); merged runtime counts **1401 actions** (1296 internal / 105
+> external), data architecture 369 tables / 4600 columns, walk census 88 routes / 1401 actions,
+> claims 3,790 rows (3090 PROVEN); workspace clippy 0; fresh PG19 + Redis migrations + seeds;
+> Playwright full suite pre-merge 640 passed / 2 failed (both portfolio flake specs hardened in
+> `1e9f7ad9cf`) and merged-bundle targeted board+tools+portfolio **60 passed / 0 failed**; static
+> checkers, proof, claims/coverage, ADM/package, data-architecture and migration harnesses green;
 > all four rework gate-evidence files (T16, T2, T4, GEMBA-WALK) re-recorded locally and their
 > `--check` validators exit 0; final `gate-affected.sh` exit 1 only at check 1b (snapshot-only
-> ADR-0041/0042 rows — the same operator blocker). **Next:** owner-authorized single FF push of
-> this lane HEAD to
-> `origin/issue/3151-architecture-model-chain`, update the PR #3449 body (Resume HEAD, 177-scenario
-> proof counts, ADR-0042 wording, DoD rows), then preflight/web-gate CI verdicts and the PR merge.
-> **External blocker:** the operator live act — seed `adr-0042` + `spec-d100` and refresh
-> `refs/heads/design-pack-data` to 121 rows + publish (runbook
-> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`) — is required before
-> required contexts `design-pack` / `checks` (plus `policy`, `design-data`) can be green. The wave-1
-> rows below are historical; PR #3449 carries the whole T17 architecture buildout.
+> ADR-0041/0042 rows — the same operator blocker). **Next:** the pushing session FF-pushes this
+> renumbered head to `origin/issue/3151-architecture-model-chain`, updates the PR #3449 body
+> (Resume HEAD, 177-scenario proof counts, 273 migrations / 0278 highest, ADR-0042 wording, DoD
+> rows), then preflight/web-gate CI verdicts and the PR merge. **External blocker:** the operator
+> live act — seed `adr-0042` + `spec-d100` and refresh `refs/heads/design-pack-data` to 121 rows +
+> publish (runbook `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`) — is
+> required before required contexts `design-pack` / `checks` (plus `policy`, `design-data`) can be
+> green. The wave-1 rows below are historical; PR #3449 carries the whole T17 architecture
+> buildout.
 
 ## Scope boundary — the standard's own evolution
 
