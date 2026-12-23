@@ -495,7 +495,8 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
     assert_eq!(target.body["output"]["source"], json!("editor_row"));
     assert_eq!(target.body["output"]["dossier_slice"], json!(evidence_body));
 
-    // (2) Row 12 (the first 40 words) derives the claim beat, not transfer.
+    // (2) Row 12 (the first 40 words) resolves to the frozen claim beat, which a fixer may never
+    // rewrite: review fails fast with frozen_claim_immutable instead of targeting `claim`.
     let target_claim = call(
         &fixture,
         "blog.review_target",
@@ -514,8 +515,17 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
         }),
     )
     .await
-    .expect("row 12 derives the claim beat");
-    assert_eq!(target_claim.body["output"]["beat"], json!("claim"));
+    .expect_err("row 12 may not target the frozen claim beat");
+    assert_eq!(target_claim.status, 422, "{target_claim:?}");
+    assert_eq!(
+        target_claim.code, "frozen_claim_immutable",
+        "{target_claim:?}"
+    );
+    assert!(
+        target_claim.detail.contains("The claim sentence."),
+        "the refusal names the frozen claim: {}",
+        target_claim.detail
+    );
 
     // (3) A failed convergence sentence locates the beat that carries it (frontier here).
     let target_convergence = call(
@@ -1576,5 +1586,209 @@ pages = "pp. 1-2"
             .is_some_and(|reason| reason.contains("process_leak")),
         "the target reason names process_leak: {}",
         clean.body
+    );
+}
+
+/// The exact B-023 run-2 design dossier: the presence claim's artefact carries the captured
+/// design status/date, so a present-tense mandatory claim cannot pass `unbuilt_as_built`.
+const RUN2_DESIGN_DOSSIER: &str = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+rqs = ["RQ-8:context"]
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+
+[[conveyor_claim]]
+text = "Presence is a computed read projected from live run and lease state, never a stored heartbeat."
+stable_id = "c222222222222"
+
+[[artefact]]
+claim = "c222222222222"
+kind = "repo_path"
+ref = "docs/design/GEMBA-WALK-PRESENCE.md"
+date = "2026-12-19"
+note = "capture_status=design; capture_date=2026-12-02"
+"#;
+
+fn run2_sections() -> conveyor_blog::ArticleSections {
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes the state of AI work visible on its boards without asking anyone, but no measurement yet shows that visibility shortens feedback or reduces rework.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The conveyor's presence system is designed as a computed read projected from live run and lease state.".to_owned(),
+    );
+    conveyor_blog::ArticleSections {
+        order: vec!["claim".to_owned(), "mechanism".to_owned()],
+        beats,
+    }
+}
+
+/// `@verify=B023RUN2.1` — the exact run-2 case: design-only artefacts + the frozen present-tense
+/// claim sentence flagged `unbuilt_as_built` fails fast with `contract_claim_incoherence` naming
+/// the frozen claim and capture_status=design, never returning a fixer target beat.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_fails_fast_on_frozen_design_only_claim() {
+    let fixture = fixture().await;
+    let sections = run2_sections();
+    let claim = sections.beats["claim"].clone();
+    let refused = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "pass",
+                "quote": claim,
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": claim,
+                    "reason": "unbuilt_as_built: the supporting source has capture_status=design; describe it as design/proposed and attribute it, never as built or working"
+                }],
+                "resolved": 1
+            },
+            "check": {
+                "slug": "visual-management-visible-without-asking",
+                "ok": true,
+                "findings": [],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections,
+            "beat_slices": {},
+            "dossier_toml": RUN2_DESIGN_DOSSIER
+        }),
+    )
+    .await
+    .expect_err("a present-tense frozen claim against design-only artefacts fails fast");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "contract_claim_incoherence", "{refused:?}");
+    assert!(
+        refused
+            .detail
+            .contains("Conveyor makes the state of AI work visible")
+            && refused.detail.contains("capture_status=design"),
+        "the contract error names the frozen claim and the design capture status: {}",
+        refused.detail
+    );
+    assert!(
+        refused.detail.contains("frozen manifest claim")
+            && refused
+                .detail
+                .contains("cannot rewrite the frozen claim beat"),
+        "the error explains the frozen claim is immutable: {}",
+        refused.detail
+    );
+}
+
+/// `@verify=B023RUN2.2` — an editor row-12 failure on the claim beat also fails fast
+/// `frozen_claim_immutable`; `blog.review_target` never returns beat `claim`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_refuses_frozen_claim_beat() {
+    let fixture = fixture().await;
+    let sections = run2_sections();
+    let claim = sections.beats["claim"].clone();
+    let refused = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "first_forty_words",
+                "verdict": "fail",
+                "quote": claim,
+                "reason": "the first 40 words do not answer the title"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {
+                "slug": "visual-management-visible-without-asking",
+                "ok": true,
+                "findings": [],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections,
+            "beat_slices": {},
+            "dossier_toml": RUN2_DESIGN_DOSSIER
+        }),
+    )
+    .await
+    .expect_err("the frozen claim beat is never a fixer target");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "frozen_claim_immutable", "{refused:?}");
+    assert!(
+        refused
+            .detail
+            .contains("Conveyor makes the state of AI work visible")
+            && refused.detail.contains("frozen manifest claim"),
+        "the refusal names the frozen claim: {}",
+        refused.detail
+    );
+}
+
+/// `@verify=B023RUN2.3` — `blog.review_fix` refuses a patch whose `failing_beat` is `claim`
+/// (`frozen_claim_immutable`) while a patch to the mechanism beat still applies.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_fix_refuses_frozen_claim_beat() {
+    let fixture = fixture().await;
+    let sections = run2_sections();
+    let refused = call(
+        &fixture,
+        "blog.review_fix",
+        json!({
+            "sections": sections.clone(),
+            "request": {
+                "failing_beat": "claim",
+                "replacement": "Conveyor makes design proposals visible.",
+                "slice_claim_ids": []
+            }
+        }),
+    )
+    .await
+    .expect_err("the fixer may not rewrite the frozen claim beat");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| {
+            error.field == "request.failing_beat" && error.code == "frozen_claim_immutable"
+        }),
+        "the refusal names frozen_claim_immutable: {:?}",
+        refused.errors
+    );
+    let detail = refused
+        .errors
+        .iter()
+        .find(|error| error.code == "frozen_claim_immutable")
+        .map(|error| error.detail.as_str())
+        .unwrap_or("");
+    assert!(
+        detail.contains("frozen manifest claim"),
+        "the refusal explains the frozen claim: {detail}"
+    );
+
+    let fixed = call(
+        &fixture,
+        "blog.review_fix",
+        json!({
+            "sections": sections.clone(),
+            "request": {
+                "failing_beat": "mechanism",
+                "replacement": "A design document dated 2026-12-02 proposes a computed read.",
+                "slice_claim_ids": []
+            }
+        }),
+    )
+    .await
+    .expect("a non-claim beat still applies");
+    assert_eq!(fixed.status, 200, "{}", fixed.body);
+    assert_eq!(
+        fixed.body["output"]["changed_beats"],
+        json!(["mechanism"]),
+        "{}",
+        fixed.body
     );
 }
