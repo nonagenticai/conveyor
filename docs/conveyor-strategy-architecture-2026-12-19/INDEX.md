@@ -60,12 +60,12 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 <!-- BEGIN GENERATED MANIFEST -->
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `ARCHITECTURE-VISION.md` | 50638 | `657604c646f3d686…` |
-| `BUSINESS-ARCHITECTURE.md` | 95212 | `49bdfadb45277199…` |
+| `ARCHITECTURE-VISION.md` | 50638 | `f4bb0af767878afd…` |
+| `BUSINESS-ARCHITECTURE.md` | 95212 | `70f9a621447723c8…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 54174 | `28be69c27f666584…` |
-| `GLOSSARY.md` | 50209 | `85cb1d4555aa82b2…` |
+| `TRACEABILITY.md` | 54174 | `f1c59ee45fbc6971…` |
+| `GLOSSARY.md` | 50209 | `98847a81f48fc737…` |
 | `CHANGELOG.md` | 22071 | `61397af42819d3f5…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
 | `00-decisions/02-capability-catalogue-decision.md` | 76138 | `476066349028a31f…` |
@@ -84,13 +84,13 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 205463 | `d7827fdc27fbe027…` |
+| `05-model/ADM-PHASES.md` | 205614 | `9908cfa397adcbca…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
 | `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `686488172fc5ff69…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 41734 | `d85395b341549535…` |
+| `05-model/README.md` | 41734 | `9c7c90c4fb95fa71…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 27619 | `99bd5c24d15f8cdc…` |
 | `05-model/VIEWPOINTS.md` | 38866 | `01c024d2970adef9…` |
-| `05-model/ADM-PHASE-ARTEFACTS.json` | 574184 | `d60d6e55932adfc9…` |
+| `05-model/ADM-PHASE-ARTEFACTS.json` | 574486 | `38aeb6cedb2be962…` |
 | `05-model/conveyor-target.archimate.json` | 220199 | `a94f563b91c11174…` |
 <!-- END GENERATED MANIFEST -->

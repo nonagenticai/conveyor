@@ -24,7 +24,7 @@
 #                 contract_kinds.g == statement_of_intent and CONTRACT_KINDS stays four; baseline
 #                 §5/§7 record the change as live-pending; the prepared live-proof evidence is
 #                 pending with no invented live receipt.
-# @verify=GOVP.3 migration 0269 creates the tenant-scoped architecture_review_calendar table
+# @verify=GOVP.3 migration 0270 creates the tenant-scoped architecture_review_calendar table
 #                 (additive, stage CHECK plan|do|check|act, RLS ENABLE+FORCE+tenant policy),
 #                 registered in the migration ledger and catalogued in data-entities; the
 #                 waiver lifecycle records/advances the calendar row (waive -> do, renew ->
@@ -1085,7 +1085,7 @@ claims_text = read(CLAIMS)
 evidence = read(EVIDENCE)
 baseline = read(BASELINE)
 
-# 1. Migration 0269 exists, is additive, creates the calendar table with the stage CHECK and
+# 1. Migration 0270 exists, is additive, creates the calendar table with the stage CHECK and
 #    tenant RLS (ENABLE + FORCE + tenant policy).
 if migration:
     low_migration = migration.lower()
@@ -1128,7 +1128,7 @@ if migration:
         "USING (tenant_id = app_current_tenant())",
         "WITH CHECK (tenant_id = app_current_tenant())",
     ):
-        require(needle in migration, f"migration 0269 is missing {needle!r}")
+        require(needle in migration, f"migration 0270 is missing {needle!r}")
     for forbidden in (
         "drop table",
         "drop column",
@@ -1140,19 +1140,19 @@ if migration:
     ):
         require(
             forbidden not in low_migration,
-            f"migration 0269 is not additive: it contains {forbidden!r}",
+            f"migration 0270 is not additive: it contains {forbidden!r}",
         )
 
 # 2. The migration ledger entry matches the filename (sqlx description).
 stem = MIGRATION.stem
-if stem.startswith("0269_"):
-    description = stem[len("0269_") :].replace("_", " ")
+if stem.startswith("0270_"):
+    description = stem[len("0270_") :].replace("_", " ")
     require(
-        f'(269, "{description}".to_owned())' in ledger,
-        f"crates/store/src/migrate.rs ledger lacks (238, {description!r}) for {MIGRATION.name}",
+        f'(270, "{description}".to_owned())' in ledger,
+        f"crates/store/src/migrate.rs ledger lacks (270, {description!r}) for {MIGRATION.name}",
     )
 else:
-    errors.append(f"migration 0269 file name is {MIGRATION.name!r}, expected 0269_*.sql")
+    errors.append(f"migration 0270 file name is {MIGRATION.name!r}, expected 0270_*.sql")
 
 # 3. The data-architecture catalogue catalogues the table and its columns.
 if data_text:
@@ -1565,7 +1565,7 @@ else:
         "governance-baseline §7 does not record the prepared waiver live proof as pending",
     )
     require(
-        "architecture_review_calendar" in sec7 and "0269" in sec7,
+        "architecture_review_calendar" in sec7 and "0270" in sec7,
         "governance-baseline §7 does not record the stored review calendar",
     )
     require(
@@ -1596,7 +1596,7 @@ if errors:
 for note in pending_notes:
     print(note)
 print(
-    "ok: GOVP.3 waiver/PDCA review calendar (migration 0269, ledger, catalogue, RLS) wired "
+    "ok: GOVP.3 waiver/PDCA review calendar (migration 0270, ledger, catalogue, RLS) wired "
     "through waive/renew/close and governance.dashboard commitments, exercised by tests, "
     "claims live-pending consistent, prepared live proof pending"
 )

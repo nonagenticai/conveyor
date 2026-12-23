@@ -306,7 +306,7 @@ if tag == "ADMC.1":
     seed = standard.get("technology_standards")
     if seed != ("catalog", "d", "hld", True):
         error(f"seeded technology_standards is {seed}, expected catalog/d/hld/mandatory")
-    # ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0274): the six Phase D types are seeded,
+    # ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0275): the six Phase D types are seeded,
     # non-mandatory at d/hld.
     for key, want in (
         ("technology_portfolio", ("catalog", "d", "hld", False)),
@@ -931,13 +931,13 @@ elif tag == "ADMC.4":
         error(f"highest committed migration is {highest!r}, expected migrations/0278_capability_domain_vocabulary.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 277 or ms.get("next_free_id") != "0278":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 277/0278")
+    if ms.get("highest_version") != 278 or ms.get("next_free_id") != "0279":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 278/0279")
     migrate_text = read("crates/store/src/migrate.rs")
-    if not re.search(r'\(\s*277,\s*"capability domain vocabulary"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 277")
-    if not re.search(r'\(\s*274,\s*"phase d technology artifact types"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 274")
+    if not re.search(r'\(\s*278,\s*"capability domain vocabulary"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 278")
+    if not re.search(r'\(\s*275,\s*"phase d technology artifact types"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 275")
     renumbered = ms.get("renumbered_landed") or {}
     for key, want in (("planned_0226", "migrations/0271_strategy_architecture_join.sql"),
                       ("planned_0227", "migrations/0278_capability_domain_vocabulary.sql"),
@@ -1284,11 +1284,11 @@ elif tag == "ADMC.5":
     for key, want in (("tables", 369), ("contexts", 13), ("columns", 4600), ("core_entities", 28),
                       ("glossary_terms", 1750), ("tenancy_allowlist", 13), ("force_rls_tables", 356),
                       ("fk_relationships", 909), ("entities_with_fk", 331), ("external_stores", 7),
-                      ("committed_migration_files", 272), ("highest_version", 277), ("migrate_rs_pin", 277)):
+                      ("committed_migration_files", 273), ("highest_version", 278), ("migrate_rs_pin", 278)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
-    if ms.get("measured_head") != "ec07fe9384":
-        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected ec07fe9384")
+    if ms.get("measured_head") != "29e7ae44c1":
+        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 29e7ae44c1")
     if ms.get("highest_committed_migration") != "migrations/0278_capability_domain_vocabulary.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
     want_contexts = {"delivery": 57, "spine": 46, "work": 86, "knowledge": 50, "architecture": 39,
@@ -1332,7 +1332,7 @@ elif tag == "ADMC.5":
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
         ("docs/plans/architecture/data-architecture-review.md", "369 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "272 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "273 migration files"),
         ("docs/plans/architecture/data-architecture-review.md", "1750 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
         ("crates/store/src/migrate.rs", '"locale catalog"'),
@@ -1390,7 +1390,7 @@ elif tag == "ADMC.5":
         "369 tables",
         "4600 columns",
         "0278_capability_domain_vocabulary.sql",
-        "ec07fe9384",
+        "29e7ae44c1",
         "closed 2026-12-22",
         "open — live-pending",
     ):
@@ -1740,7 +1740,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0278_capability_domain_vocabulary.sql measured at HEAD ec07fe9384; Phase G carries a "
+        "roadmap) with highest committed migration 0278_capability_domain_vocabulary.sql measured at HEAD 29e7ae44c1; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
@@ -1753,8 +1753,8 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (369 tables, 13 contexts, 4600 columns, 1750 glossary terms, 272 "
-        "committed migration files ending 0277, next free 0278); gaps are closed or live-pending "
+        "committed-HEAD state (369 tables, 13 contexts, 4600 columns, 1750 glossary terms, 273 "
+        "committed migration files ending 0278, next free 0279); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"
     )

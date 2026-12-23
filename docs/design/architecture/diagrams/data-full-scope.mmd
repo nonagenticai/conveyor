@@ -1,10 +1,10 @@
 %% Full-scope data landscape - docs/plans/architecture/data-architecture-review.md sections 2-3
-%% v1 = store in the record catalogue (369 tables, 13 contexts, 272 migrations);
+%% v1 = store in the record catalogue (369 tables, 13 contexts, 273 migrations);
 %% ext = external store or surface outside the record catalogue (measured 2026-12-15);
 %% the join between systems is a typed action or a pinned reference, never a cross-database join.
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
-  subgraph RECORD["Record DB — 369 tables · 13 contexts · 272 migrations (v1)"]
+  subgraph RECORD["Record DB — 369 tables · 13 contexts · 273 migrations (v1)"]
     R_SPINE["spine (46)<br/>tenant · app_user · approval · decision<br/>event · audit_event · action_invocation · schedule"]:::v1
     R_DELIVERY["delivery (49)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
     R_WORK["work (86) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1

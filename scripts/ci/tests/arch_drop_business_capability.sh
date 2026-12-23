@@ -16,7 +16,7 @@
 #
 # @verify=DU4.1 the contract migration `migrations/0274_drop_business_capability.sql` is a clean
 #                 `DROP TABLE business_capability;`, the `migrate.rs` ledger carries
-#                 `(273, "drop business capability")`, no code reads the table at HEAD, and the
+#                 `(274, "drop business capability")`, no code reads the table at HEAD, and the
 #                 data catalogue regenerates without `business_capability` (308 -> 307 tables,
 #                 3811 -> 3799 columns; the issue's 295 is stale); the evidence pack records the
 #                 measured before/after state and marks live execution live-pending.
@@ -26,7 +26,7 @@
 #                 script still requires the dropped table.
 # @verify=DU4.3 the prepared deploy rollback plan for the drop migration records
 #                 `backward_compatible=false` with a non-empty `restore_path` (schema
-#                 generation before 0273 through the gated ops restore path), records
+#                 generation before 0274 through the gated ops restore path), records
 #                 `schema_restore_required`, and invents no live deploy.
 set -euo pipefail
 
@@ -123,7 +123,7 @@ def migration_file_errors(text):
         errs.append("migration uses CASCADE; the drop must be a clean DROP TABLE without CASCADE")
     dropped = [p.name for p in sorted((ROOT / "migrations").glob("*.sql")) if DROP_TABLE_RE.search(strip_sql_comments(p.read_text(encoding="utf-8", errors="ignore")))]
     if dropped != ["0274_drop_business_capability.sql"]:
-        errs.append(f"migrations dropping business_capability are {dropped}, expected only 0273")
+        errs.append(f"migrations dropping business_capability are {dropped}, expected only 0274")
     m0145 = read("migrations/0145_safe_work_items.sql")
     m0187 = read("migrations/0187_capability_merge.sql")
     if "CREATE TABLE business_capability" not in m0145:
@@ -147,8 +147,8 @@ def migration_file_errors(text):
 
 def ledger_errors(text):
     errs = []
-    if not re.search(r'\(273,\s*"drop business capability"\.to_owned\(\)\)', text):
-        errs.append('crates/store/src/migrate.rs ledger is missing (273, "drop business capability")')
+    if not re.search(r'\(274,\s*"drop business capability"\.to_owned\(\)\)', text):
+        errs.append('crates/store/src/migrate.rs ledger is missing (274, "drop business capability")')
     return errs
 
 
@@ -367,8 +367,8 @@ def rollback_errors(rollback, readme, evidence):
         return ["rollback-plan.json is not a JSON object"]
     if rollback.get("migration") != MIGRATION_REL:
         errs.append(f"rollback plan migration is {rollback.get('migration')!r}, expected {MIGRATION_REL!r}")
-    if rollback.get("migration_version") != 273:
-        errs.append(f"rollback plan migration_version is {rollback.get('migration_version')!r}, expected 273")
+    if rollback.get("migration_version") != 274:
+        errs.append(f"rollback plan migration_version is {rollback.get('migration_version')!r}, expected 274")
     if rollback.get("backward_compatible") is not False:
         errs.append("rollback plan must record backward_compatible=false for the non-additive drop")
     restore = rollback.get("restore_path")
@@ -376,8 +376,8 @@ def rollback_errors(rollback, readme, evidence):
         errs.append("rollback plan must name a non-empty restore_path when backward_compatible is false")
     else:
         low = restore.lower()
-        if "restore" not in low or "schema generation" not in low or "0273" not in low:
-            errs.append("restore_path must restore the database to the schema generation before 0273")
+        if "restore" not in low or "schema generation" not in low or "0274" not in low:
+            errs.append("restore_path must restore the database to the schema generation before 0274")
         if "gated ops" not in low:
             errs.append("restore_path must name the gated ops restore path (migrations/README.md)")
     if rollback.get("boundary") != "schema_restore_required":
@@ -403,8 +403,8 @@ def rollback_errors(rollback, readme, evidence):
         errs.append("evidence README does not record backward_compatible=false")
     if "restore_path" not in low:
         errs.append("evidence README does not record restore_path")
-    if "0273" not in (readme or ""):
-        errs.append("evidence README does not name migration 0273")
+    if "0274" not in (readme or ""):
+        errs.append("evidence README does not name migration 0274")
     return errs
 
 
@@ -452,8 +452,8 @@ if tag == "DU4.1":
         pass
     else:
         error("negative fixture: migration_file_errors accepted an empty migration")
-    if not ledger_errors(migrate_rs.replace('(273, "drop business capability".to_owned()),', "")):
-        error("negative fixture: ledger_errors accepted a ledger without the 273 entry")
+    if not ledger_errors(migrate_rs.replace('(274, "drop business capability".to_owned()),', "")):
+        error("negative fixture: ledger_errors accepted a ledger without the 274 entry")
     tampered = copy.deepcopy(catalogue or {})
     tampered.setdefault("entities", []).append(
         {"table": "business_capability", "context": "delivery", "relationships": []}
@@ -560,7 +560,7 @@ if ERRORS:
 
 if tag == "DU4.1":
     print(
-        "ok: DU4.1 migration 0273 drops business_capability (clean DROP TABLE), ledger 273 green, "
+        "ok: DU4.1 migration 0274 drops business_capability (clean DROP TABLE), ledger 274 green, "
         "no code reader, catalogue 308->307 tables (3811->3799 columns), live execution live-pending"
     )
 elif tag == "DU4.2":
@@ -570,7 +570,7 @@ elif tag == "DU4.2":
     )
 else:
     print(
-        "ok: DU4.3 rollback plan for migration 0273 records backward_compatible=false with restore_path "
+        "ok: DU4.3 rollback plan for migration 0274 records backward_compatible=false with restore_path "
         "and schema_restore_required; no live deploy invented"
     )
 PY
