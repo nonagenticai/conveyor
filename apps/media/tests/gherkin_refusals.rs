@@ -21,8 +21,23 @@ fn chrome() -> Option<PathBuf> {
         .find(|candidate| candidate.is_file())
 }
 
-fn ffmpeg_ready() -> bool {
-    process::available("ffmpeg") && process::available("ffprobe")
+/// Hard-fail when a required browser/media tool is missing. Owner decision 2026-12-17 (D8):
+/// a silent `return` made a missing prerequisite look like a passing real-browser test (#3437).
+fn require_browser_tools() {
+    let mut missing = Vec::new();
+    if chrome().is_none() {
+        missing.push("Chrome/Chromium (set CHROME_BIN or install chromium)");
+    }
+    for tool in ["ffmpeg", "ffprobe"] {
+        if !process::available(tool) {
+            missing.push(tool);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "precondition failed: missing required tool(s): {}",
+        missing.join(", ")
+    );
 }
 
 async fn codec_name(path: &std::path::Path) -> String {
@@ -119,9 +134,7 @@ const LOCATOR_PAGE: &str = r#"<!doctype html>
 /// type labelled controls that carry no id or class.
 #[tokio::test]
 async fn role_and_text_locators_click_labelled_controls() {
-    if chrome().is_none() {
-        return;
-    }
+    require_browser_tools();
     let config = scratch("locators");
     let page = config.work_dir.join("locators.html");
     std::fs::write(&page, LOCATOR_PAGE).expect("write the locator fixture");
@@ -185,10 +198,7 @@ async fn ambiguous_and_compound_selectors_are_refused() {
 /// a `marks: true` run aggregates the scenario marks against the feature timeline.
 #[tokio::test]
 async fn a_video_run_encodes_frames_and_aggregates_marks() {
-    if chrome().is_none() || !ffmpeg_ready() {
-        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the video run");
-        return;
-    }
+    require_browser_tools();
     let config = scratch("video-marks");
     let page = config.work_dir.join("page.html");
     std::fs::write(
@@ -448,9 +458,7 @@ fn spawn_page_server(page: &'static str) -> u16 {
 /// authenticated page is reached, without the secret or code entering the report.
 #[tokio::test]
 async fn a_totp_login_answers_the_challenge_and_lands() {
-    if chrome().is_none() {
-        return;
-    }
+    require_browser_tools();
     let port = spawn_page_server(TOTP_LOGIN_PAGE);
     let config = scratch("totp-login");
     let url = format!("http://127.0.0.1:{port}/");
@@ -537,9 +545,7 @@ const SHARED_CONTEXT_PAGE: &str = r#"<!doctype html>
 /// in scenario 2, and the Background increment advances once per scenario.
 #[tokio::test]
 async fn shared_context_reuses_session_across_scenarios() {
-    if chrome().is_none() {
-        return;
-    }
+    require_browser_tools();
     let port = spawn_page_server(SHARED_CONTEXT_PAGE);
     let config = scratch("shared-context");
     let url = format!("http://127.0.0.1:{port}/");
