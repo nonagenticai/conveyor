@@ -219,21 +219,21 @@ if (typeof P.programmeHierarchy !== "function") {
   const hWp3 = hUuid(3);
   const hProjects = [
     {
-      id: "hp1",
+      id: "pr1",
       key: "P1",
       name: "Project one",
       status: "active",
       meta: { tranche: 1, issues: [], wbs_issues: { [hWp2]: 102 } },
     },
     {
-      id: "hp2",
+      id: "pr2",
       key: "P2",
       name: "Project two",
       status: "paused",
       meta: { tranche: 2, issues: [] },
     },
     {
-      id: "hp3",
+      id: "pr3",
       key: "P3",
       name: "Project three",
       status: "active",
@@ -241,10 +241,10 @@ if (typeof P.programmeHierarchy !== "function") {
     },
   ];
   const hWbs = [
-    { id: hWp1, project_id: "hp1", kind: "work_package", title: "WP one", status: "open", card_id: "card1" },
-    { id: hWp2, project_id: "hp1", kind: "work_package", title: "WP two", status: "accepted", card_id: null },
-    { id: hWp3, project_id: "hp2", kind: "work_package", title: "WP three", status: "open", card_id: null },
-    { id: hUuid(4), project_id: "hp1", kind: "deliverable", title: "deliverable X", status: "accepted", card_id: null },
+    { id: hWp1, project_id: "pr1", kind: "work_package", title: "WP one", status: "open", card_id: "card1" },
+    { id: hWp2, project_id: "pr1", kind: "work_package", title: "WP two", status: "accepted", card_id: null },
+    { id: hWp3, project_id: "pr2", kind: "work_package", title: "WP three", status: "open", card_id: null },
+    { id: hUuid(4), project_id: "pr1", kind: "deliverable", title: "deliverable X", status: "accepted", card_id: null },
   ];
   const hIssues = [
     { number: 101, state: "OPEN", labels: [{ name: `wp:${hWp1}` }, { name: "P1" }], prs: [] },
@@ -265,7 +265,7 @@ if (typeof P.programmeHierarchy !== "function") {
     work: {
       progress: {
         project: {
-          hp1: {
+          pr1: {
             done: 1,
             total: 2,
             state: "in_progress",
@@ -274,7 +274,7 @@ if (typeof P.programmeHierarchy !== "function") {
             unproven: 0,
             inconsistent: 0,
           },
-          hp2: {
+          pr2: {
             done: 0,
             total: 0,
             state: "empty",
