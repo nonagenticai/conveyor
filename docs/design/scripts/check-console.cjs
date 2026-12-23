@@ -251,7 +251,7 @@ const LIVE_ADM = (() => {
           artifact_id: "art-live-1",
           axis_a: "AP-11",
           axis_b: "",
-          value: { statement: "One record per fact" },
+          value: { statement: "No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept." },
           position: 1,
           version: 1,
         },
@@ -1798,7 +1798,7 @@ const SNAPSHOT = {
             artifact_id: "art-pub-1",
             axis_a: "AP-11",
             axis_b: "",
-            value: { statement: "One record per fact" },
+            value: { statement: "No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept." },
             position: 1,
             version: 1,
           },
@@ -5289,7 +5289,7 @@ function readBody(req, done) {
       );
       assert.match(
         await page.locator("#main").innerText(),
-        /One record per fact/,
+        /No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept./,
         "the published artefact's entries render",
       );
       // #1106: a published diagram is drawn from its entries; its unrecorded notation and
