@@ -1,7 +1,7 @@
 {
   "counts": {
     "contradicted": 1,
-    "extraction-wall": 53,
+    "extraction-wall": 69,
     "proved": 2,
     "spec-mismatch": 1,
     "traced": 0,
@@ -60,6 +60,89 @@
       "verify": "svc-01.5"
     },
     {
+      "action": "benefits.create",
+      "evidence": {
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none substantial: benefit_profile_missing completeness check (crates/domain/src/spine.rs:418) and one INSERT in insert_benefit_tx (crates/store/src/spine.rs:2739-2795)"
+      },
+      "service": "AS-04",
+      "status": "extraction-wall",
+      "verify": "svc-04.1"
+    },
+    {
+      "action": "benefits.update",
+      "evidence": {
+        "blocker": "Postgres transaction + measurement/transition reads (async sqlx)",
+        "next_leaf": "measurement readiness check in update_benefit_tx (crates/store/src/spine.rs:3250-3275)"
+      },
+      "service": "AS-04",
+      "status": "extraction-wall",
+      "verify": "svc-04.2"
+    },
+    {
+      "action": "benefits.trace",
+      "evidence": {
+        "blocker": "Postgres trace_link/model_element reads + async handler (sqlx)",
+        "next_leaf": "none substantial: read-only trace walk; outcome_element_ids_tx (crates/store/src/benefit_trace.rs:55-74) and unlinked status selection (crates/actions/src/benefit_trace.rs:613-616)"
+      },
+      "service": "AS-04",
+      "status": "extraction-wall",
+      "verify": "svc-04.3"
+    },
+    {
+      "action": "benefits.dependency_add",
+      "evidence": {
+        "blocker": "Postgres transaction + recursive CTE cycle check (async sqlx)",
+        "next_leaf": "cycle reachability query in insert_benefit_dependency_tx (crates/store/src/spine.rs:3760-3785)"
+      },
+      "service": "AS-04",
+      "status": "extraction-wall",
+      "verify": "svc-04.4"
+    },
+    {
+      "action": [
+        "capabilities.create",
+        "capabilities.publish"
+      ],
+      "evidence": {
+        "blocker": "Postgres capability insert/status update + human approval gate (async sqlx)",
+        "next_leaf": "single INSERT in create_capability_tx (crates/store/src/capability.rs:509-536) and draft-to-active UPDATE in publish_capability_tx (crates/store/src/capability.rs:709-720)"
+      },
+      "service": "AS-05",
+      "status": "extraction-wall",
+      "verify": "svc-05.1"
+    },
+    {
+      "action": "capabilities.update",
+      "evidence": {
+        "blocker": "Postgres capability row update + If-Match version guard (async sqlx)",
+        "next_leaf": "version-guarded UPDATE in update_capability_tx (crates/store/src/capability.rs:598-623); seed path import_capability_tx (crates/store/src/capability.rs:741-810) writes agent rows only"
+      },
+      "service": "AS-05",
+      "status": "extraction-wall",
+      "verify": "svc-05.2"
+    },
+    {
+      "action": "capability_domains.list",
+      "evidence": {
+        "blocker": "Postgres capability_domain lazy seed + tenant read (async sqlx)",
+        "next_leaf": "none: seven-default table in DOMAIN_CODES (crates/store/src/capability_domain.rs:22-31) and lazy ensure_capability_domains_tx (crates/store/src/capability_domain.rs:51-69)"
+      },
+      "service": "AS-05",
+      "status": "extraction-wall",
+      "verify": "svc-05.3"
+    },
+    {
+      "action": "capabilities.portfolio",
+      "evidence": {
+        "blocker": "Postgres multi-table aggregation read (async sqlx)",
+        "next_leaf": "none: aggregation over existing rows in portfolio_tx (crates/store/src/capability_portfolio.rs:404-673) and unlinked assembly (crates/store/src/capability_portfolio.rs:554-565)"
+      },
+      "service": "AS-05",
+      "status": "extraction-wall",
+      "verify": "svc-05.4"
+    },
+    {
       "action": [
         "architecture.artifacts_create",
         "architecture.artifacts_approve"
@@ -101,6 +184,49 @@
       "service": "AS-06",
       "status": "extraction-wall",
       "verify": "svc-06.4"
+    },
+    {
+      "action": [
+        "models.create",
+        "models.create"
+      ],
+      "evidence": {
+        "blocker": "Postgres model insert + async handler (sqlx)",
+        "next_leaf": "profile_or_refuse (crates/actions/src/model/mod.rs:73) and is_language (crates/store/src/model.rs:49); one INSERT in create_model_tx (crates/store/src/model.rs:315-344)"
+      },
+      "service": "AS-07",
+      "status": "extraction-wall",
+      "verify": "svc-07.1"
+    },
+    {
+      "action": "models.traceability",
+      "evidence": {
+        "blocker": "Postgres model snapshot + binding-table reads (async sqlx)",
+        "next_leaf": "binding_report element counts and duplicate-key detection (crates/actions/src/model/tools.rs:118-578)"
+      },
+      "service": "AS-07",
+      "status": "extraction-wall",
+      "verify": "svc-07.2"
+    },
+    {
+      "action": "models.traceability",
+      "evidence": {
+        "blocker": "Postgres trace_link/model_element reads (async sqlx)",
+        "next_leaf": "unbound capability branch in binding_report (crates/actions/src/model/tools.rs:334-343)"
+      },
+      "service": "AS-07",
+      "status": "extraction-wall",
+      "verify": "svc-07.3"
+    },
+    {
+      "action": "models.traceability",
+      "evidence": {
+        "blocker": "Postgres trace_link/model_element reads (async sqlx)",
+        "next_leaf": "duplicate traces-link branch in binding_report (crates/actions/src/model/tools.rs:344-351)"
+      },
+      "service": "AS-07",
+      "status": "extraction-wall",
+      "verify": "svc-07.4"
     },
     {
       "action": "pm.charter",
@@ -235,6 +361,49 @@
       "service": "AS-14",
       "status": "extraction-wall",
       "verify": "svc-14.4"
+    },
+    {
+      "action": "architecture.board_decide",
+      "evidence": {
+        "blocker": "Postgres governance_body/approval transaction (async sqlx)",
+        "next_leaf": "draft-board guard in decide_board_tx (crates/store/src/architecture.rs:3550-3556); approval INSERT at crates/store/src/architecture.rs:3611-3616"
+      },
+      "service": "AS-15",
+      "status": "extraction-wall",
+      "verify": "svc-15.1"
+    },
+    {
+      "action": [
+        "architecture.board_sit_open",
+        "architecture.board_sit_decide"
+      ],
+      "evidence": {
+        "blocker": "Postgres approval/meeting transaction + T19 decision arithmetic (async sqlx)",
+        "next_leaf": "open_board_sitting_tx (crates/store/src/architecture.rs:3285-3416) and decide_board_sitting_tx (crates/store/src/architecture.rs:3418-3446) delegating to close_item_tx (crates/store/src/meetings.rs:2519-2586)"
+      },
+      "service": "AS-15",
+      "status": "extraction-wall",
+      "verify": "svc-15.2"
+    },
+    {
+      "action": "architecture.board_decide",
+      "evidence": {
+        "blocker": "Postgres model/revision read + approval insert (async sqlx)",
+        "next_leaf": "published_model_revision_tx (crates/store/src/architecture.rs:1715-1734) and the model subject evidence block (crates/store/src/architecture.rs:3586-3609)"
+      },
+      "service": "AS-15",
+      "status": "extraction-wall",
+      "verify": "svc-15.3"
+    },
+    {
+      "action": "architecture.board_decide",
+      "evidence": {
+        "blocker": "Postgres approval/approval_decision transaction + delegation document read (async sqlx)",
+        "next_leaf": "delegated approval_decision insert (crates/store/src/architecture.rs:3633-3653) and evidence-only refusal (crates/actions/src/architecture.rs:3290-3296)"
+      },
+      "service": "AS-15",
+      "status": "extraction-wall",
+      "verify": "svc-15.4"
     },
     {
       "action": "positions.create",
@@ -602,5 +771,5 @@
     }
   ],
   "schema": "conveyor.classification/v1",
-  "tree_sha256": "275d5227472d3073594c62dc9e97f599359401d53ebb27f43b993ccc8f8ceb7f"
+  "tree_sha256": "ba1930d026c7b557804e016bf1f465bffc0008f9ebdc3aadf31a693c0b66b8ab"
 }
