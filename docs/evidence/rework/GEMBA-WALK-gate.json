@@ -240,7 +240,7 @@
     "apps/walk/src/world/index.js": "sha256:d3ad3ab091e57b27d0437628e0ab09b626851fd6cc968536f523545c56281864",
     "apps/walk/src/world/port.js": "sha256:05d9fcb7c35d845c0457303482733d8a445dc99beaf11e14dbd1f293ba4abc1a",
     "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
-    "docs/evidence/walk-census.json": "sha256:a0f85c83cf9b51eed04fd11ecf5e269e470b908851b466f483923fdf0ef24da1",
+    "docs/evidence/walk-census.json": "sha256:b7161c034bd140f34ac6313244a6f8fe0fc478570a4225c6fb8aa3dd03c2e592",
     "scripts/build-v2-coverage.py": "sha256:67c9c3c5215113912d09cc68a829f119545f6414096d9aac3b87c4ab2f0d6342",
     "scripts/build-walk-coverage.py": "sha256:f9c4028b5ef3f6f39cdf7632e5da182b392af5497724030ff9ff6f9115eb9bbf",
     "scripts/ci/walk-grounding-check.py": "sha256:b95fc2d4c7637b45fbfdfedf8395db4f60e716fe74d154da4eb8eb7576b083c2"
