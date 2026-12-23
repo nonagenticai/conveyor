@@ -165,9 +165,22 @@ Two deployment defects the live run found and fixed the same day:
   the locally recorded ffprobe JSON as `probe_evidence`; the default pod-probe path is re-run once
   #3286 deploys).
 
-The live `toolkits.publish` runs after this merge deploys (the embedded manifest carries
-`published`), followed by the `media_producer` binding; the post-merge publish plus probe is the
-row's proof.
+The live `toolkits.publish` ran after this merge deployed (the embedded manifest carries
+`published`), followed by the `media_producer` binding; the post-merge publish, probe and
+binding were recorded under `2026-12-23` (#3436) below.
+
+## 2026-12-23 execution — `media_producer` armed and pod-probe demo-film re-run (#3436)
+
+Deployed binary: `main@6b56c67aa7` (`conveyor 0.1.0`), conveyor pods
+`sha256:116ec11e…` on tenant `nonagentic`. The sanctioned operator path (`conveyor admin action
+invoke`; `scripts/ci/apply-agent-wiring.py` for the wiring) recorded:
+
+| Clause | Result | Receipt |
+|---|---|---|
+| `toolkits.publish` | **PASS** — 17 embedded manifests; `media_production` `version_bumped` to v3 `published`, `ops` v2 `published`, `erp` v1 `draft` created, the rest unchanged | `2026-12-23/00-publish.json` |
+| live `tools.probe` | **PASS** — `tools.probe {"toolkit":"media_production","dry_run":true}` → `probe: live`, toolkit v3, `bindings_disabled: 0` (internal toolkit: the engine dispatches it) | `2026-12-23/01-probe-media_production.json` |
+| `media_producer` live binding | **PASS** — `apply-agent-wiring.py` applied 19 role texts, 38 process agents and 41 grants (one report-only coding writer, no broker surface); `tool_bindings.list` for agent `01a28474-9e66-78f9-bc6f-d2f08381a433` with `enabled: true` returns one enabled `media_production` v3 binding at the `spend` ceiling, id `01a2a181-de75-74be-ae79-8824c969ae86`, resolving all 91 tools; `docs/evidence/agent-wiring/role-text.json` records the same 91-tool resolved set | `2026-12-23/02-bindings-media_producer.json` (input beside it), `03-tools-list-page-*.json`, `docs/evidence/agent-wiring/role-text.json` |
+| post-deploy demo-film default-probe re-run | **PASS** — `media.verify_recording` ran without `probe_evidence` on the stored film: report `01a2a182-d81f-7401-a658-458ba8f35d84` records `probe_source: ffprobe`, verdict `pass`, zero findings, 1920×1080 16:9 H.264 High yuv420p 30 fps AAC 48 kHz stereo mov_text, duration 4.026 s; film `01a2a182-c3f7-77ca-affb-965e48af391c` (181 253 bytes); deck document `01a2a182-e6a7-749e-add3-e4c15b7e54f0` | `docs/evidence/demo-film/2026-12-23/live-proof.json` + `raw/` |
 
 ## 2026-12-21 execution — the `github` toolkit and the conveyor tenant bindings (#3178)
 
@@ -195,7 +208,7 @@ the broker construction proof (published version, probe, bound call with the sea
 
 - Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the
   service and was ledgered; an empty corpus is not a failed call.
-- Issue 561 (research and Lean toolkits, first wave) remains open; `lean4` is a draft and outside
+- Issue 561 (research and Lean toolkits, first wave) is closed; `lean4` is published and inside
   the published-toolkit clause. `webscraper` is published by #1672.
 - T14 stays `active` by its acceptance manifest; closure is not part of this gate.
 
@@ -271,8 +284,9 @@ The T14 catalogue and gate truth reconciliation ran against the deployed conveyo
   for every SPEC_V2 §12 T14 service and planned draft, including the `evidence_review` and planned
   AHTAPol draft entries, the `video_compiler` (absorbed in `media_production`) and `w2v_orchestrator`
   (out of scope) dispositions, and `discovery` as published after the 2026-12-07 probe and call.
-  `docs/evidence/t14/estate-toolkit-drafts.json` now matches the actual seed draft set
-  (`github`, `media_production`, `youtube`).
+  `docs/evidence/t14/estate-toolkit-drafts.json` matches the current seed draft set
+  (`erp`, `jeveration`, `youtube`; `github` was published by #3178 and `media_production` by
+  #3286).
 - **P2 zero-use report.** `2026-12-21/02b-zero-use-after.json` is the live `tools.usage` answer
   (`window_days: 30`, `since: 2026-11-21T16:22:22Z`): 150 rows covering all 12 published toolkits
   and their published tool versions (37 zero-use).
