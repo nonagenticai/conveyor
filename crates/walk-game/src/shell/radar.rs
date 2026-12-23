@@ -1,5 +1,6 @@
 //! A north-up minimap drawn from the same floor geometry as the building map.
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
@@ -18,7 +19,7 @@ use crate::ui::render::focus::UiKey;
 use crate::ui::render::style;
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
 use crate::ui::tokens::Tokens;
-use crate::world::{ActiveFloor, Avatar, Boom, BuildingData, travel::Travel};
+use crate::world::{ActiveFloor, Avatar, Boom, BuildingData, pulse::Pulse, travel::Travel};
 
 use super::map::{self, MapState};
 
@@ -33,6 +34,117 @@ pub(super) enum Marker {
 
 #[derive(Component)]
 pub(super) struct Readout;
+
+/// These are desk counts, not a count of distinct jobs. Keep the rings on
+/// the physical desks even when the people working there walk away.
+#[derive(Clone, Copy, Component, PartialEq, Eq)]
+enum Alert {
+    Approval,
+    Failed,
+}
+
+impl Alert {
+    fn from_status(status: &str) -> Option<Self> {
+        match status {
+            "waiting_approval" => Some(Self::Approval),
+            "failed" => Some(Self::Failed),
+            _ => None,
+        }
+    }
+
+    fn ink(self, tokens: &Tokens) -> Color {
+        style::color(match self {
+            Self::Approval => tokens.sunset,
+            Self::Failed => tokens.danger,
+        })
+    }
+
+    fn shape(self) -> BorderRadius {
+        match self {
+            Self::Approval => round(),
+            Self::Failed => BorderRadius::ZERO,
+        }
+    }
+}
+
+#[derive(Component)]
+struct Desk(String);
+
+#[derive(SystemParam)]
+pub(super) struct DeskAlerts<'w, 's> {
+    pulse: Res<'w, Pulse>,
+    theme: Res<'w, crate::ui::render::Theme>,
+    spawned: Query<'w, 's, (), Added<Desk>>,
+    desks: Query<
+        'w,
+        's,
+        (&'static Desk, &'static mut Node, &'static mut BorderColor),
+        Without<Marker>,
+    >,
+    legend: Query<
+        'w,
+        's,
+        (&'static Alert, &'static mut Node, &'static Children),
+        (Without<Marker>, Without<Desk>),
+    >,
+    labels: Query<'w, 's, &'static mut Text, Without<Readout>>,
+}
+
+impl DeskAlerts<'_, '_> {
+    fn update(&mut self) {
+        // The HUD is rebuilt on floor, scale and theme changes. Between
+        // rebuilds, only a new job snapshot or a session reset needs paint.
+        if !self.pulse.is_changed() && self.spawned.is_empty() {
+            return;
+        }
+        let mut approvals = 0;
+        let mut failures = 0;
+        for (desk, mut node, mut border) in &mut self.desks {
+            if let Some(alert) = self.pulse.status(&desk.0).and_then(Alert::from_status) {
+                match alert {
+                    Alert::Approval => approvals += 1,
+                    Alert::Failed => failures += 1,
+                }
+                if node.display == Display::None || node.border_radius != alert.shape() {
+                    node.display = Display::Flex;
+                    node.border_radius = alert.shape();
+                    *border = BorderColor::all(alert.ink(&self.theme.tokens));
+                }
+            } else if node.display != Display::None {
+                node.display = Display::None;
+            }
+        }
+        for (alert, mut node, children) in &mut self.legend {
+            let count = match alert {
+                Alert::Approval => approvals,
+                Alert::Failed => failures,
+            };
+            let display = if count == 0 {
+                Display::None
+            } else {
+                Display::Flex
+            };
+            if node.display != display {
+                node.display = display;
+            }
+            let Some(child) = children.iter().find(|&id| self.labels.contains(id)) else {
+                continue;
+            };
+            let Ok(mut label) = self.labels.get_mut(child) else {
+                continue;
+            };
+            let text = match (alert, count) {
+                (_, 0) => String::new(),
+                (Alert::Approval, 1) => "1 approval".into(),
+                (Alert::Approval, _) => format!("{count} approvals"),
+                (Alert::Failed, _) => format!("{count} failed"),
+            };
+            if label.0 != text {
+                label.0 = text;
+            }
+        }
+    }
+}
 
 fn round() -> BorderRadius {
     BorderRadius::all(Val::Percent(50.))
@@ -121,6 +233,16 @@ pub(super) fn spawn(
                     ..marker_at(point.x, point.z, 5.)
                 },
                 BackgroundColor(style::color(tokens.wood_dark)),
+            ));
+            map.spawn((
+                Desk(point.room.clone()),
+                Pickable::IGNORE,
+                Node {
+                    display: Display::None,
+                    border: UiRect::all(Val::Px(2.)),
+                    ..marker_at(point.x, point.z, 10.)
+                },
+                BorderColor::default(),
             ));
             map.spawn((
                 Marker::Colleague(point.room),
@@ -276,6 +398,55 @@ pub(super) fn spawn(
                 CondensedFont,
             ));
         }
+        // The key shares the scale bar's baseline so alerts never push
+        // the map into the seat offer or touch controls.
+        map.spawn((
+            Pickable::IGNORE,
+            Node {
+                position_type: PositionType::Absolute,
+                bottom: Val::Px(1.),
+                left: Val::Percent(25.),
+                column_gap: Val::Px(6.),
+                ..default()
+            },
+        ))
+        .with_children(|legend| {
+            for (alert, key) in [(Alert::Approval, "approval"), (Alert::Failed, "failed")] {
+                let ink = alert.ink(tokens);
+                legend
+                    .spawn((
+                        alert,
+                        Pickable::IGNORE,
+                        Node {
+                            display: Display::None,
+                            align_items: AlignItems::Center,
+                            column_gap: Val::Px(3.),
+                            ..default()
+                        },
+                    ))
+                    .with_children(|entry| {
+                        entry.spawn((
+                            Pickable::IGNORE,
+                            Node {
+                                width: Val::Px(8.),
+                                height: Val::Px(8.),
+                                border_radius: alert.shape(),
+                                border: UiRect::all(Val::Px(2.)),
+                                ..default()
+                            },
+                            BorderColor::all(ink),
+                        ));
+                        entry.spawn((
+                            Pickable::IGNORE,
+                            UiKey::new(format!("hud.minimap.{key}")),
+                            Text::new(""),
+                            TextFont::from_font_size(12.),
+                            TextColor(ink),
+                            CondensedFont,
+                        ));
+                    });
+            }
+        });
         for i in 0..32 {
             map.spawn((
                 Marker::Trail(floor, i),
@@ -403,11 +574,8 @@ fn marker_at(x: f32, z: f32, size: f32) -> Node {
 }
 
 // Show the current leg rather than measuring through floors or furniture.
-// The trail is sampled from the destination in 85 cm steps. Summing its
-// segments also accounts for the partially walked first interval.
 fn readout(
     avatar: Vec2,
-    trail: &[(Vec2, Vec2)],
     walk: &ClickWalk,
     boom: &Boom,
     travel: &Travel,
@@ -421,14 +589,7 @@ fn readout(
     if travel.lift.locks_movement() {
         return format!("Lift to {}", code(travel.lift.target));
     }
-    if let Some(target) = walk.target(floor) {
-        let mut last = avatar;
-        let mut distance = 0.;
-        for &(point, _) in trail {
-            distance += last.distance(point);
-            last = point;
-        }
-        distance += last.distance(target);
+    if let Some(route) = walk.directions(floor, avatar) {
         let tag = if walk.guiding() {
             "Lift"
         } else if walk.visiting().is_some() {
@@ -436,7 +597,7 @@ fn readout(
         } else {
             "Pin"
         };
-        return format!("{tag}   {:.0} m", distance.ceil());
+        return format!("{tag}   {:.0} m", route.remaining.ceil());
     }
     let octant = (-boom.yaw / std::f32::consts::FRAC_PI_4).round() as i32;
     let heading = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][octant.rem_euclid(8) as usize];
@@ -454,8 +615,10 @@ pub(super) fn sync(
     boom: Res<Boom>,
     people: Query<(&FigureMarker, &Transform)>,
     walk: Res<ClickWalk>,
+    mut alerts: DeskAlerts,
     mut markers: Query<(&Marker, &mut Node, &mut Visibility, &mut UiTransform)>,
 ) {
+    alerts.update();
     let trail = avatar
         .single()
         .map(|player| walk.trail(active.level, player.translation.xz()))
@@ -463,7 +626,6 @@ pub(super) fn sync(
     if let (Ok(player), Ok(mut text)) = (avatar.single(), lines.single_mut()) {
         let line = readout(
             player.translation.xz(),
-            &trail,
             &walk,
             &boom,
             &travel,

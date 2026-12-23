@@ -146,6 +146,7 @@ fn spawn_sheet(
         .level(floor)
         .map(|l| l.code.clone())
         .unwrap_or_default();
+    let station_code = code.clone();
     commands.entity(visit).observe(
         move |_: On<Activate>,
               mut walk: ResMut<ClickWalk>,
@@ -165,7 +166,15 @@ fn spawn_sheet(
               theme: Res<Theme>,
               mut stack: ResMut<ModalStack>,
               mut forms: ResMut<Forms>| {
-            input::open_thread(&mut commands, &theme, &mut stack, &mut forms, &id, &name);
+            input::open_thread(
+                &mut commands,
+                &theme,
+                &mut stack,
+                &mut forms,
+                &id,
+                &name,
+                None,
+            );
         },
     );
     let (id, name) = (room.id.clone(), room.agent.clone());
@@ -210,6 +219,22 @@ fn spawn_sheet(
             },
         );
     }
+    let notebook = button::spawn_button(
+        commands,
+        panel,
+        tokens,
+        &ButtonSpec {
+            key: "world.sheet.notebook".into(),
+            label: "Field notebook".into(),
+            kind: ButtonKind::Default,
+        },
+    );
+    super::notebook::attach(
+        commands,
+        notebook,
+        room.id.clone(),
+        format!("{} · {}", station_code, room.label),
+    );
     let close = button::spawn_button(
         commands,
         panel,

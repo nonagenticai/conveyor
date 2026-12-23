@@ -9,6 +9,67 @@ use super::{
 use crate::building::{StationKind, station_collider_size};
 use bevy_math::Vec3;
 
+/// Optical magnification and shoulder travel are independent of boom length.
+/// Scale angular input by the same ratio as the perspective projection.
+pub struct Framing {
+    magnification: f32,
+    side: f32,
+    left: bool,
+}
+
+const MAGNIFICATION: f32 = 2.4;
+
+impl Default for Framing {
+    fn default() -> Self {
+        Self {
+            magnification: 1.,
+            side: 1.,
+            left: false,
+        }
+    }
+}
+
+impl Framing {
+    pub fn swap(&mut self) {
+        self.left = !self.left;
+    }
+
+    pub fn advance(&mut self, held: bool, dt: f32) {
+        let approach = |value: &mut f32, goal: f32, rate: f32| {
+            *value = goal + (*value - goal) * (-rate * dt).exp();
+            if (*value - goal).abs() < 0.001 {
+                *value = goal;
+            }
+        };
+        approach(
+            &mut self.magnification,
+            if held { MAGNIFICATION } else { 1. },
+            13.,
+        );
+        approach(&mut self.side, if self.left { -1. } else { 1. }, 10.);
+    }
+
+    pub fn shoulder(&self) -> f32 {
+        self.side
+    }
+
+    pub fn zoom_weight(&self) -> f32 {
+        (self.magnification - 1.) / (MAGNIFICATION - 1.)
+    }
+
+    pub fn sensitivity(&self) -> f32 {
+        self.magnification.recip()
+    }
+
+    pub fn fov(&self, degrees: f32) -> f32 {
+        // The conversation camera already uses a telephoto lens.
+        let wide = (55_f32.to_radians() * 0.5).tan();
+        degrees
+            .to_radians()
+            .min(2. * (wide * self.sensitivity()).atan())
+    }
+}
+
 const LENS: f32 = 0.18;
 
 #[derive(Default)]
@@ -100,9 +161,15 @@ pub fn crowd_reach(focus: Vec3, eye: Vec3, limit: f32, bystanders: &[Vec3]) -> f
     reach
 }
 
-// The movement footprint includes the chair. A raised lens can clear a desk
+// A raised lens can clear a chair independently of the adjacent desk
 // or conference table. Unknown footprints remain full-height obstacles.
 fn solid_height(solid: Aabb2) -> f32 {
+    let width = solid.max_x - solid.min_x;
+    let depth = solid.max_z - solid.min_z;
+    let matches_size = |w: f32, d: f32| (width - w).abs() < 0.001 && (depth - d).abs() < 0.001;
+    if matches_size(crate::building::CHAIR_WIDTH, crate::building::CHAIR_WIDTH) {
+        return 1.07;
+    }
     for kind in [
         StationKind::Desk,
         StationKind::Council,
@@ -110,9 +177,7 @@ fn solid_height(solid: Aabb2) -> f32 {
         StationKind::Server,
     ] {
         let (w, d) = station_collider_size(kind);
-        if (solid.max_x - solid.min_x - w).abs() < 0.001
-            && (solid.max_z - solid.min_z - d).abs() < 0.001
-        {
+        if matches_size(w, d) {
             return kind.height() + 0.12;
         }
     }
@@ -211,6 +276,37 @@ pub fn clear_reach(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn lens_preserves_screen_speed_and_returns_to_the_original_view() {
+        let mut frame = Framing::default();
+        for _ in 0..60 {
+            frame.advance(true, 1. / 60.);
+        }
+        let ratio = (frame.fov(55.) / 2.).tan() / (55_f32.to_radians() / 2.).tan();
+        assert!((ratio - frame.sensitivity()).abs() < 1e-5);
+        assert!((ratio.recip() - 2.4).abs() < 1e-5);
+        assert_eq!(frame.fov(17.), 17_f32.to_radians());
+        frame.advance(false, 1.);
+        assert_eq!(frame.sensitivity(), 1.);
+    }
+
+    #[test]
+    fn shoulder_can_reverse_mid_swap_at_any_frame_rate() {
+        let mut frame = Framing::default();
+        frame.swap();
+        frame.advance(true, 0.1);
+        let mut slow = Framing::default();
+        slow.swap();
+        for _ in 0..6 {
+            slow.advance(true, 1. / 60.);
+        }
+        assert!((frame.shoulder() - slow.shoulder()).abs() < 1e-5);
+        assert!((-1.0..0.).contains(&frame.shoulder()));
+        frame.swap();
+        frame.advance(false, 1.);
+        assert_eq!(frame.shoulder(), 1.);
+    }
+
     fn reach(map: &CollisionMap, start: Vec3, end: Vec3, lift: &Lift) -> f32 {
         clear_reach(start, end, map, 8, false, lift)
     }

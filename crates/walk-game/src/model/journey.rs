@@ -149,11 +149,9 @@ impl ClickWalk {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::building::{
-        colleague_body, plan_floor, station_collider_offset, station_collider_size,
-    };
+    use crate::building::{colleague_body, plan_floor, register_station};
     use crate::model::building::Building;
-    use crate::model::collision::{Aabb2, CollisionMap};
+    use crate::model::collision::CollisionMap;
     use crate::model::locomotion::{GroundMotion, GroundStep};
     use bevy_math::{Vec3, Vec3Swizzles};
 
@@ -164,13 +162,7 @@ mod tests {
             let stations = plan_floor(&building, floor).unwrap().stations;
             let mut map = CollisionMap::default();
             for s in &stations {
-                let (w, d) = station_collider_size(s.kind);
-                map.add(Aabb2::from_centre(
-                    s.x,
-                    s.z + station_collider_offset(s.kind),
-                    w,
-                    d,
-                ));
+                register_station(&mut map, s);
             }
             let bodies = stations.iter().map(colleague_body).collect::<Vec<_>>();
             (map, bodies, stations)

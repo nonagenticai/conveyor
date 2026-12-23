@@ -59,7 +59,32 @@ impl ToolkitRead {
     }
 }
 
-pub(super) fn sync(mut lines: Query<(&ToolkitRead, &mut Text)>) {
+#[derive(Component)]
+pub(super) struct ToolboxPanel;
+
+pub(super) fn sync(
+    mut lines: Query<(&ToolkitRead, &mut Text)>,
+    stack: Res<ModalStack>,
+    mut panels: Query<&mut Visibility, With<ToolboxPanel>>,
+    mut sheets: Query<&mut Visibility, (With<super::sheet::SheetRoot>, Without<ToolboxPanel>)>,
+) {
+    // Keep the underlying workstation and its scroll position, but let the
+    // player read only the top panel while looking through tools or evidence.
+    for mut visibility in &mut panels {
+        visibility.set_if_neq(if stack.top() == Some(KEY) {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+    }
+    for mut visibility in &mut sheets {
+        visibility.set_if_neq(if stack.top().is_none() {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+    }
+
     for (read, mut text) in &mut lines {
         if read.session != runtime::session_key() {
             text.0 = "Session changed. Reopen this station.".into();
@@ -94,6 +119,7 @@ pub(super) fn open(
     commands
         .entity(dialog)
         .insert((
+            ToolboxPanel,
             BackgroundColor(Color::srgb(panel.r, panel.g, panel.b)),
             bevy::ui_widgets::ScrollArea,
         ))

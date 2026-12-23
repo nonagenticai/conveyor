@@ -37,37 +37,24 @@ pub(super) fn show(
     }
     message(commands, body, t, &heading);
     if let Some(document) = document {
-        let view = ToolResult::new(document);
-        let panel = commands
-            .spawn(Node {
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(t.space[1]),
-                width: Val::Percent(100.0),
-                ..default()
-            })
-            .id();
-        commands.entity(body).add_child(panel);
-        render(commands, panel, t, &view);
-        commands.entity(panel).insert(Inspector(view));
+        inspect(commands, body, t, document);
     }
+    refresh(commands, body, body, t);
+}
 
-    let back = control(commands, body, t, "refresh", "Refresh run history");
-    commands.entity(back).observe(
-        move |_: On<Activate>,
-              mut history: Query<&mut History>,
-              mut commands: Commands,
-              theme: Res<Theme>| {
-            if let Ok(mut h) = history.get_mut(body)
-                && h.current()
-                && h.request == "tools.call"
-                && runtime::granted("runs.list")
-            {
-                commands.entity(body).despawn_children();
-                message(&mut commands, body, &theme.tokens, "Refreshing job runs...");
-                h.fetch("runs.list", json!({"limit":200}));
-            }
-        },
-    );
+pub(super) fn inspect(commands: &mut Commands, body: Entity, t: &Tokens, document: Value) {
+    let view = ToolResult::new(document);
+    let panel = commands
+        .spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(t.space[1]),
+            width: Val::Percent(100.0),
+            ..default()
+        })
+        .id();
+    commands.entity(body).add_child(panel);
+    render(commands, panel, t, &view);
+    commands.entity(panel).insert(Inspector(view));
 }
 
 fn render(commands: &mut Commands, panel: Entity, t: &Tokens, view: &ToolResult) {
@@ -206,11 +193,11 @@ fn observe(commands: &mut Commands, target: Entity, panel: Entity, action: Inspe
             let Ok(mut inspector) = inspectors.get_mut(panel) else {
                 return;
             };
-            if !history
-                .single()
-                .is_ok_and(|h| h.current() && h.request == "tools.call")
-                || !runtime::granted("tools.call")
-                || !runtime::granted("runs.list")
+            if !history.single().is_ok_and(|h| {
+                h.current()
+                    && matches!(h.request, "tools.call" | "tool_calls.list")
+                    && runtime::granted(h.request)
+            }) || !runtime::granted("runs.list")
             {
                 return;
             }

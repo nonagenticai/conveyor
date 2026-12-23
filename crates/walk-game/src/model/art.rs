@@ -244,16 +244,25 @@ fn normalize3(x: f32, y: f32, z: f32) -> (f32, f32, f32) {
 pub fn normal_map(size: u32, height: impl Fn(f32, f32) -> f32, strength: f32) -> Vec<u8> {
     let mut data = Vec::with_capacity((size * size * 4) as usize);
     let step = 1.0 / size as f32;
-    let sample = |x: i64, y: i64| {
-        let u = x.rem_euclid(size as i64) as f32 * step;
-        let v = y.rem_euclid(size as i64) as f32 * step;
-        height(u, v)
-    };
-    for y in 0..size as i64 {
-        for x in 0..size as i64 {
+    // Cache one sample per texel. Each height contributes to four normals,
+    // and layered noise runs synchronously on the browser's main thread.
+    let size = size as usize;
+    let mut field = Vec::with_capacity(size * size);
+    for y in 0..size {
+        for x in 0..size {
+            field.push(height(x as f32 * step, y as f32 * step));
+        }
+    }
+    for y in 0..size {
+        let row = y * size;
+        let above = if y == 0 { size - 1 } else { y - 1 } * size;
+        let below = (y + 1) % size * size;
+        for x in 0..size {
+            let left = if x == 0 { size - 1 } else { x - 1 };
+            let right = (x + 1) % size;
             // The image's rows run down the v axis, so +y in the image is -v in tangent space.
-            let dx = (sample(x + 1, y) - sample(x - 1, y)) * strength;
-            let dy = (sample(x, y + 1) - sample(x, y - 1)) * strength;
+            let dx = (field[row + right] - field[row + left]) * strength;
+            let dy = (field[below + x] - field[above + x]) * strength;
             let (nx, ny, nz) = normalize3(-dx, dy, 1.0);
             data.extend_from_slice(&[
                 byte(nx * 0.5 + 0.5),
@@ -264,6 +273,43 @@ pub fn normal_map(size: u32, height: impl Fn(f32, f32) -> f32, strength: f32) ->
         }
     }
     data
+}
+
+/// Append box-filtered RGBA8 mip levels to the decoded image. Reserve the
+/// complete chain once, including thin levels of non-square textures.
+pub fn mip_chain(mut data: Vec<u8>, width: u32, height: u32) -> (Vec<u8>, u32) {
+    let (mut w, mut h) = (width as usize, height as usize);
+    if w == 0 || h == 0 || data.len() != w * h * 4 {
+        return (data, 1);
+    }
+    let levels = w.max(h).ilog2() + 1;
+    let extra: usize = (1..levels)
+        .map(|i| (w >> i).max(1) * (h >> i).max(1) * 4)
+        .sum();
+    data.reserve_exact(extra);
+    let mut start = 0;
+    for _ in 1..levels {
+        let (nw, nh) = ((w / 2).max(1), (h / 2).max(1));
+        let next = data.len();
+        let right = if w == 1 { 0 } else { 4 };
+        let down = if h == 1 { 0 } else { 4 * w };
+        for y in 0..nh {
+            for x in 0..nw {
+                let base = start + (y * 2 * w + x * 2) * 4;
+                for i in base..base + 4 {
+                    let sum = data[i] as u16
+                        + data[i + right] as u16
+                        + data[i + down] as u16
+                        + data[i + down + right] as u16;
+                    data.push((sum / 4) as u8);
+                }
+            }
+        }
+        start = next;
+        w = nw;
+        h = nh;
+    }
+    (data, levels)
 }
 
 /// A metallic-roughness map: roughness in G (the material multiplies it by 1.0), metallic in B.
@@ -377,6 +423,36 @@ pub fn backdrop(width: u32, height: u32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mip_chain_keeps_the_base_and_filters_thin_levels_in_place() {
+        let original: Vec<u8> = (0..32).collect();
+        let (data, levels) = mip_chain(original.clone(), 4, 2);
+        assert_eq!(levels, 3);
+        assert_eq!(&data[..32], &original);
+        assert_eq!(
+            &data[32..],
+            &[10, 11, 12, 13, 18, 19, 20, 21, 14, 15, 16, 17]
+        );
+        let (thin, _) = mip_chain(original, 1, 8);
+        assert_eq!(&thin[thin.len() - 4..], &[14, 15, 16, 17]);
+    }
+
+    #[test]
+    fn normal_map_samples_each_height_once_with_wrapped_edges() {
+        let calls = std::cell::Cell::new(0);
+        let map = normal_map(
+            3,
+            |u, v| {
+                calls.set(calls.get() + 1);
+                u + v
+            },
+            1.,
+        );
+        assert_eq!(calls.get(), 9);
+        assert!(map[0] > 128 && map[1] < 128);
+        assert!(map[16] < 128 && map[17] > 128);
+    }
 
     fn distinct(data: &[u8]) -> usize {
         let mut seen = [false; 256];

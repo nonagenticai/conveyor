@@ -15,6 +15,54 @@ const CLEARANCE: f32 = AVATAR_RADIUS + 0.10;
 const ARRIVAL: f32 = 0.14;
 const MAX_CELLS: usize = 12_000;
 
+/// Distance and first significant bend on the current walking leg.
+/// Travel between floors is deliberately excluded.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Directions {
+    pub remaining: f32,
+    pub bend: Option<Bend>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Bend {
+    pub distance: f32,
+    pub point: Vec2,
+    pub exit: Vec2,
+    pub turn: Turn,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Turn {
+    Left,
+    Right,
+    Back,
+}
+
+impl Directions {
+    pub fn cue(self, to_lift: bool) -> String {
+        let end = if to_lift { "to lift" } else { "remaining" };
+        if self.remaining < 1. {
+            return if to_lift { "At the lift" } else { "Arriving" }.into();
+        }
+        let next = match self.bend {
+            Some(bend) => {
+                let action = match bend.turn {
+                    Turn::Left => "Turn left",
+                    Turn::Right => "Turn right",
+                    Turn::Back => "Turn back",
+                };
+                if bend.distance < 1. {
+                    action.into()
+                } else {
+                    format!("{action} in {:.0} m", bend.distance)
+                }
+            }
+            None => "Continue".into(),
+        };
+        format!("{next}   /   {:.0} m {end}", self.remaining.ceil())
+    }
+}
+
 #[derive(Default, Resource)]
 pub struct ClickWalk {
     pub(super) journey: Option<super::journey::Journey>,
@@ -25,6 +73,7 @@ pub struct ClickWalk {
     destination: Vec2,
     retries: u8,
     stalled: f32,
+    closest: Option<f32>,
     unavailable: f32,
 }
 
@@ -71,6 +120,48 @@ impl ClickWalk {
             .as_ref()
             .filter(|(origin, _)| *origin == floor)
             .and_then(|(_, route)| route.back().copied())
+    }
+
+    /// Measure the actual polyline. Summing spaced floor decals cuts across
+    /// bends and undercounts the first and last partial intervals.
+    pub fn directions(&self, floor: u32, position: Vec2) -> Option<Directions> {
+        let (level, route) = self.route.as_ref()?;
+        if *level != floor || route.is_empty() || self.pending.is_some() {
+            return None;
+        }
+        let mut start = position;
+        let mut incoming = Vec2::ZERO;
+        let mut remaining = 0.;
+        let mut bend = None;
+        for &point in route {
+            let segment = point - start;
+            let length = segment.length();
+            if length <= f32::EPSILON {
+                continue;
+            }
+            let exit = segment / length;
+            // Ignore small steering corrections. In the floor's X/Z plane
+            // north is -Z, so a positive signed turn leads to the right.
+            let dot = incoming.dot(exit);
+            if bend.is_none() && incoming != Vec2::ZERO && dot < 0.82 {
+                bend = Some(Bend {
+                    point: start,
+                    exit,
+                    distance: remaining,
+                    turn: if dot < -0.94 {
+                        Turn::Back
+                    } else if incoming.perp_dot(exit) > 0. {
+                        Turn::Right
+                    } else {
+                        Turn::Left
+                    },
+                });
+            }
+            remaining += length;
+            start = point;
+            incoming = exit;
+        }
+        Some(Directions { remaining, bend })
     }
 
     /// Sample a fixed travel distance along the route. Unlike the floor
@@ -152,6 +243,7 @@ impl ClickWalk {
                 self.cancel();
                 return Vec2::ZERO;
             }
+            self.closest = None;
             self.route = plan(
                 position,
                 target,
@@ -178,6 +270,8 @@ impl ClickWalk {
             .is_some_and(|point| point.distance_squared(position) <= ARRIVAL * ARRIVAL)
         {
             route.pop_front();
+            self.closest = None;
+            self.stalled = 0.;
         }
         let Some(next) = route.front() else {
             let arrival = self.visit.take().map(|(room, _)| room);
@@ -185,7 +279,17 @@ impl ClickWalk {
             self.arrived = arrival;
             return Vec2::ZERO;
         };
-        self.stalled = if speed < 0.04 { self.stalled + dt } else { 0.0 };
+        // Sliding against furniture can register speed without ever getting
+        // closer. Require measurable progress on this leg before resetting.
+        let distance = next.distance(position);
+        let progressed = self.closest.is_none_or(|best| distance < best - 0.02);
+        if progressed {
+            self.closest = Some(distance);
+            self.stalled = 0.;
+        }
+        if speed < 0.04 || !progressed {
+            self.stalled += dt;
+        }
         if self.stalled > 0.55 {
             // Someone may have stepped into the aisle. Preserve the original
             // pin or colleague, not the old route's snapped end point.
@@ -212,14 +316,14 @@ pub struct NavigationStep<'a> {
     pub dt: f32,
 }
 
-struct Clearance<'a> {
+pub(super) struct Clearance<'a> {
     bounds: Aabb2,
     solids: Vec<Aabb2>,
     characters: &'a [CharacterBody],
 }
 
 impl<'a> Clearance<'a> {
-    fn new(map: &CollisionMap, characters: &'a [CharacterBody]) -> Self {
+    pub(super) fn new(map: &CollisionMap, characters: &'a [CharacterBody]) -> Self {
         let cabin = Aabb2::from_bounds(
             LIFT_X - LIFT_WIDTH / 2.0,
             LIFT_BACK,
@@ -241,7 +345,7 @@ impl<'a> Clearance<'a> {
         }
     }
 
-    fn connects(&self, from: Vec2, to: Vec2) -> bool {
+    pub(super) fn connects(&self, from: Vec2, to: Vec2) -> bool {
         self.bounds.contains(to.x, to.y)
             && self.solids.iter().all(|solid| clears_box(*solid, from, to))
             && self.characters.iter().all(|body| {
@@ -284,7 +388,7 @@ fn clears_box(solid: Aabb2, from: Vec2, to: Vec2) -> bool {
         .any(|(distance, exits)| exits && distance <= closest + 0.002)
 }
 
-fn plan(
+pub(super) fn plan(
     start: Vec2,
     target: Vec2,
     map: &CollisionMap,
@@ -408,6 +512,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn directions_measure_the_route_and_face_the_first_exit() {
+        let mut walk = ClickWalk {
+            route: Some((
+                5,
+                VecDeque::from([Vec2::ZERO, Vec2::X * 3., Vec2::new(3., -2.)]),
+            )),
+            ..Default::default()
+        };
+        let cue = walk.directions(5, Vec2::Y * 4.).unwrap();
+        assert_eq!(cue.remaining, 9.);
+        let bend = cue.bend.unwrap();
+        assert_eq!(bend.point, Vec2::ZERO);
+        assert_eq!(bend.exit, Vec2::X);
+        assert_eq!(bend.turn, Turn::Right);
+        assert_eq!(cue.cue(true), "Turn right in 4 m   /   9 m to lift");
+        let next = walk.directions(5, Vec2::ZERO).unwrap();
+        assert_eq!(next.cue(false), "Turn left in 3 m   /   5 m remaining");
+        assert!(walk.directions(4, Vec2::ZERO).is_none());
+        walk.cancel();
+        assert!(walk.directions(5, Vec2::ZERO).is_none());
+    }
+
+    #[test]
+    fn directions_ignore_small_corrections_and_announce_reversals() {
+        let walk = ClickWalk {
+            route: Some((5, VecDeque::from([Vec2::X, Vec2::new(2., 0.1), Vec2::X]))),
+            ..Default::default()
+        };
+        let cue = walk.directions(5, Vec2::ZERO).unwrap();
+        assert_eq!(cue.bend.unwrap().turn, Turn::Back);
+        assert!(cue.cue(false).starts_with("Turn back in 2 m"));
+    }
+
+    #[test]
     fn trail_follows_bends_and_clears_on_cancel() {
         let mut walk = ClickWalk {
             route: Some((2, VecDeque::from([Vec2::X * 3., Vec2::new(3., 2.)]))),
@@ -433,9 +571,7 @@ mod tests {
 
     #[test]
     fn every_station_has_an_approach_among_the_desks_and_colleagues() {
-        use crate::building::{
-            colleague_body, plan_floor, station_collider_offset, station_collider_size,
-        };
+        use crate::building::{colleague_body, plan_floor, register_station};
         let building = crate::model::building::Building::load();
         let mut unreachable = Vec::new();
         for level in &building.levels {
@@ -443,13 +579,7 @@ mod tests {
             let mut bodies: Vec<_> = stations.iter().map(colleague_body).collect();
             let mut map = CollisionMap::default();
             for station in &stations {
-                let (w, d) = station_collider_size(station.kind);
-                map.add(Aabb2::from_centre(
-                    station.x,
-                    station.z + station_collider_offset(station.kind),
-                    w,
-                    d,
-                ));
+                register_station(&mut map, station);
             }
             for seated in [false, true] {
                 if seated {
@@ -504,6 +634,25 @@ mod tests {
         assert_eq!(walk.target(5), Some(goal));
         for _ in 0..13 {
             walk.steer(step(&body));
+        }
+        assert!(walk.target(5).is_none());
+        assert!(walk.hint().unwrap().contains("No clear"));
+    }
+
+    #[test]
+    fn drifting_sideways_does_not_keep_a_blocked_walk_alive() {
+        let map = CollisionMap::default();
+        let mut walk = ClickWalk::default();
+        walk.request(5, Vec2::new(-4., 4.));
+        for frame in 0..30 {
+            walk.steer(NavigationStep {
+                floor: 5,
+                position: Vec2::new(-8., if frame % 2 == 0 { 4. } else { 4.05 }),
+                colliders: &map,
+                characters: &[],
+                speed: 0.5,
+                dt: 0.1,
+            });
         }
         assert!(walk.target(5).is_none());
         assert!(walk.hint().unwrap().contains("No clear"));

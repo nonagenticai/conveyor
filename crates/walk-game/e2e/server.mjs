@@ -1,14 +1,15 @@
 import { createServer, request as httpRequest } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gzipSync } from "node:zlib";
+import { gzip } from "node:zlib";
+import { promisify } from "node:util";
 
 // The host page and the wasm-bindgen output live in the repository's `web/` directory:
 // `web/index.html` is the page and `web/pkg/` is the branch's build (gitignored, never
 // committed). The suite serves them; it does not build them.
 //
-// The wasm and the glue are pre-compressed at startup, exactly as a real host (Cloudflare or
+// The wasm, glue and three demo models are pre-compressed at startup, exactly as a real host (Cloudflare or
 // nginx) serves them: the F-UI0 load metrics are only meaningful against the gzip transfer the
 // user actually downloads, not the raw 49 MB. Compression happens before the first request, so
 // it never sits inside a measured load.
@@ -29,20 +30,37 @@ const types = {
   ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".wasm": "application/wasm",
+  ".glb": "model/gltf-binary",
   ".css": "text/css; charset=utf-8",
 };
 
+const compress = promisify(gzip);
+const packedAssets = new Set([
+  "/pkg/walk_game_bg.wasm", "/pkg/walk_game.js", "/boot.js", "/platform.js", "/game.css",
+  "/assets/models/demo-maya.glb", "/assets/models/demo-sam.glb", "/assets/models/demo-monitor.glb",
+]);
 const compressed = new Map();
 
-async function precompress(pathname) {
+// A running preview may outlive several builds. Share compression across
+// simultaneous requests but never keep a deleted or replaced file alive.
+async function packed(pathname) {
+  const path = join(root, pathname);
+  const { ino, size, ctimeNs } = await stat(path, { bigint: true });
+  const version = [ino, size, ctimeNs].join(":");
+  const cached = compressed.get(pathname);
+  if (cached?.version === version) return cached.body;
+  const body = readFile(path).then(raw => compress(raw, { level: 9 }));
+  compressed.set(pathname, { version, body });
   try {
-    const raw = await readFile(join(root, pathname));
-    compressed.set(pathname, gzipSync(raw, { level: 9 }));
-    return true;
-  } catch {
-    return false;
+    return await body;
+  } catch (error) {
+    if (compressed.get(pathname)?.body === body) compressed.delete(pathname);
+    throw error;
   }
 }
+
+// Do not advertise readiness while the first measurement could get raw Wasm.
+await Promise.all([...packedAssets].map(packed));
 
 function shouldProxy(pathname) {
   return proxyPrefixes.some(
@@ -94,44 +112,43 @@ function proxy(request, response) {
 }
 
 createServer(async (request, response) => {
-  const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
+  } catch {
+    response.writeHead(400).end("invalid path");
+    return;
+  }
   if (shouldProxy(pathname)) {
     proxy(request, response);
     return;
   }
-  const target = normalize(join(root, pathname === "/" ? "/index.html" : pathname));
+  const isPage = !extname(pathname) || pathname === "/index.html";
+  const target = normalize(join(root, isPage ? "/index.html" : pathname));
   if (!target.startsWith(root)) {
     response.writeHead(403).end("forbidden");
     return;
   }
-  const acceptsGzip = (request.headers["accept-encoding"] ?? "").includes("gzip");
-  const gz = compressed.get(pathname);
-  if (acceptsGzip && gz !== undefined) {
-    response.writeHead(200, {
-      "content-type": types[extname(target)] ?? "application/octet-stream",
-      "content-encoding": "gzip",
-      "cache-control": "no-store",
-    });
-    response.end(gz);
-    return;
-  }
+  const gzipOK = (request.headers["accept-encoding"] ?? "").split(",").some(entry => {
+    const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q\s*=\s*/);
+    return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
+  });
+  const encode = gzipOK && packedAssets.has(pathname);
   try {
-    const body = await readFile(target);
-    const isPage = pathname === "/" || pathname === "/index.html";
+    const body = encode ? await packed(pathname) : await readFile(target);
     const low = request.headers["x-walk-profile"] === "low";
     const payload = isPage && low ? withProfile(body.toString("utf8")) : body;
     response.writeHead(200, {
       "content-type": types[extname(target)] ?? "application/octet-stream",
       "cache-control": "no-store",
+      "content-length": Buffer.byteLength(payload),
+      "vary": "Accept-Encoding",
+      ...(encode ? { "content-encoding": "gzip" } : {}),
     });
     response.end(payload);
   } catch {
     response.writeHead(404).end("not found");
   }
-}).listen(port, "127.0.0.1", async () => {
-  const wasm = await precompress("/pkg/walk_game_bg.wasm");
-  const glue = await precompress("/pkg/walk_game.js");
-  console.log(
-    `walk-game host on http://127.0.0.1:${port} -> ${api} (Host: ${proxyHost}; precompressed wasm=${wasm} js=${glue})`,
-  );
+}).listen(port, "127.0.0.1", () => {
+  console.log(`walk-game host on http://127.0.0.1:${port} -> ${api} (Host: ${proxyHost}; ${packedAssets.size} precompressed assets)`);
 });

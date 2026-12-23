@@ -86,6 +86,7 @@ async function state(page: Page): Promise<State> {
 }
 
 type Want = {
+  focus?: string | null;
   modal?: string | null;
   floor?: number;
   value?: { key: string; text: string };
@@ -122,6 +123,7 @@ async function waitUi(page: Page, want: Want, timeout = t(20_000)): Promise<void
       const ui = game.ui();
       const current = game.state();
       if (want.modal !== undefined && ui.modal !== want.modal) return false;
+      if (want.focus !== undefined && ui.focus !== want.focus) return false;
       if (want.floor !== undefined && ui.floor !== want.floor) return false;
       if (want.value !== undefined && (ui.values[want.value.key] ?? null) !== want.value.text) {
         return false;

@@ -85,6 +85,30 @@ test("people directory previews another floor and walks to Sofia Moss by lift", 
 test.describe("compact people directory", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
+  test("find an approvals desk by workspace and visit by touch", async ({ page }, testInfo) => {
+    await open(page);
+    const tap = (key: string) => press(page, key, true);
+    await tap("hud.directory");
+    await tap("directory.people");
+    await tap("directory.work");
+    await tap("directory.people.next");
+    await expect.poll(async () => (await ui(page)).nodes["directory.work/documents"]).toBeDefined();
+    await tap("directory.people.prev");
+    await expect.poll(async () => (await ui(page)).nodes["directory.work/approvals"]).toBeDefined();
+    await page.screenshot({path:testInfo.outputPath("workspaces.png")});
+    await tap("directory.work/approvals");
+    await expect.poll(async () => (await ui(page)).texts["directory.job.op1"]).toContain("Main workspace");
+    expect((await ui(page)).texts["directory.name.op1"]).toBe("Amal Ray");
+    await page.screenshot({path:testInfo.outputPath("approvals-desks.png")});
+    await tap("directory.visit.op1");
+    await expect.poll(async () => (await state(page)).speakingRoom, {timeout:t(50_000)}).toBe("op1");
+    expect((await ui(page)).nodes["hud.prompt.J"]).toBeUndefined();
+    await tap("hud.prompt.E");
+    await expect.poll(async () => (await state(page)).sheetOpen).toBe(true);
+    await tap("world.workstation");
+    await expect(page).toHaveURL(/#\/floor\/5\/dest\/approvals$/);
+  });
+
   test("find a same-floor colleague by role and visit with touch", async ({ page }, testInfo) => {
     test.setTimeout(t(80_000));
     await open(page);
@@ -99,6 +123,12 @@ test.describe("compact people directory", () => {
     await press(page, "directory.visit.op9", true);
     await expect.poll(async () => (await state(page)).speakingRoom, { timeout: t(50_000) }).toBe("op9");
     expect(await state(page)).toMatchObject({ floor: 5, sheetOpen: false });
+    await press(page, "hud.prompt.T", true);
+    await expect.poll(async () => (await ui(page)).texts["world.toolkits"]).toContain("Sign in");
+    await press(page, "world.toolbox.close", true);
+    await expect.poll(async () => (await ui(page)).nodes["hud.prompt.T"]).toBeDefined();
+    expect((await state(page)).speakingRoom).toBe("op9");
+    await page.screenshot({ path: testInfo.outputPath("compact-conversation.png") });
   });
 });
 
@@ -239,6 +269,8 @@ test.describe("touch job review", () => {
     await tap("directory.start");
     await expect.poll(async () => (await state(page)).speakingRoom, { timeout: t(50_000) }).toBe("op9");
     await page.waitForTimeout(900);
+    await expect.poll(async () => (await ui(page)).texts["hud.prompt.job"]).toContain("failed");
+    await expect.poll(async () => (await ui(page)).texts["hud.prompt.round"]).toContain("Sofia Moss");
     await page.screenshot({ path: testInfo.outputPath("mobile-job.png") });
     await tap("hud.prompt.J");
     await expect.poll(async () => (await ui(page)).texts["world.activity.run"]).toContain("op9");
@@ -250,6 +282,10 @@ test.describe("touch job review", () => {
 test("jobs guide the walker to a bound desk across floors (fixture)", async ({ page }, testInfo) => {
   test.setTimeout(t(160_000));
   await openJobsFixture(page);
+  await expect.poll(async () => (await ui(page)).texts["hud.minimap.failed"]).toBe("1 failed");
+  const hud = await ui(page);
+  expect(hud.nodes["platform.create"]).toBeUndefined();
+  expect(hud.nodes["platform.edit"]).toBeUndefined();
   await page.screenshot({path:testInfo.outputPath("lobby.png")});
   await page.keyboard.press("F3");
   await press(page, "directory.people");
@@ -279,6 +315,8 @@ test("jobs guide the walker to a bound desk across floors (fixture)", async ({ p
   expect(sx).toBeLessThan(920);
   expect(sy).toBeGreaterThan(100);
   expect(sy).toBeLessThan(540);
+  await expect.poll(async () => (await ui(page)).texts["hud.minimap.approval"]).toBe("1 approval");
+  await expect.poll(async () => (await ui(page)).texts["hud.prompt.job"]).toContain("waiting approval");
   await page.screenshot({path: testInfo.outputPath("conversation.png")});
   await press(page, "hud.prompt.J");
   await expect.poll(async () => (await ui(page)).texts["world.activity.run"]).toContain("lead3");

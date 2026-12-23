@@ -118,7 +118,7 @@ fn apply_pending_room(
 #[allow(clippy::too_many_arguments)]
 fn shortcuts(
     mut input: MessageReader<KeyboardInput>,
-    mut held: ResMut<ShellKeys>,
+    (mut held, mut clean): (ResMut<ShellKeys>, ResMut<crate::world::CleanView>),
     capture: Res<KeyboardCapture>,
     mut commands: Commands,
     theme: Res<Theme>,
@@ -175,6 +175,7 @@ fn shortcuts(
                 KeyCode::KeyI => {
                     inbox::toggle(&mut commands, &theme.tokens, &mut stack, &mut inbox_panel)
                 }
+                KeyCode::KeyC => clean.active = !clean.active,
                 KeyCode::KeyF => lift_panel.requested = true,
                 KeyCode::KeyM => map_state.requested = true,
                 _ => {}

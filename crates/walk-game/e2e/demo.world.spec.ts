@@ -51,8 +51,8 @@ async function clickNode(page: Page, key: string) {
   await page.mouse.up();
 }
 
-async function openGame(page: Page) {
-  await page.goto("/");
+async function openGame(page: Page, url = "/") {
+  await page.goto(url);
   await expect.poll(async () => {
     try {
       const current = await state(page);
@@ -78,6 +78,48 @@ async function walkUntil(page: Page, key: string, reached: (state: WalkState) =>
     await page.keyboard.up(key);
   }
 }
+
+test("map stair directions guide the walker to the open landing", async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await openGame(page);
+  await page.keyboard.press("KeyM");
+  await expect.poll(async () => (await ui(page)).nodes["map.stairs.up"]).toBeDefined();
+  await page.screenshot({ path: testInfo.outputPath("stair-map.png") });
+  await clickNode(page, "map.stairs.down");
+  await expect.poll(async () => (await state(page)).prompt, { timeout: 25_000 }).toContain("Walk down to");
+  const landing = await state(page);
+  expect(landing.floor).toBe(5);
+  expect(landing.onStairs).toBe(false);
+  expect(landing.avatar[1]).toBeGreaterThan(7.25);
+});
+
+test("the top floor guard leaves the lower landing clear for a round trip", async ({ page }, testInfo) => {
+  test.setTimeout(75_000);
+  await openGame(page, "/#/floor/0");
+  await expect.poll(async () => (await state(page)).floor).toBe(0);
+  await walkUntil(page, "KeyS", ({ avatar }) => avatar[1] > 7.72);
+  await walkUntil(page, "KeyD", ({ avatar }) => avatar[0] > 10.25, 20_000);
+  await walkUntil(page, "KeyW", current => current.onStairs);
+  await walkUntil(page, "KeyW", current => current.floor === 1 && current.avatar[1] < 1.29, 12_000);
+  await expect(page).toHaveURL(/#\/floor\/1$/);
+  await page.screenshot({ path: testInfo.outputPath("lower-landing.png") });
+  await walkUntil(page, "KeyS", current => current.floor === 0 && current.avatar[1] > 7.72, 12_000);
+  await expect(page).toHaveURL(/#\/floor\/0$/);
+});
+
+test("walk beside the customer chair to the edge of the desk", async ({ page }, testInfo) => {
+  await openGame(page);
+  await walkUntil(page, "KeyA", ({ avatar }) => avatar[0] < -6.25);
+  await walkUntil(page, "KeyW", ({ avatar, speed }) => avatar[1] < 1.2 && speed < 0.06);
+  const contact = await state(page);
+  expect(contact.avatar[1]).toBeCloseTo(1.113, 2);
+  await page.screenshot({ path: testInfo.outputPath("desk-edge.png") });
+  await clickNode(page, "world.seat.take");
+  await clickNode(page, "world.seat.stand");
+  await expect.poll(async () => (await ui(page)).nodes["world.seat.take"]).toBeDefined();
+  await page.locator("#walk-game-canvas").focus();
+  await walkUntil(page, "KeyS", ({ avatar }) => avatar[1] > 3);
+});
 
 // @verify=BEVY-TICK.3 Both signed-out scenarios below exercise the packaged controller.
 // @verify=WALK-STAIR-ADAPTER.2

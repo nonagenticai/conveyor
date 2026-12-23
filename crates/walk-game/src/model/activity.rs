@@ -14,6 +14,7 @@ pub struct Run {
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Call {
+    id: Option<String>,
     run_id: Option<String>,
     pub tool: String,
     pub status: String,
@@ -50,7 +51,66 @@ pub fn calls(page: Value, run: &str) -> Result<Vec<Call>, serde_json::Error> {
         .collect())
 }
 
+/// A shareable pointer into a ledger. Never serialize the raw call or its payload.
+#[derive(Clone, Debug, serde::Serialize, Deserialize, PartialEq)]
+pub struct CallReference {
+    pub run_id: String,
+    pub call_id: String,
+    pub tool: String,
+    pub toolkit_version: i64,
+}
+
+impl CallReference {
+    pub fn valid(&self) -> bool {
+        let id = |s: &str| {
+            !s.is_empty()
+                && s.len() <= 128
+                && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        };
+        id(&self.run_id)
+            && id(&self.call_id)
+            && !self.tool.is_empty()
+            && self.tool.len() <= 256
+            && self
+                .tool
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    }
+
+    pub fn label(&self) -> String {
+        format!(
+            "{} v{} · run {} · call {}",
+            self.tool, self.toolkit_version, self.run_id, self.call_id
+        )
+    }
+}
+
 impl Call {
+    pub fn reference(&self, run: &Run) -> Option<CallReference> {
+        if self.run_id.as_ref() != Some(&run.id) {
+            return None;
+        }
+        let link = CallReference {
+            run_id: run.id.clone(),
+            call_id: self.id.clone()?,
+            tool: self.tool.clone(),
+            toolkit_version: self.toolkit_version,
+        };
+        link.valid().then_some(link)
+    }
+
+    /// Build a reviewable seat question from ledger identifiers only.
+    pub fn question(&self, run: &Run) -> Option<String> {
+        let link = self.reference(run)?;
+        let question = match self.status.as_str() {
+            "ok" => "How did this result affect the next step?",
+            "pending" => "What are we waiting for?",
+            "refused" => "What prevented this call from being allowed?",
+            _ => "What went wrong and what should we check next?",
+        };
+        Some(format!("{question}\n{}", link.label()))
+    }
+
     /// A ledger entry is a suggestion, never a grant or a source of reusable input.
     pub fn can_prepare(&self, run: &Run) -> bool {
         run.status == "running"
@@ -193,6 +253,24 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].id, "run-1");
         assert!(runs(json!({}), "x").is_err());
+    }
+
+    #[test]
+    fn question_identifies_one_call_without_copying_its_payload() {
+        let mut run: Run = serde_json::from_value(
+            json!({"id":"r","status":"failed","attempt":1,"created_at":"today"}),
+        )
+        .unwrap();
+        let mut call: Call = serde_json::from_value(json!({"id":"c-2","run_id":"r","status":"check_failed","tool":"models.check","toolkit_version":3,"latency_ms":10,"input":"private","evidence":"confidential"})).unwrap();
+        assert_eq!(
+            call.question(&run).unwrap(),
+            "What went wrong and what should we check next?\nmodels.check v3 · run r · call c-2"
+        );
+        run.id = "different".into();
+        assert!(call.question(&run).is_none());
+        run.id = "r".into();
+        call.id = None;
+        assert!(call.question(&run).is_none());
     }
 
     #[test]

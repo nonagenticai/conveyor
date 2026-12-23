@@ -137,6 +137,46 @@ pub fn related(room: &str) -> &'static [&'static str] {
     }
 }
 
+/// The public floor guide uses only authored destinations. An entry here
+/// says where to find a workspace, never whether the player may use it.
+pub struct Workspace {
+    pub title: String,
+    pub path: String,
+    pub desks: Vec<usize>,
+}
+
+pub fn workspace_guide(building: &crate::model::building::Building, floor: u32) -> Vec<Workspace> {
+    let mut guide = Vec::new();
+    for screen in crate::destinations::screens::load() {
+        let path = screen.path.as_str();
+        let mut desks: Vec<_> = building
+            .rooms
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| destination(&r.id) == Some(path) || related(&r.id).contains(&path))
+            .map(|(i, _)| i)
+            .collect();
+        if desks.is_empty() {
+            continue;
+        }
+        desks.sort_by_key(|&i| {
+            let room = &building.rooms[i];
+            (
+                destination(&room.id) != Some(path),
+                room.level.abs_diff(floor),
+                &room.agent,
+            )
+        });
+        guide.push(Workspace {
+            title: screen.title,
+            path: screen.path,
+            desks,
+        });
+    }
+    guide.sort_by(|a, b| a.title.cmp(&b.title));
+    guide
+}
+
 /// Rank authored colleagues by shared workspaces, then prefer nearby floors.
 /// This is a navigation suggestion only. No tenant assignments are inferred.
 pub fn colleagues<'a>(
@@ -207,6 +247,28 @@ mod tests {
     use super::*;
     use crate::destinations::screens;
     use crate::model::building::Building;
+
+    #[test]
+    fn guide_indexes_every_desk_and_prioritizes_local_primary_destinations() {
+        let building = Building::load();
+        let guide = workspace_guide(&building, 5);
+        let covered: BTreeSet<_> = guide.iter().flat_map(|w| &w.desks).collect();
+        assert_eq!(covered.len(), building.rooms.len());
+        let approvals = guide.iter().find(|w| w.path == "/approvals").unwrap();
+        assert_eq!(building.rooms[approvals.desks[0]].id, "op1");
+        for workspace in guide {
+            let mut related_only = false;
+            for i in workspace.desks {
+                let id = &building.rooms[i].id;
+                if destination(id) == Some(workspace.path.as_str()) {
+                    assert!(!related_only);
+                } else {
+                    assert!(related(id).contains(&workspace.path.as_str()));
+                    related_only = true;
+                }
+            }
+        }
+    }
 
     #[test]
     fn only_enabled_job_toolkits_for_the_seat_are_shown() {

@@ -1,21 +1,103 @@
-// The thin platform bridge (P5, F-UI6). The Rust side calls these functions through
-// `js_sys`; the page installs the module's namespace before the wasm app starts.
-import * as platform from "./platform.js";
-window.__platform = platform;
-// pkg/ is the wasm-bindgen output: built by bevy.yml (the branch compile loop), never
-// committed. `init` is wasm-bindgen's default export; `run` is the app entry.
+// Install recovery before fetching any of the game's dependencies.
 const loading = document.querySelector("#game-loading");
 const status = document.querySelector("#game-loading-status");
 const retry = document.querySelector("#game-retry");
 retry.addEventListener("click", () => window.location.reload());
+document.querySelector("#game-boot-fallback")?.remove();
 
+const characters = document.querySelector("#game-characters");
+let failed = false;
+let slowTimer;
 function showFailure(message) {
+  if (failed) return;
+  failed = true;
+  clearTimeout(slowTimer);
+  if (characters) characters.hidden = true;
+  loading.hidden = false;
   status.textContent = message;
   loading.classList.add("game-loading--failed");
   retry.hidden = false;
 }
 
+// Slow connections can still finish. Offer a way out without cancelling a
+// large transfer or permanently covering a game that starts a few frames late.
+function stage(message) {
+  if (failed) return;
+  clearTimeout(slowTimer);
+  status.textContent = message;
+  retry.hidden = true;
+  slowTimer = setTimeout(() => {
+    status.textContent = message + " is taking longer than usual. Keep waiting or reload.";
+    retry.hidden = false;
+  }, 60_000);
+}
+
+const canvas = document.querySelector("#walk-game-canvas");
+canvas.addEventListener("webglcontextcreationerror", () => {
+  showFailure("WebGL 2 couldn’t start. Enable hardware acceleration or try another browser.");
+});
+canvas.addEventListener("webglcontextlost", () => {
+  showFailure("The browser lost its graphics connection. Reload to restart the game.");
+});
+
+// The building can be playable while character rigs are still downloading.
+// Observe Bevy's published facts without starting a second model request.
+function watchCharacters(game) {
+  if (!characters) return;
+  const started = performance.now();
+  const reload = document.querySelector("#game-characters-retry");
+  const dismiss = document.querySelector("#game-characters-dismiss");
+  function hide() {
+    if (characters.contains(document.activeElement)) canvas.focus({ preventScroll: true });
+    characters.hidden = true;
+  }
+  function check() {
+    if (failed) return;
+    try {
+      const { look } = game.state();
+      if (look?.gltf && look.graph && look.players === game.inventory().figures + 1
+          && look.targets > 0 && look.targets === look.wired) {
+        hide();
+        return;
+      }
+    } catch (error) {
+      // A diagnostic read should never prevent the player from moving.
+      console.warn("Character status unavailable", error);
+      hide();
+      return;
+    }
+    characters.hidden = false;
+    const slow = performance.now() - started >= 60_000;
+    if (slow && reload.hidden) {
+      characters.querySelector("span").textContent = "Characters are still loading.";
+      reload.hidden = false;
+    }
+    timer = setTimeout(check, slow ? 5_000 : 1_000);
+  }
+  let timer = setTimeout(check, 3_000);
+  dismiss.addEventListener("click", () => {
+    clearTimeout(timer);
+    hide();
+  });
+  reload.addEventListener("click", () => window.location.reload());
+}
+
 async function start() {
+  if (typeof WebAssembly === "undefined" || typeof WebGL2RenderingContext === "undefined") {
+    showFailure("Gemba Walk requires a browser with WebAssembly and WebGL 2 enabled.");
+    return;
+  }
+
+  stage("Loading the game");
+  // Start the large transfer alongside both small modules. Pass the untouched
+  // response to wasm-bindgen for streaming compilation, without a second fetch.
+  const [platform, game, response] = await Promise.all([
+    import("./platform.js"),
+    import("./pkg/walk_game.js"),
+    fetch(new URL("./pkg/walk_game_bg.wasm", import.meta.url)),
+  ]);
+  if (!response.ok) throw new Error(`Game download failed (HTTP ${response.status})`);
+  window.__platform = platform;
   const {
     default: init,
     run,
@@ -28,8 +110,8 @@ async function start() {
     ui_json,
     platform_json,
     destinations_json,
-  } = await import("./pkg/walk_game.js");
-  await init();
+  } = game;
+  await init({ module_or_path: response });
   window.addEventListener("blur", cancel_touches);
   window.addEventListener("pagehide", cancel_touches);
   document.addEventListener("visibilitychange", () => {
@@ -61,23 +143,21 @@ async function start() {
     destinations: () => JSON.parse(destinations_json()),
   };
 
-  status.textContent = "Opening the game";
+  stage("Opening the building");
   // This flag is only set by the interaction test server. Production boots at full quality.
   run(window.__walkGameProfile === "low" ? "low" : "full");
 
-  const started = performance.now();
-  function reveal() {
-    if (JSON.parse(state_json()).frame > 1) {
+  // Keep the frame reads inside the async error boundary, including the
+  // first read after a browser resumes a suspended tab.
+  while (!failed) {
+    await new Promise(requestAnimationFrame);
+    if (!failed && JSON.parse(state_json()).frame > 1) {
+      clearTimeout(slowTimer);
       loading.hidden = true;
+      watchCharacters(window.__walkGame);
       return;
     }
-    if (performance.now() - started > 60_000) {
-      showFailure("The game didn’t start. Reload to try again.");
-      return;
-    }
-    requestAnimationFrame(reveal);
   }
-  requestAnimationFrame(reveal);
 }
 
 start().catch((error) => {

@@ -4,9 +4,14 @@ use bevy::prelude::*;
 
 use crate::model::camera::{CameraArm, clear_reach, crowd_reach};
 use crate::model::collision::{AVATAR_RADIUS, CollisionMap};
-use crate::model::traversal::{LIFT_DOOR, LIFT_X, floor_base};
+use crate::model::traversal::{
+    LIFT_DOOR, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, floor_base,
+};
 
 use super::{ActiveFloor, Avatar, Boom, travel::Travel};
+
+#[derive(Component)]
+pub(super) struct PortraitLight;
 
 const FOCUS_HEIGHT: f32 = 1.45;
 const EYE_HEIGHT: f32 = 1.64;
@@ -57,16 +62,34 @@ pub(super) fn follow_camera(
     mut arm: Local<CameraArm>,
     mut bystanders: Local<Vec<Vec3>>,
     windows: Query<&Window>,
+    mut fill: Query<
+        (&mut Transform, &mut PointLight),
+        (
+            With<PortraitLight>,
+            Without<Avatar>,
+            Without<Camera3d>,
+            Without<crate::building::scene::FigureMarker>,
+        ),
+    >,
     mut avatar: Query<(&Transform, &mut Visibility), (With<Avatar>, Without<Camera3d>)>,
-    mut camera: Query<&mut Transform, (With<Camera3d>, Without<Avatar>)>,
+    mut camera: Query<(&mut Transform, &mut Projection), (With<Camera3d>, Without<Avatar>)>,
 ) {
     let Ok((avatar, mut visibility)) = avatar.single_mut() else {
         return;
     };
-    let Ok(mut camera) = camera.single_mut() else {
+    let Ok((mut camera, mut projection)) = camera.single_mut() else {
         return;
     };
+    let mut lens = |degrees: f32| {
+        if let Projection::Perspective(lens) = &mut *projection {
+            lens.fov = boom.framing.fov(degrees);
+        }
+    };
     if boom.first_person {
+        lens(55.);
+        if let Ok((_, mut light)) = fill.single_mut() {
+            light.intensity = 0.;
+        }
         visibility.set_if_neq(Visibility::Hidden);
         *shot = ConversationShot::default();
         arm.reset();
@@ -123,12 +146,13 @@ pub(super) fn follow_camera(
     let partner = shot
         .partner
         .and_then(|id| figures.get(id).ok())
-        .map(|(_, pose, _)| pose);
+        .map(|(_, pose, marker)| (pose, marker.maya));
     let engaged = !shaft && partner.is_some() && !shot.manual;
-    if let Some(person) = partner.filter(|_| engaged) {
+    if let Some((person, maya)) = partner.filter(|_| engaged) {
         // Figure transforms are local to the floor root. The camera and
         // player are world roots, including during a cross-floor arrival.
-        let head = person.translation + Vec3::Y * (floor_base(active.level) + 1.46);
+        let head = person.translation
+            + Vec3::Y * (floor_base(active.level) + if maya { 1.38 } else { 1.46 });
         shot.offset = head - focus;
     }
     let back = -shot.offset.xz().normalize_or_zero();
@@ -186,7 +210,13 @@ pub(super) fn follow_camera(
     let pitch = boom.pitch + 0.13 * shot.stairs;
     let rotation = Quat::from_euler(EulerRot::YXZ, yaw, -pitch, 0.);
     let length = boom.distance + 0.32 * shot.moving;
-    let tight = shot.stairs.max(shot.cabin);
+    // When stepping off the bottom tread the camera is still above the
+    // flight. Keep it close until the line of sight clears the rising steps.
+    let landing = ((STAIR_RIGHT + 0.6 - p.x).min(p.x - STAIR_LEFT + 0.6) / 0.6).clamp(0., 1.)
+        * ((p.z - STAIR_BOTTOM + 3.0) / 2.).clamp(0., 1.)
+        * ((STAIR_BOTTOM + 1. - p.z) / 0.8).clamp(0., 1.)
+        * (yaw.cos() * 1.5).clamp(0., 1.);
+    let tight = shot.stairs.max(shot.cabin).max(landing);
     let walk_length = length + (length.min(2.15) - length) * tight;
     let depth = if shot.depth > 0. {
         shot.depth
@@ -194,7 +224,15 @@ pub(super) fn follow_camera(
         walk_length
     };
     shot.depth = depth + (walk_length - depth) * ease(12.);
-    let shoulder = SHOULDER * (1. - tight) * if portrait { 0.62 } else { 1. };
+    // Give the subject room beside the avatar even with a narrow phone
+    // frustum. Keep the extra offset inside the same collision sweep.
+    let zoom = boom.framing.zoom_weight();
+    let offset = if portrait {
+        SHOULDER * 0.62 + 0.19 * zoom
+    } else {
+        SHOULDER + 0.24 * zoom
+    };
+    let shoulder = offset * boom.framing.shoulder() * (1. - tight);
     let walk = rotation * Vec3::Z * shot.depth + right * shoulder;
     let close = Quat::from_rotation_y(yaw) * Vec3::Z * if portrait { 2.15 } else { 1.52 }
         + right * shot.shoulder * if portrait { 0.58 } else { 0.91 }
@@ -221,8 +259,45 @@ pub(super) fn follow_camera(
         Visibility::Inherited
     });
 
-    let bias = if portrait { 0.065 } else { 0.22 };
-    let target = focus + shot.offset - side * shot.shoulder * bias;
+    // A soft key just off the speaker's eyeline recovers faces against
+    // bright glazing. Keep the range short and fade with manual orbit.
+    if let Ok((mut pose, mut light)) = fill.single_mut() {
+        // Reuse the portrait light as a soft edge on the near shoulder.
+        // Fade out before moving the source between people.
+        let intensity = if w > 0.01 {
+            pose.translation =
+                focus + shot.offset + reverse * 0.78 + side * shot.shoulder * 0.54 + Vec3::Y * 0.52;
+            8800. * w * w
+        } else if zoom > 0. && !hidden {
+            pose.translation =
+                focus + right * shoulder + rotation * Vec3::Z * 0.48 + Vec3::Y * 0.64;
+            2900. * zoom * (1. - w * 100.) * (1. - tight)
+        } else {
+            0.
+        };
+        if light.intensity != intensity {
+            light.intensity = intensity;
+        }
+    }
+    // Hold the lens during a visit to frame the speaker. Only change
+    // the aim and field of view, leaving the collision-tested eye in place.
+    let detail = zoom * w * w;
+    let bias = if portrait { 0.065 } else { 0.22 } * (1. - 0.6 * detail);
+    // Leave the chin clear of the higher action card in portrait view.
+    let rise = if portrait { 0.035 } else { 0.105 };
+    let target = focus + shot.offset - side * shot.shoulder * bias + Vec3::Y * (rise * detail);
+    // Hold a consistent chest-up frame across different approach distances.
+    // Finish turning before tightening the lens, with more room on phones.
+    let distance = eye.distance(target).max(0.5);
+    let half_height = if portrait {
+        0.94 - 0.31 * detail
+    } else {
+        0.63 - 0.23 * detail
+    };
+    let degrees = (2. * (half_height / distance).atan())
+        .to_degrees()
+        .clamp(17. - 6. * detail, 55.);
+    lens(55. + (degrees - 55.) * w * w);
     let forward = rotation * Vec3::NEG_Z;
     let talking = (target - eye).normalize_or_zero();
     let look = forward.lerp(talking, w).try_normalize().unwrap_or(forward);

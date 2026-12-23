@@ -344,6 +344,25 @@ async fn invoke_with(
     }
 }
 
+/// Keep one key for retries of the same draft within an open notebook.
+#[derive(Clone)]
+pub(crate) struct DocumentDraft {
+    pub input: Value,
+    key: Option<String>,
+}
+
+impl DocumentDraft {
+    pub fn new(input: Value) -> Self {
+        let key = with(|rt| manifest::needs_idempotency_key(&rt.manifest, "documents.compose"))
+            .then(|| random_string(16));
+        Self { input, key }
+    }
+
+    pub async fn save(self) -> Result<Value, problem::Problem> {
+        invoke("documents.compose", self.input, None, self.key.as_deref()).await
+    }
+}
+
 /// The generic action call (P6, `platform/API.md`): any action the manifest grants. The
 /// idempotency rule is the manifest's own, `if_match` is the caller's held version, and
 /// `approval_id` is sent only when the caller holds one (a destructive action's gate).

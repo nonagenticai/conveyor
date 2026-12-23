@@ -11,18 +11,20 @@ pub(super) struct Reticle;
 pub(super) fn update(
     mut commands: Commands,
     scale: Res<UiScale>,
-    (boom, prompt, selection, capture): (
+    (boom, prompt, selection, capture, clean): (
         Res<Boom>,
         Res<WorldPrompt>,
         Res<Selection>,
         Res<KeyboardCapture>,
+        Res<super::CleanView>,
     ),
     camera: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
     people: Query<&GlobalTransform, With<FigureMarker>>,
     devices: Query<(&GlobalTransform, &WorkstationDevice)>,
     mut cue: Query<(Entity, &mut Node, &mut BackgroundColor), With<Reticle>>,
 ) {
-    if !boom.first_person
+    if clean.active
+        || !boom.first_person
         || capture.blocked
         || selection.room.is_some()
         || prompt.speaking.is_some()

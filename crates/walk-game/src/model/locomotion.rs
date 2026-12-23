@@ -9,12 +9,26 @@ pub const WALK_SPEED: f32 = 1.62;
 pub const JOG_SPEED: f32 = 3.10;
 pub const STAIR_SPEED: f32 = 0.90;
 
+pub const STICK_DEAD_ZONE: f32 = 0.14;
+pub const STICK_JOG_START: f32 = 0.76;
+
+/// Radial input in pad radii. A broad walking band makes it possible to
+/// hold a steady pace around furniture. Only the outer edge asks for a jog.
+pub fn thumbstick(offset: Vec2) -> Vec2 {
+    let radius = offset.length();
+    let walk = WALK_SPEED / JOG_SPEED;
+    let pace = walk * ((radius - STICK_DEAD_ZONE) / (0.56 - STICK_DEAD_ZONE)).clamp(0., 1.)
+        + (1. - walk) * ((radius - STICK_JOG_START) / (1. - STICK_JOG_START)).clamp(0., 1.);
+    offset.normalize_or_zero() * pace
+}
+
 /// Inputs to the grounded controller for one simulation step.
 pub struct GroundStep<'a> {
     pub colliders: &'a CollisionMap,
     pub characters: &'a [CharacterBody],
     pub floor: u32,
     pub stairs: &'a StairLinks,
+    /// Magnitude requests a fraction of the selected pace.
     pub intent: Vec2,
     pub running: bool,
     pub lift_doors: f32,
@@ -55,29 +69,31 @@ impl GroundMotion {
             return None;
         }
 
-        let speed = if stairs.is_some() {
-            STAIR_SPEED
-        } else if running {
-            JOG_SPEED
-        } else {
-            WALK_SPEED
-        };
+        let mut speed = intent.length().min(1.) * if running { JOG_SPEED } else { WALK_SPEED };
+        if stairs.is_some() {
+            speed = speed.min(STAIR_SPEED);
+        }
         let intent = intent.normalize_or_zero();
         self.velocity = steer_velocity(self.velocity, intent, speed, dt);
         let displacement = self.velocity * dt;
-        let (mut x, mut z) = colliders.resolve_with_characters(
-            position.x,
-            position.z,
-            displacement.x,
-            displacement.y,
-            AVATAR_RADIUS,
-            characters,
-        );
-        z = stop_at_lift_door(x, position.z, z, lift_doors);
-
-        if stairs.is_none() {
+        // A flight has its own rail bounds. The departure floor stays
+        // loaded until landing, but its planar solids (notably the S2
+        // guard above the S1 exit) must not extend down the stairwell.
+        let (mut x, z) = if stairs.is_some() {
+            (position.x + displacement.x, position.z + displacement.y)
+        } else {
+            let (x, z) = colliders.resolve_with_characters(
+                position.x,
+                position.z,
+                displacement.x,
+                displacement.y,
+                AVATAR_RADIUS,
+                characters,
+            );
+            let z = stop_at_lift_door(x, position.z, z, lift_doors);
             *stairs = stair_links.entering(floor, [position.x, position.z], [x, z]);
-        }
+            (x, z)
+        };
         let landing = if let Some(flight) = *stairs {
             let rails = walk_stairs::rails(AVATAR_RADIUS);
             x = x.clamp(*rails.start(), *rails.end());
@@ -181,6 +197,74 @@ fn ramp(value: f32, start: f32, end: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stick_has_a_dead_zone_walk_band_and_bounded_jog() {
+        for dir in [Vec2::X, -Vec2::Y, Vec2::new(0.6, -0.8)] {
+            let speed = |radius: f32| thumbstick(dir * radius).dot(dir) * JOG_SPEED;
+            assert_eq!(speed(0.12), 0.);
+            assert!(speed(0.3) > 0. && speed(0.3) < WALK_SPEED);
+            for r in [0.57, 0.68, 0.75] {
+                assert!((speed(r) - WALK_SPEED).abs() < 0.001);
+            }
+            assert!(speed(0.9) > WALK_SPEED && speed(0.9) < JOG_SPEED);
+            assert!(thumbstick(dir * 3.).abs_diff_eq(dir, 0.001));
+        }
+    }
+
+    #[test]
+    fn manual_stairs_clear_the_departure_guard_at_both_rails_and_centre() {
+        use crate::model::{
+            building::{Building, LEVELS},
+            traversal::{STAIR_BOTTOM, STAIR_TOP, floor_base},
+        };
+        let stairs = Building::load().stairs;
+        let rails = walk_stairs::rails(AVATAR_RADIUS);
+        for floor in 0..LEVELS {
+            let mut colliders = CollisionMap::default();
+            colliders.solids.extend(stairs.landing_solids(floor));
+            for x in [
+                *rails.start(),
+                (*rails.start() + *rails.end()) / 2.,
+                *rails.end(),
+            ] {
+                for (mouth, direction, target) in [
+                    (STAIR_TOP, -1., (floor + 1 < LEVELS).then_some(floor + 1)),
+                    (STAIR_BOTTOM, 1., floor.checked_sub(1)),
+                ] {
+                    let mut pos = Vec3::new(x, floor_base(floor), mouth - direction * 0.5);
+                    let mut flight = None;
+                    let mut motion = GroundMotion::default();
+                    let mut arrived = None;
+                    for _ in 0..480 {
+                        arrived = motion.step(
+                            &mut pos,
+                            &mut flight,
+                            GroundStep {
+                                colliders: &colliders,
+                                characters: &[],
+                                floor,
+                                stairs: &stairs,
+                                intent: Vec2::Y * direction,
+                                running: false,
+                                lift_doors: 0.,
+                                dt: 1. / 60.,
+                            },
+                        );
+                        if arrived.is_some() {
+                            break;
+                        }
+                    }
+                    assert_eq!(arrived, target, "floor {floor}, x {x}, mouth {mouth}");
+                    assert!(flight.is_none());
+                    assert!((pos.y - floor_base(target.unwrap_or(floor))).abs() < 1e-5);
+                    if target.is_none() {
+                        assert!((mouth - pos.z) * direction >= AVATAR_RADIUS);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn reversing_a_jog_brakes_before_the_next_push_off() {

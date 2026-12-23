@@ -1,4 +1,5 @@
 //! Preview the building's people without taking the directory's floor shortcut.
+use crate::building::workstations::{self, Workspace};
 use crate::model::round::{ROUTES, Round};
 use bevy::ecs::system::SystemParam;
 use bevy::input_focus::AutoFocus;
@@ -22,12 +23,14 @@ use crate::world::{
 
 const KEY: &str = "directory.roster";
 const PAGE: usize = 3;
+const WORKSPACES_PER_PAGE: usize = 6;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
     People,
     Round,
     Jobs,
+    Work(Option<usize>),
 }
 
 #[derive(Component)]
@@ -35,6 +38,8 @@ struct Preview {
     floor: u32,
     page: usize,
     tab: Tab,
+    guide: Vec<Workspace>,
+    guide_page: usize,
     job_page: usize,
     job_pages: usize,
     round_page: usize,
@@ -141,6 +146,7 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                 ("browse", "People", Tab::People),
                 ("jobs", "Jobs", Tab::Jobs),
                 ("round", "My round", Tab::Round),
+                ("work", "Workspaces", Tab::Work(None)),
             ] {
                 let tab = action(&mut commands, tabs, t, key, label, ButtonKind::Default);
                 commands.entity(tab).insert(TabChoice(tab_kind)).observe(
@@ -191,6 +197,8 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                 .spawn((
                     Preview {
                         tab: Tab::People,
+                        guide: workstations::workspace_guide(&building.0, active.level),
+                        guide_page: 0,
                         job_page: 0,
                         job_pages: 1,
                         round_page: 0,
@@ -225,7 +233,13 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                           building: Res<BuildingData>,
                           round: Res<Round>| {
                         if let Ok(mut view) = previews.single_mut() {
-                            if view.tab == Tab::Jobs {
+                            if view.tab == Tab::Work(None) {
+                                let pages = view.guide.len().div_ceil(WORKSPACES_PER_PAGE).max(1);
+                                view.guide_page =
+                                    (view.guide_page + if forward { 1 } else { pages - 1 }) % pages;
+                                return;
+                            }
+                            if matches!(view.tab, Tab::Jobs | Tab::Work(Some(_))) {
                                 let pages = view.job_pages;
                                 view.job_page =
                                     (view.job_page + if forward { 1 } else { pages - 1 }) % pages;
@@ -275,7 +289,8 @@ impl Roster<'_, '_> {
         let can_visit = available(&self.seat, &self.travel);
         let page = match view.tab {
             Tab::Round => view.round_page,
-            Tab::Jobs => view.job_page,
+            Tab::Jobs | Tab::Work(Some(_)) => view.job_page,
+            Tab::Work(None) => view.guide_page,
             Tab::People => view.page,
         };
         let layout = (view.floor, page, can_visit, view.tab);
@@ -296,11 +311,12 @@ impl Roster<'_, '_> {
         };
         view.shown = Some(layout);
         for (tab, mut kind) in &mut self.tabs {
-            *kind = if tab.0 == view.tab {
-                ButtonKind::Primary
-            } else {
-                ButtonKind::Default
-            };
+            *kind =
+                if tab.0 == view.tab || matches!((tab.0, view.tab), (Tab::Work(_), Tab::Work(_))) {
+                    ButtonKind::Primary
+                } else {
+                    ButtonKind::Default
+                };
         }
         for (choice, mut kind) in &mut self.choices {
             *kind = if choice.0 == level.index {
@@ -311,7 +327,17 @@ impl Roster<'_, '_> {
         }
         commands.entity(body).despawn_children();
         let jobs = view.tab == Tab::Jobs;
-        let mut rooms = if jobs {
+        let selected = match view.tab {
+            Tab::Work(Some(i)) => Some(i),
+            _ => None,
+        };
+        let mut rooms = if let Some(i) = selected {
+            view.guide[i]
+                .desks
+                .iter()
+                .map(|&idx| &building.rooms[idx])
+                .collect()
+        } else if jobs {
             building
                 .rooms
                 .iter()
@@ -325,7 +351,11 @@ impl Roster<'_, '_> {
         } else {
             rooms.len()
         };
-        let pages = count.div_ceil(PAGE).max(1);
+        let pages = if view.tab == Tab::Work(None) {
+            view.guide.len().div_ceil(WORKSPACES_PER_PAGE).max(1)
+        } else {
+            count.div_ceil(PAGE).max(1)
+        };
         for (entity, hidden) in [
             (view.floors, view.tab != Tab::People),
             (view.paging, pages == 1),
@@ -338,12 +368,57 @@ impl Roster<'_, '_> {
                 });
         }
         let page = page.min(pages - 1);
+        if view.tab == Tab::Work(None) {
+            let first = page * WORKSPACES_PER_PAGE;
+            style::spawn_line(
+                commands,
+                body,
+                t,
+                TextRole::Subtitle,
+                format!("Find a desk   /   {} of {}", page + 1, pages),
+            );
+            style::spawn_line(
+                commands,
+                body,
+                t,
+                TextRole::Hint,
+                "Choose a workspace to see who can show you around. Access depends on your account.",
+            );
+            for (i, w) in view
+                .guide
+                .iter()
+                .enumerate()
+                .skip(first)
+                .take(WORKSPACES_PER_PAGE)
+            {
+                let choice = action(
+                    commands,
+                    body,
+                    t,
+                    &format!("work{}", w.path),
+                    &format!("{}   /   {}", w.title, w.desks.len()),
+                    ButtonKind::Default,
+                );
+                commands.entity(choice).observe(
+                    move |_: On<Activate>, mut previews: Query<&mut Preview>| {
+                        if let Ok(mut view) = previews.single_mut() {
+                            view.tab = Tab::Work(Some(i));
+                            view.job_page = 0;
+                        }
+                    },
+                );
+            }
+            return;
+        }
         if view.tab == Tab::Round {
             view.round_page = page;
             round_view(commands, body, t, building, can_visit, &self.round, page);
             return;
         }
-        if jobs {
+        if selected.is_some() {
+            view.job_pages = pages;
+            view.job_page = page;
+        } else if jobs {
             view.job_pages = pages;
             view.job_page = page;
             if rooms.is_empty() {
@@ -376,7 +451,9 @@ impl Roster<'_, '_> {
         let first = page * PAGE;
         let heading = format!(
             "{}   /   {}-{} of {}",
-            if jobs {
+            if let Some(i) = selected {
+                &view.guide[i].title
+            } else if jobs {
                 "Latest jobs by desk"
             } else {
                 &level.title
@@ -481,7 +558,15 @@ impl Roster<'_, '_> {
             commands
                 .entity(role)
                 .insert(UiKey::new(format!("directory.role.{}", room.id)));
-            let label = if jobs {
+            let label = if let Some(i) = selected {
+                let access =
+                    if workstations::destination(&room.id) == Some(view.guide[i].path.as_str()) {
+                        "Main workspace"
+                    } else {
+                        "Under Tools"
+                    };
+                format!("{}  /  {access}", level.code)
+            } else if jobs {
                 format!("{}  /  {}", level.code, style::ascii(&room.label))
             } else {
                 style::ascii(&room.label)

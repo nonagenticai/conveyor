@@ -1,6 +1,7 @@
 //! Job history is fetched only on demand. Every request owns a fresh reply slot,
 //! so switching runs or closing a desk discards even a slow response.
 mod discovery;
+mod ledger;
 mod result;
 use std::sync::{Arc, Mutex};
 
@@ -31,12 +32,17 @@ const FORM: &str = "world.activity.call";
 type Reply = Arc<Mutex<Option<Result<Value, String>>>>;
 
 #[derive(Component)]
+pub(super) struct ActivityPanel;
+
+#[derive(Component)]
 pub(super) struct History {
     session: (String, String),
     room: String,
     job: String,
     runs: Vec<Run>,
     index: usize,
+    cursors: Vec<String>,
+    ledger_visible: bool,
     request: &'static str,
     reply: Reply,
     draft: Option<(String, bool)>,
@@ -77,9 +83,18 @@ impl History {
 
     fn select(&mut self, index: usize) {
         self.index = index;
+        self.cursors.clear();
+        self.load_calls();
+    }
+
+    fn load_calls(&mut self) {
+        let mut page = json!({"limit":5});
+        if let Some(cursor) = self.cursors.last() {
+            page["cursor"] = json!(cursor);
+        }
         self.fetch(
             "tool_calls.list",
-            json!({"run_id":self.runs[index].id,"page":{"limit":5}}),
+            json!({"run_id":self.runs[self.index].id,"page":page}),
         );
     }
 }
@@ -164,6 +179,8 @@ pub(super) fn open(
         job,
         runs: vec![],
         index: 0,
+        cursors: vec![],
+        ledger_visible: false,
         request: "",
         reply: default(),
         draft: None,
@@ -188,6 +205,7 @@ pub(super) fn open(
     commands
         .entity(dialog)
         .insert((
+            ActivityPanel,
             BackgroundColor(Color::srgb(panel.r, panel.g, panel.b)),
             bevy::ui_widgets::ScrollArea,
         ))
@@ -274,8 +292,8 @@ fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
     commands
         .entity(label)
         .insert(UiKey::new("world.activity.run"));
-    let row = commands.spawn(style::row_node(t)).id();
-    commands.entity(body).add_child(row);
+    let row = row(commands, body, t);
+    refresh(commands, body, row, t);
     for (key, label, index) in [
         ("newer", "Newer", h.index.checked_sub(1)),
         ("older", "Older", Some(h.index + 1)),
@@ -324,56 +342,70 @@ fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
     discovery::launch(commands, body, t, h);
 }
 
-fn show_calls(commands: &mut Commands, body: Entity, t: &Tokens, h: &History, calls: Vec<Call>) {
-    style::spawn_line(commands, body, t, TextRole::Eyebrow, "Recent tool calls");
-    if calls.is_empty() {
-        message(commands, body, t, "No tool calls recorded.");
-        return;
-    }
-    let run = &h.runs[h.index];
-    for (i, c) in calls.into_iter().take(5).enumerate() {
-        let line = format!(
-            "{} v{} · {} · {} ms",
-            c.tool, c.toolkit_version, c.status, c.latency_ms
-        );
-        if !c.can_prepare(run) || !runtime::granted("tools.call") {
-            style::spawn_line(commands, body, t, TextRole::Body, line);
-            continue;
-        }
-        let prepare_button = control(
-            commands,
-            body,
-            t,
-            &format!("prepare.{i}"),
-            &format!("Prepare · {line}"),
-        );
-        commands.entity(prepare_button).observe(
-            move |_: On<Activate>,
-                  mut history: Query<&mut History>,
-                  mut commands: Commands,
-                  theme: Res<Theme>,
-                  mut forms: ResMut<Forms>| {
-                let Ok(mut h) = history.get_mut(body) else {
-                    return;
-                };
-                if !h.current()
-                    || !runtime::granted("tools.call")
-                    || !c.can_prepare(&h.runs[h.index])
-                {
-                    return;
-                }
-                prepare(
-                    &mut commands,
-                    body,
-                    &theme.tokens,
-                    &mut forms,
-                    &mut h,
-                    c.tool.clone(),
-                    None,
-                );
-            },
-        );
-    }
+fn row(commands: &mut Commands, parent: Entity, t: &Tokens) -> Entity {
+    let row = commands
+        .spawn(Node {
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: Val::Px(t.space[1]),
+            ..style::row_node(t)
+        })
+        .id();
+    commands.entity(parent).add_child(row);
+    row
+}
+
+fn refresh(commands: &mut Commands, body: Entity, parent: Entity, t: &Tokens) {
+    let reload = control(commands, parent, t, "refresh", "Refresh");
+    commands.entity(reload).observe(
+        move |_: On<Activate>,
+              mut history: Query<&mut History>,
+              mut commands: Commands,
+              theme: Res<Theme>| {
+            if let Ok(mut h) = history.get_mut(body)
+                && h.current()
+                && h.draft.is_none()
+                && runtime::granted("runs.list")
+            {
+                commands.entity(body).despawn_children();
+                message(&mut commands, body, &theme.tokens, "Refreshing job runs...");
+                h.fetch("runs.list", json!({"limit":200}));
+            }
+        },
+    );
+}
+
+fn prepare_action(
+    commands: &mut Commands,
+    body: Entity,
+    parent: Entity,
+    t: &Tokens,
+    i: usize,
+    c: Call,
+) {
+    let prepare_button = control(commands, parent, t, &format!("prepare.{i}"), "Prepare");
+    commands.entity(prepare_button).observe(
+        move |_: On<Activate>,
+              mut history: Query<&mut History>,
+              mut commands: Commands,
+              theme: Res<Theme>,
+              mut forms: ResMut<Forms>| {
+            let Ok(mut h) = history.get_mut(body) else {
+                return;
+            };
+            if !h.current() || !runtime::granted("tools.call") || !c.can_prepare(&h.runs[h.index]) {
+                return;
+            }
+            prepare(
+                &mut commands,
+                body,
+                &theme.tokens,
+                &mut forms,
+                &mut h,
+                c.tool.clone(),
+                None,
+            );
+        },
+    );
 }
 
 fn prepare(
@@ -432,9 +464,18 @@ fn prepare(
 pub(super) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
+    stack: Res<ModalStack>,
+    mut panels: Query<&mut Visibility, With<ActivityPanel>>,
     mut history: Query<(Entity, &mut History)>,
     mut forms: ResMut<Forms>,
 ) {
+    for mut panel in &mut panels {
+        panel.set_if_neq(if stack.top() == Some(KEY) {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+    }
     let Ok((body, mut h)) = history.single_mut() else {
         forms.0.remove(FORM);
         return;
@@ -442,6 +483,7 @@ pub(super) fn sync(
     let t = &theme.tokens;
     if !h.current()
         || !runtime::granted("runs.list")
+        || h.ledger_visible && !runtime::granted("tool_calls.list")
         || (h.request == "tools.call" || h.draft.is_some()) && !runtime::granted("tools.call")
     {
         commands.entity(body).despawn_children().remove::<History>();
@@ -476,6 +518,9 @@ pub(super) fn sync(
     if h.request == "tool_calls.list" {
         show_run(&mut commands, body, t, &h);
     }
+    if h.request == "runs.list" && result.is_err() {
+        refresh(&mut commands, body, body, t);
+    }
     let page = match result {
         Ok(value) => value,
         Err(reason) => {
@@ -485,23 +530,40 @@ pub(super) fn sync(
     };
     match h.request {
         "runs.list" => match activity::runs(page, &h.job) {
-            Ok(runs) if runs.is_empty() => message(
-                &mut commands,
-                body,
-                t,
-                "No matching job in the 200 most recent tenant runs.",
-            ),
+            Ok(runs) if runs.is_empty() => {
+                refresh(&mut commands, body, body, t);
+                message(
+                    &mut commands,
+                    body,
+                    t,
+                    "No matching job in the 200 most recent tenant runs.",
+                )
+            }
             Ok(runs) => {
+                let index = h
+                    .runs
+                    .get(h.index)
+                    .and_then(|current| runs.iter().position(|r| r.id == current.id))
+                    .unwrap_or(0);
                 h.runs = runs;
-                h.select(0);
+                h.select(index);
                 message(&mut commands, body, t, "Loading tool history...");
             }
             Err(_) => message(&mut commands, body, t, "Unreadable run history."),
         },
-        "tool_calls.list" => match activity::calls(page, &h.runs[h.index].id) {
-            Ok(calls) => show_calls(&mut commands, body, t, &h, calls),
-            Err(_) => message(&mut commands, body, t, "Unreadable tool history."),
-        },
+        "tool_calls.list" => {
+            if runtime::granted("tool_calls.list") {
+                h.ledger_visible = true;
+                ledger::page(&mut commands, body, t, &h, page);
+            } else {
+                message(
+                    &mut commands,
+                    body,
+                    t,
+                    "Your role cannot use tool_calls.list.",
+                );
+            }
+        }
         "tool_bindings.list" | "tools.list" | "tools.get" => {
             discovery::receive(&mut commands, body, t, &mut h, &mut forms, page)
         }

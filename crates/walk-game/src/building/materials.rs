@@ -26,12 +26,14 @@ pub struct Art {
     pub(super) signs: HashMap<u32, signs::FloorSigns>,
     pub(super) skyline: [Handle<StandardMaterial>; 3],
     pub(super) cabin_directory: Handle<StandardMaterial>,
+    pub(super) notebooks: HashMap<String, Handle<StandardMaterial>>,
     pub(super) boards: HashMap<String, Handle<StandardMaterial>>,
     pub(super) zone_headers: HashMap<String, Handle<StandardMaterial>>,
     /// Three silkscreen landscapes shared by the wall lightboxes.
     pub prints: [Handle<StandardMaterial>; 3],
     /// Walnut acoustic fins on graphite felt.
     pub fins: Handle<StandardMaterial>,
+    pub(super) garden: Handle<StandardMaterial>,
     /// Soft contact under stationary furniture.
     pub contact: Handle<StandardMaterial>,
     /// The polished aisle floor.
@@ -128,57 +130,13 @@ fn sampler(repeat: bool) -> ImageSampler {
     })
 }
 
-/// Box-filters an RGBA8 image down to a full mip chain, concatenated level 0 first.
-pub(crate) fn mip_chain(data: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
-    let mut all = Vec::with_capacity(data.len() * 4 / 3);
-    all.extend_from_slice(data);
-    let mut level = data.to_vec();
-    let (mut w, mut h) = (width, height);
-    let mut levels = 1;
-    while w > 1 || h > 1 {
-        let nw = (w / 2).max(1);
-        let nh = (h / 2).max(1);
-        let mut next = Vec::with_capacity((nw * nh * 4) as usize);
-        for y in 0..nh {
-            for x in 0..nw {
-                let mut sum = [0u32; 4];
-                let mut count = 0u32;
-                for dy in 0..2 {
-                    for dx in 0..2 {
-                        let sx = (x * 2 + dx).min(w - 1);
-                        let sy = (y * 2 + dy).min(h - 1);
-                        let index = ((sy * w + sx) * 4) as usize;
-                        for (channel, slot) in sum.iter_mut().enumerate() {
-                            *slot += data_or(&level, index + channel) as u32;
-                        }
-                        count += 1;
-                    }
-                }
-                for value in sum {
-                    next.push((value / count) as u8);
-                }
-            }
-        }
-        all.extend_from_slice(&next);
-        level = next;
-        w = nw;
-        h = nh;
-        levels += 1;
-    }
-    (all, levels)
-}
-
-fn data_or(data: &[u8], index: usize) -> u8 {
-    data.get(index).copied().unwrap_or(0)
-}
-
 pub(crate) fn image(size: u32, height: u32, data: Vec<u8>, srgb: bool, repeat: bool) -> Image {
     let format = if srgb {
         TextureFormat::Rgba8UnormSrgb
     } else {
         TextureFormat::Rgba8Unorm
     };
-    let (data, levels) = mip_chain(&data, size, height);
+    let (data, levels) = art::mip_chain(data, size, height);
     let mut image = Image::new_uninit(
         Extent3d {
             width: size,
@@ -303,6 +261,66 @@ fn furniture_contact() -> Image {
         }
     }
     image(64, 64, tile, true, false)
+}
+
+/// Layer rosettes from the dark understory to the pale tips. Draw colour and
+/// tangent-space relief together so each folded leaf catches the room lights
+/// without an alpha-tested mesh or a shadow draw for every frond.
+fn vertical_garden(images: &mut Assets<Image>) -> StandardMaterial {
+    const W: i32 = 512;
+    const H: i32 = 256;
+    let mut leaves = [12, 32, 29, 255].repeat((W * H) as usize);
+    let mut normals = [128, 128, 255, 255].repeat((W * H) as usize);
+    let mut seed = 49u32;
+    let mut random = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed >> 8) as f32 / 16777216.
+    };
+    for cluster in 0..540 {
+        let x = random() * W as f32;
+        let y = random() * H as f32;
+        let hue = art::noise(x / 88., y / 75., 16, 86);
+        let tint = Vec3::new(32., 103., 89.).lerp(Vec3::new(160., 188., 78.), hue);
+        let size = 8. + 13. * random();
+        let phase = random() * std::f32::consts::TAU;
+        for i in 0..8 {
+            let (sin, cos) = (phase + i as f32 * 2.4).sin_cos();
+            let length = size * (1. - i as f32 * 0.065);
+            let light = (0.34 + cluster as f32 / 920.) * (0.7 + random() * 0.5);
+            // Stamp each pointed leaf along its vein, oversampling to
+            // keep the edges continuous on diagonals.
+            for step in 0..(length * 2.) as i32 {
+                let t = step as f32 / (2. * length);
+                let width = length * t * (1. - t);
+                let radius = (width * 2.) as i32;
+                for j in -radius..=radius {
+                    let across = j as f32 * 0.5;
+                    let u = (x + cos * t * length - sin * across).floor() as i32;
+                    let v = (y + sin * t * length + cos * across).floor() as i32;
+                    if !(0..W).contains(&u) || !(0..H).contains(&v) {
+                        continue;
+                    }
+                    let offset = ((v * W + u) * 4) as usize;
+                    let fold = across / width.max(0.5);
+                    let vein = if j.abs() <= 1 { 0.22 } else { 0. };
+                    let rgb = tint * light * (0.55 + t * 0.52 + fold * 0.2 + vein);
+                    leaves[offset..offset + 3].copy_from_slice(&rgb.to_array().map(|c| c as u8));
+                    let normal = Vec3::new(-sin * fold, -cos * fold, 1.65).normalize();
+                    normals[offset..offset + 3]
+                        .copy_from_slice(&normal.to_array().map(|n| (127.5 + n * 127.5) as u8));
+                }
+            }
+        }
+    }
+    let texture = images.add(image(W as u32, H as u32, leaves, true, false));
+    StandardMaterial {
+        base_color_texture: Some(texture.clone()),
+        normal_map_texture: Some(images.add(image(W as u32, H as u32, normals, false, false))),
+        emissive_texture: Some(texture),
+        emissive: LinearRgba::rgb(0.12, 0.16, 0.1),
+        perceptual_roughness: 0.66,
+        ..default()
+    }
 }
 
 impl Art {
@@ -442,6 +460,17 @@ impl Art {
                 )
             })
             .collect();
+        let notebooks: HashMap<_, _> = building
+            .rooms
+            .iter()
+            .filter(|room| room.kind == "desk")
+            .map(|room| {
+                (
+                    room.id.clone(),
+                    signs::notebook(room, building, images, materials),
+                )
+            })
+            .collect();
         let boards: HashMap<_, _> = building
             .rooms
             .iter()
@@ -456,7 +485,8 @@ impl Art {
         let skyline: [Handle<StandardMaterial>; 3] =
             std::array::from_fn(|i| signs::skyline(i, images, materials));
         let cabin_directory = signs::cabin_directory(building, images, materials);
-        let signs_count = boards.len()
+        let signs_count = notebooks.len()
+            + boards.len()
             + skyline.len()
             + 1
             + zone_headers.len()
@@ -464,7 +494,8 @@ impl Art {
                 .values()
                 .map(signs::FloorSigns::image_count)
                 .sum::<usize>();
-        let image_count = 19 + prints.len() + signs_count;
+        let garden = materials.add(vertical_garden(images));
+        let image_count = 21 + prints.len() + signs_count;
 
         // A warm, honed stone: the texture carries the slabs and the joints, so the tint is the
         // stone's own colour at mostly full strength rather than a grey multiplied down.
@@ -712,6 +743,7 @@ impl Art {
             &fabric,
             &city,
             &facade,
+            &garden,
             &contact,
             &fins,
         ]
@@ -733,6 +765,7 @@ impl Art {
             &metal,
             &dark_metal,
             &fabric,
+            &garden,
             &trousers,
         ]
         .len()
@@ -743,9 +776,11 @@ impl Art {
             signs,
             zone_headers,
             boards,
+            notebooks,
             skyline,
             cabin_directory,
             prints,
+            garden,
             contact,
             fins,
             floor,

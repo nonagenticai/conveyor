@@ -10,12 +10,15 @@
 mod activity;
 mod camera;
 pub(crate) mod character;
+mod clean_view;
 mod contact;
 pub(crate) mod environment;
+pub(crate) use clean_view::CleanView;
 mod input;
 pub(crate) use input::WorldPrompt;
 mod labels;
 pub(crate) mod monitor;
+mod notebook;
 pub(crate) mod pulse;
 mod reticle;
 mod scene;
@@ -74,6 +77,7 @@ pub struct Boom {
     reset_requested: bool,
     arrival_yaw: Option<f32>,
     zoom_target: f32,
+    framing: crate::model::camera::Framing,
 }
 
 impl Boom {
@@ -101,6 +105,7 @@ impl Default for Boom {
             reset_requested: false,
             arrival_yaw: None,
             zoom_target: 3.4,
+            framing: default(),
         }
     }
 }
@@ -237,14 +242,23 @@ impl Plugin for WorldPlugin {
                 Update,
                 (
                     touch::paint,
+                    environment::animate_lighting,
                     (pulse::refresh, monitor::update).chain(),
                     toolbox::sync,
                     activity::sync,
+                    notebook::sync,
                 ),
             )
             .add_systems(
                 PostUpdate,
                 reticle::update.after(bevy::transform::TransformSystems::Propagate),
+            )
+            .init_resource::<CleanView>()
+            .add_systems(
+                PostUpdate,
+                clean_view::sync
+                    .before(bevy::ui::UiSystems::Prepare)
+                    .before(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate),
             )
             .init_resource::<input::Motion>()
             .init_resource::<input::GroundInput>()

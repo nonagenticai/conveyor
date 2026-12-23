@@ -10,6 +10,7 @@
 //! Every station body is pickable and carries `StationMarker`, which the inventory counts, so
 //! the e2e spec proves the renderer spawned what the plan says.
 
+mod bounce;
 mod furniture;
 mod stairs;
 
@@ -21,6 +22,7 @@ use bevy::prelude::*;
 use crate::destinations::plugin::PendingStationDestination;
 use crate::model::building::ZoneFilter;
 use crate::model::building::{Building, carpet_colour, hex_to_srgb};
+use crate::model::character_motion::attention::{Turn, Welcome};
 use crate::model::collision::{Aabb2, CollisionMap, WALL_THICKNESS};
 use crate::model::layout::map_floor;
 use crate::model::navigation::ClickWalk;
@@ -39,10 +41,20 @@ use crate::world::{ActiveFloor, Avatar, FloorRoot, RoomId, Selection, WorldPromp
 
 use super::materials::Art;
 use super::plan_floor;
-use super::{StationKind, colleague_body, station_collider_offset, station_collider_size};
+use super::{StationKind, colleague_body, register_station};
 
 /// The storey's clear height to the underside of the ceiling.
 pub const ROOM_HEIGHT: f32 = 3.45;
+/// Centre and depth of each ceiling raft, shared with the cove light spill.
+pub(crate) const ACOUSTIC_RAFTS: [(f32, f32, f32); 7] = [
+    (-12., -3.5, 9.),
+    (-7., -3.5, 9.),
+    (-2., -3.5, 9.),
+    (3., -3.5, 9.),
+    (-12., 5.35, 5.9),
+    (-7., 5.35, 5.9),
+    (-2., 5.35, 5.9),
+];
 /// The ceiling slab's thickness.
 const CEILING_THICKNESS: f32 = 0.12;
 /// The glass curtain wall sits on the slab's south edge, inset by the wall thickness.
@@ -230,6 +242,7 @@ pub fn furnish(
         materials,
     );
 
+    bounce::spawn(parent, meshes, materials, &plan.stations);
     for station in &plan.stations {
         let (w, d) = station.kind.footprint();
         parent.spawn((
@@ -254,13 +267,7 @@ pub fn furnish(
             materials,
             station,
         );
-        solid(
-            colliders,
-            station.x,
-            station.z + station_collider_offset(station.kind),
-            station_collider_size(station.kind).0,
-            station_collider_size(station.kind).1,
-        );
+        register_station(colliders, station);
     }
 
     // The seat plan is derived once from the station list — desk stations in layout order,
@@ -289,13 +296,7 @@ pub fn furnish(
     }
 
     spawn_lift(parent, &cube, &plane, art, colliders, level);
-    spawn_stair_landing(
-        parent,
-        &cube,
-        art,
-        colliders,
-        building.stairs.flight(level, Mouth::Lower).is_some(),
-    );
+    spawn_stair_landing(parent, &cube, art, colliders, &building.stairs, level);
     if plan.fixtures.cord {
         spawn_cord(parent, &cube, &cylinder, art, colliders);
     }
@@ -354,8 +355,8 @@ fn suspended_sign(
     ));
 }
 
-/// Shallow, framed lightboxes above the wainscot. The back wall's central
-/// span stays clear for the neon wordmark. Everything fits within the existing
+/// Shallow, framed lightboxes and planting above the wainscot. The living
+/// wall sits behind the neon wordmark. Everything fits within the existing
 /// skirting depth, so there is no new collision or input target.
 fn spawn_gallery(
     parent: &mut ChildSpawnerCommands,
@@ -402,6 +403,29 @@ fn spawn_gallery(
             false,
         );
     }
+    // A continuous planted recess behind the wordmark with a slim lit sill.
+    cube_at(
+        parent,
+        cube,
+        &art.wood_dark,
+        0.,
+        2.2,
+        -8.658,
+        6.,
+        2.06,
+        0.073,
+    );
+    parent.spawn((
+        Mesh3d(plane.clone()),
+        MeshMaterial3d(art.garden.clone()),
+        Transform::from_xyz(0., 2.2, -8.615)
+            .with_rotation(up)
+            .with_scale(Vec3::new(5.88, 1., 1.95)),
+        Pickable::IGNORE,
+    ));
+    cube_at(
+        parent, cube, &art.cove, 0., 1.205, -8.61, 5.88, 0.023, 0.016,
+    );
     for side in [-1., 1.] {
         let start = usize::from(side > 0.);
         // Floor directories and artwork flank the central wordmark. Different
@@ -420,6 +444,13 @@ fn spawn_gallery(
                 3.42,
                 1.14,
                 &signs.department,
+            ),
+            (
+                Vec3::new(15.66 * side, 2.2, 9.94),
+                -side * FRAC_PI_2,
+                4.12,
+                1.95,
+                &art.garden,
             ),
             (
                 Vec3::new(15.66 * side, 2.14, 0.),
@@ -715,15 +746,7 @@ fn spawn_shell(
     );
     // Floating acoustic rafts. Two narrow light channels run along each
     // walnut soffit. Stop before the lift shaft, stairs and suspended signs.
-    for (x, z, depth) in [
-        (-12., -3.5, 9.),
-        (-7., -3.5, 9.),
-        (-2., -3.5, 9.),
-        (3., -3.5, 9.),
-        (-12., 5.35, 5.9),
-        (-7., 5.35, 5.9),
-        (-2., 5.35, 5.9),
-    ] {
+    for (x, z, depth) in ACOUSTIC_RAFTS {
         cube_at(
             parent,
             cube,
@@ -811,8 +834,8 @@ fn spawn_shell(
         solid(colliders, x, 9.0, 0.62, 0.62);
     }
 
-    // The ceiling's fixtures: the emissive coves above are the visible light; these are the
-    // warm pools they cast. Six per floor, no shadows (the sun is the one shadow caster).
+    // Warmer task lighting at the back contrasts with skylight by the glass.
+    // Keep the six existing light slots and limit overlap between rows.
     for (x, z) in [
         (-8.0_f32, 5.0_f32),
         (0.0, 5.0),
@@ -823,9 +846,14 @@ fn spawn_shell(
     ] {
         parent.spawn((
             PointLight {
-                intensity: 19_000.0,
-                range: 14.0,
-                color: Color::srgb(1.0, 0.95, 0.88),
+                intensity: if z < 0. { 27_000. } else { 23_000. },
+                range: 10.5,
+                radius: 0.43,
+                color: if z < 0. {
+                    Color::srgb(1., 0.855, 0.69)
+                } else {
+                    Color::srgb(0.79, 0.91, 1.)
+                },
                 shadow_maps_enabled: false,
                 ..default()
             },
@@ -1021,6 +1049,34 @@ fn spawn_floor_finish(
                 depth,
             );
         }
+        // Repeat the suspended marker in an enamel floor inlay, legible
+        // from the approach when the sign is above the first-person view.
+        if let Some(header) = art.zone_headers.get(&band.zone) {
+            let width = (band.w - 0.3).min(2.65);
+            let z = edge + 0.64;
+            cube_at(
+                parent,
+                cube,
+                &art.metal,
+                centre,
+                0.004,
+                z,
+                width + 0.07,
+                0.008,
+                width * 0.19 + 0.07,
+            );
+            parent.spawn((
+                Mesh3d(plane.clone()),
+                MeshMaterial3d(header.clone()),
+                Transform::from_xyz(centre, 0.011, z).with_scale(Vec3::new(
+                    width,
+                    1.,
+                    width * 0.19,
+                )),
+                Pickable::IGNORE,
+                NotShadowCaster,
+            ));
+        }
         for side in [-1., 1.] {
             cube_at(
                 parent,
@@ -1144,6 +1200,17 @@ fn spawn_station(
                     }
                     _ => {}
                 }
+            } else {
+                mesh_at(
+                    parent,
+                    cylinder,
+                    &art.ceramic,
+                    x + 0.595,
+                    0.852,
+                    z - 0.288,
+                    Vec3::new(0.146, 0.124, 0.146),
+                );
+                furniture.succulent(parent, art, x + 0.595, z - 0.288);
             }
             parent
                 .spawn((
@@ -1249,26 +1316,14 @@ fn spawn_station(
                 0.02,
                 0.16,
             );
-            cube_at(
-                parent,
-                cube,
-                &art.paper,
-                x + 0.52,
-                0.803,
-                z + 0.02,
-                0.22,
-                0.006,
-                0.3,
-            );
-            mesh_at(
-                parent,
-                cylinder,
-                &art.ceramic,
-                x - 0.5,
-                0.85,
-                z + 0.16,
-                Vec3::new(0.09, 0.1, 0.09),
-            );
+            parent.spawn((
+                Mesh3d(plane.clone()),
+                MeshMaterial3d(art.notebooks[&station.room].clone()),
+                Transform::from_xyz(x + 0.52, 0.798, z + 0.02)
+                    .with_scale(Vec3::new(0.22, 1., 0.30)),
+                Pickable::IGNORE,
+                NotShadowCaster,
+            ));
         }
         StationKind::Council => {
             for dx in [-w * 0.4, w * 0.4] {
@@ -1531,6 +1586,7 @@ fn spawn_figure(
         Transform::from_xyz(body.x, 0.0, body.z)
             .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
         Visibility::default(),
+        Turn::default(),
         FloorRoutine::new(Vec2::new(body.x, body.z), index + level as usize * 13),
         FigureMarker {
             phase: index as f32 * 0.71,
@@ -1909,7 +1965,8 @@ fn spawn_stair_landing(
     cube: &Handle<Mesh>,
     art: &Art,
     colliders: &mut CollisionMap,
-    has_north_flight: bool,
+    links: &StairLinks,
+    level: u32,
 ) {
     let width = STAIR_RIGHT - STAIR_LEFT;
     let mid_x = (STAIR_LEFT + STAIR_RIGHT) / 2.0;
@@ -1921,9 +1978,9 @@ fn spawn_stair_landing(
         FixtureMarker { kind: "stairs" },
         Pickable::IGNORE,
     ));
-    for x in [STAIR_LEFT, STAIR_RIGHT] {
+    colliders.solids.extend(links.landing_solids(level));
+    for x in [STAIR_LEFT - 0.06, STAIR_RIGHT + 0.06] {
         let mid_z = (STAIR_BOTTOM + STAIR_TOP) / 2.0;
-        solid(colliders, x, mid_z, 0.12, STAIR_TOP - STAIR_BOTTOM);
         cube_at(
             parent,
             cube,
@@ -1939,32 +1996,20 @@ fn spawn_stair_landing(
             cube_at(parent, cube, &art.mullion, x, 0.52, z, 0.05, 1.04, 0.05);
         }
     }
-    if !has_north_flight {
-        // Close off a north landing without a flight.
-        solid(colliders, mid_x, STAIR_BOTTOM, width, 0.12);
+    for z in links.closed_landings(level) {
         cube_at(
             parent,
             cube,
             &art.mullion,
             mid_x,
             1.04,
-            STAIR_BOTTOM,
+            z,
             width,
             0.07,
             0.065,
         );
         for x in [STAIR_LEFT, mid_x, STAIR_RIGHT] {
-            cube_at(
-                parent,
-                cube,
-                &art.mullion,
-                x,
-                0.50,
-                STAIR_BOTTOM,
-                0.055,
-                1.0,
-                0.055,
-            );
+            cube_at(parent, cube, &art.mullion, x, 0.50, z, 0.055, 1.0, 0.055);
         }
     }
 }
@@ -2155,30 +2200,81 @@ fn spawn_device(
         .observe(on_hover_out);
 }
 
-/// Turn toward the player during a conversation and settle back toward the desk.
+/// Turn toward the visitor or briefly acknowledge a nearby colleague.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn sway_figures(
     time: Res<Time>,
     prompt: Res<WorldPrompt>,
+    active: Res<ActiveFloor>,
+    colliders: Res<CollisionMap>,
+    walk: Res<ClickWalk>,
+    mut exchange: Local<crate::model::character_motion::Exchange<Entity>>,
     avatar: Query<&Transform, With<Avatar>>,
     mut figures: Query<
-        (Entity, &mut Transform, &FloorRoutine, Option<&SeatedAgent>),
-        (With<FigureMarker>, Without<Avatar>),
+        (
+            Entity,
+            &mut Transform,
+            &mut FloorRoutine,
+            Option<&SeatedAgent>,
+            &FigureMarker,
+            &mut Turn,
+        ),
+        Without<Avatar>,
     >,
     mut chairs: Query<&mut Transform, (Without<FigureMarker>, Without<Avatar>)>,
 ) {
     let Ok(avatar) = avatar.single() else { return };
-    let blend = 1.0 - (-8.0 * time.delta_secs()).exp();
-    for (entity, mut transform, routine, agent) in &mut figures {
+    let dt = time.delta_secs().min(0.1);
+    let blend = 1.0 - (-8.0 * dt).exp();
+    let visitor = avatar.translation.xz();
+    exchange.nearby.clear();
+    for (entity, transform, routine, agent, marker, _) in figures.iter() {
+        let p = transform.translation.xz();
+        if marker.level == active.level
+            && routine.stride == Vec2::ZERO
+            && !routine.welcoming
+            && prompt.speaking != Some(entity)
+            && walk.visiting() != Some(&marker.room)
+            && agent.is_none_or(|a| a.drop < 0.01 && !a.assignment.seated())
+            && (12.25..=144.).contains(&visitor.distance_squared(p))
+        {
+            exchange.nearby.push((entity, p));
+        }
+    }
+    let mut peers = exchange.advance(visitor, &colliders, dt);
+    // The two standing models have different eye lines. Only the active
+    // pair needs a height comparison, never a lookup for every actor.
+    if let [Some((a, left)), Some((b, right))] = &mut peers
+        && let Ok([first, second]) = figures.get_many([*a, *b])
+    {
+        left.drop = 0.09 * (f32::from(second.4.maya) - f32::from(first.4.maya));
+        right.drop = -left.drop;
+    }
+    for (entity, mut transform, mut routine, agent, _, mut turn) in &mut figures {
+        routine.exchange = peers
+            .iter()
+            .flatten()
+            .find_map(|&(id, cue)| (id == entity).then_some(cue));
         let delta = avatar.translation - transform.translation;
         let stride = routine.stride;
         let yaw = if stride != Vec2::ZERO {
             stride.x.atan2(stride.y)
         } else if prompt.speaking == Some(entity) || routine.welcoming {
             delta.x.atan2(delta.z)
+        } else if let Some(cue) = routine.exchange {
+            cue.yaw()
         } else {
             routine.resting_yaw(agent.is_some_and(|a| a.drop > 0.05))
         };
-        transform.rotation = transform.rotation.slerp(Quat::from_rotation_y(yaw), blend);
+        if stride == Vec2::ZERO {
+            let forward = transform.rotation * Vec3::Z;
+            let current = forward.x.atan2(forward.z);
+            let seated = agent.is_some_and(|a| a.drop > 0.05);
+            transform.rotation = Quat::from_rotation_y(turn.advance(current, yaw, seated, dt));
+        } else {
+            *turn = Turn::default();
+            transform.rotation = transform.rotation.slerp(Quat::from_rotation_y(yaw), blend);
+        }
         if let Some(agent) = agent {
             // The chair faces -Z at rest, while figure roots face +Z.
             // Match the already-smoothed turn until the occupant rises.
@@ -2210,6 +2306,8 @@ pub(crate) fn sway_figures(
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn update_seating(
     player: Res<PlayerSeat>,
+    mut welcome: Local<Welcome<Entity>>,
+    mut traffic: Local<crate::model::routine::Traffic>,
     time: Res<Time>,
     active: Res<ActiveFloor>,
     colliders: Res<CollisionMap>,
@@ -2249,28 +2347,55 @@ pub(crate) fn update_seating(
                 .total_cmp(&here.distance_squared(b.2.translation.xz()))
         })
         .map(|row| row.0);
+    // Conversations take priority immediately. A passing walker only
+    // attracts a greeting after a moment within clear sight of one person.
+    let candidate = nearest.filter(|_| player.walks() && prompt.speaking.is_none());
+    let attention = welcome.advance(candidate, dt);
+    traffic.reset(here);
+    for (_, figure, _, routine, agent) in figures.iter() {
+        if figure.level == active.level {
+            routine.reserve(&mut traffic, agent.map(|a| a.assignment.seat));
+        }
+    }
     for (entity, figure, mut transform, mut routine, agent) in &mut figures {
         if figure.level != active.level {
             continue;
         }
         let mut position = transform.translation.xz();
         let distance = here.distance(position);
-        let approached = player.walks() && prompt.speaking.or(nearest) == Some(entity);
+        let approached = player.walks() && prompt.speaking.or(attention) == Some(entity);
+        let already_welcoming = routine.welcoming;
         routine.notice(distance, approached, dt);
+        if routine.welcoming && !already_welcoming && attention == Some(entity) {
+            welcome.started();
+        }
         // Keep the destination still from route planning through conversation.
         let paused = walk.visiting() == Some(&figure.room)
             || prompt.speaking == Some(entity)
             || routine.welcoming
             || distance < 1.65;
-        if let Some(mut seated) = agent {
-            routine.desk(
-                &mut seated.assignment,
+        let away = if paused {
+            routine.pause_patrol()
+        } else {
+            routine.patrol(
                 &mut position,
+                agent.as_ref().map(|a| &a.assignment),
                 &colliders,
-                &player,
-                paused,
+                &mut traffic,
                 dt,
-            );
+            )
+        };
+        if let Some(mut seated) = agent {
+            if !away {
+                routine.desk(
+                    &mut seated.assignment,
+                    &mut position,
+                    &colliders,
+                    &player,
+                    paused,
+                    dt,
+                );
+            }
             let target = if seated.assignment.seated() {
                 SEATED_DROP
             } else {
@@ -2278,8 +2403,6 @@ pub(crate) fn update_seating(
             };
             seated.drop += (target - seated.drop) * blend;
             transform.translation.y = -seated.drop;
-        } else if !paused {
-            routine.inspect(&mut position, &colliders, dt);
         }
         routine.stride = position - transform.translation.xz();
         transform.translation.x = position.x;
@@ -2748,12 +2871,19 @@ const TOOLTIP_LIFT: Vec2 = Vec2::new(14.0, 18.0);
 /// [`tooltip_text`] of the hovered target, beside the cursor; when the pointer names nothing
 /// the line is empty and hidden, but stays keyed (#2147 G1970.P4.1). The line is spawned at
 /// the first hover and lives for the app's life.
-pub fn hover_tooltip(
+pub(crate) fn hover_tooltip(
+    prompt: Res<WorldPrompt>,
     hovered: Res<Hovered>,
     mut commands: Commands,
     mut lines: Query<(Entity, &mut Node, &mut Text), With<TooltipLine>>,
 ) {
-    let text = tooltip_text(hovered.target.as_ref());
+    // The speaker already has a nameplate and conversation card.
+    let text = tooltip_text(
+        hovered
+            .target
+            .as_ref()
+            .filter(|_| prompt.speaking.is_none() || hovered.entity != prompt.speaking),
+    );
     let visible = !text.is_empty();
     match lines.iter_mut().next() {
         Some((_, mut node, mut line)) => {

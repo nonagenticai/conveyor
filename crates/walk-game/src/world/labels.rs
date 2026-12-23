@@ -81,17 +81,39 @@ pub(super) fn nameplates(
     let mut wanted: Vec<(Entity, String, String, bool, Vec3)> = Vec::new();
     let speaking = prompt.as_ref().and_then(|p| p.speaking);
     let first_person = boom.as_ref().is_some_and(|b| b.first_person);
+    let inspecting = boom
+        .as_ref()
+        .is_some_and(|b| b.framing.zoom_weight() > 0.15);
     let focus = speaking.or_else(|| prompt.as_ref().and_then(|p| p.nearby));
     let room = selection
         .as_ref()
         .and_then(|s| s.room.as_deref())
         .or_else(|| walk.as_ref().and_then(|w| w.visiting()));
     for (entity, figure, transform) in figures.iter() {
+        // The conversation card already identifies the speaker. Leave
+        // space above their head for the tighter portrait crop.
+        if inspecting && speaking == Some(entity) && !first_person {
+            continue;
+        }
         if figure.level == active.level
             && (room.is_some() || focus.is_none_or(|id| id == entity))
             && room.is_none_or(|id| id == figure.room)
         {
             let status = pulse.as_ref().and_then(|p| p.status(&figure.room));
+            // While sighting past a crowd, retain job alerts and the current
+            // interaction, but drop background labels near the frame edges.
+            if inspecting && focus.is_none() && room.is_none() && status.is_none() {
+                let Some(point) = camera
+                    .world_to_viewport(camera_transform, transform.transform_point(HEAD))
+                    .ok()
+                else {
+                    continue;
+                };
+                let relative = point / zoom / viewport;
+                if !(0.22..=0.78).contains(&relative.x) || relative.y < 0.26 {
+                    continue;
+                }
+            }
             wanted.push((
                 entity,
                 if focus == Some(entity) {
@@ -114,6 +136,7 @@ pub(super) fn nameplates(
         }
     }
     if !first_person
+        && !inspecting
         && speaking.is_none()
         && room.is_none()
         && let Ok((entity, transform, visibility)) = avatar.single()

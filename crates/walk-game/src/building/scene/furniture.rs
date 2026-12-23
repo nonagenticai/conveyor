@@ -11,6 +11,8 @@ pub(super) struct Furniture {
     legs: Handle<Mesh>,
     keys: Handle<Mesh>,
     mouse: Handle<Mesh>,
+    foliage: Handle<Mesh>,
+    mug: Handle<Mesh>,
 }
 
 fn join(mesh: &mut Mesh, part: Mesh) {
@@ -118,7 +120,38 @@ impl Furniture {
                 );
             }
         }
+        // A small rosette of broad and upright leaves, baked into one
+        // reusable mesh. All leaves grow from the same ceramic planter.
+        let mut foliage = pad
+            .clone()
+            .scaled_by(Vec3::new(0.026, 0.10, 0.022))
+            .translated_by(Vec3::Y * 0.095);
+        for (count, tilt, span) in [(7, 1.05, 0.080), (5, 0.58, 0.094)] {
+            for i in 0..count {
+                let yaw = i as f32 * std::f32::consts::TAU / count as f32 + tilt;
+                let leaf = pad
+                    .clone()
+                    .scaled_by(Vec3::new(0.031, span, 0.012))
+                    .translated_by(Vec3::Y * span)
+                    .rotated_by(Quat::from_euler(EulerRot::YXZ, yaw, tilt, 0.));
+                join(&mut foliage, leaf);
+            }
+        }
+        let mut mug = Mesh::from(Cylinder::new(0.045, 0.11));
+        // Round handle, cut into the body so its join stays hidden.
+        join(
+            &mut mug,
+            Torus::new(0.024, 0.036)
+                .mesh()
+                .major_resolution(18)
+                .minor_resolution(6)
+                .build()
+                .rotated_by(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2))
+                .translated_by(Vec3::X * -0.045),
+        );
         Self {
+            mug: add(mug),
+            foliage: add(foliage),
             upholstery: add(upholstery),
             chassis: add(chassis),
             steel: add(steel),
@@ -159,8 +192,18 @@ impl Furniture {
         })
     }
 
+    pub(super) fn succulent(&self, parent: &mut ChildSpawnerCommands, art: &Art, x: f32, z: f32) {
+        parent.spawn((
+            Mesh3d(self.foliage.clone()),
+            MeshMaterial3d(art.plant.clone()),
+            Transform::from_xyz(x, 0.914, z),
+            Pickable::IGNORE,
+        ));
+    }
+
     pub(super) fn desk(&self, parent: &mut ChildSpawnerCommands, art: &Art, x: f32, z: f32) {
         for (mesh, material, position) in [
+            (&self.mug, &art.ceramic, Vec3::new(x - 0.5, 0.845, z + 0.16)),
             (&self.legs, &art.dark_metal, Vec3::new(x, 0., z)),
             (&self.keys, &art.baseboard, Vec3::new(x, 0.813, z + 0.12)),
             (

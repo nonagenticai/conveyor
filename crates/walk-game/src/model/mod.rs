@@ -13,6 +13,7 @@ pub mod layout;
 pub mod lift;
 pub mod locomotion;
 pub mod navigation;
+pub mod observations;
 pub mod picking;
 pub mod round;
 pub mod routine;

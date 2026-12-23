@@ -313,6 +313,9 @@ fn label<'a>(
 #[derive(Component)]
 pub(crate) struct PromptHud;
 
+#[derive(Component)]
+pub(crate) struct RouteCue;
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sync_prompt(
     mut commands: Commands,
@@ -323,6 +326,10 @@ pub(crate) fn sync_prompt(
     stack: Res<ModalStack>,
     windows: Query<&Window>,
     scale: Res<UiScale>,
+    walk: Res<crate::model::navigation::ClickWalk>,
+    active: Res<ActiveFloor>,
+    player: Query<&Transform, With<crate::world::Avatar>>,
+    mut cue_lines: Query<&mut Text, With<RouteCue>>,
     mut existing: Query<(Entity, &mut Node), With<PromptHud>>,
     seats: Query<(&Node, &ComputedNode), (With<SeatFamily>, Without<PromptHud>)>,
     mut last: Local<Option<(String, String, bool)>>,
@@ -341,9 +348,19 @@ pub(crate) fn sync_prompt(
         ("", "")
     };
     let narrow = style::compact_viewport(&windows, &scale);
+    let walking = hint.ends_with("Esc  Cancel");
+    let cue = if walking {
+        player
+            .single()
+            .ok()
+            .and_then(|p| walk.directions(active.level, p.translation.xz()))
+            .map(|route| route.cue(walk.guiding()))
+    } else {
+        None
+    };
     // The seat control grows with the role name. Reserve its measured height
     // above the map, without tearing down the focused action as layout settles.
-    let bottom = if !narrow && hint.ends_with("Esc  Cancel") {
+    let bottom = if !narrow && walking {
         80.
     } else if narrow {
         seats
@@ -354,7 +371,7 @@ pub(crate) fn sync_prompt(
                 };
                 Some(offset + size.size().y * size.inverse_scale_factor() + 6.)
             })
-            .fold(176.0_f32, f32::max)
+            .fold(239.0_f32, f32::max)
     } else {
         26.
     };
@@ -362,7 +379,14 @@ pub(crate) fn sync_prompt(
         .as_ref()
         .is_some_and(|(h, d, n)| h == hint && d == dialogue && *n == narrow)
         && !theme.is_changed()
+        && cue_lines.is_empty() == cue.is_none()
     {
+        // Keep Cancel mounted and focused as the distance counts down.
+        if let (Some(next), Ok(mut line)) = (cue, cue_lines.single_mut())
+            && line.0 != next
+        {
+            line.0 = next;
+        }
         for (_, mut node) in &mut existing {
             if node.bottom != Val::Px(bottom) {
                 node.bottom = Val::Px(bottom);
@@ -378,7 +402,7 @@ pub(crate) fn sync_prompt(
         return;
     }
     let tokens = &theme.tokens;
-    let route = hint.ends_with("Esc  Cancel") && !narrow;
+    let route = walking && !narrow;
     let overlay = commands
         .spawn((
             PromptHud,
@@ -402,15 +426,25 @@ pub(crate) fn sync_prompt(
         .spawn((
             Pickable::IGNORE,
             Node {
+                // Keep Cancel stationary when a countdown loses a digit.
+                width: if walking {
+                    px(if narrow { 292. } else { 350. })
+                } else {
+                    Val::Auto
+                },
                 max_width: if narrow {
                     Val::Percent(90.0)
                 } else {
                     Val::Percent(62.0)
                 },
                 flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(6.0),
+                row_gap: Val::Px(if narrow { 4. } else { 7. }),
                 border_radius: BorderRadius::all(Val::Px(tokens.radius)),
-                padding: UiRect::axes(Val::Px(16.0), Val::Px(11.0)),
+                padding: if narrow {
+                    UiRect::axes(Val::Px(10.), Val::Px(7.))
+                } else {
+                    UiRect::axes(Val::Px(16.), Val::Px(11.))
+                },
                 border: UiRect::all(Val::Px(1.0)).with_left(Val::Px(3.0)),
                 ..default()
             },
@@ -426,6 +460,19 @@ pub(crate) fn sync_prompt(
         ))
         .id();
     commands.entity(overlay).add_child(card);
+    if let Some(next) = cue {
+        label(
+            &mut commands,
+            card,
+            next,
+            if narrow { 16. } else { 18. },
+            tokens.accent_secondary,
+        )
+        .insert((RouteCue, UiKey::new("hud.route.cue")));
+    }
+    // Keep the seat, task and actions visible. The optional round and job
+    // details can share a row, leaving more of the speaker in view on phones.
+    let mut details = None;
     for (index, line) in dialogue.lines().enumerate() {
         if index == 0
             && let Some((name, role)) = line.split_once(" · ")
@@ -455,11 +502,50 @@ pub(crate) fn sync_prompt(
             label(&mut commands, header, role, 16., tokens.accent_secondary);
             continue;
         }
+        if index >= 3 && prompt.speaking.is_some() {
+            let strip = *details.get_or_insert_with(|| {
+                let entity = commands
+                    .spawn((
+                        Pickable::IGNORE,
+                        Node {
+                            flex_wrap: FlexWrap::Wrap,
+                            align_items: AlignItems::Center,
+                            column_gap: Val::Px(12.),
+                            row_gap: Val::Px(2.),
+                            ..default()
+                        },
+                    ))
+                    .id();
+                commands.entity(card).add_child(entity);
+                entity
+            });
+            let (detail, tint, key) = if let Some(job) = line.strip_prefix("Latest job   /   ") {
+                let tint = match job.split("   /   ").next() {
+                    Some("failed") => tokens.danger,
+                    Some("waiting approval") => tokens.sunset,
+                    Some("succeeded") => tokens.success,
+                    _ => tokens.ink,
+                };
+                (format!("Job  /  {job}"), tint, "hud.prompt.job")
+            } else {
+                (line.to_owned(), tokens.accent_secondary, "hud.prompt.round")
+            };
+            label(
+                &mut commands,
+                strip,
+                style::ascii(&detail),
+                if narrow { 13. } else { 15. },
+                tint,
+            )
+            .insert(UiKey::new(key));
+            continue;
+        }
         let role = match index {
             0 => TextRole::Subtitle,
             1 => TextRole::Body,
             _ => TextRole::Hint,
         };
+        let line = line.strip_prefix("Assigned workstation · ").unwrap_or(line);
         let row = style::spawn_line(&mut commands, card, tokens, role, line);
         commands.entity(row).insert(Pickable::IGNORE);
     }
@@ -469,7 +555,7 @@ pub(crate) fn sync_prompt(
             Pickable::IGNORE,
             Node {
                 flex_wrap: FlexWrap::Wrap,
-                column_gap: Val::Px(8.0),
+                column_gap: Val::Px(if narrow { 5. } else { 8. }),
                 row_gap: Val::Px(5.0),
                 ..default()
             },
@@ -488,7 +574,9 @@ pub(crate) fn sync_prompt(
             ))
             .id();
         commands.entity(actions).add_child(group);
-        if let Some((key @ ("E" | "F" | "Q" | "J" | "N" | "Esc"), text)) = action.split_once("  ") {
+        if let Some((key @ ("E" | "F" | "Q" | "T" | "O" | "J" | "N" | "Esc"), text)) =
+            action.split_once("  ")
+        {
             let activate = button::spawn_button(
                 &mut commands,
                 group,
@@ -499,11 +587,13 @@ pub(crate) fn sync_prompt(
                         match key {
                             "Q" => "Ask".into(),
                             "Esc" if text != "Cancel" => "Leave".into(),
-                            "E" if prompt.speaking.is_some() => "Workstation".into(),
+                            "E" if prompt.speaking.is_some() => "Desk".into(),
+                            "J" => "Activity".into(),
+                            "N" => "Next".into(),
                             _ => text.to_owned(),
                         }
                     } else {
-                        format!("{key}    {text}")
+                        text.to_owned()
                     },
                     kind: if key == "E" {
                         ButtonKind::Primary
@@ -516,13 +606,46 @@ pub(crate) fn sync_prompt(
                 commands
                     .entity(activate)
                     .entry::<Node>()
-                    .and_modify(|mut n| n.min_height = Val::Px(44.));
+                    .and_modify(|mut n| {
+                        n.min_height = Val::Px(44.);
+                        n.min_width = Val::Px(44.);
+                        n.justify_content = JustifyContent::Center;
+                        n.padding = UiRect::axes(Val::Px(8.), Val::Px(5.));
+                    });
+            } else {
+                // Keep each keycap inside its button's hit area and tab stop.
+                commands
+                    .entity(activate)
+                    .entry::<Node>()
+                    .and_modify(|mut n| {
+                        n.flex_direction = FlexDirection::RowReverse;
+                        n.column_gap = Val::Px(7.);
+                        n.padding = UiRect::axes(Val::Px(9.), Val::Px(6.));
+                    });
+                label(&mut commands, activate, key, 13., tokens.parchment).insert((
+                    Node {
+                        padding: UiRect::axes(Val::Px(6.), Val::Px(2.)),
+                        border: UiRect::all(Val::Px(1.)),
+                        border_radius: BorderRadius::all(Val::Px(4.)),
+                        ..default()
+                    },
+                    BackgroundColor(style::color(tokens.wood_dark)),
+                    BorderColor::all(style::color(tokens.field_border)),
+                ));
             }
             if key == "E" {
                 commands.entity(activate).observe(
                     |_: On<Activate>, mut presses: ResMut<Presses>| {
                         presses.0.push_back(Press::Interact);
                     },
+                );
+            } else if key == "T" {
+                commands.entity(activate).observe(
+                    |_: On<Activate>, mut prompt: ResMut<WorldPrompt>| prompt.tools = true,
+                );
+            } else if key == "O" {
+                commands.entity(activate).observe(
+                    |_: On<Activate>, mut prompt: ResMut<WorldPrompt>| prompt.notebook = true,
                 );
             } else if key == "J" {
                 commands.entity(activate).observe(

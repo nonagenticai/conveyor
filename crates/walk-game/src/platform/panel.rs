@@ -69,11 +69,23 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
         (rt.status, title, subtitle)
     });
 
-    // A healthy guest session fits next to the location on phones. Keep the
-    // regular scrolling panel for errors, workspace choice and tenant actions.
+    // A short status and sign-in button fit next to the location. Keep
+    // detailed errors, workspace choice and actions in the scrolling panel.
     let problem = runtime::with(|rt| rt.problem.as_ref().map(|problem| problem.text()));
     let guest = status == Status::SignedOut && problem.is_none() && subtitle.is_none();
-    let beside_location = guest && narrow && !tiny;
+    let can_create = runtime::granted("decisions.create");
+    let can_edit =
+        runtime::granted("decisions.update") && runtime::with(|rt| rt.selected.is_some());
+    let identity_only = status == Status::SignedIn && !can_create && !can_edit;
+    let compact_error =
+        status == Status::Error && problem.is_none() && subtitle.is_none() && narrow && !tiny;
+    let beside_location =
+        compact_error || (guest || (identity_only && problem.is_none())) && narrow && !tiny;
+    let title = if compact_error {
+        "Can't sign in".to_string()
+    } else {
+        title
+    };
     let horizontal = guest && !beside_location;
     let (background, border) = style::panel_colours(tokens);
     let panel = commands
@@ -113,7 +125,7 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
                 max_width: Val::Percent(88.0),
                 max_height: Val::Vh(40.0),
                 overflow: Overflow::scroll_y(),
-                ..style::panel_node(tokens, if guest { 6. } else { 9. })
+                ..style::panel_node(tokens, if guest || compact_error { 6. } else { 9. })
             },
             background,
             border,
@@ -167,6 +179,9 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
         style::spawn_line(commands, panel, tokens, TextRole::Hint, problem);
     }
 
+    if identity_only {
+        return;
+    }
     let mut button_row = style::row_node(tokens);
     button_row.flex_wrap = FlexWrap::Wrap;
     if horizontal {
@@ -231,32 +246,36 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
             }
         }
         Status::SignedIn => {
-            let create = button::spawn_button(
-                commands,
-                row,
-                tokens,
-                &ButtonSpec {
-                    key: CREATE.to_string(),
-                    label: "Create decision".to_string(),
-                    kind: ButtonKind::Primary,
-                },
-            );
-            commands
-                .entity(create)
-                .observe(|_: On<Activate>| runtime::create_decision());
-            let edit = button::spawn_button(
-                commands,
-                row,
-                tokens,
-                &ButtonSpec {
-                    key: EDIT.to_string(),
-                    label: "Edit decision".to_string(),
-                    kind: ButtonKind::Default,
-                },
-            );
-            commands
-                .entity(edit)
-                .observe(|_: On<Activate>| runtime::edit_decision());
+            if can_create {
+                let create = button::spawn_button(
+                    commands,
+                    row,
+                    tokens,
+                    &ButtonSpec {
+                        key: CREATE.to_string(),
+                        label: "Create decision".to_string(),
+                        kind: ButtonKind::Primary,
+                    },
+                );
+                commands
+                    .entity(create)
+                    .observe(|_: On<Activate>| runtime::create_decision());
+            }
+            if can_edit {
+                let edit = button::spawn_button(
+                    commands,
+                    row,
+                    tokens,
+                    &ButtonSpec {
+                        key: EDIT.to_string(),
+                        label: "Edit decision".to_string(),
+                        kind: ButtonKind::Default,
+                    },
+                );
+                commands
+                    .entity(edit)
+                    .observe(|_: On<Activate>| runtime::edit_decision());
+            }
         }
         Status::Booting => {}
     }

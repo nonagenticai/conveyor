@@ -15,7 +15,7 @@ use bevy_ecs::resource::Resource;
 use bevy_math::Vec2;
 
 use super::building::Building;
-use super::collision::CollisionMap;
+use super::collision::{AVATAR_RADIUS, COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
 use super::simulation::{WallClock, WorkCycle};
 
 /// The chair's offset from the station body: `spawn_chair` puts the task chair here, and the
@@ -210,6 +210,10 @@ pub struct PlayerSeat {
     pub phase: PlayerSeatPhase,
     /// The role the seat carries, named by the panel while the player occupies it.
     pub role: String,
+    /// Clear waypoints to the aisle side of the chair, consumed before settling.
+    pub approach: std::collections::VecDeque<Vec2>,
+    /// First step when leaving the chair.
+    pub aisle: Option<Vec2>,
 }
 
 impl Default for PlayerSeat {
@@ -219,6 +223,8 @@ impl Default for PlayerSeat {
             seat: Vec2::ZERO,
             phase: PlayerSeatPhase::Free,
             role: String::new(),
+            approach: Default::default(),
+            aisle: None,
         }
     }
 }
@@ -248,22 +254,98 @@ impl PlayerSeat {
         true
     }
 
+    /// Reach the aisle side via the same planner as a guided walk. Only the
+    /// short final step enters the chair collider. On a detour, stand up in
+    /// the aisle instead of forcing a second trip around the desk.
+    pub fn claim_at_station(
+        &mut self,
+        start: Vec2,
+        seat: Vec2,
+        station: Vec2,
+        role: String,
+        map: &CollisionMap,
+    ) -> bool {
+        let colleague = CharacterBody {
+            x: station.x + STANDING_X,
+            z: station.y + STANDING_Z,
+            radius: COLLEAGUE_RADIUS,
+        };
+        let aisle = seat + Vec2::Y * 0.74;
+        // A seated colleague will vacate the chair. A visitor may already
+        // occupy their standing mark, in which case leave it by the shortest path.
+        let displaced = colleague.overlaps(start.x, start.y, AVATAR_RADIUS + 0.10);
+        let reserved = if displaced {
+            &[][..]
+        } else {
+            std::slice::from_ref(&colleague)
+        };
+        // A guided arrival can be inside the planner's extra 10 cm clearance
+        // band in a narrow aisle. Permit a straight, body-width passage there.
+        let clear = |from: Vec2, to: Vec2| {
+            let delta = to - from;
+            let toward = Vec2::new(colleague.x, colleague.z) - from;
+            let nearest = from
+                + delta
+                    * (toward.dot(delta) / delta.length_squared().max(f32::EPSILON)).clamp(0., 1.);
+            map.bounds.expand(-AVATAR_RADIUS).contains(to.x, to.y)
+                && (displaced || !colleague.overlaps(nearest.x, nearest.y, AVATAR_RADIUS))
+                && map.solids.iter().all(|solid| {
+                    solid
+                        .expand(AVATAR_RADIUS)
+                        .segment_entry(from.to_array(), to.to_array())
+                        .is_none()
+                })
+        };
+        let corner = Vec2::new(start.x, aisle.y);
+        let path = if clear(start, aisle) {
+            std::collections::VecDeque::from([aisle])
+        } else if clear(start, corner) && clear(corner, aisle) {
+            std::collections::VecDeque::from([corner, aisle])
+        } else if let Some(path) = super::navigation::plan(start, aisle, map, reserved, false) {
+            path
+        } else {
+            return false;
+        };
+        let length: f32 = path
+            .iter()
+            .scan(start, |previous, &next| {
+                let distance = previous.distance(next);
+                *previous = next;
+                Some(distance)
+            })
+            .sum();
+        // Pin navigation can snap to a nearby tile or go around a partition.
+        // Neither is a safe invitation to walk the last leg through furniture.
+        if path.back() != Some(&aisle) || length > start.distance(aisle) + 3.5 {
+            return false;
+        }
+        let home = if displaced || path.len() > 1 {
+            aisle
+        } else {
+            start
+        };
+        if !self.claim(home, seat, role) {
+            return false;
+        }
+        self.aisle = (home != aisle).then_some(aisle);
+        self.approach = path;
+        true
+    }
+
     /// Give the seat back. Only an occupying player stands: a player still walking to the chair
     /// is left walking, exactly as a colleague still walking to its desk is not released.
     pub fn release(&mut self) -> bool {
         if !self.seated() {
             return false;
         }
+        // Retrace the short entry step before returning to a nearby start.
+        self.approach.extend(self.aisle.take());
         self.phase = PlayerSeatPhase::Standing;
         self.role.clear();
         true
     }
 
-    /// Advance one step along the straight line to the chair or back home — the same committed
-    /// walk a colleague's [`SeatAssignment`] makes, to the point and not around it, so the floor's
-    /// collision map does not stop it. `colliders` is taken only so a test can place a solid
-    /// between the player and the chair and prove the walk walks through it. Returns the phase
-    /// after the step.
+    /// Follow the planned approach before stepping into the chair collider.
     pub fn advance(
         &mut self,
         position: &mut Vec2,
@@ -272,14 +354,17 @@ impl PlayerSeat {
     ) -> PlayerSeatPhase {
         match self.phase {
             PlayerSeatPhase::Sitting | PlayerSeatPhase::Standing => {
-                let target = match self.phase {
+                let target = self.approach.front().copied().unwrap_or(match self.phase {
                     PlayerSeatPhase::Sitting => self.seat,
                     _ => self.home,
-                };
+                });
                 let to_target = target - *position;
                 let distance = to_target.length();
                 if distance <= SEAT_ARRIVE {
                     *position = target;
+                    if self.approach.pop_front().is_some() {
+                        return self.phase;
+                    }
                     self.phase = match self.phase {
                         PlayerSeatPhase::Sitting => PlayerSeatPhase::Seated,
                         _ => PlayerSeatPhase::Free,
@@ -477,6 +562,82 @@ mod tests {
         colleague.phase = SeatingPhase::Seated;
         assert!(!colleague.make_room(&player));
         assert!(colleague.seated());
+    }
+
+    #[test]
+    fn station_claim_rounds_the_desk_and_leaves_the_returning_colleague_room() {
+        let mut map = CollisionMap::default();
+        let top = Aabb2::from_centre(0., 0., 1.75, 0.93);
+        map.add(top);
+        map.add(Aabb2::from_centre(0., CHAIR_Z, 0.60, 0.60));
+        let colleague = Vec2::new(STANDING_X, STANDING_Z);
+        let seat = Vec2::Y * CHAIR_Z;
+        for mut position in [Vec2::new(0., -0.90), colleague, Vec2::Y * 2.] {
+            let mut player = PlayerSeat::default();
+            assert!(player.claim_at_station(position, seat, Vec2::ZERO, "agent".into(), &map));
+            for _ in 0..500 {
+                player.advance(&mut position, &map, 0.04);
+                assert!(!top.contains(position.x, position.y));
+                if player.seated() {
+                    assert_eq!(position, seat);
+                    assert!(player.release());
+                } else if player.walks() {
+                    break;
+                }
+            }
+            assert!(player.walks());
+            assert!(position.distance(colleague) > AVATAR_RADIUS + COLLEAGUE_RADIUS);
+            assert!(position.y > CHAIR_Z + 0.30 + AVATAR_RADIUS);
+        }
+    }
+
+    #[test]
+    fn guided_desk_visits_can_reach_the_chair() {
+        use crate::building::{StationKind, colleague_body, plan_floor, register_station};
+        let building = Building::load();
+        let mut blocked = vec![];
+        for level in &building.levels {
+            let stations = plan_floor(&building, level.index).unwrap().stations;
+            let mut map = CollisionMap::default();
+            let bodies: Vec<_> = stations.iter().map(colleague_body).collect();
+            for station in &stations {
+                register_station(&mut map, station);
+            }
+            for station in stations.iter().filter(|s| s.kind == StationKind::Desk) {
+                let origin = Vec2::new(station.x, station.z);
+                let seat = origin + Vec2::Y * CHAIR_Z;
+                let goal = origin + Vec2::new(STANDING_X, STANDING_Z);
+                let path =
+                    super::super::navigation::plan(Vec2::new(-3., 4.2), goal, &map, &bodies, true)
+                        .unwrap();
+                let start = *path.back().unwrap();
+                if !PlayerSeat::default().claim_at_station(
+                    start,
+                    seat,
+                    origin,
+                    station.room.clone(),
+                    &map,
+                ) {
+                    blocked.push((station.room.clone(), start - origin));
+                }
+            }
+        }
+        assert!(blocked.is_empty(), "{blocked:?}");
+    }
+
+    #[test]
+    fn blocked_chair_keeps_the_player_in_control() {
+        let mut map = CollisionMap::default();
+        map.add(Aabb2::from_centre(0., 1.42, 4., 1.));
+        let mut player = PlayerSeat::default();
+        assert!(!player.claim_at_station(
+            Vec2::Y * 3.,
+            Vec2::Y * CHAIR_Z,
+            Vec2::ZERO,
+            "agent".into(),
+            &map
+        ));
+        assert!(player.walks());
     }
 
     /// A desk like the floor's: the body plus the chair in front, the box the seat sits inside.

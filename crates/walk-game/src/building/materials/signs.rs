@@ -161,6 +161,42 @@ pub(super) fn zone(
     Panel::header(label, accent).bake(images, materials)
 }
 
+/// A printed field notebook. The cover and owner come from the physical
+/// station, with unfilled observation lines so no tenant activity is implied.
+pub(super) fn notebook(
+    room: &Room,
+    building: &Building,
+    images: &mut Assets<Image>,
+    materials: &mut Assets<StandardMaterial>,
+) -> Handle<StandardMaterial> {
+    let mut page = Panel::new(128, 176);
+    let accent = building
+        .zone(&room.zone)
+        .and_then(|zone| hex_to_srgb(&zone.colour))
+        .unwrap_or([1.; 3])
+        .map(|v| (v * 255.) as u8);
+    page.rect(0, 0, 128, 176, WHITE);
+    page.rect(0, 0, 128, 28, GRAPHITE);
+    page.rect(0, 0, 6, 28, accent);
+    page.text(12, 7, 2, "GEMBA", WHITE);
+    page.text(80, 10, 1, "NOTES", accent);
+    page.text(10, 36, 1, &room.agent, GRAPHITE);
+    page.rect(9, 49, 109, 3, accent);
+    for row in 0..7 {
+        let y = 63 + row * 14;
+        page.rect(9, y, 6, 6, [92, 104, 119]);
+        page.rect(10, y + 1, 4, 4, WHITE);
+        page.rect(21, y + 5, 96, 1, [155, 165, 170]);
+    }
+    page.rect(9, 167, 108, 2, GRAPHITE);
+    let texture = images.add(super::image(128, 176, page.pixels, true, false));
+    materials.add(StandardMaterial {
+        base_color_texture: Some(texture),
+        perceptual_roughness: 0.9,
+        ..default()
+    })
+}
+
 /// Room briefs use the authored directory only. Live activity belongs in
 /// the authenticated workstation, never in the shared material library.
 pub(super) fn brief(
