@@ -668,7 +668,7 @@ fn share_text_paraphrase_is_replaced_by_verbatim_article_sentence() {
     let share = &parsed.fields["share-text"];
     assert_eq!(
         share,
-        format!("{} #rendering #contract", CLAIM),
+        &format!("{} #rendering #contract", CLAIM),
         "share-text carries the verbatim claim sentence plus its hashtags"
     );
     assert!(share.chars().count() <= 200);
