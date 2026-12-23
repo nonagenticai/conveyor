@@ -153,12 +153,21 @@ class DeclaredGateTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("4 clauses and 12 tests are mapped and bound", completed.stdout)
+        self.assertIn("reconciled clauses and 4 tests are bound", completed.stdout)
 
         module = load_by_path(
             "check_t15_tool_gate", ROOT / "scripts" / "check-t15-tool-gate.py"
         )
         self.assertEqual(module.mapping_problems(), [])
         self.assertEqual(module.binding_problems(), [])
+        reconciled = {pair for entries in module.RECONCILED_CLAUSES.values() for pair in entries}
+        for pair in (
+            ("crates/actions/tests/openapi31.rs", "an_openapi31_typed_ref_is_refused"),
+            ("crates/actions/tests/tool_promotion.rs", "a_promotion_stamps_the_platform_version"),
+            ("crates/actions/tests/jeveration_text_to_image.rs", "tools_probe_reads_the_tenant_jeveration_endpoint"),
+            ("crates/actions/tests/jeveration_text_to_image.rs", "tools_probe_does_not_fall_back_to_env_for_byo"),
+        ):
+            self.assertIn(pair, reconciled)
 
         # Positive verify-project fixture: the manifest gate is discharged when every
         # gate_check passes; negative: losing the capability check reds the gate by name.
@@ -207,6 +216,36 @@ class DeclaredGateTests(unittest.TestCase):
             )
         finally:
             module.CLAUSES = original
+
+        # Negative fixture: a #[ignore] on the reconciled openapi31 fixture is refused by name.
+        original_root = module.ROOT
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "crates/actions/tests/openapi31.rs"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source = (ROOT / "crates/actions/tests/openapi31.rs").read_text(encoding="utf-8")
+            target.write_text(
+                source.replace(
+                    "async fn an_openapi31_typed_ref_is_refused",
+                    '#[ignore = "negative fixture"]\nasync fn an_openapi31_typed_ref_is_refused',
+                    1,
+                ),
+                encoding="utf-8",
+            )
+            module.ROOT = root
+            try:
+                problems = module.mapping_problems()
+            finally:
+                module.ROOT = original_root
+            self.assertTrue(
+                any(
+                    "openapi31.rs" in problem
+                    and "an_openapi31_typed_ref_is_refused" in problem
+                    and "#[ignore]" in problem
+                    for problem in problems
+                ),
+                problems,
+            )
 
         # Negative fixture for the manifest binding: dropping the check reds it.
         original_manifest = module.MANIFEST

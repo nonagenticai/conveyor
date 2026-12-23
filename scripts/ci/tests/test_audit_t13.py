@@ -169,6 +169,7 @@ class DeclaredGateTests(unittest.TestCase):
         # bound, so the gate is green at the head.
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("clauses and 16 tests are mapped and bound", completed.stdout)
+        self.assertIn("reconciled clauses and 14 tests are bound", completed.stdout)
         self.assertIn("S3_WIRE_PROVEN", completed.stdout)
         self.assertIn("AES256", completed.stdout)
 
@@ -177,6 +178,20 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertEqual(module.binding_problems(), [])
         self.assertEqual(module.source_problems(), [])
         self.assertEqual(module.wire_proof_problems(), [])
+        reconciled = {pair for entries in module.RECONCILED_CLAUSES.values() for pair in entries}
+        for pair in (
+            ("crates/actions/tests/sop_ingestion.rs", "a_missing_operation_opens_a_tool_request_and_binds_once_published"),
+            ("crates/actions/tests/tool_platform.rs", "a_registered_binding_writer_creates_the_grant"),
+            ("crates/actions/tests/tool_store.rs", "no_endpoint_refuses_instead_of_falling_back_to_memory"),
+            ("crates/actions/tests/tool_execution_destructive.rs", "a_destructive_tool_executes_under_its_gate"),
+            ("crates/actions/tests/toolkit_publish_live.rs", "coding_and_kagera_toolkits_publish_with_probes"),
+            ("crates/actions/tests/tool_v1_migration.rs", "a_v1_external_action_migrates_and_runs_live"),
+            ("crates/actions/tests/tool_platform.rs", "a_call_over_the_tool_timeout_is_pending_and_resumes"),
+            ("crates/actions/tests/tool_platform.rs", "a_declared_redact_field_is_replaced"),
+            ("crates/actions/tests/tool_authoring.rs", "a_published_tool_carries_its_idempotency_and_output_schema"),
+            ("crates/actions/tests/byo_tools.rs", "a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped"),
+        ):
+            self.assertIn(pair, reconciled)
 
         # The recorded T13 evidence receipt binds the gate and the wire proof receipt digest.
         receipt_text = RECEIPT.read_text(encoding="utf-8")
@@ -259,6 +274,36 @@ class DeclaredGateTests(unittest.TestCase):
             self.assertIn("crates/actions/tests/s3_wire.rs", joined)
             self.assertIn("the_s3_wire_round_trips_over_http_with_sigv4", joined)
             self.assertIn("#[ignore]", joined)
+
+        # Negative fixture: a #[ignore] on a reconciled open-item test is refused by name too.
+        original_root = module.ROOT
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "crates/actions/tests/tool_store.rs"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source = (ROOT / "crates/actions/tests/tool_store.rs").read_text(encoding="utf-8")
+            target.write_text(
+                source.replace(
+                    "async fn no_endpoint_refuses_instead_of_falling_back_to_memory",
+                    '#[ignore = "negative fixture"]\nasync fn no_endpoint_refuses_instead_of_falling_back_to_memory',
+                    1,
+                ),
+                encoding="utf-8",
+            )
+            module.ROOT = root
+            try:
+                problems = module.mapping_problems()
+            finally:
+                module.ROOT = original_root
+            self.assertTrue(
+                any(
+                    "tool_store.rs" in problem
+                    and "no_endpoint_refuses_instead_of_falling_back_to_memory" in problem
+                    and "#[ignore]" in problem
+                    for problem in problems
+                ),
+                problems,
+            )
 
         # Negative fixtures for the wire proof receipt: a wrong marker, SSE, backend or digest
         # is refused.
