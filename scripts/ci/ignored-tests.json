@@ -65,7 +65,7 @@
       "owner": "actions",
       "marker": "ignored-tests:actions-proof-bridge-witnesses",
       "explicit": true,
-      "disposition": "contradicted contract witness; executed via proof/audit/witnesses/proof_bridge.py — explicitly ignored, never silently skipped",
+      "disposition": "contradicted contract witness; executed via proof/audit/witnesses/proof_bridge.py \u2014 explicitly ignored, never silently skipped",
       "tests": [
         "svc_01_3_update_without_precondition_is_refused_with_409",
         "svc_06_4_supersede_leaves_predecessor_row_and_version_unchanged",
@@ -79,17 +79,6 @@
         "svc_41_2_unbound_capability_query_is_refused",
         "svc_41_3_unreachable_strata_fails_closed_by_default",
         "svc_31_2_lead_capture_accepts_an_unconsented_lead"
-      ]
-    },
-    {
-      "file": "crates/actions/tests/s3_wire.rs",
-      "owner": "actions",
-      "marker": "ignored-tests:actions-s3-wire-live",
-      "explicit": false,
-      "disposition": "needs a real S3 endpoint: scripts/prove-s3.sh",
-      "tests": [
-        "the_s3_wire_round_trips_over_http_with_sigv4",
-        "the_job_storage_adapter_round_trips_under_the_tenant_prefix"
       ]
     },
     {
@@ -113,17 +102,6 @@
       "disposition": "needs a reachable strata_rag (CONVEYOR_EXTERNAL_STRATA_RAG_URL)",
       "tests": [
         "a_bound_pack_returns_a_platform_hit_from_the_real_strata"
-      ]
-    },
-    {
-      "file": "crates/actions/tests/tool_job_storage.rs",
-      "owner": "actions",
-      "marker": "ignored-tests:actions-tool-job-storage-s3",
-      "explicit": false,
-      "disposition": "needs a real S3 endpoint: scripts/prove-s3.sh",
-      "tests": [
-        "a_job_storage_round_trip_survives_a_new_process",
-        "the_child_process_reads_the_job_object"
       ]
     },
     {
@@ -151,7 +129,7 @@
       "owner": "api",
       "marker": "ignored-tests:api-search-eval",
       "explicit": true,
-      "disposition": "starts its own postgres:19 container and seeds 128 rows; run with --ignored — explicitly ignored, never silently skipped",
+      "disposition": "starts its own postgres:19 container and seeds 128 rows; run with --ignored \u2014 explicitly ignored, never silently skipped",
       "tests": [
         "full_text_beats_the_ilike_floor"
       ]
@@ -164,6 +142,16 @@
       "disposition": "needs the in-cluster service-account credential",
       "tests": [
         "the_service_account_cannot_write"
+      ]
+    },
+    {
+      "file": "crates/actions/tests/tool_job_storage.rs",
+      "owner": "actions",
+      "marker": "ignored-tests:actions-tool-job-storage-s3",
+      "explicit": false,
+      "disposition": "the child half is run by the parent test against a real S3 endpoint: scripts/prove-s3.sh",
+      "tests": [
+        "the_child_process_reads_the_job_object"
       ]
     }
   ]
