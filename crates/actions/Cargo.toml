@@ -55,8 +55,6 @@ conveyor-runner = { path = "../runner" }
 base64 = { workspace = true }
 chrono = { workspace = true }
 http = { workspace = true }
-# RFC 9110 §5.6.7 `Retry-After` HTTP-date parsing (IMF-fixdate, RFC 850, asctime).
-httpdate = "1.0.3"
 inventory = { workspace = true }
 openapiv3 = { workspace = true }
 # S09: the object-store client and the external-action breaker.

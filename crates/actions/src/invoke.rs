@@ -30,6 +30,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
+use chrono::{Datelike, NaiveDate, NaiveTime, Utc};
 use conveyor_auth::{Role, ScopePolicy};
 use conveyor_domain::ladder::{FailAction, FailPolicy, Outcome, Rung};
 use conveyor_domain::{Id, TenantId};
@@ -3363,6 +3364,132 @@ fn media_units(
 /// ten-minute bound as the in-flight idempotency wait, so an absurd header cannot park a retry.
 const MAX_UPSTREAM_RETRY_AFTER_SECS: u16 = idempotency::MAX_IN_FLIGHT_WAIT_SECS as u16;
 
+fn http_month(token: &str) -> Option<u32> {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    MONTHS
+        .iter()
+        .position(|name| name.eq_ignore_ascii_case(token))
+        .map(|index| index as u32 + 1)
+}
+
+fn http_weekday(token: &str, long: bool) -> Option<chrono::Weekday> {
+    use chrono::Weekday;
+    const SHORT: [(&str, Weekday); 7] = [
+        ("Mon", Weekday::Mon),
+        ("Tue", Weekday::Tue),
+        ("Wed", Weekday::Wed),
+        ("Thu", Weekday::Thu),
+        ("Fri", Weekday::Fri),
+        ("Sat", Weekday::Sat),
+        ("Sun", Weekday::Sun),
+    ];
+    const LONG: [(&str, Weekday); 7] = [
+        ("Monday", Weekday::Mon),
+        ("Tuesday", Weekday::Tue),
+        ("Wednesday", Weekday::Wed),
+        ("Thursday", Weekday::Thu),
+        ("Friday", Weekday::Fri),
+        ("Saturday", Weekday::Sat),
+        ("Sunday", Weekday::Sun),
+    ];
+    let table: &[(&str, Weekday)] = if long { &LONG } else { &SHORT };
+    table
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(token))
+        .map(|(_, weekday)| *weekday)
+}
+
+fn http_digits(token: &str, length: usize) -> Option<u32> {
+    if token.len() == length && token.bytes().all(|byte| byte.is_ascii_digit()) {
+        token.parse::<u32>().ok()
+    } else {
+        None
+    }
+}
+
+fn http_time(token: &str) -> Option<NaiveTime> {
+    let mut parts = token.split(':');
+    let hour = http_digits(parts.next()?, 2)?;
+    let minute = http_digits(parts.next()?, 2)?;
+    let second = http_digits(parts.next()?, 2)?;
+    if parts.next().is_some() {
+        return None;
+    }
+    NaiveTime::from_hms_opt(hour, minute, second)
+}
+
+/// RFC 850's two-digit year: more than 50 years in the future means the most recent past year
+/// with the same last two digits (RFC 9110 §5.6.7).
+fn http_two_digit_year(yy: u32) -> i32 {
+    let now_year = Utc::now().year();
+    let mut year = now_year - now_year.rem_euclid(100) + yy as i32;
+    if year > now_year + 50 {
+        year -= 100;
+    }
+    year
+}
+
+/// Remaining whole seconds for an RFC 9110 §5.6.7 HTTP-date: IMF-fixdate, obsolete RFC 850, or
+/// asctime. Parsing is strict about the shapes (2-digit day in IMF/RFC 850, 4-digit year in
+/// IMF/asctime, 2-digit year in RFC 850, exact `HH:MM:SS`, GMT/UTC zone, and a weekday that
+/// matches the date); a past date is zero.
+fn http_date_seconds(value: &str) -> Option<u64> {
+    let tokens: Vec<&str> = value.split_whitespace().collect();
+    let (weekday, year, month, day, time) = match tokens.as_slice() {
+        [weekday, day, month, year, time, zone] => {
+            let weekday = weekday.strip_suffix(',')?;
+            if !zone.eq_ignore_ascii_case("GMT") && !zone.eq_ignore_ascii_case("UTC") {
+                return None;
+            }
+            let weekday = http_weekday(weekday, false)?;
+            let day = http_digits(day, 2)?;
+            let month = http_month(month)?;
+            let year = http_digits(year, 4)? as i32;
+            (weekday, year, month, day, http_time(time)?)
+        }
+        [weekday, date, time, zone] => {
+            let weekday = weekday.strip_suffix(',')?;
+            if !zone.eq_ignore_ascii_case("GMT") && !zone.eq_ignore_ascii_case("UTC") {
+                return None;
+            }
+            let weekday = http_weekday(weekday, true)?;
+            let mut parts = date.split('-');
+            let day = http_digits(parts.next()?, 2)?;
+            let month = http_month(parts.next()?)?;
+            let yy = http_digits(parts.next()?, 2)?;
+            if parts.next().is_some() {
+                return None;
+            }
+            let year = http_two_digit_year(yy);
+            (weekday, year, month, day, http_time(time)?)
+        }
+        [weekday, month, day, time, year] => {
+            let weekday = http_weekday(weekday, false)?;
+            if !(1..=2).contains(&day.len()) {
+                return None;
+            }
+            let day = http_digits(day, day.len())?;
+            let month = http_month(month)?;
+            let year = http_digits(year, 4)? as i32;
+            (weekday, year, month, day, http_time(time)?)
+        }
+        _ => return None,
+    };
+    let date = NaiveDate::from_ymd_opt(year, month, day)?;
+    if date.weekday() != weekday {
+        return None;
+    }
+    let when = date.and_time(time).and_utc();
+    let now = Utc::now();
+    if when <= now {
+        Some(0)
+    } else {
+        Some((when - now).num_seconds().max(0) as u64)
+    }
+}
+
 /// The upstream's `Retry-After` in whole seconds.
 ///
 /// A `1*DIGIT` delay-seconds value is parsed digit by digit with saturation, so a valid value
@@ -3392,10 +3519,7 @@ fn upstream_retry_after_secs(headers: &reqwest::header::HeaderMap) -> Option<u16
         }
         seconds
     } else {
-        let when = httpdate::parse_http_date(value).ok()?;
-        when.duration_since(std::time::SystemTime::now())
-            .unwrap_or_default()
-            .as_secs()
+        http_date_seconds(value)?
     };
     Some(seconds.min(u64::from(MAX_UPSTREAM_RETRY_AFTER_SECS)) as u16)
 }
@@ -5549,6 +5673,7 @@ mod tests {
             "a 1*DIGIT value beyond u64::MAX still clamps rather than reading as no hint"
         );
         assert_eq!(set("not-a-number"), None, "an invalid value is no hint");
+        assert_eq!(set("+5"), None, "a leading plus is not 1*DIGIT");
         assert_eq!(set("5.5"), None, "a fractional delta is not 1*DIGIT");
         assert_eq!(set(""), None, "an empty value is no hint");
         assert_eq!(
@@ -5562,9 +5687,44 @@ mod tests {
             "a far-future IMF-fixdate is clamped"
         );
         assert_eq!(
+            set("Wed, 21 Oct 2099 07:28:00 UTC"),
+            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+            "UTC is accepted for the HTTP-date zone"
+        );
+        assert_eq!(
+            set("Mon, 21 Oct 2099 07:28:00 GMT"),
+            None,
+            "a wrong weekday is invalid (21 Oct 2099 is Wednesday)"
+        );
+        assert_eq!(
+            set("Wed, 21 Oct 99 07:28:00 GMT"),
+            None,
+            "IMF-fixdate requires a four-digit year"
+        );
+        assert_eq!(
+            set("Wed, 30 Feb 2099 07:28:00 GMT"),
+            None,
+            "an impossible calendar date is invalid"
+        );
+        assert_eq!(
             set("Sunday, 06-Nov-94 08:49:37 GMT"),
             Some(0),
             "an obsolete RFC 850 date in the past is zero"
+        );
+        assert_eq!(
+            set("Wednesday, 06-Nov-30 08:49:37 GMT"),
+            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+            "a future RFC 850 two-digit year is accepted and clamped"
+        );
+        assert_eq!(
+            set("Tuesday, 06-Nov-30 08:49:37 GMT"),
+            None,
+            "an RFC 850 wrong weekday is invalid"
+        );
+        assert_eq!(
+            set("Wednesday, 06-Nov-2030 08:49:37 GMT"),
+            None,
+            "RFC 850 requires a two-digit year"
         );
         assert_eq!(
             set("Sun Nov  6 08:49:37 1994"),
@@ -5575,6 +5735,11 @@ mod tests {
             set("Wed Oct 21 07:28:00 2099"),
             Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
             "a far-future asctime date is clamped"
+        );
+        assert_eq!(
+            set("Mon Oct 21 07:28:00 2099"),
+            None,
+            "an asctime wrong weekday is invalid"
         );
     }
 
