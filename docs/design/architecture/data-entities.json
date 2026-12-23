@@ -14260,7 +14260,7 @@
     {
       "table": "architecture_review_calendar",
       "context": "architecture",
-      "created_in": "0270_waiver_review_calendar.sql",
+      "created_in": "0271_waiver_review_calendar.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `architecture_review_calendar` table stores the tenant-scoped waiver/PDCA review calendar: each waiver's next review date, PDCA stage (plan, do, check, act), cadence, accepting asset owner, reviewer and lifecycle status.",
@@ -59811,7 +59811,7 @@
     {
       "table": "produce_qc_result",
       "context": "work",
-      "created_in": "0279_produce_qc_result.sql",
+      "created_in": "0280_produce_qc_result.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The produce_qc_result table stores one append-only direct produce.qc invocation result (verdict, findings, judged media and deck evidence) for a tenant, optionally anchored to a project, with request/actor provenance; procedure-run steps stay on run_step.output.",

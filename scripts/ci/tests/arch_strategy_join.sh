@@ -22,7 +22,7 @@
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=CU4.1 the expand-only join-anchors migration `0271_strategy_architecture_join.sql`
+# @verify=CU4.1 the expand-only join-anchors migration `0272_strategy_architecture_join.sql`
 #                 adds the tenant-composite unique keys, the nullable `model` / `strategy_set` /
 #                 `campaign` anchors, the composite `model_project_fk`, the at-most-one CHECKs
 #                 and the partial indexes; it adds no table and the migrate.rs ledger names
@@ -93,7 +93,7 @@ tag = sys.argv[1]
 ROOT = Path.cwd()
 ERRORS = []
 
-MIGRATION_REL = "migrations/0271_strategy_architecture_join.sql"
+MIGRATION_REL = "migrations/0272_strategy_architecture_join.sql"
 GTM_MIGRATION_REL = "migrations/0249_gtm_engine.sql"
 MIGRATE_RS_REL = "crates/store/src/migrate.rs"
 CATALOGUE_REL = "docs/design/architecture/data-entities.json"

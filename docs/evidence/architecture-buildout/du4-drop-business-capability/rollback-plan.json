@@ -4,7 +4,7 @@
   "title": "arch: DU4 contract migration drop business_capability",
   "prepared_at": "2026-12-22",
   "status": "prepared-live-pending",
-  "migration": "migrations/0274_drop_business_capability.sql",
+  "migration": "migrations/0275_drop_business_capability.sql",
   "migration_version": 274,
   "migration_description": "drop business capability",
   "plan_kind": "prepared_deploy_rollback_plan",
@@ -20,7 +20,7 @@
   "tested_note": "No live restore drill or live migration execution was run in this local-only session (#3165 owner decision: prepare locally now). The offline rollback-boundary shape is checked by scripts/ci/tests/arch_drop_business_capability.sh DU4.3; live restore evidence is live-pending the release that applies 0274.",
   "evidence": [
     "migrations/README.md requires backward_compatible=false with a non-empty restore_path for a non-additive migration",
-    "0274_drop_business_capability.sql is a contract drop (non-additive) of the retired table",
+    "0275_drop_business_capability.sql is a contract drop (non-additive) of the retired table",
     "no live deploy, migration or restore executed; status prepared-live-pending"
   ],
   "data_safety": {

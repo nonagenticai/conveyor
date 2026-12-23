@@ -14,7 +14,7 @@
 # prepare locally now).
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=DU4.1 the contract migration `migrations/0274_drop_business_capability.sql` is a clean
+# @verify=DU4.1 the contract migration `migrations/0275_drop_business_capability.sql` is a clean
 #                 `DROP TABLE business_capability;`, the `migrate.rs` ledger carries
 #                 `(274, "drop business capability")`, no code reads the table at HEAD, and the
 #                 data catalogue regenerates without `business_capability` (308 -> 307 tables,
@@ -50,7 +50,7 @@ tag = sys.argv[1]
 ROOT = Path.cwd()
 ERRORS = []
 
-MIGRATION_REL = "migrations/0274_drop_business_capability.sql"
+MIGRATION_REL = "migrations/0275_drop_business_capability.sql"
 MIGRATE_RS_REL = "crates/store/src/migrate.rs"
 CATALOGUE_REL = "docs/design/architecture/data-entities.json"
 DOC_REL = "docs/design/architecture/data-architecture.md"
@@ -122,7 +122,7 @@ def migration_file_errors(text):
     if re.search(r"\bCASCADE\b", clean, re.I):
         errs.append("migration uses CASCADE; the drop must be a clean DROP TABLE without CASCADE")
     dropped = [p.name for p in sorted((ROOT / "migrations").glob("*.sql")) if DROP_TABLE_RE.search(strip_sql_comments(p.read_text(encoding="utf-8", errors="ignore")))]
-    if dropped != ["0274_drop_business_capability.sql"]:
+    if dropped != ["0275_drop_business_capability.sql"]:
         errs.append(f"migrations dropping business_capability are {dropped}, expected only 0274")
     m0145 = read("migrations/0145_safe_work_items.sql")
     m0187 = read("migrations/0187_capability_merge.sql")
@@ -136,7 +136,7 @@ def migration_file_errors(text):
         if path.name in {
             "0145_safe_work_items.sql",
             "0187_capability_merge.sql",
-            "0274_drop_business_capability.sql",
+            "0275_drop_business_capability.sql",
         }:
             continue
         clean_other = strip_sql_comments(path.read_text(encoding="utf-8", errors="ignore"))
@@ -520,7 +520,7 @@ elif tag == "DU4.3":
         error("evidence README is missing")
     else:
         for needle in (
-            "migrations/0274_drop_business_capability.sql",
+            "migrations/0275_drop_business_capability.sql",
             "backward_compatible",
             "restore_path",
             "live-pending",

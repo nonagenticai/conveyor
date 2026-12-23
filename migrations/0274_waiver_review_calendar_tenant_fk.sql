@@ -1,4 +1,4 @@
--- 0273_waiver_review_calendar_tenant_fk.sql — conveyor#3339 (WFK.1–WFK.2, renumbered from the
+-- 0274_waiver_review_calendar_tenant_fk.sql — conveyor#3339 (WFK.1–WFK.2, renumbered from the
 -- issue's planned 0240 at pickup; 0243 was the next free id): the architecture review calendar's
 -- waiver reference becomes a tenant-composite foreign key.
 --

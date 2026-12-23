@@ -22,11 +22,11 @@ This review covers the **full scope of conveyor data**: every store the conveyor
 
 **Re-measured at the merged lane tree (2026-12-23).** `python3 -I scripts/check-data-architecture.py --root . --check`
 reports **370 tables in 13 bounded contexts**, 4611 columns and 28 core entities, clean
-(**274 migration files**, `0001_platform.sql` … `0279_produce_qc_result.sql`: main's `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql` and `0269_tool_timeout_bound_1500.sql` keep their numbers; the lane's old `0267`–`0268` were renumbered to `0277_skill_assessment_links.sql` and `0278_capability_domain_vocabulary.sql`, and its old `0269`–`0277` to `0270`–`0278` at the 2026-12-23 merges; the lane's `0279_produce_qc_result.sql` adds the direct `produce.qc` result read model at the 2026-12-24 build-out). The catalogue
+(**274 migration files**, `0001_platform.sql` … `0280_produce_qc_result.sql`: main's `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql` and `0269_tool_timeout_bound_1500.sql` keep their numbers; the lane's old `0267`–`0268` were renumbered to `0278_skill_assessment_links.sql` and `0279_capability_domain_vocabulary.sql`, and its old `0269`–`0277` to `0270`–`0278` at the 2026-12-23 merges; the lane's `0280_produce_qc_result.sql` adds the direct `produce.qc` result read model at the 2026-12-24 build-out). The catalogue
 carries 370 entities, 13 `tenancy_allowlist` tables (357 force-RLS, 13 none), 251 mutable / 110
 append-only / 9 configuration lifecycle classes, 912 foreign-key relationships on 332 entities,
 1752 glossary terms (`glossary_term` non-empty on all 370 rows) and notes on 59 tables. The HEAD
-`6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23) held 270 migration files through `0276_architecture_standard_diagram_types.sql`, before the merges added the lane's `0276`–`0278` and main's `0269`. The findings register (§4) records the gaps as measured
+`6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23) held 270 migration files through `0277_architecture_standard_diagram_types.sql`, before the merges added the lane's `0276`–`0278` and main's `0269`. The findings register (§4) records the gaps as measured
 at the 2026-12-15 baseline; the counts in this section and §2.1 are the merged-tree measurement. Snapshot
 evidence paths cited by this re-measurement: `docs/design/architecture/data-entities.json`,
 `docs/design/architecture/data-architecture.md`, `docs/design/architecture/data-governance.json`,
@@ -41,7 +41,7 @@ evidence paths cited by this re-measurement: `docs/design/architecture/data-enti
 | Measurement | Command | Result |
 |---|---|---|
 | Record catalogue counts | `python3 -I scripts/check-data-architecture.py --check` | 370 tables, 28 core, 13 contexts, clean |
-| Migration files | `ls migrations/*.sql \| wc -l` | 274 (`0001_platform.sql` … `0279_produce_qc_result.sql`; main kept `0267`–`0269`, the lane's old `0267`–`0268` became `0277`–`0278` and its old `0269`–`0277` became `0270`–`0278`; `0279` adds the direct `produce.qc` result read model; the earlier `6b56c67aa7` baseline held 269 through `0275_phase_d_technology_artifact_types.sql`) |
+| Migration files | `ls migrations/*.sql \| wc -l` | 274 (`0001_platform.sql` … `0280_produce_qc_result.sql`; main kept `0267`–`0269`, the lane's old `0267`–`0268` became `0277`–`0278` and its old `0269`–`0277` became `0270`–`0278`; `0279` adds the direct `produce.qc` result read model; the earlier `6b56c67aa7` baseline held 269 through `0276_phase_d_technology_artifact_types.sql`) |
 | Catalogue shape | `python3 -I -c "import json; d=json.load(open('docs/design/architecture/data-entities.json')); …"` | 370 entities, 13 contexts, 13 allowlist tables, 28 core; keys `table, context, created_in, tenancy, lifecycle_class, definition, glossary_term, owner, classification, retention_class, core, notes, relationships, lifecycle_exceptions, columns`; 3 entities with `renamed_in`; 912 FK relationships on 332 entities; 1752 glossary terms; 4611 columns; notes non-empty on 59 entities |
 | Lifecycle / tenancy split | same catalogue | lifecycle: 251 `mutable`, 110 `append-only`, 9 `configuration`; tenancy: 357 `force`, 13 `none`; zero soft-delete tables |
 | External app stores | `python3 -I` replay of `apps/*/migrations/*.sql` and `apps/research/discovery-migrations/*.sql` | 4 services, 24 migration files, 88 `CREATE TABLE` statements (research 10, licenses 22, inference-router 9, scientific 47) |

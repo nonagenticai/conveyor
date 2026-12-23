@@ -14,7 +14,7 @@
 # published revision) and `models.traceability` are live results this offline harness cannot
 # run. It checks the authored model document and the committed source surface only. The
 # `model` table carries `programme_id` and `portfolio_id` anchor columns (migration 0271,
-# migrations/0271_strategy_architecture_join.sql, C-U4 #3159; crates/store/src/model.rs); the
+# migrations/0272_strategy_architecture_join.sql, C-U4 #3159; crates/store/src/model.rs); the
 # authored document carries the programme anchor in top-level `meta`, and anchoring the live model
 # row and publishing it are live-pending (no live work).
 #
@@ -1035,9 +1035,9 @@ def cu92_model_errors(model, programme_text):
             )
     desc = str(model.get("description") or "")
     low = desc.lower()
-    if "0271_strategy_architecture_join.sql" not in desc:
+    if "0272_strategy_architecture_join.sql" not in desc:
         errs.append(
-            "description must name migration 0271_strategy_architecture_join.sql for the "
+            "description must name migration 0272_strategy_architecture_join.sql for the "
             "model.programme_id anchor column"
         )
     if "no programme_id column" in low:

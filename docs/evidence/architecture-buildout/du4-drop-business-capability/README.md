@@ -17,7 +17,7 @@ execution, no deploy, no commit or GitHub write from this session.
 
 ## What is prepared
 
-- **Contract migration:** `migrations/0274_drop_business_capability.sql` — a clean
+- **Contract migration:** `migrations/0275_drop_business_capability.sql` — a clean
   `DROP TABLE business_capability;` (no `CASCADE`; the only inbound FK is its own self-parent FK
   in `0145`, and its indexes, policy, constraints, comment and grants fall with the table).
   Renumbered at pickup from the planned `0228`; at the 2026-12-23 merge over main's `0269_tool_timeout_bound_1500.sql` it moved from `0273` to `0274`.

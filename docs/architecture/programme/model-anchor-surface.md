@@ -3,7 +3,7 @@
 Status: source-complete locally; Rust runtime tests pending `preflight.yml`/CI (no local compile
 or live DB/API call was made). No new migration: `model.programme_id` / `model.portfolio_id`,
 the tenant-composite FKs and `model_scope_anchor_check` already exist in
-`migrations/0271_strategy_architecture_join.sql`.
+`migrations/0272_strategy_architecture_join.sql`.
 
 ## User story
 

@@ -28,10 +28,49 @@ permissions:
 
 concurrency:
   group: 'proof-${{ github.ref }}'
-  cancel-in-progress: true
+  # #3332: pull_request runs are superseded per PR branch; a push to main or a merge_group run
+  # is never cancelled (proof has no main/merge_group trigger today, and the expression keeps
+  # that guarantee if one is added).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main') }}
 
 jobs:
+  # #3332: a superseded pull_request run exits before paying the 90-minute Lean/Toolchain proof.
+  # Fail-open: any lookup error reports fresh. Non-PR triggers skip this job and run proof.
+  freshness:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      superseded: ${{ steps.check.outputs.superseded }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: is this pull_request head still current?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$(bash scripts/ci/head-freshness.sh)" = "superseded" ]; then
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            echo "proof: pull_request head moved past ${HEAD_SHA}; this run is superseded"
+          else
+            echo "superseded=false" >> "$GITHUB_OUTPUT"
+          fi
+
   proof:
+    needs: [freshness]
+    # A skipped freshness job (push/workflow_dispatch) lets proof run; only a superseded
+    # pull_request head skips it. !cancelled() overrides the default success() so a skipped
+    # dependency does not skip proof, while an actually cancelled run still stops.
+    if: ${{ !cancelled() && needs.freshness.outputs.superseded != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     services:
@@ -55,6 +94,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      # The proof runs cargo for spec-ir, proof-core and the actions probes. Reuse the pinned
+      # rust-cache action/settings ci-public.yml uses (same prefix and crate-cache policy); a
+      # non-fork PR or a push to the branch refs this workflow runs on may save its own entry,
+      # while a fork PR never writes the base repository cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: proof
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
 
       - name: the committed spec IR must be re-derived, not hand edited
         run: cargo run --locked -p conveyor-spec-ir -- build --check

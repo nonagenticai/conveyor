@@ -109,7 +109,7 @@ maturity/skills role skill exists on either surface.
 | Aspect | Where |
 |---|---|
 | Schema (7 categories, role, job_key, proficiency 0–5) | `migrations/0054_architecture.sql:338-360` |
-| Catalogue link and runtime owner | `migrations/0277_skill_assessment_links.sql`: composite FK `architecture_skill_assessment.(tenant_id, job_key) → job_catalogue.(tenant_id, job_key)` `NOT VALID` (legacy rows readable); `owner_role` default `architect` (non-blank CHECK) on `architecture_skill_assessment` and `architecture_maturity` |
+| Catalogue link and runtime owner | `migrations/0278_skill_assessment_links.sql`: composite FK `architecture_skill_assessment.(tenant_id, job_key) → job_catalogue.(tenant_id, job_key)` `NOT VALID` (legacy rows readable); `owner_role` default `architect` (non-blank CHECK) on `architecture_skill_assessment` and `architecture_maturity` |
 | Runtime owner | `architect` (seeded role in `seed/organisation.json`; code constant `ASSESSMENT_OWNER_ROLE = "architect"`; never a person or an approval) |
 | Domain vocabulary | `crates/domain/src/architecture.rs` `SKILL_CATEGORIES` |
 | Actions | `architecture.skills_assess`, `architecture.skills_list` (`crates/actions/src/architecture.rs`) |

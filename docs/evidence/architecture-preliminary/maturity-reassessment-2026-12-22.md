@@ -22,7 +22,7 @@ proposes a dated re-assessment from committed repository evidence only and does 
 **Recording is live-pending via `architecture.maturity_assess`; the assessor proposes and never
 signs** — the Board decides whether the proposed scores are adopted and recorded.
 
-**Update note (2026-12-23).** Migration `0276_architecture_standard_diagram_types.sql` added 17
+**Update note (2026-12-23).** Migration `0277_architecture_standard_diagram_types.sql` added 17
 standard `artifact_type` rows (2 UML diagram types, 13 ArchiMate 3.2 viewpoint diagrams and 2
 Preliminary catalogs, all `chart_extent` NULL), moving the seeded standard from 47 to 64 rows.
 On the same date `ADM-C-GAP-06` was closed locally by the organisation-context conceptual
@@ -149,8 +149,8 @@ evidence is cited by its committed path, not as a probe run here.
 - **Standards, baseline and target.** `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md`
   (artefact taxonomy and mandatory metadata), 64 seeded `artifact_type` rows
   (`crates/store/src/architecture.rs:722-726` `seed_standard_tx`; migration
-  `0275_phase_d_technology_artifact_types.sql` adds the six Phase D types and
-  `0276_architecture_standard_diagram_types.sql` adds 17 diagram and Preliminary types),
+  `0276_phase_d_technology_artifact_types.sql` adds the six Phase D types and
+  `0277_architecture_standard_diagram_types.sql` adds 17 diagram and Preliminary types),
   PF-1 v5 principles
   `AP-01…AP-33` adopted 2026-12-19 (`docs/architecture/principles/catalogue.v5.json`; the
   committed 2026-12-22 read-only journal records 33 matching live entries,
@@ -285,8 +285,8 @@ evidence is cited by its committed path, not as a probe run here.
   PDCA cycle, four-kind contract chain (`governance-baseline.md` §1–§5) — with revisions on
   2026-12-21 recording the prepared Design Board charter, governance procedure drafts
   PR-ARCH-11…PR-ARCH-14, the contract-chain `trace_link` and Phase-G SoI gate, and the stored
-  waiver/PDCA review calendar (`migrations/0270_waiver_review_calendar.sql`;
-  `migrations/0273_waiver_review_calendar_tenant_fk.sql`;
+  waiver/PDCA review calendar (`migrations/0271_waiver_review_calendar.sql`;
+  `migrations/0274_waiver_review_calendar_tenant_fk.sql`;
   `scripts/ci/tests/governance_followup.sh` `GOVP.2`/`GOVP.3`). Board, contract, review, waiver,
   phase-advance and duplicate-removal actions are declared (`crates/actions/src/architecture.rs`;
   `architecture.board_*`, `contracts_*`, `reviews_*`, `waivers_*`, `phases_advance`,
@@ -386,7 +386,7 @@ input; the Board/authorised caller decides and records; the assessor never signs
 | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`maturity_list`, `profile_get`, `skills_list`) | recorded 2026-11-19 baseline scores, stage, duplicate assessment ids |
 | `docs/evidence/t9-live/README.md` ART.16; `docs/evidence/t9-live/duplicate-group-20261210T194219Z.json` | duplicate maturity group defect and measured duplicate state |
 | `crates/domain/src/architecture.rs` `MATURITY_DIMENSIONS` (`:45-55`) | the nine-key vocabulary |
-| `migrations/0054_architecture.sql:309-335`; `migrations/0277_skill_assessment_links.sql`; `migrations/0270_waiver_review_calendar.sql`; `migrations/0273_waiver_review_calendar_tenant_fk.sql`; `migrations/0275_phase_d_technology_artifact_types.sql`; `migrations/0276_architecture_standard_diagram_types.sql` | maturity schema, skill links, review calendar, Phase D artifact types, 2026-12-23 standard diagram types |
+| `migrations/0054_architecture.sql:309-335`; `migrations/0278_skill_assessment_links.sql`; `migrations/0271_waiver_review_calendar.sql`; `migrations/0274_waiver_review_calendar_tenant_fk.sql`; `migrations/0276_phase_d_technology_artifact_types.sql`; `migrations/0277_architecture_standard_diagram_types.sql` | maturity schema, skill links, review calendar, Phase D artifact types, 2026-12-23 standard diagram types |
 | `crates/actions/src/architecture.rs` (`architecture.*` 45 actions; `architecture.maturity_assess`, `maturity_plan`, `maturity_list`, `assessments_remove`) | governance and maturity action surface |
 | `crates/store/src/architecture.rs:722-726` `seed_standard_tx` (64 `artifact_type` rows) | seeded artefact standard |
 | `docs/plans/architecture/architecture-roles-and-capabilities.md` §1–§6 | six specialised roles, two capability packs, LMA-AS-1/CMA-AS-1, what is not claimed |

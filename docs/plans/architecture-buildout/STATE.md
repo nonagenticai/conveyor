@@ -82,7 +82,7 @@ artifact or a sanctioned `cargo-guard` build because the `trace_links.create` de
 
 | Slice | Commit | Summary |
 |---|---|---|
-| #3154 | `099a219409` | `architecture.assessments_remove` (destructive, approval-gated, duplicate-group check; mirrors regenerated to 1198 actions), `maturity_plan` behavioural tests, prepared dated target plan, migration `0277_skill_assessment_links.sql` (composite `job_catalogue` FK NOT VALID, `owner_role` default `architect`), `skills_assess` validation, `maturity_skills_hardening.sh` MSH.1/MSH.2 |
+| #3154 | `099a219409` | `architecture.assessments_remove` (destructive, approval-gated, duplicate-group check; mirrors regenerated to 1198 actions), `maturity_plan` behavioural tests, prepared dated target plan, migration `0278_skill_assessment_links.sql` (composite `job_catalogue` FK NOT VALID, `owner_role` default `architect`), `skills_assess` validation, `maturity_skills_hardening.sh` MSH.1/MSH.2 |
 | #3155 | `8a68d20315` | PR-ARCH-09 (RCDA decision cycle) + PR-ARCH-10 (architecture runway) drafted (14 procedures/96 steps/55 scenarios), prepared publication evidence, `architecture_runway.rs` integration test + prepared backlog evidence, `rcda_procedure_publication.sh` RCDAP.1/RCDAP.2 |
 | Audit fixes | `efb56a9d1d` | `validator-deep` PASS-WITH-FINDINGS: live clauses (recorded target plan, tenant publication, tenant backlog read-back) explicitly marked `live-pending` and not claimed; `architecture.assessments_remove` grant added to role `architect` (seed/organisation, role-agents, role-text receipt); case-insensitive job matching + trimmed role echo; below-baseline milestone fixed |
 
@@ -246,7 +246,7 @@ Captured while wave-1 gates were running; no code changes, no push, no live writ
   `origin/main` by 9 (`79fceed790`); renumber lane migrations
   `0232_capability_domain_vocabulary.sql` → `0237` and `0235_waiver_review_calendar.sql`
   → `0238` (main holds 0232 `tenant_service_endpoint_v2` and 0235 `slot_sync_outbox`), keep
-  `0277_skill_assessment_links.sql`; next free = `0239`; update the ledger and every literal
+  `0278_skill_assessment_links.sql`; next free = `0239`; update the ledger and every literal
   listed in WP-08-PREP.md §4.
 - Both new docs reword retired data-principle citations so `check-principles.py`,
   `early-gate.sh` and `arch_pf1_v5.sh PU1.1/PU1.5` are green at this commit.
@@ -389,7 +389,7 @@ audit by `validator-deep` (read-only).
 
 | Slice | Commit | Summary |
 |---|---|---|
-| WP-9 | `55e8c4f817` | `migrations/0271_strategy_architecture_join.sql` (expand-only: `UNIQUE (tenant_id, id)` on programme/project/portfolio, nullable anchors + tenant-composite FKs/CHECKs/partial indexes on `model`/`strategy_set`/`campaign`, composite `model_project_fk`, no backfill/RLS change/new table) + `crates/store/src/migrate.rs`; 7 data-catalogue columns in `data-entities.json`/`data-architecture.md` (+ er-canonical.mmd, architecture.js); `strategy.set_create`/`set_get` optional `programme_id`/`portfolio_id` anchors returned, foreign-tenant/dual refused no-row; strict `campaign.create` (`strategy_set_id`, `course_of_action_element_id`, `programme_id`, `project_id`) validating tenant-owned anchored set, published `course_of_action` element in the model's frozen revision, tenant programme/project, writing `campaign → model_element` `realises` trace link atomically; NEW `campaign.get`/`campaign.list` with joins + derived lead counts (no stored columns); registry mirrors (`actions.json`, registry.rs, parity_http_mcp.rs, api lib); tests `strategy_join.rs`, `campaign_join.rs`, updated `campaign_lead.rs`; harness `arch_strategy_join.sh` CU4.1–CU4.8 |
+| WP-9 | `55e8c4f817` | `migrations/0272_strategy_architecture_join.sql` (expand-only: `UNIQUE (tenant_id, id)` on programme/project/portfolio, nullable anchors + tenant-composite FKs/CHECKs/partial indexes on `model`/`strategy_set`/`campaign`, composite `model_project_fk`, no backfill/RLS change/new table) + `crates/store/src/migrate.rs`; 7 data-catalogue columns in `data-entities.json`/`data-architecture.md` (+ er-canonical.mmd, architecture.js); `strategy.set_create`/`set_get` optional `programme_id`/`portfolio_id` anchors returned, foreign-tenant/dual refused no-row; strict `campaign.create` (`strategy_set_id`, `course_of_action_element_id`, `programme_id`, `project_id`) validating tenant-owned anchored set, published `course_of_action` element in the model's frozen revision, tenant programme/project, writing `campaign → model_element` `realises` trace link atomically; NEW `campaign.get`/`campaign.list` with joins + derived lead counts (no stored columns); registry mirrors (`actions.json`, registry.rs, parity_http_mcp.rs, api lib); tests `strategy_join.rs`, `campaign_join.rs`, updated `campaign_lead.rs`; harness `arch_strategy_join.sh` CU4.1–CU4.8 |
 | Audit fixes | `8654d233c7` | `validator-deep` round 1 **FAIL** → fixed: `campaign_join.rs` stored-count assertion no longer trips on `accountable_seat` (exact names/suffixes); `qualified` count reads the authoritative latest `lead_qualification` row (`band='qualified'`, `ORDER BY created_at DESC, id DESC LIMIT 1`) not intake JSON, with proof test; CoA join LATERAL filters `e.kind='course_of_action'` and published-revision `content->'elements'` membership (later goal edge cannot shadow), with tests; harness CU4.7 hardened with negative fixtures |
 | Audit nit | `9d006b6263` | `cu47_errors` asserts the latest-qualification `LIMIT 1` + ordering; two-qualification latest-wins test added |
 
@@ -880,7 +880,7 @@ Owner direction this session: build the follow-ups and WP-14 completely locally 
 local-only (no push/PR/GitHub writes); WP-14 scope = C-U6 + #3111 BA1.3; no live work at all.
 
 - **BA1.3 — #3111 (commits `77d96f9e7f`, `887daf5e70`, `9cb1edbaaa`)**:
-  - migration `0272_phase_b_business_artifact_types.sql` creates non-mandatory Phase B `artifact_type`
+  - migration `0273_phase_b_business_artifact_types.sql` creates non-mandatory Phase B `artifact_type`
     rows `business_footprint`, `functional_decomposition`, `value_stream_stages` (positions 38–40;
     `seed_standard_tx` 38→41 rows, T9 acceptance record → 41 rows, migrate ledger 243).
   - `docs/architecture/conveyor-strategy/manifest.json` binds all 5 Business-layer views (4 new
@@ -918,7 +918,7 @@ local-only (no push/PR/GitHub writes); WP-14 scope = C-U6 + #3111 BA1.3; no live
     (`model_publications` published content_hash; `stale_bound_artifact_refusal` →
     `architecture_artifact_model_stale`); PGST.1–2 tests in `snapshot_measure.rs` and
     `arch_model_artefacts.rs`; `arch_phase_model_stale.sh` PGST.1–2.
-  - `89b9103207` #3339 WFK: migration `0273_waiver_review_calendar_tenant_fk.sql` adds
+  - `89b9103207` #3339 WFK: migration `0274_waiver_review_calendar_tenant_fk.sql` adds
     `architecture_waiver_tenant_id_key UNIQUE (tenant_id, id)` and replaces the single-column
     waiver FK with a tenant-composite FK; ledger 244; data catalogue regenerated; 240 counts;
     `arch_waiver_calendar_fk.sh` WFK.1–2.
@@ -1118,7 +1118,7 @@ the sanctioned interactive cargo-guard route. Local-only: no push, no PR, no Git
 - **#3183 D100 register (`29dabe80c2`)**: prepared `spec-d100` row (content hash `880035c3…`),
   109-row seed check, measured pack 118 adr rows without spec-d100, prepared `decisions.*` apply
   (idempotent) live-pending; `d100_live_register.sh` D100REG.1–2.
-- **DU4 #3165 (`6dc8252d1a`, `1a4583b643`)**: `migrations/0274_drop_business_capability.sql` (clean
+- **DU4 #3165 (`6dc8252d1a`, `1a4583b643`)**: `migrations/0275_drop_business_capability.sql` (clean
   DROP, 241 migrations), `migrate.rs` ledger 245, catalogue regenerated 308→307 tables / 3811→3799
   cols / 294 force-RLS / 215 mutable / 650 FK on 268 entities / 1526 glossary terms; DU4.2 re-point
   verified (no code/test requires the table; seed already re-pointed); rollback plan
@@ -1186,7 +1186,7 @@ worktree; explicit-path staging only; no push.
   digest); served-spec.lock.json, walk-census.json, apps/walk/data/world.json, GEMBA-WALK-gate
   kept lane side — Stream D / walk re-record still pending after the merge.
 - **`916ead0796` ADM Phase D artefact types (ADM-D-GAP-01/02 closed)**: migration
-  `0275_phase_d_technology_artifact_types.sql` (6 rows, positions 41–46, NO FORCE RLS backfill
+  `0276_phase_d_technology_artifact_types.sql` (6 rows, positions 41–46, NO FORCE RLS backfill
   pattern) + `seed_standard_tx` 41→47 with `technology_portfolio` (catalog), `application_
   technology_matrix`, `system_technology_matrix`, `platform_decomposition`, `processing`,
   `environments_locations` (diagrams; TOGAF's Environments and Locations is one diagram — the
@@ -2034,7 +2034,7 @@ no push/PR/GitHub/live writes. Shared worktree; peer `validate-architecture-lane
   `state_machine`, `deployment`): `crates/domain/src/profile/uml.rs`, `validate.rs` family
   element kinds, `crates/render/src/xmi.rs` 15 new XMI types + unknown-family report, tests
   `crates/domain/tests/profile_uml.rs` + `xmi_roundtrip.rs`, `uml-modeller` skill, S08 §5.5/§7.2;
-  migration **`0276_architecture_standard_diagram_types.sql`** + `seed_standard_tx` **47 → 64**
+  migration **`0277_architecture_standard_diagram_types.sql`** + `seed_standard_tx` **47 → 64**
   rows (ledger 269 → **270** migrations, vector pin **275**, next free **0276**): `component_diagram`,
   `package_diagram`; the 13 ArchiMate 3.2 viewpoint keys (`organization`,
   `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`,
@@ -2378,7 +2378,7 @@ this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap
   built and copied to `/tmp/s27-conveyor-final` (1401 actions; 1296 internal / 105 external;
   `content.newsletter_send` and `architecture.artifacts_approve` verified in `--print-openapi`);
   fresh Docker PG19 `s27-pg` (127.0.0.1:55601) + Redis `s27-redis` (127.0.0.1:56601): 272 migrations
-  through `0278_capability_domain_vocabulary.sql`, `--dev-seed`, `--test-tenant fixtures/conveyor-test.json`,
+  through `0279_capability_domain_vocabulary.sql`, `--dev-seed`, `--test-tenant fixtures/conveyor-test.json`,
   `--process-catalogue --tenant dev-a`, `--seed --tenant kata` all exit 0; affected integration tests
   passed after fixture fixes (`e84500ea90`): store seed `&mut tx`, sales_pipeline meta arg,
   organisation_loop token arg, pr-arch-09 distinct approver, pr-arch-14 + meetings_console convener
@@ -2404,8 +2404,8 @@ this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap
   `--build` on a conflicted file damaged verdicts — restored from git refs), `9b7b0cc1c2`
   (2c86bfbc41, clean; coverage.js regenerated locally). Migration numbering corrected in `cf5e7f9e5f`
   per repo convention: main's `0267_tenant_service_endpoint_contract_drop.sql` and
-  `0268_dev_gate_set.sql` kept; lane's old 0267/0268 renumbered to `0277_skill_assessment_links.sql`
-  and `0278_capability_domain_vocabulary.sql`; migrations README Reserved blocks updated (self-dev
+  `0268_dev_gate_set.sql` kept; lane's old 0267/0268 renumbered to `0278_skill_assessment_links.sql`
+  and `0279_capability_domain_vocabulary.sql`; migrations README Reserved blocks updated (self-dev
   0267–0268, architecture-buildout 0269–0277), next free 0278, ledger 272; `migrate.rs`, 29 files,
   harness pins, ADM Phase C/F measurements (369 tables / 4600 columns / 1750 glossary / 909 FK /
   331 entities / 356 force-RLS / 251 mutable / 244 internal / 258 tenant_lifetime / delivery 57),
@@ -2423,7 +2423,7 @@ this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap
   `0269_tool_timeout_bound_1500.sql`): main's 0269 kept its number and the lane's unmerged
   0269–0277 block was renumbered to 0270–0278 (nine files, headers, migrate.rs vector, README
   reserved block 0270–0278, reservation harness; 273 migrations, highest
-  `0278_capability_domain_vocabulary.sql`, next free 0279). `edda31876c` then aligned the ADM
+  `0279_capability_domain_vocabulary.sql`, next free 0279). `edda31876c` then aligned the ADM
   package, prepared live-act payloads, data-architecture review/current-state/diagram captions,
   procedures action count (1401), store test comments and the affected harnesses (ADMC, MSH, WFK,
   STDTPL, DU4, ARCHTECH, ARCH3100, LIVEACT, OUTG, MATR, PT2GOV, PRICING, SVCBDD, BA, CU4, CU6,

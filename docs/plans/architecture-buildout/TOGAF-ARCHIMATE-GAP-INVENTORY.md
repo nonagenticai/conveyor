@@ -116,7 +116,7 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - Registry census: **1382 served actions** across 221 distinct family prefixes
   (`check-registry-invariants.py --check`), **368 tables / 4590 columns**
   (`check-data-architecture.py --check`, 270 committed migrations through
-  `0276_architecture_standard_diagram_types.sql`).
+  `0277_architecture_standard_diagram_types.sql`).
 - `artifact_type` rows: **64** seeded in `crates/store/src/architecture.rs` `seed_standard_tx`
   (18 mandatory across Preliminary…H; 46 optional across Preliminary and phases A–D).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
@@ -125,7 +125,7 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - Compliance levels: 6 (`COMPLIANCE_LEVELS`, `crates/domain/src/architecture.rs`;
   `migrations/0054_architecture.sql:247-279`).
 - Waiver + PDCA review calendar: `migrations/0054_architecture.sql:281-306`,
-  `0270_waiver_review_calendar.sql`, `0273_waiver_review_calendar_tenant_fk.sql`.
+  `0271_waiver_review_calendar.sql`, `0274_waiver_review_calendar_tenant_fk.sql`.
 - Architecture Board: `governance_body(kind='architecture_board')`, actions `board_*` /
   `board_sit_*`.
 
@@ -142,7 +142,7 @@ Source: `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` 
 | C Data & Application Architecture | data entity catalogue, application matrices; prepared `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) views with the committed-HEAD `f316a34613` measured state (§9) | `ADM-C-GAP-01…04` closed 2026-12-22; `ADM-C-GAP-05…07` open live-pending |
 | D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20), `technology_portfolio` (30), `application_technology_matrix` (17 cells), `system_technology_matrix` (13 cells); six Phase D `artifact_type` rows seeded by migration 0274 (2026-12-22); migration 0275 (2026-12-23) seeds the thirteen ArchiMate 3.2 standard-viewpoint rows across phases a/b/c/d/preliminary (including the Technology `physical` viewpoint), two UML diagram types at c/hld and two Preliminary catalogs; `CONVEYOR-TECHNOLOGY` model `docs/architecture/conveyor-technology/` (37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations`; session 19 2026-12-22) | `ADM-D-GAP-01`/`02` closed (types seeded); `ADM-D-GAP-03` closed 2026-12-22 (technology model authored); `ADM-D-GAP-04` (live artefact row/approval pending) open |
 | E Opportunities & Solutions | COA reconciliation (6 closed dispositions), `gap_analysis` (12), `candidate_solutions` (7, 24 realization edges), `project_context_diagram` (14 entries), `benefits_diagram` (14 entries) | `ADM-E-GAP-01…08` closed 2026-12-22; `ADM-E-GAP-09` open live-pending |
-| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger ends `0276_architecture_standard_diagram_types.sql` (270 committed migrations; §9) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
+| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger ends `0277_architecture_standard_diagram_types.sql` (270 committed migrations; §9) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
 | G Implementation Governance | prepared `compliance_review` catalogue (13 entries: six compliance levels, review record, waiver, PDCA calendar, gate refusals, governance baseline, prepared #3185 acts, contract chain) (§7) | `ADM-G-GAP-01…04` closed 2026-12-22; `ADM-G-GAP-05…07` open live-pending (incl. G-07 live coverage 100 of 153) |
 | H Architecture Change Management | 7 change triggers, `CHG-01`, `request_for_architecture` prepared, Lean Canvas (9 blocks, 7 sourced) | `ADM-H-GAP-03` closed 2026-12-22; `ADM-H-GAP-01, 02, 04` open live-pending |
 
@@ -222,7 +222,7 @@ Owner decision 2026-12-22 lifted the 2026-12-19 deferral; session 18 built all t
    before) were **re-authored under the matrix on 2026-12-22 (session 19, owner decision)**;
    the former `LEGACY_PERMISSIVE_MODELS` exemption is removed and 0 illegal edges remain in the
    124 committed model files (`LEGACY-MODEL-REAUTHOR-2026-12-22.md`).
-3. **Phase D artefact types** — migration `0275_phase_d_technology_artifact_types.sql` and
+3. **Phase D artefact types** — migration `0276_phase_d_technology_artifact_types.sql` and
    `seed_standard_tx` add the six types (41→47; `916ead0796`); ADM-D-GAP-01/02 closed.
 
 Remaining live-pending at session 18 (superseded by the session-20 gap register in §6): publish
@@ -383,7 +383,7 @@ Re-measured at lane HEAD `3a262b510d` (session-24 commits `fd9c713b03`, `03309ce
 and the pins moved.
 
 - **Seeded artifact standard — 64 rows (47 before migration 0275).** Migration
-  `0276_architecture_standard_diagram_types.sql` and `seed_standard_tx` add 17 rows: two UML
+  `0277_architecture_standard_diagram_types.sql` and `seed_standard_tx` add 17 rows: two UML
   2.5.1 diagram types (`component_diagram`, `package_diagram`), thirteen ArchiMate 3.2 standard
   viewpoints (`organization`, `business_process_cooperation`, `product`,
   `application_cooperation`, `application_structure`, `application_usage`, `service_realization`,
@@ -398,7 +398,7 @@ and the pins moved.
   `state_machine` and `deployment` (and their 15 element kinds), taking the profile from 10
   kinds / 5 families to 25 kinds / 8 families; `diagram-development-procedures.md` and
   `diagram_development_process.sh` cover the 39 seeded diagram keys and 8 families.
-- **Migrations — 270 files, highest `0276_architecture_standard_diagram_types.sql`**, ledger
+- **Migrations — 270 files, highest `0277_architecture_standard_diagram_types.sql`**, ledger
   vector pin 275, next free 0276.
 - **Measured record — 368 tables / 4590 columns / 1382 served actions** across 221 family
   prefixes; **18 service BDD documents with 73 `@verify` scenarios** under

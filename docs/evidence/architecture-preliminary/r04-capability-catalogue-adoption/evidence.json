@@ -19,8 +19,8 @@
     "active_keys": "crates/actions/src/model/tools.rs",
     "domains": "crates/store/src/capability_domain.rs",
     "portfolio_read": "crates/store/src/capability_portfolio.rs",
-    "migration_domains": "migrations/0278_capability_domain_vocabulary.sql",
-    "migration_drop_business_capability": "migrations/0274_drop_business_capability.sql",
+    "migration_domains": "migrations/0279_capability_domain_vocabulary.sql",
+    "migration_drop_business_capability": "migrations/0275_drop_business_capability.sql",
     "seed_agent_vocabulary": "seed/capability.json",
     "harness": "scripts/ci/tests/r04_catalogue_adoption.sh"
   },
@@ -134,8 +134,8 @@
         {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 40, "quote_contains": "L1 = 7 capability domains"},
         {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 115, "quote_contains": "one definition (`capability`), two usages"},
         {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 115, "quote_contains": "meta.catalogue_id='business'"},
-        {"path": "migrations/0278_capability_domain_vocabulary.sql", "line": 36, "quote_contains": "strategy_architecture"},
-        {"path": "migrations/0278_capability_domain_vocabulary.sql", "line": 42, "quote_contains": "platform_tools"},
+        {"path": "migrations/0279_capability_domain_vocabulary.sql", "line": 36, "quote_contains": "strategy_architecture"},
+        {"path": "migrations/0279_capability_domain_vocabulary.sql", "line": 42, "quote_contains": "platform_tools"},
         {"path": "crates/store/src/capability_domain.rs", "line": 22, "quote_contains": "pub const DOMAIN_CODES: [(&str, &str); 7]"},
         {"path": "crates/actions/tests/capability_catalogue.rs", "line": 314, "quote_contains": "catalogue_id"},
         {"path": "crates/actions/tests/capability_catalogue.rs", "line": 315, "quote_contains": "2026-12-19"},
@@ -224,13 +224,13 @@
     },
     {
       "item": "live application of migration 0268 (the seven default domains) was not measured locally; no database was queried",
-      "citation": {"path": "migrations/0278_capability_domain_vocabulary.sql", "line": 1, "quote_contains": "0278_capability_domain_vocabulary.sql"},
+      "citation": {"path": "migrations/0279_capability_domain_vocabulary.sql", "line": 1, "quote_contains": "0279_capability_domain_vocabulary.sql"},
       "status": "live-pending"
     }
   ],
   "observations": [
     {
-      "note": "Non-blocking comment staleness: capability_domain.rs:21 names the schema-seeding migration as 0237; at HEAD the seven-domain migration is migrations/0278_capability_domain_vocabulary.sql (renumbered from 0232 at the 2026-12-21 merge). Not a contradiction with the decision and not edited.",
+      "note": "Non-blocking comment staleness: capability_domain.rs:21 names the schema-seeding migration as 0237; at HEAD the seven-domain migration is migrations/0279_capability_domain_vocabulary.sql (renumbered from 0232 at the 2026-12-21 merge). Not a contradiction with the decision and not edited.",
       "path": "crates/store/src/capability_domain.rs",
       "line": 21
     },
@@ -240,8 +240,8 @@
       "line": 72
     },
     {
-      "note": "migrations/0232_tenant_service_endpoint_v2.sql and migrations/0237_inference_call_prompt_ref_shape.sql at HEAD are unrelated to the capability catalogue; the domain migration was renumbered from 0232 to 0268, and the retired table drop is 0274_drop_business_capability.sql.",
-      "path": "migrations/0278_capability_domain_vocabulary.sql",
+      "note": "migrations/0232_tenant_service_endpoint_v2.sql and migrations/0237_inference_call_prompt_ref_shape.sql at HEAD are unrelated to the capability catalogue; the domain migration was renumbered from 0232 to 0268, and the retired table drop is 0275_drop_business_capability.sql.",
+      "path": "migrations/0279_capability_domain_vocabulary.sql",
       "line": 1
     },
     {

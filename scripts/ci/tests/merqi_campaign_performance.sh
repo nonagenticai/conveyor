@@ -61,7 +61,7 @@ if TAG not in ("CPERF.1", "CPERF.2", "CPERF.3"):
     raise SystemExit(2)
 
 MIGRATION = "migrations/0261_campaign_performance_discovery.sql"
-MIGRATION_QC = "migrations/0279_produce_qc_result.sql"
+MIGRATION_QC = "migrations/0280_produce_qc_result.sql"
 ACTIONS = "crates/actions/src/campaign_performance.rs"
 PRODUCE_QC = "crates/actions/src/produce/qc.rs"
 STORE = "crates/store/src/campaign_performance.rs"
@@ -719,7 +719,7 @@ def qc_doc_problems(text):
         ("unmeasured", "documentation must record unmeasured sources"),
         ("no project anchor", "documentation must name the unanchored campaign reason"),
         ("produce.qc", "documentation must keep produce.qc"),
-        ("0279_produce_qc_result.sql", "documentation must name migration 0279"),
+        ("0280_produce_qc_result.sql", "documentation must name migration 0279"),
         ("produce_qc_result", "documentation must name the produce_qc_result table"),
         ("deck_documents", "documentation must name the deck_documents input"),
         ("QcDeckRequirements", "documentation must name QcDeckRequirements"),
@@ -1260,7 +1260,7 @@ else:
         (
             "qc migration 0279 removed",
             "name migration 0279",
-            replace_in(QC_DOC, "0279_produce_qc_result.sql", "removed.sql"),
+            replace_in(QC_DOC, "0280_produce_qc_result.sql", "removed.sql"),
         ),
         (
             "qc result table removed",

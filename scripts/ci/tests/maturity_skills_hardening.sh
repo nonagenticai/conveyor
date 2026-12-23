@@ -106,7 +106,7 @@ MATURITY_DOC = read("docs/plans/architecture/preliminary/architecture-maturity-m
 SKILLS_DOC = read("docs/plans/architecture/preliminary/architecture-skills-framework.md")
 READY = read("docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md")
 MIGRATE = read("crates/store/src/migrate.rs")
-MIGRATION = read("migrations/0277_skill_assessment_links.sql")
+MIGRATION = read("migrations/0278_skill_assessment_links.sql")
 DATA_ENTITIES_TEXT = read("docs/design/architecture/data-entities.json")
 
 if tag == "MSH.1":
@@ -256,7 +256,7 @@ if tag == "MSH.1":
 
 elif tag == "MSH.2":
     if not MIGRATION:
-        errors.append("migrations/0277_skill_assessment_links.sql is missing")
+        errors.append("migrations/0278_skill_assessment_links.sql is missing")
     else:
         flat = " ".join(MIGRATION.split())
         for needle in (
@@ -375,7 +375,7 @@ elif tag == "MSH.2":
             errors.append(f"{name} does not name a runtime owner")
         if "never a person or an approval" not in low and "never a person" not in low:
             errors.append(f"{name} does not state the owner is never a person or an approval")
-    for needle in ("migrations/0277_skill_assessment_links.sql", "owner_role", "a_skills_assessment_links_its_role_and_job_key_to_the_catalogue"):
+    for needle in ("migrations/0278_skill_assessment_links.sql", "owner_role", "a_skills_assessment_links_its_role_and_job_key_to_the_catalogue"):
         if needle not in SKILLS_DOC:
             errors.append(f"architecture-skills-framework.md lacks {needle!r}")
 

@@ -146,7 +146,7 @@ Deconflicted position:
 
 | Aspect | Where |
 |---|---|
-| Schema (9 dimensions, score 0–5, `assessed_at`, `stage`, `evidence`, `owner_role` default `architect`) | `migrations/0054_architecture.sql:309-335`; `migrations/0277_skill_assessment_links.sql` |
+| Schema (9 dimensions, score 0–5, `assessed_at`, `stage`, `evidence`, `owner_role` default `architect`) | `migrations/0054_architecture.sql:309-335`; `migrations/0278_skill_assessment_links.sql` |
 | Domain vocabulary | `crates/domain/src/architecture.rs` `MATURITY_DIMENSIONS` |
 | Actions | `architecture.maturity_assess`, `architecture.maturity_plan`, `architecture.maturity_list`, `architecture.assessments_remove` (destructive, approval-gated) |
 | Runtime owner | `architect` (seeded role in `seed/organisation.json`; holds the maturity/skills grants and the destructive, approval-gated `architecture.assessments_remove` grant; `owner_role` defaults to `architect`; never a person or an approval) |

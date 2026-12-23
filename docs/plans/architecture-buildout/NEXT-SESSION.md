@@ -14,7 +14,7 @@ architecture capability is the most important part of the conveyor, followed by 
 > `land-conveyor-worktree-prs` FF-pushed the lane to `origin/issue/3151-architecture-model-chain`
 > (PR #3449 now carries it, non-draft, auto-merge armed). After `f118b11c87` added main's applied
 > `0269_tool_timeout_bound_1500.sql`, merge `29e7ae44c1` renumbered the lane's block to
-> `0270`–`0278` (273 migrations, highest `0278_capability_domain_vocabulary.sql`, next free 0279)
+> `0270`–`0278` (273 migrations, highest `0279_capability_domain_vocabulary.sql`, next free 0279)
 > and `edda31876c` aligned the ADM package, prepared payloads, data-architecture docs/diagrams,
 > procedures action count and affected harnesses; served-spec.lock kept main's post-#3501
 > values (tools.call 162e57…, tools.resume ebb84a…), confirmed by a fresh merged-tree server

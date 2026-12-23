@@ -25,6 +25,14 @@
 # #3042 CLO.4: the frozen reopen-debt exemption may not grow; a temp fixture re-proves it.
 # @verify=CLO.4
 set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+# #3332: the automated issue-registry refresh PR (head ref automation/issue-registry-*) updates
+# the offline registry snapshot; carrier state checks against that snapshot are not closure
+# evidence and would red on a unit issue legitimately closed since. Exempt only that prefix.
+if bash "$root/scripts/ci/registry-pr-exempt.sh"; then
+  echo "closure_reviews: exempt automation/issue-registry-* registry refresh PR (#3332)"
+  exit 0
+fi
 
 dir=docs/evidence/standards-authoring/closure-review
 expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F T4"

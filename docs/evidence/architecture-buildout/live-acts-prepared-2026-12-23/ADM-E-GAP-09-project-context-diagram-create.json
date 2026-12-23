@@ -38,15 +38,15 @@
         "axis_b": "",
         "value": {
           "work_package": "C-U1",
-          "scope": "Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0278_capability_domain_vocabulary.sql)",
+          "scope": "Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0279_capability_domain_vocabulary.sql)",
           "organisation": "Programme governance seats; delivery teams and agent sessions",
           "functions": "Capability-based planning (C-20)",
           "services": "capabilities.portfolio, capability actions",
           "applications": "conveyor-server single binary",
           "data": "capability rows (21 active capabilities, 7 domain defaults)",
-          "technology": "PostgreSQL 19 record database; migration 0278_capability_domain_vocabulary.sql",
+          "technology": "PostgreSQL 19 record database; migration 0279_capability_domain_vocabulary.sql",
           "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
-          "description": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0278_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0278_capability_domain_vocabulary.sql"
+          "description": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0279_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0279_capability_domain_vocabulary.sql"
         },
         "position": 1
       },
@@ -140,15 +140,15 @@
         "axis_b": "",
         "value": {
           "work_package": "C-U4",
-          "scope": "Join anchors migration 0271_strategy_architecture_join.sql + strict campaign.create + campaign.get|list",
+          "scope": "Join anchors migration 0272_strategy_architecture_join.sql + strict campaign.create + campaign.get|list",
           "organisation": "Programme governance seats; marketing/sales staff and product-application audiences",
           "functions": "Marketing (C-10); content production (C-12)",
           "services": "campaign.create, campaign.get|list",
           "applications": "conveyor-server single binary",
           "data": "strategy_set, campaign, lead anchor columns",
-          "technology": "PostgreSQL 19 record database; migration 0271_strategy_architecture_join.sql",
+          "technology": "PostgreSQL 19 record database; migration 0272_strategy_architecture_join.sql",
           "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
-          "description": "C-U4 — Join anchors migration 0271_strategy_architecture_join.sql + strict campaign.create + campaign.get|list: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Marketing (C-10); content production (C-12); services campaign.create, campaign.get|list; applications conveyor-server single binary; data strategy_set, campaign, lead anchor columns; technology PostgreSQL 19 record database; migration 0271_strategy_architecture_join.sql"
+          "description": "C-U4 — Join anchors migration 0272_strategy_architecture_join.sql + strict campaign.create + campaign.get|list: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Marketing (C-10); content production (C-12); services campaign.create, campaign.get|list; applications conveyor-server single binary; data strategy_set, campaign, lead anchor columns; technology PostgreSQL 19 record database; migration 0272_strategy_architecture_join.sql"
         },
         "position": 7
       },
@@ -242,15 +242,15 @@
         "axis_b": "",
         "value": {
           "work_package": "DU4",
-          "scope": "Contract migration drop business_capability (migration 0274_drop_business_capability.sql)",
+          "scope": "Contract migration drop business_capability (migration 0275_drop_business_capability.sql)",
           "organisation": "Programme governance seats; delivery teams and agent sessions",
           "functions": "Data architecture and ownership (C-22)",
           "services": "migrations contract step",
           "applications": "conveyor-server single binary",
           "data": "business_capability table dropped (rollback path recorded)",
-          "technology": "PostgreSQL 19 record database; migration 0274_drop_business_capability.sql",
+          "technology": "PostgreSQL 19 record database; migration 0275_drop_business_capability.sql",
           "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
-          "description": "DU4 — Contract migration drop business_capability (migration 0274_drop_business_capability.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Data architecture and ownership (C-22); services migrations contract step; applications conveyor-server single binary; data business_capability table dropped (rollback path recorded); technology PostgreSQL 19 record database; migration 0274_drop_business_capability.sql"
+          "description": "DU4 — Contract migration drop business_capability (migration 0275_drop_business_capability.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Data architecture and ownership (C-22); services migrations contract step; applications conveyor-server single binary; data business_capability table dropped (rollback path recorded); technology PostgreSQL 19 record database; migration 0275_drop_business_capability.sql"
         },
         "position": 13
       }

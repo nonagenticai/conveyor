@@ -1,4 +1,4 @@
--- 0279_produce_qc_result.sql — GTM G3: direct `produce.qc` invocation persistence.
+-- 0280_produce_qc_result.sql — GTM G3: direct `produce.qc` invocation persistence.
 --
 -- Expand only: one new tenant-scoped append-only table. `produce.qc` is an `effect: read`
 -- action; a procedure run keeps its QcOut on `run_step.output`, while a direct invocation
