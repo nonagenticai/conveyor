@@ -3365,7 +3365,7 @@ fn media_units(
 const MAX_UPSTREAM_RETRY_AFTER_SECS: u16 = idempotency::MAX_IN_FLIGHT_WAIT_SECS as u16;
 
 fn http_month(token: &str) -> Option<u32> {
-    const MONTHS: [&str; 12] = [
+    static MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
     MONTHS
@@ -3376,7 +3376,7 @@ fn http_month(token: &str) -> Option<u32> {
 
 fn http_weekday(token: &str, long: bool) -> Option<chrono::Weekday> {
     use chrono::Weekday;
-    const SHORT: [(&str, Weekday); 7] = [
+    static SHORT: [(&str, Weekday); 7] = [
         ("Mon", Weekday::Mon),
         ("Tue", Weekday::Tue),
         ("Wed", Weekday::Wed),
@@ -3385,7 +3385,7 @@ fn http_weekday(token: &str, long: bool) -> Option<chrono::Weekday> {
         ("Sat", Weekday::Sat),
         ("Sun", Weekday::Sun),
     ];
-    const LONG: [(&str, Weekday); 7] = [
+    static LONG: [(&str, Weekday); 7] = [
         ("Monday", Weekday::Mon),
         ("Tuesday", Weekday::Tue),
         ("Wednesday", Weekday::Wed),
