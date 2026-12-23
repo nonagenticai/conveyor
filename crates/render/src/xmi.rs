@@ -190,6 +190,21 @@ const UML_ELEMENT_TYPES: &[(&str, &str)] = &[
     ("actor", "Actor"),
     ("use_case", "UseCase"),
     ("lifeline", "Lifeline"),
+    ("activity", "Activity"),
+    ("action", "Action"),
+    ("initial_node", "InitialNode"),
+    ("final_node", "FinalNode"),
+    ("decision_node", "DecisionNode"),
+    ("fork_node", "ForkNode"),
+    ("join_node", "JoinNode"),
+    ("state_machine", "StateMachine"),
+    ("state", "State"),
+    ("pseudostate", "Pseudostate"),
+    ("final_state", "FinalState"),
+    ("node", "Node"),
+    ("device", "Device"),
+    ("artifact", "Artifact"),
+    ("deployment", "Deployment"),
 ];
 
 /// UML relationship kind → the `xmi:type` local name.
@@ -1304,6 +1319,15 @@ fn write_uml(
                 reason: format!("view kind {:?} is not in the UML profile", view.kind),
             });
             continue;
+        }
+        if let Some(diagram_kind) = view.meta.get(DIAGRAM_KIND).and_then(Value::as_str)
+            && !profile.has_diagram_kind(diagram_kind)
+        {
+            unsupported.push(Unsupported {
+                construct: "view",
+                id: ids::view(view.id),
+                reason: format!("diagram kind {diagram_kind:?} is not in the UML profile"),
+            });
         }
         written_views.push(view);
     }

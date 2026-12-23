@@ -1387,3 +1387,218 @@ fn the_archi_5_12_round_trip_preserves_the_s08_models() {
         );
     }
 }
+
+/// WP-1 — the completed profile's new kinds and diagram families round-trip through XMI.
+///
+/// The activity, state_machine and deployment families (2026-12-23) travel in the existing
+/// `xmi:Extension` carrier as `diagramKind`; the new element kinds map to their UML 2.5.1
+/// `xmi:type` local names. An unknown family is reported, not silently accepted.
+#[test]
+fn uml_new_kinds_and_families_round_trip() {
+    let activity = Uuid::from_u128(0x8101);
+    let state_machine = Uuid::from_u128(0x8102);
+    let node = Uuid::from_u128(0x8103);
+    let artifact = Uuid::from_u128(0x8104);
+    let deployment = Uuid::from_u128(0x8105);
+    let view_activity = Uuid::from_u128(0x8111);
+    let view_state = Uuid::from_u128(0x8112);
+    let view_deployment = Uuid::from_u128(0x8113);
+    let object = |id, element_id| SnapshotObject {
+        id,
+        element_id: Some(element_id),
+        parent_object_id: None,
+        kind: "element".to_owned(),
+        bounds: json!({"x": 0.0, "y": 0.0, "w": 100.0, "h": 50.0}),
+        style: json!({}),
+        label: None,
+        position: 0.0,
+    };
+    let model = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x8100),
+            language: "uml".to_owned(),
+            language_version: "2.5.1".to_owned(),
+            title: "Completed profile".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: vec![
+            SnapshotElement {
+                id: activity,
+                kind: "activity".to_owned(),
+                name: "Review".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+            SnapshotElement {
+                id: state_machine,
+                kind: "state_machine".to_owned(),
+                name: "Lifecycle".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+            SnapshotElement {
+                id: node,
+                kind: "node".to_owned(),
+                name: "Host".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+            SnapshotElement {
+                id: artifact,
+                kind: "artifact".to_owned(),
+                name: "Image".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+            SnapshotElement {
+                id: deployment,
+                kind: "deployment".to_owned(),
+                name: "Deploy".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+        ],
+        relationships: Vec::new(),
+        views: vec![
+            SnapshotView {
+                id: view_activity,
+                kind: "uml_diagram".to_owned(),
+                name: "Review flow".to_owned(),
+                meta: json!({"diagram_kind": "activity"}),
+                objects: vec![object(Uuid::from_u128(0x8121), activity)],
+                connections: Vec::new(),
+            },
+            SnapshotView {
+                id: view_state,
+                kind: "uml_diagram".to_owned(),
+                name: "Lifecycle".to_owned(),
+                meta: json!({"diagram_kind": "state_machine"}),
+                objects: vec![object(Uuid::from_u128(0x8122), state_machine)],
+                connections: Vec::new(),
+            },
+            SnapshotView {
+                id: view_deployment,
+                kind: "uml_diagram".to_owned(),
+                name: "Deployment".to_owned(),
+                meta: json!({"diagram_kind": "deployment"}),
+                objects: vec![
+                    object(Uuid::from_u128(0x8123), node),
+                    object(Uuid::from_u128(0x8124), artifact),
+                    object(Uuid::from_u128(0x8125), deployment),
+                ],
+                connections: Vec::new(),
+            },
+        ],
+    };
+
+    let exported = export_xmi(&model).expect("export completed profile");
+    assert!(
+        exported.unsupported.is_empty(),
+        "every new kind and family is in profile: {:?}",
+        exported.unsupported
+    );
+    for xmi_type in [
+        "xmi:type=\"uml:Activity\"",
+        "xmi:type=\"uml:StateMachine\"",
+        "xmi:type=\"uml:Node\"",
+        "xmi:type=\"uml:Artifact\"",
+        "xmi:type=\"uml:Deployment\"",
+    ] {
+        assert!(
+            exported.xml.contains(xmi_type),
+            "missing {xmi_type}: {}",
+            exported.xml
+        );
+    }
+    for family in ["activity", "state_machine", "deployment"] {
+        assert!(
+            exported.xml.contains(&format!("diagramKind=\"{family}\"")),
+            "missing diagramKind {family}: {}",
+            exported.xml
+        );
+    }
+
+    let imported = import_xmi(&exported.xml).expect("import completed profile");
+    assert!(
+        imported.unsupported.is_empty(),
+        "nothing in the completed profile is out of profile: {:?}",
+        imported.unsupported
+    );
+    let kinds: BTreeSet<&str> = imported
+        .elements
+        .iter()
+        .map(|element| element.kind.as_str())
+        .collect();
+    assert_eq!(
+        kinds,
+        BTreeSet::from([
+            "activity",
+            "state_machine",
+            "node",
+            "artifact",
+            "deployment",
+        ])
+    );
+    let families: BTreeSet<&str> = imported
+        .views
+        .iter()
+        .filter_map(|view| view.diagram_kind.as_deref())
+        .collect();
+    assert_eq!(
+        families,
+        BTreeSet::from(["activity", "state_machine", "deployment"])
+    );
+}
+
+/// WP-1 — an unknown UML diagram family is reported on export while the document still
+/// round-trips, so a caller can never mistake it for an accepted family.
+#[test]
+fn an_unknown_uml_diagram_family_is_reported_on_export() {
+    let class = Uuid::from_u128(0x8201);
+    let model = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x8200),
+            language: "uml".to_owned(),
+            language_version: "2.5.1".to_owned(),
+            title: "Unknown family".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: vec![SnapshotElement {
+            id: class,
+            kind: "class".to_owned(),
+            name: "Thing".to_owned(),
+            documentation: String::new(),
+            parent_element_id: None,
+            meta: json!({}),
+        }],
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: Uuid::from_u128(0x8202),
+            kind: "uml_diagram".to_owned(),
+            name: "Timing".to_owned(),
+            meta: json!({"diagram_kind": "timing"}),
+            objects: Vec::new(),
+            connections: Vec::new(),
+        }],
+    };
+    let exported = export_xmi(&model).expect("export unknown family");
+    let report = exported
+        .unsupported
+        .iter()
+        .find(|entry| entry.construct == "view" && entry.reason.contains("timing"))
+        .unwrap_or_else(|| {
+            panic!(
+                "the unknown family must be reported: {:?}",
+                exported.unsupported
+            )
+        });
+    assert_eq!(report.id, "v-00000000-0000-0000-0000-000000008202");
+    assert!(exported.xml.contains("diagramKind=\"timing\""));
+}

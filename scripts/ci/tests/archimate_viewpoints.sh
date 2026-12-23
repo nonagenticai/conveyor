@@ -15,12 +15,15 @@
 # @verify=ARCHVP.1 the registry viewpoint snapshot and README exist; the snapshot carries 25
 #                 viewpoints verbatim, ruleset_id, verbatim license_notice, source sha256 and
 #                 fetch date; the archimate-modeller standard catalogue names all 25 standard
-#                 viewpoint ids and names with their registry allowed concepts.
+#                 viewpoint ids and names with their registry allowed concepts, maps all 25 to
+#                 their seeded diagram key(s) (0 GAP; the 13 new keys seeded by migration 0275),
+#                 and carries authored spec-grounded edge rows for the 13 newly mapped rows.
 # @verify=ARCHVP.2 offline Python replay proves every edge cell in every `### Viewpoints` table
 #                 of the modelling skills is matrix-legal under crates/domain/src/profile/
 #                 archimate.rs (61 element kinds, 11 relationship kinds, relationship_allowed),
-#                 every standard viewpoint's allowed concepts are profile kinds, and a tampered
-#                 copy with one illegal edge or unknown kind fails the same checker (fail-closed).
+#                 every standard viewpoint's allowed concepts are profile kinds, the 13 authored
+#                 standard rows are present, and tampered copies with one illegal edge or
+#                 unknown kind fail the same checker (fail-closed).
 # @verify=ARCHVP.3 crates/domain/tests/profile_viewpoints.rs test names and the skills text
 #                 agree (the 25-viewpoint catalogue test and existing viewpoint tests are named
 #                 in both), the Rust catalogue has 25 entries matching the snapshot, and no
@@ -97,6 +100,52 @@ EXPECTED_VIEWPOINTS = [
     ("layered", "Layered"),
 ]
 
+EXPECTED_KEYS = {
+    "organization": ["organization"],
+    "business_process_cooperation": ["business_process_cooperation"],
+    "product": ["product"],
+    "application_cooperation": ["application_cooperation"],
+    "application_structure": ["application_structure"],
+    "application_usage": ["application_usage"],
+    "implementation_deployment": ["environments_locations"],
+    "technology": ["platform_decomposition", "software_distribution"],
+    "technology_usage": ["processing"],
+    "information_structure": ["conceptual_data", "logical_data", "data_dissemination"],
+    "service_realization": ["service_realization"],
+    "physical": ["physical"],
+    "stakeholder": ["stakeholder_map"],
+    "goal_realization": ["driver_goal_objective"],
+    "requirements_realization": ["requirements_realization"],
+    "motivation": ["principle_derivation", "principle_realization"],
+    "strategy": ["strategy"],
+    "capability": ["business_capability_map"],
+    "value_stream": ["value_stream_stages", "value_stream_map", "artifact_type"],
+    "outcome_realization": ["outcome_realization"],
+    "resource": ["resource"],
+    "project": ["project_context_diagram"],
+    "migration": ["application_migration"],
+    "implementation_migration": ["application_migration", "process_application_realization"],
+    "layered": ["layered"],
+}
+
+AUTHORED_STANDARD_VIEWPOINTS = {
+    "organization",
+    "business_process_cooperation",
+    "product",
+    "application_cooperation",
+    "application_structure",
+    "application_usage",
+    "service_realization",
+    "physical",
+    "requirements_realization",
+    "strategy",
+    "outcome_realization",
+    "resource",
+    "layered",
+}
+
+SEED_SRC = ROOT / "crates/store/src/architecture.rs"
+
 ERRORS = []
 
 
@@ -151,6 +200,32 @@ def load_profile():
         )
     }
     return elements, relationships, targets, rows
+
+
+
+def load_seed_kinds():
+    """The seeded artifact_type key -> kind map from seed_standard_tx's typed rows array."""
+    text = read(SEED_SRC)
+    match = re.search(
+        r"let rows: \[[^\]]*; (?P<count>\d+)\] = \[(?P<body>.*?)\n\s*\];",
+        text,
+        re.S,
+    )
+    if not match:
+        error("crates/store/src/architecture.rs: seed_standard_tx rows array not found")
+        return {}
+    body = re.sub(r"//[^\n]*", "", match.group("body"))
+    rows = re.findall(
+        r'\(\s*"([a-z_]+)",\s*"[^"]*",\s*"([a-z_]+)",\s*"[a-z0-9]+",\s*"[a-z0-9]+",'
+        r'\s*(?:true|false)\s*(?:,\s*(?:None|Some\("[a-z]+"\)))?\s*,?\s*\)',
+        body,
+    )
+    declared = int(match.group("count"))
+    if len(rows) != declared:
+        error(
+            f"seed_standard_tx declares {declared} rows but {len(rows)} parsed"
+        )
+    return dict(rows)
 
 
 def make_legal(targets, rows):
@@ -434,6 +509,29 @@ if tag == "ARCHVP.1":
                     error("viewpoint snapshot and matrix snapshot license_notice differ")
     skill = read(MODELLER)
     if skill:
+        elements, relationships, targets, matrix_rows = load_profile()
+        legal = make_legal(targets, matrix_rows)
+        seed_kinds = load_seed_kinds()
+        for vid, keys in EXPECTED_KEYS.items():
+            for key in keys:
+                if key == "artifact_type":
+                    continue
+                if key == "value_stream_map":
+                    if key in seed_kinds:
+                        error(f"seeded artifact_type {key!r} is unexpectedly seeded")
+                    continue
+                expected_kind = (
+                    "matrix"
+                    if key == "stakeholder_map"
+                    else "catalog"
+                    if key == "driver_goal_objective"
+                    else "diagram"
+                )
+                got = seed_kinds.get(key)
+                if got != expected_kind:
+                    error(
+                        f"seeded artifact_type {key!r} is {got!r}, expected {expected_kind!r}"
+                    )
         rows = standard_catalogue_rows(skill)
         by_id = {row[0].strip("`"): row for row in rows if row}
         if len(rows) != 25:
@@ -441,6 +539,8 @@ if tag == "ARCHVP.1":
         snap_by_id = {}
         if snap is not None and isinstance(snap.get("viewpoints"), list):
             snap_by_id = {v.get("id"): v for v in snap["viewpoints"] if isinstance(v, dict)}
+        mapped = 0
+        authored = 0
         for vid, name in EXPECTED_VIEWPOINTS:
             row = by_id.get(vid)
             if row is None:
@@ -454,14 +554,50 @@ if tag == "ARCHVP.1":
             expected_concepts = snap_by_id.get(vid, {}).get("allowed_concepts", [])
             if backticked_tokens(row[2]) != expected_concepts:
                 error(f"archimate-modeller standard catalogue {vid} allowed concepts differ from the snapshot")
-            if "allowed_relationships" not in row[4] or "profile matrix" not in row[4]:
+            key_tokens = backticked_tokens(row[3])
+            expected_keys = EXPECTED_KEYS.get(vid, [])
+            if key_tokens == expected_keys and "GAP" not in row[3]:
+                mapped += 1
+            else:
+                error(
+                    f"archimate-modeller standard catalogue {vid} key cell names "
+                    f"{key_tokens}, expected {expected_keys} with no GAP"
+                )
+            edge = row[4]
+            if "-[" in edge:
+                count, edge_problems = validate_edge_cell(
+                    edge, f"standard:{vid}", elements, relationships, legal
+                )
+                for problem in edge_problems:
+                    error(problem)
+                if count == 0:
+                    error(f"archimate-modeller standard catalogue {vid} edge cell has no parseable edges")
+            if vid in AUTHORED_STANDARD_VIEWPOINTS:
+                authored += 1
+                if "-[" not in edge:
+                    error(
+                        f"archimate-modeller standard catalogue {vid} lacks authored edge rows"
+                    )
+            elif "allowed_relationships" not in edge or "profile matrix" not in edge:
                 error(f"archimate-modeller standard catalogue {vid} edge cell lacks the profile-matrix rule")
+        if mapped != 25:
+            error(f"standard catalogue maps {mapped} of 25 viewpoints (expected 25, 0 GAP)")
+        if authored != 13:
+            error(f"standard catalogue has {authored} authored rows, expected 13")
         for vid in by_id:
             if vid not in {item[0] for item in EXPECTED_VIEWPOINTS}:
                 error(f"archimate-modeller standard catalogue has unexpected viewpoint id {vid!r}")
     readme_text = read(README) if README.is_file() else ""
     if readme_text:
-        for needle in (SOURCE_SHA256, RULESET, "25"):
+        for needle in (
+            SOURCE_SHA256,
+            RULESET,
+            "25",
+            "2026-12-23",
+            "0 GAP",
+            "ArchiMate 3.2 specification",
+            "migration 0275",
+        ):
             if needle not in readme_text:
                 error(f"evidence README.md lacks {needle!r}")
 
@@ -507,10 +643,10 @@ elif tag == "ARCHVP.2":
     )
     for problem in problems:
         error(problem)
-    if checked < 30:
-        error(f"expected at least 30 matrix-legal edge segments across the skills, checked {checked}")
-    if edge_rows < 10:
-        error(f"expected at least 10 authored edge rows across the skills, checked {edge_rows}")
+    if checked < 300:
+        error(f"expected at least 300 matrix-legal edge segments across the skills, checked {checked}")
+    if edge_rows < 23:
+        error(f"expected at least 23 authored edge rows across the skills, checked {edge_rows}")
     snapshot = read_json(SNAPSHOT)
     if snapshot is None:
         error("registry-viewpoints.json snapshot is unavailable for the standard catalogue check")
@@ -523,6 +659,7 @@ elif tag == "ARCHVP.2":
         }
         if len(standard_rows) != 25:
             error(f"standard catalogue has {len(standard_rows)} rows, expected 25")
+        authored_rows = 0
         for cells in standard_rows:
             if len(cells) < 5:
                 error("standard catalogue row has fewer than 5 cells")
@@ -535,6 +672,12 @@ elif tag == "ARCHVP.2":
             expected = snap_by_id.get(vid, {}).get("allowed_concepts")
             if expected is not None and concepts != expected:
                 error(f"{vid}: allowed concepts differ from the registry snapshot")
+            if "-[" in cells[4]:
+                authored_rows += 1
+        if authored_rows != 13:
+            error(
+                f"standard catalogue has {authored_rows} authored edge rows, expected 13"
+            )
 
     # Fail-closed negative fixtures: tampered copies must make the same checker fail.
     def assert_tamper(name, mutated, needles):
@@ -584,6 +727,16 @@ elif tag == "ARCHVP.2":
         "unknown-allowed-concept",
         unknown_concept,
         ("ghost_kind", "not a profile element kind"),
+    )
+    standard_illegal_edge = skill_text.replace(
+        "business_actor -[assignment]-> business_role",
+        "business_role -[assignment]-> business_actor",
+        1,
+    )
+    assert_tamper(
+        "standard-catalogue-illegal-edge",
+        standard_illegal_edge,
+        ("not legal under the ArchiMate 3.2 matrix",),
     )
 
 elif tag == "ARCHVP.3":

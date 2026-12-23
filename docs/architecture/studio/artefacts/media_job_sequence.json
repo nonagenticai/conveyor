@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "STUDIO",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "studio-sequence_diagram-media-job-v1",
+  "model": "studio-content-tools.uml.json",
+  "view": "view-media-job-sequence",
+  "title": "STUDIO \u2014 media job and its artefacts read path",
+  "purpose": "The ordered media job path: the tenant operator's Video pane (/studio/video) invokes a media action through the API server and action handler, follows the job through the job queue and media executor, and reads the recorded artefacts back through the job-artefact route. Bound to the seeded sequence_diagram row (migration 0275).",
+  "scope": "STUDIO \u2014 the media job and job-artefact read sequence (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "STUDIO",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "studio-sequence_diagram-record-job-v1",
+  "model": "studio-content-tools.uml.json",
+  "view": "view-record-job-sequence",
+  "title": "STUDIO \u2014 record_browser / run_gherkin job path",
+  "purpose": "The ordered record_browser / run_gherkin path: the tenant operator's Recording pane (/studio/record) queues the recording or Gherkin job through the API and action handler, the media executor runs it, and the result is read back through the job-artefact route. Bound to the seeded sequence_diagram row (migration 0275).",
+  "scope": "STUDIO \u2014 the record_browser / run_gherkin job sequence (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

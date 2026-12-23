@@ -8,8 +8,8 @@
 //!
 //! Membership was decided by consumers, in this order: live RM data (measured **zero** rows
 //! in every `architecture_*`/`uml_*` table), fr's render map (`lib/modeling/archimate.ts`
-//! carries the same 11 relationship kinds; `lib/modeling/uml.ts` carries 25 UML kinds, of
-//! which 10 are here), and the standard.
+//! carries the same 11 relationship kinds; `lib/modeling/uml.ts` carries 25 UML kinds, all 25
+//! of which are here), and the standard.
 //!
 //! # Legality: the ArchiMate registry matrix, kind-level for UML
 //!
@@ -271,13 +271,13 @@ mod tests {
     }
 
     #[test]
-    fn uml_profile_has_10_element_kinds_and_9_relationships() {
+    fn uml_profile_has_25_element_kinds_and_9_relationships() {
         let profile = for_language("uml", "2.5.1").expect("uml 2.5.1 is curated");
-        assert_eq!(profile.element_kinds.len(), 10);
+        assert_eq!(profile.element_kinds.len(), 25);
         assert_eq!(profile.relationship_kinds.len(), 9);
         assert_eq!(profile.ruleset, "conveyor-uml-2.5.1-v1");
         assert_eq!(profile.view_kinds.len(), 2);
-        assert_eq!(profile.diagram_kinds.len(), 5);
+        assert_eq!(profile.diagram_kinds.len(), 8);
     }
 
     #[test]

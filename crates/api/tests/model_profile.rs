@@ -607,7 +607,7 @@ async fn a_uml_model_accepts_its_own_profile_and_refuses_archimate_kinds() {
         .invoke(
             "model_elements.create",
             "dev:alice",
-            json!({"model_id": model_id, "kind": "node", "name": "Server"}),
+            json!({"model_id": model_id, "kind": "business_actor", "name": "Buyer"}),
             None,
             None,
             None,

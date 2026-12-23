@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "STUDIO",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "studio-sequence_diagram-redesign-v1",
+  "model": "studio-content-tools.uml.json",
+  "view": "view-redesign-sequence",
+  "title": "STUDIO \u2014 produce.redesign typed-output path",
+  "purpose": "The ordered produce.redesign path: the tenant operator's Web design pane (/studio/design) invokes produce.redesign, the action handler calls the inference transport and records the typed output in the document store. Bound to the seeded sequence_diagram row (migration 0275).",
+  "scope": "STUDIO \u2014 the produce.redesign typed-output sequence (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

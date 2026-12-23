@@ -21,8 +21,8 @@
 #                 check, dropped diagram guard, dropped NO FORCE/FORCE, destructive DROP,
 #                 unevidenced key classified, non-idempotent add/backfill, NOT NULL default)
 #                 are refused.
-# @verify=EXTENT.2 seed_standard_tx carries the grounded extent on all 47 rows (13 core, 6
-#                 extension, 28 NULL), the store read/validation helper and create_type_tx
+# @verify=EXTENT.2 seed_standard_tx carries the grounded extent on all 64 rows (13 core, 6
+#                 extension, 45 NULL), the store read/validation helper and create_type_tx
 #                 expose and validate the column, profile_get/types_create return it and refuse
 #                 an invalid value, and the wired actions test asserts the mapping and database
 #                 check; negative fixtures (wrong seed extent, unmeasured key classified, INSERT
@@ -107,6 +107,21 @@ UNMEASURED_DIAGRAM_KEYS = [
     "class_diagram",
     "sequence_diagram",
     "value_stream_stages",
+    "component_diagram",
+    "package_diagram",
+    "organization",
+    "business_process_cooperation",
+    "product",
+    "application_cooperation",
+    "application_structure",
+    "application_usage",
+    "service_realization",
+    "physical",
+    "requirements_realization",
+    "strategy",
+    "outcome_realization",
+    "resource",
+    "layered",
 ]
 
 EXPECTED_EXTENTS = {key: "core" for key in CORE_DIAGRAM_KEYS}
@@ -319,19 +334,19 @@ def seed_problems(store):
         return ["architecture.rs has no seed_standard_tx"]
     row_re = re.compile(
         r"\(\s*\"([^\"]+)\",\s*\"([^\"]+)\",\s*\"([^\"]+)\",\s*\"([^\"]+)\",\s*"
-        r"\"([^\"]+)\",\s*(true|false),\s*(None|Some\(\"[^\"]+\"\)),\s*\)"
+        r"\"([^\"]+)\",\s*(true|false),\s*(None|Some\(\"[^\"]+\"\))\s*,?\s*\)"
     )
     rows = row_re.findall(seed)
-    if len(rows) != 47:
+    if len(rows) != 64:
         problems.append(
-            f"seed_standard_tx must carry 47 rows with chart_extent (found {len(rows)})"
+            f"seed_standard_tx must carry 64 rows with chart_extent (found {len(rows)})"
         )
     seen = {}
     for key, _name, kind, _phase, _plateau, _mandatory, raw_extent in rows:
         if key in seen:
             problems.append(f"seed_standard_tx repeats key {key}")
         seen[key] = (kind, raw_extent)
-    if len(rows) == 47:
+    if len(rows) == 64:
         for key in CORE_DIAGRAM_KEYS + EXTENSION_DIAGRAM_KEYS:
             expected = EXPECTED_EXTENTS[key]
             if key not in seen:
@@ -490,7 +505,7 @@ def tests_problems(tests, all_rs):
         "artifact_type_chart_extent_check",
         'Some("core")',
         'Some("extension")',
-        "(13, 6, 28)",
+        "(13, 6, 45)",
         "value_stream_stages",
         "principle_derivation",
     ):
@@ -836,8 +851,8 @@ elif TAG == "EXTENT.2":
         ),
     ]
     summary = (
-        "seed_standard_tx carries grounded chart_extent on all 47 rows (13 core, 6 extension, "
-        "28 NULL), store read/validation helper and create_type_tx expose and validate the "
+        "seed_standard_tx carries grounded chart_extent on all 64 rows (13 core, 6 extension, "
+        "45 NULL), store read/validation helper and create_type_tx expose and validate the "
         "column, profile_get/types_create return and refuse invalid extent, and the wired "
         "actions test asserts the mapping and DB check"
     )

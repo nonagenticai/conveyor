@@ -1064,6 +1064,10 @@ mod tests {
                 // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
                 // 0274_phase_d_technology_artifact_types.sql, renumbered at the 2026-12-23 merge).
                 (274, "phase d technology artifact types".to_owned()),
+                // WP-2 / WP-3 seeds: the two remaining UML diagram families, the thirteen
+                // ArchiMate 3.2 standard viewpoints and the two Preliminary catalog types
+                // (0275_architecture_standard_diagram_types.sql).
+                (275, "architecture standard diagram types".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

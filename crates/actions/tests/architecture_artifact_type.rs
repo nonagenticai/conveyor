@@ -4,8 +4,8 @@
 //! a typed artefact still approves.
 //!
 //! WP-EXTENT — the TOGAF chart core-vs-extension extent on diagram `artifact_type` rows
-//! (`chart_extent`, migration 0263): the 47-row seed carries the committed chart's 13 core and
-//! 6 extension diagrams, leaves the 5 unclassified diagrams and 23 non-diagrams NULL, the read
+//! (`chart_extent`, migration 0263): the 64-row seed carries the committed chart's 13 core and
+//! 6 extension diagrams, leaves the 20 unclassified diagrams and 25 non-diagrams NULL, the read
 //! actions expose the column, and an invalid extent is refused by the action and the database.
 //!
 //! `cargo test -p conveyor-actions --test architecture_artifact_type`.
@@ -39,12 +39,29 @@ const EXTENSION_DIAGRAM_KEYS: [&str; 6] = [
     "processing",
 ];
 
-const UNMEASURED_DIAGRAM_KEYS: [&str; 5] = [
+const UNMEASURED_DIAGRAM_KEYS: [&str; 20] = [
     "principle_derivation",
     "principle_realization",
     "class_diagram",
     "sequence_diagram",
     "value_stream_stages",
+    // migration 0275 (2026-12-23): two UML diagram families and the thirteen ArchiMate 3.2
+    // standard viewpoints, none classified by the committed TOGAF chart.
+    "component_diagram",
+    "package_diagram",
+    "organization",
+    "business_process_cooperation",
+    "product",
+    "application_cooperation",
+    "application_structure",
+    "application_usage",
+    "service_realization",
+    "physical",
+    "requirements_realization",
+    "strategy",
+    "outcome_realization",
+    "resource",
+    "layered",
 ];
 
 async fn create_typed(f: &arch::Fixture, project: &str) -> String {
@@ -115,7 +132,7 @@ async fn the_standard_records_the_togaf_chart_extent() {
     arch::seed_standard(&f).await;
     let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
     let standard = read["standard"].as_array().expect("the standard");
-    assert_eq!(standard.len(), 47, "the seeded standard row count: {read}");
+    assert_eq!(standard.len(), 64, "the seeded standard row count: {read}");
 
     let extent_of = |key: &str| {
         let row = standard
@@ -179,7 +196,7 @@ async fn the_standard_records_the_togaf_chart_extent() {
         .count();
     assert_eq!(
         (core, extension, unmeasured),
-        (13, 6, 28),
+        (13, 6, 45),
         "the seeded standard extent counts: {read}"
     );
 }

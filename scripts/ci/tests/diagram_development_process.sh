@@ -4,8 +4,8 @@
 #
 # The standardised diagram-development procedure pack assigns every seeded diagram key and BDD
 # acceptance artefact to one family, lead role, skill, procedure (PR-DIAG-01..04) and gate:
-#   - ArchiMate 3.2 (19 seeded diagram keys) — PR-DIAG-01, archimate-modeller;
-#   - UML 2.5.1 (4 seeded diagram keys) — PR-DIAG-02, uml-modeller;
+#   - ArchiMate 3.2 (32 seeded diagram keys) — PR-DIAG-01, archimate-modeller;
+#   - UML 2.5.1 (6 seeded diagram keys) — PR-DIAG-02, uml-modeller;
 #   - BPMN 2.0 (process_flow) — PR-DIAG-03, bpmn-modeller;
 #   - BDD (service BDD and delivery-item BDD) — PR-DIAG-04, bdd-delivery.
 #
@@ -23,7 +23,7 @@
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=DIAG.1 every seeded diagram key (24 of the 47 seeded artifact_type rows) appears
+# @verify=DIAG.1 every seeded diagram key (39 of the 64 seeded artifact_type rows) appears
 #                 exactly once in the diagram-development authoring matrix with its family
 #                 (ArchiMate 3.2 / UML 2.5.1 / BPMN 2.0) and one of the three modeller skills;
 #                 no missing or extra key, phase/plateau and mandatory flag agree with the seed.
@@ -33,9 +33,10 @@
 #                 in docs/design/data/actions.json, and the gates
 #                 architecture.phases_advance, architecture_artifact_model_stale and
 #                 architecture.artifacts_approve.
-# @verify=DIAG.3 PR-DIAG-02 names the 4 seeded UML keys (business_use_case,
-#                 application_use_case, class_diagram, sequence_diagram), the five families
-#                 (class, package, component, use_case, sequence) and the actions
+# @verify=DIAG.3 PR-DIAG-02 names the 6 seeded UML keys (business_use_case,
+#                 application_use_case, class_diagram, sequence_diagram, component_diagram,
+#                 package_diagram), the eight families (class, package, component, use_case,
+#                 sequence, activity, state_machine, deployment) and the actions
 #                 models.validate, models.publish, models.export_xmi, models.import_xmi.
 # @verify=DIAG.4 PR-DIAG-03 names process_flow, both routes (Route A models.create /
 #                 models.validate / models.publish / models.render, Route B
@@ -95,12 +96,20 @@ ARCHIMATE_KEYS = frozenset({
     "application_communication", "process_application_realization", "application_migration",
     "software_distribution", "platform_decomposition", "processing",
     "environments_locations", "project_context_diagram", "benefits_diagram",
+    "organization", "business_process_cooperation", "product",
+    "application_cooperation", "application_structure", "application_usage",
+    "service_realization", "physical", "requirements_realization", "strategy",
+    "outcome_realization", "resource", "layered",
 })
 UML_KEYS = frozenset({
     "business_use_case", "application_use_case", "class_diagram", "sequence_diagram",
+    "component_diagram", "package_diagram",
 })
 BPMN_KEYS = frozenset({"process_flow"})
-UML_FAMILIES = frozenset({"class", "package", "component", "use_case", "sequence"})
+UML_FAMILIES = frozenset({
+    "class", "package", "component", "use_case", "sequence",
+    "activity", "state_machine", "deployment",
+})
 
 SEED_RE = re.compile(
     r"let rows: \[[^\]]*; (?P<count>\d+)\] = \["
@@ -138,7 +147,7 @@ def backticked(cell):
 
 
 def parse_seed_rows():
-    """The 47 (key, name, kind, phase, plateau, mandatory) rows of seed_standard_tx."""
+    """The 64 (key, name, kind, phase, plateau, mandatory) rows of seed_standard_tx."""
     problems = []
     text = read(STORE_REL)
     match = SEED_RE.search(text)
@@ -147,8 +156,8 @@ def parse_seed_rows():
     declared = int(match.group("count"))
     body = re.sub(r"//[^\n]*", "", match.group("body"))
     tuples = SEED_TUPLE_RE.findall(body)
-    if declared != 47:
-        problems.append(f"{STORE_REL}: seed standard declares {declared} rows, expected 47")
+    if declared != 64:
+        problems.append(f"{STORE_REL}: seed standard declares {declared} rows, expected 64")
     if len(tuples) != declared:
         problems.append(
             f"{STORE_REL}: seed standard declares {declared} rows but {len(tuples)} parsed"
@@ -270,19 +279,19 @@ def declared_actions():
 
 
 def check_matrix_keys(doc_text):
-    """DIAG.1: exact 24 seeded diagram keys with family, skill and seed metadata."""
+    """DIAG.1: exact 39 seeded diagram keys with family, skill and seed metadata."""
     problems = []
     seed, seed_problems = parse_seed_rows()
     problems.extend(seed_problems)
     if not seed:
         return problems
     diagrams = seed_diagrams(seed)
-    if len(diagrams) != 24:
-        problems.append(f"seed_standard_tx has {len(diagrams)} diagram keys, expected 24")
+    if len(diagrams) != 39:
+        problems.append(f"seed_standard_tx has {len(diagrams)} diagram keys, expected 39")
     expectations = set(ARCHIMATE_KEYS) | set(UML_KEYS) | set(BPMN_KEYS)
     if expectations != set(diagrams):
         problems.append(
-            "harness family key sets do not partition the 24 seeded diagram keys "
+            "harness family key sets do not partition the 39 seeded diagram keys "
             f"(missing={sorted(set(diagrams) - expectations)}, extra={sorted(expectations - set(diagrams))})"
         )
     rows, matrix_problems = parse_matrix(doc_text)
@@ -509,7 +518,7 @@ def check_pragmatic_lifecycle(doc_text):
 
 
 def check_uml_procedure(doc_text):
-    """DIAG.3: PR-DIAG-02 seeded UML keys, five families and XMI actions."""
+    """DIAG.3: PR-DIAG-02 seeded UML keys, eight families and XMI actions."""
     problems = []
     section = parse_section(doc_text, "### PR-DIAG-02")
     if not section:

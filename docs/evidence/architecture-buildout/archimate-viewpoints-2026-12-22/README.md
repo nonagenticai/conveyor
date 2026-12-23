@@ -7,6 +7,55 @@ profile). Offline-replayable evidence package for the owner decision 2026-12-22 
 ArchiMate 3.2 standard viewpoint catalogue for the modelling skills. This package does not edit
 peer-owned files; the main thread owns the package rebuild after `05-model/VIEWPOINTS.md` changed.
 
+## Addendum — 2026-12-23: 25 mapped, 0 GAP, spec-grounded edge rows
+
+Status: **PASS (addendum) — all 25 standard viewpoints mapped to seeded conveyor diagram keys, 0 GAP.**
+The 13 standard viewpoints recorded as explicit GAP in the 2026-12-22 report are now mapped to their
+newly seeded diagram keys, seeded as `artifact_type` diagram rows by migration 0275
+(`migrations/0275_architecture_standard_diagram_types.sql`) and `seed_standard_tx` in
+`crates/store/src/architecture.rs`: `organization`, `business_process_cooperation`, `product`,
+`application_cooperation`, `application_structure`, `application_usage`, `service_realization`,
+`physical`, `requirements_realization`, `strategy`, `outcome_realization`, `resource`, `layered`.
+The 12 earlier mappings are unchanged; 25 of 25 standard viewpoints now name a seeded key and 0
+remain GAP.
+
+**Edge rows authored (owner decision 2026-12-23: "Also author spec edge rows").** The registry
+snapshot limitation is unchanged: all 25 registry viewpoints carry `allowed_relationships: []`, so
+`registry-viewpoints.json` still records no per-viewpoint edge list. The 13 newly mapped rows now
+carry authored edge cells in `.claude/skills/archimate-modeller/SKILL.md` grounded in the
+**ArchiMate 3.2 specification** viewpoint descriptions (Appendix C C.1.1–C.1.12, C.2.3, C.3.1,
+C.3.4, C.3.5) and the specification relationship definitions (§5.1 assignment/realization, §5.2
+serving/influence, §5.3 triggering/flow, §7.4–§7.6 strategy examples, §8.2–§8.5 business layer,
+§9.2–§9.4 application layer, §10.6–§10.8 physical layer, §11 cross-layer alignment). The rows are a
+spec-grounded subset, not a claim to an exhaustive per-viewpoint relationship table; every authored
+edge is legal under the 61 × 11 × 61 profile matrix (`relationship_allowed`). The 12 earlier mapped
+rows keep `allowed_relationships: [] — edge kinds governed by the profile matrix` and reuse their
+mapped keys' authored edge rows (or the profile-matrix rule when they carry no edge row).
+
+| Standard viewpoint id | Seeded diagram key | Spec grounding (ArchiMate 3.2) |
+|---|---|---|
+| `organization` | `organization` | Appendix C.1.1 (Table 23); §8.2.1–8.2.4 |
+| `business_process_cooperation` | `business_process_cooperation` | Appendix C.1.10 (Table 32); §8.3.1–8.3.5; §11.1 |
+| `product` | `product` | Appendix C.1.7 (Table 29); §8.5.1 (Figure 68); §11.1 |
+| `application_cooperation` | `application_cooperation` | Appendix C.1.11 (Table 33); §9.2–§9.4 |
+| `application_structure` | `application_structure` | Appendix C.1.2 (Table 24); §9.2, §9.4 |
+| `application_usage` | `application_usage` | Appendix C.1.8 (Table 30); §8.3, §9.3, §11.1 |
+| `service_realization` | `service_realization` | Appendix C.1.12 (Table 34); §8.3.5, §11.1 |
+| `physical` | `physical` | Appendix C.1.6 (Table 28); §10.6–§10.8 |
+| `requirements_realization` | `requirements_realization` | Appendix C.2.3 (Table 38); §5.1.4; §7.6 |
+| `strategy` | `strategy` | Appendix C.3.1 (Table 40); §7.4–§7.6 |
+| `outcome_realization` | `outcome_realization` | Appendix C.3.4 (Table 43); §7.4, §7.6 |
+| `resource` | `resource` | Appendix C.3.5 (Table 44); §7.4 |
+| `layered` | `layered` | Appendix C.1.5 (Table 27) — all core elements and relationships permitted |
+
+**Verification (2026-12-23).** `scripts/ci/tests/archimate_viewpoints.sh` now asserts 25 mapped / 0
+GAP, requires all 13 new keys to be seeded diagram rows in `seed_standard_tx`, replays every
+authored edge cell against the profile matrix, and rejects a tampered illegal standard-catalogue
+edge (`business_role -[assignment]-> business_actor`) fail-closed. `crates/domain/tests/profile_viewpoints.rs`
+asserts the exact key mapping for all 25 rows, requires authored `-[...]->` edges for the 13 rows,
+and adds `a_tampered_standard_viewpoint_edge_is_caught`. The original 2026-12-22 sections below are
+kept as the historical record; their `13 GAP`/no-edge statements are superseded by this addendum.
+
 ## 1. Purpose
 
 The local read-only ArchiMate 3.2 registry source

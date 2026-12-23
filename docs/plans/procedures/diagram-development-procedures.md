@@ -25,7 +25,7 @@ and the mandatory artefact metadata in
 It adds four diagram/BDD procedures `PR-DIAG-01…04`; none is a published procedure row.
 
 **Authority.** The seeded standard is `seed_standard_tx` in
-`crates/store/src/architecture.rs` (47 `artifact_type` rows; 24 `diagram` rows). The modelling
+`crates/store/src/architecture.rs` (64 `artifact_type` rows; 39 `diagram` rows). The modelling
 skills are `.claude/skills/archimate-modeller/SKILL.md`,
 `.claude/skills/uml-modeller/SKILL.md`, `.claude/skills/bpmn-modeller/SKILL.md` and
 `.claude/skills/bdd-delivery/SKILL.md`; the profiles are `crates/domain/src/profile/archimate.rs`,
@@ -34,13 +34,13 @@ skills are `.claude/skills/archimate-modeller/SKILL.md`,
 **Namespace note.** The categories listed in LMA-AS-1 / CMA-AS-1 (`seed/output-standard.json`,
 93 document categories such as `phase-b`, `work-package-spec`, `definition-of-done`) are the
 **output-standard document-category namespace**. They are a different namespace from the seeded
-`artifact_type` rows (`seed_standard_tx`, 47 rows: `catalog`, `matrix`, `diagram`,
+`artifact_type` rows (`seed_standard_tx`, 64 rows: `catalog`, `matrix`, `diagram`,
 `principles_catalog`). A diagram row's `Seeded key` is an `artifact_type.key`, not an
 output-standard category; no new `artifact_type` row is created by this pack.
 
 ## 1. Diagram and BDD authoring matrix
 
-One row per seeded `diagram` key (all 24 from `seed_standard_tx`) and one row per BDD artefact
+One row per seeded `diagram` key (all 39 from `seed_standard_tx`) and one row per BDD artefact
 family. `Lead role` names the accountable role key from `seed/organisation.json`; the skills are
 the four modelling/BDD skills; the procedures are `PR-DIAG-01…04` below.
 
@@ -65,10 +65,25 @@ the four modelling/BDD skills; the procedures are `PR-DIAG-01…04` below.
 | ArchiMate 3.2 | `environments_locations` | Environments and Locations Diagram | d/hld, optional | tenant profile names the key at d/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
 | ArchiMate 3.2 | `project_context_diagram` | Project Context Diagram | e/hld, mandatory | Phase E phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | mandatory key blocks `architecture.phases_advance`; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
 | ArchiMate 3.2 | `benefits_diagram` | Benefits Diagram | e/hld, mandatory | Phase E phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement | `enterprise_architect` (handoff to `strategic_architect` for Strategy views) | `archimate-modeller` | PR-DIAG-01 | mandatory key blocks `architecture.phases_advance`; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
-| UML 2.5.1 | `business_use_case` | Business Use Case Diagram | b/hld, optional | tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of five families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
-| UML 2.5.1 | `application_use_case` | Application Use Case Diagram | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `solution_architect` (with `system_architect` where a system's architecture) | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of five families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
-| UML 2.5.1 | `class_diagram` | Class Diagram | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `solution_architect` (with `system_architect` where a system's architecture) | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of five families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
-| UML 2.5.1 | `sequence_diagram` | Sequence Diagram | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `solution_architect` (with `system_architect` where a system's architecture) | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of five families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `organization` | Organization | b/hld, optional | tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `business_process_cooperation` | Business Process Cooperation | b/hld, optional | tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `product` | Product | b/hld, optional | tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `application_cooperation` | Application Cooperation | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `application_structure` | Application Structure | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `application_usage` | Application Usage | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `service_realization` | Service Realization | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `physical` | Physical | d/hld, optional | tenant profile names the key at d/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `requirements_realization` | Requirements Realization | a/psa, optional | tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` (handoff to `strategic_architect` for Motivation/Strategy views) | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `strategy` | Strategy | a/psa, optional | tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` (handoff to `strategic_architect` for Strategy views) | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `outcome_realization` | Outcome Realization | a/psa, optional | tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` (handoff to `strategic_architect` for Strategy views) | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `resource` | Resource Map | a/psa, optional | tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` (handoff to `strategic_architect` for Strategy views) | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| ArchiMate 3.2 | `layered` | Layered | preliminary/psa, optional | tenant profile names the key at preliminary/psa, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `archimate-modeller` | PR-DIAG-01 | gates only when the tenant profile names it; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; profile/matrix legality; render `graph_hash` = publish `content_hash` |
+| UML 2.5.1 | `business_use_case` | Business Use Case Diagram | b/hld, optional | tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named) | `enterprise_architect` | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of eight families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
+| UML 2.5.1 | `application_use_case` | Application Use Case Diagram | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `solution_architect` (with `system_architect` where a system's architecture) | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of eight families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
+| UML 2.5.1 | `class_diagram` | Class Diagram | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `solution_architect` (with `system_architect` where a system's architecture) | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of eight families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
+| UML 2.5.1 | `sequence_diagram` | Sequence Diagram | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `solution_architect` (with `system_architect` where a system's architecture) | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of eight families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
+| UML 2.5.1 | `component_diagram` | Component Diagram | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `solution_architect` (with `system_architect` where a system's architecture) | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of eight families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
+| UML 2.5.1 | `package_diagram` | Package Diagram | c/hld, optional | tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named) | `solution_architect` (with `system_architect` where a system's architecture) | `uml-modeller` | PR-DIAG-02 | gates only when the tenant profile names it; `uml_diagram` `meta.diagram_kind` one of eight families; endpoint rules; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
 | BPMN 2.0 | `process_flow` | Process Flow Diagram | b/hld, optional | tenant profile names the key at b/hld, or a programme/tranche or project delivery process needs its procedure route (gates only when named) | `programme_architect` (programme/tranche; `solution_architect` for a project delivery process) | `bpmn-modeller` | PR-DIAG-03 | gates only when the tenant profile names it; human review gate (`procedures.review_source` / `approvals.decide` on the procedure route); BPMN flow legality rules and XSD/semantic validation; `architecture_artifact_model_stale`; approval `architecture.artifacts_approve` (distinct approver is an AP-03 governance rule, not a code refusal at HEAD); `document_id` + `meta.viewpoint`; render `graph_hash` = publish `content_hash` |
 | BDD | — (not a seeded artifact_type; document categories in `seed/output-standard.json`) | Service BDD — service work-package spec | n/a (BDD) | a capability has no service contract, or a service needs its BDD before delivery (PR-ARCH-07 step 4), after the capability/service model is approved | `enterprise_architect` | `bdd-delivery` | PR-DIAG-04 | `cards.spec_put` / `cards.spec_get`; `422 work_package_scenarios_missing` / `422 work_package_dor_unmet`; PR contract and scenario-attest; contract approval (PR-ARCH-07) |
 | BDD | — (not a seeded artifact_type; document categories in `seed/output-standard.json`) | Delivery-item BDD — unit issue / card work-package spec | n/a (BDD) | every delivery unit issue and card work-package spec; an artefact/diagram is reviewable only with its BDD acceptance scenarios authored (ordering rule) | authoring role of the unit/card (a seeded job key; e.g. `solution_architect`) | `bdd-delivery` | PR-DIAG-04 | `cards.spec_put` / `cards.spec_get`; `422 work_package_scenarios_missing` / `422 work_package_dor_unmet` / `422 work_package_evidence_unmet`; PR contract and scenario-attest |
@@ -95,12 +110,15 @@ that are **not** seeded diagram types. They are recorded here as Matrix/Catalog 
 - **Trigger:** a seeded ArchiMate 3.2 diagram key is required by the phase-advance mandatory set
   (`architecture.phases_advance`, PR-ARCH-13), by the tenant profile's
   `artifact_requirements`, or by the project register unit notation determination.
-- **Seeded keys covered:** `principle_derivation`, `principle_realization`, `solution_concept`,
+- **Seeded keys covered (32):** `principle_derivation`, `principle_realization`, `solution_concept`,
   `business_capability_map`, `business_footprint`, `functional_decomposition`,
   `value_stream_stages`, `conceptual_data`, `logical_data`, `data_dissemination`,
   `application_communication`, `process_application_realization`, `application_migration`,
   `software_distribution`, `platform_decomposition`, `processing`, `environments_locations`,
-  `project_context_diagram`, `benefits_diagram`.
+  `project_context_diagram`, `benefits_diagram`, `organization`, `business_process_cooperation`,
+  `product`, `application_cooperation`, `application_structure`, `application_usage`,
+  `service_realization`, `physical`, `requirements_realization`, `strategy`,
+  `outcome_realization`, `resource`, `layered`.
 
 **Steps — the one authoritative lifecycle.**
 
@@ -193,17 +211,18 @@ approver is a governance rule (AP-03), not refused by `architecture.artifacts_ap
 ### PR-DIAG-02 — UML 2.5.1 diagram authoring
 
 - **Lead seats:** `enterprise_architect` for `business_use_case`; `solution_architect` for
-  `application_use_case`, `class_diagram` and `sequence_diagram`, with `system_architect` where
-  the diagram is a system's architecture.
+  `application_use_case`, `class_diagram`, `sequence_diagram`, `component_diagram` and
+  `package_diagram`, with `system_architect` where the diagram is a system's architecture.
 - **Skill:** `uml-modeller`.
 - **Trigger:** the tenant profile names a seeded UML diagram key at the project's phase/plateau,
   or the project register unit notation determination requires one.
-- **Seeded keys covered:** `business_use_case` (b/hld, `use_case` family), `application_use_case`
-  (c/hld, `use_case`), `class_diagram` (c/hld, `class`), `sequence_diagram` (c/hld, `sequence`).
-- **Five diagram families:** `class`, `package`, `component`, `use_case`, `sequence`. The view is
-  `model_views.create` with `kind="uml_diagram"` and `meta.diagram_kind` one of the five families.
-  Activity, state machine, deployment and timing are outside `conveyor-uml-2.5.1-v1` and are
-  refused, not renamed.
+- **Seeded keys covered (6):** `business_use_case` (b/hld, `use_case` family), `application_use_case`
+  (c/hld, `use_case`), `class_diagram` (c/hld, `class`), `sequence_diagram` (c/hld, `sequence`),
+  `component_diagram` (c/hld, `component`), `package_diagram` (c/hld, `package`).
+- **Eight diagram families:** `class`, `package`, `component`, `use_case`, `sequence`,
+  `activity`, `state_machine`, `deployment`. The view is `model_views.create` with
+  `kind="uml_diagram"` and `meta.diagram_kind` one of the eight families. Timing is outside
+  `conveyor-uml-2.5.1-v1` and is refused, not renamed.
 
 **Steps — the same eleven-step lifecycle as PR-DIAG-01, with the UML language and family.**
 
@@ -211,13 +230,14 @@ approver is a governance rule (AP-03), not refused by `architecture.artifacts_ap
    phase/plateau; never invent an `artifact_type_id`.
 2. **Reuse or create the model.** `models.list`; else `models.create` with `language="uml"`,
    `language_version="2.5.1"`, `project_id` and `meta={artifact_type_key, phase_code, plateau}`.
-3. **Author the graph.** `model_elements.create` and `model_relationships.create` with the 10
+3. **Author the graph.** `model_elements.create` and `model_relationships.create` with the 25
    profile kinds and 9 relationship kinds; endpoint rules: `include`/`extend` connect
    `use_case` → `use_case`; `message` connects `lifeline` → `lifeline`; `realization` targets
    `interface` or `component`; `association`, `aggregation`, `composition`, `generalization` and
    `dependency` connect any legal pair.
 4. **Create the view.** `model_views.create` with `kind="uml_diagram"` and `meta.diagram_kind`
-   one of `class`, `package`, `component`, `use_case`, `sequence`; `model_views.generate` or
+   one of `class`, `package`, `component`, `use_case`, `sequence`, `activity`, `state_machine`,
+   `deployment`; `model_views.generate` or
    `view_objects.create` / `view_connections.create` place the subset.
 5. **Validate, then wait.** `models.validate`; poll `models.get` (bounded ≤60 s) for the matching
    `content_hash`; stop on timeout, newer hash or error finding.
@@ -250,7 +270,7 @@ missing `document_id` or `meta.viewpoint`; `meta.diagram_kind` legal family; end
 non-empty entries only for catalogs/matrices (not a diagram at HEAD); render hash equality.
 
 **Failure branches.**
-- `meta.diagram_kind` not one of the five families, or an out-of-profile subject: 422 refusal.
+- `meta.diagram_kind` not one of the eight families, or an out-of-profile subject: 422 refusal.
 - An `include`/`extend`, `message` or `realization` edge breaking an endpoint rule: refused.
 - Missing `meta.viewpoint`/`document_id` or a stale model-bound artefact: refused as in
   PR-DIAG-01. Empty entries is not refused for a diagram at HEAD; self-approval is forbidden by
@@ -417,9 +437,9 @@ Feature: Diagram and BDD authoring procedures assign every artefact to a family,
 
   @verify=DIAG.1
   Scenario: Every seeded diagram key is assigned once in the authoring matrix
-    Given the 47 seeded artifact_type rows and their 24 diagram keys
+    Given the 64 seeded artifact_type rows and their 39 diagram keys
     When the diagram and BDD authoring matrix is read
-    Then each of the 24 seeded diagram keys appears exactly once with its family and one of the three modeller skills, and no key is missing or extra
+    Then each of the 39 seeded diagram keys appears exactly once with its family and one of the three modeller skills, and no key is missing or extra
 
   @verify=DIAG.2
   Scenario: Every matrix row names a trigger, a seeded lead role, a procedure and a skill
@@ -428,10 +448,10 @@ Feature: Diagram and BDD authoring procedures assign every artefact to a family,
     Then every row has a non-empty trigger, a lead role in seed/organisation.json, a PR-DIAG procedure and a skill, and PR-DIAG-01 names the 11 ordered lifecycle actions and gates
 
   @verify=DIAG.3
-  Scenario: PR-DIAG-02 covers the four seeded UML keys and five diagram families
+  Scenario: PR-DIAG-02 covers the six seeded UML keys and eight diagram families
     Given the UML 2.5.1 diagram procedure and the UML profile
     When its keys, families and actions are read
-    Then it names business_use_case, application_use_case, class_diagram and sequence_diagram, all five families and the validate, publish, export_xmi and import_xmi actions
+    Then it names business_use_case, application_use_case, class_diagram, sequence_diagram, component_diagram and package_diagram, all eight families and the validate, publish, export_xmi and import_xmi actions
 
   @verify=DIAG.4
   Scenario: PR-DIAG-03 names both BPMN routes and the human review gate
@@ -464,7 +484,7 @@ Verify: `bash scripts/ci/tests/diagram_development_process.sh DIAG.6` — DIAG.6
 - **Drafts, not published procedure rows.** `PR-DIAG-01…04` are drafts; no `procedures.publish`
   row, owner row or approval row is written, and no live artefact, model publication, BDD
   execution or approval is claimed.
-- **No new `artifact_type` rows.** The 47 seeded rows (24 diagrams) are existing `seed_standard_tx`
+- **No new `artifact_type` rows.** The 64 seeded rows (39 diagrams) are existing `seed_standard_tx`
   rows; this pack adds none. `stakeholder_map` and `driver_goal_objective` are seeded matrix and
   catalog rows, and `value_stream_map` is not seeded — no type is invented for it.
 - **Namespace.** The LMA-AS-1 / CMA-AS-1 `output-standard` categories are document categories,

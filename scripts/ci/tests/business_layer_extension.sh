@@ -1160,8 +1160,8 @@ def ba13_errors(root):
             if needle not in text:
                 errs.append(f"migration 0271 lacks {needle!r}")
     arch = read(root, "crates/store/src/architecture.rs")
-    if not re.search(r"let rows: \[[^\]]*; 47\] = \[", arch):
-        errs.append("seed_standard_tx row count is not 47")
+    if not re.search(r"let rows: \[[^\]]*; 64\] = \[", arch):
+        errs.append("seed_standard_tx row count is not 64")
     start = arch.find("pub async fn seed_standard_tx")
     block = arch[start:start + 16000] if start >= 0 else ""
     for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):
@@ -1176,8 +1176,8 @@ def ba13_errors(root):
         errs.append(f"T9 acceptance record is not JSON: {exc}")
         record = {}
     rows = record.get("rows") or []
-    if len(rows) != 47:
-        errs.append(f"T9 acceptance record has {len(rows)} rows, expected 47")
+    if len(rows) != 64:
+        errs.append(f"T9 acceptance record has {len(rows)} rows, expected 64")
     by_key = {(r.get("key"), r.get("phase_code")): r for r in rows if isinstance(r, dict)}
     for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):
         row = by_key.get((key, "b"))
@@ -1276,7 +1276,7 @@ elif tag == "BA1.2":
 else:
     print(
         "ok: BA1.3 migration 0271 creates business_footprint, functional_decomposition and "
-        "value_stream_stages (47-row standard; T9 acceptance record carries all 47 rows incl. the six Phase D types of migration 0274), the manifest "
+        "value_stream_stages (64-row standard; T9 acceptance record carries all 64 rows incl. the six Phase D types of migration 0274), the manifest "
         "binds 5 views (4 new bindings), model-artefacts --check --project CONVEYOR-STRATEGY "
         "passes, BUSINESS-ARCHITECTURE records the landing locally; negative fixtures refused"
     )

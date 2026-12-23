@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "W2V-GAP",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "w2v-gap-sequence_diagram-u3-inbox-v1",
+  "model": "models/w2v-gap.uml.json",
+  "view": "view-inbox-sequence",
+  "title": "W2V-GAP \u2014 U3 review queue read and dismiss",
+  "purpose": "The primary ordered interaction of U3: the tenant operator or reviewer's Review inbox pane calls the review_inbox.list/dismiss handler through the API server and the conveyor store. Bound to the seeded sequence_diagram row (migration 0275).",
+  "scope": "W2V-GAP \u2014 the U3 review queue read and dismiss sequence (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

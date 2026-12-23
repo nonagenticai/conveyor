@@ -18,17 +18,17 @@ required artefact inventory referenced by `C-02 Enterprise architecture design (
 `C-U3` (Model-backed ADM artefacts + staleness gate), and the metadata standard below is mandatory
 for the artefact unit. No new table is added (`migrations/0054_architecture.sql` is the surface).
 
-## 1. The required artefact inventory — the seeded standard (47 types)
+## 1. The required artefact inventory — the seeded standard (64 types)
 
 The standard is `artifact_type`, seeded per tenant from `crates/store/src/architecture.rs`
-(`seed_standard_tx`, 47 rows) and the seed migrations
+(`seed_standard_tx`, 64 rows) and the seed migrations
 (`migrations/0102_phase_e_h_artifacts.sql`, `0117_phase_c_artifacts.sql`,
 `0118_phase_b_notation_artifacts.sql`, `0168_uml_class_sequence_artifacts.sql`,
 `0271_phase_b_business_artifact_types.sql`, `0274_phase_d_technology_artifact_types.sql`,
-`0263_artifact_type_chart_extent.sql`). The 2026-12-10
+`0275_architecture_standard_diagram_types.sql`, `0263_artifact_type_chart_extent.sql`). The 2026-12-10
 live receipt `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`profile_get.standard`)
-reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the 47-row
-standard is `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`, `phase_code`,
+reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the
+committed standard is 64 rows (47 rows before migration 0275 added 17) in `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`, `phase_code`,
 `plateau`, `mandatory`, `position` and nullable `chart_extent` (`core` / `extension` for a
 diagram row only; migration 0263).
 
@@ -37,6 +37,8 @@ diagram row only; migration 0263).
 | key | artefact | phase | plateau | mandatory |
 |---|---|---|---|:--:|
 | `principles_catalog` | Principles Catalog | preliminary | psa | yes |
+| `terminology_register` | Terminology Register | preliminary | psa | no |
+| `project_plan` | Architecture Capability Project Plan | preliminary | psa | no |
 | `driver_goal_objective` | Driver/Goal/Objective Catalog | a | psa | yes |
 | `requirements_catalog` | Requirements Catalog | a | psa | yes |
 | `data_entity_catalog` | Data Entity/Data Component Catalog | c | hld | yes |
@@ -93,15 +95,33 @@ diagram row only; migration 0263).
 | `platform_decomposition` | Platform Decomposition Diagram | d | hld | no |
 | `processing` | Processing Diagram | d | hld | no |
 | `environments_locations` | Environments and Locations Diagram | d | hld | no |
+| `component_diagram` | Component Diagram | c | hld | no |
+| `package_diagram` | Package Diagram | c | hld | no |
+| `organization` | Organization | b | hld | no |
+| `business_process_cooperation` | Business Process Cooperation | b | hld | no |
+| `product` | Product | b | hld | no |
+| `application_cooperation` | Application Cooperation | c | hld | no |
+| `application_structure` | Application Structure | c | hld | no |
+| `application_usage` | Application Usage | c | hld | no |
+| `service_realization` | Service Realization | c | hld | no |
+| `physical` | Physical | d | hld | no |
+| `requirements_realization` | Requirements Realization | a | psa | no |
+| `strategy` | Strategy | a | psa | no |
+| `outcome_realization` | Outcome Realization | a | psa | no |
+| `resource` | Resource Map | a | psa | no |
+| `layered` | Layered | preliminary | psa | no |
 
 **Chart groups.** The TOGAF chart's four groups are **catalogues**, **matrices**, **core diagrams**
 and **extension diagrams**. The conveyor standard records the first three as the `artifact_kind`
 column and carries the mandatory-per-phase flag; the chart's core/extension distinction is the
 nullable `artifact_type.chart_extent` column from migration 0263 (owner decision 2026-12-22): 19
-of the 24 seeded diagrams are classified — 13 `core`, 6 `extension` — while catalogues/matrices
-are NULL and the five diagrams the committed chart does not classify (`principle_derivation`,
-`principle_realization`, `class_diagram`, `sequence_diagram`, `value_stream_stages`) stay NULL,
-unmeasured rather than guessed. The phase-mandatory set remains the standard's `mandatory` filter.
+of the 39 seeded diagrams are classified — 13 `core`, 6 `extension` — while catalogues/matrices
+are NULL and the twenty diagrams the committed chart does not classify (`principle_derivation`,
+`principle_realization`, `class_diagram`, `sequence_diagram`, `value_stream_stages`, plus the 15
+diagram types added by migration 0275: `component_diagram`, `package_diagram`, `organization`,
+`business_process_cooperation`, `product`, `application_cooperation`, `application_structure`,
+`application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`,
+`outcome_realization`, `resource`, `layered`) stay NULL, unmeasured rather than guessed. The phase-mandatory set remains the standard's `mandatory` filter.
 The three Phase B chart artefacts (`business_footprint`, `functional_decomposition`,
 `value_stream_stages`, P-BA-08) are created by DB migration 0243 (BA1.3, WP-14 #3111/#3164). The six Phase D Technology Architecture chart artefacts (`technology_portfolio`, `application_technology_matrix`, `system_technology_matrix`, `platform_decomposition`, `processing`, `environments_locations`; ADM-D-GAP-01/02 closed 2026-12-22) are created by DB migration 0246, non-mandatory at `d`/`hld` — the seeded standard carries only `psa` and `hld` plateaus (no `sd` row); the Board's tailored profile chooses any further plateau wording. Table C artefacts (BMC, three-horizon, SWOT/BSC, Enterprise Continuum) are
 #3116; the KPI / heat-map / Goal-Objective-Service view is #3121.
@@ -109,7 +129,7 @@ The three Phase B chart artefacts (`business_footprint`, `functional_decompositi
 **Namespace. Two different namespaces.** The 93 `seed/output-standard.json` categories
 (`phase-b`, `work-package-spec`, `definition-of-done`, …) are **document categories** — authored
 and published through `documents.compose` / `documents.publish` by `standards-author`. They are
-not the 47 seeded `artifact_type` rows listed above (`catalog`, `matrix`, `diagram`,
+not the 64 seeded `artifact_type` rows listed above (`catalog`, `matrix`, `diagram`,
 `principles_catalog`). A diagram key is an `artifact_type.key`, never an output-standard
 category; the seven strategic categories (`business-model-canvas`, `target-operating-model`,
 `go-to-market`, `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard`,
@@ -117,7 +137,7 @@ category; the seven strategic categories (`business-model-canvas`, `target-opera
 
 ### Ownership — lead role, procedure, skill, trigger and gate
 
-Companion to the inventory tables above (same 47 keys). Diagram rows match
+Companion to the inventory tables above (same 64 keys). Diagram rows match
 [`diagram-development-procedures.md`](../../procedures/diagram-development-procedures.md) §1
 key-for-key; catalogue and matrix rows use the existing `PR-ARCH` / `PR-LMA` seats; the BDD rows
 are not seeded types. Lead roles are seeded job keys in `seed/organisation.json`; the modelling
@@ -125,11 +145,13 @@ skills `archimate-modeller`, `uml-modeller`, `bpmn-modeller` and `bdd-delivery` 
 execution playbooks of the named lead roles, not seed agent rows. `PR-DIAG-01…04`, `PR-ARCH-*`
 and `PR-LMA-*` are drafts.
 
-**Catalogue rows (`catalog` and `principles_catalog`, 13).**
+**Catalogue rows (`catalog` and `principles_catalog`, 15).**
 
 | key | Lead role | Procedure | Skill | When / trigger | Gate |
 |---|---|---|---|---|---|
 | `principles_catalog` | `enterprise_architect` | PR-LMA-02 | `principles-author` + `artifact-taxonomy` | Preliminary phase-advance mandatory set (PR-ARCH-13) or tenant profile requirement | Mandatory key blocks `architecture.phases_advance`; distinct-approver `architecture.artifacts_approve`; non-empty entries; `document_id` or `contract_id`; principles citation lint |
+| `terminology_register` | `enterprise_architect` | PR-LMA-02 | `enterprise-architect` + `artifact-taxonomy` | Tenant profile names the key at preliminary/psa, or the project register unit notation determination requires it | Gates only when the tenant profile names it; distinct-approver `architecture.artifacts_approve`; non-empty entries; `document_id` or `contract_id` |
+| `project_plan` | `enterprise_architect` | PR-LMA-02 | `enterprise-architect` + `artifact-taxonomy` | Tenant profile names the key at preliminary/psa, or the project register unit notation determination requires it | Gates only when the tenant profile names it; distinct-approver `architecture.artifacts_approve`; non-empty entries; `document_id` or `contract_id` |
 | `driver_goal_objective` | `strategic_architect` | PR-LMA-01 | `strategic-architect` + `artifact-taxonomy` | Phase A phase-advance mandatory set (PR-ARCH-13) or tenant profile requirement | Mandatory key blocks `architecture.phases_advance`; distinct-approver `architecture.artifacts_approve`; non-empty entries; `document_id` or `contract_id` |
 | `requirements_catalog` | `enterprise_architect` | PR-ARCH-04 | `enterprise-architect` + `artifact-taxonomy` | Phase A phase-advance mandatory set (PR-ARCH-13) or tenant profile requirement | Mandatory key blocks `architecture.phases_advance`; distinct-approver `architecture.artifacts_approve`; non-empty entries; `document_id` or `contract_id` |
 | `data_entity_catalog` | `enterprise_architect` | PR-ARCH-03 | `enterprise-architect` + `artifact-taxonomy` | Phase C phase-advance mandatory set (PR-ARCH-13) or tenant profile requirement | Mandatory key blocks `architecture.phases_advance`; distinct-approver `architecture.artifacts_approve`; non-empty entries; `document_id` or `contract_id` |
@@ -158,7 +180,7 @@ and `PR-LMA-*` are drafts.
 | `application_technology_matrix` | `enterprise_architect` | PR-ARCH-03 | `enterprise-architect` + `artifact-taxonomy` | Tenant profile names the key at d/hld, or the project register unit notation determination requires it | Gates only when the tenant profile names it; distinct-approver `architecture.artifacts_approve`; non-empty entries with two axes; `document_id` or `contract_id` |
 | `system_technology_matrix` | `enterprise_architect` | PR-ARCH-03 | `enterprise-architect` + `artifact-taxonomy` | Tenant profile names the key at d/hld, or the project register unit notation determination requires it | Gates only when the tenant profile names it; distinct-approver `architecture.artifacts_approve`; non-empty entries with two axes; `document_id` or `contract_id` |
 
-**Diagram rows (`diagram`, 24).** Gate shorthand: mandatory rows block
+**Diagram rows (`diagram`, 39).** Gate shorthand: mandatory rows block
 `architecture.phases_advance`; optional rows gate only when the tenant profile names the key. All
 diagram rows also carry `architecture_artifact_model_stale`, distinct-approver
 `architecture.artifacts_approve`, `document_id` + `meta.viewpoint`, non-empty entries, profile /
@@ -187,11 +209,26 @@ validation and the Route B human review gate.
 | `environments_locations` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at d/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
 | `project_context_diagram` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Phase E phase-advance mandatory set (PR-ARCH-13) or tenant profile requirement | Mandatory gate (as above) |
 | `benefits_diagram` | `enterprise_architect` (handoff `strategic_architect` for Strategy views) | PR-DIAG-01 | `archimate-modeller` | Phase E phase-advance mandatory set (PR-ARCH-13) or tenant profile requirement | Mandatory gate (as above) |
-| `business_use_case` | `enterprise_architect` | PR-DIAG-02 | `uml-modeller` | Tenant profile names the key at b/hld, or the project register unit notation determination requires it | Gates only when named; `uml_diagram` `meta.diagram_kind` one of five families; endpoint rules; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
-| `application_use_case` | `solution_architect` (with `system_architect` where a system's architecture) | PR-DIAG-02 | `uml-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named; `uml_diagram` `meta.diagram_kind` one of five families; endpoint rules; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
+| `business_use_case` | `enterprise_architect` | PR-DIAG-02 | `uml-modeller` | Tenant profile names the key at b/hld, or the project register unit notation determination requires it | Gates only when named; `uml_diagram` `meta.diagram_kind` one of eight families; endpoint rules; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
+| `application_use_case` | `solution_architect` (with `system_architect` where a system's architecture) | PR-DIAG-02 | `uml-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named; `uml_diagram` `meta.diagram_kind` one of eight families; endpoint rules; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
 | `class_diagram` | `solution_architect` (with `system_architect` where a system's architecture) | PR-DIAG-02 | `uml-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named; `uml_diagram` `meta.diagram_kind` = `class`; endpoint rules; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
 | `sequence_diagram` | `solution_architect` (with `system_architect` where a system's architecture) | PR-DIAG-02 | `uml-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named; `uml_diagram` `meta.diagram_kind` = `sequence`; endpoint rules; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
 | `process_flow` | `programme_architect` (programme/tranche; `solution_architect` for a project delivery process) | PR-DIAG-03 | `bpmn-modeller` | Tenant profile names the key at b/hld, or a programme/tranche procedure or project delivery process needs its route | Gates only when named; Route B human review gate (`procedures.review_source`, no self-review; `approvals.decide` where a converted SOP is published); BPMN flow legality and XSD/semantic validation; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
+| `organization` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at b/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `business_process_cooperation` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at b/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `product` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at b/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `application_cooperation` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `application_structure` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `application_usage` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `service_realization` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `physical` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at d/hld, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `requirements_realization` | `enterprise_architect` (handoff `strategic_architect` for Motivation/Strategy views) | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at a/psa, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `strategy` | `enterprise_architect` (handoff `strategic_architect` for Strategy views) | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at a/psa, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `outcome_realization` | `enterprise_architect` (handoff `strategic_architect` for Strategy views) | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at a/psa, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `resource` | `enterprise_architect` (handoff `strategic_architect` for Strategy views) | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at a/psa, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `layered` | `enterprise_architect` | PR-DIAG-01 | `archimate-modeller` | Tenant profile names the key at preliminary/psa, or the project register unit notation determination requires it | Gates only when named (as above) |
+| `component_diagram` | `solution_architect` (with `system_architect` where a system's architecture) | PR-DIAG-02 | `uml-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named; `uml_diagram` `meta.diagram_kind` = `component`; endpoint rules; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
+| `package_diagram` | `solution_architect` (with `system_architect` where a system's architecture) | PR-DIAG-02 | `uml-modeller` | Tenant profile names the key at c/hld, or the project register unit notation determination requires it | Gates only when named; `uml_diagram` `meta.diagram_kind` = `package`; endpoint rules; model stale; distinct approver; `document_id` + `meta.viewpoint`; render hash equality |
 
 **BDD rows (not seeded `artifact_type` rows; 2 families).**
 

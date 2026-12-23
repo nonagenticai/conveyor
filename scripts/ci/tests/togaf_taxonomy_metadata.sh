@@ -44,8 +44,8 @@ i = src.find("pub async fn seed_standard_tx")
 j = src.find("];", i)
 block = src[i:j] if i >= 0 else ""
 keys = re.findall(r'\(\s*"([^"]+)",\s*"[^"]+",\s*"[^"]+",\s*"[^"]+",\s*"[^"]+",\s*(?:true|false)', block, re.S)
-if len(keys) != 47:
-    errors.append(f"seed_standard_tx yielded {len(keys)} keys, expected 47")
+if len(keys) != 64:
+    errors.append(f"seed_standard_tx yielded {len(keys)} keys, expected 64")
 for k in keys:
     if f"`{k}`" not in doc:
         errors.append(f"seeded artifact_type key `{k}` is not in the authored taxonomy")
@@ -66,7 +66,7 @@ if errors:
     for e in errors:
         print("FAIL:", e)
     sys.exit(1)
-print("ok: META.1 the TOGAF artifact chart is the required artefact inventory referenced by C-02/C-U3; all 47 seeded types authored")
+print("ok: META.1 the TOGAF artifact chart is the required artefact inventory referenced by C-02/C-U3; all 64 seeded types authored")
 PY
   then
     fail=1

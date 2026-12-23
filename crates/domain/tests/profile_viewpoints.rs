@@ -12,9 +12,11 @@
 //! a missing annotation fails here instead of in a session that follows it.
 //!
 //! The `### Viewpoints — standard catalogue` table must name all 25 ArchiMate 3.2 registry
-//! viewpoints (ids and names), list only profile element kinds as allowed concepts, and keep any
-//! edge cell matrix-legal under `relationship_allowed` (registry viewpoints declare
-//! `allowed_relationships: []`, so they state the profile-matrix rule instead of inventing edges).
+//! viewpoints (ids and names), list only profile element kinds as allowed concepts, map every
+//! row to its seeded conveyor diagram key (the 13 new keys seeded 2026-12-23), and keep every
+//! authored edge cell matrix-legal under `relationship_allowed`. The 13 newly mapped rows carry
+//! spec-grounded edge rows from the ArchiMate 3.2 specification viewpoint descriptions; the 12
+//! earlier mapped rows keep the registry `allowed_relationships: []` profile-matrix rule.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -64,6 +66,75 @@ const STANDARD_VIEWPOINTS: [(&str, &str); 25] = [
     ("layered", "Layered"),
 ];
 
+/// The exact backticked tokens each standard viewpoint row carries in the
+/// `Conveyor diagram key / viewpoint row` column: one seeded diagram key per row, except the
+/// multi-key rows and the `value_stream` row that also names the unseeded `value_stream_map`
+/// and the `artifact_type` term of its annotation.
+const STANDARD_VIEWPOINT_KEYS: [(&str, &[&str]); 25] = [
+    ("organization", &["organization"]),
+    (
+        "business_process_cooperation",
+        &["business_process_cooperation"],
+    ),
+    ("product", &["product"]),
+    ("application_cooperation", &["application_cooperation"]),
+    ("application_structure", &["application_structure"]),
+    ("application_usage", &["application_usage"]),
+    ("implementation_deployment", &["environments_locations"]),
+    (
+        "technology",
+        &["platform_decomposition", "software_distribution"],
+    ),
+    ("technology_usage", &["processing"]),
+    (
+        "information_structure",
+        &["conceptual_data", "logical_data", "data_dissemination"],
+    ),
+    ("service_realization", &["service_realization"]),
+    ("physical", &["physical"]),
+    ("stakeholder", &["stakeholder_map"]),
+    ("goal_realization", &["driver_goal_objective"]),
+    ("requirements_realization", &["requirements_realization"]),
+    (
+        "motivation",
+        &["principle_derivation", "principle_realization"],
+    ),
+    ("strategy", &["strategy"]),
+    ("capability", &["business_capability_map"]),
+    (
+        "value_stream",
+        &["value_stream_stages", "value_stream_map", "artifact_type"],
+    ),
+    ("outcome_realization", &["outcome_realization"]),
+    ("resource", &["resource"]),
+    ("project", &["project_context_diagram"]),
+    ("migration", &["application_migration"]),
+    (
+        "implementation_migration",
+        &["application_migration", "process_application_realization"],
+    ),
+    ("layered", &["layered"]),
+];
+
+/// The 13 standard viewpoints whose edge cells carry authored, spec-grounded edge rows
+/// (seeded 2026-12-23); the other 12 reuse their mapped keys' authored edge rows or the
+/// registry `allowed_relationships: []` profile-matrix rule.
+const AUTHORED_STANDARD_VIEWPOINTS: [&str; 13] = [
+    "organization",
+    "business_process_cooperation",
+    "product",
+    "application_cooperation",
+    "application_structure",
+    "application_usage",
+    "service_realization",
+    "physical",
+    "requirements_realization",
+    "strategy",
+    "outcome_realization",
+    "resource",
+    "layered",
+];
+
 fn skill_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.claude/skills/archimate-modeller/SKILL.md")
 }
@@ -86,13 +157,29 @@ fn second_cell(line: &str) -> Option<&str> {
     Some(after[..end2].trim())
 }
 
-/// The pipe-delimited cells of a Markdown table row.
+/// The pipe-delimited cells of a Markdown table row; Markdown-escaped `\|` stays inside its
+/// cell so endpoint alternatives do not split the standard catalogue row.
 fn row_cells(line: &str) -> Vec<&str> {
-    line.trim()
-        .trim_matches('|')
-        .split('|')
-        .map(str::trim)
-        .collect()
+    let trimmed = line.trim();
+    let body = trimmed.strip_prefix('|').unwrap_or(trimmed);
+    let body = body.strip_suffix('|').unwrap_or(body);
+    let bytes = body.as_bytes();
+    let mut cells = Vec::new();
+    let mut start = 0usize;
+    let mut index = 0usize;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' && index + 1 < bytes.len() && bytes[index + 1] == b'|' {
+            index += 2;
+            continue;
+        }
+        if bytes[index] == b'|' {
+            cells.push(body[start..index].trim());
+            start = index + 1;
+        }
+        index += 1;
+    }
+    cells.push(body[start..].trim());
+    cells
 }
 
 /// The backticked tokens inside one table cell.
@@ -510,8 +597,9 @@ fn an_illegal_endpoint_is_caught() {
 ///
 /// Every standard viewpoint in the archimate-modeller `### Viewpoints — standard catalogue`
 /// resolves to a row whose id and name match the 25-viewpoint registry set, whose allowed
-/// concepts are profile element kinds, and whose edge cell is matrix-legal (or states the
-/// profile-matrix rule when `allowed_relationships` is empty).
+/// concepts are profile element kinds, whose key cell names its expected seeded diagram key(s)
+/// (no `GAP` row remains), and whose edge cell is matrix-legal: the 13 newly mapped rows carry
+/// authored `-[...]->` edge rows and the 12 earlier rows keep the profile-matrix rule.
 #[test]
 fn standard_viewpoint_catalogue_is_complete_and_matrix_legal() {
     let text = fs::read_to_string(skill_path()).expect("the archimate-modeller skill is readable");
@@ -549,8 +637,33 @@ fn standard_viewpoint_catalogue_is_complete_and_matrix_legal() {
                 ));
             }
         }
+        let key_cell = row[3];
+        if key_cell.contains("GAP") {
+            problems.push(format!("{id}: key cell still records a GAP"));
+        }
+        let Some((_, expected_keys)) = STANDARD_VIEWPOINT_KEYS
+            .iter()
+            .find(|(expected_id, _)| *expected_id == id)
+        else {
+            problems.push(format!("{id}: no expected key mapping in the test"));
+            continue;
+        };
+        let keys = backticked_tokens(key_cell);
+        if keys.as_slice() != *expected_keys {
+            problems.push(format!(
+                "{id}: key cell names {keys:?}, expected {expected_keys:?}"
+            ));
+        }
         let edge = row[4];
-        if edge.contains("-[") {
+        let authored = AUTHORED_STANDARD_VIEWPOINTS.contains(&id);
+        if authored {
+            if !edge.contains("-[") || edge_kinds(edge).is_empty() {
+                problems.push(format!(
+                    "{id}: authored standard viewpoint carries no edge rows"
+                ));
+            }
+            problems.extend(endpoint_problems(id, edge));
+        } else if edge.contains("-[") {
             problems.extend(endpoint_problems(id, edge));
         } else if !edge.contains("allowed_relationships") || !edge.contains("profile matrix") {
             problems.push(format!(
@@ -568,5 +681,32 @@ fn standard_viewpoint_catalogue_is_complete_and_matrix_legal() {
         problems.is_empty(),
         "the standard viewpoint catalogue must resolve to profile kinds and legal edges:\n{}",
         problems.join("\n")
+    );
+}
+
+/// Negative control: tampering one authored standard-viewpoint edge into an illegal matrix
+/// triple is detected by the same endpoint/matrix check.
+#[test]
+fn a_tampered_standard_viewpoint_edge_is_caught() {
+    let text = fs::read_to_string(skill_path()).expect("the archimate-modeller skill is readable");
+    let row = standard_catalogue_rows(&text)
+        .into_iter()
+        .find(|cells| cells.first().is_some_and(|cell| *cell == "`organization`"))
+        .expect("the organization standard viewpoint row exists");
+    assert!(
+        endpoint_problems("organization", row[4]).is_empty(),
+        "the authored organization edge cell must be matrix-legal"
+    );
+    let tampered = row[4].replace(
+        "business_actor -[assignment]-> business_role",
+        "business_role -[assignment]-> business_actor",
+    );
+    assert_ne!(tampered.as_str(), row[4], "tamper must change the cell");
+    let problems = endpoint_problems("organization", &tampered);
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("not legal under the ArchiMate 3.2 matrix")),
+        "{problems:?}"
     );
 }

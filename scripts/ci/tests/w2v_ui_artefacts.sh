@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
 # @verify=w2v-ui-1 — the manifest and UML model load and every source citation resolves at HEAD.
-# @verify=w2v-ui-2 — the unbound draft is the recorded refusal, not a silent pass.
-# @verify=w2v-ui-3 — both determinations carry required:false with a reason and resolving sources.
+# @verify=w2v-ui-2 — the model check passes with the five component/sequence bindings; an unbound
+#   model would still fail closed.
+# @verify=w2v-ui-3 — the UML notation determination carries required:true with the component and
+#   sequence keys and the BPMN determination required:false with a reason and resolving sources.
 # @verify=w2v-ui-4 — the Leptos consuming unit is named by the artefact set (#1823).
 # @verify=walk-studio-7 — the model carries the game studio artefact panel element.
-# @verify=walk-studio-8 — the artefact set's checks pass with the recorded draft refusal.
+# @verify=walk-studio-8 — the artefact set's checks pass with the applied bindings.
 # @verify=w2v-ui-5 — the Bevy consuming unit is named by the artefact set (#1824), and the
 #   component view carries this unit's game studio artefact panel element.
 # @verify=P4.1 — the component view carries #1823's captions pane and annotations panel, and the
 #   model carries the captions-job and annotations sequences.
-# @verify=P4.2 — the artefact checks run at this unit's head; the only model-check failure is the
-#   recorded unbound-draft line.
+# @verify=P4.2 — the artefact checks run at this unit's head and pass over the five bindings.
 # the sweep's data file coverage (its tagged test is apps/web/e2e/studio.spec.ts) — exactly the
 #   register: every §1 capability row has a family, every family's register fragment resolves, and
 #   the §2 gap rows are exactly 1-10.
 #
-# The artefact set is a DRAFT: no artefact binds the model, so the model check's only acceptable
-# failure is the exact "no artefact binds this model" line. Publication is programme-architect's
-# live-record act; this script proves the draft is honest and self-consistent.
+# The artefact set is an OFFLINE DRAFT bound to the seeded component_diagram and sequence_diagram
+# standard rows (migration 0275): the manifest binds the model's component view and four sequence
+# views under artefacts/, and the model check passes. Live apply and approval remain
+# programme-architect's live-record act; this script proves the draft is honest and self-consistent.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -29,16 +31,42 @@ manifest = json.load(open("docs/architecture/w2v-ui/manifest.json"))
 assert manifest["schema"] == "model-artefacts/v1", manifest["schema"]
 assert manifest["project_key"] == "W2V-UI", manifest["project_key"]
 assert manifest["models"] == [{"path": "w2v-ui-surfaces.uml.json"}], manifest["models"]
-assert manifest["artefacts"] == [] and manifest["processes"] == []
-for lang in ("uml", "bpmn"):
-    note = manifest["notation"][lang]
-    assert note["required"] is False, (lang, note)
-    assert note["reason"].strip(), (lang, "empty reason")
-    assert note["sources"], (lang, "no sources")
+assert manifest["processes"] == []
+expected_artefacts = [
+    "artefacts/component_surface.json",
+    "artefacts/studio_pane_sequence.json",
+    "artefacts/walk_destination_sequence.json",
+    "artefacts/captions_job_sequence.json",
+    "artefacts/annotations_sequence.json",
+]
+assert manifest["artefacts"] == expected_artefacts, manifest["artefacts"]
+uml = manifest["notation"]["uml"]
+assert uml["required"] is True, uml
+assert uml["keys"] == ["component_diagram", "sequence_diagram"], uml
+assert uml["reason"].strip(), "empty UML reason"
+assert uml["sources"], "no UML sources"
+bpmn = manifest["notation"]["bpmn"]
+assert bpmn["required"] is False, bpmn
+assert bpmn["reason"].strip(), "empty BPMN reason"
+assert bpmn["sources"], "no BPMN sources"
 model = json.load(open("docs/architecture/w2v-ui/w2v-ui-surfaces.uml.json"))
 assert model["language"] == "uml" and model["project_key"] == "W2V-UI"
 view_keys = [view["key"] for view in model["views"]]
 assert len(view_keys) == 5, view_keys
+views_by_key = {view["key"]: view for view in model["views"]}
+bound_views = set()
+for rel in expected_artefacts:
+    binding = json.load(open(f"docs/architecture/w2v-ui/{rel}"))
+    assert binding["schema"] == "model-artefacts/v1", rel
+    assert binding["project_key"] == "W2V-UI", rel
+    assert binding["model"] == "w2v-ui-surfaces.uml.json", rel
+    assert binding["entries_from_view"] is True, rel
+    assert binding["authoring_key"].strip(), rel
+    view = views_by_key.get(binding["view"])
+    assert view is not None, (rel, binding["view"])
+    assert binding["artifact_type_key"] == view["artifact_type_key"], (rel, binding["artifact_type_key"])
+    bound_views.add(binding["view"])
+assert bound_views == set(view_keys), (sorted(bound_views), sorted(view_keys))
 for view in model["views"]:
     assert view["objects"] and view["connections"], view["key"]
 # #1824's element and #1823's two elements: drawn in the component view.
@@ -60,19 +88,20 @@ for determination in docs/architecture/w2v-ui/archimate-determination.md \
   [ -s "$determination" ] || { echo "missing determination: $determination" >&2; exit 1; }
 done
 
-# The unbound draft: exit 1 with EXACTLY the recorded line, nothing else.
+# The bound draft: the model check must pass and print exactly the check line; the refusal
+# line for an unbound model would be a failure here.
 set +e
 output="$(python3 -I scripts/model-artefacts.py --check --project W2V-UI 2>&1)"
 status=$?
 set -e
-if [ "$status" -ne 1 ]; then
-  echo "model check exited $status, expected the recorded unbound-draft refusal (1)" >&2
+if [ "$status" -ne 0 ]; then
+  echo "model check exited $status, expected success over the five bindings (0)" >&2
   echo "$output" >&2
   exit 1
 fi
-expected="FAIL: w2v-ui-surfaces.uml.json: no artefact binds this model"
+expected="check W2V-UI: ok"
 if [ "$output" != "$expected" ]; then
-  echo "model check failed with an unexpected line:" >&2
+  echo "model check printed an unexpected line:" >&2
   echo "$output" >&2
   exit 1
 fi
@@ -132,4 +161,4 @@ assert not uncovered, uncovered
 print(f"studio families: {len(families)} families cover the register ({len(caps)} §1 row(s), §2 gaps 1-10)")
 PY
 
-echo "w2v-ui artefacts: the draft refusal is the recorded one; both consuming units are named"
+echo "w2v-ui artefacts: the five bindings pass the model check; both consuming units are named"

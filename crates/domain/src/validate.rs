@@ -433,13 +433,14 @@ fn check_relationships(
     }
 }
 
-/// The documented drawn-element subjects of the five UML diagram families
+/// The documented drawn-element subjects of the eight UML diagram families
 /// (`uml-modeller` SKILL `### Diagram families`), or `None` for an unknown family.
 ///
 /// A UML `component` is a `Class` in the UML 2.5.1 metamodel, so a class diagram may draw
 /// components. The package family's documented subject is "packages and their dependencies":
 /// it carries no extra element kind beyond `package`, so classes are deliberately not admitted
-/// there.
+/// there. The activity, state_machine and deployment families (2026-12-23) admit only the
+/// constructs of their own UML package.
 fn uml_family_element_kinds(diagram_kind: &str) -> Option<&'static [&'static str]> {
     match diagram_kind {
         "class" => Some(&["class", "interface", "enumeration", "datatype", "component"]),
@@ -447,6 +448,17 @@ fn uml_family_element_kinds(diagram_kind: &str) -> Option<&'static [&'static str
         "component" => Some(&["component", "interface"]),
         "use_case" => Some(&["actor", "use_case"]),
         "sequence" => Some(&["lifeline"]),
+        "activity" => Some(&[
+            "activity",
+            "action",
+            "initial_node",
+            "final_node",
+            "decision_node",
+            "fork_node",
+            "join_node",
+        ]),
+        "state_machine" => Some(&["state_machine", "state", "pseudostate", "final_state"]),
+        "deployment" => Some(&["node", "device", "artifact", "deployment"]),
         _ => None,
     }
 }
@@ -1407,7 +1419,7 @@ mod tests {
 
     #[test]
     fn a_uml_diagram_family_draws_only_its_documented_element_kinds() {
-        let families: [(&str, &[&str], &str); 5] = [
+        let families: [(&str, &[&str], &str); 8] = [
             (
                 "class",
                 &["class", "interface", "enumeration", "datatype", "component"],
@@ -1417,6 +1429,29 @@ mod tests {
             ("component", &["component", "interface"], "use_case"),
             ("use_case", &["actor", "use_case"], "lifeline"),
             ("sequence", &["lifeline"], "class"),
+            (
+                "activity",
+                &[
+                    "activity",
+                    "action",
+                    "initial_node",
+                    "final_node",
+                    "decision_node",
+                    "fork_node",
+                    "join_node",
+                ],
+                "node",
+            ),
+            (
+                "state_machine",
+                &["state_machine", "state", "pseudostate", "final_state"],
+                "class",
+            ),
+            (
+                "deployment",
+                &["node", "device", "artifact", "deployment"],
+                "actor",
+            ),
         ];
 
         for (diagram_kind, allowed, disallowed) in families {

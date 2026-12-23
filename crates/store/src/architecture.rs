@@ -743,7 +743,7 @@ pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [StandardSeedRow<'_>; 47] = [
+    let rows: [StandardSeedRow<'_>; 64] = [
         (
             "principles_catalog",
             "Principles Catalog",
@@ -1188,6 +1188,146 @@ pub async fn seed_standard_tx(
             "hld",
             false,
             Some("core"),
+        ),
+        // WP-2 / WP-3 seeds (migration 0275, 2026-12-23): the two remaining UML 2.5.1 diagram
+        // families (component and package) at C/HLD, non-mandatory, chart extent unclassified;
+        // positions 47-48 continue the seeded standard without moving a row.
+        (
+            "component_diagram",
+            "Component Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "package_diagram",
+            "Package Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        // The thirteen ArchiMate 3.2 standard viewpoints recorded as GAP by the viewpoint
+        // catalogue (registry ids; migration 0275). Seeded non-mandatory, chart extent NULL, with
+        // the standard's layer-to-TOGAF-phase convention: Strategy/Motivation (a/psa),
+        // Business (b/hld), Application (c/hld), Technology (d/hld) and the cross-layer
+        // `layered` view (preliminary/psa). Positions 49-61.
+        (
+            "organization",
+            "Organization",
+            "diagram",
+            "b",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "business_process_cooperation",
+            "Business Process Cooperation",
+            "diagram",
+            "b",
+            "hld",
+            false,
+            None,
+        ),
+        ("product", "Product", "diagram", "b", "hld", false, None),
+        (
+            "application_cooperation",
+            "Application Cooperation",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "application_structure",
+            "Application Structure",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "application_usage",
+            "Application Usage",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "service_realization",
+            "Service Realization",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        ("physical", "Physical", "diagram", "d", "hld", false, None),
+        (
+            "requirements_realization",
+            "Requirements Realization",
+            "diagram",
+            "a",
+            "psa",
+            false,
+            None,
+        ),
+        ("strategy", "Strategy", "diagram", "a", "psa", false, None),
+        (
+            "outcome_realization",
+            "Outcome Realization",
+            "diagram",
+            "a",
+            "psa",
+            false,
+            None,
+        ),
+        (
+            "resource",
+            "Resource Map",
+            "diagram",
+            "a",
+            "psa",
+            false,
+            None,
+        ),
+        (
+            "layered",
+            "Layered",
+            "diagram",
+            "preliminary",
+            "psa",
+            false,
+            None,
+        ),
+        // ADM-P-GAP-04 / ADM-P-GAP-05 — OWNER DECISION 2026-12-23 (migration 0275): the
+        // Preliminary terminology register and architecture capability project plan standard
+        // keys. Seeded non-mandatory catalog rows at Preliminary/PSA; positions 62-63.
+        (
+            "terminology_register",
+            "Terminology Register",
+            "catalog",
+            "preliminary",
+            "psa",
+            false,
+            None,
+        ),
+        (
+            "project_plan",
+            "Architecture Capability Project Plan",
+            "catalog",
+            "preliminary",
+            "psa",
+            false,
+            None,
         ),
     ];
     let mut inserted = 0_u64;
