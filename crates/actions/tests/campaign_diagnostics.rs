@@ -19,7 +19,7 @@
 //!                 (no caller metric/summary; unknown fields are refused), and the diagnostic
 //!                 table carries ENABLE + FORCE RLS.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use chrono::{DateTime, Utc};

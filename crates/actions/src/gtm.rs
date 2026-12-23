@@ -30,7 +30,7 @@
 //! decides a gate: approval request and decision stay human acts through the existing approval
 //! actions.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::{RunStatus, TenantId};
@@ -836,7 +836,6 @@ async fn require_ref_tx(
 struct LeadWritten {
     lead: store::campaign::LeadRecord,
     card_id: Uuid,
-    custom_fields: HashMap<String, Uuid>,
 }
 
 /// Write the campaign's typed lead card and `lead` row, mirroring `campaign.create`.
@@ -917,7 +916,6 @@ async fn write_lead_tx(
     Ok(LeadWritten {
         lead,
         card_id: card.id,
-        custom_fields: fields,
     })
 }
 
@@ -2119,14 +2117,13 @@ async fn gtm_measurement_record(
             ),
         ));
     }
-    if let Some(document_id) = input.document_id {
-        if store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+    if let Some(document_id) = input.document_id
+        && store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
             .await
             .map_err(|error| crate::documents::document_error(error, action))?
             .is_none()
-        {
-            return Err(ActionError::resource_not_found("such document"));
-        }
+    {
+        return Err(ActionError::resource_not_found("such document"));
     }
     let metric = if input.metric.is_null() {
         json!({})

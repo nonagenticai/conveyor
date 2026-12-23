@@ -22,7 +22,7 @@
 //!                 campaign rows (23503) and the three management tables carry ENABLE + FORCE
 //!                 RLS.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

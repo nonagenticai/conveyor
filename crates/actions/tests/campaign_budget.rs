@@ -1067,7 +1067,7 @@ async fn a_stale_budget_version_update_is_refused_without_overwriting_the_newer_
         .await
         .expect("scoped transaction");
     let newer = conveyor_store::campaign_budget::update_campaign_budget_tx(
-        &mut *tx,
+        &mut tx,
         fixture.tenant,
         budget_id,
         initial_version,
@@ -1080,7 +1080,7 @@ async fn a_stale_budget_version_update_is_refused_without_overwriting_the_newer_
     assert_eq!(newer.ceiling_usd, Decimal::new(2, 0));
 
     let stale = conveyor_store::campaign_budget::update_campaign_budget_tx(
-        &mut *tx,
+        &mut tx,
         fixture.tenant,
         budget_id,
         initial_version,
@@ -1101,7 +1101,7 @@ async fn a_stale_budget_version_update_is_refused_without_overwriting_the_newer_
     }
 
     let stored = conveyor_store::campaign_budget::get_campaign_budget_tx(
-        &mut *tx,
+        &mut tx,
         fixture.tenant,
         fixture.campaign_id,
     )
@@ -1120,7 +1120,7 @@ async fn a_stale_budget_version_update_is_refused_without_overwriting_the_newer_
     );
 
     let missing = conveyor_store::campaign_budget::update_campaign_budget_tx(
-        &mut *tx,
+        &mut tx,
         fixture.tenant,
         Uuid::now_v7(),
         initial_version,
@@ -1180,7 +1180,7 @@ async fn a_stale_budget_raise_rolls_back_approval_consumption_and_the_retry_appl
         .await
         .expect("scoped transaction");
     let newer = conveyor_store::campaign_budget::update_campaign_budget_tx(
-        &mut *newer_write,
+        &mut newer_write,
         fixture.tenant,
         budget_id,
         initial_version,
@@ -1316,7 +1316,7 @@ async fn a_stale_budget_raise_rolls_back_approval_consumption_and_the_retry_appl
         .await
         .expect("scoped transaction");
     let replay_error = conveyor_store::campaign_budget::consume_budget_increase_approval_tx(
-        &mut *replay,
+        &mut replay,
         fixture.tenant,
         approval_uuid,
     )

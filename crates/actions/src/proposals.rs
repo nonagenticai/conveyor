@@ -303,6 +303,11 @@ async fn approval_view_tx(
     })
 }
 
+/// Resolve the governed document behind a gate approval.
+///
+/// The arguments are the approval identity and the three gate coordinates the caller already
+/// holds; grouping them would add a struct every call site has to build for no second use.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn approved_document_for_gate_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

@@ -199,18 +199,18 @@ PHASE_G_REFUSALS = [
 ]
 FORBIDDEN_LIVE_KEYS = ("approved_by", "approved_at", "approval_id", "content_hash")
 
-PATH_TOKEN_RE = re.compile(
+PATH_PART_RE = re.compile(
     r"(?:(?:docs|scripts|crates|apps|migrations|\.github)/[A-Za-z0-9_./-]+"
     r"|Dockerfile"
     r"|[A-Za-z0-9_.-]+\.(?:toml|yaml|yml|md|json|sql))"
 )
 LEGACY_PRINCIPLE_RE = re.compile(r"\b(P(?:[1-9]|1[01])|DP-\d+|PR-\d\d)\b")
 AP_PRINCIPLE_RE = re.compile(r"\bAP-(\d{2})\b")
-VERSION_TOKEN_RE = re.compile(
+VERSION_VALUE_RE = re.compile(
     r"(?<![\w.])v?\d+\.\d+\.\d+(?:[-+][A-Za-z0-9][A-Za-z0-9.-]*)?|(?<![\w.])version_\d+"
 )
-NAME_TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9_.+-]{2,}")
-GENERIC_TOKENS = {
+NAME_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9_.+-]{2,}")
+GENERIC_WORDS = {
     "the", "and", "for", "with", "only", "from", "into", "under", "over", "per", "not", "no",
     "via", "one", "two", "three", "applied", "repository", "database", "record", "runtime",
     "toolchain", "service", "services", "client", "binary", "binaries", "bundle", "target",
@@ -277,7 +277,7 @@ def read_text(path: Path, errors: list[str], label: str) -> str:
 
 def resolve_source(value: str) -> bool:
     path_parts = []
-    for match in PATH_TOKEN_RE.finditer(value):
+    for match in PATH_PART_RE.finditer(value):
         part = match.group(0).rstrip(".,;:")
         part = re.sub(r":\d+.*$", "", part)
         path_parts.append(part)
@@ -300,7 +300,7 @@ def check_sources(node, errors: list[str], where: str = "payload") -> None:
 
 def cited_paths(value: str) -> list[str]:
     out: list[str] = []
-    for match in PATH_TOKEN_RE.finditer(value or ""):
+    for match in PATH_PART_RE.finditer(value or ""):
         part = match.group(0).rstrip(".,;:")
         part = re.sub(r":\d+.*$", "", part)
         if part and part not in out:
@@ -324,9 +324,9 @@ def file_texts(paths: list[str], errors: list[str], label: str) -> list[tuple[st
 
 def _name_words(text: str) -> list[str]:
     words: list[str] = []
-    for word in NAME_TOKEN_RE.findall(text or ""):
+    for word in NAME_WORD_RE.findall(text or ""):
         low = word.lower()
-        if low in GENERIC_TOKENS or low in words:
+        if low in GENERIC_WORDS or low in words:
             continue
         words.append(low)
     return words
@@ -341,7 +341,7 @@ def check_grounding(source: str, name_text: str, value_text: str, label: str, er
     texts = file_texts(paths, errors, label)
     if not texts:
         return
-    for version_value in sorted(set(VERSION_TOKEN_RE.findall(f"{name_text or ''} {value_text or ''}"))):
+    for version_value in sorted(set(VERSION_VALUE_RE.findall(f"{name_text or ''} {value_text or ''}"))):
         if not any(version_value in content for _path, content in texts):
             errors.append(f"{label}: version token {version_value!r} does not occur in its cited source {paths}")
     words = _name_words(name_text)

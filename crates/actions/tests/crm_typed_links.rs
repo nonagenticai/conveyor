@@ -226,11 +226,11 @@ async fn link_lead(running: &support::Running, lead_card_id: &str, target: Value
         "lead_card_id": lead_card_id,
         "is_primary": true
     });
-    if let Some(object) = input.as_object_mut() {
-        if let Some(fields) = target.as_object() {
-            for (key, value) in fields {
-                object.insert(key.clone(), value.clone());
-            }
+    if let Some(object) = input.as_object_mut()
+        && let Some(fields) = target.as_object()
+    {
+        for (key, value) in fields {
+            object.insert(key.clone(), value.clone());
         }
     }
     call(running, "contact.link_lead", TOKEN, input).await
@@ -534,7 +534,7 @@ async fn crml_2_opportunity_validates_typed_lead_links() {
     // The unlinked contact<->company pair is still refused before the lead-link check.
     let card_two = create_lead(&running, &seeded, &board_id, &intake_id).await;
     qualify_and_handover(&running, &seeded, &card_two).await;
-    let (company_two, company_card_two) =
+    let (company_two, _company_card_two) =
         create_company(&running, &seeded, &board_id, &intake_id).await;
     let (contact_two, contact_card_two) =
         create_contact(&running, &seeded, &board_id, &intake_id).await;

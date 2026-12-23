@@ -485,6 +485,7 @@ async fn create_stored_document(running: &support::Running, bytes: &[u8]) -> Str
     text(output(&body), "id")
 }
 
+#[allow(dead_code)]
 struct GtmFixture {
     pg: support::Pg,
     seeded: support::Seeded,
@@ -564,6 +565,7 @@ async fn gtm_fixture(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn create_plan(
     running: &support::Running,
     token: &str,

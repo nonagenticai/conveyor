@@ -488,7 +488,7 @@ async fn record_refusal_outcome(
     let attempt: Result<(), sqlx::Error> = async {
         let mut refusal_tx = store::begin_scoped(pool, ctx.tenant).await?;
         store::sequence::insert_step_execution_tx(
-            &mut *refusal_tx,
+            &mut refusal_tx,
             ctx.tenant,
             &store::sequence::NewStepExecution {
                 sequence_id,

@@ -20,7 +20,7 @@
 //!                 foreign or unknown document/profile 404, a malformed evidence body 409, and a
 //!                 caller-supplied metric or summary field 422 `unknown_field`.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};
