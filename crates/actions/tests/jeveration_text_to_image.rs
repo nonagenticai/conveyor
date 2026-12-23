@@ -630,3 +630,243 @@ fn the_jeveration_action_is_spend() {
     assert_eq!(entry.kind, "external");
     assert!(entry.idempotent, "a replay returns the first render");
 }
+
+fn t14_live_dir() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/evidence/t14/live")
+}
+
+fn t14_dated_dirs() -> Vec<std::path::PathBuf> {
+    let mut dirs: Vec<std::path::PathBuf> = std::fs::read_dir(t14_live_dir())
+        .unwrap_or_else(|error| panic!("{} is not readable: {error}", t14_live_dir().display()))
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| path.is_dir())
+        .collect();
+    dirs.sort();
+    dirs.reverse();
+    dirs
+}
+
+fn t14_read_json(path: &std::path::Path) -> Value {
+    let text = std::fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("{} is not readable: {error}", path.display()));
+    serde_json::from_str(&text)
+        .unwrap_or_else(|error| panic!("{} is not JSON: {error}", path.display()))
+}
+
+/// @verify=JEVPUB-1.1 — the dated T14 receipts content-verify the jeveration probe and call.
+#[test]
+fn jeveration_toolkit_live_probe_and_call_receipts_are_content_verified() {
+    let day = t14_dated_dirs()
+        .into_iter()
+        .find(|day| {
+            let probe_path = day.join("01-probe.json");
+            if !probe_path.is_file() {
+                return false;
+            }
+            let probe = t14_read_json(&probe_path);
+            let live = probe
+                .get("toolkits")
+                .and_then(Value::as_array)
+                .is_some_and(|rows| {
+                    rows.iter().any(|row| {
+                        row.get("key").and_then(Value::as_str) == Some("jeveration")
+                            && row.get("probe").and_then(Value::as_str) == Some("live")
+                            && row.get("http_status").and_then(Value::as_u64) == Some(200)
+                            && row.get("service").and_then(Value::as_str) == Some("jeveration")
+                            && row
+                                .get("toolkit_version")
+                                .and_then(Value::as_u64)
+                                .is_some_and(|version| version >= 1)
+                    })
+                });
+            live && day.join("14-call-jeveration.json").is_file()
+                && day.join("14-call-jeveration-input.json").is_file()
+        })
+        .unwrap_or_else(|| {
+            panic!(
+                "no dated T14 jeveration live probe and call receipt pair under {}",
+                t14_live_dir().display()
+            )
+        });
+
+    let probe = t14_read_json(&day.join("01-probe.json"));
+    let row = probe
+        .get("toolkits")
+        .and_then(Value::as_array)
+        .and_then(|rows| {
+            rows.iter()
+                .find(|row| row.get("key").and_then(Value::as_str) == Some("jeveration"))
+        })
+        .expect("the dated probe names jeveration");
+    assert_eq!(
+        row.get("probe").and_then(Value::as_str),
+        Some("live"),
+        "the jeveration probe is not live: {row}"
+    );
+    assert_eq!(
+        row.get("http_status").and_then(Value::as_u64),
+        Some(200),
+        "the jeveration probe did not answer 200: {row}"
+    );
+    assert_eq!(
+        row.get("service").and_then(Value::as_str),
+        Some("jeveration"),
+        "the jeveration toolkit dispatches to its BYO service: {row}"
+    );
+    assert!(
+        row.get("toolkit_version")
+            .and_then(Value::as_u64)
+            .is_some_and(|version| version >= 1),
+        "the jeveration probe names no pinned version: {row}"
+    );
+
+    let call = t14_read_json(&day.join("14-call-jeveration.json"));
+    assert!(
+        call.get("request_id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the live call carries no engine request id: {call}"
+    );
+    assert!(
+        call.get("duration_ms").and_then(Value::as_f64).is_some(),
+        "the live call carries no engine duration: {call}"
+    );
+    let output = call.get("output").expect("the live call carries an output");
+    assert!(
+        output
+            .get("image_b64")
+            .and_then(Value::as_str)
+            .is_some_and(|image| !image.is_empty()),
+        "the live call returned no rendered image: {output}"
+    );
+    assert_eq!(
+        output.get("width").and_then(Value::as_u64),
+        Some(512),
+        "the rendered image width is not 512: {output}"
+    );
+    assert_eq!(
+        output.get("height").and_then(Value::as_u64),
+        Some(512),
+        "the rendered image height is not 512: {output}"
+    );
+    assert!(
+        output
+            .get("seed")
+            .and_then(Value::as_i64)
+            .is_some_and(|seed| seed >= 0),
+        "the rendered image carries no seed: {output}"
+    );
+    assert_eq!(
+        output
+            .pointer("/document/content_type")
+            .and_then(Value::as_str),
+        Some("image/png"),
+        "the stored document is not the rendered PNG: {output}"
+    );
+    assert!(
+        output
+            .pointer("/document/id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the stored image document carries no id: {output}"
+    );
+    assert!(
+        output
+            .pointer("/document/size_bytes")
+            .and_then(Value::as_u64)
+            .is_some_and(|bytes| bytes > 0),
+        "the stored image document carries no positive size: {output}"
+    );
+
+    let input = t14_read_json(&day.join("14-call-jeveration-input.json"));
+    let payload = input
+        .get("input")
+        .expect("the recorded request carries its input payload");
+    assert!(
+        payload
+            .get("prompt")
+            .and_then(Value::as_str)
+            .is_some_and(|prompt| !prompt.trim().is_empty()),
+        "the recorded request carries no image prompt: {input}"
+    );
+    if let Some(seed) = payload.get("seed").and_then(Value::as_i64) {
+        assert_eq!(
+            output.get("seed").and_then(Value::as_i64),
+            Some(seed),
+            "the answer seed does not match the recorded request seed: {input}"
+        );
+    }
+
+    let manifest = conveyor_actions::toolkits::manifest::manifests()
+        .expect("the embedded toolkit manifests parse")
+        .iter()
+        .find(|manifest| manifest.key == "jeveration")
+        .expect("the jeveration manifest is embedded");
+    assert_eq!(
+        manifest.status, "published",
+        "the jeveration manifest is not published"
+    );
+    assert!(
+        manifest
+            .tools
+            .iter()
+            .any(|tool| tool.key == "text_to_image"
+                && tool.action == "media.jeveration_text_to_image"),
+        "the published toolkit no longer binds text_to_image: {manifest:?}"
+    );
+}
+
+/// @verify=JEVPUB-1.2 — the seed and T14 catalogue record jeveration as published, and the
+/// draft record no longer classifies it as a draft.
+#[test]
+fn jeveration_toolkit_publication_records_match_the_t14_catalogue() {
+    let manifest = conveyor_actions::toolkits::manifest::manifests()
+        .expect("the embedded toolkit manifests parse")
+        .iter()
+        .find(|manifest| manifest.key == "jeveration")
+        .expect("the jeveration manifest is embedded");
+    assert_eq!(
+        manifest.status, "published",
+        "seed/toolkits/jeveration.json is not published"
+    );
+
+    let catalogue: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/evidence/t14/toolkit-catalogue.json"
+    )))
+    .expect("the T14 catalogue is JSON");
+    let entry = catalogue
+        .get("entries")
+        .and_then(Value::as_array)
+        .and_then(|entries| {
+            entries
+                .iter()
+                .find(|entry| entry.get("subject").and_then(Value::as_str) == Some("jeveration"))
+        })
+        .expect("the T14 catalogue records jeveration");
+    assert_eq!(
+        entry.get("status").and_then(Value::as_str),
+        Some("published"),
+        "the catalogue does not record jeveration as published: {entry}"
+    );
+    assert_eq!(
+        entry.get("toolkit").and_then(Value::as_str),
+        Some("jeveration"),
+        "the catalogue entry names the wrong toolkit: {entry}"
+    );
+
+    let drafts: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/evidence/t14/estate-toolkit-drafts.json"
+    )))
+    .expect("the T14 draft record is JSON");
+    assert!(
+        !drafts
+            .get("drafts")
+            .and_then(Value::as_array)
+            .expect("the draft record carries drafts")
+            .iter()
+            .any(|row| row.get("toolkit").and_then(Value::as_str) == Some("jeveration")),
+        "the draft record still classifies the published jeveration toolkit as a draft"
+    );
+}

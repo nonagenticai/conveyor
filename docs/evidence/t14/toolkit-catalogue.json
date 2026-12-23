@@ -216,11 +216,11 @@
     },
     {
       "subject": "jeveration",
-      "status": "draft",
+      "status": "published",
       "toolkit": "jeveration",
-      "governing_decision": "#3200 declares the Jeveration text-to-image model host toolkit draft until the T14 live probe and one recorded live call exist",
-      "carried_by": "seed/toolkits/jeveration.json (draft; text_to_image -> media.jeveration_text_to_image)",
-      "evidence": "seed/toolkits/jeveration.json:9; crates/actions/src/toolkits/manifest.rs:109"
+      "governing_decision": "#3200 declares the Jeveration text-to-image model host toolkit draft; #3439 publishes it with its dated T14 live probe and one recorded live call",
+      "carried_by": "seed/toolkits/jeveration.json (published; text_to_image -> media.jeveration_text_to_image)",
+      "evidence": "seed/toolkits/jeveration.json:9; docs/evidence/t14/live/2026-12-22/01-probe.json; docs/evidence/t14/live/2026-12-22/14-call-jeveration.json; crates/actions/tests/jeveration_text_to_image.rs::jeveration_toolkit_live_probe_and_call_receipts_are_content_verified"
     }
   ]
 }

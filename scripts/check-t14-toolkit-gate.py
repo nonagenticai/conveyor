@@ -126,6 +126,7 @@ EXPECTED_EXTERNAL_TOOL: dict[str, str] = {
     "unlimited_svg": "unlimited_svg.generate",
     "lean4": "lean4.check",
     "github": "github.issues_get",
+    "jeveration": "jeveration.text_to_image",
 }
 
 #: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
@@ -652,6 +653,23 @@ def _external_success_problems(answer: dict, key: str, add) -> None:
             add("destination answer has no GitHub issue title")
         if not _nonempty_str(answer.get("state")):
             add("destination answer has no GitHub issue state")
+    elif key == "jeveration":
+        if not _nonempty_str(answer.get("image_b64")):
+            add("destination answer has no base64 rendered image")
+        for field in ("width", "height"):
+            if not _is_int(answer.get(field)) or answer.get(field, 0) <= 0:
+                add(f"destination answer has no positive {field}")
+        document = answer.get("document")
+        if not isinstance(document, dict):
+            add("destination answer has no stored image document")
+        else:
+            if document.get("content_type") != "image/png":
+                add("destination answer has no stored image/png document")
+            if not _nonempty_str(document.get("id")):
+                add("destination answer has no stored document id")
+        seed = answer.get("seed")
+        if not _is_int(seed) or seed < 0:
+            add("destination answer has no non-negative seed")
 
 
 def _external_request_problems(manifest: dict, answer: dict, req: dict, payload: dict, add) -> None:
@@ -721,6 +739,15 @@ def _external_request_problems(manifest: dict, answer: dict, req: dict, payload:
     elif key == "lean4":
         if not _nonempty_str(payload.get("source")):
             add("recorded request carries no Lean source")
+    elif key == "jeveration":
+        if not _nonempty_str(payload.get("prompt")):
+            add("recorded request carries no image prompt")
+        if "seed" in payload:
+            seed = payload.get("seed")
+            if not _is_int(seed) or seed < 0:
+                add("recorded request seed is not a non-negative integer")
+            elif _is_int(answer.get("seed")) and answer.get("seed") != seed:
+                add(f"recorded request seed {seed} does not match answer seed {answer.get('seed')}")
     elif key == "github":
         op = payload.get("op")
         if not _nonempty_str(op) or op not in declared_tools:

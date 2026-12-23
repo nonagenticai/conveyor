@@ -840,10 +840,11 @@ fn coding_toolkit_round3() {
     }
 }
 
-/// @verify=JEVT2I.P3.1 — the embedded jeveration toolkit ships as a draft beside the image host
-/// toolkit and maps its one tool to media.jeveration_text_to_image.
+/// @verify=JEVT2I.P3.1 — the embedded jeveration toolkit ships beside the image host toolkit
+/// and maps its one tool to media.jeveration_text_to_image. #3200 declared it draft; #3439
+/// publishes it with its dated T14 live probe and one recorded live call.
 #[test]
-fn a_draft_jeveration_toolkit_is_embedded() {
+fn the_published_jeveration_toolkit_is_embedded() {
     let manifests =
         conveyor_actions::toolkits::manifest::manifests().expect("the embedded manifests validate");
     let toolkit = manifests
@@ -852,8 +853,8 @@ fn a_draft_jeveration_toolkit_is_embedded() {
         .expect("the jeveration toolkit is embedded");
     assert_eq!(toolkit.service, "jeveration");
     assert_eq!(
-        toolkit.status, "draft",
-        "the toolkit stays draft until the T14 live probe and one recorded live call exist"
+        toolkit.status, "published",
+        "the toolkit is published by #3439 with its T14 live probe and one recorded live call"
     );
     assert_eq!(toolkit.auth_adapter, "none");
     assert!(toolkit.licence_app.is_none());

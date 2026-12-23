@@ -3269,9 +3269,9 @@ fn media_surface(service: &str) -> Option<(&'static str, &'static str)> {
         crate::integrations::imagegen::SERVICE => {
             Some((crate::integrations::imagegen::SERVICE, "image"))
         }
-        // One text-to-image render is one image unit on the `jeveration` surface. Migration 0269
-        // prices that surface at $0.04 per image (owner decision 2026-12-22), so the report
-        // derives the cost at read time; a render whose unit cannot be measured stays unpriced.
+        // One text-to-image render is one image unit on the `jeveration` surface. No
+        // `commercial_price` row exists for `jeveration` at this baseline, so the report counts
+        // those ledger rows as unpriced, never as $0; adding a rate is a commercial decision.
         crate::integrations::jeveration::SERVICE => {
             Some((crate::integrations::jeveration::SERVICE, "image"))
         }
