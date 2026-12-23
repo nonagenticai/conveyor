@@ -254,7 +254,9 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         {
             Ok(sink) => std::sync::Arc::new(sink),
             Err(error) => {
-                tracing::warn!(%error, "metering is configured but Redis is unreachable; cost events are dropped");
+                // `connect` is lazy, so this arm is a malformed URL/config error. A Redis that is
+                // merely down at boot keeps the real sink, which reconnects on the next emit.
+                tracing::warn!(%error, "metering is configured but the Redis URL is invalid; cost events are dropped");
                 std::sync::Arc::new(conveyor_inference_router::metering::NoopCostSink)
             }
         },

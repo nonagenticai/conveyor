@@ -22,6 +22,10 @@
 //! [`crate::metrics::record_unrouted`]), so "no cost event" is a stated, counted outcome rather
 //! than an unexplained absence.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
 use crate::provider::BoxFuture;
 
 /// The fixed decimal the reference sends (`0.00000000`), never a float.
@@ -164,45 +168,141 @@ impl CostEvent {
     }
 }
 
+/// Bounded wall-clock time one cost event may spend on the Redis round trip, connect retries
+/// included. Beyond this the event is dropped and the caller's failed-write counter records it, so
+/// a hung Redis socket cannot stall the telemetry writer or a streaming finaliser.
+pub const COST_WRITE_TIMEOUT: Duration = Duration::from_secs(1);
+
+const CONNECTION_RETRY_MIN_DELAY: Duration = Duration::from_millis(100);
+const CONNECTION_RETRY_MAX_DELAY: Duration = Duration::from_secs(2);
+const CONNECTION_RETRIES: usize = 3;
+const CONNECTION_TIMEOUT: Duration = Duration::from_secs(1);
+const RESPONSE_TIMEOUT: Duration = Duration::from_millis(500);
+
+/// One `XADD` attempt against a cost stream.
+///
+/// A seam so the sink's reconnect, timeout and log-transition behaviour is testable without a live
+/// Redis; production uses [`RedisWriter`] over a `ConnectionManager`.
+trait CostWriter: Send + Sync {
+    fn write<'a>(
+        &'a self,
+        stream: &'a str,
+        fields: &'a [(&'static str, String)],
+    ) -> BoxFuture<'a, Result<(), redis::RedisError>>;
+}
+
+struct RedisWriter {
+    manager: redis::aio::ConnectionManager,
+}
+
+impl CostWriter for RedisWriter {
+    fn write<'a>(
+        &'a self,
+        stream: &'a str,
+        fields: &'a [(&'static str, String)],
+    ) -> BoxFuture<'a, Result<(), redis::RedisError>> {
+        Box::pin(async move {
+            // Raw command, not `xadd_maxlen`: the argument order is the reference's and does not
+            // move when the client crate changes its helper signature.
+            let mut command = redis::cmd("XADD");
+            command
+                .arg(stream)
+                .arg("MAXLEN")
+                .arg("~")
+                .arg(100_000_i64)
+                .arg("*");
+            for (field, value) in fields {
+                command.arg(*field).arg(value);
+            }
+            let mut manager = self.manager.clone();
+            let result: Result<String, redis::RedisError> = command.query_async(&mut manager).await;
+            result.map(|_| ())
+        })
+    }
+}
+
 /// The Redis writer: `XADD <stream> MAXLEN ~100000 * <fields…>`.
 ///
 /// Fire-and-forget by contract — the reference never fails a request because metering failed, and
-/// neither does this. A write error is logged and dropped.
+/// neither does this. A write error is logged once on the healthy → failed transition and dropped;
+/// the connection manager re-establishes the socket in the background and the next emit after
+/// Redis is reachable is delivered, so one connection drop no longer disables cost writes until the
+/// pod restarts. `connect` is lazy: a Redis outage at boot leaves the real sink installed and
+/// recoverable instead of permanently replacing it with `NoopCostSink`.
 pub struct RedisCostSink {
-    connection: redis::aio::MultiplexedConnection,
+    writer: Arc<dyn CostWriter>,
     stream: String,
+    write_timeout: Duration,
+    healthy: AtomicBool,
 }
 
 impl RedisCostSink {
     pub async fn connect(url: &str, stream: String) -> Result<Self, redis::RedisError> {
         let client = redis::Client::open(url)?;
-        let connection = client.get_multiplexed_async_connection().await?;
-        Ok(Self { connection, stream })
+        let config = redis::aio::ConnectionManagerConfig::new()
+            .set_min_delay(CONNECTION_RETRY_MIN_DELAY)
+            .set_max_delay(CONNECTION_RETRY_MAX_DELAY)
+            .set_number_of_retries(CONNECTION_RETRIES)
+            .set_connection_timeout(Some(CONNECTION_TIMEOUT))
+            .set_response_timeout(Some(RESPONSE_TIMEOUT));
+        // Lazy: the first emit triggers the connection, so a malformed URL is the only error here
+        // and a momentarily unreachable Redis is not.
+        let manager = redis::aio::ConnectionManager::new_lazy_with_config(client, config)?;
+        Ok(Self::new(
+            Arc::new(RedisWriter { manager }),
+            stream,
+            COST_WRITE_TIMEOUT,
+        ))
+    }
+
+    fn new(writer: Arc<dyn CostWriter>, stream: String, write_timeout: Duration) -> Self {
+        Self {
+            writer,
+            stream,
+            write_timeout,
+            healthy: AtomicBool::new(true),
+        }
+    }
+
+    /// Records one emit outcome and returns whether it changed the healthy/failed state; callers
+    /// log only on a change, so an outage costs one warning rather than one per event.
+    fn record_outcome(&self, delivered: bool) -> bool {
+        self.healthy.swap(delivered, Ordering::Relaxed) != delivered
     }
 }
 
 impl CostSink for RedisCostSink {
     fn emit<'a>(&'a self, event: &'a CostEvent) -> BoxFuture<'a, bool> {
         Box::pin(async move {
-            // Raw command, not `xadd_maxlen`: the argument order is the reference's and does not
-            // move when the client crate changes its helper signature.
-            let mut command = redis::cmd("XADD");
-            command
-                .arg(&self.stream)
-                .arg("MAXLEN")
-                .arg("~")
-                .arg(100_000_i64)
-                .arg("*");
-            for (field, value) in event.field_pairs() {
-                command.arg(field).arg(value);
-            }
-            let mut connection = self.connection.clone();
-            let result: Result<String, redis::RedisError> =
-                command.query_async(&mut connection).await;
-            match result {
-                Ok(_) => true,
-                Err(error) => {
-                    tracing::warn!(%error, stream = %self.stream, "cost event was not written");
+            let fields = event.field_pairs();
+            let attempt =
+                tokio::time::timeout(self.write_timeout, self.writer.write(&self.stream, &fields))
+                    .await;
+            match attempt {
+                Ok(Ok(())) => {
+                    if self.record_outcome(true) {
+                        tracing::info!(stream = %self.stream, "cost event sink recovered");
+                    }
+                    true
+                }
+                Ok(Err(error)) => {
+                    if self.record_outcome(false) {
+                        tracing::warn!(
+                            %error,
+                            stream = %self.stream,
+                            "cost event was not written; the next emit reconnects"
+                        );
+                    }
+                    false
+                }
+                Err(_elapsed) => {
+                    if self.record_outcome(false) {
+                        tracing::warn!(
+                            stream = %self.stream,
+                            timeout_ms = self.write_timeout.as_millis() as u64,
+                            "cost event write timed out; the next emit reconnects"
+                        );
+                    }
                     false
                 }
             }
@@ -286,7 +386,208 @@ pub fn tenant_id_rejection_reason(value: &str) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{licence_is_absent, tenant_id_rejection_reason, tenant_is_unattributed};
+    use super::{
+        CostEvent, CostSink, CostWriter, RedisCostSink, licence_is_absent,
+        tenant_id_rejection_reason, tenant_is_unattributed,
+    };
+    use crate::provider::BoxFuture;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+    use tracing_subscriber::fmt::MakeWriter;
+
+    fn sample_event() -> CostEvent {
+        CostEvent::default()
+    }
+
+    fn connection_lost() -> Result<(), redis::RedisError> {
+        Err(redis::RedisError::from((
+            redis::ErrorKind::Io,
+            "connection lost",
+        )))
+    }
+
+    struct ScriptedWriter {
+        outcomes: Mutex<Vec<Result<(), redis::RedisError>>>,
+        calls: AtomicUsize,
+    }
+
+    impl ScriptedWriter {
+        fn new(outcomes: Vec<Result<(), redis::RedisError>>) -> Arc<Self> {
+            Arc::new(Self {
+                outcomes: Mutex::new(outcomes),
+                calls: AtomicUsize::new(0),
+            })
+        }
+    }
+
+    impl CostWriter for ScriptedWriter {
+        fn write<'a>(
+            &'a self,
+            _stream: &'a str,
+            _fields: &'a [(&'static str, String)],
+        ) -> BoxFuture<'a, Result<(), redis::RedisError>> {
+            Box::pin(async move {
+                self.calls.fetch_add(1, Ordering::SeqCst);
+                let mut outcomes = self.outcomes.lock().expect("scripted outcomes");
+                if outcomes.is_empty() {
+                    Ok(())
+                } else {
+                    outcomes.remove(0)
+                }
+            })
+        }
+    }
+
+    struct PendingWriter;
+
+    impl CostWriter for PendingWriter {
+        fn write<'a>(
+            &'a self,
+            _stream: &'a str,
+            _fields: &'a [(&'static str, String)],
+        ) -> BoxFuture<'a, Result<(), redis::RedisError>> {
+            Box::pin(std::future::pending())
+        }
+    }
+
+    #[tokio::test]
+    async fn reconnects_after_io_error() {
+        let writer = ScriptedWriter::new(vec![connection_lost(), Ok(())]);
+        let sink = RedisCostSink::new(
+            writer.clone(),
+            "billing:costs".to_owned(),
+            Duration::from_millis(100),
+        );
+        let event = sample_event();
+        assert!(
+            !sink.emit(&event).await,
+            "the emit that hits the lost connection reports failure"
+        );
+        assert!(
+            sink.emit(&event).await,
+            "the next emit after Redis is reachable is delivered"
+        );
+        assert_eq!(
+            writer.calls.load(Ordering::SeqCst),
+            2,
+            "the sink attempts the write again on the next emit instead of caching the failure"
+        );
+    }
+
+    #[tokio::test]
+    async fn connect_stays_lazy_when_redis_is_down() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("ephemeral port");
+        let port = listener.local_addr().expect("bound address").port();
+        drop(listener);
+        let sink = RedisCostSink::connect(
+            &format!("redis://127.0.0.1:{port}/"),
+            "billing:costs".to_owned(),
+        )
+        .await
+        .expect("connect is lazy: an unreachable Redis does not fail it");
+        let started = Instant::now();
+        assert!(
+            !sink.emit(&sample_event()).await,
+            "the emit fails while Redis is unreachable"
+        );
+        assert!(
+            started.elapsed() < Duration::from_secs(4),
+            "a failed emit stays bounded by the write timeout"
+        );
+    }
+
+    #[tokio::test]
+    async fn emit_times_out_on_a_hung_connection() {
+        let sink = RedisCostSink::new(
+            Arc::new(PendingWriter),
+            "billing:costs".to_owned(),
+            Duration::from_millis(50),
+        );
+        let started = Instant::now();
+        assert!(
+            !sink.emit(&sample_event()).await,
+            "a hung write reports failure"
+        );
+        let elapsed = started.elapsed();
+        assert!(
+            elapsed >= Duration::from_millis(40),
+            "the timeout is awaited: {elapsed:?}"
+        );
+        assert!(
+            elapsed < Duration::from_secs(1),
+            "the emit returns promptly: {elapsed:?}"
+        );
+    }
+
+    #[derive(Clone, Default)]
+    struct LogBuffer(Arc<Mutex<Vec<u8>>>);
+
+    impl LogBuffer {
+        fn text(&self) -> String {
+            String::from_utf8_lossy(&self.0.lock().expect("log buffer")).to_string()
+        }
+    }
+
+    struct LogWriter(Arc<Mutex<Vec<u8>>>);
+
+    impl std::io::Write for LogWriter {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().expect("log buffer").extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl<'a> MakeWriter<'a> for LogBuffer {
+        type Writer = LogWriter;
+
+        fn make_writer(&'a self) -> Self::Writer {
+            LogWriter(self.0.clone())
+        }
+    }
+
+    #[tokio::test]
+    async fn logs_failure_once_per_transition() {
+        let buffer = LogBuffer::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(buffer.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::INFO)
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        let mut outcomes = vec![connection_lost(); 11];
+        outcomes.push(Ok(()));
+        let writer = ScriptedWriter::new(outcomes);
+        let sink = RedisCostSink::new(
+            writer,
+            "billing:costs".to_owned(),
+            Duration::from_millis(100),
+        );
+        for _ in 0..11 {
+            assert!(!sink.emit(&sample_event()).await);
+        }
+        assert!(
+            sink.emit(&sample_event()).await,
+            "the recovery emit is delivered"
+        );
+
+        let text = buffer.text();
+        assert_eq!(
+            text.matches("cost event was not written").count(),
+            1,
+            "an outage logs one warning, not one per event:\n{text}"
+        );
+        assert_eq!(
+            text.matches("cost event sink recovered").count(),
+            1,
+            "the first success after a failure logs one recovery line:\n{text}"
+        );
+    }
 
     #[test]
     fn licence_is_absent_covers_the_reference_three_ways() {
