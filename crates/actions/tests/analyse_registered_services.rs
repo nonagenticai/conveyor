@@ -28,8 +28,8 @@ use uuid::Uuid;
 const PNG_BYTES: &[u8] = b"\x89PNG\r\n\x1a\nconveyor-vision-fixture";
 const PDF_BYTES: &[u8] = b"%PDF-1.7\nconveyor-ocr-fixture\n%%EOF\n";
 const SVG_BYTES: &[u8] = b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
-const VISION_DEFAULT_MODEL: &str = "mlx-community/Qwen2-VL-2B-Instruct-4bit";
-const OCR_DEFAULT_MODEL: &str = "mlx-community/PaddleOCR-VL-1.5-bf16";
+const VISION_MODEL: &str = "mlx-community/Qwen2-VL-2B-Instruct-4bit";
+const OCR_MODEL: &str = "mlx-community/PaddleOCR-VL-1.5-bf16";
 
 fn b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -262,7 +262,7 @@ fn vision_reply() -> Value {
     json!({
         "id": "chatcmpl-stub",
         "object": "chat.completion",
-        "model": VISION_DEFAULT_MODEL,
+        "model": VISION_MODEL,
         "choices": [{
             "index": 0,
             "message": {"role": "assistant", "content": "a cat"},
@@ -274,7 +274,7 @@ fn vision_reply() -> Value {
 
 fn ocr_reply() -> Value {
     json!({
-        "model": OCR_DEFAULT_MODEL,
+        "model": OCR_MODEL,
         "pages": [{
             "index": 0,
             "markdown": "extracted text",
@@ -323,7 +323,14 @@ async fn the_tenant_vlm_receives_the_call_and_the_bearer() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reply = vision_reply();
     let stub = Marker::start(reply.clone()).await;
-    register(&pg, seeded.tenant, "vlm", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "vlm",
+        &stub.base,
+        Some(json!({"model": VISION_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "vlm.token", "vlm-tenant-token").await;
     let document_id = create_document(&pg, &seeded, "image/png", PNG_BYTES).await;
     let prompt = "what is in this image?";
@@ -360,7 +367,7 @@ async fn the_tenant_vlm_receives_the_call_and_the_bearer() {
     );
     assert_eq!(
         stub.body(),
-        vision_expected(prompt, "image/png", PNG_BYTES, VISION_DEFAULT_MODEL),
+        vision_expected(prompt, "image/png", PNG_BYTES, VISION_MODEL),
         "the stored document and prompt are translated to chat completions"
     );
     assert_eq!(
@@ -371,7 +378,7 @@ async fn the_tenant_vlm_receives_the_call_and_the_bearer() {
 
 /// @verify=VLMOCR.P1.2 — the registered settings.model selects the vision model.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn vision_settings_model_overrides_default() {
+async fn vision_settings_model_selects_the_model() {
     support::init_s09_env();
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -407,7 +414,7 @@ async fn vision_settings_model_overrides_default() {
     assert_eq!(
         stub.body(),
         vision_expected("describe", "image/png", PNG_BYTES, "custom-vision-model"),
-        "settings.model replaces the default model in the request body"
+        "settings.model selects the model in the request body"
     );
 }
 
@@ -418,7 +425,14 @@ async fn vision_unknown_document_is_refused_before_the_call() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = Marker::start(vision_reply()).await;
-    register(&pg, seeded.tenant, "vlm", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "vlm",
+        &stub.base,
+        Some(json!({"model": VISION_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "vlm.token", "vlm-tenant-token").await;
 
     let error = conveyor_actions::invoke(
@@ -447,7 +461,14 @@ async fn vision_rejects_non_image_document_before_the_call() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = Marker::start(vision_reply()).await;
-    register(&pg, seeded.tenant, "vlm", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "vlm",
+        &stub.base,
+        Some(json!({"model": VISION_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "vlm.token", "vlm-tenant-token").await;
     let document_id = create_document(&pg, &seeded, "image/svg+xml", SVG_BYTES).await;
 
@@ -482,7 +503,14 @@ async fn vision_upstream_failure_is_mapped() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let marker = "upstream-secret-marker";
     let refusing = Marker::start_with_status(422, json!({"detail": marker})).await;
-    register(&pg, seeded.tenant, "vlm", &refusing.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "vlm",
+        &refusing.base,
+        Some(json!({"model": VISION_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "vlm.token", "vlm-tenant-token").await;
     let document_id = create_document(&pg, &seeded, "image/png", PNG_BYTES).await;
 
@@ -509,7 +537,14 @@ async fn vision_upstream_failure_is_mapped() {
     assert_eq!(refusing.hits(), 1, "the provider answered the call");
 
     let failing = Marker::start_with_status(500, json!({"detail": marker})).await;
-    register(&pg, seeded.tenant, "vlm", &failing.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "vlm",
+        &failing.base,
+        Some(json!({"model": VISION_MODEL})),
+    )
+    .await;
     let failed = conveyor_actions::invoke(
         &pg.runtime,
         conveyor_actions::registry(),
@@ -543,7 +578,14 @@ async fn the_tenant_ocr_receives_the_document_and_the_bearer() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reply = ocr_reply();
     let stub = Marker::start(reply.clone()).await;
-    register(&pg, seeded.tenant, "ocr", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "ocr",
+        &stub.base,
+        Some(json!({"model": OCR_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "ocr.token", "ocr-tenant-token").await;
     let document_id = create_document(&pg, &seeded, "image/png", PNG_BYTES).await;
 
@@ -579,7 +621,7 @@ async fn the_tenant_ocr_receives_the_document_and_the_bearer() {
     );
     assert_eq!(
         stub.body(),
-        ocr_expected("image/png", PNG_BYTES, OCR_DEFAULT_MODEL),
+        ocr_expected("image/png", PNG_BYTES, OCR_MODEL),
         "the stored image is translated to the OCR image_url contract"
     );
     assert_eq!(outcome.body["output"], reply);
@@ -593,7 +635,14 @@ async fn ocr_pdf_request_uses_document_url() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reply = ocr_reply();
     let stub = Marker::start(reply.clone()).await;
-    register(&pg, seeded.tenant, "ocr", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "ocr",
+        &stub.base,
+        Some(json!({"model": OCR_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "ocr.token", "ocr-tenant-token").await;
     let document_id = create_document(&pg, &seeded, "application/pdf", PDF_BYTES).await;
 
@@ -615,7 +664,7 @@ async fn ocr_pdf_request_uses_document_url() {
     assert_eq!(stub.hits(), 1);
     assert_eq!(
         stub.body(),
-        ocr_expected("application/pdf", PDF_BYTES, OCR_DEFAULT_MODEL),
+        ocr_expected("application/pdf", PDF_BYTES, OCR_MODEL),
         "a PDF uses document.type document_url with the PDF data URI"
     );
     assert_eq!(stub.body()["document"]["type"], "document_url");
@@ -623,7 +672,7 @@ async fn ocr_pdf_request_uses_document_url() {
 
 /// @verify=VLMOCR.P2.3 — the registered settings.model selects the OCR model.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn ocr_settings_model_overrides_default() {
+async fn ocr_settings_model_selects_the_model() {
     support::init_s09_env();
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -659,7 +708,7 @@ async fn ocr_settings_model_overrides_default() {
     assert_eq!(
         stub.body(),
         ocr_expected("image/png", PNG_BYTES, "custom-ocr-model"),
-        "settings.model replaces the default model in the request body"
+        "settings.model selects the model in the request body"
     );
 }
 
@@ -670,7 +719,14 @@ async fn ocr_unknown_document_is_refused_before_the_call() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = Marker::start(ocr_reply()).await;
-    register(&pg, seeded.tenant, "ocr", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "ocr",
+        &stub.base,
+        Some(json!({"model": OCR_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "ocr.token", "ocr-tenant-token").await;
 
     let error = conveyor_actions::invoke(
@@ -699,7 +755,14 @@ async fn ocr_rejects_non_ocr_document_before_the_call() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = Marker::start(ocr_reply()).await;
-    register(&pg, seeded.tenant, "ocr", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "ocr",
+        &stub.base,
+        Some(json!({"model": OCR_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "ocr.token", "ocr-tenant-token").await;
     let document_id = create_document(&pg, &seeded, "text/plain", b"plain text").await;
 
@@ -734,7 +797,14 @@ async fn ocr_upstream_failure_is_mapped() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let marker = "upstream-secret-marker";
     let refusing = Marker::start_with_status(422, json!({"detail": marker})).await;
-    register(&pg, seeded.tenant, "ocr", &refusing.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "ocr",
+        &refusing.base,
+        Some(json!({"model": OCR_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "ocr.token", "ocr-tenant-token").await;
     let document_id = create_document(&pg, &seeded, "image/png", PNG_BYTES).await;
 
@@ -761,7 +831,14 @@ async fn ocr_upstream_failure_is_mapped() {
     assert_eq!(refusing.hits(), 1, "the provider answered the call");
 
     let failing = Marker::start_with_status(503, json!({"detail": marker})).await;
-    register(&pg, seeded.tenant, "ocr", &failing.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "ocr",
+        &failing.base,
+        Some(json!({"model": OCR_MODEL})),
+    )
+    .await;
     let failed = conveyor_actions::invoke(
         &pg.runtime,
         conveyor_actions::registry(),
@@ -859,7 +936,14 @@ async fn the_alias_wins_over_the_tenant_token() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reply = vision_reply();
     let stub = Marker::start(reply.clone()).await;
-    register(&pg, seeded.tenant, "vlm", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "vlm",
+        &stub.base,
+        Some(json!({"model": VISION_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "vlm.token", "tenant-token").await;
     seal(&pg, seeded.tenant, "run.alias", "alias-token").await;
     let document_id = create_document(&pg, &seeded, "image/png", PNG_BYTES).await;
@@ -887,7 +971,7 @@ async fn the_alias_wins_over_the_tenant_token() {
     );
     assert_eq!(
         stub.body(),
-        vision_expected("hi", "image/png", PNG_BYTES, VISION_DEFAULT_MODEL)
+        vision_expected("hi", "image/png", PNG_BYTES, VISION_MODEL)
     );
 }
 
@@ -900,7 +984,14 @@ async fn the_credential_is_never_echoed() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reply = vision_reply();
     let stub = Marker::start(reply.clone()).await;
-    register(&pg, seeded.tenant, "vlm", &stub.base, None).await;
+    register(
+        &pg,
+        seeded.tenant,
+        "vlm",
+        &stub.base,
+        Some(json!({"model": VISION_MODEL})),
+    )
+    .await;
     seal(&pg, seeded.tenant, "vlm.token", "secret-vlm-token-value").await;
     let document_id = create_document(&pg, &seeded, "image/png", PNG_BYTES).await;
 
@@ -1037,6 +1128,63 @@ async fn malformed_model_setting_is_refused_before_the_call() {
     assert_eq!(blank.status, 422, "{}", blank.detail);
     assert_eq!(blank.errors[0].field, "settings.model");
     assert_eq!(blank.errors[0].code, "invalid_setting");
+
+    assert_eq!(stub.hits(), 0, "refused before any provider call");
+}
+
+/// A raw vlm/ocr registration with NULL or missing `settings.model` is refused typed with zero
+/// upstream hits — there is no platform default model.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn missing_model_setting_is_refused_before_the_call() {
+    support::init_s09_env();
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = Marker::start(vision_reply()).await;
+    // vlm carries NULL settings (no model at all); ocr carries an empty settings object (no
+    // model key).
+    register(&pg, seeded.tenant, "vlm", &stub.base, None).await;
+    register(&pg, seeded.tenant, "ocr", &stub.base, Some(json!({}))).await;
+    seal(&pg, seeded.tenant, "vlm.token", "vlm-tenant-token").await;
+    seal(&pg, seeded.tenant, "ocr.token", "ocr-tenant-token").await;
+    let document_id = create_document(&pg, &seeded, "image/png", PNG_BYTES).await;
+
+    let vision = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            "analyse.vision",
+            seeded.user_id,
+            json!({"document_id": document_id, "prompt": "hi"}),
+            None,
+        ),
+    )
+    .await
+    .expect_err("a vlm registration without a model must refuse");
+    assert_eq!(vision.status, 422, "{}", vision.detail);
+    assert_eq!(vision.code, "action-invalid-input");
+    assert_eq!(vision.errors.len(), 1, "{:?}", vision.errors);
+    assert_eq!(vision.errors[0].field, "settings.model");
+    assert_eq!(vision.errors[0].code, "invalid_setting");
+
+    let ocr = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            "analyse.ocr",
+            seeded.user_id,
+            json!({"document_id": document_id}),
+            None,
+        ),
+    )
+    .await
+    .expect_err("an ocr registration without a model must refuse");
+    assert_eq!(ocr.status, 422, "{}", ocr.detail);
+    assert_eq!(ocr.code, "action-invalid-input");
+    assert_eq!(ocr.errors.len(), 1, "{:?}", ocr.errors);
+    assert_eq!(ocr.errors[0].field, "settings.model");
+    assert_eq!(ocr.errors[0].code, "invalid_setting");
 
     assert_eq!(stub.hits(), 0, "refused before any provider call");
 }

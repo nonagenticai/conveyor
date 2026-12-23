@@ -638,6 +638,21 @@ fn canonical_secret_names_are_managed() {
         UpstreamService::Laya.managed_secrets()[0],
         service::credential_name(service::DECISION_MODEL)
     );
+    assert_eq!(
+        UpstreamService::Strata.managed_secrets(),
+        &["strata_rag.token"][..],
+        "the retrieval Strata row is the canonical strata_rag.token row"
+    );
+    assert_eq!(
+        UpstreamService::Strata.managed_secrets()[0],
+        service::credential_name("strata_rag")
+    );
+    assert!(
+        !UpstreamService::Strata
+            .managed_secrets()
+            .contains(&"strata.token"),
+        "the legacy strata.token row is never managed"
+    );
 }
 
 /// @verify=UPSTREAM-REFRESH.P1.1 — the service vocabulary names each sealed secret, app and
@@ -654,7 +669,12 @@ fn each_upstream_names_its_secret_and_app() {
             false,
         ),
         (UpstreamService::Speech, "speech.token", "speech", false),
-        (UpstreamService::Strata, "strata.token", "strata-rag", false),
+        (
+            UpstreamService::Strata,
+            "strata_rag.token",
+            "strata-rag",
+            false,
+        ),
         (UpstreamService::Lean4, "lean4.token", "lean4-prover", false),
         (
             UpstreamService::ImageGen,
@@ -818,5 +838,84 @@ async fn each_new_service_mints_on_the_active_conveyor_licence_under_its_own_sec
             "tts.token".to_owned(),
             "vlm.token".to_owned(),
         ]
+    );
+}
+
+/// The Strata upstream token fills the canonical `strata_rag.token` row that the uniform strata
+/// dependency rule reads under the deployment URL.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn filling_strata_seals_the_canonical_row_and_resolves_its_token() {
+    init_env();
+    let db = common::TestDb::fresh().await;
+    let tenant = tenant(&db, "tok-strata").await;
+    let tenant_id = TenantId::from_uuid(tenant).expect("tenant id");
+
+    let filled = fill(
+        &db.super_pool,
+        MintClients::default(),
+        "tok-strata",
+        UpstreamService::Strata,
+        TokenSource::Byo(b"byo-strata-token".to_vec()),
+    )
+    .await
+    .expect("seal the strata BYO token");
+
+    assert_eq!(filled.secret, "strata_rag.token");
+    assert_eq!(filled.secrets, &["strata_rag.token"][..]);
+    assert_eq!(filled.source, "byo");
+    assert_eq!(
+        open(&db, tenant, "strata_rag.token").await,
+        b"byo-strata-token"
+    );
+    let names: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM secret WHERE tenant_id = $1 ORDER BY name")
+            .bind(tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("list the tenant's secrets");
+    assert_eq!(names, vec!["strata_rag.token".to_owned()]);
+    assert!(
+        !names.iter().any(|name| name == "strata.token"),
+        "the legacy strata.token row is never written"
+    );
+    let report = format!("{filled:?}");
+    assert!(!report.contains("byo-strata-token"), "{report}");
+
+    // A deployment URL plus that canonical tenant secret resolves to the filled token.
+    let env_key = "CONVEYOR_EXTERNAL_STRATA_RAG_URL";
+    let previous = std::env::var(env_key).ok();
+    // SAFETY: `upstream_tokens.rs` is its own test binary and no sibling test reads this
+    // variable; the previous value is restored before the test returns.
+    unsafe { std::env::set_var(env_key, "https://deployment-rag.internal:8092") };
+    let resolved = {
+        let mut tx = store::begin_scoped(&db.runtime, tenant_id)
+            .await
+            .expect("scope the dependency read");
+        let dependency =
+            conveyor_actions::integrations::strata_dependency::resolve_strata_dependency(
+                &mut tx,
+                tenant_id,
+                conveyor_actions::integrations::strata_dependency::StrataService::Rag,
+                None,
+            )
+            .await;
+        let _ = tx.rollback().await;
+        dependency
+    };
+    match previous {
+        Some(value) => unsafe { std::env::set_var(env_key, value) },
+        None => unsafe { std::env::remove_var(env_key) },
+    }
+    let dependency =
+        resolved.expect("the filled strata_rag.token resolves under the deployment URL");
+    assert_eq!(dependency.base_url, "https://deployment-rag.internal:8092");
+    assert_eq!(dependency.token, "byo-strata-token");
+    assert_eq!(
+        dependency.token_origin,
+        conveyor_actions::integrations::strata_dependency::TokenOrigin::TenantSecret
+    );
+    assert_eq!(
+        dependency.url_origin,
+        conveyor_actions::integrations::strata_dependency::UrlOrigin::Environment(env_key)
     );
 }

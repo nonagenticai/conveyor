@@ -46,8 +46,8 @@ use uuid::Uuid;
 
 /// The sealed secret the speech toolkit's binding names when it overrides the shared licence.
 pub const SPEECH_TOKEN_SECRET: &str = "speech.token";
-/// The sealed secret the retrieval toolkit's binding names.
-pub const STRATA_TOKEN_SECRET: &str = "strata.token";
+/// The canonical sealed secret the tenant-services `strata_rag` row carries (`strata_rag.token`).
+pub const STRATA_TOKEN_SECRET: &str = "strata_rag.token";
 /// The sealed secret the image host's public `/image-gen/` route expects (`media.generate_image`).
 pub const IMAGE_GEN_TOKEN_SECRET: &str = "image_gen.token";
 /// The sealed secret the service_endpoint `tts` row carries (`produce.speech`).
@@ -73,6 +73,10 @@ pub enum UpstreamService {
     /// The speech host (`produce.speech`); its licence gate accepts only the `speech` app.
     Speech,
     /// The strata retriever (`retrieval.query`); its licence gate accepts only `strata-rag`.
+    ///
+    /// This variant is retrieval-only, so it manages the canonical `strata_rag.token` row read
+    /// by `resolve_strata_dependency(..., StrataService::Rag, ...)`. The separate ingest
+    /// `strata_ingest.token` row is not managed here.
     Strata,
     /// The Lean prover (`lean4.check`, `lean4.elaborate`, `lean4.prove`).
     ///
@@ -622,7 +626,12 @@ mod tests {
                 false,
             ),
             (UpstreamService::Speech, "speech.token", "speech", false),
-            (UpstreamService::Strata, "strata.token", "strata-rag", false),
+            (
+                UpstreamService::Strata,
+                "strata_rag.token",
+                "strata-rag",
+                false,
+            ),
             (UpstreamService::Lean4, "lean4.token", "lean4-prover", false),
             (
                 UpstreamService::ImageGen,

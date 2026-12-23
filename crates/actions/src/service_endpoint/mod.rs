@@ -8,8 +8,10 @@
 //! `unconfigured` state; a missing `strata_rag` / `strata_ingest` row resolves to the
 //! deployment's `standard_dependency` (and keeps its deployment environment variable).
 //!
-//! The legacy `llm` / `inference` aliases normalise to `llm_medium`; `laya` normalises to
-//! `decision_model`. Nothing is stored under an alias and no response ever carries a token.
+//! The seventeen canonical catalogue keys are the only accepted service keys. The legacy
+//! `llm` / `inference` / `laya` names are internal engine routing aliases, not API keys: every
+//! service action refuses them as `unknown_service`. Nothing is stored under an alias and no
+//! response ever carries a token.
 
 pub mod destination;
 pub mod gateway;
@@ -86,7 +88,7 @@ pub struct ServiceListOut {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceKeyIn {
-    /// The service key (`llm_medium`, `decision_model`, ...); legacy aliases normalise.
+    /// The canonical service key (`llm_medium`, `decision_model`, ...).
     pub service: String,
 }
 
@@ -365,9 +367,13 @@ impl ServiceTestBody {
 }
 
 /// Resolve a caller-named key to a canonical service row.
+///
+/// The raw key, after trimming surrounding whitespace, must exactly match one of the seventeen
+/// canonical catalogue keys (case-sensitive). The legacy `llm` / `inference` / `laya` names are
+/// not canonical keys and are refused as `unknown_service`.
 pub(crate) fn registrable(raw: &str) -> Result<&'static Service, ActionError> {
-    let key = service::normalise(raw);
-    let Some(found) = service::lookup(key) else {
+    let key = raw.trim();
+    let Some(found) = service::lookup_canonical(key) else {
         return Err(field_error(
             "unknown_service",
             "service",
@@ -664,12 +670,6 @@ async fn set_endpoint_core(
 ) -> Result<ServiceView, ActionError> {
     let found = registrable(&input.service)?;
     let name = credential_name(found.key);
-    let existing_row = registry::read_row(&mut *conn, tenant, found.key)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, service = found.key, action, "read the service endpoint");
-            ActionError::internal()
-        })?;
     let existing_secret = secret_record(&mut *conn, tenant, &name, action).await?;
     let token_present_before = existing_secret.is_some();
 
@@ -794,14 +794,15 @@ async fn set_endpoint_core(
     let settings = validate_settings(found, input.settings)?;
 
     if found.required_fields.contains(&"token")
-        && existing_row.is_none()
+        && existing_secret.is_none()
         && token_supplied.is_none()
+        && !clear_token
     {
         return Err(field_error(
             "token_required",
             "token",
             format!(
-                "service {:?} requires a token; supply a non-blank token on the first save",
+                "service {:?} requires a token; supply a non-blank token",
                 found.key
             ),
         ));
@@ -1215,27 +1216,54 @@ mod tests {
     use serde_json::Map;
 
     #[test]
-    fn legacy_keys_are_registrable_and_stored_as_the_canonical_key() {
+    fn non_canonical_keys_are_refused_with_unknown_service() {
+        for key in [
+            "llm",
+            "inference",
+            "laya",
+            "LLM",
+            "Inference",
+            "llm_medium_",
+        ] {
+            let error = registrable(key).unwrap_err();
+            assert_eq!(error.code, "unknown_service", "{key}");
+            assert_eq!(error.errors[0].field, "service", "{key}");
+            assert_eq!(error.errors[0].code, "unknown_service", "{key}");
+        }
+    }
+
+    #[test]
+    fn canonical_keys_are_registrable_and_stored_as_the_canonical_key() {
         assert_eq!(
-            registrable("llm").expect("llm is registrable").key,
-            "llm_medium"
-        );
-        assert_eq!(
-            registrable("inference")
-                .expect("inference is registrable")
+            registrable("llm_medium")
+                .expect("llm_medium is registrable")
                 .key,
             "llm_medium"
         );
         assert_eq!(
-            credential_name(registrable("laya").expect("laya is registrable").key),
+            registrable(" decision_model ")
+                .expect("decision_model is registrable")
+                .key,
+            "decision_model"
+        );
+        assert_eq!(
+            credential_name(registrable("decision_model").expect("decision_model").key),
             "decision_model.token"
         );
     }
 
     #[test]
     fn unknown_and_non_canonical_keys_are_refused_with_unknown_service() {
-        for key in ["webscraper", "gpt", "inference-router"] {
+        for key in [
+            "webscraper",
+            "gpt",
+            "inference-router",
+            "llm",
+            "inference",
+            "laya",
+        ] {
             let error = registrable(key).unwrap_err();
+            assert_eq!(error.errors[0].field, "service", "{key}");
             assert_eq!(error.errors[0].code, "unknown_service", "{key}");
             assert_eq!(error.code, "unknown_service", "{key}");
         }
