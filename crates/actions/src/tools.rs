@@ -75,11 +75,12 @@ fn tools_call() -> ActionSpec {
         // A read tool is safe to repeat; a write tool's own idempotency decides, and the caller
         // can supply an `Idempotency-Key` which the engine replays.
         idempotent: false,
-        // A tool version's timeout is 1..=1,200 s (`migrations/0169_tool_timeout_bound.sql`);
+        // A tool version's timeout is 1..=1,500 s (`migrations/0247_tool_timeout_bound_1500.sql`);
         // the dispatcher waits for the longest of them and the destination's own timeout is the
-        // narrower one. 1,200 s is the shared image host's full render plus the queue ahead of it
-        // (conveyor#2312), so a default-step `media.generate_image` call is reachable.
-        timeout_ms: 1_200_000,
+        // narrower one. 1,500 s is the shared image host's full render plus the GPU lock wait and
+        // idle-park wake (conveyor#3501), so a default-step `media.generate_image` call is
+        // reachable through the toolkit path as well as the direct action path.
+        timeout_ms: 1_500_000,
         // The dispatcher's effect. The resolved tool's effect is data and is enforced by the
         // broker before this action ever reaches a destination (see the module docs).
         effect: Effect::Read,
@@ -125,8 +126,8 @@ fn tools_resume() -> ActionSpec {
         // The resume continues a run's call; the run's binding and the pending row are the grant.
         scopes: Cow::Borrowed(&[Scope::RunsWrite]),
         idempotent: false,
-        // The resumed destination call keeps the tool version's own 1..=1,200 s bound.
-        timeout_ms: 1_200_000,
+        // The resumed destination call keeps the tool version's own 1..=1,500 s bound.
+        timeout_ms: 1_500_000,
         effect: Effect::Read,
         confirm: Confirm::None,
         tenancy: Tenancy::Tenant,

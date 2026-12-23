@@ -990,6 +990,9 @@ mod tests {
                 (245, "outbox idempotency".to_owned()),
                 // scaffold: 0246_release_withdraw.sql
                 (246, "release withdraw".to_owned()),
+                // conveyor#3501: the toolkit broker and published tool row carry
+                // media.generate_image's 1,500 s budget (0247_tool_timeout_bound_1500.sql).
+                (247, "tool timeout bound 1500".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
