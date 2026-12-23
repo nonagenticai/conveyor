@@ -438,10 +438,8 @@ impl Roster<'_, '_> {
                 body,
                 t,
                 building,
-                can_visit,
-                &self.round,
+                (&self.round, &self.pulse, can_visit),
                 page,
-                &self.pulse,
             );
             return;
         }
@@ -682,11 +680,10 @@ fn round_view(
     body: Entity,
     t: &Tokens,
     building: &Building,
-    can_visit: bool,
-    round: &Round,
+    state: (&Round, &Pulse, bool),
     page: usize,
-    pulse: &Pulse,
 ) {
+    let (round, pulse, can_visit) = state;
     if round.pending.is_empty() {
         if round.met > 0 {
             style::spawn_line(
