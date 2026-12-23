@@ -68,6 +68,8 @@ mod eval_store;
 mod executor_gate;
 #[path = "feedback.rs"]
 mod feedback;
+#[path = "fr_retirement.rs"]
+mod fr_retirement;
 #[path = "identity_agent_actor.rs"]
 mod identity_agent_actor;
 #[path = "inference_.rs"]

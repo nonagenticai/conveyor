@@ -417,6 +417,8 @@ DATA=(
   "bash scripts/ci/tests/seed_workflows.sh --rls"
   "bash scripts/ci/tests/seed_workflows.sh --retention"
   "bash scripts/ci/tests/seed_workflows.sh --decisions"
+  # #2970/#3459: the retired seedproof scaffolding stays absent and this guard is wired in.
+  "bash scripts/ci/tests/seed_scaffolding_retired.sh"
   "bash scripts/ci/tests/package_c_review.sh"
   # #2592: T17's one reproducing gate command (the closure review's item 1).
   "bash scripts/ci/tests/t17_gate.sh"

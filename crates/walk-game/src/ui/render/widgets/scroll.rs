@@ -96,7 +96,13 @@ pub(crate) fn keyboard_scroll(
 }
 
 /// Paints the scroll surface and the focus ring.
-pub(crate) fn paint(theme: Res<Theme>, mut areas: Query<&mut BackgroundColor, With<ScrollArea>>) {
+pub(crate) fn paint(
+    theme: Res<Theme>,
+    mut areas: Query<
+        &mut BackgroundColor,
+        (With<ScrollArea>, Without<bevy::ui_widgets::ModalDialog>),
+    >,
+) {
     for mut background in &mut areas {
         background.0 = style::color(theme.tokens.field);
     }

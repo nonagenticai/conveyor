@@ -46,7 +46,7 @@ A key with an unpublished draft is refused rather than overwritten, and the reco
 tenant-scoped and never runs automatically. Like `--process-catalogue`, the flag requires an
 explicit `--tenant`.
 
-> ⚠️ **Intentional destructive seed-owned overwrite.** Reconcile compares the embedded seed
+> ⚠️ **Intentional destructive seed-owned overwrite.** Reconcile compares the runtime seed
 > definition with the published version and has no way to distinguish a tenant edit to a seed key
 > from a stale seed. Any tenant customization of a seed key (a changed title, description, step
 > or input template, workflow definition, outputs, capability or list binding) makes the published
@@ -201,37 +201,46 @@ exactly (292 entries, four per file) and that every `process:` target in
 `parity/n8n-dispositions.tsv` resolves to a seeded key (the ledger test in
 `crates/actions/tests/n8n_migration.rs`).
 
-## Remaining embedded catalogue and the DB-registered test tenant (#2970)
+## Runtime catalogue directory and the DB-registered test tenant (#2970, #3459)
 
-The embedded `seed/processes/**` catalogue is still compiled into the service with
-`include_dir!` (`crates/store/src/process_seed.rs`) and is still installed by the production
-command `conveyor migrate --process-catalogue --tenant <slug>`. That install path was deliberately
-left unchanged in #2970 because it is the live tenant-content path and the only supported way to
-give an existing tenant the shipped software-development catalogue. Removing the embedded
-catalogue is a later, separate unit: it needs a replacement content source for
-`--process-catalogue` and a migration for tenants that already installed it.
+The `seed/processes/**` catalogue is runtime content, not embedded at compile time. The loader
+(`crates/store/src/process_seed.rs`) resolves the directory in this order:
 
-Tests and CI no longer depend on the embedded catalogue's exact tenant install counts (the 345
-processes / 126 agents). They assert invariants instead: every published process has steps, every
-agent step resolves an active agent, a published SOP and a capability, every agent names a served
-model alias, and reported counts match database rows. The manifest structure tests still assert
-the catalogue's own generated index shape (292 type entries, four per type file).
+1. `CONVEYOR_CATALOGUE_DIR` (explicit override),
+2. `CONVEYOR_RECORD_ROOT/seed/processes`,
+3. `./seed/processes`,
+4. `/srv/repo/seed/processes` (the image copies `seed/` to `/srv/repo/seed` in `Dockerfile`),
+5. `CARGO_MANIFEST_DIR/../../seed/processes` as the development/test fallback.
+
+`catalogue_dir()` resolves the directory and `catalogue_from(root)` reads sorted `types/*.yaml`,
+optional `named.yaml` and `maps.yaml`, and sorted `workflows/*.yaml`; a missing directory or an
+unreadable file is a typed `ProcessSeedError` (`CatalogueDirMissing` / `Read`). The production
+install command `conveyor migrate --process-catalogue --tenant <slug>` reads the same runtime
+catalogue.
+
+Tests and CI do not depend on embedded install counts. They assert invariants over database rows:
+every published process has steps, every agent step resolves an active agent, a published SOP and
+a capability, every agent names a served model alias, and reported counts match database rows.
+The manifest structure tests still assert the generated index shape (292 type entries, four per
+type file) and compare it against the registered test tenant's rows.
 
 The test tenant is **DB-registered**: `fixtures/conveyor-test.json` is a runtime fixture document
 (read from disk, not `include_dir!` or `include_str!`) loaded by
 `conveyor migrate --test-tenant fixtures/conveyor-test.json` (development/test `APP_ENV` only) and
 by `conveyor_store::test_tenant::register_test_tenant`. It inserts ordinary rows for the tenant,
 membership, active licence, provider service endpoints with model refs, catalogue vocabulary,
-prompt, capability, agent, SOP, published process and step. The registration is idempotent. The
-fixture keys the tenant by the deterministic test-only id declared as `tenant.id` in the fixture:
-a slug already owned by a tenant with a different id is refused with a typed
-`TestTenantError::SlugCollision` before any row is written, never silently reused. The served
-model aliases come from `seed/model-aliases.json`.
+capability, agent, SOP, published process and step, then installs the full runtime catalogue
+(catalogue vocabulary, built-in prompts, decision policies and the `seed/processes` catalogue) as
+ordinary rows for the same tenant. The registration is idempotent. The fixture keys the tenant by
+the deterministic test-only id declared as `tenant.id` in the fixture: a slug already owned by a
+tenant with a different id is refused with a typed `TestTenantError::SlugCollision` before any row
+is written, never silently reused. The served model aliases come from `seed/model-aliases.json`.
 
 ### Reconciling old tenants' stale agent model refs
 
-Agents installed before #1704 may still name the retired `claude-sonnet-5-5` alias, because the
-process-catalogue loader never revises an existing agent. This is never rewritten automatically.
+Agents installed before #1704 may still name a retired model alias no longer listed in
+`seed/model-aliases.json`, because the process-catalogue loader never revises an existing agent.
+This is never rewritten automatically.
 An operator reconciles one named tenant explicitly:
 
 ```bash

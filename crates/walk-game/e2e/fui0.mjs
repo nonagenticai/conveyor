@@ -20,9 +20,9 @@ const OUT = process.env.FUI0_OUT ?? "fui0-results.json";
 const SOAK_MS = Number(process.env.FUI0_SOAK_MS ?? 300_000);
 const SLOW_LOAD = process.env.FUI0_NETWORK !== "normal";
 const MODEL_BYTES = {
-  "demo-maya.glb": 2_823_580,
+  "demo-maya.glb": 2_827_740,
   "demo-monitor.glb": 227_940,
-  "demo-sam.glb": 3_527_060,
+  "demo-sam.glb": 3_531_228,
 };
 
 // Lighthouse's Slow 4G: 1.6 Mbps down, 750 kbps up, 150 ms RTT.
@@ -62,6 +62,12 @@ async function oneRun(index) {
   page.setDefaultNavigationTimeout(300_000);
   const logs = [];
   page.on("console", (message) => logs.push(`${message.type()}: ${message.text()}`));
+  page.on("response", response => {
+    if (response.status() >= 400) {
+      // Keep errors attributable without copying query strings or credentials.
+      logs.push(`error: HTTP ${response.status()} ${new globalThis.URL(response.url()).pathname}`);
+    }
+  });
   page.on("pageerror", (error) => logs.push(`pageerror: ${String(error)}`));
 
   const cdp = await context.newCDPSession(page);
@@ -86,6 +92,7 @@ async function oneRun(index) {
           name: entry.name.split("/").pop(),
           status: entry.responseStatus,
           bytes: entry.encodedBodySize,
+          decoded: entry.decodedBodySize,
           startTime: entry.startTime,
           responseEnd: entry.responseEnd,
           duration: entry.duration,
@@ -136,6 +143,7 @@ async function oneRun(index) {
     const wasm = resources.find((entry) => entry.name.endsWith(".wasm"));
     const nav = performance.getEntriesByType("navigation")[0];
     return {
+      navigationToReadyMs: playable,
       firstInteractiveMs: window.__fui0.firstFrame,
       firstFrameAfterWasmMs: wasm ? window.__fui0.firstFrame - wasm.responseEnd : null,
       gameReadyMs: wasm ? playable - wasm.responseEnd : null,
@@ -198,11 +206,13 @@ async function oneRun(index) {
   const heapBeforeChanges = heapAfterSoak;
   const startingFloor = await page.evaluate(() => window.__walkGame.state().floor);
   const visited = [];
+  const transitions = [];
   await page.keyboard.press("F3");
   await page.waitForFunction(() => window.__walkGame.ui().directory.open);
   for (let i = 0; i < 20; i += 1) {
     const down = i % 2 === 0;
     const floor = startingFloor + Number(down);
+    const transitionStart = Date.now();
     await page.keyboard.press(down ? "ArrowDown" : "ArrowUp");
     await page.waitForTimeout(45);
     await page.keyboard.press("Enter");
@@ -211,6 +221,7 @@ async function oneRun(index) {
       return game.state().floor === floor && game.inventory().floor === floor;
     }, floor);
     visited.push(floor);
+    transitions.push({ floor, ms: Date.now() - transitionStart });
   }
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !window.__walkGame.ui().directory.open);
@@ -251,6 +262,7 @@ async function oneRun(index) {
     floorChanges: {
       count: visited.length,
       visited,
+      transitions,
       heapBefore: heapBeforeChanges,
       heapAfter: afterChanges.heap,
       // The ADR's row is "heap after 5 min and after 20 floor changes <= 1.5x first-load heap".
@@ -305,7 +317,7 @@ function summarize() {
     const requests = run.modelRequests ?? [];
     const modelsOnce = requests.length === Object.keys(MODEL_BYTES).length
       && Object.entries(MODEL_BYTES).every(([name, bytes]) => requests.some(
-        (request) => request.name === name && request.status === 200 && request.bytes === bytes,
+        (request) => request.name === name && request.status === 200 && request.bytes > 0 && (request.decoded ?? request.bytes) === bytes,
       ));
     console.log(`run ${run.run}: one successful transfer per model ${modelsOnce ? "PASS" : "MISS"}, floor changes ${run.floorChanges.count}, errors ${run.errors.length}, adapter ${run.adapter ? "logged" : "missing"}`);
     return modelsOnce && run.floorChanges.count === 20;

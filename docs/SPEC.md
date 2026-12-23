@@ -70,7 +70,7 @@ break the agent platform — while state transitions remain status-guarded, not 
 | D13 | Identity | Keep Keycloak; **new realm** dedicated to this app |
 | D14 | Adjacent services | Not absorbed (worker_management, artifacts, coding-*) |
 | D15 | Name | `conveyor` for repo, namespace, host and realm |
-| D16 | Ingress host | **`conveyor.nonagentic.ai`** — a new host; `fr.nonagentic.ai` remains the old app's host; the conveyor coexists with it and never requires the old app to stop |
+| D16 | Ingress host | **`conveyor.nonagentic.ai`** — a new host; originally `fr.nonagentic.ai` remained the old app's host during coexistence. **FR is retired (2026-12-23 audit: realm `fr` removed, no `fr` workloads or DNS)**, so `conveyor.nonagentic.ai` is the host and the old-app coexistence clause is historical |
 | D17 | Channels | **Web app, Telegram and MCP are all in scope** as first-class channels — not a REST API with a web UI bolted on. S06d generalises them into one **connector standard** (see D28) |
 | D18 | Agent interface | ~~`nonagenticai_mcp_server` is the permanent interface between the conveyor and the `agent` app~~ — **SUPERSEDED by D19 (2026-11-08)**. Its one surviving rule: **a question is an approval** |
 | D19 | Agent interface | **`agent` calls the conveyor's own MCP surface (`/mcp`)** — same wire, same action registry, no HMAC channel, no second gateway. `nonagenticai_mcp_server` remains the agent platform's tool gateway for every **other** backend (coding, care-bus, builder); its `fr` toolkit retires with fr at cutover. A licence bearer resolves to `app_user(kind='agent')`, and the decision records `decided_by_kind='agent'` |

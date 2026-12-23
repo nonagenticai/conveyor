@@ -174,6 +174,10 @@ jobs:
           # this workflow; no environment holds it, and a dedicated environment adds no
           # boundary in this public repo.
           ANTHROPIC_AUTH_TOKEN: ${{ secrets.INFERENCE_ROUTER_TOKEN }}
+          # CI Claude sessions are measured under the `ci-gpu` billing project
+          # (UUID a5d84e98-7a59-4914-934d-d887883721e3); inference-router records it as the
+          # cost event project_id.
+          ANTHROPIC_CUSTOM_HEADERS: "X-Project-Id: a5d84e98-7a59-4914-934d-d887883721e3"
           ANTHROPIC_MODEL: local-llm
           ANTHROPIC_DEFAULT_OPUS_MODEL: local-llm
           ANTHROPIC_DEFAULT_SONNET_MODEL: local-llm
