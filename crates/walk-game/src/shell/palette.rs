@@ -71,7 +71,7 @@ pub(crate) fn build_entries(building: Res<BuildingData>, mut entries: ResMut<Pal
             format!("room:{}:{}", room.level, room.id),
             PaletteKind::Room,
             room.label.clone(),
-            format!("{code} · {} · {}", room.kind, room.role),
+            format!("{code} · {} · {} · {}", room.agent, room.role, room.kind),
         ));
     }
     entries.0 = list;
@@ -110,7 +110,7 @@ pub fn open(
         tokens,
         &InputSpec {
             key: "palette.search".to_string(),
-            label: "Search floors, rooms and commands".to_string(),
+            label: "Search people, rooms, floors and commands".to_string(),
             hint: String::new(),
             initial: state.query.clone(),
             multiline: false,
