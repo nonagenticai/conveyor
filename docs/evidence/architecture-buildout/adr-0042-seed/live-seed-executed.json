@@ -69,8 +69,12 @@
     "git_sha": "f118b11c87ce77ce1ac6b1f6ec8edea2d85fbe74"
   },
   "staging_ref": {
-    "refs/heads/design-pack-data": "472a5de788f219bd330c2f09bc829bb02a6f560f",
-    "previous": "d63966eb6c017526a2bf6452653c29a8628a9f9b"
+    "refs/heads/design-pack-data": "d63966eb6c017526a2bf6452653c29a8628a9f9b",
+    "pushed_121_row_bundle": "472a5de788f219bd330c2f09bc829bb02a6f560f",
+    "previous": "d63966eb6c017526a2bf6452653c29a8628a9f9b",
+    "rolled_back": true,
+    "rollback_reason": "PR #3471's branch installs the staging branch as the no-tag bootstrap (install-design-pack-pin.sh); with the 121-row bundle its policy job reported adr_orphan_row adr-0042 because main has no docs/decisions/0042 source file. Restored to the previous 119-row staging head until the ADR-0042 source lands on main (PR #3449).",
+    "rolled_back_at": "2026-12-23T23:08:42Z"
   },
   "read_back_harnesses": {
     "check-registers --check": "exit 0, 0 findings, adr_rows 121",
