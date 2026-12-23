@@ -1,5 +1,5 @@
 {
-  "scenario_count": 57,
+  "scenario_count": 73,
   "scenarios": [
     {
       "feature": "Portfolio and in-flight read",
@@ -133,6 +133,226 @@
       "verify": "svc-01.5"
     },
     {
+      "feature": "Benefits",
+      "scenario": "a benefit profile is created with its capabilities and a baseline",
+      "service": "AS-04",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "source_sha256": "e6a8d52b37aa15634e5250ae5607f036b5e6f1c0d59a456d7ea5e996e969f98d",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised benefits manager in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "benefits.create is invoked with a capability link and a baseline reading"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one benefit_profile row is written"
+        },
+        {
+          "kind": "And",
+          "text": "the created profile is not realized"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test integration benefit_lifecycle",
+      "verify": "svc-04.1"
+    },
+    {
+      "feature": "Benefits",
+      "scenario": "a realized status needs readings and evidence",
+      "service": "AS-04",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "source_sha256": "e6a8d52b37aa15634e5250ae5607f036b5e6f1c0d59a456d7ea5e996e969f98d",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a benefit profile with a baseline reading and a transition"
+        },
+        {
+          "kind": "When",
+          "text": "benefits.update is invoked to set the status realized"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 422"
+        },
+        {
+          "kind": "And",
+          "text": "the profile keeps its state"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test integration benefit_evaluation",
+      "verify": "svc-04.2"
+    },
+    {
+      "feature": "Benefits",
+      "scenario": "a benefit profile with no linked outcome returns unlinked",
+      "service": "AS-04",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "source_sha256": "e6a8d52b37aa15634e5250ae5607f036b5e6f1c0d59a456d7ea5e996e969f98d",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a benefit profile with no linked outcome element"
+        },
+        {
+          "kind": "When",
+          "text": "benefits.trace is invoked for that profile"
+        },
+        {
+          "kind": "Then",
+          "text": "the response reports the status unlinked with an empty paths array"
+        },
+        {
+          "kind": "And",
+          "text": "no path is invented"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_benefits_trace.sh CU5.2",
+      "verify": "svc-04.3"
+    },
+    {
+      "feature": "Benefits",
+      "scenario": "a benefit dependency cycle is refused",
+      "service": "AS-04",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "source_sha256": "e6a8d52b37aa15634e5250ae5607f036b5e6f1c0d59a456d7ea5e996e969f98d",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a programme with benefit B5 depending on B1"
+        },
+        {
+          "kind": "When",
+          "text": "benefits.dependency_add is invoked to make B1 depend on B5"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 422"
+        },
+        {
+          "kind": "And",
+          "text": "no dependency edge is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test integration benefit_structures",
+      "verify": "svc-04.4"
+    },
+    {
+      "feature": "Capability register",
+      "scenario": "a capability is created and published through the human gate",
+      "service": "AS-05",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "source_sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised capability owner in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "capabilities.create is invoked for an active catalogue capability"
+        },
+        {
+          "kind": "And",
+          "text": "capabilities.publish is invoked with its approval"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one capability row is written"
+        },
+        {
+          "kind": "And",
+          "text": "the row carries its catalogue metadata"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8",
+      "verify": "svc-05.1"
+    },
+    {
+      "feature": "Capability register",
+      "scenario": "a tenant edit through update survives and is not overwritten",
+      "service": "AS-05",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "source_sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a published capability owned by the tenant"
+        },
+        {
+          "kind": "When",
+          "text": "capabilities.update is invoked to change its label"
+        },
+        {
+          "kind": "Then",
+          "text": "the stored capability keeps the tenant edit"
+        },
+        {
+          "kind": "And",
+          "text": "no seed path overwrites the row"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.9",
+      "verify": "svc-05.2"
+    },
+    {
+      "feature": "Capability register",
+      "scenario": "the seven default capability domains are seeded and listed",
+      "service": "AS-05",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "source_sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a tenant with no capability domains"
+        },
+        {
+          "kind": "When",
+          "text": "capability_domains.list is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the seven default domains are returned"
+        },
+        {
+          "kind": "And",
+          "text": "the capability rows keep their count"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1",
+      "verify": "svc-05.3"
+    },
+    {
+      "feature": "Capability register",
+      "scenario": "capabilities.portfolio aggregates delivery by C-ID and reports unlinked rows",
+      "service": "AS-05",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "source_sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a tenant with delivery rows linked to capability codes"
+        },
+        {
+          "kind": "When",
+          "text": "capabilities.portfolio is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the response aggregates delivery by C-ID"
+        },
+        {
+          "kind": "And",
+          "text": "unlinked rows are reported as unlinked"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.12",
+      "verify": "svc-05.4"
+    },
+    {
       "feature": "Architecture repository and ADM",
       "scenario": "an artefact is created with its type and approved",
       "service": "AS-06",
@@ -243,6 +463,118 @@
       ],
       "verification": "cargo test -p conveyor-actions --test architecture_supersede_entries",
       "verify": "svc-06.4"
+    },
+    {
+      "feature": "Models, elements and views",
+      "scenario": "a model is created in a declared language and an unknown language is refused",
+      "service": "AS-07",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "source_sha256": "1114bdb9ebcac392792b325f94da1a9911725faebb522d62ab53227c76ff3c45",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised architect in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "models.create is invoked with a bpmn model"
+        },
+        {
+          "kind": "And",
+          "text": "models.create is invoked with an unknown language"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one model row is written"
+        },
+        {
+          "kind": "And",
+          "text": "the unknown language is refused with a 422"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test integration model_bpmn",
+      "verify": "svc-07.1"
+    },
+    {
+      "feature": "Models, elements and views",
+      "scenario": "element counts and unique canonical keys are enforced",
+      "service": "AS-07",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "source_sha256": "1114bdb9ebcac392792b325f94da1a9911725faebb522d62ab53227c76ff3c45",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a published programme model with canonical element keys"
+        },
+        {
+          "kind": "When",
+          "text": "models.traceability is invoked for that model"
+        },
+        {
+          "kind": "Then",
+          "text": "the element counts reconcile to the expected counts"
+        },
+        {
+          "kind": "And",
+          "text": "a duplicate canonical key is named"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6",
+      "verify": "svc-07.2"
+    },
+    {
+      "feature": "Models, elements and views",
+      "scenario": "a missing trace binding is listed unbound and nothing is invented",
+      "service": "AS-07",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "source_sha256": "1114bdb9ebcac392792b325f94da1a9911725faebb522d62ab53227c76ff3c45",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a model whose capability element has no traces link"
+        },
+        {
+          "kind": "When",
+          "text": "models.traceability is invoked for that model"
+        },
+        {
+          "kind": "Then",
+          "text": "the missing binding is listed unbound"
+        },
+        {
+          "kind": "And",
+          "text": "no trace link is written"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.5",
+      "verify": "svc-07.3"
+    },
+    {
+      "feature": "Models, elements and views",
+      "scenario": "a duplicate traces link fails named",
+      "service": "AS-07",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "source_sha256": "1114bdb9ebcac392792b325f94da1a9911725faebb522d62ab53227c76ff3c45",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a model whose capability element carries one traces link"
+        },
+        {
+          "kind": "When",
+          "text": "models.traceability is invoked after a second traces link is added"
+        },
+        {
+          "kind": "Then",
+          "text": "the duplicate trace link is named"
+        },
+        {
+          "kind": "And",
+          "text": "the binding report is incomplete"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.7",
+      "verify": "svc-07.4"
     },
     {
       "feature": "Project lifecycle and PM",
@@ -571,6 +903,118 @@
       ],
       "verification": "cargo test -p conveyor-api --test meetings_human_seat",
       "verify": "svc-14.4"
+    },
+    {
+      "feature": "Architecture Board sitting",
+      "scenario": "a draft board cannot decide before its commissioning decision",
+      "service": "AS-15",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "source_sha256": "b085e8c8414fe78cc3ccf2f705c3f89af36012fae6e1714b9728354f13e9e0d0",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a governance body opened as a draft with a charter"
+        },
+        {
+          "kind": "When",
+          "text": "architecture.board_decide is invoked before its commissioning decision"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "no approval row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-store --test integration architecture_board",
+      "verify": "svc-15.1"
+    },
+    {
+      "feature": "Architecture Board sitting",
+      "scenario": "a board sitting opens a meeting and pending approval and decides the subject",
+      "service": "AS-15",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "source_sha256": "b085e8c8414fe78cc3ccf2f705c3f89af36012fae6e1714b9728354f13e9e0d0",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a convened governance body and a pending subject approval"
+        },
+        {
+          "kind": "When",
+          "text": "architecture.board_sit_open is invoked for the subject"
+        },
+        {
+          "kind": "And",
+          "text": "architecture.board_sit_decide is invoked for the sitting item"
+        },
+        {
+          "kind": "Then",
+          "text": "one decision row is written per qualifying seat"
+        },
+        {
+          "kind": "And",
+          "text": "the subject approval is decided by the sitting's rule"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test integration pr_arch_14",
+      "verify": "svc-15.2"
+    },
+    {
+      "feature": "Architecture Board sitting",
+      "scenario": "a board decides a model subject by its published content hash",
+      "service": "AS-15",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "source_sha256": "b085e8c8414fe78cc3ccf2f705c3f89af36012fae6e1714b9728354f13e9e0d0",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a published model and a draft model"
+        },
+        {
+          "kind": "When",
+          "text": "architecture.board_decide is invoked with subject_kind model"
+        },
+        {
+          "kind": "Then",
+          "text": "the decision evidence carries the published content_hash"
+        },
+        {
+          "kind": "And",
+          "text": "an unpublished model is refused"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/arch_model_artefacts.sh CU3.6",
+      "verify": "svc-15.3"
+    },
+    {
+      "feature": "Architecture Board sitting",
+      "scenario": "a delegated board decision records the delegation it cites",
+      "service": "AS-15",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "source_sha256": "b085e8c8414fe78cc3ccf2f705c3f89af36012fae6e1714b9728354f13e9e0d0",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a standing delegation held by the deciding principal"
+        },
+        {
+          "kind": "When",
+          "text": "architecture.board_decide is invoked with a delegation_ref"
+        },
+        {
+          "kind": "Then",
+          "text": "one approval decision row is written naming the delegation"
+        },
+        {
+          "kind": "And",
+          "text": "a delegation cited only in evidence is refused"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test integration pr_arch_14",
+      "verify": "svc-15.4"
     },
     {
       "feature": "Position and authority",
@@ -1013,7 +1457,7 @@
       "scenario": "a brief becomes one campaign and one typed lead",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "2246a6380aedabfe9ecbc52855b3d06803846d546b619d0a096ddf2c4d9d882b",
+      "source_sha256": "eafe2a1f944eb206a0f3319b55efde6fff0096ceac3d74c62b5bcff8d37bde66",
       "steps": [
         {
           "kind": "Given",
@@ -1040,7 +1484,7 @@
       "scenario": "a lead without a recorded consent or owner is refused",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "2246a6380aedabfe9ecbc52855b3d06803846d546b619d0a096ddf2c4d9d882b",
+      "source_sha256": "eafe2a1f944eb206a0f3319b55efde6fff0096ceac3d74c62b5bcff8d37bde66",
       "steps": [
         {
           "kind": "Given",
@@ -1067,7 +1511,7 @@
       "scenario": "a campaign with no contract fails closed",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "2246a6380aedabfe9ecbc52855b3d06803846d546b619d0a096ddf2c4d9d882b",
+      "source_sha256": "eafe2a1f944eb206a0f3319b55efde6fff0096ceac3d74c62b5bcff8d37bde66",
       "steps": [
         {
           "kind": "Given",
@@ -1094,7 +1538,7 @@
       "scenario": "intake is pull-based",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "2246a6380aedabfe9ecbc52855b3d06803846d546b619d0a096ddf2c4d9d882b",
+      "source_sha256": "eafe2a1f944eb206a0f3319b55efde6fff0096ceac3d74c62b5bcff8d37bde66",
       "steps": [
         {
           "kind": "Given",
@@ -1121,7 +1565,7 @@
       "scenario": "a qualified lead advances to an order",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "e17dec18889cc9ac8d572d8178381b301fa779a95c4c6149c2fb1a8fb7e5b6a4",
+      "source_sha256": "171ff150b7aaa045cad54b93c58a08bba380c9a40b0d0d44f44728c680d85ea8",
       "steps": [
         {
           "kind": "Given",
@@ -1152,7 +1596,7 @@
       "scenario": "an unqualified lead cannot become an order",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "e17dec18889cc9ac8d572d8178381b301fa779a95c4c6149c2fb1a8fb7e5b6a4",
+      "source_sha256": "171ff150b7aaa045cad54b93c58a08bba380c9a40b0d0d44f44728c680d85ea8",
       "steps": [
         {
           "kind": "Given",
@@ -1179,7 +1623,7 @@
       "scenario": "the executor cannot approve its own sale",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "e17dec18889cc9ac8d572d8178381b301fa779a95c4c6149c2fb1a8fb7e5b6a4",
+      "source_sha256": "171ff150b7aaa045cad54b93c58a08bba380c9a40b0d0d44f44728c680d85ea8",
       "steps": [
         {
           "kind": "Given",
@@ -1206,7 +1650,7 @@
       "scenario": "a missing sales procedure fails closed",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "e17dec18889cc9ac8d572d8178381b301fa779a95c4c6149c2fb1a8fb7e5b6a4",
+      "source_sha256": "171ff150b7aaa045cad54b93c58a08bba380c9a40b0d0d44f44728c680d85ea8",
       "steps": [
         {
           "kind": "Given",
@@ -1554,7 +1998,7 @@
     }
   ],
   "schema": "conveyor-conformance-corpus/v1",
-  "source_count": 14,
+  "source_count": 18,
   "sources": [
     {
       "path": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
@@ -1562,9 +2006,24 @@
       "sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363"
     },
     {
+      "path": "docs/plans/architecture/services/AS-04-benefits.md",
+      "scenarios": 4,
+      "sha256": "e6a8d52b37aa15634e5250ae5607f036b5e6f1c0d59a456d7ea5e996e969f98d"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "scenarios": 4,
+      "sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556"
+    },
+    {
       "path": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
       "scenarios": 4,
       "sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "scenarios": 4,
+      "sha256": "1114bdb9ebcac392792b325f94da1a9911725faebb522d62ab53227c76ff3c45"
     },
     {
       "path": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
@@ -1580,6 +2039,11 @@
       "path": "docs/plans/architecture/services/AS-14-meeting.md",
       "scenarios": 4,
       "sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "scenarios": 4,
+      "sha256": "b085e8c8414fe78cc3ccf2f705c3f89af36012fae6e1714b9728354f13e9e0d0"
     },
     {
       "path": "docs/plans/architecture/services/AS-16-position-and-authority.md",
@@ -1604,12 +2068,12 @@
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "scenarios": 4,
-      "sha256": "2246a6380aedabfe9ecbc52855b3d06803846d546b619d0a096ddf2c4d9d882b"
+      "sha256": "eafe2a1f944eb206a0f3319b55efde6fff0096ceac3d74c62b5bcff8d37bde66"
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "scenarios": 4,
-      "sha256": "e17dec18889cc9ac8d572d8178381b301fa779a95c4c6149c2fb1a8fb7e5b6a4"
+      "sha256": "171ff150b7aaa045cad54b93c58a08bba380c9a40b0d0d44f44728c680d85ea8"
     },
     {
       "path": "docs/plans/architecture/services/AS-40-publication-seam.md",

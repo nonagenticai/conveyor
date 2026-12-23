@@ -45,6 +45,70 @@ def svc_01_5 : Scenario :=
 
 def svc_01_5_wellFormed : Prop := Scenario.WellFormed svc_01_5
 
+def svc_04_1 : Scenario :=
+  { verify := "svc-04.1"
+    action := "benefits.create"
+    given := [{ kind := "precondition", name := "authorised_seat", args := [("role", "admin"), ("scope", "portfolio:write"), ("tenancy", "tenant")] }]
+    thenClauses := [{ kind := "clause", name := "row_count", args := [("count", "1"), ("entity", "benefit_profile")] }, { kind := "clause", name := "not_realized", args := [("entity", "benefit_profile")] }] }
+
+def svc_04_1_wellFormed : Prop := Scenario.WellFormed svc_04_1
+
+def svc_04_2 : Scenario :=
+  { verify := "svc-04.2"
+    action := "benefits.update"
+    given := [{ kind := "precondition", name := "benefit_with_baseline_transition", args := [] }]
+    thenClauses := [{ kind := "clause", name := "refused", args := [("status", "422")] }, { kind := "clause", name := "row_unchanged", args := [("entity", "profile")] }] }
+
+def svc_04_2_wellFormed : Prop := Scenario.WellFormed svc_04_2
+
+def svc_04_3 : Scenario :=
+  { verify := "svc-04.3"
+    action := "benefits.trace"
+    given := [{ kind := "precondition", name := "benefit_unlinked_outcome", args := [] }]
+    thenClauses := [{ kind := "clause", name := "field_equals", args := [("entity", "benefit_trace"), ("field", "status"), ("paths", "empty"), ("value", "unlinked")] }, { kind := "clause", name := "row_count", args := [("count", "0"), ("entity", "benefit_trace_path")] }] }
+
+def svc_04_3_wellFormed : Prop := Scenario.WellFormed svc_04_3
+
+def svc_04_4 : Scenario :=
+  { verify := "svc-04.4"
+    action := "benefits.dependency_add"
+    given := [{ kind := "precondition", name := "benefit_dependency_pair", args := [] }]
+    thenClauses := [{ kind := "clause", name := "refused", args := [("status", "422")] }, { kind := "clause", name := "row_count", args := [("count", "0"), ("entity", "benefit_dependency")] }] }
+
+def svc_04_4_wellFormed : Prop := Scenario.WellFormed svc_04_4
+
+def svc_05_1 : Scenario :=
+  { verify := "svc-05.1"
+    action := "capabilities.create"
+    given := [{ kind := "precondition", name := "authorised_seat", args := [("role", "admin"), ("scope", "capabilities:write"), ("tenancy", "tenant")] }]
+    thenClauses := [{ kind := "clause", name := "row_count", args := [("count", "1"), ("entity", "capability")] }, { kind := "clause", name := "field_equals", args := [("entity", "capability"), ("field", "meta.catalogue_id"), ("value", "business")] }] }
+
+def svc_05_1_wellFormed : Prop := Scenario.WellFormed svc_05_1
+
+def svc_05_2 : Scenario :=
+  { verify := "svc-05.2"
+    action := "capabilities.update"
+    given := [{ kind := "precondition", name := "capability_published", args := [] }]
+    thenClauses := [{ kind := "clause", name := "field_equals", args := [("edit", "preserved"), ("entity", "capability")] }, { kind := "clause", name := "no_seed_overwrite", args := [("entity", "capability")] }] }
+
+def svc_05_2_wellFormed : Prop := Scenario.WellFormed svc_05_2
+
+def svc_05_3 : Scenario :=
+  { verify := "svc-05.3"
+    action := "capability_domains.list"
+    given := [{ kind := "precondition", name := "tenant_no_domains", args := [] }]
+    thenClauses := [{ kind := "clause", name := "response_contains", args := [("action", "capability_domains.list"), ("item", "seven_default_domains")] }, { kind := "clause", name := "unchanged_count", args := [("entity", "capability")] }] }
+
+def svc_05_3_wellFormed : Prop := Scenario.WellFormed svc_05_3
+
+def svc_05_4 : Scenario :=
+  { verify := "svc-05.4"
+    action := "capabilities.portfolio"
+    given := [{ kind := "precondition", name := "capability_delivery_rows", args := [] }]
+    thenClauses := [{ kind := "clause", name := "response_contains", args := [("action", "capabilities.portfolio"), ("group_by", "C-ID")] }, { kind := "clause", name := "outcome", args := [("field", "unlinked"), ("name", "unlinked_reported")] }] }
+
+def svc_05_4_wellFormed : Prop := Scenario.WellFormed svc_05_4
+
 def svc_06_1 : Scenario :=
   { verify := "svc-06.1"
     action := "architecture.artifacts_create"
@@ -76,6 +140,38 @@ def svc_06_4 : Scenario :=
     thenClauses := [{ kind := "clause", name := "linked_by_pinned_id", args := [("entity", "artefact"), ("target", "predecessor")] }, { kind := "clause", name := "row_unchanged", args := [("entity", "artefact_predecessor")] }] }
 
 def svc_06_4_wellFormed : Prop := Scenario.WellFormed svc_06_4
+
+def svc_07_1 : Scenario :=
+  { verify := "svc-07.1"
+    action := "models.create"
+    given := [{ kind := "precondition", name := "authorised_seat", args := [("role", "admin"), ("scope", "model:write"), ("tenancy", "tenant")] }]
+    thenClauses := [{ kind := "clause", name := "row_count", args := [("count", "1"), ("entity", "model")] }, { kind := "clause", name := "refused", args := [("code", "unknown_modelling_language"), ("status", "422")] }] }
+
+def svc_07_1_wellFormed : Prop := Scenario.WellFormed svc_07_1
+
+def svc_07_2 : Scenario :=
+  { verify := "svc-07.2"
+    action := "models.traceability"
+    given := [{ kind := "precondition", name := "programme_model_published", args := [] }]
+    thenClauses := [{ kind := "clause", name := "computed_equals", args := [("subject", "element_counts")] }, { kind := "clause", name := "outcome", args := [("kind", "model_element.meta.key"), ("name", "duplicate_named")] }] }
+
+def svc_07_2_wellFormed : Prop := Scenario.WellFormed svc_07_2
+
+def svc_07_3 : Scenario :=
+  { verify := "svc-07.3"
+    action := "models.traceability"
+    given := [{ kind := "precondition", name := "capability_traces_missing", args := [] }]
+    thenClauses := [{ kind := "clause", name := "response_contains", args := [("action", "models.traceability"), ("item", "unbound")] }, { kind := "clause", name := "row_count", args := [("count", "0"), ("entity", "trace_link")] }] }
+
+def svc_07_3_wellFormed : Prop := Scenario.WellFormed svc_07_3
+
+def svc_07_4 : Scenario :=
+  { verify := "svc-07.4"
+    action := "models.traceability"
+    given := [{ kind := "precondition", name := "capability_traces_present", args := [] }]
+    thenClauses := [{ kind := "clause", name := "outcome", args := [("kind", "trace_link.traces"), ("name", "duplicate_named")] }, { kind := "clause", name := "field_equals", args := [("entity", "binding_report"), ("field", "complete"), ("value", "false")] }] }
+
+def svc_07_4_wellFormed : Prop := Scenario.WellFormed svc_07_4
 
 def svc_08_1 : Scenario :=
   { verify := "svc-08.1"
@@ -190,6 +286,38 @@ def svc_14_4 : Scenario :=
     thenClauses := [{ kind := "clause", name := "decision_via", args := [("via", "meeting")] }, { kind := "clause", name := "recomputed", args := [("subject", "item_arithmetic")] }] }
 
 def svc_14_4_wellFormed : Prop := Scenario.WellFormed svc_14_4
+
+def svc_15_1 : Scenario :=
+  { verify := "svc-15.1"
+    action := "architecture.board_decide"
+    given := [{ kind := "precondition", name := "board_draft_with_charter", args := [] }]
+    thenClauses := [{ kind := "clause", name := "refused", args := [("status", "409")] }, { kind := "clause", name := "row_count", args := [("count", "0"), ("entity", "approval_decision")] }] }
+
+def svc_15_1_wellFormed : Prop := Scenario.WellFormed svc_15_1
+
+def svc_15_2 : Scenario :=
+  { verify := "svc-15.2"
+    action := "architecture.board_sit_open"
+    given := [{ kind := "precondition", name := "board_convened_pending_approval", args := [] }]
+    thenClauses := [{ kind := "clause", name := "row_count", args := [("entity", "decision"), ("per", "qualifying_seat")] }, { kind := "clause", name := "outcome", args := [("by", "type_rule"), ("name", "approval_decided_by_sitting")] }] }
+
+def svc_15_2_wellFormed : Prop := Scenario.WellFormed svc_15_2
+
+def svc_15_3 : Scenario :=
+  { verify := "svc-15.3"
+    action := "architecture.board_decide"
+    given := [{ kind := "precondition", name := "published_and_draft_model", args := [] }]
+    thenClauses := [{ kind := "clause", name := "response_contains", args := [("action", "architecture.board_decide"), ("item", "content_hash")] }, { kind := "clause", name := "refused", args := [("status", "409")] }] }
+
+def svc_15_3_wellFormed : Prop := Scenario.WellFormed svc_15_3
+
+def svc_15_4 : Scenario :=
+  { verify := "svc-15.4"
+    action := "architecture.board_decide"
+    given := [{ kind := "precondition", name := "standing_delegation", args := [] }]
+    thenClauses := [{ kind := "clause", name := "approval_decision_names_delegation", args := [("delegation_ref", "delegation"), ("entity", "approval_decision")] }, { kind := "clause", name := "refused", args := [("code", "delegation_ref_not_input"), ("status", "409")] }] }
+
+def svc_15_4_wellFormed : Prop := Scenario.WellFormed svc_15_4
 
 def svc_16_1 : Scenario :=
   { verify := "svc-16.1"

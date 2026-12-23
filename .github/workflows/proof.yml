@@ -95,7 +95,7 @@ jobs:
         run: python3 scripts/proof/tests/test_extraction_index.py
 
       # #2581: the conformance audit corpus, verdicts and witnesses are derived and falsifiable.
-      - name: the conformance corpus is derived from the 14 service documents
+      - name: the conformance corpus is derived from the 18 service documents
         run: python3 scripts/proof/conformance-corpus.py --check
 
       - name: compile the executable contradiction probes

@@ -283,8 +283,8 @@ def build_classification(root: Path) -> tuple[dict, list[str]]:
     contracts = {c["verify"]: c for c in contracts_doc.get("contracts", [])}
     gaps = {g["verify"]: g for g in contracts_doc.get("gaps", [])}
     all_ids = sorted(set(contracts) | set(gaps))
-    if len(all_ids) != 57:
-        errors.append(f"expected 57 scenarios from the contracts document, found {len(all_ids)}")
+    if len(all_ids) != 73:
+        errors.append(f"expected 73 scenarios from the contracts document, found {len(all_ids)}")
 
     actions = set(load_json(root / "docs/design/data/actions.json").get("actions", []))
     evidence_path = root / "proof/classification/evidence.json"

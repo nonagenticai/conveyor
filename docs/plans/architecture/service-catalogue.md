@@ -27,10 +27,10 @@ the project is built.
 
 **What changed from the model.** The model names 44 application-service rows, most of them a
 single action family. This catalogue keeps that map intact but defines the **delivery service
-set** — the services that carry a service-level BDD now — as 14 rows, chosen so every
+set** — the services that carry a service-level BDD now — as 18 rows, chosen so every
 business service from BS-01 to BS-11 and BS-15 to BS-17 is covered, all five services the model
 §6 marks "BDD first" are included, and the three remaining business services (BS-12–BS-14,
-content and web) form one clean later pass. The other 30 application-service ids stay in the map
+content and web) form one clean later pass. The other 26 application-service ids stay in the map
 as **deferred**, each with the `to create` path its BDD will land at (§3.2). This is a scoped
 first delivery, stated, not a silent omission.
 
@@ -75,7 +75,7 @@ one or more application services; it never calls a technology service directly (
 
 ## 3. Application layer — service catalogue
 
-### 3.1 Delivery service set (14 services)
+### 3.1 Delivery service set (18 services)
 
 Each row is one capability slice, exposed by exactly one action family (§5, rule A1), with a
 BDD file in `docs/plans/architecture/services/`.
@@ -83,10 +83,14 @@ BDD file in `docs/plans/architecture/services/`.
 | ID | Service | Capability | Provider resource | Exposed action family / rows | Consumer services | SLA / evidence | BDD |
 |---|---|---|---|---|---|---|---|
 | **AS-01** | Portfolio and in-flight read | C-01 | R-A01, R-A05 | `portfolios.*`, `portfolio.in_flight` | AS-02–AS-05, AS-08 | sync read/write; in-flight is one scoped read | [`AS-01`](services/AS-01-portfolio-and-in-flight.md) |
+| **AS-04** | Benefits | C-01 | R-A01, R-A05 | `benefits.*` | AS-01, AS-08 | baselines, transition readings and evidence gate realization; read-only trace over the model graph and campaigns | [`AS-04`](services/AS-04-benefits.md) |
+| **AS-05** | Capability register | C-01 | R-A01, R-A05 | `capabilities.*`, `capability_domains.*` | AS-04, AS-06, AS-07 | seven default domains; human-gated publish; portfolio roll-up by C-ID | [`AS-05`](services/AS-05-capability-register.md) |
 | **AS-06** | Architecture repository and ADM | C-02 | R-A01, R-A05 | `architecture.*` | AS-07, AS-15, AS-08 | artefact/contract writes gated; phase advance checks mandatory artefacts | [`AS-06`](services/AS-06-architecture-repository-and-adm.md) |
+| **AS-07** | Models, elements and views | C-02 | R-A01, R-A05 | `models.*`, `model_elements.*`, `model_relationships.*`, `model_views.*`, `view_objects.*`, `view_connections.*` | AS-06, AS-15 | canonical element keys and traces bindings; published content_hash anchors consumers | [`AS-07`](services/AS-07-models-and-views.md) |
 | **AS-08** | Project lifecycle and PM | C-03 | R-A01, R-A05 | `projects.*`, `pm.*` | AS-09, AS-10, AS-03 | one row per transition; PM cannot approve its own gate | [`AS-08`](services/AS-08-project-lifecycle-and-pm.md) |
 | **AS-10** | Board and card | C-04 | R-A01, R-A05 | `cards.*`, `boards.*` | AS-11, AS-14, AS-17 | no transition without an action; spec get/put is the §5.8 contract | [`AS-10`](services/AS-10-board-and-card.md) |
 | **AS-14** | Meeting | C-05 | R-A01, R-A05 | `meetings.*` | AS-15, AS-12, AS-10 | quorum/rule recompute; `close_item` writes one decision row per seat | [`AS-14`](services/AS-14-meeting.md) |
+| **AS-15** | Architecture Board sitting | C-05 | R-A01, R-A05 | `architecture.board_*` | AS-06, AS-14 | draft body convenes only through its own decision; a sitting opens a meeting and approval, one decision per qualifying seat | [`AS-15`](services/AS-15-architecture-board-sitting.md) |
 | **AS-16** | Position and authority | C-06 | R-A01, R-A05 | `positions.*`, `authority.*` | AS-17, AS-12, AS-18 | authority resolves to the lowest ancestor; `409 no_authority_in_chain` | [`AS-16`](services/AS-16-position-and-authority.md) |
 | **AS-20** | Metrics and metering | C-07 | R-A01, R-A05 | `metrics.*`, `billing.*` | AS-21, AS-23, AS-24 | every figure recomputes from rows; reconciliation exact or incident | [`AS-20`](services/AS-20-metrics-and-metering.md) |
 | **AS-25** | Tool estate and broker | C-08 | R-A01, R-A05 | `tools.*`, `toolkits.*`, `tool_bindings.*`, `tool_calls.*` | AS-26, AS-29, AS-30 | one `tool_call` row per call; invalid input refused pre-backend | [`AS-25`](services/AS-25-tool-estate-and-broker.md) |
@@ -97,7 +101,7 @@ BDD file in `docs/plans/architecture/services/`.
 | **AS-41** | Knowledge query | C-16 | R-A01, R-A05 | `knowledge.query`, `retrieval.query` | AS-34, AS-38, AS-28 | a hit carries `pack` and `layer`; conveyor owns the binding, strata the bytes | [`AS-41`](services/AS-41-knowledge-query.md) |
 | **AS-43** | MCP task surface | C-17 | R-A01, R-A05 | `projects.execute` | external agent platform, AS-44 | task-level contract; approvals as task input requests; no fourth surface | [`AS-43`](services/AS-43-mcp-task-surface.md) |
 
-### 3.2 Deferred application-service ids (30)
+### 3.2 Deferred application-service ids (26)
 
 These keep their model row and action family; each gets a service-level BDD in a later pass at the
 named `to create` path. They are not ABSENT — the family exists.
@@ -106,14 +110,10 @@ named `to create` path. They are not ABSENT — the family exists.
 |---|---|---|---|---|
 | AS-02 | Programme, tranche and cadence | `programmes.*`, `tranches.*`, `programme_config.*`, `cadences.*` | T1, T10 | `services/AS-02-programme-tranche-cadence.md` |
 | AS-03 | WBS, baseline, register and dependency | `wbs.*`, `baselines.*`, `registers.*`, `project_dependencies.*` | T1 | `services/AS-03-wbs-baseline-register.md` |
-| AS-04 | Benefits | `benefits.*` | T1, T10 | `services/AS-04-benefits.md` |
-| AS-05 | Capability register | `capabilities.*`, `capability_domains.*` | T1, T16 | `services/AS-05-capability-register.md` |
-| AS-07 | Models, elements and views | `models.*`, `model_elements.*`, `model_relationships.*`, `model_views.*`, `view_objects.*`, `view_connections.*` | T9 | `services/AS-07-models-and-views.md` |
 | AS-09 | Delivery project record | `development_projects.*` | T6 | `services/AS-09-delivery-project-record.md` |
 | AS-11 | Run | `runs.*` | T0 | `services/AS-11-run.md` |
 | AS-12 | Approval | `approvals.*`, `approval_policies.*` | T0 | `services/AS-12-approval.md` |
 | AS-13 | Proof and evidence | `proofs.*` | T1 | `services/AS-13-proof-and-evidence.md` |
-| AS-15 | Architecture Board sitting | `architecture.board_*` | T9, T19F | `services/AS-15-architecture-board-sitting.md` |
 | AS-17 | RACI | `raci.*` | T20 | `services/AS-17-raci.md` |
 | AS-18 | Collaboration and messaging | `collaboration.*`, `messages.*` | T20 | `services/AS-18-collaboration-and-messaging.md` |
 | AS-19 | Queues | `queues.*` | T20 | `services/AS-19-queues.md` |
@@ -196,10 +196,14 @@ a reason only if its BDD names it and a test asserts it.
 | Service | Delivering project(s) | Prerequisite |
 |---|---|---|
 | AS-01 Portfolio and in-flight | T1, T10 | T0 spine |
+| AS-04 Benefits | T1, T10 | T0 spine; T1 programme rows |
+| AS-05 Capability register | T1, T16 | T1, T2 |
 | AS-06 Architecture repository and ADM | T9 | T1, T3 |
+| AS-07 Models, elements and views | T9 | T1, T2; TS-02 object storage |
 | AS-08 Project lifecycle and PM | T3, T6 | T0, T1, T2 |
 | AS-10 Board and card | T0, T1 | the run/approval primitives |
 | AS-14 Meeting | T19, T19F | T1, T2, T3 |
+| AS-15 Architecture Board sitting | T9, T19F | T1, T3, T19 |
 | AS-16 Position and authority | T20 | T0, T1, T2 |
 | AS-20 Metrics and metering | T11 | the run/approval ledger |
 | AS-25 Tool estate and broker | T13, T14, T15 | T2 |
@@ -233,10 +237,10 @@ a reason only if its BDD names it and a test asserts it.
 
 ### 7.3 Deferred BDD split
 
-The 30 deferred ids in §3.2 are grouped into four BDD passes, each one issue:
+The 26 deferred ids in §3.2 are grouped into four BDD passes, each one issue:
 
-1. **Organisation and delivery spine** — AS-02, AS-03, AS-04, AS-05, AS-09, AS-11, AS-12, AS-13,
-   AS-15, AS-17, AS-18, AS-19.
+1. **Organisation and delivery spine** — AS-02, AS-03, AS-09, AS-11, AS-12, AS-13, AS-17, AS-18,
+   AS-19.
 2. **Improvement and tooling** — AS-21, AS-22, AS-23, AS-24, AS-26, AS-27, AS-28, AS-30, AS-42.
 3. **Content and web** — AS-32, AS-34, AS-35, AS-36, AS-37, AS-38, AS-39 (BS-12–BS-14).
 4. **Agent integration remainder** — AS-44.
@@ -246,7 +250,7 @@ The 30 deferred ids in §3.2 are grouped into four BDD passes, each one issue:
 - **Not a new store or model.** It is a view over the capability model and `actions.json`; no
   table, endpoint or action is added (AP-11, AP-09).
 - **Not delivery status.** Built state is `coverage.json`; a project key is a mapping.
-- **Not a full BDD corpus.** Fourteen services carry a BDD here; the other 30 are listed with the
+- **Not a full BDD corpus.** Eighteen services carry a BDD here; the other 26 are listed with the
   exact path their BDD will land at, and the split is §7.3.
 - **Not the product runtimes, the website harness or the agent platform.** The conveyor authors
   and publishes; it owns none of them (`docs/SPEC_V2.md` §0.4, §0.6, D81, D82).

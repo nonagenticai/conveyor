@@ -29,7 +29,7 @@ def make_root(
     actions_registry: list[str] | None = None,
     gaps: dict[str, str] | None = None,
 ) -> Path:
-    ids = [f"svc-{i:02d}.1" for i in range(1, 58)]
+    ids = [f"svc-{i:02d}.1" for i in range(1, 74)]
     gaps = gaps or {}
     contracts = [
         {
@@ -116,8 +116,8 @@ class ClassificationTests(unittest.TestCase):
         make_root(self.root)
         document, errors = bridge_report.build_classification(self.root)
         self.assertEqual(errors, [])
-        self.assertEqual(len(document["scenarios"]), 57)
-        self.assertEqual(document["counts"]["extraction-wall"], 57)
+        self.assertEqual(len(document["scenarios"]), 73)
+        self.assertEqual(document["counts"]["extraction-wall"], 73)
         ids = [s["verify"] for s in document["scenarios"]]
         self.assertEqual(ids, sorted(ids))
 

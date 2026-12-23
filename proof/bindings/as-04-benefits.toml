@@ -1,0 +1,102 @@
+# AS-04 Benefits — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "an authorised benefits manager in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "admin"
+scope = "portfolio:write"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a benefit profile with a baseline reading and a transition"
+[step.emit]
+kind = "precondition"
+name = "benefit_with_baseline_transition"
+
+[[step]]
+kind = "given"
+pattern = "a benefit profile with no linked outcome element"
+[step.emit]
+kind = "precondition"
+name = "benefit_unlinked_outcome"
+
+[[step]]
+kind = "given"
+pattern = "a programme with benefit B5 depending on B1"
+[step.emit]
+kind = "precondition"
+name = "benefit_dependency_pair"
+
+[[step]]
+kind = "when"
+pattern = "benefits.create is invoked with a capability link and a baseline reading"
+[step.emit]
+kind = "when"
+action = "benefits.create"
+
+[[step]]
+kind = "when"
+pattern = "benefits.update is invoked to set the status realized"
+[step.emit]
+kind = "when"
+action = "benefits.update"
+
+[[step]]
+kind = "when"
+pattern = "benefits.trace is invoked for that profile"
+[step.emit]
+kind = "when"
+action = "benefits.trace"
+
+[[step]]
+kind = "when"
+pattern = "benefits.dependency_add is invoked to make B1 depend on B5"
+[step.emit]
+kind = "when"
+action = "benefits.dependency_add"
+
+[[step]]
+kind = "then"
+pattern = "the created profile is not realized"
+[step.emit]
+kind = "clause"
+name = "not_realized"
+[step.emit.args]
+entity = "benefit_profile"
+
+[[step]]
+kind = "then"
+pattern = "the response reports the status unlinked with an empty paths array"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "benefit_trace"
+field = "status"
+value = "unlinked"
+paths = "empty"
+
+[[step]]
+kind = "then"
+pattern = "no path is invented"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "benefit_trace_path"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "no dependency edge is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "benefit_dependency"
+count = 0

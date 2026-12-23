@@ -7,8 +7,23 @@
       "scenarios": 5
     },
     {
+      "path": "docs/plans/architecture/services/AS-04-benefits.md",
+      "sha256": "e6a8d52b37aa15634e5250ae5607f036b5e6f1c0d59a456d7ea5e996e969f98d",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "scenarios": 4
+    },
+    {
       "path": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
       "sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "sha256": "1114bdb9ebcac392792b325f94da1a9911725faebb522d62ab53227c76ff3c45",
       "scenarios": 4
     },
     {
@@ -24,6 +39,11 @@
     {
       "path": "docs/plans/architecture/services/AS-14-meeting.md",
       "sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "sha256": "b085e8c8414fe78cc3ccf2f705c3f89af36012fae6e1714b9728354f13e9e0d0",
       "scenarios": 4
     },
     {
@@ -263,6 +283,308 @@
       ]
     },
     {
+      "verify": "svc-04.1",
+      "service": "AS-04",
+      "feature": "Benefits",
+      "scenario": "a benefit profile is created with its capabilities and a baseline",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "verification": "cargo test -p conveyor-actions --test integration benefit_lifecycle",
+      "action": "benefits.create",
+      "actions": [
+        "benefits.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_seat",
+          "args": {
+            "role": "admin",
+            "scope": "portfolio:write",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "benefit_profile"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "not_realized",
+          "args": {
+            "entity": "benefit_profile"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-04.2",
+      "service": "AS-04",
+      "feature": "Benefits",
+      "scenario": "a realized status needs readings and evidence",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "verification": "cargo test -p conveyor-actions --test integration benefit_evaluation",
+      "action": "benefits.update",
+      "actions": [
+        "benefits.update"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "benefit_with_baseline_transition",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_unchanged",
+          "args": {
+            "entity": "profile"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-04.3",
+      "service": "AS-04",
+      "feature": "Benefits",
+      "scenario": "a benefit profile with no linked outcome returns unlinked",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "verification": "bash scripts/ci/tests/arch_benefits_trace.sh CU5.2",
+      "action": "benefits.trace",
+      "actions": [
+        "benefits.trace"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "benefit_unlinked_outcome",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "benefit_trace",
+            "field": "status",
+            "paths": "empty",
+            "value": "unlinked"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "benefit_trace_path"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-04.4",
+      "service": "AS-04",
+      "feature": "Benefits",
+      "scenario": "a benefit dependency cycle is refused",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "verification": "cargo test -p conveyor-actions --test integration benefit_structures",
+      "action": "benefits.dependency_add",
+      "actions": [
+        "benefits.dependency_add"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "benefit_dependency_pair",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "benefit_dependency"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-05.1",
+      "service": "AS-05",
+      "feature": "Capability register",
+      "scenario": "a capability is created and published through the human gate",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8",
+      "action": "capabilities.create",
+      "actions": [
+        "capabilities.create",
+        "capabilities.publish"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_seat",
+          "args": {
+            "role": "admin",
+            "scope": "capabilities:write",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "capability"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "capability",
+            "field": "meta.catalogue_id",
+            "value": "business"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-05.2",
+      "service": "AS-05",
+      "feature": "Capability register",
+      "scenario": "a tenant edit through update survives and is not overwritten",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.9",
+      "action": "capabilities.update",
+      "actions": [
+        "capabilities.update"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "capability_published",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "edit": "preserved",
+            "entity": "capability"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "no_seed_overwrite",
+          "args": {
+            "entity": "capability"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-05.3",
+      "service": "AS-05",
+      "feature": "Capability register",
+      "scenario": "the seven default capability domains are seeded and listed",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1",
+      "action": "capability_domains.list",
+      "actions": [
+        "capability_domains.list"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "tenant_no_domains",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "action": "capability_domains.list",
+            "item": "seven_default_domains"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "unchanged_count",
+          "args": {
+            "entity": "capability"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-05.4",
+      "service": "AS-05",
+      "feature": "Capability register",
+      "scenario": "capabilities.portfolio aggregates delivery by C-ID and reports unlinked rows",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.12",
+      "action": "capabilities.portfolio",
+      "actions": [
+        "capabilities.portfolio"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "capability_delivery_rows",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "action": "capabilities.portfolio",
+            "group_by": "C-ID"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "field": "unlinked",
+            "name": "unlinked_reported"
+          }
+        }
+      ]
+    },
+    {
       "verify": "svc-06.1",
       "service": "AS-06",
       "feature": "Architecture repository and ADM",
@@ -416,6 +738,159 @@
           "name": "row_unchanged",
           "args": {
             "entity": "artefact_predecessor"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-07.1",
+      "service": "AS-07",
+      "feature": "Models, elements and views",
+      "scenario": "a model is created in a declared language and an unknown language is refused",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "verification": "cargo test -p conveyor-actions --test integration model_bpmn",
+      "action": "models.create",
+      "actions": [
+        "models.create",
+        "models.create"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_seat",
+          "args": {
+            "role": "admin",
+            "scope": "model:write",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "model"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "unknown_modelling_language",
+            "status": "422"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-07.2",
+      "service": "AS-07",
+      "feature": "Models, elements and views",
+      "scenario": "element counts and unique canonical keys are enforced",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6",
+      "action": "models.traceability",
+      "actions": [
+        "models.traceability"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "programme_model_published",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "computed_equals",
+          "args": {
+            "subject": "element_counts"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "kind": "model_element.meta.key",
+            "name": "duplicate_named"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-07.3",
+      "service": "AS-07",
+      "feature": "Models, elements and views",
+      "scenario": "a missing trace binding is listed unbound and nothing is invented",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.5",
+      "action": "models.traceability",
+      "actions": [
+        "models.traceability"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "capability_traces_missing",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "action": "models.traceability",
+            "item": "unbound"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "trace_link"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-07.4",
+      "service": "AS-07",
+      "feature": "Models, elements and views",
+      "scenario": "a duplicate traces link fails named",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.7",
+      "action": "models.traceability",
+      "actions": [
+        "models.traceability"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "capability_traces_present",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "kind": "trace_link.traces",
+            "name": "duplicate_named"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "field_equals",
+          "args": {
+            "entity": "binding_report",
+            "field": "complete",
+            "value": "false"
           }
         }
       ]
@@ -866,6 +1341,153 @@
           "name": "recomputed",
           "args": {
             "subject": "item_arithmetic"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-15.1",
+      "service": "AS-15",
+      "feature": "Architecture Board sitting",
+      "scenario": "a draft board cannot decide before its commissioning decision",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "verification": "cargo test -p conveyor-store --test integration architecture_board",
+      "action": "architecture.board_decide",
+      "actions": [
+        "architecture.board_decide"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "board_draft_with_charter",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 0,
+            "entity": "approval_decision"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-15.2",
+      "service": "AS-15",
+      "feature": "Architecture Board sitting",
+      "scenario": "a board sitting opens a meeting and pending approval and decides the subject",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "verification": "cargo test -p conveyor-actions --test integration pr_arch_14",
+      "action": "architecture.board_sit_open",
+      "actions": [
+        "architecture.board_sit_open",
+        "architecture.board_sit_decide"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "board_convened_pending_approval",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "entity": "decision",
+            "per": "qualifying_seat"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "outcome",
+          "args": {
+            "by": "type_rule",
+            "name": "approval_decided_by_sitting"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-15.3",
+      "service": "AS-15",
+      "feature": "Architecture Board sitting",
+      "scenario": "a board decides a model subject by its published content hash",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "verification": "bash scripts/ci/tests/arch_model_artefacts.sh CU3.6",
+      "action": "architecture.board_decide",
+      "actions": [
+        "architecture.board_decide"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "published_and_draft_model",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "response_contains",
+          "args": {
+            "action": "architecture.board_decide",
+            "item": "content_hash"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "409"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-15.4",
+      "service": "AS-15",
+      "feature": "Architecture Board sitting",
+      "scenario": "a delegated board decision records the delegation it cites",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "verification": "cargo test -p conveyor-actions --test integration pr_arch_14",
+      "action": "architecture.board_decide",
+      "actions": [
+        "architecture.board_decide"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "standing_delegation",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "approval_decision_names_delegation",
+          "args": {
+            "delegation_ref": "delegation",
+            "entity": "approval_decision"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "delegation_ref_not_input",
+            "status": "409"
           }
         }
       ]

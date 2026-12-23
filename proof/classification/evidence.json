@@ -27,6 +27,38 @@
       "blocker": "Postgres RLS/scoped transaction + SQL tenant predicate",
       "next_leaf": "none: tenancy guard is the DB predicate"
     },
+    "svc-04.1": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none substantial: benefit_profile_missing completeness check (crates/domain/src/spine.rs:418) and one INSERT in insert_benefit_tx (crates/store/src/spine.rs:2739-2795)"
+    },
+    "svc-04.2": {
+      "blocker": "Postgres transaction + measurement/transition reads (async sqlx)",
+      "next_leaf": "measurement readiness check in update_benefit_tx (crates/store/src/spine.rs:3250-3275)"
+    },
+    "svc-04.3": {
+      "blocker": "Postgres trace_link/model_element reads + async handler (sqlx)",
+      "next_leaf": "none substantial: read-only trace walk; outcome_element_ids_tx (crates/store/src/benefit_trace.rs:55-74) and unlinked status selection (crates/actions/src/benefit_trace.rs:613-616)"
+    },
+    "svc-04.4": {
+      "blocker": "Postgres transaction + recursive CTE cycle check (async sqlx)",
+      "next_leaf": "cycle reachability query in insert_benefit_dependency_tx (crates/store/src/spine.rs:3760-3785)"
+    },
+    "svc-05.1": {
+      "blocker": "Postgres capability insert/status update + human approval gate (async sqlx)",
+      "next_leaf": "single INSERT in create_capability_tx (crates/store/src/capability.rs:509-536) and draft-to-active UPDATE in publish_capability_tx (crates/store/src/capability.rs:709-720)"
+    },
+    "svc-05.2": {
+      "blocker": "Postgres capability row update + If-Match version guard (async sqlx)",
+      "next_leaf": "version-guarded UPDATE in update_capability_tx (crates/store/src/capability.rs:598-623); seed path import_capability_tx (crates/store/src/capability.rs:741-810) writes agent rows only"
+    },
+    "svc-05.3": {
+      "blocker": "Postgres capability_domain lazy seed + tenant read (async sqlx)",
+      "next_leaf": "none: seven-default table in DOMAIN_CODES (crates/store/src/capability_domain.rs:22-31) and lazy ensure_capability_domains_tx (crates/store/src/capability_domain.rs:51-69)"
+    },
+    "svc-05.4": {
+      "blocker": "Postgres multi-table aggregation read (async sqlx)",
+      "next_leaf": "none: aggregation over existing rows in portfolio_tx (crates/store/src/capability_portfolio.rs:404-673) and unlinked assembly (crates/store/src/capability_portfolio.rs:554-565)"
+    },
     "svc-06.1": {
       "blocker": "Postgres/sqlx async transaction + event outbox",
       "next_leaf": "artifact-kind completeness predicate ensure_artifact_complete_tx (crates/store/src/architecture.rs:1482)"
@@ -42,6 +74,22 @@
     "svc-06.4": {
       "blocker": "Postgres transaction + FOR UPDATE row lock (async sqlx)",
       "next_leaf": "none: supersede is a persistence mutation"
+    },
+    "svc-07.1": {
+      "blocker": "Postgres model insert + async handler (sqlx)",
+      "next_leaf": "profile_or_refuse (crates/actions/src/model/mod.rs:73) and is_language (crates/store/src/model.rs:49); one INSERT in create_model_tx (crates/store/src/model.rs:315-344)"
+    },
+    "svc-07.2": {
+      "blocker": "Postgres model snapshot + binding-table reads (async sqlx)",
+      "next_leaf": "binding_report element counts and duplicate-key detection (crates/actions/src/model/tools.rs:118-578)"
+    },
+    "svc-07.3": {
+      "blocker": "Postgres trace_link/model_element reads (async sqlx)",
+      "next_leaf": "unbound capability branch in binding_report (crates/actions/src/model/tools.rs:334-343)"
+    },
+    "svc-07.4": {
+      "blocker": "Postgres trace_link/model_element reads (async sqlx)",
+      "next_leaf": "duplicate traces-link branch in binding_report (crates/actions/src/model/tools.rs:344-351)"
     },
     "svc-08.1": {
       "blocker": "sqlx transaction inserts/asset/approval rows, async",
@@ -82,6 +130,22 @@
     "svc-14.4": {
       "blocker": "sqlx async transaction + HTTP/MCP surface plumbing",
       "next_leaf": "decision rows via='meeting' and outcome arithmetic written by meetings.close_item (crates/store/src/meetings.rs:2484-2586)"
+    },
+    "svc-15.1": {
+      "blocker": "Postgres governance_body/approval transaction (async sqlx)",
+      "next_leaf": "draft-board guard in decide_board_tx (crates/store/src/architecture.rs:3550-3556); approval INSERT at crates/store/src/architecture.rs:3611-3616"
+    },
+    "svc-15.2": {
+      "blocker": "Postgres approval/meeting transaction + T19 decision arithmetic (async sqlx)",
+      "next_leaf": "open_board_sitting_tx (crates/store/src/architecture.rs:3285-3416) and decide_board_sitting_tx (crates/store/src/architecture.rs:3418-3446) delegating to close_item_tx (crates/store/src/meetings.rs:2519-2586)"
+    },
+    "svc-15.3": {
+      "blocker": "Postgres model/revision read + approval insert (async sqlx)",
+      "next_leaf": "published_model_revision_tx (crates/store/src/architecture.rs:1715-1734) and the model subject evidence block (crates/store/src/architecture.rs:3586-3609)"
+    },
+    "svc-15.4": {
+      "blocker": "Postgres approval/approval_decision transaction + delegation document read (async sqlx)",
+      "next_leaf": "delegated approval_decision insert (crates/store/src/architecture.rs:3633-3653) and evidence-only refusal (crates/actions/src/architecture.rs:3290-3296)"
     },
     "svc-16.1": {
       "blocker": "async Postgres transaction + recursive CTE",

@@ -22,11 +22,12 @@
 #                  fixtures (fake action name, missing function, empty test body, fake field)
 #                  are refused.
 # @verify=PRARCH.3 the evidence note is honest (locally authored source, preflight pending,
-#                  live-pending; no approval/owner row; procedure doc not edited), maps every
-#                  PR-ARCH-01..14 to its test file and functions, and the procedure doc still
-#                  carries its 14 Verify lines unchanged; negative fixtures (dropped honesty
-#                  phrase, upgraded live claim, dropped mapping, edited-procedure-doc claim,
-#                  broken Verify line) are refused.
+#                  live-pending; no approval/owner row), maps every PR-ARCH-01..14 to its test
+#                  file and functions, and the procedure doc carries its 14 Verify lines naming
+#                  the real tests crates/actions/tests/pr-arch-NN.rs::<fn> (not the source-draft
+#                  "to create" placeholder); negative fixtures (dropped honesty phrase, upgraded
+#                  live claim, dropped mapping, tampered Verify line, reverted source-draft
+#                  Verify line) are refused.
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 set -euo pipefail
@@ -579,8 +580,6 @@ def scenario_three():
         for phrase in ["locally authored source", "preflight pending", "live-pending"]:
             if phrase not in lower:
                 errs.append(f"note is missing the honesty phrase {phrase!r}")
-        if "procedure document docs/plans/procedures/architecture-and-pm-procedures.md is not edited by this work package" not in lower:
-            errs.append("note does not state the procedure document is not edited")
         if "architecture-and-pm-procedures.md" not in text:
             errs.append("note does not name the procedure document")
         if "no approval row" not in lower or "no owner row" not in lower:
@@ -603,17 +602,23 @@ def scenario_three():
             for name in doc_names.get(nn, []):
                 if name not in text:
                     errs.append(f"note does not name PR-ARCH-{nn} function {name}")
-        # Procedure doc integrity: all headings, draft status, version 2, Verify lines intact.
+        # Procedure doc integrity: all headings, draft status, version 2, and the 14 Verify
+        # lines name the real tests under crates/actions/tests/pr-arch-NN.rs (the source-draft
+        # "to create" placeholder is gone).
         if "status: draft" not in doc_text or "version: 2" not in doc_text:
             errs.append("procedure document status/version header changed")
+        if "`Verify: to create at" in doc_text:
+            errs.append("procedure document still carries a source-draft `Verify: to create at` line")
         for nn in PROCEDURES:
             if f"### PR-ARCH-{nn} —" not in doc_text:
                 errs.append(f"procedure document is missing heading PR-ARCH-{nn}")
-            marker = f"`Verify: to create at tests/pr-arch-{nn}.rs::"
+            marker = f"crates/actions/tests/pr-arch-{nn}.rs::"
             if marker not in doc_text:
                 errs.append(
-                    f"procedure document PR-ARCH-{nn} Verify line is not the source draft"
+                    f"procedure document PR-ARCH-{nn} Verify line does not name the real test path {marker}"
                 )
+        if doc_names != EXPECTED_PAIRS:
+            errs.append("procedure document Verify names differ from the accepted PR-ARCH mapping")
         return errs
 
     errors = check_note(note, doc, doc_map)
@@ -641,22 +646,22 @@ def scenario_three():
             "note does not map PR-ARCH-01 to crates/actions/tests/pr-arch-01.rs",
         ),
         (
-            "edited-procedure-doc claim",
-            note.replace(
-                "procedure document docs/plans/procedures/architecture-and-pm-procedures.md is not edited",
-                "procedure document docs/plans/procedures/architecture-and-pm-procedures.md is edited",
-            ),
-            doc,
-            "note does not state the procedure document is not edited",
-        ),
-        (
-            "broken Verify line",
+            "tampered Verify line",
             note,
             doc.replace(
-                "`Verify: to create at tests/pr-arch-01.rs::request_and_baseline`",
-                "`Verify: at tests/pr-arch-01.rs::request_and_baseline`",
+                "`Verify: crates/actions/tests/pr-arch-01.rs::request_and_baseline`",
+                "`Verify: crates/actions/tests/pr-arch-99.rs::request_and_baseline`",
             ),
-            "Verify line is not the source draft",
+            "Verify line does not name the real test path crates/actions/tests/pr-arch-01.rs::",
+        ),
+        (
+            "reverted source-draft Verify line",
+            note,
+            doc.replace(
+                "`Verify: crates/actions/tests/pr-arch-01.rs::request_and_baseline`",
+                "`Verify: to create at tests/pr-arch-01.rs::request_and_baseline`",
+            ),
+            "still carries a source-draft `Verify: to create at` line",
         ),
     ]
     for label, mutated_note, mutated_doc, needle in mutations:
@@ -669,8 +674,8 @@ def scenario_three():
 
     print(
         "ok: PRARCH.3 evidence note is honest (locally authored source, preflight pending, "
-        "live-pending), maps all 14 procedures and functions, and keeps the procedure doc "
-        "unedited; all negative fixtures refused"
+        "live-pending), maps all 14 procedures and functions, and the procedure doc carries "
+        "its 14 real test-path Verify lines; all negative fixtures refused"
     )
 
 

@@ -1,6 +1,6 @@
 //! S0 acceptance-contract compiler (conveyor#2649).
 //!
-//! Parses the 14 service architecture documents (`docs/plans/architecture/services/AS-*.md`),
+//! Parses the 18 service architecture documents (`docs/plans/architecture/services/AS-*.md`),
 //! loads every `*.toml` under `proof/bindings/` sorted by path, resolves each scenario's
 //! Given/When/Then steps through those bindings and emits:
 //!

@@ -2,7 +2,7 @@
   "baseline": "fe5fea6bd546cd5077d18986f382f2873454d4e9",
   "counts": {
     "contradicted": 1,
-    "extraction-wall": 53,
+    "extraction-wall": 69,
     "proven": 2,
     "spec-mismatch": 1,
     "unimplemented": 0
@@ -184,6 +184,310 @@
       "verify": "svc-01.5"
     },
     {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "benefits.create registration and benefits_create handler: non-empty reference, NewBenefitProfile with capabilities/baseline, insert_benefit_tx call, benefit_profile created event, 201 + etag",
+          "ref": "crates/actions/src/spine/mod.rs:4109-4176"
+        },
+        {
+          "detail": "insert_benefit_tx: benefit_profile_missing refusal; born-realized status refused (BenefitBaselineMissing); one INSERT INTO benefit_profile ... RETURNING",
+          "ref": "crates/store/src/spine.rs:2739-2795"
+        },
+        {
+          "detail": "benefit_profile_missing: the six-group completeness predicate over identification/performance/capabilities/baseline fields",
+          "ref": "crates/domain/src/spine.rs:418-470"
+        },
+        {
+          "detail": "create_benefit helper creates a profile with baseline and capabilities through benefits.create and asserts 201",
+          "ref": "crates/actions/tests/benefit_lifecycle.rs:98-160"
+        },
+        {
+          "detail": "a_created_benefit_cannot_start_realized: status realized refused 422 benefit_baseline_missing and the programme lists no benefit row",
+          "ref": "crates/actions/tests/benefit_lifecycle.rs:960-1005"
+        },
+        {
+          "detail": "a_benefit_without_capabilities_or_an_area_is_refused: incomplete profile refused 422 naming the missing groups",
+          "ref": "crates/actions/tests/benefit_lifecycle.rs:1008-1045"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test integration benefit_lifecycle",
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        }
+      ],
+      "feature": "Benefits",
+      "next_leaf": "none substantial: benefit_profile_missing completeness check (crates/domain/src/spine.rs:418) and one INSERT in insert_benefit_tx (crates/store/src/spine.rs:2739-2795)",
+      "scenario": "a benefit profile is created with its capabilities and a baseline",
+      "service": "AS-04",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "summary": "Implemented: benefits.create validates the reference, refuses an incomplete six-group profile and a born-realized status (422 benefit_baseline_missing), writes one benefit_profile row with its capabilities and baseline and emits one created event. The named lifecycle tests create a complete profile (201), refuse realized-on-create 422 with no row, and refuse a profile missing capabilities/operational area.",
+      "verification": "cargo test -p conveyor-actions --test integration benefit_lifecycle",
+      "verify": "svc-04.1"
+    },
+    {
+      "blocker": "Postgres transaction + measurement/transition reads (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "benefits.update handler: status vocabulary check, If-Match precondition, update_benefit_tx call, benefit_profile updated event",
+          "ref": "crates/actions/src/spine/mod.rs:4463-4541"
+        },
+        {
+          "detail": "update_benefit_tx: version check; status realized requires a measured baseline with evidence and a post measurement after enacted_at; refuses before the UPDATE",
+          "ref": "crates/store/src/spine.rs:3217-3280"
+        },
+        {
+          "detail": "spine_error maps BenefitBaselineMissing and BenefitPostMeasurementMissing to 422 benefit_baseline_missing / benefit_post_measurement_missing",
+          "ref": "crates/actions/src/spine/mod.rs:260-283"
+        },
+        {
+          "detail": "a_benefit_with_no_baseline_measurement_is_not_realisable: benefits.update status realized refused 422 benefit_baseline_missing",
+          "ref": "crates/actions/tests/benefit_evaluation.rs:183-212"
+        },
+        {
+          "detail": "a_realized_status_needs_a_complete_transition: 422 refusal and the profile keeps status active and the same version",
+          "ref": "crates/actions/tests/benefit_lifecycle.rs:548-600"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test integration benefit_evaluation",
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        }
+      ],
+      "feature": "Benefits",
+      "next_leaf": "measurement readiness check in update_benefit_tx (crates/store/src/spine.rs:3250-3275)",
+      "scenario": "a realized status needs readings and evidence",
+      "service": "AS-04",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "summary": "Implemented: benefits.update requires If-Match; setting status realized refuses 422 benefit_baseline_missing without a measured baseline reading carrying evidence and 422 benefit_post_measurement_missing without a post reading taken after the transition was enacted, leaving the row unchanged. The named tests assert the 422 code and that the profile keeps its status and version.",
+      "verification": "cargo test -p conveyor-actions --test integration benefit_evaluation",
+      "verify": "svc-04.2"
+    },
+    {
+      "blocker": "Postgres trace_link/model_element reads + async handler (sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "benefits.trace action registration and benefits_trace handler: tenant anchor, outcome ids, model graph walk, benefit_link resolution; status unlinked, outcome null, empty paths at lines 613-618",
+          "ref": "crates/actions/src/benefit_trace.rs:406-629"
+        },
+        {
+          "detail": "benefit_anchor_tx (tenant-scoped profile read) and outcome_element_ids_tx (only an existing trace_link model_element outcome -> benefit_profile realises edge)",
+          "ref": "crates/store/src/benefit_trace.rs:36-74"
+        },
+        {
+          "detail": "cu5_unlinked_empty: asserts status unlinked, outcome null and paths length 0 for a benefit profile with no linked outcome",
+          "ref": "crates/actions/tests/benefits_trace.rs:476-503"
+        },
+        {
+          "detail": "CU5.2 static harness checks the unlinked branch and cu5_unlinked_empty test (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_benefits_trace.sh:324-360"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_benefits_trace.sh CU5.2",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Benefits",
+      "next_leaf": "none substantial: read-only trace walk; outcome_element_ids_tx (crates/store/src/benefit_trace.rs:55-74) and unlinked status selection (crates/actions/src/benefit_trace.rs:613-616)",
+      "scenario": "a benefit profile with no linked outcome returns unlinked",
+      "service": "AS-04",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "summary": "Implemented: benefits.trace resolves the tenant benefit profile, follows only existing trace_link model_element(outcome) -> benefit_profile realises edges, and returns status unlinked with outcome null and an empty paths array when no outcome path exists; the read writes no row. The named test asserts status, outcome and empty paths; the CU5.2 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_benefits_trace.sh CU5.2",
+      "verify": "svc-04.3"
+    },
+    {
+      "blocker": "Postgres transaction + recursive CTE cycle check (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "benefits.dependency_add action registration and handler calling insert_benefit_dependency_tx and emitting benefit_dependency created",
+          "ref": "crates/actions/src/spine/mod.rs:4614-4640"
+        },
+        {
+          "detail": "insert_benefit_dependency_tx: self-dependency and programme membership checks, pg_advisory_xact_lock, recursive reachability cycle check -> BenefitDependencyCycle before INSERT ... ON CONFLICT DO NOTHING",
+          "ref": "crates/store/src/spine.rs:3726-3800"
+        },
+        {
+          "detail": "spine_error maps BenefitDependencyCycle to 422 benefit_dependency_cycle",
+          "ref": "crates/actions/src/spine/mod.rs:154-159"
+        },
+        {
+          "detail": "benefit_cycle_refused: B5 depends on B1 (201), B1 depends on B5 refused 422 benefit_dependency_cycle, dependency_list keeps the one edge",
+          "ref": "crates/actions/tests/benefit_structures.rs:431-480"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test integration benefit_structures",
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        }
+      ],
+      "feature": "Benefits",
+      "next_leaf": "cycle reachability query in insert_benefit_dependency_tx (crates/store/src/spine.rs:3760-3785)",
+      "scenario": "a benefit dependency cycle is refused",
+      "service": "AS-04",
+      "source": "docs/plans/architecture/services/AS-04-benefits.md",
+      "summary": "Implemented: benefits.dependency_add refuses a self or cycle-closing edge with 422 benefit_dependency_cycle before any INSERT, using a recursive reachability query over same-tenant programme edges, and records a non-cyclic edge once. The named test asserts the reverse edge is refused 422 and the stored edge list is unchanged.",
+      "verification": "cargo test -p conveyor-actions --test integration benefit_structures",
+      "verify": "svc-04.4"
+    },
+    {
+      "blocker": "Postgres capability insert/status update + human approval gate (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "capabilities.publish registration and handler: draft check, source review, require_human_gate_tx on capabilities.publish, If-Match, publish_capability_tx, capability published event",
+          "ref": "crates/actions/src/capability/capabilities.rs:414-498"
+        },
+        {
+          "detail": "capabilities.create registration and handler: code/label/status validation, one create_capability_tx call, capability created event, 201",
+          "ref": "crates/actions/src/capability/capabilities.rs:500-551"
+        },
+        {
+          "detail": "create_capability_tx: one INSERT INTO capability ... RETURNING",
+          "ref": "crates/store/src/capability.rs:509-536"
+        },
+        {
+          "detail": "publish_capability_tx: active is idempotent; draft -> active UPDATE guarded by version",
+          "ref": "crates/store/src/capability.rs:693-738"
+        },
+        {
+          "detail": "create_and_publish: capabilities.create 201, approvals.request/decide on capabilities.publish, invoke_approved publish 200 active",
+          "ref": "crates/actions/tests/capability_catalogue.rs:297-356"
+        },
+        {
+          "detail": "the_21_active_capabilities_are_created_and_published_through_the_actions: asserts 21 active rows, meta.catalogue_id business and owner_role, and C-11 404",
+          "ref": "crates/actions/tests/capability_catalogue.rs:358-441"
+        },
+        {
+          "detail": "CU1.8 static harness checks the catalogue fixture, create/publish actions and human gate (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_capability_catalogue.sh:305-324"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Capability register",
+      "next_leaf": "single INSERT in create_capability_tx (crates/store/src/capability.rs:509-536) and draft-to-active UPDATE in publish_capability_tx (crates/store/src/capability.rs:709-720)",
+      "scenario": "a capability is created and published through the human gate",
+      "service": "AS-05",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "summary": "Implemented: capabilities.create writes one draft capability row with its metadata (including meta.catalogue_id); capabilities.publish requires an approved capabilities.publish human gate and flips the draft active once, idempotent when already active. The named test creates and publishes all 21 active catalogue capabilities through the actions and asserts the catalogue metadata and C-11 absent (404); the CU1.8 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8",
+      "verify": "svc-05.1"
+    },
+    {
+      "blocker": "Postgres capability row update + If-Match version guard (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "capabilities.update registration and handler: If-Match precondition, label/description/meta patch, update_capability_tx, capability updated event",
+          "ref": "crates/actions/src/capability/capabilities.rs:553-644"
+        },
+        {
+          "detail": "update_capability_tx: version check and UPDATE capability SET label/description/meta ... version = version + 1",
+          "ref": "crates/store/src/capability.rs:555-638"
+        },
+        {
+          "detail": "import_capability_tx: the seed path imports agent capability rows only and writes no catalogue_id / C-ID row",
+          "ref": "crates/store/src/capability.rs:741-810"
+        },
+        {
+          "detail": "a_tenant_edit_through_update_survives_and_no_seed_path_overwrites_it: update 200, version bump, get shows the edit, seed_catalogue leaves the edited label and owner_role intact",
+          "ref": "crates/actions/tests/capability_catalogue.rs:444-530"
+        },
+        {
+          "detail": "CU1.9 static harness checks the update action, scenario test and seed separation (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_capability_catalogue.sh:325-342"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.9",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Capability register",
+      "next_leaf": "version-guarded UPDATE in update_capability_tx (crates/store/src/capability.rs:598-623); seed path import_capability_tx (crates/store/src/capability.rs:741-810) writes agent rows only",
+      "scenario": "a tenant edit through update survives and is not overwritten",
+      "service": "AS-05",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "summary": "Implemented: capabilities.update edits label/meta/description under If-Match and bumps the version; capability rows are the database truth and the only seed path writes agent capability rows, not catalogue C-IDs. The named test updates a published capability label, reads the edit back, runs seed_catalogue and asserts the tenant edit survives; the CU1.9 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.9",
+      "verify": "svc-05.2"
+    },
+    {
+      "blocker": "Postgres capability_domain lazy seed + tenant read (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "capability_domains.list registration and handler: ensure_capability_domains_tx then sort by code and return",
+          "ref": "crates/actions/src/capability/domains.rs:21-43"
+        },
+        {
+          "detail": "DOMAIN_CODES: the seven default tenant domain codes and labels",
+          "ref": "crates/store/src/capability_domain.rs:22-31"
+        },
+        {
+          "detail": "ensure_capability_domains_tx: inserts any missing default domain ON CONFLICT DO NOTHING and returns the tenant domains; touches no capability row",
+          "ref": "crates/store/src/capability_domain.rs:51-69"
+        },
+        {
+          "detail": "migration_seeds_seven_defaults_and_remaps_every_capability_without_loss: applies 0268, asserts capability count unchanged and ensure_capability_domains_tx returns the seven default codes",
+          "ref": "crates/store/tests/capability_domain_vocabulary.rs:115-190"
+        },
+        {
+          "detail": "CU1.1 static harness checks migration 0268 seeding/remap/RLS and the store test (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_capability_catalogue.sh:142-172"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Capability register",
+      "next_leaf": "none: seven-default table in DOMAIN_CODES (crates/store/src/capability_domain.rs:22-31) and lazy ensure_capability_domains_tx (crates/store/src/capability_domain.rs:51-69)",
+      "scenario": "the seven default capability domains are seeded and listed",
+      "service": "AS-05",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "summary": "Implemented: capability_domains.list ensures the tenant seven default domains (inserting missing rows with ON CONFLICT DO NOTHING, writing no capability rows) and returns them ordered by code. The migration/store test asserts the seven default codes are returned, every capability keeps its row count and domain, and FORCE RLS is restored; the CU1.1 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1",
+      "verify": "svc-05.3"
+    },
+    {
+      "blocker": "Postgres multi-table aggregation read (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "capabilities.portfolio registration and handler returning the schema version, per-capability delivery rows and the unlinked block",
+          "ref": "crates/actions/src/capability/portfolio.rs:66-147"
+        },
+        {
+          "detail": "portfolio_tx: selects active capabilities with meta.catalogue_id business, aggregates projects/contracts/benefits/evidence/trace links by C-ID, assembles unlinked at 554-565",
+          "ref": "crates/store/src/capability_portfolio.rs:404-673"
+        },
+        {
+          "detail": "capabilities_portfolio_aggregates_by_c_id_and_reports_unlinked_items: compares the action output exactly to the frozen capability-portfolio/v1 fixture including unlinked",
+          "ref": "crates/actions/tests/capability_portfolio.rs:124-307"
+        },
+        {
+          "detail": "CU1.12 static harness checks the portfolio action/store, fixture and action mirrors (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_capability_catalogue.sh:373-405"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.12",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Capability register",
+      "next_leaf": "none: aggregation over existing rows in portfolio_tx (crates/store/src/capability_portfolio.rs:404-673) and unlinked assembly (crates/store/src/capability_portfolio.rs:554-565)",
+      "scenario": "capabilities.portfolio aggregates delivery by C-ID and reports unlinked rows",
+      "service": "AS-05",
+      "source": "docs/plans/architecture/services/AS-05-capability-register.md",
+      "summary": "Implemented: capabilities.portfolio aggregates active catalogue capabilities (meta.catalogue_id=business) by C-ID over projects, contracts, benefits, evidence and trace links, and reports unlinked projects/contracts/benefits/evidence under unlinked. The named test asserts the exact frozen fixture output; the CU1.12 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.12",
+      "verify": "svc-05.4"
+    },
+    {
       "blocker": "Postgres/sqlx async transaction + event outbox",
       "classification": "extraction-wall",
       "evidence": [
@@ -337,6 +641,162 @@
       "summary": "Implemented: architecture.artifacts_supersede inserts the successor with supersedes_id = predecessor id and leaves the predecessor row and version unchanged; a repeat supersede is refused by the existing successor and the source row is locked FOR UPDATE with the expected version guard.",
       "verification": "cargo test -p conveyor-actions --test architecture_supersede_entries",
       "verify": "svc-06.4"
+    },
+    {
+      "blocker": "Postgres model insert + async handler (sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "models.create registration and handler: title and anchor validation, profile_or_refuse, create_model_tx, model.created event, 201",
+          "ref": "crates/actions/src/model/models.rs:73-139"
+        },
+        {
+          "detail": "profile_or_refuse: unknown language/version pair is a 422 invalid_input naming the language",
+          "ref": "crates/actions/src/model/mod.rs:73-84"
+        },
+        {
+          "detail": "LANGUAGES = archimate, uml, bpmn and is_language",
+          "ref": "crates/store/src/model.rs:46-52"
+        },
+        {
+          "detail": "create_model_tx: anchor validation and one INSERT INTO model ... RETURNING",
+          "ref": "crates/store/src/model.rs:315-344"
+        },
+        {
+          "detail": "models_create_accepts_bpmn_and_refuses_an_unknown_language: bpmn/2.0 201 and language echoed; sysml refused 422 naming unknown modelling language",
+          "ref": "crates/actions/tests/model_bpmn.rs:44-86"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test integration model_bpmn",
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        }
+      ],
+      "feature": "Models, elements and views",
+      "next_leaf": "profile_or_refuse (crates/actions/src/model/mod.rs:73) and is_language (crates/store/src/model.rs:49); one INSERT in create_model_tx (crates/store/src/model.rs:315-344)",
+      "scenario": "a model is created in a declared language and an unknown language is refused",
+      "service": "AS-07",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "summary": "Implemented: models.create validates the title and anchors, refuses an unknown (language, language_version) pair with 422 naming the language before any write, and inserts exactly one model row for a declared language (archimate/uml/bpmn). The named test asserts 201 for bpmn/2.0 and 422 naming the unknown language for sysml.",
+      "verification": "cargo test -p conveyor-actions --test integration model_bpmn",
+      "verify": "svc-07.1"
+    },
+    {
+      "blocker": "Postgres model snapshot + binding-table reads (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "models.traceability registration and handler: snapshot_of, binding_report for archimate models, trace counts and the returned bindings block",
+          "ref": "crates/actions/src/model/tools.rs:591-654"
+        },
+        {
+          "detail": "binding_report: expected element counts, duplicate canonical keys (kind model_element.meta.key, lines 135-147), complete = element_complete && unbound.is_empty() && duplicates.is_empty() (line 556)",
+          "ref": "crates/actions/src/model/tools.rs:118-578"
+        },
+        {
+          "detail": "expected programme key arrays: 21 active capabilities, 3 value streams, 14 stages, 7 courses of action, 33 principles",
+          "ref": "crates/actions/src/model/tools.rs:33-73"
+        },
+        {
+          "detail": "read-only binding-table queries: active capabilities, active value streams, programme rows and trace links",
+          "ref": "crates/store/src/model_binding.rs:41-197"
+        },
+        {
+          "detail": "cu6_element_counts_and_unique_keys_are_enforced: asserts 21/3/14/7/33 and complete true; a duplicate c-01 breaks the count and is named model_element.meta.key",
+          "ref": "crates/actions/tests/arch_model_bindings.rs:840-886"
+        },
+        {
+          "detail": "CU6.6 static harness checks the element-count assertions and tools source (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_programme_model_bindings.sh:402-432"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Models, elements and views",
+      "next_leaf": "binding_report element counts and duplicate-key detection (crates/actions/src/model/tools.rs:118-578)",
+      "scenario": "element counts and unique canonical keys are enforced",
+      "service": "AS-07",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "summary": "Implemented: models.traceability returns bindings.element_counts against the expected 21 capability / 3 value_stream / 14 stage / 7 course_of_action / 33 principle keys, names duplicate canonical element keys (kind model_element.meta.key) in duplicates[] and sets complete false. The named test asserts the exact counts and the named duplicate key; the CU6.6 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6",
+      "verify": "svc-07.2"
+    },
+    {
+      "blocker": "Postgres trace_link/model_element reads (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "models.traceability registration and read-only handler returning the bindings report",
+          "ref": "crates/actions/src/model/tools.rs:591-654"
+        },
+        {
+          "detail": "binding_report: matched == 0 pushes the capability into unbound with its kind/key; no write is issued",
+          "ref": "crates/actions/src/model/tools.rs:334-343"
+        },
+        {
+          "detail": "complete is false when unbound or duplicates is non-empty",
+          "ref": "crates/actions/src/model/tools.rs:556-576"
+        },
+        {
+          "detail": "cu6_missing_binding_is_listed_unbound: deletes C-21 traces link; asserts complete false, unbound capability C-21, and trace_link count before == after",
+          "ref": "crates/actions/tests/arch_model_bindings.rs:793-837"
+        },
+        {
+          "detail": "CU6.5 static harness checks the unbound assertion and no-invention test (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_programme_model_bindings.sh:390-401"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.5",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Models, elements and views",
+      "next_leaf": "unbound capability branch in binding_report (crates/actions/src/model/tools.rs:334-343)",
+      "scenario": "a missing trace binding is listed unbound and nothing is invented",
+      "service": "AS-07",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "summary": "Implemented: models.traceability is read-only and lists a capability row with no active traces link under bindings.unbound (kind capability, key C-21), reporting complete false without writing any trace link. The named test asserts the unbound entry, complete false and an unchanged trace_link count; the CU6.5 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.5",
+      "verify": "svc-07.3"
+    },
+    {
+      "blocker": "Postgres trace_link/model_element reads (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "models.traceability registration and read-only handler returning the bindings report",
+          "ref": "crates/actions/src/model/tools.rs:591-654"
+        },
+        {
+          "detail": "binding_report: n > 1 pushes a duplicate with kind trace_link.traces and the capability key",
+          "ref": "crates/actions/src/model/tools.rs:344-351"
+        },
+        {
+          "detail": "complete is false when duplicates is non-empty",
+          "ref": "crates/actions/src/model/tools.rs:556-576"
+        },
+        {
+          "detail": "cu6_duplicate_traces_link_fails_named: second active traces link for C-01; asserts complete false and duplicate kind trace_link.traces key C-01",
+          "ref": "crates/actions/tests/arch_model_bindings.rs:889-925"
+        },
+        {
+          "detail": "CU6.7 static harness checks the duplicate branch and scenario test (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_programme_model_bindings.sh:433-440"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.7",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Models, elements and views",
+      "next_leaf": "duplicate traces-link branch in binding_report (crates/actions/src/model/tools.rs:344-351)",
+      "scenario": "a duplicate traces link fails named",
+      "service": "AS-07",
+      "source": "docs/plans/architecture/services/AS-07-models-and-views.md",
+      "summary": "Implemented: models.traceability counts active traces links per capability row and reports a second link as a duplicate (kind trace_link.traces, key C-01) in duplicates[], setting bindings.complete false. The named test inserts a second active traces link and asserts the named duplicate and incomplete report; the CU6.7 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.7",
+      "verify": "svc-07.4"
     },
     {
       "blocker": "sqlx transaction inserts/asset/approval rows, async",
@@ -809,6 +1269,166 @@
       "summary": "Implemented: MCP positions are folded into decision rows at close_item with via surface 'meeting' and channel 'mcp', and outcome arithmetic is computed from the live positions. The named test asserts the via surface/channels but not the outcome value; a standalone meetings.respond/position writes no decision row until close.",
       "verification": "cargo test -p conveyor-api --test meetings_human_seat",
       "verify": "svc-14.4"
+    },
+    {
+      "blocker": "Postgres governance_body/approval transaction (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "architecture.board_decide registration and handler: delegation input check, decide_board_tx call and BoardDecisionOut",
+          "ref": "crates/actions/src/architecture.rs:3265-3337"
+        },
+        {
+          "detail": "decide_board_tx: subject/body validation, governance_body_stub_fields guard and draft-body refusal (non-board subject on a non-active body -> Conflict)",
+          "ref": "crates/store/src/architecture.rs:3484-3560"
+        },
+        {
+          "detail": "the approval INSERT is reached only after the body, stub and subject guards pass",
+          "ref": "crates/store/src/architecture.rs:3611-3616"
+        },
+        {
+          "detail": "arch_error maps ArchitectureStoreError::Conflict to 409 conflict",
+          "ref": "crates/actions/src/architecture.rs:79-99"
+        },
+        {
+          "detail": "a_draft_board_cannot_decide_a_contract: draft board refuses a contract decision as conflict and architecture_board approval count is 0",
+          "ref": "crates/store/tests/architecture_board.rs:146-196"
+        },
+        {
+          "detail": "draft_cannot_govern: architecture.board_decide on a draft body with a contract subject is 409",
+          "ref": "crates/actions/tests/pr-arch-14.rs:195-303"
+        },
+        {
+          "command": "cargo test -p conveyor-store --test integration architecture_board",
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        }
+      ],
+      "feature": "Architecture Board sitting",
+      "next_leaf": "draft-board guard in decide_board_tx (crates/store/src/architecture.rs:3550-3556); approval INSERT at crates/store/src/architecture.rs:3611-3616",
+      "scenario": "a draft board cannot decide before its commissioning decision",
+      "service": "AS-15",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "summary": "Implemented: architecture.board_decide on a draft governance body with a non-board subject is refused 409 conflict in decide_board_tx (only a board subject convenes the draft body), and no approval row is written. The named store test asserts the conflict and zero architecture_board approval rows; the action draft test asserts the 409.",
+      "verification": "cargo test -p conveyor-store --test integration architecture_board",
+      "verify": "svc-15.1"
+    },
+    {
+      "blocker": "Postgres approval/meeting transaction + T19 decision arithmetic (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "architecture.board_sit_open registration and handler returning meeting_id and approval_id",
+          "ref": "crates/actions/src/architecture.rs:3408-3448"
+        },
+        {
+          "detail": "architecture.board_sit_decide registration and handler returning approval_id, approval_status, decisions_written, counted_positions and quorum",
+          "ref": "crates/actions/src/architecture.rs:3462-3485"
+        },
+        {
+          "detail": "open_board_sitting_tx: active body check, pending architecture_board approval insert, meeting schedule/open and agenda item add; existing pending sitting returned idempotently",
+          "ref": "crates/store/src/architecture.rs:3285-3416"
+        },
+        {
+          "detail": "decide_board_sitting_tx: confirms the meeting was convened by the body then calls meetings::close_item_tx",
+          "ref": "crates/store/src/architecture.rs:3418-3446"
+        },
+        {
+          "detail": "close_item_tx: T19 meeting decision arithmetic over the agenda item approval",
+          "ref": "crates/store/src/meetings.rs:2519-2586"
+        },
+        {
+          "detail": "convene_and_sit: board_sit_open, chair accepts and positions approve, board_sit_decide returns approval approved, decisions_written >= 1 and approval_decision rows == 1",
+          "ref": "crates/actions/tests/pr-arch-14.rs:304-440"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test integration pr_arch_14",
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        }
+      ],
+      "feature": "Architecture Board sitting",
+      "next_leaf": "open_board_sitting_tx (crates/store/src/architecture.rs:3285-3416) and decide_board_sitting_tx (crates/store/src/architecture.rs:3418-3446) delegating to close_item_tx (crates/store/src/meetings.rs:2519-2586)",
+      "scenario": "a board sitting opens a meeting and pending approval and decides the subject",
+      "service": "AS-15",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "summary": "Implemented: architecture.board_sit_open opens (or resumes) a pending architecture_board approval, a live meeting with the body type and an agenda item deciding that approval; architecture.board_sit_decide closes the item through T19 close_item_tx and returns the rule-derived approval status and one decision row per qualifying seat. The named test asserts approval approved, decisions_written >= 1 and exactly one approval_decision row.",
+      "verification": "cargo test -p conveyor-actions --test integration pr_arch_14",
+      "verify": "svc-15.2"
+    },
+    {
+      "blocker": "Postgres model/revision read + approval insert (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "architecture.board_decide registration and handler forwarding subject_kind/subject_id to decide_board_tx",
+          "ref": "crates/actions/src/architecture.rs:3265-3337"
+        },
+        {
+          "detail": "published_model_revision_tx: joins model.published_revision_id to a published model revision returning (revision_id, content_hash)",
+          "ref": "crates/store/src/architecture.rs:1715-1734"
+        },
+        {
+          "detail": "model subject branch: refuses a model with no published revision (Conflict); otherwise inserts model_id, revision_id and content_hash into decision evidence",
+          "ref": "crates/store/src/architecture.rs:3586-3609"
+        },
+        {
+          "detail": "board_decides_model_subject_by_published_content_hash: evidence content_hash == published hash, model_id/revision_id present, draft model 409 and missing model 404",
+          "ref": "crates/actions/tests/arch_model_artefacts.rs:514-611"
+        },
+        {
+          "detail": "CU3.6 static harness checks the model subject table, published revision lookup and scenario test (ran locally, exit 0)",
+          "ref": "scripts/ci/tests/arch_model_artefacts.sh:215-240"
+        },
+        {
+          "command": "bash scripts/ci/tests/arch_model_artefacts.sh CU3.6",
+          "observed": "named Verification command; static harness over committed source and tests (ran locally, exit 0)"
+        }
+      ],
+      "feature": "Architecture Board sitting",
+      "next_leaf": "published_model_revision_tx (crates/store/src/architecture.rs:1715-1734) and the model subject evidence block (crates/store/src/architecture.rs:3586-3609)",
+      "scenario": "a board decides a model subject by its published content hash",
+      "service": "AS-15",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "summary": "Implemented: architecture.board_decide with subject_kind model resolves the model published revision, copies content_hash/revision_id/model_id into the decision evidence, and refuses an unpublished model 409 conflict (missing model 404). The named test asserts the evidence carries the published hash and both refusals; the CU3.6 harness passes.",
+      "verification": "bash scripts/ci/tests/arch_model_artefacts.sh CU3.6",
+      "verify": "svc-15.3"
+    },
+    {
+      "blocker": "Postgres approval/approval_decision transaction + delegation document read (async sqlx)",
+      "classification": "extraction-wall",
+      "evidence": [
+        {
+          "detail": "architecture.board_decide: evidence-only delegation_ref refused 409 delegation_ref_not_input; input delegation_ref validated and copied into evidence",
+          "ref": "crates/actions/src/architecture.rs:3290-3325"
+        },
+        {
+          "detail": "assert_delegation_ref: validates the cited document exists, is active, publishable, decision-category and owned by the programme-definition project",
+          "ref": "crates/actions/src/programme.rs:414-479"
+        },
+        {
+          "detail": "decide_board_tx: when decider.delegation_ref is present inserts one approval_decision row with approver, decision, decided_by_kind and via.delegation_ref",
+          "ref": "crates/store/src/architecture.rs:3633-3653"
+        },
+        {
+          "detail": "a_delegated_board_decision_writes_one_typed_decision: one approval_decision row with decided_by_kind rule and the delegation_ref",
+          "ref": "crates/store/tests/architecture_board.rs:92-143"
+        },
+        {
+          "detail": "delegated_decision_and_edit_refusal: approval_decision via delegation_ref matches the input; evidence-only delegation is 409 delegation_ref_not_input",
+          "ref": "crates/actions/tests/pr-arch-14.rs:443-530"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test integration pr_arch_14",
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        }
+      ],
+      "feature": "Architecture Board sitting",
+      "next_leaf": "delegated approval_decision insert (crates/store/src/architecture.rs:3633-3653) and evidence-only refusal (crates/actions/src/architecture.rs:3290-3296)",
+      "scenario": "a delegated board decision records the delegation it cites",
+      "service": "AS-15",
+      "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+      "summary": "Implemented: architecture.board_decide accepts delegation_ref as an action input, validates the published standing delegation document, and writes one approval_decision row naming the delegation (decided_by_kind + via.delegation_ref); a delegation named only in evidence is refused 409 delegation_ref_not_input. The named tests assert the decision row delegation and the 409 refusal.",
+      "verification": "cargo test -p conveyor-actions --test integration pr_arch_14",
+      "verify": "svc-15.4"
     },
     {
       "blocker": "async Postgres transaction + recursive CTE",

@@ -132,10 +132,11 @@ if procedures:
             errors.append(f"{proc} has no Gherkin Scenario:")
         if "Given " not in body or "When " not in body or "Then " not in body:
             errors.append(f"{proc} Gherkin is missing Given/When/Then")
-        if "Verify: to create" not in body:
-            errors.append(f"{proc} has no 'Verify: to create' line")
-        if "to create" not in body:
-            errors.append(f"{proc} does not mark its Verify lines to create")
+        verify_path = f"Verify: crates/actions/tests/pr-arch-{proc[-2:]}.rs::"
+        if verify_path not in body:
+            errors.append(f"{proc} Verify line does not name {verify_path[8:]}")
+        if "Verify: to create" in body:
+            errors.append(f"{proc} still carries a source-draft 'Verify: to create' line")
 
     all_tags = re.findall(r"@verify=(proc-PR-ARCH-\d+-\d+)", procedures)
     if len(all_tags) != len(set(all_tags)):

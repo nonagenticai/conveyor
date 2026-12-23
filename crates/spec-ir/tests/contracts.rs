@@ -76,18 +76,18 @@ fn contract<'a>(document: &'a Contracts, verify: &str) -> &'a conveyor_spec_ir::
 
 /// @verify=BRIDGE-CONTRACT-1
 #[test]
-fn all_fourteen_documents_and_fifty_seven_scenarios_are_accounted_for() {
+fn all_eighteen_documents_and_seventy_three_scenarios_are_accounted_for() {
     let document = fresh();
     assert_eq!(document.schema, CONTRACTS_SCHEMA);
-    assert_eq!(document.sources.len(), 14, "14 AS documents");
+    assert_eq!(document.sources.len(), 18, "18 AS documents");
     assert_eq!(
         document
             .sources
             .iter()
             .map(|source| source.scenarios)
             .sum::<usize>(),
-        57,
-        "57 scenarios across the sources"
+        73,
+        "73 scenarios across the sources"
     );
     for source in &document.sources {
         assert!(
@@ -117,7 +117,7 @@ fn all_fourteen_documents_and_fifty_seven_scenarios_are_accounted_for() {
     };
     assert_eq!(source_paths, sorted, "sources sorted by path");
 
-    assert_eq!(document.contracts.len(), 57, "all 57 scenarios compile");
+    assert_eq!(document.contracts.len(), 73, "all 73 scenarios compile");
     assert!(
         document.gaps.is_empty(),
         "no gaps remain: {:?}",
@@ -163,8 +163,8 @@ fn all_fourteen_documents_and_fifty_seven_scenarios_are_accounted_for() {
         assert!(!contract.then.is_empty(), "{} has a Then", contract.verify);
     }
     let unique: std::collections::BTreeSet<&str> = contract_ids.iter().copied().collect();
-    assert_eq!(contract_ids.len(), 57, "every scenario appears once");
-    assert_eq!(unique.len(), 57, "no duplicate @verify ids");
+    assert_eq!(contract_ids.len(), 73, "every scenario appears once");
+    assert_eq!(unique.len(), 73, "no duplicate @verify ids");
 }
 
 #[test]
@@ -505,7 +505,7 @@ fn lean_output_imports_only_the_contract_kernel_and_contains_the_definitions() {
     assert!(lean.contains("open Conveyor.Contract"), "{lean}");
     assert_eq!(
         lean.matches(" : Scenario :=").count(),
-        57,
+        73,
         "one Scenario definition per compiled contract: {lean}"
     );
     assert!(

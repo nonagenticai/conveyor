@@ -45,10 +45,11 @@ step explicitly marked **`to create`** where the registry serves no action. A st
 
 **BDD and DoD.** The Gherkin block in each procedure is its acceptance. Every scenario carries a
 unique `@verify` id; the Definition of Done is derived per scenario, never authored
-(`docs/SPEC_V2.md` §5.8). Every `Verify:` line below stays in its source-draft form (`to create at
-tests/<id>.rs::`): the 14 procedure tests are authored at HEAD under
-`crates/actions/tests/pr-arch-01..14.rs` and remain preflight-pending; the first delivery unit per
-procedure records the compile/test verdict.
+(`docs/SPEC_V2.md` §5.8). Every `Verify:` line below names its real acceptance test under
+`crates/actions/tests/pr-arch-01..14.rs`, with the static route
+`bash scripts/ci/tests/arch_procedure_acceptance.sh PRARCH.1` proving the named test functions
+exist; the tests are authored at HEAD and remain preflight-pending until a compiling
+preflight/test run records their verdict.
 
 ## 2. Procedure catalogue
 
@@ -160,7 +161,7 @@ Feature: PR-ARCH-01 capability modelling
     Then one approved artefact row exists and its approval names a different holder
 ```
 
-`Verify: to create at tests/pr-arch-01.rs::request_and_baseline`, `...::capability_and_resources`,
+`Verify: crates/actions/tests/pr-arch-01.rs::request_and_baseline`, `...::capability_and_resources`,
 `...::validate_and_publish`, `...::approval_records_the_approver`.
 
 ---
@@ -234,7 +235,7 @@ Feature: PR-ARCH-02 resource-gap analysis
     Then one decision row and one approval row exist naming different holders
 ```
 
-`Verify: to create at tests/pr-arch-02.rs::capability_and_register`,
+`Verify: crates/actions/tests/pr-arch-02.rs::capability_and_register`,
 `...::gaps_measured_and_classified`, `...::gap_maps_or_escalates`, `...::board_decides_and_approves`.
 
 ---
@@ -304,7 +305,7 @@ Feature: PR-ARCH-03 current-state architecture
     Then validation is clean, one approval exists and the published hash matches the artefact
 ```
 
-`Verify: to create at tests/pr-arch-03.rs::scope_and_evidence`,
+`Verify: crates/actions/tests/pr-arch-03.rs::scope_and_evidence`,
 `...::domains_and_gaps`, `...::validate_approve_publish`.
 
 ---
@@ -375,7 +376,7 @@ Feature: PR-ARCH-04 future state and gap closure
     Then one approved artefact row exists naming a different holder
 ```
 
-`Verify: to create at tests/pr-arch-04.rs::load_gaps_and_target`,
+`Verify: crates/actions/tests/pr-arch-04.rs::load_gaps_and_target`,
 `...::write_target_and_links`, `...::layering_and_contract`, `...::approval_records_the_approver`.
 
 ---
@@ -448,7 +449,7 @@ Feature: PR-ARCH-05 state per tranche and project
     Then exactly one outcome is recorded per seat and the minutes name who decided
 ```
 
-`Verify: to create at tests/pr-arch-05.rs::declared_set_and_exit`,
+`Verify: crates/actions/tests/pr-arch-05.rs::declared_set_and_exit`,
 `...::measured_and_tranche_diff`, `...::state_table_artefact`, `...::review_and_record`.
 
 ---
@@ -523,7 +524,7 @@ Feature: PR-ARCH-06 plateau planning
     Then every project has at most one current plateau and the published hash matches
 ```
 
-`Verify: to create at tests/pr-arch-06.rs::three_state_records`,
+`Verify: crates/actions/tests/pr-arch-06.rs::three_state_records`,
 `...::plateaus_and_exit_evidence`, `...::ratify_and_baseline`, `...::link_and_publish`.
 
 ---
@@ -598,7 +599,7 @@ Feature: PR-ARCH-07 service catalogue and service BDD
     Then one contract approval and one artefact approval exist naming different holders
 ```
 
-`Verify: to create at tests/pr-arch-07.rs::service_rows`,
+`Verify: crates/actions/tests/pr-arch-07.rs::service_rows`,
 `...::one_family_per_service`, `...::spec_and_readiness`, `...::contract_and_approval`.
 
 ---
@@ -684,7 +685,7 @@ Feature: PR-ARCH-08 studio publication and verification
     Then the card closes only when the re-verification matches
 ```
 
-`Verify: to create at tests/pr-arch-08.rs::assemble_and_render`,
+`Verify: crates/actions/tests/pr-arch-08.rs::assemble_and_render`,
 `...::publish_behind_gate`, `...::fresh_verify_and_proof`, `...::close_on_readback`.
 
 ---
@@ -777,7 +778,7 @@ Feature: PR-ARCH-09 RCDA decision cycle
     Then the Board decision and approval name a distinct holder and an author decision is refused
 ```
 
-`Verify: to create at tests/pr-arch-09.rs::concern_prioritised`,
+`Verify: crates/actions/tests/pr-arch-09.rs::concern_prioritised`,
 `...::solutions_and_tradeoffs`, `...::decision_with_evidence`, `...::board_gate`.
 
 ---
@@ -866,7 +867,7 @@ Feature: PR-ARCH-10 architecture runway
     Then each write is refused with no row stored and the enabler stays a feature beside user features, never a shadow backlog
 ```
 
-`Verify: to create at tests/pr-arch-10.rs::enabler_beside_user_features`,
+`Verify: crates/actions/tests/pr-arch-10.rs::enabler_beside_user_features`,
 `...::measurable_nfr`, `...::trace_to_artefact`, `...::refusals`.
 
 ---
@@ -966,7 +967,7 @@ Feature: PR-ARCH-11 compliance review
     Then it passes only with a live delivery contract, its one review, a live statement_of_intent and an active unexpired waiver when the level is non_conformant or irrelevant
 ```
 
-`Verify: to create at tests/pr-arch-11.rs::contract_and_artefacts`,
+`Verify: crates/actions/tests/pr-arch-11.rs::contract_and_artefacts`,
 `...::one_level_distinct_reviewer`, `...::waiver_owner_and_dates`,
 `...::phase_g_gate_checks`.
 
@@ -1076,7 +1077,7 @@ Feature: PR-ARCH-12 waiver and PDCA review calendar
     Then the receipt names that owner, the closed calendar row stores stage act and remains readable, and a non-owner or the granting reviewer is refused
 ```
 
-`Verify: to create at tests/pr-arch-12.rs::plan_response_and_date`,
+`Verify: crates/actions/tests/pr-arch-12.rs::plan_response_and_date`,
 `...::record_waiver_fields_and_owner`, `...::check_reassessment_and_risk`,
 `...::owner_renew_or_close`.
 
@@ -1181,7 +1182,7 @@ Feature: PR-ARCH-13 phase advance
     Then the open phase is accepted with its evidence and the next phase opens, and any refusal writes nothing
 ```
 
-`Verify: to create at tests/pr-arch-13.rs::phase_profile_and_contract`,
+`Verify: crates/actions/tests/pr-arch-13.rs::phase_profile_and_contract`,
 `...::mandatory_artefacts_approved`, `...::phase_g_and_h_conditions`, `...::advance_or_refuse`.
 
 ---
@@ -1274,7 +1275,7 @@ Feature: PR-ARCH-14 Board lifecycle
     Then the decision records its typed authority and the edit of charter, members or limits is refused
 ```
 
-`Verify: to create at tests/pr-arch-14.rs::open_draft_with_charter`,
+`Verify: crates/actions/tests/pr-arch-14.rs::open_draft_with_charter`,
 `...::draft_cannot_govern`, `...::convene_and_sit`, `...::delegated_decision_and_edit_refusal`.
 
 ---
@@ -1341,8 +1342,9 @@ with a recorded reason, counted in the override metric, and never edits a scenar
   route's review and `procedures.publish` are what create a row.
 - **The first unit per procedure authors it.** One delivery issue per procedure (PR-ARCH-01 …
   PR-ARCH-10 and the governance procedures PR-ARCH-11 … PR-ARCH-14) carries its story, the
-  Gherkin below, the INVEST rows and the per-scenario DoD; it publishes the procedure and lands
-  the `tests/<id>.rs` it names. PR-ARCH-09 and PR-ARCH-10 are the RCDA procedure drafts from the
+  Gherkin below, the INVEST rows and the per-scenario DoD; it publishes the procedure and records
+  the compile/test verdict for its `crates/actions/tests/pr-arch-NN.rs` acceptance tests (authored
+  at HEAD, preflight-pending). PR-ARCH-09 and PR-ARCH-10 are the RCDA procedure drafts from the
   RCDA procedure map (`docs/plans/architecture/preliminary/rcda-practice.md`).
 - **The RCDA procedures are drafted, not published.** PR-ARCH-09 and PR-ARCH-10 are drafts; their
   publication route and human review gate are prepared in

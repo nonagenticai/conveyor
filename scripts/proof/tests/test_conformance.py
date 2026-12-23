@@ -2,7 +2,7 @@
 
 Three `@verify` scenarios:
 
-- `AUDIT-CORPUS` — the 14 AS documents parse to 57 scenarios with unique verify ids and their
+- `AUDIT-CORPUS` — the 18 AS documents parse to 73 scenarios with unique verify ids and their
   Verification commands; a second write is byte-identical and a hand edit fails `--check`.
 - `AUDIT-VERDICTS` — every corpus scenario has exactly one verdict with its evidence; each
   `contradicted` verdict carries a witness that fails at the head, each `unimplemented` verdict
@@ -39,6 +39,7 @@ def _load(name: str, relative: str):
 
 corpus = _load("conformance_corpus", "scripts/proof/conformance-corpus.py")
 ei = _load("extraction_index", "scripts/proof/extraction-index.py")
+result = _load("conformance_result", "scripts/proof/conformance-result.py")
 
 
 def _fixture_doc(root: pathlib.Path, name: str, verify: str, command: str = "cargo test") -> None:
@@ -67,16 +68,16 @@ def _fixture_doc(root: pathlib.Path, name: str, verify: str, command: str = "car
 # ── AUDIT-CORPUS ────────────────────────────────────────────────────────────────────────────
 
 
-def test_corpus_is_57_unique_scenarios_with_their_verification_commands():
+def test_corpus_is_73_unique_scenarios_with_their_verification_commands():
     """@verify=AUDIT-CORPUS — every AS scenario parsed once with its Verify command."""
     document = corpus.build(ROOT)
     assert document["schema"] == corpus.SCHEMA
-    assert document["source_count"] == 14, "the 14 service architecture documents"
-    assert document["scenario_count"] == 57, "57 @verify=svc-* scenarios"
+    assert document["source_count"] == 18, "the 18 service architecture documents"
+    assert document["scenario_count"] == 73, "73 @verify=svc-* scenarios"
     rows = document["scenarios"]
-    assert len(rows) == 57
+    assert len(rows) == 73
     ids = [row["verify"] for row in rows]
-    assert len(set(ids)) == 57, "verify ids are unique"
+    assert len(set(ids)) == 73, "verify ids are unique"
     assert all(verify.startswith("svc-") for verify in ids)
 
     for row in rows:
@@ -158,7 +159,7 @@ def test_every_scenario_has_one_evidence_backed_verdict():
     rows = verdict_doc["verdicts"]
     corpus_ids = [row["verify"] for row in corpus_doc["scenarios"]]
     verdict_ids = [row["verify"] for row in rows]
-    assert len(verdict_ids) == len(set(verdict_ids)) == 57
+    assert len(verdict_ids) == len(set(verdict_ids)) == 73
     assert set(verdict_ids) == set(corpus_ids)
 
     for row in rows:
@@ -180,7 +181,7 @@ def test_every_scenario_has_one_evidence_backed_verdict():
 
     counts = {kind: sum(1 for row in rows if row["classification"] == kind) for kind in CLASSES}
     assert verdict_doc["counts"] == counts
-    assert sum(counts.values()) == 57
+    assert sum(counts.values()) == 73
 
 
 def test_witness_suite_passes():
@@ -268,9 +269,10 @@ def test_extraction_index_merges_audit_gaps_with_kind_and_evidence():
 
 def test_committed_conformance_publishes_every_scenario_as_a_typed_gap():
     """@verify=AUDIT-PUBLISH — the committed audit appears verbatim under the index gaps."""
+    assert result.check(ROOT) == (True, "current"), "conformance.json is derived from verdicts.json"
     conformance = _conformance()
     rows = conformance["scenarios"]
-    assert len(rows) == 57
+    assert len(rows) == 73
     for row in rows:
         for field in ei.AUDIT_GAP_FIELDS:
             assert field in row, (row.get("verify"), field)
@@ -279,7 +281,7 @@ def test_committed_conformance_publishes_every_scenario_as_a_typed_gap():
     document = ei.build(ROOT, environ={})
     proven_ids = {row["verify"] for row in document["extractions"]}
     gaps_by_verify = {gap["verify"]: gap for gap in document["gaps"] if gap.get("kind") is not None}
-    assert len(gaps_by_verify) == 57, "each audited scenario appears once as a typed gap"
+    assert len(gaps_by_verify) == 73, "each audited scenario appears once as a typed gap"
     for row in rows:
         gap = gaps_by_verify[row["verify"]]
         for field in ei.AUDIT_GAP_FIELDS:
@@ -331,7 +333,7 @@ def test_absence_probe_is_contract_derived():
 
 if __name__ == "__main__":
     tests = [
-        test_corpus_is_57_unique_scenarios_with_their_verification_commands,
+        test_corpus_is_73_unique_scenarios_with_their_verification_commands,
         test_corpus_write_is_deterministic_and_check_refuses_hand_edits,
         test_every_scenario_has_one_evidence_backed_verdict,
         test_witness_suite_passes,

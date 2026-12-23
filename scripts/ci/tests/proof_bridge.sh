@@ -257,11 +257,11 @@ import json, sys
 problems = []
 contracts = json.loads(Path("proof/contracts/contracts.json").read_text(encoding="utf-8"))
 total = len(contracts.get("contracts", [])) + len(contracts.get("gaps", []))
-if total != 57:
-    problems.append(f"expected 57 scenarios across contracts and gaps, found {total}")
+if total != 73:
+    problems.append(f"expected 73 scenarios across contracts and gaps, found {total}")
 ids = {c["verify"] for c in contracts.get("contracts", [])} | {g["verify"] for g in contracts.get("gaps", [])}
-if len(ids) != 57:
-    problems.append(f"expected 57 distinct @verify ids, found {len(ids)}")
+if len(ids) != 73:
+    problems.append(f"expected 73 distinct @verify ids, found {len(ids)}")
 for gap in contracts.get("gaps", []):
     if not str(gap.get("reason", "")).startswith("no binding for "):
         problems.append(f"{gap.get('verify')}: gap reason is not named: {gap.get('reason')!r}")
@@ -274,16 +274,16 @@ for contract in contracts.get("contracts", []):
     if not contract.get("given") or not contract.get("then"):
         problems.append(f"{contract.get('verify')}: missing given/then clauses")
 services = {c.get("service") for c in contracts.get("contracts", [])} | {g.get("service") for g in contracts.get("gaps", [])}
-if len(services) != 14:
-    problems.append(f"expected 14 AS services in contracts/gaps, found {len(services)}")
+if len(services) != 18:
+    problems.append(f"expected 18 AS services in contracts/gaps, found {len(services)}")
 lean = Path("proof/lean/Conveyor/Scenarios.lean").read_text(encoding="utf-8")
 for contract in contracts.get("contracts", []):
     ident = "".join(ch if ch.isalnum() else "_" for ch in contract["verify"])
     if f"def {ident} : Scenario :=" not in lean:
         problems.append(f"Scenarios.lean is missing def {ident}")
 bindings = {p.name for p in Path("proof/bindings").glob("as-*.toml")}
-if len(bindings) < 14:
-    problems.append(f"expected at least 14 binding files (one per AS service), found {len(bindings)}")
+if len(bindings) < 18:
+    problems.append(f"expected at least 18 binding files (one per AS service), found {len(bindings)}")
 for p in problems:
     print(f"FAIL: {p}", file=sys.stderr)
 sys.exit(1 if problems else 0)
