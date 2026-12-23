@@ -15,6 +15,13 @@ and writes the dated evidence bundle under `--evidence-dir` (default
 `docs/evidence/demo-film/2026-12-21`). The committed evidence is asserted offline by
 `crates/actions/tests/demo_film_live_evidence.rs`.
 
+The bundle is staged in a sibling staging directory and swapped in atomically only after the
+full run and the acceptance assertions pass (DFHARDEN-3.1). The evidence records the selected
+`--probe-evidence` mode and invocation arguments, and `passed` is set true only after the
+verifier report's verdict, findings, shape, duration, marks, captions, checked documents and
+probe-source consistency with the mode are asserted (DFHARDEN-3.2). Any failure leaves the
+previous bundle byte-identical and exits non-zero.
+
 Environment:
   CONVEYOR_KUBECTL   kubectl command (default `kubectl`; prefix with ssh/sudo for the control plane)
   TENANT             tenant slug (default `nonagentic`)
@@ -35,6 +42,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import uuid
 import wave
 import zlib
 from datetime import UTC, datetime
@@ -321,18 +329,242 @@ def probe_film(data: bytes) -> tuple[dict, dict]:
     return summary, probe
 
 
+EXPECTED_CHECKED_DOCUMENTS = {"film", "captions", "deck", "marks"}
+FRAME_SECONDS = 1.0 / 30.0
+ACCEPTANCE_SHAPE = {
+    "width": 1920,
+    "height": 1080,
+    "display_aspect_ratio": "16:9",
+    "aspect": "16:9",
+    "video_codec": "h264",
+    "video_profile": "High",
+    "pix_fmt": "yuv420p",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "subtitle_codec": "mov_text",
+}
+EXPECTED_TIMELINE_CHAPTERS = {
+    "S01": {"kind": "slide", "seconds": 2.0, "marks": MARKS["S01"], "captions": CAPTIONS["S01"]},
+    "S02": {"kind": "still", "seconds": 2.0, "marks": MARKS["S02"], "captions": CAPTIONS["S02"]},
+}
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise RuntimeError(f"acceptance assertion failed: {message}")
+
+
+def expected_probe_source(probe_mode: str) -> str:
+    if probe_mode == "supplied":
+        return "supplied"
+    if probe_mode == "auto":
+        return "ffprobe"
+    raise RuntimeError(f"unknown --probe-evidence mode {probe_mode!r}")
+
+
+def assert_acceptance(evidence: dict, probe_mode: str) -> None:
+    """Gate `passed = true` (DFHARDEN-3.2): verdict, findings, shape, duration, marks,
+    captions, checked documents and probe-source consistency with the selected mode."""
+    source = expected_probe_source(probe_mode)
+    require(
+        evidence.get("probe_evidence_mode") == probe_mode,
+        f"evidence probe mode {evidence.get('probe_evidence_mode')!r} != {probe_mode!r}",
+    )
+    report = evidence.get("verification_report") or {}
+    verify_out = (evidence.get("steps") or {}).get("media_verify_recording", {}).get(
+        "output"
+    ) or {}
+    require(report.get("verdict") == "pass", f"report verdict is {report.get('verdict')!r}")
+    require(verify_out.get("verdict") == "pass", f"action verdict is {verify_out.get('verdict')!r}")
+    require(
+        report.get("findings") == [],
+        f"report findings are not empty: {report.get('findings')!r}",
+    )
+    require(
+        verify_out.get("findings") == [],
+        f"action findings are not empty: {verify_out.get('findings')!r}",
+    )
+    require(
+        report.get("scan_findings") == 0,
+        f"report scan findings: {report.get('scan_findings')!r}",
+    )
+    require(
+        verify_out.get("scan_findings") == 0,
+        f"action scan findings: {verify_out.get('scan_findings')!r}",
+    )
+    require(
+        report.get("probe_source") == source,
+        f"report probe_source {report.get('probe_source')!r} != {source!r} for mode {probe_mode!r}",
+    )
+    require(
+        verify_out.get("probe_source") == source,
+        f"action probe_source {verify_out.get('probe_source')!r} != {source!r} "
+        f"for mode {probe_mode!r}",
+    )
+
+    shape = report.get("shape") or {}
+    for key, expected in ACCEPTANCE_SHAPE.items():
+        require(
+            shape.get(key) == expected,
+            f"report shape {key} is {shape.get(key)!r}, expected {expected!r}",
+        )
+    fps = shape.get("fps")
+    require(
+        isinstance(fps, int | float) and abs(float(fps) - 30.0) < 0.01,
+        f"report shape fps is {fps!r}, expected 30",
+    )
+    expected_duration = report.get("expected_duration_seconds")
+    require(
+        isinstance(expected_duration, int | float)
+        and abs(float(expected_duration) - EXPECTED_DURATION) < 1e-6,
+        f"report expected duration is {expected_duration!r}, expected {EXPECTED_DURATION}",
+    )
+    duration = report.get("duration_seconds")
+    require(
+        isinstance(duration, int | float)
+        and abs(float(duration) - EXPECTED_DURATION) <= FRAME_SECONDS + 1e-6,
+        f"report duration {duration!r} is not within one frame of {EXPECTED_DURATION}",
+    )
+
+    local_probe = (evidence.get("film") or {}).get("local_ffprobe") or {}
+    # The local independent probe records `display_aspect_ratio` (not the derived `aspect`).
+    for key, expected in ACCEPTANCE_SHAPE.items():
+        if key == "aspect":
+            continue
+        require(
+            local_probe.get(key) == expected,
+            f"local probe {key} is {local_probe.get(key)!r}, expected {expected!r}",
+        )
+    local_fps = local_probe.get("fps")
+    require(
+        isinstance(local_fps, int | float) and abs(float(local_fps) - 30.0) < 0.01,
+        f"local probe fps is {local_fps!r}, expected 30",
+    )
+    local_duration = local_probe.get("duration_seconds")
+    require(
+        isinstance(local_duration, int | float)
+        and abs(float(local_duration) - EXPECTED_DURATION) <= FRAME_SECONDS + 1e-6,
+        f"local probe duration {local_duration!r} is not within one frame of {EXPECTED_DURATION}",
+    )
+
+    checked = report.get("checked_documents")
+    require(
+        isinstance(checked, list)
+        and len(checked) == len(EXPECTED_CHECKED_DOCUMENTS)
+        and set(checked) == EXPECTED_CHECKED_DOCUMENTS,
+        f"report checked_documents {checked!r} != {sorted(EXPECTED_CHECKED_DOCUMENTS)}",
+    )
+    action_checked = verify_out.get("checked_documents")
+    require(
+        isinstance(action_checked, list)
+        and len(action_checked) == len(EXPECTED_CHECKED_DOCUMENTS)
+        and set(action_checked) == EXPECTED_CHECKED_DOCUMENTS,
+        f"action checked_documents {action_checked!r} != {sorted(EXPECTED_CHECKED_DOCUMENTS)}",
+    )
+
+    chapters = {
+        chapter.get("key"): chapter
+        for chapter in (evidence.get("timeline") or {}).get("chapters") or []
+        if isinstance(chapter, dict)
+    }
+    for key, expected in EXPECTED_TIMELINE_CHAPTERS.items():
+        chapter = chapters.get(key)
+        require(chapter is not None, f"timeline chapter {key} is missing")
+        require(
+            chapter.get("kind") == expected["kind"],
+            f"chapter {key} kind {chapter.get('kind')!r}",
+        )
+        require(
+            chapter.get("seconds") == expected["seconds"],
+            f"chapter {key} seconds {chapter.get('seconds')!r}",
+        )
+        marks = chapter.get("marks")
+        require(
+            isinstance(marks, list)
+            and any(
+                isinstance(mark, dict)
+                and mark.get("key") == expected["marks"][0]["key"]
+                and mark.get("at_seconds") == expected["marks"][0]["at_seconds"]
+                for mark in marks
+            ),
+            f"chapter {key} marks {marks!r} do not carry {expected['marks']!r}",
+        )
+        require(
+            chapter.get("captions") == expected["captions"],
+            f"chapter {key} captions {chapter.get('captions')!r}",
+        )
+    film = evidence.get("film") or {}
+    for field in (
+        "document_id",
+        "content_hash",
+        "marks_document_id",
+        "captions_srt_document_id",
+        "deck_pptx_document_id",
+    ):
+        require(bool(film.get(field)), f"film evidence is missing {field}")
+
+
+def swap_evidence(staging: Path, evidence_dir: Path) -> None:
+    """Replace `evidence_dir` (raw/ and live-proof.json together) from the staged sibling."""
+    backup = evidence_dir.parent / (
+        f".{evidence_dir.name}.backup-{os.getpid()}-{uuid.uuid4().hex}"
+    )
+    had_existing = evidence_dir.exists()
+    if had_existing:
+        evidence_dir.rename(backup)
+    try:
+        staging.rename(evidence_dir)
+    except BaseException:
+        if had_existing and not evidence_dir.exists() and backup.exists():
+            backup.rename(evidence_dir)
+        raise
+    if had_existing:
+        if backup.is_dir():
+            shutil.rmtree(backup, ignore_errors=True)
+        else:
+            backup.unlink(missing_ok=True)
+
+
 def run(args) -> dict:
-    op = Operator(args.kubectl, args.tenant, args.actor_id)
     evidence_dir = Path(args.evidence_dir)
-    raw_dir = evidence_dir / "raw"
-    raw_dir.mkdir(parents=True, exist_ok=True)
+    evidence_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging = evidence_dir.parent / (
+        f".{evidence_dir.name}.staging-{os.getpid()}-{uuid.uuid4().hex}"
+    )
+    raw_dir = staging / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=False)
+    try:
+        evidence = _run_staged(args, staging, raw_dir)
+        swap_evidence(staging, evidence_dir)
+        return evidence
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+
+def _run_staged(args, staging: Path, raw_dir: Path) -> dict:
+    op = Operator(args.kubectl, args.tenant, args.actor_id)
 
     started_at = datetime.now(UTC).isoformat()
+    probe_mode = args.probe_evidence
     evidence: dict = {
         "unit": UNIT,
         "verify": VERIFY,
         "tenant": args.tenant,
         "started_at": started_at,
+        "probe_evidence_mode": probe_mode,
+        "invocation": {
+            "probe_evidence": probe_mode,
+            "arguments": {
+                "kubectl": args.kubectl,
+                "tenant": args.tenant,
+                "actor_id": args.actor_id,
+                "evidence_dir": str(args.evidence_dir),
+                "probe_evidence": probe_mode,
+            },
+            "cli_argv": list(getattr(args, "cli_argv", [])),
+        },
         "deployed": {"pods": op.pods()},
         "fixture": {},
         "steps": {},
@@ -603,8 +835,11 @@ def run(args) -> dict:
     print(f"  ok decks.render document={deck_doc_id}", flush=True)
 
     evidence["finished_at"] = datetime.now(UTC).isoformat()
+    # `passed` is set only after the acceptance assertions hold (DFHARDEN-3.2); the staged
+    # bundle is swapped into the evidence directory only after the whole run succeeds.
+    assert_acceptance(evidence, probe_mode)
     evidence["passed"] = True
-    (evidence_dir / "live-proof.json").write_text(
+    (staging / "live-proof.json").write_text(
         json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return evidence
@@ -630,14 +865,16 @@ def main(argv: list[str]) -> int:
         "the deployed action probe the stored film itself",
     )
     args = parser.parse_args(argv)
+    args.cli_argv = [str(item) for item in argv]
     try:
         evidence = run(args)
-    except Exception as error:  # noqa: BLE001 - the operator reads the failure
+    except Exception as error:  # the operator reads the failure
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
     print(
         f"ok: DFLIVE.2 live demo-film proof passed — film {evidence['film']['document_id']} "
-        f"({evidence['film'].get('byte_len')} bytes), report {evidence['verification_report']['document_id']}"
+        f"({evidence['film'].get('byte_len')} bytes), "
+        f"report {evidence['verification_report']['document_id']}"
     )
     return 0
 
