@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! `ops.ci_status` — GitHub Actions runs for one tenant-bound repository (`#170` P2, conveyor#3180).
+//! `ops.git_ci_status` — GitHub Actions runs for one tenant-bound repository (`#170` P2, conveyor#3180).
 //!
 //! The repository and its credential come from the caller tenant's repository binding (a
 //! `repository` row with a sealed `secret` alias); there is no platform-wide default repository

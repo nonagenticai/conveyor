@@ -126,13 +126,35 @@ fn project_start_cost_budget_from_limits(
     Ok(Some(value))
 }
 
-/// Resolve the project-start run's spend ceiling from the project's `meta`.
-fn project_start_cost_budget(meta: &serde_json::Value) -> Result<f64, ActionError> {
-    let Some(limits) = meta.get("limits") else {
-        return Ok(DEFAULT_PROJECT_START_COST_BUDGET_USD);
-    };
-    Ok(project_start_cost_budget_from_limits(limits)?
-        .unwrap_or(DEFAULT_PROJECT_START_COST_BUDGET_USD))
+/// Resolve the project-start run's spend ceiling from the project's `meta`, then from the
+/// project's effective programme configuration (`values.budget.cost_budget_usd`, SPEC_V2 §5.1).
+async fn project_start_cost_budget(
+    conn: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+    meta: &serde_json::Value,
+) -> Result<f64, ActionError> {
+    if let Some(limits) = meta.get("limits")
+        && let Some(value) = project_start_cost_budget_from_limits(limits)?
+    {
+        return Ok(value);
+    }
+    if let Some(value) = store::portfolio::budget_effective_config_tx(conn, tenant, project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "resolve the project's effective budget config");
+            ActionError::internal()
+        })?
+        .as_ref()
+        .and_then(|document| document.get("values"))
+        .and_then(|values| values.get("budget"))
+        .and_then(|budget| budget.get("cost_budget_usd"))
+        .and_then(serde_json::Value::as_f64)
+        .filter(|value| value.is_finite() && *value > 0.0)
+    {
+        return Ok(value);
+    }
+    Ok(DEFAULT_PROJECT_START_COST_BUDGET_USD)
 }
 
 /// Validate a `projects.update` `meta` payload's `limits` key before storing it, so an invalid
@@ -146,9 +168,16 @@ fn validate_project_start_limits_update(meta: &serde_json::Value) -> Result<(), 
 
 /// The `ProcessRunStartIn.inputs` for a project-start run: the validated spend ceiling under
 /// `limits.cost_budget_usd`, the shape `enforce_run_budget` / `run_budget_tx` reads.
-fn project_start_inputs(meta: &serde_json::Value) -> Result<serde_json::Value, ActionError> {
+async fn project_start_inputs(
+    conn: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+    meta: &serde_json::Value,
+) -> Result<serde_json::Value, ActionError> {
     Ok(serde_json::json!({
-        "limits": { "cost_budget_usd": project_start_cost_budget(meta)? }
+        "limits": {
+            "cost_budget_usd": project_start_cost_budget(conn, tenant, project_id, meta).await?
+        }
     }))
 }
 
@@ -496,46 +525,61 @@ fn derive_intent_name(intent: &str) -> String {
     }
 }
 
-/// Derive a project type from the intent by matching the tenant's active project-type codes and
-/// labels, falling back to `generic` when the tenant has it.
+/// Decide the project type from the free-text intent through laya (SPEC_V2 §7.3).
+///
+/// The closed option set is the authored `decision_option_set` for `project.type` (seeded for
+/// every tenant); the facts name the tenant's active project-type codes. When the tenant has
+/// no effective `project.type` policy the deterministic fallback is the tenant's `generic`
+/// type, never a keyword substring match on the intent.
 async fn derive_intent_project_type_tx(
     tx: &mut PgConnection,
-    tenant: conveyor_store::TenantId,
+    ctx: &HandlerCtx,
     intent: &str,
 ) -> Result<Option<String>, ActionError> {
     let entries =
-        store::catalogue::list_entries_tx(&mut *tx, tenant, Some("project_type"), false, 500)
+        store::catalogue::list_entries_tx(&mut *tx, ctx.tenant, Some("project_type"), false, 500)
             .await
             .map_err(|error| {
                 tracing::error!(%error, "projects.from_intent: read project types");
                 ActionError::internal()
             })?;
-    let haystack = intent.to_lowercase();
-    let mut best: Option<(usize, String)> = None;
-    for entry in &entries {
-        let code = entry.code.as_str();
-        let candidates = [
-            code.to_lowercase(),
-            code.to_lowercase().replace('_', " "),
-            entry.label.to_lowercase(),
-        ];
-        for needle in candidates {
-            let needle = needle.trim();
-            if needle.is_empty() {
-                continue;
-            }
-            if haystack.contains(needle) {
-                let score = needle.chars().count();
-                if best
-                    .as_ref()
-                    .is_none_or(|(best_score, _)| score > *best_score)
-                {
-                    best = Some((score, code.to_owned()));
-                }
-            }
+    let codes: Vec<&str> = entries.iter().map(|entry| entry.code.as_str()).collect();
+    let facts = serde_json::json!({
+        "intent": intent,
+        "project_types": codes.clone(),
+    });
+    if let Some(decision) = crate::decision_case::decide(
+        &mut *tx,
+        ctx,
+        crate::decision_case::CaseInput {
+            kind: "project.type",
+            gate: None,
+            question: "Which project type fits this intent?",
+            facts: &facts,
+            project_id: None,
+            card_id: None,
+            meta: Some(serde_json::json!({"action": "projects.from_intent"})),
+        },
+    )
+    .await?
+    {
+        if !decision.accepted() {
+            return Err(crate::decision_case::refusal("project.type", &decision));
         }
-    }
-    if let Some((_, code)) = best {
+        let code = decision.answer.trim().to_owned();
+        if !entries
+            .iter()
+            .any(|entry| entry.code.as_str() == code.as_str())
+        {
+            return Err(ActionError::new(
+                503,
+                "gate_unavailable",
+                format!(
+                    "the project.type decision answered {code:?}, which is not an active \
+                     project type in this tenant"
+                ),
+            ));
+        }
         return Ok(Some(code));
     }
     if entries.iter().any(|entry| entry.code.as_str() == "generic") {
@@ -567,7 +611,7 @@ async fn projects_from_intent(
         return Err(invalid("intent", "required", "must not be empty"));
     }
     let name = derive_intent_name(intent);
-    let project_type_code = derive_intent_project_type_tx(&mut *tx, ctx.tenant, intent).await?;
+    let project_type_code = derive_intent_project_type_tx(&mut *tx, &ctx, intent).await?;
     let mut meta = serde_json::Map::new();
     meta.insert(
         "intent".to_owned(),
@@ -837,7 +881,7 @@ pub(crate) async fn start_project_tx(
     // step is `agent.run`, which calls `inference.chat` and `enforce_run_budget` refuses a run
     // with no ceiling. A project override in `meta.limits.cost_budget_usd` is validated; an
     // invalid stored value is a typed 422 refusal, never silently defaulted.
-    let inputs = project_start_inputs(&project.meta)?;
+    let inputs = project_start_inputs(&mut *tx, ctx.tenant, project_id, &project.meta).await?;
     let started = crate::process::runs::process_runs_start(
         &mut *tx,
         ctx.clone(),
@@ -1223,10 +1267,33 @@ async fn projects_get(
     ctx: HandlerCtx,
     input: IdIn,
 ) -> Result<ProjectView, ActionError> {
-    let project = load_project(tx, ctx.tenant, input.id).await?;
+    let mut project = load_project(tx, ctx.tenant, input.id).await?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
         .await
         .map_err(|error| store_error(error, "projects.get"))?;
+    // SPEC_V2 §5.1: the project read resolves the programme's `shared_config` against the
+    // project's overrides (`meta.shared_config`), keeping locked programme keys, and returns
+    // the resolved `{values, locked}` document under `meta.effective_config`.
+    if let Some(effective) =
+        store::portfolio::project_effective_config_tx(&mut *tx, ctx.tenant, project.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "projects.get: resolve the effective project config");
+                ActionError::internal()
+            })?
+    {
+        let non_empty = effective
+            .get("values")
+            .and_then(serde_json::Value::as_object)
+            .is_some_and(|values| !values.is_empty())
+            || effective
+                .get("locked")
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(|locked| !locked.is_empty());
+        if non_empty && let serde_json::Value::Object(map) = &mut project.meta {
+            map.insert("effective_config".to_owned(), effective);
+        }
+    }
     Ok(project_view(&project, &boards))
 }
 

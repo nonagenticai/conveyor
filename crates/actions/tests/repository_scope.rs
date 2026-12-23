@@ -1,4 +1,4 @@
-//! conveyor#3180 — `ops.ci_status` reads the tenant's repository binding and sealed credential,
+//! conveyor#3180 — `ops.git_ci_status` reads the tenant's repository binding and sealed credential,
 //! never the retired `nonagenticai/conveyor` default or a platform token.
 //!
 //! `@verify=REPOSP2.1` — the bound repository and credential alias are used and recorded.
@@ -110,7 +110,14 @@ async fn ci_status_reads_the_bound_repository_with_its_sealed_credential() {
         support::Running::start_with_config(support::config_with_github(&pg, &base)).await;
 
     let (status, body) = running
-        .invoke("ops.ci_status", "dev:alice", json!({}), None, None, None)
+        .invoke(
+            "ops.git_ci_status",
+            "dev:alice",
+            json!({}),
+            None,
+            None,
+            None,
+        )
         .await;
     assert_eq!(status, 200, "{body}");
     let output = &body["output"];
@@ -147,7 +154,14 @@ async fn ci_status_without_a_binding_refuses_without_defaulting() {
         support::Running::start_with_config(support::config_with_github(&pg, &base)).await;
 
     let (status, body) = running
-        .invoke("ops.ci_status", "dev:alice", json!({}), None, None, None)
+        .invoke(
+            "ops.git_ci_status",
+            "dev:alice",
+            json!({}),
+            None,
+            None,
+            None,
+        )
         .await;
     assert_eq!(status, 503, "{body}");
     assert_eq!(body["type"], "ci-unconfigured");

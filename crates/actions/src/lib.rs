@@ -162,7 +162,7 @@ pub mod narration;
 // conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
 pub mod music;
 pub mod openapi;
-// T7 (#170): the cluster operations read family — `ops.pods|deployments|events|logs|flux_status|
+// T7 (#170): the cluster operations read family — `ops.k8s_pods|deployments|events|logs|flux_status|
 // ci_status`, served by the `conveyor-ops` client.
 pub mod ops;
 // T0 (SPEC_V2 §4, §10.4): the organisation spine — industries, the job catalogue, immutable
@@ -248,6 +248,8 @@ pub mod tool_authoring;
 // T2 (SPEC_V2 §7): the decision ladder — `ladder.*` over `decision_policies.*`,
 // `refinements.*` and `laya_configs.*`.
 pub mod ladder;
+// SPEC_V2 §7.3: the mandatory laya decision path shared by the production cases.
+pub mod decision_case;
 // #1693: `verify.command` — the second scenario executor, a non-browser argv command.
 pub mod verify;
 pub mod views;

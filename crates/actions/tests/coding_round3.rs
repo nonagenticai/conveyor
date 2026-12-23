@@ -9,7 +9,35 @@ use std::sync::Arc;
 use axum::http::Uri;
 use conveyor_actions::Effect;
 use conveyor_actions::spec::{ActionKind, HandlerRef};
+use conveyor_store as store;
 use serde_json::{Value, json};
+use uuid::Uuid;
+
+/// One running run in the tenant, the target of the broker's coding toolkit binding.
+async fn seed_run(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the run fixture");
+    let project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(format!("R3-{}", Uuid::now_v7().simple()))
+    .bind("Coding round3 proof")
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert project");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'running') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(project_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert run");
+    tx.commit().await.expect("commit the run fixture");
+    run_id
+}
 
 /// @verify=CR3-P1.1 — every round-3 action is a declared external POST with the right effect.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -85,34 +113,75 @@ async fn coding_round3_actions_dispatch() {
     support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &format!("http://{addr}"));
 
     let running = support::Running::start(&pg).await;
+    let (status, published) = running
+        .invoke("toolkits.publish", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish the toolkits: {published}");
+    let run_id = seed_run(&pg, &seeded).await;
+    let (status, binding) = running
+        .invoke(
+            "tool_bindings.create",
+            "dev:alice",
+            json!({
+                "run_id": run_id,
+                "toolkit_key": "coding",
+                "effect_ceiling": "write",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "bind the coding toolkit: {binding}");
     let cases = [
-        ("coding_jobs.list", "/api/jobs/list", json!({"limit": 10})),
+        (
+            "coding_jobs.list",
+            "jobs_list",
+            "/api/jobs/list",
+            json!({"limit": 10}),
+        ),
         (
             "coding_jobs.files",
+            "jobs_files",
             "/api/jobs/files",
             json!({"id": "job-1"}),
         ),
         (
             "coding_workspaces.blob",
+            "workspace_blob",
             "/api/workspaces/blob",
             json!({"id": "ws-1", "path": "img.png", "offset": 0, "length": 1024}),
         ),
         (
             "coding_workspaces.revisions",
+            "workspace_revisions",
             "/api/workspaces/revisions",
             json!({"id": "ws-1", "limit": 50}),
         ),
         (
             "coding_workspaces.checkpoint",
+            "workspace_checkpoint",
             "/api/workspaces/checkpoint",
             json!({"id": "ws-1", "label": "good-state"}),
         ),
     ];
-    for (action, path, body) in cases {
+    for (index, (action, tool_key, path, body)) in cases.into_iter().enumerate() {
+        let key = format!("round3-call-{index}");
         let (status, response) = running
-            .invoke(action, "dev:alice", body.clone(), None, None, None)
+            .invoke(
+                "tools.call",
+                "dev:alice",
+                json!({
+                    "run_id": run_id,
+                    "tool": format!("coding.{tool_key}"),
+                    "input": body.clone(),
+                }),
+                None,
+                Some(key.as_str()),
+                None,
+            )
             .await;
-        assert_eq!(status, 200, "{action}: {response}");
+        assert_eq!(status, 200, "{action} through tools.call: {response}");
         let calls = seen.lock().await.clone();
         let (got_path, got_method, got_tenant, got_body) = calls
             .last()

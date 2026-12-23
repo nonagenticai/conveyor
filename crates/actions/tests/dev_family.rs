@@ -285,6 +285,7 @@ async fn deployed(
     implementer: Uuid,
     reviewer: Uuid,
     tag: &str,
+    check_url: &str,
 ) -> String {
     let project = open(pg, tenant, admin, implementer, tag).await;
     let id = project["id"].as_str().expect("a project id").to_owned();
@@ -353,7 +354,7 @@ async fn deployed(
         json!({
             "health_status": 503,
             "serving_digest": DIGEST,
-            "check_url": "https://conveyor.invalid/health",
+            "check_url": check_url,
             "acceptance_command": "cargo test -p conveyor-actions --test dev_family",
             "acceptance_exit": 1,
         }),
@@ -605,6 +606,7 @@ async fn dev_rollback_records_the_rollback() {
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
     let implementer = coder(&pg, alice.tenant).await;
+    let probe = support::ProbeStub::start(200, RESTORED).await;
     let id = deployed(
         &pg,
         alice.tenant,
@@ -612,6 +614,7 @@ async fn dev_rollback_records_the_rollback() {
         implementer,
         reviewer,
         "p31",
+        &probe.check_url(),
     )
     .await;
     let (base, _patches) = support::ops_rollback_stub("conveyor", "conveyor", 3, 2).await;
@@ -813,7 +816,7 @@ async fn dev_merge_on_red_ci_is_refused_with_409() {
     assert_eq!(merge_gates, 0, "no merge row is written");
 }
 
-/// @verify=PBF-29.3 — AS-29 svc-29.3: a failed live probe is rolled back through ops.rollback
+/// @verify=PBF-29.3 — AS-29 svc-29.3: a failed live probe is rolled back through ops.k8s_rollback
 /// restoring the previous revision, and the failed revision is recorded, not erased.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dev_rollback_restores_the_previous_revision_after_a_failed_probe() {
@@ -822,6 +825,7 @@ async fn dev_rollback_restores_the_previous_revision_after_a_failed_probe() {
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
     let implementer = coder(&pg, alice.tenant).await;
+    let probe = support::ProbeStub::start(200, RESTORED).await;
     let id = deployed(
         &pg,
         alice.tenant,
@@ -829,6 +833,7 @@ async fn dev_rollback_restores_the_previous_revision_after_a_failed_probe() {
         implementer,
         reviewer,
         "w293",
+        &probe.check_url(),
     )
     .await;
     let (base, patches) = support::ops_rollback_stub("conveyor", "conveyor", 3, 2).await;
@@ -860,7 +865,7 @@ async fn dev_rollback_restores_the_previous_revision_after_a_failed_probe() {
     assert_eq!(
         patches.load(std::sync::atomic::Ordering::SeqCst),
         1,
-        "the previous revision is restored through ops.rollback"
+        "the previous revision is restored through ops.k8s_rollback"
     );
 
     let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
@@ -891,7 +896,7 @@ async fn dev_rollback_restores_the_previous_revision_after_a_failed_probe() {
     assert_eq!(
         exercised["ops_rollback"]["target"],
         json!("conveyor/deployment/conveyor/rollback/previous"),
-        "the restore names the ops.rollback path it invoked: {exercised}"
+        "the restore names the ops.k8s_rollback path it invoked: {exercised}"
     );
 }
 

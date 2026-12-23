@@ -4,7 +4,7 @@
 //! One transport for the `ops.*` read family: the in-cluster Kubernetes API, reached with the
 //! mounted service-account credential. It is a deliberately small surface — a `GET` that returns
 //! the API's own objects unmodified — so the action layer can name a closed operation
-//! (`ops.pods`, `ops.logs`, …) without ever accepting a free-form URL.
+//! (`ops.k8s_pods`, `ops.k8s_logs`, …) without ever accepting a free-form URL.
 //!
 //! **Fail closed, visibly.** No token, no API address ⇒ [`OpsError::Unconfigured`] and no request
 //! is made. A missing credential is a `503`, never a guessed default, exactly as the sandbox and

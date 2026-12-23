@@ -99,6 +99,20 @@ pub enum PlanError {
         /// The absent field names, in the §8.3 order.
         missing: Vec<&'static str>,
     },
+    /// A benefit profile cannot enter active/realized status without its approval gate.
+    #[error(
+        "benefit_profile_approval_required: status {status} needs an approved benefit_profile gate"
+    )]
+    BenefitProfileApprovalRequired {
+        /// The requested status.
+        status: String,
+    },
+    /// A refinement names a WBS node outside the cadence's programme.
+    #[error("wbs {item_id} does not belong to the cadence's programme")]
+    WbsOutsideProgramme {
+        /// The offending WBS node.
+        item_id: Uuid,
+    },
     /// A benefits-map edge is missing one of its five levels.
     #[error("a benefits-map edge is missing: {missing:?}")]
     BenefitMapIncomplete {
@@ -383,30 +397,99 @@ fn is_measurement(value: &Value) -> bool {
     }
 }
 
-/// The mandatory fields a benefit profile must carry, in the §8.3 order.
+/// Whether a benefit profile field value is present: a non-empty string, array, object or a
+/// number/bool. A placeholder string is absent.
+fn profile_value_present(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::String(text) => {
+            !text.trim().is_empty() && !text.eq_ignore_ascii_case("not measured")
+        }
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+        _ => true,
+    }
+}
+
+/// The mandatory fields a benefit profile must carry, in the §8.3 six field-group order.
+///
+/// The return entries name the group and the absent field (`group: field`) so a refusal makes
+/// both the missing group and the concrete field visible.
 pub fn benefit_profile_missing(profile: &BenefitProfileFields) -> Vec<&'static str> {
     let mut missing = Vec::new();
+    // Identification and purpose.
+    if profile.reference.trim().is_empty() {
+        missing.push("identification_and_purpose: reference");
+    }
+    if profile.description.trim().is_empty() {
+        missing.push("identification_and_purpose: description");
+    }
+    if profile.category.trim().is_empty() {
+        missing.push("identification_and_purpose: category");
+    }
+    if !profile
+        .objectives
+        .as_array()
+        .is_some_and(|items| !items.is_empty())
+    {
+        missing.push("identification_and_purpose: objectives");
+    }
+    if profile.observable_outcome.trim().is_empty() {
+        missing.push("identification_and_purpose: observable_outcome");
+    }
+    // Performance.
+    if !profile
+        .kpis
+        .as_array()
+        .is_some_and(|items| !items.is_empty())
+    {
+        missing.push("performance: kpis");
+    }
     if !profile.baseline.as_ref().is_some_and(is_measurement) {
-        missing.push("baseline");
+        missing.push("performance: baseline");
     }
     if !profile.target.as_ref().is_some_and(is_measurement) {
-        missing.push("target");
+        missing.push("performance: target");
     }
     if profile.measurement_method.trim().is_empty() {
-        missing.push("measurement_method");
+        missing.push("performance: measurement_method");
     }
-    if profile.benefit_owner_job_id.is_none() {
-        missing.push("benefit_owner");
+    // Cost.
+    if !profile_value_present(&profile.cost) {
+        missing.push("cost: cost");
     }
+    // Conditions.
     if !profile
         .capabilities
         .as_array()
         .is_some_and(|items| !items.is_empty())
     {
-        missing.push("capabilities");
+        missing.push("conditions: capabilities");
+    }
+    if !profile
+        .preconditions
+        .as_array()
+        .is_some_and(|items| !items.is_empty())
+    {
+        missing.push("conditions: preconditions");
+    }
+    // Uncertainty and dependencies.
+    if !profile
+        .risks
+        .as_array()
+        .is_some_and(|items| !items.is_empty())
+    {
+        missing.push("uncertainty_and_dependencies: risks");
+    }
+    // Responsibility and attribution.
+    if profile.owner_job_id.is_none() {
+        missing.push("responsibility_and_attribution: owner_job_id");
+    }
+    if profile.benefit_owner_job_id.is_none() {
+        missing.push("responsibility_and_attribution: benefit_owner_job_id");
     }
     if profile.operational_area.trim().is_empty() {
-        missing.push("operational_area");
+        missing.push("responsibility_and_attribution: operational_area");
     }
     missing
 }
@@ -463,21 +546,56 @@ pub fn evidence_present(evidence: &Value) -> bool {
     }
 }
 
-/// The subset of a profile the completeness rule reads.
+/// The profile fields the §8.3 six-group completeness rule reads.
 #[derive(Clone, Debug, Default)]
 pub struct BenefitProfileFields {
+    /// The reference (identity).
+    pub reference: String,
+    /// The description.
+    pub description: String,
+    /// The category.
+    pub category: String,
+    /// The objectives.
+    pub objectives: Value,
+    /// The observable outcome.
+    pub observable_outcome: String,
+    /// The affected KPIs.
+    pub kpis: Value,
     /// The measured baseline; `None` is a gap, never a default.
     pub baseline: Option<Value>,
     /// The target.
     pub target: Option<Value>,
     /// How the KPI is measured.
     pub measurement_method: String,
-    /// The BCM job that owns the benefit.
-    pub benefit_owner_job_id: Option<Uuid>,
+    /// The financial value, where expressible.
+    pub financial_value: String,
+    /// The cost of realizing the benefit.
+    pub cost: Value,
     /// The capabilities the benefit depends on (§8.3); an empty array is a gap.
     pub capabilities: Value,
+    /// The outcomes that must already exist / changes to operating practice.
+    pub preconditions: Value,
+    /// Related risks and issues / external dependencies.
+    pub risks: Value,
+    /// The job that realizes the benefit.
+    pub owner_job_id: Option<Uuid>,
+    /// The BCM job that owns the benefit.
+    pub benefit_owner_job_id: Option<Uuid>,
     /// The operational area that must change (§8.3); blank is a gap.
     pub operational_area: String,
+}
+
+/// Whether a benefit profile status agrees with its derived realisation state.
+///
+/// `realized` requires the realisation row to be `realised`; a `realised` row requires the
+/// profile to claim `realized` or be active under measurement. Draft profiles cannot carry a
+/// realised row; retired rows align with retired or closed profiles.
+pub fn benefit_status_agrees(status: &str, state: &str) -> bool {
+    match state {
+        "realised" => matches!(status, "realized" | "active"),
+        "retired" => matches!(status, "retired" | "closed"),
+        _ => !matches!(status, "realized" | "retired"),
+    }
 }
 
 /// The five levels a benefits-map edge must name (§8.3).
