@@ -358,7 +358,7 @@ fn open_notices(commands: &mut Commands, tokens: &Tokens, stack: &mut ModalStack
         commands
             .entity(open)
             .entry::<Node>()
-            .and_modify(|node| node.min_height = Val::Px(44.));
+            .and_modify(|mut node| node.min_height = Val::Px(44.));
         commands.entity(open).observe(move |_: On<Activate>| {
             crate::platform::runtime::open_notice(path);
         });
@@ -377,13 +377,12 @@ fn open_notices(commands: &mut Commands, tokens: &Tokens, stack: &mut ModalStack
     commands
         .entity(close)
         .entry::<Node>()
-        .and_modify(|node| node.min_height = Val::Px(44.))
-        .insert(AutoFocus)
-        .observe(
-            |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
-                modal::close_modal(&mut commands, &mut stack, NOTICES_KEY);
-            },
-        );
+        .and_modify(|mut node| node.min_height = Val::Px(44.));
+    commands.entity(close).insert(AutoFocus).observe(
+        |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
+            modal::close_modal(&mut commands, &mut stack, NOTICES_KEY);
+        },
+    );
 }
 
 /// Static menu surfaces use the active contrast palette as soon as it changes.
