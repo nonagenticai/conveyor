@@ -18,7 +18,10 @@
 //!
 //! An ffprobe document may be supplied as `probe_evidence` (offline judging or re-judging stored
 //! evidence); when absent, the action writes the film bytes to a temporary file and runs
-//! `ffprobe -print_format json -show_format -show_streams` itself.
+//! `ffprobe -print_format json -show_format -show_streams` itself. The temporary film is removed
+//! by an RAII guard on every exit (success, ffprobe failure, write failure, cancellation, timeout
+//! and panic), and the scratch directory is selected by `CONVEYOR_PROBE_SCRATCH_DIR` when set,
+//! otherwise by the process temp dir, `/dev/shm` and `/var/tmp` in that order.
 //!
 //! A clean set stores one `conveyor.verify_recording/1` `application/json` report document (via
 //! the shared `create_from_bytes` path) and returns its id. Any finding refuses the invocation
@@ -334,6 +337,14 @@ fn refusal_code(code: &str) -> &'static str {
 
 enum ProbeFailure {
     Unavailable(String),
+    /// No candidate scratch directory could hold the film bytes. `candidates` names every
+    /// attempted directory and why it failed; `capacity` records whether at least one failure
+    /// was ENOSPC/EDQUOT rather than a permission or directory error.
+    InsufficientSpace {
+        film_bytes: usize,
+        candidates: Vec<String>,
+        capacity: bool,
+    },
     Malformed(String),
 }
 
@@ -367,10 +378,28 @@ fn ffprobe_binary() -> String {
     "ffprobe".to_owned()
 }
 
-/// The directories `run_ffprobe` may hold the film in, in order: the process temp dir first,
-/// then `/dev/shm` and `/var/tmp` (#3286: the deployed serve pod runs with a read-only root
-/// filesystem, so `/tmp` is not writable and the probe must fall back to a writable mount).
+/// The documented environment override naming the scratch directory (or platform-separated list
+/// of candidate scratch directories) that may hold the temporary film. When set and non-empty it
+/// takes precedence over the fixed defaults (`TMPDIR`, `/dev/shm`, `/var/tmp`), so a deployed pod
+/// with a read-only root filesystem can point the probe at its mounted writable scratch volume.
+pub const PROBE_SCRATCH_DIR_ENV: &str = "CONVEYOR_PROBE_SCRATCH_DIR";
+
+/// The directories `run_ffprobe` may hold the film in, in order: the configured/mounted scratch
+/// directory (`CONVEYOR_PROBE_SCRATCH_DIR`, when set), then the process temp dir, then `/dev/shm`
+/// and `/var/tmp` (#3286: the deployed serve pod runs with a read-only root filesystem, so `/tmp`
+/// is not writable and the probe must fall back to a writable mount).
 fn probe_temp_dirs() -> Vec<std::path::PathBuf> {
+    if let Ok(configured) = std::env::var(PROBE_SCRATCH_DIR_ENV) {
+        let trimmed = configured.trim();
+        if !trimmed.is_empty() {
+            let dirs: Vec<std::path::PathBuf> = std::env::split_paths(trimmed)
+                .filter(|path| !path.as_os_str().is_empty())
+                .collect();
+            if !dirs.is_empty() {
+                return dirs;
+            }
+        }
+    }
     vec![
         std::env::temp_dir(),
         std::path::PathBuf::from("/dev/shm"),
@@ -378,25 +407,93 @@ fn probe_temp_dirs() -> Vec<std::path::PathBuf> {
     ]
 }
 
-/// Run ffprobe over the film bytes through one bounded temporary file.
-async fn run_ffprobe(bytes: &[u8]) -> Result<Value, ProbeFailure> {
-    let mut path = None;
-    let mut errors: Vec<String> = Vec::new();
-    for directory in probe_temp_dirs() {
-        let candidate = directory.join(format!("conveyor-verify-recording-{}.mp4", Uuid::now_v7()));
-        match std::fs::write(&candidate, bytes) {
-            Ok(()) => {
-                path = Some(candidate);
-                break;
-            }
-            Err(error) => errors.push(format!("{}: {error}", directory.display())),
+/// Removes the probe's temporary film when it leaves scope: on success, ffprobe error, partial
+/// write error, cancellation, timeout and panic alike.
+struct ProbeTempFile {
+    path: std::path::PathBuf,
+}
+
+impl ProbeTempFile {
+    fn new(path: std::path::PathBuf) -> Self {
+        Self { path }
+    }
+}
+
+impl Drop for ProbeTempFile {
+    fn drop(&mut self) {
+        match std::fs::remove_file(&self.path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => tracing::warn!(
+                path = %self.path.display(),
+                %error,
+                "media.verify_recording: could not remove the probe temp film"
+            ),
         }
     }
-    let Some(path) = path else {
-        return Err(ProbeFailure::Unavailable(format!(
-            "cannot write the film for probing: {}",
-            errors.join("; ")
-        )));
+}
+
+/// Whether an I/O error is a capacity failure (ENOSPC / EDQUOT / `StorageFull`), the case the
+/// verifier must report as a typed space refusal instead of a bare `ffprobe_unavailable`.
+fn is_capacity_error(error: &std::io::Error) -> bool {
+    if error.kind() == std::io::ErrorKind::StorageFull {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        // ENOSPC is 28 on Linux and macOS; EDQUOT is 122 on Linux and 69 on macOS.
+        matches!(error.raw_os_error(), Some(28 | 122 | 69))
+    }
+    #[cfg(not(unix))]
+    {
+        false
+    }
+}
+
+/// Run ffprobe over the film bytes through one bounded temporary file. The RAII guard removes
+/// the temporary film on every exit path, including a partially written candidate and a dropped
+/// (cancelled) future.
+async fn run_ffprobe(bytes: &[u8]) -> Result<Value, ProbeFailure> {
+    let mut guard: Option<ProbeTempFile> = None;
+    let mut errors: Vec<String> = Vec::new();
+    let mut capacity_failure = false;
+    for directory in probe_temp_dirs() {
+        if !directory.is_dir() {
+            errors.push(format!(
+                "{}: not a writable directory ({} bytes film)",
+                directory.display(),
+                bytes.len()
+            ));
+            continue;
+        }
+        let candidate = directory.join(format!("conveyor-verify-recording-{}.mp4", Uuid::now_v7()));
+        let pending = ProbeTempFile::new(candidate);
+        match std::fs::write(&pending.path, bytes) {
+            Ok(()) => {
+                guard = Some(pending);
+                break;
+            }
+            Err(error) => {
+                // `pending` drops here and removes any partial candidate left by the failed write.
+                if is_capacity_error(&error) {
+                    capacity_failure = true;
+                }
+                errors.push(format!(
+                    "{}: could not hold the {} bytes film: {error}",
+                    directory.display(),
+                    bytes.len()
+                ));
+            }
+        }
+    }
+    let Some(guard) = guard else {
+        // Both a capacity failure and an unwritable candidate set are a typed scratch refusal
+        // naming the film size and each failed directory; never a bare ffprobe_unavailable.
+        return Err(ProbeFailure::InsufficientSpace {
+            film_bytes: bytes.len(),
+            candidates: errors,
+            capacity: capacity_failure,
+        });
     };
     let tool = ffprobe_binary();
     let args = vec![
@@ -406,10 +503,10 @@ async fn run_ffprobe(bytes: &[u8]) -> Result<Value, ProbeFailure> {
         "json".to_owned(),
         "-show_format".to_owned(),
         "-show_streams".to_owned(),
-        path.display().to_string(),
+        guard.path.display().to_string(),
     ];
     let finished = conveyor_media::common::process::run(&tool, &args).await;
-    let _ = std::fs::remove_file(&path);
+    // `guard` drops at the end of this function (and on cancellation/panic), removing the film.
     let finished = finished
         .map_err(|error| ProbeFailure::Unavailable(format!("ffprobe could not run: {error}")))?;
     if !finished.ok() {
@@ -605,6 +702,32 @@ async fn media_verify_recording(
                     ),
                 ));
             }
+            Err(ProbeFailure::InsufficientSpace {
+                film_bytes,
+                candidates,
+                capacity,
+            }) => {
+                let detail = if capacity {
+                    format!(
+                        "insufficient scratch space for the {film_bytes}-byte film in every \
+                         probe scratch directory: {}",
+                        candidates.join("; ")
+                    )
+                } else {
+                    format!(
+                        "cannot write the {film_bytes}-byte film to any probe scratch directory: {}",
+                        candidates.join("; ")
+                    )
+                };
+                return Err(ActionError::new(
+                    507,
+                    "insufficient_scratch_space",
+                    format!(
+                        "{detail}; supply probe_evidence or a writable \
+                         {PROBE_SCRATCH_DIR_ENV} directory"
+                    ),
+                ));
+            }
             Err(ProbeFailure::Malformed(message)) => {
                 evidence.probe_error = Some(message);
                 "ffprobe"
@@ -701,4 +824,44 @@ async fn media_verify_recording(
         scan_findings,
         probe_source: probe_source.to_owned(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The guard removes a partially written candidate on a normal drop and on panic unwinding.
+    #[test]
+    fn probe_temp_file_guard_removes_partial_candidate_on_drop_and_panic() {
+        let dir =
+            std::env::temp_dir().join(format!("conveyor-probe-guard-{}", Uuid::now_v7().simple()));
+        std::fs::create_dir_all(&dir).expect("create the guard test directory");
+        let dropped = dir.join("conveyor-verify-recording-drop.mp4");
+        {
+            let _guard = ProbeTempFile::new(dropped.clone());
+            std::fs::write(&dropped, b"partial-film-bytes").expect("write the partial candidate");
+        }
+        assert!(
+            !dropped.exists(),
+            "the guard removes the candidate on scope exit: {}",
+            dropped.display()
+        );
+
+        let panicked = dir.join("conveyor-verify-recording-panic.mp4");
+        let outcome = std::panic::catch_unwind({
+            let panicked = panicked.clone();
+            move || {
+                let _guard = ProbeTempFile::new(panicked.clone());
+                std::fs::write(&panicked, b"partial").expect("write the partial candidate");
+                panic!("simulated panic while the probe temp film is alive");
+            }
+        });
+        assert!(outcome.is_err(), "the simulated panic unwinds");
+        assert!(
+            !panicked.exists(),
+            "the guard removes the candidate on panic: {}",
+            panicked.display()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -235,29 +235,45 @@ spec = (root / "docs/design/STUDIO-SPEC.md").read_text(encoding="utf-8")
 block = re.search(r"toolkits:\s*\[(.*?)\n\s*\],", v2, re.S)
 if not block:
     bad("v2.js F.toolkits fixture not found")
-rows = re.findall(
-    r'\{\s*key:\s*"([^"]+)",\s*version:\s*(\d+),\s*service:\s*"([^"]+)",\s*status:\s*"([^"]+)",\s*probe:\s*"([^"]+)",\s*ops:\s*(\d+),\s*licence:\s*"([^"]+)",\s*note:\s*"([^"]*)"\s*\}',
-    block.group(1))
+row_re = r'\{\s*key:\s*"([^"]+)",\s*version:\s*(\d+),\s*service:\s*"([^"]+)",\s*status:\s*"([^"]+)",\s*probe:\s*"([^"]+)",\s*ops:\s*(\d+),\s*licence:\s*"([^"]+)",\s*note:\s*"([^"]*)"\s*\}'
+rows = re.findall(row_re, block.group(1))
+if block.group(1).count("key:") != len(rows):
+    bad(f"v2.js F.toolkits has {block.group(1).count('key:')} key rows but {len(rows)} parsed")
+keys = [r[0] for r in rows]
+dupes = sorted({k for k in keys if keys.count(k) > 1})
+if dupes:
+    bad(f"v2.js F.toolkits has duplicate keys: {dupes}")
 fixture = {r[0]: {"version": int(r[1]), "service": r[2], "status": r[3], "ops": int(r[5])} for r in rows}
 seed = {}
 for f in sorted((root / "seed/toolkits").glob("*.json")):
     j = json.loads(f.read_text())
     seed[j["key"]] = {"service": j["service"], "status": j["status"], "ops": len(j["tools"])}
-if len(fixture) != 15 or set(fixture) != set(seed):
+if not seed:
+    bad("seed/toolkits has no manifests")
+if set(fixture) != set(seed):
     bad(f"v2.js fixture keys ({len(fixture)}) differ from seed ({len(seed)}): {sorted(set(fixture) ^ set(seed))}")
-pub = [k for k, v in seed.items() if v["status"] == "published"]
-draft = [k for k, v in seed.items() if v["status"] == "draft"]
-if len(pub) != 13 or len(draft) != 2:
-    bad(f"seed catalogue is {len(pub)} published / {len(draft)} draft, want 13 / 2")
+pub = sorted(k for k, v in seed.items() if v["status"] == "published")
+draft = sorted(k for k, v in seed.items() if v["status"] == "draft")
+if len(pub) + len(draft) != len(seed):
+    bad(f"seed manifests carry an unknown status: {sorted(k for k, v in seed.items() if v['status'] not in ('published', 'draft'))}")
 for key, sv in seed.items():
     fv = fixture[key]
     if (fv["status"], fv["service"], fv["ops"]) != (sv["status"], sv["service"], sv["ops"]):
         bad(f"v2.js fixture {key} is {fv}, seed is {sv}")
-    if fv["status"] == "published" and key == "github" and fv["version"] != 1:
-        bad(f"github fixture version is {fv['version']}, want 1")
-if fixture["github"]["status"] != "published" or fixture["github"]["ops"] != 37:
-    bad(f"github fixture is not published with 37 tools: {fixture['github']}")
-ok("v2.js F.toolkits matches the seed catalogue: 13 published, 2 draft, github@1 with 37 tools")
+    if key == "github" and (fv["status"] != "published" or fv["version"] != 1 or fv["ops"] != sv["ops"]):
+        bad(f"github fixture is not published@1 with {sv['ops']} tools: {fv}")
+if seed.get("github", {}).get("status") != "published" or seed.get("github", {}).get("ops") != 37:
+    bad(f"github seed is not published with 37 tools: {seed.get('github')}")
+ok(f"v2.js F.toolkits matches the seed catalogue: {len(pub)} published, {len(draft)} draft, github@1 with 37 tools")
+
+ribbon = re.search(r'ribbon\("V2 tool estate[^"]*(?:\\"[^"]*)*"\)', v2)
+if not ribbon:
+    bad("v2.js tools ribbon not found")
+ribbon_text = ribbon.group(0)
+for needle in ("/tools", f"{len(pub)} published", f"{len(draft)} draft", "github@1", *draft):
+    if needle not in ribbon_text:
+        bad(f"v2.js tools ribbon lacks {needle!r}")
+ok(f"v2.js tools ribbon states {len(pub)} published / {len(draft)} draft and names the drafts")
 
 bind_block = re.search(r"toolBindings:\s*\[(.*?)\n\s*\],", v2, re.S)
 if not bind_block:
@@ -277,30 +293,53 @@ for r in brows:
         bad(f"github binding pin is {r[3]}, want github@1")
 if "github.token" not in v2 or "licence.token" not in v2:
     bad("v2.js lacks github.token or licence.token bindings")
-for needle in ("docs/evidence/t14/toolkit-catalogue.json", "13 published", "2 draft", "37 `github.*`"):
-    if needle not in spec:
-        bad(f"STUDIO-SPEC lacks {needle!r}")
-ok("v2.js bindings match seed/tenant-tool-bindings.json and STUDIO-SPEC cites the catalogue")
+
+section = spec.split("## Tool estate", 1)[1].split("\n## ", 1)[0] if "## Tool estate" in spec else ""
+if not section:
+    bad("STUDIO-SPEC lacks a ## Tool estate section")
+for needle in ("docs/evidence/t14/toolkit-catalogue.json", f"{len(pub)} published", f"{len(draft)} draft", "37 `github.*`"):
+    if needle not in section:
+        bad(f"STUDIO-SPEC Tool estate lacks {needle!r}")
+for key in sorted(seed):
+    if f"`{key}`" not in section:
+        bad(f"STUDIO-SPEC Tool estate does not name {key!r}")
+for m in re.finditer(r"(\d+)\s+published", section):
+    if int(m.group(1)) != len(pub):
+        bad(f"STUDIO-SPEC Tool estate states {m.group(0)!r}, seed has {len(pub)} published")
+for m in re.finditer(r"(\d+)\s+draft", section):
+    if int(m.group(1)) != len(draft):
+        bad(f"STUDIO-SPEC Tool estate states {m.group(0)!r}, seed has {len(draft)} draft")
+ok(f"v2.js bindings match seed/tenant-tool-bindings.json and STUDIO-SPEC states {len(pub)} published / {len(draft)} draft naming every toolkit and draft")
 PY
     ;;
 
   DPT3.2)
     python3 -I - "$ROOT" <<'PY' || fail=1
-import re, sys
+import json, re, sys
 from pathlib import Path
 root = Path(sys.argv[1]); i = "DPT3.2"
 def ok(m): print(f"ok: {i} {m}")
 def bad(m): print(f"FAIL: {i} {m}", file=sys.stderr); sys.exit(1)
 v2 = (root / "docs/design/v2.js").read_text(encoding="utf-8")
 html = (root / "docs/design/studio.html").read_text(encoding="utf-8")
+seed = {}
+for f in sorted((root / "seed/toolkits").glob("*.json")):
+    j = json.loads(f.read_text())
+    seed[j["key"]] = j["status"]
+pub = sorted(k for k, v in seed.items() if v == "published")
+draft = sorted(k for k, v in seed.items() if v == "draft")
 for stale in ("Proposed in T13/T14/T15", "proposed in T13"):
     if stale in v2:
         bad(f"v2.js still carries stale phrase {stale!r}")
 tools = re.search(r'ribbon\("V2 tool estate[^"]*(?:\\"[^"]*)*"\)', v2)
 if not tools:
     bad("v2.js tools ribbon not found")
-if "/tools" not in tools.group(0) or "13 published" not in tools.group(0) or "github@1" not in tools.group(0):
-    bad("v2.js tools ribbon does not name /tools, 13 published toolkits and github@1")
+tools_text = tools.group(0)
+if "/tools" not in tools_text or f"{len(pub)} published" not in tools_text or "github@1" not in tools_text:
+    bad(f"v2.js tools ribbon does not name /tools, {len(pub)} published toolkits and github@1")
+for needle in (f"{len(draft)} draft", *draft):
+    if needle not in tools_text:
+        bad(f"v2.js tools ribbon lacks {needle!r}")
 exec_r = re.search(r'Design-study mock of the run inspector[^<]*', v2)
 if not exec_r:
     bad("v2.js execution study ribbon not found")

@@ -340,12 +340,19 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #3438: the v2.js toolkit fixture, ribbon and STUDIO-SPEC Tool estate counts follow
+  # seed/toolkits without a stale hard-coded count pair; the same check runs here so CI refuses
+  # fixture drift when a toolkit manifest is added or published.
+  "bash scripts/ci/tests/design_pack_readiness_truth.sh DPT3.1"
   # conveyor#2783: the end-to-end lineage read model — the data.lineage_query scenarios and
   # the committed gap register, the served operation mirrors and the read-model source bindings.
   "bash scripts/ci/tests/data_lineage.sh"
   # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
   # the --data-only producer — plus the PACK_DATA_REF materialisation order.
   "bash scripts/ci/tests/design_pack_data.sh"
+  # #3463: PR gates pin the design-pack data snapshot to the immutable design-pack-data-at/<sha>
+  # tag at their base instead of the shared mutable staging ref; the publisher tags every publish.
+  "bash scripts/ci/tests/design_pack_pin.sh"
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
@@ -826,14 +833,44 @@ run_parallel_list() {
   return 0
 }
 
-# materialise_snapshot — the database-derived half only: fetch the carried ref and, when
-# PACK_DATA_REF names a bundle, install its data and docs halves. This is the ~20 s half of
-# build_pack; the source-derived regeneration below it is the ~2m15s half the precheck skips.
-materialise_snapshot() {
-  bash scripts/ci/fetch-design-pack.sh
+# materialise_design_pack_data — install the database-derived bundle onto the carried ref.
+#   PACK_DATA_REF names one explicitly (#2285): the publisher dispatch's `data_ref`, or the
+#     current refs/heads/design-pack-data staging ref on the publisher's push/schedule (#2964).
+#   PACK_DATA_PIN=1 is the PR-gate mode (#3463): resolve the immutable
+#     refs/tags/design-pack-data-at/<sha> tag at or below the base ($PACK_BASE_SHA, or the
+#     merge-base with origin/main) and install that commit. A tag never moves, so a concurrent
+#     publish cannot change the snapshot this checkout is validated against. The shared staging
+#     branch is never read in pin mode; with no tag published yet the build carries the
+#     workflow-published ref's data half (bootstrap).
+# A no-op returns 0: the caller's fetch already carried the published ref's data half.
+materialise_design_pack_data() {
   if [ -n "${PACK_DATA_REF:-}" ]; then
     bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    return 0
   fi
+  if [ "${PACK_DATA_PIN:-0}" = "1" ]; then
+    local sha="" rc=0
+    sha="$(bash scripts/ci/resolve-design-pack-data.sh)" || rc=$?
+    if [ "$rc" -eq 0 ] && [ -n "$sha" ]; then
+      bash scripts/ci/install-design-pack-data.sh "$sha"
+      return 0
+    fi
+    if [ "$rc" -ne 3 ]; then
+      echo "design-pack: resolve-design-pack-data.sh failed (exit $rc)" >&2
+      return "$rc"
+    fi
+    echo "design-pack: no design-pack-data-at tag at or before the base — carrying the published ref's data half" >&2
+  fi
+  return 0
+}
+
+# materialise_snapshot — the database-derived half only: fetch the carried ref and, when
+# PACK_DATA_REF names a bundle or PACK_DATA_PIN=1 resolves one, install its data and docs
+# halves. This is the ~20 s half of build_pack; the source-derived regeneration below it is
+# the ~2m15s half the precheck skips.
+materialise_snapshot() {
+  bash scripts/ci/fetch-design-pack.sh
+  materialise_design_pack_data
 }
 
 build_pack() {
@@ -846,16 +883,15 @@ build_pack() {
     bash scripts/ci/build-design-pack.sh --no-fetch
     return 0
   fi
-  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285), or the current
-  # refs/heads/design-pack-data ref on push/schedule (#2964) — installs the database-derived
-  # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
-  # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
-  # ref it read; --no-fetch then builds without a second network read. Without PACK_DATA_REF
-  # (a dispatch with empty data_ref, or a local --no-fetch run) the single-build path carries
-  # the observed ref's data half unchanged (SNAPDATA.3).
-  if [ -n "${PACK_DATA_REF:-}" ]; then
+  # PACK_DATA_REF or PACK_DATA_PIN installs the database-derived bundle between the carried
+  # ref's fetch and the source-derived build. The fetch runs here (rather than inside
+  # build-design-pack.sh) so the installer layers the bundle on exactly the ref it read;
+  # --no-fetch then builds without a second network read. With neither set (a dispatch with
+  # empty data_ref, or a local --no-fetch run) the single-build path carries the observed ref's
+  # data half unchanged (SNAPDATA.3).
+  if [ -n "${PACK_DATA_REF:-}" ] || [ "${PACK_DATA_PIN:-0}" = "1" ]; then
     bash scripts/ci/fetch-design-pack.sh
-    bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    materialise_design_pack_data
     bash scripts/ci/build-design-pack.sh --no-fetch
     return 0
   fi

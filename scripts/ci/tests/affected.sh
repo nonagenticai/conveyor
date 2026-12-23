@@ -219,4 +219,77 @@ PY
 rc=$?
 if [ "$rc" -ne 0 ]; then fail=1; fi
 
+# ── #3464 check 1b: diff-scoped, base-pinned design-pack data ────────────────────────────────
+# Driven through gate-affected.sh's --design-check seam in a throwaway repository: the real
+# scripts/ci/classify_paths.py decides, and a stub design-pack.sh records its invocation plus
+# the PACK_DATA_PIN/PACK_BASE_SHA environment the gate exported.
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1"; fail=1; }
+GATE_ABS="$(pwd)/scripts/ci/gate-affected.sh"
+CLS_ABS="$(pwd)/scripts/ci/classify_paths.py"
+Dtmp="$(mktemp -d "${TMPDIR:-/tmp}/affected-gate-1b.XXXXXX")"
+trap 'rm -rf "$Dtmp"' EXIT
+mkdir -p "$Dtmp/repo/scripts/ci"
+cp "$CLS_ABS" "$Dtmp/repo/scripts/ci/classify_paths.py"
+cat > "$Dtmp/repo/scripts/ci/design-pack.sh" <<EOF
+#!/usr/bin/env bash
+printf '%s PACK_DATA_PIN=%s PACK_BASE_SHA=%s\n' "\$*" "\${PACK_DATA_PIN:-}" "\${PACK_BASE_SHA:-}" >> "$Dtmp/design-calls"
+exit 0
+EOF
+git -C "$Dtmp/repo" init -q -b main
+git -C "$Dtmp/repo" config user.email fixture@example.invalid
+git -C "$Dtmp/repo" config user.name fixture
+printf '# base\n' > "$Dtmp/repo/README.md"
+git -C "$Dtmp/repo" add -A
+git -C "$Dtmp/repo" commit -q -m base
+base_sha="$(git -C "$Dtmp/repo" rev-parse HEAD)"
+git -C "$Dtmp/repo" update-ref refs/remotes/origin/main "$base_sha"
+
+run_design_check() {
+  ( cd "$Dtmp/repo" && env -u BASE -u HEAD -u GATE_AFFECTED_REMOTE \
+      bash "$GATE_ABS" --no-fetch --design-check ) > "$Dtmp/out.log" 2>&1
+}
+
+# @verify=GATEAFF.1 — a non-design diff skips check 1b by name and runs no design-pack command.
+git -C "$Dtmp/repo" checkout -q -b non-design
+printf '# note\n' > "$Dtmp/repo/NOTES.md"
+git -C "$Dtmp/repo" add -A
+git -C "$Dtmp/repo" commit -q -m non-design
+rm -f "$Dtmp/design-calls"
+if run_design_check; then
+  ok "GATEAFF.1 a diff with no design input passes check 1b"
+else
+  bad "GATEAFF.1 a diff with no design input must pass check 1b"; cat "$Dtmp/out.log"
+fi
+if grep -Fxq 'check 1b: skipped — the diff has no design input' "$Dtmp/out.log"; then
+  ok "GATEAFF.1 check 1b prints the named skip line"
+else
+  bad "GATEAFF.1 check 1b must print the named skip line"
+fi
+if [ ! -s "$Dtmp/design-calls" ]; then
+  ok "GATEAFF.1 no design-pack data command runs"
+else
+  bad "GATEAFF.1 a design-pack data command ran: $(cat "$Dtmp/design-calls")"
+fi
+
+# @verify=GATEAFF.2 — a design-touching diff invokes design-pack.sh --data pinned to the base.
+git -C "$Dtmp/repo" checkout -q -b design-change
+mkdir -p "$Dtmp/repo/docs/design/data"
+printf '{}\n' > "$Dtmp/repo/docs/design/data/fixture.json"
+git -C "$Dtmp/repo" add -A
+git -C "$Dtmp/repo" commit -q -m design-change
+rm -f "$Dtmp/design-calls"
+if run_design_check; then
+  ok "GATEAFF.2 a design-touching diff passes check 1b"
+else
+  bad "GATEAFF.2 a design-touching diff must pass check 1b"; cat "$Dtmp/out.log"
+fi
+if grep -q -- "--data PACK_DATA_PIN=1 PACK_BASE_SHA=$base_sha" "$Dtmp/design-calls" 2>/dev/null; then
+  ok "GATEAFF.2 design-pack.sh --data runs with PACK_DATA_PIN=1 and PACK_BASE_SHA at the branch base"
+else
+  bad "GATEAFF.2 expected --data PACK_DATA_PIN=1 PACK_BASE_SHA=$base_sha (got: $(cat "$Dtmp/design-calls" 2>/dev/null))"
+fi
+rm -rf "$Dtmp"
+trap - EXIT
+
 exit "$fail"
