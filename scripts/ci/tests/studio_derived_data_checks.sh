@@ -150,7 +150,7 @@ if not types_match:
     print("issues trigger has no types list")
     sys.exit(1)
 types = [item.strip() for item in types_match.group(1).split(",") if item.strip()]
-required = ["opened", "edited", "closed", "reopened", "labeled", "unlabeled"]
+required = ["opened", "edited", "closed", "reopened"]
 missing = [item for item in required if item not in types]
 if missing:
     print(f"issues.types lacks: {', '.join(missing)} (got: {', '.join(types)})")
@@ -170,7 +170,7 @@ check_stud2() {
     echo "control failed: the predicate accepted a workflow without edited"
     return 1
   fi
-  echo "issues.types lists edited alongside opened, closed, reopened, labeled, unlabeled"
+  echo "issues.types lists edited alongside opened, closed, reopened (label churn dropped, #3332)"
 }
 
 if runs STUD.2; then

@@ -7,12 +7,15 @@
 # 2026-12-14T13:28:32Z and the newest row #2941 against a repository past #3046.
 #
 # This workflow regenerates it on a schedule and on issue changes that can alter a row (open,
-# edit, close, reopen, label). It deliberately does NOT trigger on `push: main` (measured
-# 2026-12-22: 9 registry-refresh PRs merged in one day because each merged refresh is itself a
-# push to main, so every merge spawned the next refresh before the content check could help; a
-# merged refresh closes no issue and changes no issue facts, so there is nothing to catch up).
-# Main's classic protection requires a pull request, so the refresh lands as ONE
-# narrow pull request from a fresh `automation/issue-registry-*` branch with auto-merge armed:
+# edit, close, reopen). It deliberately does NOT trigger on `push: main` (#3344: measured
+# 2026-12-22, 9 registry-refresh PRs merged in one day because each merged refresh is itself a
+# push to main, so every merge spawned the next refresh; a merged refresh changes no issue
+# facts). #3332: labeled/unlabeled were dropped from `on.issues.types` — label churn alone
+# fired 123 runs for 16 bot PRs (measured 2026-12-23); label changes are picked up by the next
+# schedule, and the burst throttle below collapses repeated events against an open refresh
+# PR. #3344 keeps `edited` so a body edit that changes readiness/derived rows refreshes at once.
+# Main's classic protection requires a pull request, so the refresh lands as ONE narrow pull
+# request from a fresh `automation/issue-registry-*` branch with auto-merge armed:
 # required approvals are 0 and the merge queue proves the head, so no human is in the loop, and
 # `delete_branch_on_merge` removes the branch. The ci-bot App token creates the branch and the
 # PR, so its `pull_request` workflows run without a parked-run approval.
@@ -28,7 +31,9 @@ name: issue-registry
 
 on:
   issues:
-    types: [opened, edited, closed, reopened, labeled, unlabeled]
+    # #3332: state and body-edit changes only; label churn is dropped, and the burst throttle
+    # below collapses repeated events against an in-flight refresh PR. #3344: edited stays.
+    types: [opened, edited, closed, reopened]
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
@@ -50,13 +55,37 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 1
 
+      # #3332: debounce event bursts. A label/open/close burst used to start one refresh job per
+      # event; while an automation/issue-registry-* PR was updated inside the 30-minute window,
+      # a non-dispatch trigger is a no-op. registry-throttle.sh is self-tested offline.
+      - name: throttle burst triggers against the open refresh PR
+        id: throttle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          updated="$(gh pr list --repo "$REPO" --state open --limit 100 \
+            --json headRefName,updatedAt \
+            --jq '[.[] | select(.headRefName | startswith("automation/issue-registry"))] | sort_by(.updatedAt) | last | .updatedAt // empty' 2>/dev/null || true)"
+          updated_epoch=""
+          if [ -n "$updated" ]; then
+            updated_epoch="$(date -u -d "$updated" +%s 2>/dev/null || true)"
+          fi
+          decision="$(bash scripts/ci/registry-throttle.sh "$EVENT_NAME" "$(date -u +%s)" "$updated_epoch" 1800)"
+          echo "decision=$decision" >> "$GITHUB_OUTPUT"
+          echo "issue-registry: throttle decision=${decision} (open refresh PR updated ${updated:-none})"
+
       - name: mint the ci-bot App token (branch push, pull request, auto-merge)
+        if: ${{ steps.throttle.outputs.decision != 'skip' }}
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -73,6 +102,7 @@ jobs:
           permission-pull-requests: write
 
       - name: regenerate the registry and open one auto-merged refresh PR
+        if: ${{ steps.throttle.outputs.decision != 'skip' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
