@@ -3420,12 +3420,24 @@ fn http_time(token: &str) -> Option<NaiveTime> {
     NaiveTime::from_hms_opt(hour, minute, second)
 }
 
-/// RFC 850's two-digit year: more than 50 years in the future means the most recent past year
+/// RFC 850's two-digit year: a timestamp more than 50 years in the future (compared as a full
+/// instant — year, month, day and time — not by year alone) means the most recent past year
 /// with the same last two digits (RFC 9110 §5.6.7).
-fn http_two_digit_year(yy: u32) -> i32 {
-    let now_year = Utc::now().year();
+fn http_two_digit_year(
+    yy: u32,
+    month: u32,
+    day: u32,
+    time: NaiveTime,
+    now: &chrono::DateTime<Utc>,
+) -> i32 {
+    let now_naive = now.naive_utc();
+    let now_year = now_naive.year();
     let mut year = now_year - now_year.rem_euclid(100) + yy as i32;
-    if year > now_year + 50 {
+    let threshold_year = now_year + 50;
+    let more_than_fifty_years_ahead = year > threshold_year
+        || (year == threshold_year
+            && (month, day, time) > (now_naive.month(), now_naive.day(), now_naive.time()));
+    if more_than_fifty_years_ahead {
         year -= 100;
     }
     year
@@ -3436,6 +3448,7 @@ fn http_two_digit_year(yy: u32) -> i32 {
 /// IMF/asctime, 2-digit year in RFC 850, exact `HH:MM:SS`, GMT/UTC zone, and a weekday that
 /// matches the date); a past date is zero.
 fn http_date_seconds(value: &str) -> Option<u64> {
+    let now = Utc::now();
     let tokens: Vec<&str> = value.split_whitespace().collect();
     let (weekday, year, month, day, time) = match tokens.as_slice() {
         [weekday, day, month, year, time, zone] => {
@@ -3462,8 +3475,9 @@ fn http_date_seconds(value: &str) -> Option<u64> {
             if parts.next().is_some() {
                 return None;
             }
-            let year = http_two_digit_year(yy);
-            (weekday, year, month, day, http_time(time)?)
+            let time = http_time(time)?;
+            let year = http_two_digit_year(yy, month, day, time, &now);
+            (weekday, year, month, day, time)
         }
         [weekday, month, day, time, year] => {
             let weekday = http_weekday(weekday, false)?;
@@ -3482,7 +3496,6 @@ fn http_date_seconds(value: &str) -> Option<u64> {
         return None;
     }
     let when = date.and_time(time).and_utc();
-    let now = Utc::now();
     if when <= now {
         Some(0)
     } else {
@@ -5654,6 +5667,23 @@ mod tests {
         TenantId::from_uuid(Uuid::now_v7()).expect("non-nil")
     }
 
+    /// Format one instant as the three RFC 9110 HTTP-date forms (UTC, correct weekday).
+    fn http_date_samples(t: chrono::DateTime<Utc>) -> (String, String, String) {
+        let weekday_short = t.format("%a").to_string();
+        let weekday_long = t.format("%A").to_string();
+        let month = t.format("%b").to_string();
+        let time = t.format("%H:%M:%S").to_string();
+        let day = chrono::Datelike::day(&t);
+        let year = chrono::Datelike::year(&t);
+        let imf = format!("{weekday_short}, {day:02} {month} {year} {time} GMT");
+        let rfc850 = format!(
+            "{weekday_long}, {day:02}-{month}-{:02} {time} GMT",
+            year.rem_euclid(100)
+        );
+        let asctime = format!("{weekday_short} {month} {day:2} {time} {year}");
+        (imf, rfc850, asctime)
+    }
+
     #[test]
     fn a_valid_upstream_retry_after_is_parsed_and_bounded() {
         let mut headers = reqwest::header::HeaderMap::new();
@@ -5679,16 +5709,11 @@ mod tests {
         assert_eq!(
             set("Wed, 21 Oct 2015 07:28:00 GMT"),
             Some(0),
-            "a past IMF-fixdate is zero"
+            "a fixed past IMF-fixdate is zero"
         );
         assert_eq!(
-            set("Wed, 21 Oct 2099 07:28:00 GMT"),
-            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
-            "a far-future IMF-fixdate is clamped"
-        );
-        assert_eq!(
-            set("Wed, 21 Oct 2099 07:28:00 UTC"),
-            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+            set("Wed, 21 Oct 2015 07:28:00 UTC"),
+            Some(0),
             "UTC is accepted for the HTTP-date zone"
         );
         assert_eq!(
@@ -5707,16 +5732,6 @@ mod tests {
             "an impossible calendar date is invalid"
         );
         assert_eq!(
-            set("Sunday, 06-Nov-94 08:49:37 GMT"),
-            Some(0),
-            "an obsolete RFC 850 date in the past is zero"
-        );
-        assert_eq!(
-            set("Wednesday, 06-Nov-30 08:49:37 GMT"),
-            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
-            "a future RFC 850 two-digit year is accepted and clamped"
-        );
-        assert_eq!(
             set("Tuesday, 06-Nov-30 08:49:37 GMT"),
             None,
             "an RFC 850 wrong weekday is invalid"
@@ -5727,19 +5742,75 @@ mod tests {
             "RFC 850 requires a two-digit year"
         );
         assert_eq!(
-            set("Sun Nov  6 08:49:37 1994"),
-            Some(0),
-            "an obsolete asctime date in the past is zero"
-        );
-        assert_eq!(
-            set("Wed Oct 21 07:28:00 2099"),
-            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
-            "a far-future asctime date is clamped"
-        );
-        assert_eq!(
             set("Mon Oct 21 07:28:00 2099"),
             None,
             "an asctime wrong weekday is invalid"
+        );
+
+        // Past/future HTTP-date assertions are built from the current instant so they cannot rot.
+        let now = Utc::now();
+        let past = now - chrono::Duration::seconds(120);
+        let (imf, rfc850, asctime) = http_date_samples(past);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            assert_eq!(set(&raw), Some(0), "{label} past date is zero: {raw}");
+        }
+        let future = now + chrono::Duration::seconds(120);
+        let (imf, rfc850, asctime) = http_date_samples(future);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            let seconds = set(&raw).unwrap_or_else(|| panic!("{label} future date parses: {raw}"));
+            assert!(
+                (1..=120).contains(&seconds),
+                "{label} future delta {seconds} for {raw}"
+            );
+        }
+        let far_future = now + chrono::Duration::days(400);
+        let (imf, rfc850, asctime) = http_date_samples(far_future);
+        for (label, raw) in [("IMF", imf), ("RFC 850", rfc850), ("asctime", asctime)] {
+            assert_eq!(
+                set(&raw),
+                Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+                "{label} far-future date is clamped: {raw}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_rfc850_fifty_year_rule_compares_the_full_instant() {
+        let now = NaiveDate::from_ymd_opt(2026, 12, 23)
+            .unwrap()
+            .and_hms_opt(12, 0, 0)
+            .unwrap()
+            .and_utc();
+        let at = |hour, minute, second| NaiveTime::from_hms_opt(hour, minute, second).unwrap();
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(12, 0, 0), &now),
+            2076,
+            "exactly 50 years ahead stays in the current century"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(11, 59, 59), &now),
+            2076,
+            "one second less than 50 years ahead stays"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 23, at(12, 0, 1), &now),
+            1976,
+            "one second beyond 50 years in the future maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(76, 12, 24, at(0, 0, 0), &now),
+            1976,
+            "a later day in the threshold year maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(77, 1, 1, at(0, 0, 0), &now),
+            1977,
+            "a later year maps to the past century"
+        );
+        assert_eq!(
+            http_two_digit_year(75, 12, 23, at(12, 0, 0), &now),
+            2075,
+            "an earlier year in the current century stays"
         );
     }
 
@@ -5827,9 +5898,9 @@ mod tests {
         for _ in 0..BREAKER_THRESHOLD {
             breaker_record_failure(a, action, now);
         }
-        assert!(breaker_is_open(a, action, now), "A's own breaker is open");
+        assert!(breaker_is_open(a, action, &now), "A's own breaker is open");
         assert!(
-            !breaker_is_open(b, action, now),
+            !breaker_is_open(b, action, &now),
             "tenant B must not inherit tenant A's open breaker"
         );
     }
