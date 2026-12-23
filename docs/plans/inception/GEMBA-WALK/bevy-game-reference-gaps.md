@@ -21,6 +21,23 @@ Physical phones, the 390 CSS pixel and 200 percent zoom reachability pass and fu
 details remain open. The local API returned 502, so authenticated tenant workflows remain
 unverified.
 
+## Campus guide in Controls · 2026-12-23
+
+Open **Controls** (`F4` contrast, `[` / `]` zoom or the HUD settings button) and read the Campus
+guide section under the control table.
+
+- [Controls](../../../../crates/walk-game/src/shell/settings.rs) gains a Campus guide: routes (lift,
+  stairs, map, command search), workstations (sit with E and read the sheet), roles (Directory >
+  People, seated roles) and notices. The notices name the served paths
+  `assets/look/manifest.json` and `assets/models/cesium_man.LICENSE.md`, the repository NOTICE and
+  the SIL OFL fonts, without importing the mock's embedded engine archive.
+- The compact HUD checks in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) assert the
+  guide heading renders in the Controls modal.
+
+**Still open** A clickable notices modal, the 390 CSS pixel and 200 percent zoom read-through, and
+physical phone readability remain open. The local API returned 502, so authenticated tenant
+workflows remain unverified.
+
 ## Clean camera view, hair motion and colleague exchanges · 2026-12-21
 
 On Operations 1, start a walk to **Pia Field** and press **C**. Watch her turn, then hold **Z** during the conversation. On a phone choose **Controls → Hide controls**. Drag to look and tap once to restore the HUD.
@@ -276,7 +293,7 @@ The [Chrome scenarios](../../../../crates/walk-game/e2e/navigation.world.spec.ts
 | Dedicated Kata lift | The specification calls for a second lift serving the Kata tower. Both the mock's physical walk and Bevy have one modeled passenger car. The Kata offices and workbenches are reachable by the normal lift, stairs or shortcuts. | Configure and ride an independent Kata car between its supported stops. Verify door, occupancy, collision and arrival state for both cars. Treat this as a specification gap. |
 | Flow and activity at a glance | The mock has a persistent flow state, latest event and Activity journal. Bevy has the physical Andon, its state/history panel and an inbox. Stream state is available on the platform diagnostic surface. The HUD has no tenant activity journal, flow/connection indicator, or dedicated meeting queue shortcut. | Show current flow and connection state to the signed-in user and open a permission-scoped journal with links to governed records. Provide a clear shortcut to pending meetings and approvals. |
 | Company finder and operator index | Bevy's palette finds authored colleagues by name or role alongside floors, rooms, commands and destinations. The mock searches people, work packages, artefacts and Kata records and separately indexes the route/action census. Bevy's `/search` screen points to the action console for `search.query`. | Submit a ranked tenant search in the game and open results at stable record routes. Use the existing action console for action discovery. Decide whether the static operator-surface catalogue belongs in the game or stays in the design pack. |
-| Campus guide and credits | The new Controls menu covers movement, camera, inputs, zoom and contrast. The mock additionally describes campus navigation and links to source and notices. Bevy has asset notices in the repository and no in-game notices screen. | Expose a short guide to routes, roles and workstations. Link the distribution notices from the game without importing the mock's embedded engine archive. |
+| Campus guide and credits | The Controls menu covers movement, camera, inputs, zoom and contrast, and a Campus guide section now outlines routes, workstations, roles and the distribution notices (look manifest, character model licence, repository NOTICE, fonts). The mock additionally describes campus navigation and links to source and notices; Bevy has no clickable notices modal and no mock archive. | Verify the guide text at 390 CSS pixels and link an in-game notices modal if the owner wants a clickable surface. |
 
 Implementation anchors include [world input and seating](../../../../crates/walk-game/src/world/input.rs), [nameplates](../../../../crates/walk-game/src/world/labels.rs), [travel state](../../../../crates/walk-game/src/world/travel.rs), [floor map](../../../../crates/walk-game/src/shell/map.rs), [minimap](../../../../crates/walk-game/src/shell/radar.rs), and [platform session and stream](../../../../crates/walk-game/src/platform/runtime.rs).
 
