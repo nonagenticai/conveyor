@@ -161,7 +161,7 @@ new actions inherit the bound of the leg they call.
 | `produce.script` | internal transport | spend | `inference` `/api/chat/completions` | 120 s (own transport; inference actions declare 60 s) | script (7) | exists — credential fix |
 | `produce.speech` | external | spend | `tts` `/api/tts/synthesize` | 1,200 s | narration (9) | exists |
 | `media.transcribe` | external | spend | `asr` `/v1/audio/transcriptions` (direct) | 600 s | captions | exists |
-| `media.generate_image` | external | spend | `image_gen` `/v1/images/generations` | 1,200 s | assets, stills | exists |
+| `media.generate_image` | external | spend | `image_gen` `/v1/images/generations` | 1,500 s | assets, stills | exists |
 | `produce.brief` | internal transport | spend | `inference`, one leg | inference bound | brief (`action_reel`, `demo_video`, `generic`, `promo`) | exists (S8) |
 | `produce.storyboard` | internal transport | spend | `inference`, one leg | inference bound | storyboard (`generic`) | exists (S8) |
 | `produce.still` | internal | write | enqueues `media.render_html` | enqueue | stills, slides, thumbnails | exists (S8) |

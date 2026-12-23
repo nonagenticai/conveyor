@@ -224,18 +224,20 @@ async fn the_ledger_reads_back_one_call() {
     );
 }
 
-/// #2312 P2.1 — the published row carries its action's own 1,200 s budget.
+/// #2312 P2.1 — the published row carries its action's budget, clamped to the broker's 1,200 s cap.
 ///
-/// `media.generate_image` declares 1,200 s because the shared image host serves one job at a
-/// time: a measured 50-step 512² render took 647 s and the host's own ceiling is 900 s. Before
-/// conveyor#2312 `toolkits.publish` clamped every row to 300 s and `migrations/0055` checked the
-/// same bound, so a default-step call could never reach the action's budget. The assertion is
-/// against the registry rather than a remembered number, so the row and the action cannot drift
-/// apart silently.
+/// `media.generate_image` declares 1,500 s in the registry because the shared image host serves
+/// one job at a time and its bounded worst case is the 120 s GPU lock wait + the 300 s idle-park
+/// wake + the 900 s engine ceiling. The published tool row and the broker (`tools.call` /
+/// `tools.resume`, `migrations/0169`) still carry the 1,200 s schema cap, so the row resolves to
+/// `min(action budget, cap)`. Before conveyor#2312 `toolkits.publish` clamped every row to 300 s
+/// and `migrations/0055` checked the same bound, so a default-step call could never reach the
+/// action's budget. The assertion is against the registry rather than a remembered number, so
+/// the row and the action cannot drift apart silently.
 ///
 /// @verify=imagegen-published-timeout-1200
 #[tokio::test]
-async fn the_published_tool_timeout_equals_its_actions_budget() {
+async fn the_published_tool_timeout_is_its_actions_budget_clamped_to_the_broker_cap() {
     let fixture = Fixture::new().await;
     let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
         .await
@@ -255,14 +257,17 @@ async fn the_published_tool_timeout_equals_its_actions_budget() {
     let action = conveyor_actions::registry::registry()
         .get("media.generate_image")
         .expect("media.generate_image is registered");
+    let cap = conveyor_actions::toolkits::manifest::TOOL_TIMEOUT_SECS_CAP;
     assert_eq!(
-        i64::from(timeout_secs) * 1_000,
-        i64::from(action.timeout_ms),
-        "the published row must carry the action's own budget"
+        timeout_secs,
+        i32::try_from(action.timeout_ms.div_ceil(1_000))
+            .expect("the action budget fits in i32")
+            .clamp(1, cap),
+        "the published row is the action's budget clamped to the broker's cap"
     );
     assert_eq!(
         timeout_secs, 1_200,
-        "the measured default-step render needs 1,200 s"
+        "the broker/tool schema cap keeps the published default-step row at 1,200 s"
     );
     assert!(
         timeout_secs > 900,
