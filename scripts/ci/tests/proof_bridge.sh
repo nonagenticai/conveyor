@@ -442,6 +442,7 @@ checks = [
     ("svc-08.1", "charter_asset_id" in json.dumps(contracts["svc-08.1"]) and "charter_artifact" not in json.dumps(contracts["svc-08.1"]) and "job_binding" in json.dumps(contracts["svc-08.1"]), "svc-08.1 names charter_asset_id and the PM job binding"),
     ("svc-08.2", "approval_decision" in json.dumps(contracts["svc-08.2"]) and '"status": "409"' in json.dumps(contracts["svc-08.2"], indent=2), "svc-08.2 counts approval_decision rows and refuses 409"),
     ("svc-31.4", action_of("svc-31.4") == "messages.send", "svc-31.4 binds the real outbound surface messages.send"),
+    ("svc-12.4", action_of("svc-12.4") == "ops.k8s_scale", "svc-12.4 binds the destructive action ops.k8s_scale (last named gap closed)"),
     ("svc-41.4", classification["svc-41.4"]["status"] == "spec-mismatch" and "contract_sha256" in evidence.get("spec_mismatch", {}).get("svc-41.4", {}), "svc-41.4 is reclassified spec-mismatch with the contract digest"),
 ]
 for verify, ok, what in checks:

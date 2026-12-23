@@ -187,7 +187,7 @@
     },
     "svc-12.4": {
       "blocker": "Postgres approval policy row + RBAC scope check (async sqlx)",
-      "next_leaf": "self_approval invalid_value refusal in approval_policies_set (crates/actions/src/control/policies.rs:205-245)"
+      "next_leaf": "self_approval invalid_value refusal in approval_policies_set (crates/actions/src/control/policies.rs:213-251)"
     },
     "svc-13.1": {
       "blocker": "Postgres certificate row + internal proof facts/render derivation (async sqlx)",

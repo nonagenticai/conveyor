@@ -59,7 +59,7 @@ Feature: Approval
   @verify=svc-12.4
   Scenario: approval policy is tenant data with a strict default and no stored self-approval allowance
     Given a tenant that has set no approval policy for a destructive action
-    When that action is invoked without an approved gate
+    When ops.k8s_scale is invoked without an approved gate
     Then the call is refused with a 403 approval_required
     And approval_policies.set refuses self_approval allowed with a 422 invalid_value
     And approval_policies.list returns only the calling tenant's rows

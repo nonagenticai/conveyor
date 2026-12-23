@@ -117,22 +117,16 @@ fn all_forty_four_documents_and_177_scenarios_are_accounted_for() {
     };
     assert_eq!(source_paths, sorted, "sources sorted by path");
 
-    assert_eq!(
-        document.contracts.len(),
-        176,
-        "176 of 177 scenarios compile"
-    );
-    assert_eq!(
-        document.gaps.len(),
-        1,
-        "exactly one scenario is a named binding gap: {:?}",
+    assert_eq!(document.contracts.len(), 177, "all 177 scenarios compile");
+    assert!(
+        document.gaps.is_empty(),
+        "no scenario is a named binding gap: {:?}",
         document.gaps
     );
-    assert_eq!(document.gaps[0].verify, "svc-12.4");
-    assert!(
-        document.gaps[0].reason.starts_with("no binding for "),
-        "the gap reason is named: {}",
-        document.gaps[0].reason
+    assert_eq!(
+        contract(&document, "svc-12.4").actions,
+        ["ops.k8s_scale"],
+        "svc-12.4's when step names the destructive action ops.k8s_scale"
     );
     let contract_ids: Vec<&str> = document
         .contracts
@@ -176,10 +170,10 @@ fn all_forty_four_documents_and_177_scenarios_are_accounted_for() {
     let unique: std::collections::BTreeSet<&str> = contract_ids.iter().copied().collect();
     assert_eq!(
         contract_ids.len(),
-        176,
+        177,
         "every compiled scenario appears once"
     );
-    assert_eq!(unique.len(), 176, "no duplicate @verify ids");
+    assert_eq!(unique.len(), 177, "no duplicate @verify ids");
 }
 
 #[test]
@@ -520,7 +514,7 @@ fn lean_output_imports_only_the_contract_kernel_and_contains_the_definitions() {
     assert!(lean.contains("open Conveyor.Contract"), "{lean}");
     assert_eq!(
         lean.matches(" : Scenario :=").count(),
-        176,
+        177,
         "one Scenario definition per compiled contract: {lean}"
     );
     assert!(

@@ -1,8 +1,8 @@
 # AS-12 Approval — acceptance step bindings.
 #
-# Named gap: the when step "that action is invoked without an approved gate" (svc-12.4) names
-# no action id. The document names only "a destructive action"; binding it to an action id would
-# invent one, so that step is left unbound and svc-12.4 compiles as a named gap.
+# svc-12.4's when step names the concrete destructive action `ops.k8s_scale`, which is the action
+# `approval_policies.rs::the_default_policy_is_required` invokes without an approved gate; the
+# strict default refuses it with 403 approval_required.
 
 [[step]]
 kind = "given"
@@ -57,6 +57,13 @@ pattern = "approvals.request is invoked with no evidence and no waiver"
 [step.emit]
 kind = "when"
 action = "approvals.request"
+
+[[step]]
+kind = "when"
+pattern = "ops.k8s_scale is invoked without an approved gate"
+[step.emit]
+kind = "when"
+action = "ops.k8s_scale"
 
 [[step]]
 kind = "then"

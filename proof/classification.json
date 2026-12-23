@@ -1,11 +1,11 @@
 {
   "counts": {
     "contradicted": 0,
-    "extraction-wall": 173,
+    "extraction-wall": 174,
     "proved": 2,
     "spec-mismatch": 1,
     "traced": 0,
-    "unformalised": 1,
+    "unformalised": 0,
     "unimplemented": 0
   },
   "scenarios": [
@@ -513,12 +513,13 @@
       "verify": "svc-12.3"
     },
     {
-      "action": null,
+      "action": "ops.k8s_scale",
       "evidence": {
-        "reason": "no binding for when step \"that action is invoked without an approved gate\""
+        "blocker": "Postgres approval policy row + RBAC scope check (async sqlx)",
+        "next_leaf": "self_approval invalid_value refusal in approval_policies_set (crates/actions/src/control/policies.rs:213-251)"
       },
       "service": "AS-12",
-      "status": "unformalised",
+      "status": "extraction-wall",
       "verify": "svc-12.4"
     },
     {
@@ -1815,5 +1816,5 @@
     }
   ],
   "schema": "conveyor.classification/v1",
-  "tree_sha256": "12d41175badd85bbfc63055f87abf902852f06ff5fa4894cea95548997a34be5"
+  "tree_sha256": "92abed4f308b11974b91b34c5262cfa2bc53b6449ffe0c0843ec09a8ba6f092f"
 }

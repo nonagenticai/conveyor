@@ -467,5 +467,4 @@ claim (`422 proof_link_grade_not_produced`) until the prover image imports extra
 real `proof_policy` pinned to `docs/SPEC_V2.md` (`required: true`, computed by
 `seed_programme`), so `development_projects.close` refuses a required unit without a valid
 certificate and reports an advisory one in `closure.dod`. The measured classification stays
-proved 2 / extraction-wall 173 / contradicted 0 / spec-mismatch 1 / traced 0 / unformalised 1
-(`svc-12.4`, a named binding gap).
+proved 2 / extraction-wall 174 / contradicted 0 / spec-mismatch 1 / traced 0 / unformalised 0.

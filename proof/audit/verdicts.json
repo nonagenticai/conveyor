@@ -890,7 +890,7 @@
         },
         {
           "detail": "named test asserts predecessor row/version unchanged and successor supersedes_id",
-          "ref": "crates/actions/tests/architecture_supersede_entries.rs:84-151"
+          "ref": "crates/actions/tests/architecture_supersede_entries.rs:84-148"
         },
         {
           "detail": "API test asserts the approved predecessor stays approved with null superseded_by_id",
@@ -1717,16 +1717,24 @@
       "classification": "extraction-wall",
       "evidence": [
         {
-          "detail": "approval_policies_set refuses self_approval allowed for a destructive action 422 invalid_value",
-          "ref": "crates/actions/src/control/policies.rs:155-245"
+          "detail": "approval_policies_set refuses self_approval allowed for a destructive action with 422 invalid_value",
+          "ref": "crates/actions/src/control/policies.rs:213-251"
         },
         {
-          "detail": "approval_policies_list filters by the caller's tenant",
-          "ref": "crates/actions/src/control/policies.rs:103-112"
+          "detail": "approval_policies_list reads only the caller's tenant policy rows",
+          "ref": "crates/actions/src/control/policies.rs:104-113"
         },
         {
-          "detail": "named tests assert default refusal 403 approval_required, stored allowed forbidden, tenant-scoped list",
-          "ref": "crates/actions/tests/approval_policies.rs:665-740"
+          "detail": "the_default_policy_is_required asserts ops.k8s_scale without an approved gate is refused 403 approval_required",
+          "ref": "crates/actions/tests/approval_policies.rs:358-399"
+        },
+        {
+          "detail": "allowed_self_approval_cannot_be_stored asserts 422 self_approval invalid_value and keeps self_approval forbidden",
+          "ref": "crates/actions/tests/approval_policies.rs:664-740"
+        },
+        {
+          "detail": "policies_are_tenant_scoped asserts one tenant's list shows only its rows and a neighbour's list is empty",
+          "ref": "crates/actions/tests/approval_policies.rs:888-955"
         },
         {
           "command": "cargo test -p conveyor-actions --test integration approval_policies",
@@ -1734,11 +1742,11 @@
         }
       ],
       "feature": "Approval",
-      "next_leaf": "self_approval invalid_value refusal in approval_policies_set (crates/actions/src/control/policies.rs:205-245)",
+      "next_leaf": "self_approval invalid_value refusal in approval_policies_set (crates/actions/src/control/policies.rs:213-251)",
       "scenario": "approval policy is tenant data with a strict default and no stored self-approval allowance",
       "service": "AS-12",
       "source": "docs/plans/architecture/services/AS-12-approval.md",
-      "summary": "Implemented: with no tenant policy for a destructive action the call is refused 403 approval_required; approval_policies.set refuses self_approval allowed for a destructive action with 422 invalid_value; approval_policies.list returns only the caller's tenant rows.",
+      "summary": "Implemented: with no tenant policy for a destructive action, ops.k8s_scale invoked without an approved gate is refused 403 approval_required; approval_policies.set refuses self_approval allowed for a destructive action with 422 invalid_value; approval_policies.list returns only the caller's tenant rows.",
       "verification": "cargo test -p conveyor-actions --test integration approval_policies",
       "verify": "svc-12.4"
     },
@@ -1948,7 +1956,7 @@
         },
         {
           "detail": "named test covers slot conflict/card DoD/pinned type/job seat; no dual/stricter",
-          "ref": "crates/api/tests/meetings_policy.rs:1-166"
+          "ref": "crates/api/tests/meetings_policy.rs:1-163"
         },
         {
           "detail": "actual test asserts 409 meeting_approval_stricter, 0 decision rows, outcome None",

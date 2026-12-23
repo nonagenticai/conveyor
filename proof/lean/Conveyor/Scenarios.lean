@@ -407,6 +407,14 @@ def svc_12_3 : Scenario :=
 
 def svc_12_3_wellFormed : Prop := Scenario.WellFormed svc_12_3
 
+def svc_12_4 : Scenario :=
+  { verify := "svc-12.4"
+    action := "ops.k8s_scale"
+    given := [{ kind := "precondition", name := "destructive_action_no_policy", args := [] }]
+    thenClauses := [{ kind := "clause", name := "refused", args := [("code", "approval_required"), ("status", "403")] }, { kind := "clause", name := "refused", args := [("code", "invalid_value"), ("field", "self_approval"), ("status", "422"), ("value", "allowed")] }, { kind := "clause", name := "tenant_scoped", args := [("action", "approval_policies.list"), ("entity", "approval_policy"), ("scope", "calling_tenant")] }] }
+
+def svc_12_4_wellFormed : Prop := Scenario.WellFormed svc_12_4
+
 def svc_13_1 : Scenario :=
   { verify := "svc-13.1"
     action := "proofs.record"

@@ -58,7 +58,7 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-12-approval.md",
-      "sha256": "148352b16db55052842e0aab3f47535f2a7f7818377bdf4563360976e7dc540b",
+      "sha256": "bfbf881bf54a0a5c1768aabfb441968efee3d336f85f952c082c701e217b3f2b",
       "scenarios": 4
     },
     {
@@ -2162,6 +2162,54 @@
             "field": "meta.evidence_waiver",
             "gate": "open",
             "value": "evidence_waiver_reason"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-12.4",
+      "service": "AS-12",
+      "feature": "Approval",
+      "scenario": "approval policy is tenant data with a strict default and no stored self-approval allowance",
+      "source": "docs/plans/architecture/services/AS-12-approval.md",
+      "verification": "cargo test -p conveyor-actions --test integration approval_policies",
+      "action": "ops.k8s_scale",
+      "actions": [
+        "ops.k8s_scale"
+      ],
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "destructive_action_no_policy",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "approval_required",
+            "status": "403"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "code": "invalid_value",
+            "field": "self_approval",
+            "status": "422",
+            "value": "allowed"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "tenant_scoped",
+          "args": {
+            "action": "approval_policies.list",
+            "entity": "approval_policy",
+            "scope": "calling_tenant"
           }
         }
       ]
@@ -7331,12 +7379,5 @@
       ]
     }
   ],
-  "gaps": [
-    {
-      "verify": "svc-12.4",
-      "service": "AS-12",
-      "scenario": "approval policy is tenant data with a strict default and no stored self-approval allowance",
-      "reason": "no binding for when step \"that action is invoked without an approved gate\""
-    }
-  ]
+  "gaps": []
 }

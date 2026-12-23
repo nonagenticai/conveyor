@@ -1241,7 +1241,7 @@
       "scenario": "a standalone gate authorises exactly the call it names",
       "service": "AS-12",
       "source": "docs/plans/architecture/services/AS-12-approval.md",
-      "source_sha256": "148352b16db55052842e0aab3f47535f2a7f7818377bdf4563360976e7dc540b",
+      "source_sha256": "bfbf881bf54a0a5c1768aabfb441968efee3d336f85f952c082c701e217b3f2b",
       "steps": [
         {
           "kind": "Given",
@@ -1272,7 +1272,7 @@
       "scenario": "the requester cannot decide the gate that judges their own request",
       "service": "AS-12",
       "source": "docs/plans/architecture/services/AS-12-approval.md",
-      "source_sha256": "148352b16db55052842e0aab3f47535f2a7f7818377bdf4563360976e7dc540b",
+      "source_sha256": "bfbf881bf54a0a5c1768aabfb441968efee3d336f85f952c082c701e217b3f2b",
       "steps": [
         {
           "kind": "Given",
@@ -1299,7 +1299,7 @@
       "scenario": "a destructive gate refuses an evidence-less request unless a waiver is recorded",
       "service": "AS-12",
       "source": "docs/plans/architecture/services/AS-12-approval.md",
-      "source_sha256": "148352b16db55052842e0aab3f47535f2a7f7818377bdf4563360976e7dc540b",
+      "source_sha256": "bfbf881bf54a0a5c1768aabfb441968efee3d336f85f952c082c701e217b3f2b",
       "steps": [
         {
           "kind": "Given",
@@ -1326,7 +1326,7 @@
       "scenario": "approval policy is tenant data with a strict default and no stored self-approval allowance",
       "service": "AS-12",
       "source": "docs/plans/architecture/services/AS-12-approval.md",
-      "source_sha256": "148352b16db55052842e0aab3f47535f2a7f7818377bdf4563360976e7dc540b",
+      "source_sha256": "bfbf881bf54a0a5c1768aabfb441968efee3d336f85f952c082c701e217b3f2b",
       "steps": [
         {
           "kind": "Given",
@@ -1334,7 +1334,7 @@
         },
         {
           "kind": "When",
-          "text": "that action is invoked without an approved gate"
+          "text": "ops.k8s_scale is invoked without an approved gate"
         },
         {
           "kind": "Then",
@@ -4926,7 +4926,7 @@
     {
       "path": "docs/plans/architecture/services/AS-12-approval.md",
       "scenarios": 4,
-      "sha256": "148352b16db55052842e0aab3f47535f2a7f7818377bdf4563360976e7dc540b"
+      "sha256": "bfbf881bf54a0a5c1768aabfb441968efee3d336f85f952c082c701e217b3f2b"
     },
     {
       "path": "docs/plans/architecture/services/AS-13-proof-and-evidence.md",
