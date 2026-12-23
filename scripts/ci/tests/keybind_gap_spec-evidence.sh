@@ -105,6 +105,7 @@ for argv in (
 spec_mod = importlib.util.spec_from_file_location(
     "build_v2_coverage", Path("scripts/build-v2-coverage.py"))
 v2cov = importlib.util.module_from_spec(spec_mod)
+sys.modules[spec_mod.name] = v2cov
 spec_mod.loader.exec_module(v2cov)
 spec = Path("docs/SPEC_V2.md").read_text()
 section = v2cov.section(spec, "### 10.4 Action families", "### 10.5 UI additions")
@@ -259,6 +260,7 @@ for script in ("check-t0-ad-gate.py", "check-t1-spine-gate.py",
 
 spec = importlib.util.spec_from_file_location("claim_truth", Path("scripts/ci/claim_truth.py"))
 claim_truth = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = claim_truth
 spec.loader.exec_module(claim_truth)
 now = dt.datetime(2026, 12, 22, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -295,6 +297,7 @@ sys.dont_write_bytecode = True
 
 spec = importlib.util.spec_from_file_location("claim_truth", Path("scripts/ci/claim_truth.py"))
 claim_truth = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = claim_truth
 spec.loader.exec_module(claim_truth)
 now = dt.datetime(2026, 12, 22, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -357,6 +360,7 @@ for argv in (
 
 spec = importlib.util.spec_from_file_location("claim_truth", Path("scripts/ci/claim_truth.py"))
 claim_truth = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = claim_truth
 spec.loader.exec_module(claim_truth)
 now = dt.datetime(2026, 12, 22, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -411,6 +415,7 @@ sys.dont_write_bytecode = True
 # Executed production parser: scripts/ci/pr_contract.py reads the closing issue from the body.
 spec = importlib.util.spec_from_file_location("pr_contract", Path("scripts/ci/pr_contract.py"))
 pr_contract = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = pr_contract
 spec.loader.exec_module(pr_contract)
 body = Path("scripts/ci/tests/keybind_gap_pr2239_verdicts.md").read_text()
 assert pr_contract.linked_issue(body) == 2235, pr_contract.linked_issue(body)
@@ -452,6 +457,7 @@ assert completed.returncode == 0, (
 
 spec = importlib.util.spec_from_file_location("claim_truth", Path("scripts/ci/claim_truth.py"))
 claim_truth = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = claim_truth
 spec.loader.exec_module(claim_truth)
 now = dt.datetime(2026, 12, 22, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -487,6 +493,7 @@ for script in ("check-s02-skeleton-gate.py", "check-design-publish-gate.py",
         script, completed.returncode, completed.stderr[-400:], completed.stdout[-400:])
 spec = importlib.util.spec_from_file_location("claim_truth", Path("scripts/ci/claim_truth.py"))
 claim_truth = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = claim_truth
 spec.loader.exec_module(claim_truth)
 now = dt.datetime(2026, 12, 22, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -527,12 +534,14 @@ assert completed.returncode == 0, (
     completed.returncode, completed.stderr[-500:], completed.stdout[-500:])
 spec = importlib.util.spec_from_file_location("verify_project", Path("scripts/verify-project.py"))
 verify_project = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = verify_project
 spec.loader.exec_module(verify_project)
 snap = verify_project.Snapshot(Path("docs/design/data"))
 ok, detail = verify_project.CHECKS["benefit_baseline"](snap, "P0", snap.project("P0"))
 assert ok and "benefit baselines are measured" in detail, (ok, detail)
 claim_spec = importlib.util.spec_from_file_location("claim_truth", Path("scripts/ci/claim_truth.py"))
 claim_truth = importlib.util.module_from_spec(claim_spec)
+sys.modules[claim_spec.name] = claim_truth
 claim_spec.loader.exec_module(claim_truth)
 now = dt.datetime(2026, 12, 22, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -581,6 +590,7 @@ for argv in (
         argv, completed.returncode, completed.stderr[-500:], completed.stdout[-500:])
 spec = importlib.util.spec_from_file_location("claim_truth", Path("scripts/ci/claim_truth.py"))
 claim_truth = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = claim_truth
 spec.loader.exec_module(claim_truth)
 now = dt.datetime(2026, 12, 22, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -737,6 +747,7 @@ sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location(
     "build_docs", Path("docs/design/scripts/build-docs.py"))
 build_docs = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = build_docs
 spec.loader.exec_module(build_docs)
 sources = sorted(set(build_docs.in_scope(build_docs.git_files()))
                  | {p for p in build_docs.GENERATED_SOURCES if (build_docs.ROOT / p).exists()})

@@ -145,6 +145,7 @@ spec = importlib.util.spec_from_file_location(
     "keybind3412_registry_invariants_scan", root / "scripts" / "check-registry-invariants.py"
 )
 module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 found = dict(module.scan_sources(module.source_files_fs(root)))
 Path(sys.argv[2]).write_text(json.dumps(found, sort_keys=True), encoding="utf-8")
@@ -228,6 +229,7 @@ spec = importlib.util.spec_from_file_location(
     "keybind3412_publish_project_outputs", root / "scripts" / "publish-project-outputs.py"
 )
 module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 templates = json.loads(
     (root / "seed" / "output-standard.json").read_text(encoding="utf-8")
@@ -508,6 +510,7 @@ spec = importlib.util.spec_from_file_location(
     "keybind3412_data_architecture", root / "scripts" / "check-data-architecture.py"
 )
 module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 replayed = module.replay_migrations(sorted((root / "migrations").glob("*.sql")))
 entity = replayed.get("tenant_service_endpoint")

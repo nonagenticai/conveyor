@@ -709,6 +709,7 @@ def assignment_report():
         "keybind_gap_shard_packages", root / "scripts/ci/shard_packages.py"
     )
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     packages = {package.name: package for package in module.workspace_packages(root)}
     completed = subprocess.run(
