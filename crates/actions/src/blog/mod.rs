@@ -1536,7 +1536,35 @@ async fn blog_dossier_merge(
                         ),
                     ));
                 }
-                let capture_body = captured.body.clone().unwrap_or_default();
+                // An uploaded capture (`documents.create`) keeps its bytes in the object store
+                // with `body` NULL; read those bytes so the fidelity check and claim extraction
+                // see the same capture the publish ledger will ship.
+                let capture_body = if captured.object_key.is_some() {
+                    let loaded = crate::documents::actions::fetch_bytes(
+                        &mut *tx,
+                        ctx.tenant,
+                        document_id,
+                        "blog.dossier_merge",
+                    )
+                    .await
+                    .map_err(|error| {
+                        if error.status == 404 {
+                            ActionError::new(
+                                422,
+                                "source_uncaptured",
+                                format!(
+                                    "research source '{}' capture document {document_id} has no readable bytes",
+                                    reference.source_id
+                                ),
+                            )
+                        } else {
+                            error
+                        }
+                    })?;
+                    String::from_utf8_lossy(&loaded.bytes).into_owned()
+                } else {
+                    captured.body.clone().unwrap_or_default()
+                };
                 let metadata = conveyor_blog::parse_capture_metadata(&capture_body);
                 (url, Some(document_id.to_string()), metadata, capture_body)
             }
@@ -5656,18 +5684,43 @@ async fn normalize_research_captures_tx(
             .get("claims")
             .and_then(Value::as_array)
             .is_none_or(Vec::is_empty);
-        if claims_empty
-            && let Some(text) =
-                conveyor_blog::evidence::capture_claim_text(document.body.as_deref().unwrap_or(""))
-        {
-            let locator = final_url
-                .clone()
-                .or_else(|| stored_url.clone())
-                .unwrap_or_else(|| "captured source".to_owned());
-            object.insert(
-                "claims".to_owned(),
-                json!([{"text": text, "locator": locator}]),
-            );
+        if claims_empty {
+            let capture_body = if document.object_key.is_some() {
+                let loaded = crate::documents::actions::fetch_bytes(
+                    &mut *tx,
+                    tenant,
+                    document.id,
+                    "blog.research_compose",
+                )
+                .await
+                .map_err(|error| {
+                    if error.status == 404 {
+                        ActionError::new(
+                            422,
+                            "source_uncaptured",
+                            format!(
+                                "research source '{source_id}' capture document {} has no readable bytes",
+                                document.id
+                            ),
+                        )
+                    } else {
+                        error
+                    }
+                })?;
+                String::from_utf8_lossy(&loaded.bytes).into_owned()
+            } else {
+                document.body.clone().unwrap_or_default()
+            };
+            if let Some(text) = conveyor_blog::evidence::capture_claim_text(&capture_body) {
+                let locator = final_url
+                    .clone()
+                    .or_else(|| stored_url.clone())
+                    .unwrap_or_else(|| "captured source".to_owned());
+                object.insert(
+                    "claims".to_owned(),
+                    json!([{"text": text, "locator": locator}]),
+                );
+            }
         }
     }
     Ok(research)
