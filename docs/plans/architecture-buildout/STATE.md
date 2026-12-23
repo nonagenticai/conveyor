@@ -2018,3 +2018,142 @@ Current counts supersede the row above: **261 migrations** through `0266_campaig
   `gate_remediation` needs GitHub; `studio_roadmap` live 401.
 - **NEXT (this lane):** owner approval for live seed/publish (ADR-0042 + snapshot refresh) and
   push; preflight compile/clippy/test; then the live/snapshot reds above clear from their source.
+
+### Session 24 (2026-12-23) — `togaf-architecture-buildout`: UML profile, seeded viewpoint types, 25-viewpoint catalogue, service BDDs/proof refresh, ADM local closure + prepared live acts; local only
+
+Owner decisions (AskUserQuestion 2026-12-23): scope = standards + profile depth, service BDD + ADM
+content, governance & repository depth; blast radius = full stack incl. Rust + migrations; PR
+sequencing = ride PR #3449 (owner paused the PR session and cancelled CI runs so this session
+finished first); 13 GAP viewpoints = seed keys AND author spec edge rows; ADM-P-GAP-04/05 = seed
+the two standard `artifact_type` rows (`terminology_register`, `project_plan`) now. Local only:
+no push/PR/GitHub/live writes. Shared worktree; peer `validate-architecture-lane-pre-push`
+(idle/paused) and the strategic-architecture peer told the tree is ours for the session.
+
+**Commits on `lane/architecture-buildout` (from `3a262b510d`):**
+- `eae15107da` — UML 2.5.1 profile 10/5 → **25 element kinds / 8 diagram families** (`activity`,
+  `state_machine`, `deployment`): `crates/domain/src/profile/uml.rs`, `validate.rs` family
+  element kinds, `crates/render/src/xmi.rs` 15 new XMI types + unknown-family report, tests
+  `crates/domain/tests/profile_uml.rs` + `xmi_roundtrip.rs`, `uml-modeller` skill, S08 §5.5/§7.2;
+  migration **`0275_architecture_standard_diagram_types.sql`** + `seed_standard_tx` **47 → 64**
+  rows (ledger 269 → **270** migrations, vector pin **275**, next free **0276**): `component_diagram`,
+  `package_diagram`; the 13 ArchiMate 3.2 viewpoint keys (`organization`,
+  `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`,
+  `application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`,
+  `outcome_realization`, `resource`, `layered`); `terminology_register`, `project_plan`
+  (owner-approved). 39 diagram keys (32 ArchiMate / 6 UML / 1 BPMN); STUDIO, W2V-GAP, W2V-UI
+  UML models bound (`model-artefacts.py --check` 0 for all five projects); `model-artefacts.py`
+  notation map; `w2v_ui_artefacts.sh` updated. The 13 GAP viewpoints now map to seeded keys with
+  authored, matrix-legal edge rows from the ArchiMate 3.2 specification viewpoint tables (159
+  segments / 388 triples; 0 illegal; registry snapshot `allowed_relationships: []` limitation
+  unchanged); `profile_viewpoints.rs` (endpoint-in-allowed-concepts for the 24 non-layered rows,
+  documented `layered` registry exception) and `archimate_viewpoints.sh` enforce it with tampered
+  edge negative fixtures. Count pins: 47→64 types, 24→39 keys, DIAG matrix (15 new rows), taxonomy
+  metadata, T9 acceptance record, `arch_artifact_type_extent` EXTENT.2 (13 core / 6 extension /
+  45 NULL) and `architecture_artifact_type.rs` (64 rows, 20 unmeasured diagrams).
+- `78ddfed0d3` — four architecture **service BDDs** under `docs/plans/architecture/services/`:
+  `AS-04-benefits.md`, `AS-05-capability-register.md`, `AS-07-models-and-views.md`,
+  `AS-15-architecture-board-sitting.md` (16 `svc-04/05/07/15.*` scenarios; all bound in
+  `proof/bindings/as-04/05/07/15-*.toml`; every Verify command resolves to a real test/harness);
+  service catalogue 14 → **18** BDDs / 30 → 26 deferred; `arch_service_bdd.sh` SVCBDD.1–2.
+  Regenerated `proof/contracts/contracts.json` + `proof/lean/Conveyor/Scenarios.lean` (57 → **73**
+  contracts, 0 gaps), conformance corpus 14 docs/57 → **18 docs/73 scenarios**, `verdicts.json`
+  73 (2 proven / **69 extraction-wall** / 0 unimplemented / 1 contradicted / 1 spec-mismatch;
+  16 new verdicts with in-range evidence refs), `conformance.json` via new deterministic
+  `scripts/proof/conformance-result.py`, classification evidence 53 → 69 extraction-wall entries;
+  `audit-witnesses.sh`, `proof_bridge.sh`, `test_conformance.py`, `test_bridge_report.py` pins
+  57→73/14→18; `crates/spec-ir/tests/contracts.rs` pins 14/57→18/73. Procedures doc Verify lines
+  for PR-ARCH-01…14 now name `crates/actions/tests/pr-arch-NN.rs::<fn>`; `arch_procedure_acceptance.sh`
+  PRARCH.3 and `rcda_procedure_publication.sh` RCDAP.1 assert the created tests; RCDAP harness
+  updated to real Verify lines.
+- `3304f818e3` — **ADM-C-GAP-06 closed-locally** 2026-12-23: `data-architecture.md` §3.11 authors
+  the `organisation` bounded context (21 tables) from `data-entities.json`; ADM gap register
+  53 rows = **33 closed / 20 live-pending** (ADM-PHASES, ADM-PHASE-ARTEFACTS, `check_adm_phases.py`,
+  `arch_maturity_reassessment.sh` MATR.1 and the maturity reassessment doc updated);
+  ADM-P-GAP-04/05 cite the seeded `terminology_register`/`project_plan` types (live artefact rows
+  stay live-pending). Prepared live-act pack `docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/`
+  — **143** JSON payloads (schema `conveyor.live-act-prepared/v1`, all `status: live-pending`,
+  actions from `actions.json`, no fabricated approval/owner/content_hash/live IDs) covering the 20
+  open gaps plus prepared publishes (programme/business/technology models, PR-ARCH-01…14
+  procedures, Board acts); `arch_live_acts_prepared.sh` LIVEACT.1–2 with tampered fixtures. Data
+  architecture page/diagrams refreshed (270 migrations; `data-full-scope.mmd`/`data-master-metadata.mmd`
+  sources + renders; `architecture.js` caption 269→270). Architecture doc pins refreshed
+  (TOGAF inventory §9 Session 24 update: 1382 actions / 221 prefixes, 368 tables / 4590 columns,
+  64 types, 39 keys, 25 viewpoints / 0 GAP, 18 service docs / 73 scenarios, 270 migrations);
+  package rebuilt; `design-pack.sh` DATA wires ADMC.6, studio_roadmap (4), studio_claims (5),
+  studio_derived_data_checks (3), db_not_seed_refactor DBT.2+DBT.4, tranche17_activation (3), and
+  the new UMLPROF.1–3, STDTPL.1–2, SVCBDD.1–2, LIVEACT.1–2.
+- `c92096aa06` — validator-deep round 1 (FAIL: 2 blocking + 4 medium + lows) all fixed: package
+  docs migration ids corrected to the real ledger (MIG-01…08 = 0268…0274; Phase D 0274; Phase B
+  0271; waiver calendar 0269/0272), 47→64 / 32/21→33/20 in package, skills, maturity doc and
+  payloads; EXTENT.3 + artifact-type-extent README current 64-row/45-NULL counts with a
+  pre-0275 negative fixture; `w2v_ui_artefacts.sh` restored fail-closed tempdir negative arms
+  (unbound model, missing view); negative fixtures added to `togaf_taxonomy_metadata.sh` and
+  `rcda_procedure_publication.sh`; `profile_viewpoints.rs` endpoint-in-allowed-concepts check and
+  skill notes; live-act README EOF newline; `design-pack.sh` comment; ADMC.5 wording; migration
+  0275 header typo; uml-profile evidence note home path scrubbed; design docs rebuilt
+  (2451 sources, `check-docs` 13/13).
+
+**Validator-deep audit:** round 1 FAIL — the two blocking findings were the stale design-docs
+index (new docs now tracked; `build-docs.py` + `--check` + `check-docs.cjs` re-run green, 2451
+sources) and one EOF blank line (`git diff --check` 0 across the range); medium/low findings
+fixed in `c92096aa06`. Residual notes: dated historical "at HEAD 6b56c67aa7" measured-state
+entries in the package remain historical; `archimate-modeller/SKILL.md` sits at the 240-line
+checker ceiling; `CLAUDE.md` § Roles still says "(five diagram families)" — rule file, owner-applied.
+
+**Verified at HEAD (all exit 0 unless noted):** `early-gate.sh`; `git diff --check` over
+`3a262b510d..HEAD`; `cargo fmt --all -- --check`; `rustfmt --edition 2024 --check` on touched
+files; `check-migration-ledger.py --check` (270); `check-data-architecture.py --root . --check`
+(368 tables / 4590 columns / 13 contexts); `check-registry-invariants.py --check` (1382);
+`check-modelling-skills.py --all` (39 keys) + `--self-test`; `check-skills.py --check` (40/4);
+`check-principles.py --root .`; `verify_id_audit.py`; `check-p0-notation.py`;
+`model-artefacts.py --check` STUDIO/W2V-GAP/W2V-UI/PROGRAMME/CONVEYOR-TECHNOLOGY + `--self-test`;
+`design-pack.sh --self-test` (10/10); `check_package.py`; `check_adm_phases.py`; `build-docs.py --check`
+(2451); `check-docs.cjs` (13/13); `architecture_sources.sh` (527); `archimate_viewpoints.sh`
+ARCHVP.1–3; `archimate_profile_full.sh` ARCHPROF.1–4; `archimate_matrix_crosscheck.sh` ARCHMTX.1–2;
+`arch_uml_profile_full.sh` UMLPROF.1–3; `arch_standard_diagram_types.sh` STDTPL.1–2;
+`arch_service_bdd.sh` SVCBDD.1–2; `arch_live_acts_prepared.sh` LIVEACT.1–2; `arch_procedure_acceptance.sh`
+PRARCH.1–3; `adm_phase_coverage.sh` ADMC.1–6; `arch_technology_model.sh` ARCHTECH.1–4;
+`arch_kpi_heatmap_view.sh` KPI.1–3; `table_c_artefacts.sh` TABC.1–4; `out_catalogue_edges.sh`
+OUTG.1–3; `business_layer_extension.sh` BA1.1–3; `architecture_roles_split.sh` ARCHROLE.*/LMA.*/CMA.*;
+`arch_artifact_type_extent.sh` EXTENT.1–3; `data_architecture_review.sh` 10/10; `w2v_ui_artefacts.sh`;
+`diagram_development_process.sh` DIAG.1–6; `togaf_taxonomy_metadata.sh` META.1–2;
+`rcda_procedure_publication.sh` RCDAP.1–2; `arch_maturity_reassessment.sh` MATR.1;
+`arch_phase_model_stale.sh` PGST.1–2; `arch_waiver_calendar_fk.sh` WFK.1–2;
+`arch_campaign_anchor_validation.sh` CADR.1–4; `tranche17_activation.sh` T17ACT.1–3;
+`proof/audit`: `conformance-corpus.py --check`, `conformance-result.py --check`,
+`extraction-index.py --check`, `test_conformance.py` (7 passed), `test_bridge_report.py` (14),
+`test_extraction_index.py`; `spec-ir contracts --check`; `programme_progress_docs.sh T0-REC.4`;
+`db_not_seed_refactor.sh DBT.2`.
+
+**OPEN / BLOCKED:**
+- **Lean verifier records stale (proof job red):** adding the four AS docs changed
+  `proof/lean/Conveyor/Scenarios.lean` (sha `fd07a25f…` → `a15b5c9b…`), so the three committed
+  `proof/verifier/{svc_10_2_holds,svc_08_2_holds,verify_route_holds}.json` are digest-stale and
+  `proof_bridge.sh` / `bridge-report.py --check` / `ingest.py --check` / `certificate.py --all --check`
+  exit 1; `proof/classification.json` therefore remains the pre-session 57-scenario file
+  (`bridge-report.py --write` refuses until certificates verify). Refresh needs the pinned Lean
+  image `conveyor-proof:local` (not present locally; building it is a multi-GB toolchain build):
+  `bash proof/scripts/build.sh` → `bash proof/scripts/check.sh` → `bash proof/scripts/verify-slice.sh
+  {svc_10_2_holds,svc_08_2_holds,verify_route_holds}` → `python3 scripts/proof/bridge-report.py --write`
+  and `--check` → `python3 scripts/proof/ingest.py --check` → `bash scripts/ci/tests/proof_bridge.sh`.
+- **Preflight pending:** Rust compile/clippy/tests for the changed crates (`domain`, `render`,
+  `store`, `api` tests, `actions` tests, `spec-ir` test) have no verdict until the peer pushes HEAD
+  to `issue/3151-architecture-model-chain` (PR #3449) and preflight runs; migration 0275 is not
+  executed against PostgreSQL locally (walk-gate/preflight run it).
+- **No push/PR/GitHub/live writes this session** (owner). Peer `validate-architecture-lane-pre-push`
+  is to push `lane/architecture-buildout` HEAD to PR #3449 and run the preflight compile loop; if
+  PR #3449 merges first, these four commits are a follow-up PR.
+- **betterleaks Homebrew upgrade broke the shared pre-commit canary:** `/opt/homebrew/bin/betterleaks`
+  is 2.0.3 (upgraded 08:12), which dropped `--verbose`/`dir`; `ss_canary` fails machine-wide
+  ("CANARY FAILED … rules are not loading") before scanning. Commits ran with the pinned 1.10.1
+  binary already present at `~/.local/share/betterleaks-1.10.1/bin` on `PATH` (real secret scan
+  ran and passed); the machine-wide hook/binary pin needs owner repair.
+- Pre-existing / snapshot reds unchanged: `check-standards-coverage.py --check` (published-doc
+  snapshot), `check-data.cjs` hash mismatches, `capability_envelope.sh` ENV-QUEUE-2; all live
+  acts (model `models.publish`/content_hash, business-layer views, 14 procedure drafts, Board
+  approvals, ADR-0042/D100, #3185 acts, R-04 adoption, 18 re-author payloads, maturity/skills
+  adoption) remain live-pending.
+
+**NEXT (this lane):** peer pushes HEAD to PR #3449 → preflight compile/clippy/tests; Lean
+verifier refresh + `bridge-report.py --write` + `proof_bridge.sh`; then the live acts from the
+prepared pack. **NOT THIS LANE:** strategic architecture/marketing GTM peer work, MSP, SAFe.
