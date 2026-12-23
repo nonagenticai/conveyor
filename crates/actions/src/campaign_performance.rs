@@ -18,8 +18,10 @@
 //!   procedure run's `run_step.output`; the read model joins the campaign's project anchor
 //!   (`campaign.project_id = run.project_id`) to those `produce.qc` steps, reports the linkage
 //!   basis honestly and marks the source `unmeasured` when the campaign has no project anchor
-//!   or no `produce.qc` step exists. A direct invocation outside a procedure run leaves only
-//!   `action_invocation` metadata and no persisted findings; the read model says so.
+//!   or no `produce.qc` step exists. A direct invocation outside a procedure run persists
+//!   its verdict, findings, evidence and deck evidence in the append-only `produce_qc_result`
+//!   table (migration 0279), and the read model returns those rows beside the run steps with
+//!   the same honest shape and a per-row source.
 
 use chrono::{DateTime, Utc};
 use conveyor_store as store;
@@ -209,6 +211,32 @@ pub struct CampaignQcFindingStepOut {
     pub source: Value,
 }
 
+/// One direct `produce.qc` invocation result (outside a procedure run) recorded in the
+/// append-only `produce_qc_result` table, tenant-scoped and project-anchored.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignQcDirectResultOut {
+    /// The append-only result row id.
+    pub result_id: String,
+    /// The project anchor the caller named.
+    pub project_id: Option<String>,
+    /// The request id recorded for the invocation, when present.
+    pub request_id: Option<String>,
+    /// The acting user, when recorded.
+    pub actor_id: Option<String>,
+    /// The verdict (`pass` or `fail`).
+    pub verdict: String,
+    /// The findings returned to the caller.
+    pub findings: Value,
+    /// The judged media evidence returned to the caller.
+    pub evidence: Value,
+    /// The judged deck evidence returned to the caller.
+    pub decks: Value,
+    /// When the direct result was recorded.
+    pub created_at: DateTime<Utc>,
+    /// The source of the verdict and findings.
+    pub source: Value,
+}
+
 /// One source the QC findings read could not measure, with its explicit reason.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct CampaignQcUnmeasuredOut {
@@ -236,6 +264,12 @@ pub struct CampaignQcFindingsOut {
     pub steps: Vec<CampaignQcFindingStepOut>,
     /// How many steps this response carries.
     pub step_count: i64,
+    /// The recorded direct `produce.qc` invocation results for the project anchor, newest first.
+    pub direct_results: Vec<CampaignQcDirectResultOut>,
+    /// How many direct results this response carries.
+    pub direct_result_count: i64,
+    /// Whether more matching direct results exist beyond the bound.
+    pub direct_truncated: bool,
     /// Whether more matching steps exist beyond the bound.
     pub truncated: bool,
     /// The unmeasured source entries and their reasons.
@@ -721,10 +755,11 @@ async fn campaign_performance_report_list(
 
 /// Read the `produce.qc` verdicts and findings reachable from a campaign's project runs.
 ///
-/// `produce.qc` records its verdict/findings on the procedure run's `run_step.output`; the
-/// read joins the campaign's project anchor to those run steps, states the linkage basis,
-/// and records the source `unmeasured` when the campaign has no project anchor or no
-/// `produce.qc` step exists. Tenant-scoped; foreign campaigns are refused 404.
+/// `produce.qc` records its verdict/findings on the procedure run's `run_step.output`, and a
+/// direct invocation outside a procedure run writes the append-only `produce_qc_result` row
+/// (migration 0279). The read joins the campaign's project anchor to both, states the linkage
+/// basis, and records a source `unmeasured` when the campaign has no project anchor or that
+/// source has no rows. Tenant-scoped; foreign campaigns are refused 404.
 #[crate::action(
     name = "campaign.qc_findings_get",
     version = 1,
@@ -746,13 +781,7 @@ async fn campaign_qc_findings_get(
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("such campaign"))?;
-    let mut unmeasured = vec![CampaignQcUnmeasuredOut {
-        source: "action_invocation:produce.qc".to_owned(),
-        reason: "a direct produce.qc invocation outside a procedure run records only \
-                 action_invocation metadata; its verdict and findings are not persisted in a \
-                 read model"
-            .to_owned(),
-    }];
+    let mut unmeasured: Vec<CampaignQcUnmeasuredOut> = Vec::new();
     let Some(project_id) = campaign.project_id else {
         let reason =
             "campaign has no project anchor; no project runs can be linked to produce.qc steps";
@@ -768,6 +797,9 @@ async fn campaign_qc_findings_get(
             reason: Some(reason.to_owned()),
             steps: Vec::new(),
             step_count: 0,
+            direct_results: Vec::new(),
+            direct_result_count: 0,
+            direct_truncated: false,
             truncated: false,
             unmeasured,
         }));
@@ -784,13 +816,35 @@ async fn campaign_qc_findings_get(
     if truncated {
         rows.truncate(MAX_QC_STEPS as usize);
     }
-    let (status, reason) = if rows.is_empty() {
-        let reason =
-            "no produce.qc run_step exists in the campaign project's runs; nothing to report";
+    let mut direct = store::qc_read::list_direct_qc_results_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some(project_id),
+        MAX_QC_STEPS + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let direct_truncated = direct.len() as i64 > MAX_QC_STEPS;
+    if direct_truncated {
+        direct.truncate(MAX_QC_STEPS as usize);
+    }
+    if rows.is_empty() {
         unmeasured.push(CampaignQcUnmeasuredOut {
             source: "run_step.output".to_owned(),
-            reason: reason.to_owned(),
+            reason:
+                "no produce.qc run_step exists in the campaign project's runs; nothing to report"
+                    .to_owned(),
         });
+    }
+    if direct.is_empty() {
+        unmeasured.push(CampaignQcUnmeasuredOut {
+            source: "produce_qc_result".to_owned(),
+            reason: "no direct produce.qc result is recorded for the campaign project".to_owned(),
+        });
+    }
+    let (status, reason) = if rows.is_empty() && direct.is_empty() {
+        let reason =
+            "no produce.qc run_step exists in the campaign project's runs; nothing to report";
         ("unmeasured".to_owned(), Some(reason.to_owned()))
     } else {
         ("measured".to_owned(), None)
@@ -821,6 +875,27 @@ async fn campaign_qc_findings_get(
             step_finished_at: row.step_finished_at,
         })
         .collect();
+    let direct_result_count = direct.len() as i64;
+    let direct_results = direct
+        .into_iter()
+        .map(|row| CampaignQcDirectResultOut {
+            source: json!({
+                "table": "produce_qc_result",
+                "column": "verdict",
+                "result_id": row.id.to_string(),
+                "action": "produce.qc",
+            }),
+            result_id: row.id.to_string(),
+            project_id: row.project_id.map(|id| id.to_string()),
+            request_id: row.request_id,
+            actor_id: row.actor_id.map(|id| id.to_string()),
+            verdict: row.verdict,
+            findings: row.findings,
+            evidence: row.evidence,
+            decks: row.decks,
+            created_at: row.created_at,
+        })
+        .collect();
     Ok(HandlerOutput::ok(CampaignQcFindingsOut {
         campaign_id: campaign.id.to_string(),
         project_id: Some(project_id.to_string()),
@@ -829,6 +904,9 @@ async fn campaign_qc_findings_get(
         reason,
         steps,
         step_count,
+        direct_results,
+        direct_result_count,
+        direct_truncated,
         truncated,
         unmeasured,
     }))

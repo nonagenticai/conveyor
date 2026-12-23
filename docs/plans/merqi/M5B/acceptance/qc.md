@@ -123,12 +123,15 @@ Feature: QC findings are reachable from the campaign record
   `run_step.action = 'produce.qc'` and returns each row's `run_step.output` verdict, findings
   and evidence with its per-step source object (table `run_step`, column `output`, run and step
   ids). The response names its linkage basis explicitly, marks the source `unmeasured` with a
-  reason when the campaign has no project anchor or no `produce.qc` run step exists, and records
-  the direct-invocation source as unmeasured until the action handler is wired to
-  `list_direct_qc_results_tx` (the store read model now returns direct results; the action-layer
-  wiring is the remaining local step). Foreign campaigns are refused 404 and every query binds
-  `tenant_id`. No invented campaign-level linkage is claimed: the result is reachable through
-  the campaign's project runs and the response says so.
+  reason when the campaign has no project anchor or a source has no rows. Direct `produce.qc`
+  invocations outside a procedure run persist their verdict, findings, evidence and deck
+  evidence in the append-only `produce_qc_result` table (migration 0279) and are returned in
+  `direct_results` / `direct_result_count` / `direct_truncated` with the per-row source
+  `produce_qc_result`; `status` is `measured` when a run step or a direct result exists.
+  Foreign campaigns are refused 404 and every query binds `tenant_id`. No invented
+  campaign-level linkage is claimed: the result is reachable through the campaign's project
+  runs (`campaign.project_id = run.project_id`, direct results anchored by `project_id`) and
+  the response says so.
 - **Wave D D3 deck-output QC — locally built.** The Wave D D3 definition
   (`docs/plans/merqi/wave-d/campaigns.json`, `README.md`) wires step D3.2 `produce.qc` over the
   D3.1 `produce.deck` `DeckRenderOut.document_id` through `deck_documents`, with the

@@ -906,6 +906,18 @@ async fn qc_findings_are_reachable_from_the_campaign_record() {
     .await
     .expect("the produce.qc run_step");
 
+    // A direct produce.qc invocation outside a procedure run persists its result in the
+    // append-only produce_qc_result table (migration 0279); the read model returns it too.
+    sqlx::query(
+        "INSERT INTO produce_qc_result (tenant_id, project_id, verdict, findings, evidence, decks)
+         VALUES ($1, $2, 'pass', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(anchors.project_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the direct produce.qc result");
+
     // A non-QC step in the same project and a produce.qc step in another project are excluded.
     sqlx::query(
         "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, output)
@@ -972,11 +984,33 @@ async fn qc_findings_are_reachable_from_the_campaign_record() {
     assert_eq!(steps[0]["source"]["table"], json!("run_step"));
     assert_eq!(steps[0]["source"]["column"], json!("output"));
     assert_eq!(steps[0]["source"]["action"], json!("produce.qc"));
+    let direct = out["direct_results"].as_array().expect("direct_results");
+    assert_eq!(out["direct_result_count"], json!(1), "{result}");
+    assert_eq!(direct.len(), 1, "{result}");
+    assert_eq!(direct[0]["verdict"], json!("pass"), "{result}");
+    assert_eq!(direct[0]["findings"], json!([]), "{result}");
+    assert_eq!(
+        direct[0]["source"]["table"],
+        json!("produce_qc_result"),
+        "{result}"
+    );
+    assert_eq!(direct[0]["source"]["column"], json!("verdict"), "{result}");
+    assert_eq!(
+        direct[0]["source"]["action"],
+        json!("produce.qc"),
+        "{result}"
+    );
     let unmeasured = out["unmeasured"].as_array().expect("unmeasured");
     assert!(
-        unmeasured
+        !unmeasured
             .iter()
-            .any(|entry| entry["source"] == json!("action_invocation:produce.qc")),
+            .any(|entry| entry["source"] == json!("run_step.output")),
+        "{result}"
+    );
+    assert!(
+        !unmeasured
+            .iter()
+            .any(|entry| entry["source"] == json!("produce_qc_result")),
         "{result}"
     );
 

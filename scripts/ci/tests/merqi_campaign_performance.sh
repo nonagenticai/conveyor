@@ -374,8 +374,12 @@ def action_problems(text):
                 "campaign.qc_findings_get must record absent produce.qc steps as unmeasured with its reason",
             ),
             (
-                '"action_invocation:produce.qc"',
-                "campaign.qc_findings_get must record the direct-invocation persistence gap as unmeasured",
+                "list_direct_qc_results_tx(",
+                "campaign.qc_findings_get must read direct produce.qc results through list_direct_qc_results_tx",
+            ),
+            (
+                '"table": "produce_qc_result"',
+                "campaign.qc_findings_get must name produce_qc_result as the direct-invocation source",
             ),
             (
                 '"table": "run_step"',
@@ -632,7 +636,7 @@ def test_problems(text):
         ("campaign.project_id = run.project_id", "tests must assert the QC linkage basis"),
         ("no project anchor", "tests must cover the unanchored campaign QC unmeasured case"),
         ("no produce.qc run_step", "tests must cover the absent QC step unmeasured case"),
-        ("action_invocation:produce.qc", "tests must cover the direct-invocation persistence gap"),
+        ("direct_result_count", "tests must cover the direct-invocation result read model"),
         ("23514", "tests must cover the append-only report refusal"),
         ("relrowsecurity", "tests must assert RLS is enabled"),
         ("relforcerowsecurity", "tests must assert RLS is forced"),
