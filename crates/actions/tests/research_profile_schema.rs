@@ -9,6 +9,7 @@
 
 use crate::support;
 
+use conveyor_domain::compare::content_hash;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -29,35 +30,42 @@ struct Fixture {
 
 impl Fixture {
     async fn new() -> Fixture {
+        Fixture::new_for("business").await
+    }
+
+    async fn new_for(consumer: &str) -> Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         conveyor_store::seed_organisation::seed_research_activation(
             &pg.super_pool,
             "dev-a",
-            "business",
+            consumer,
         )
         .await
-        .expect("activate the business consumer");
-        let project_id: Uuid = sqlx::query_scalar(
-            "SELECT id FROM project WHERE tenant_id = $1 AND key = 'research-business'",
-        )
-        .bind(seeded.tenant_id)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("the starter business research project");
+        .expect("activate the research consumer");
+        let project_key = format!("research-{consumer}");
+        let project_id: Uuid =
+            sqlx::query_scalar("SELECT id FROM project WHERE tenant_id = $1 AND key = $2")
+                .bind(seeded.tenant_id)
+                .bind(&project_key)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("the starter research project");
+        let protocol_key = format!("research-{consumer}-protocol");
         let protocol_version_id: Uuid = sqlx::query_scalar(
             "SELECT v.id FROM research_protocol_version v
                JOIN research_protocol p ON p.tenant_id = v.tenant_id AND p.id = v.protocol_id
-              WHERE v.tenant_id = $1 AND p.key = 'research-business-protocol'
+              WHERE v.tenant_id = $1 AND p.key = $2
               ORDER BY v.version_no ASC LIMIT 1",
         )
         .bind(seeded.tenant_id)
+        .bind(&protocol_key)
         .fetch_one(&pg.super_pool)
         .await
         .expect("the starter protocol version");
         let document_id: Uuid = sqlx::query_scalar(
             "INSERT INTO document (tenant_id, title, content_hash)
-             VALUES ($1, 'Market report', $2) RETURNING id",
+             VALUES ($1, 'Research report', $2) RETURNING id",
         )
         .bind(seeded.tenant_id)
         .bind("f".repeat(64))
@@ -213,4 +221,263 @@ async fn appraise_draft_enforces_the_pinned_profile_frameworks() {
     assert_eq!(status, 201, "a declared framework is accepted: {body}");
     assert_eq!(output(&body)["framework"], json!("applicability"));
     let _ = (&fixture.pg, &fixture.seeded);
+}
+
+/// Seed one compiled research output row directly, with artifact hash `content_hash(key)`.
+async fn seed_compiled_output(fixture: &Fixture, key: &str) -> (Uuid, String) {
+    let tenant = fixture.seeded.tenant_id;
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("Output artifact {key}"))
+    .bind(content_hash(&json!({"artifact": key})))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed output document");
+    let asset_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title)
+         VALUES ($1, 'publication', $2, 'Published research output') RETURNING id",
+    )
+    .bind(tenant)
+    .bind(key)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed governed asset");
+    let snapshot = json!({"schema": "conveyor.research.output_snapshot/1", "key": key});
+    let snapshot_hash = content_hash(&snapshot);
+    let artifact_hash = content_hash(&json!({"artifact": key}));
+    let documents = json!({
+        "json": {"document_id": document_id, "content_hash": artifact_hash},
+        "html": {"document_id": document_id, "content_hash": artifact_hash},
+        "csv": {"document_id": document_id, "content_hash": artifact_hash},
+    });
+    let manifest = json!({
+        "schema": "conveyor.research.output_manifest/1",
+        "snapshot_hash": snapshot_hash,
+        "artifact_hash": artifact_hash,
+        "documents": {"json": artifact_hash, "html": artifact_hash, "csv": artifact_hash},
+    });
+    let manifest_hash = content_hash(&manifest);
+    let output_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_output
+             (tenant_id, project_id, protocol_version_id, snapshot, snapshot_hash,
+              template_name, status, documents, artifact_hash, manifest, manifest_hash,
+              governed_asset_id, created_by_kind)
+         VALUES ($1, $2, $3, $4, $5, 'default', 'compiled', $6, $7, $8, $9, $10, 'user')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(fixture.project_id)
+    .bind(fixture.protocol_version_id)
+    .bind(&snapshot)
+    .bind(&snapshot_hash)
+    .bind(&documents)
+    .bind(&artifact_hash)
+    .bind(&manifest)
+    .bind(&manifest_hash)
+    .bind(asset_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed compiled output");
+    (output_id, artifact_hash)
+}
+
+/// R15.3 — the AHTAPol profile enables `guideline-intelligence` and the
+/// `guideline_extraction` schema; a claim's bilingual review fields are validated against the
+/// pinned profile and recorded in meta; `research.output_signoff` opens one human-only
+/// sign-off approval per declared role over the exact compiled artifact and
+/// `research.output_publish` refuses until every role signed; the legal-governance sign-off
+/// stays behind the vacant seat.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ahtapol_profile_signoff_gate_and_bilingual_fields() {
+    let hta = conveyor_store::seed_organisation::ahtapol_hta_profile_definition();
+    assert!(
+        hta["enabled_packs"]
+            .as_array()
+            .expect("enabled_packs")
+            .iter()
+            .any(|pack| pack == "guideline-intelligence"),
+        "the AHTAPol profile enables the guideline-intelligence pack"
+    );
+    assert!(
+        hta["extraction"]["schemas"]
+            .get("guideline_extraction")
+            .is_some(),
+        "the AHTAPol profile declares the guideline_extraction schema"
+    );
+    assert_eq!(
+        hta["publication"]["signoff"],
+        json!(["clinical", "economic", "legal_governance"])
+    );
+
+    let fixture = Fixture::new_for("ahtapol").await;
+
+    // A claim language outside the pinned profile's vocabulary is refused; a declared one is
+    // recorded in meta with its translation status.
+    let (status, body) = fixture
+        .invoke(
+            "research.claim_propose",
+            json!({
+                "protocol_version_id": fixture.protocol_version_id,
+                "kind": "finding",
+                "statement": "Twierdzenie w obcym jezyku.",
+                "assertion_basis": "expert_assertion",
+                "basis_text": "domain expert",
+                "language": "xx"
+            }),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "a language outside the pinned profile is refused: {body}"
+    );
+    let (status, body) = fixture
+        .invoke(
+            "research.claim_propose",
+            json!({
+                "protocol_version_id": fixture.protocol_version_id,
+                "kind": "finding",
+                "statement": "Twierdzenie.",
+                "assertion_basis": "expert_assertion",
+                "basis_text": "domain expert",
+                "language": "PL",
+                "translation_status": "human_translated"
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "a declared language is accepted: {body}");
+    assert_eq!(output(&body)["meta"]["language"], "pl");
+    assert_eq!(
+        output(&body)["meta"]["translation_status"],
+        "human_translated"
+    );
+    let (status, body) = fixture
+        .invoke(
+            "research.claim_propose",
+            json!({
+                "protocol_version_id": fixture.protocol_version_id,
+                "kind": "finding",
+                "statement": "Bad status.",
+                "assertion_basis": "expert_assertion",
+                "basis_text": "domain expert",
+                "translation_status": "almost_done"
+            }),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "an unknown translation status is refused: {body}"
+    );
+
+    // A compiled output under the pinned AHTAPol profile needs three role sign-offs.
+    let (output_id, artifact_hash) = seed_compiled_output(&fixture, "r153").await;
+    let (status, body) = fixture
+        .invoke("research.output_publish", json!({"output_id": output_id}))
+        .await;
+    assert_eq!(
+        status, 409,
+        "publication waits for the sign-off roles: {body}"
+    );
+    assert_eq!(body["type"], "research_signoff_missing", "{body}");
+    assert!(body.to_string().contains("clinical"), "{body}");
+    assert!(body.to_string().contains("economic"), "{body}");
+    assert!(body.to_string().contains("legal_governance"), "{body}");
+
+    // An undeclared role is refused; a declared role opens one idempotent pending approval.
+    let (status, body) = fixture
+        .invoke(
+            "research.output_signoff",
+            json!({"output_id": output_id, "role": "chief"}),
+        )
+        .await;
+    assert_eq!(status, 422, "an undeclared role is refused: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.output_signoff",
+            json!({"output_id": output_id, "role": "clinical"}),
+        )
+        .await;
+    assert_eq!(status, 200, "a declared role opens a sign-off: {body}");
+    let clinical_approval = output(&body)["approval_id"].clone();
+    assert_eq!(output(&body)["status"], "pending");
+    assert_eq!(output(&body)["gate"], "research.output.signoff");
+    let (status, body) = fixture
+        .invoke(
+            "research.output_signoff",
+            json!({"output_id": output_id, "role": "clinical"}),
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "a repeated sign-off request is idempotent: {body}"
+    );
+    assert_eq!(output(&body)["approval_id"], clinical_approval);
+
+    // A person approves the clinical sign-off; the legal-governance sign-off is refused while
+    // the seat is vacant.
+    let (status, body) = fixture
+        .invoke(
+            "research.output_signoff",
+            json!({"output_id": output_id, "role": "legal_governance"}),
+        )
+        .await;
+    assert_eq!(status, 200, "the legal-governance sign-off opens: {body}");
+    let legal_approval = output(&body)["approval_id"].clone();
+    let (status, body) = fixture
+        .running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({"approval_id": clinical_approval, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "a person approves the clinical sign-off: {body}"
+    );
+    let (status, body) = fixture
+        .running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({"approval_id": legal_approval, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "the legal-governance sign-off stays behind the vacant seat: {body}"
+    );
+    assert_eq!(body["type"], "position_vacant", "{body}");
+
+    // With every role signed over the exact artifact, the publication gate opens (dual control
+    // requires two decisions).
+    for role in ["economic", "legal_governance"] {
+        sqlx::query(
+            "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+             VALUES ($1, 'research.output.signoff', 'signoff', 'approved',
+                     jsonb_build_object('target', 'research_output/' || $2::text, 'role', $3,
+                                        'artifact_hash', $4))",
+        )
+        .bind(fixture.seeded.tenant_id)
+        .bind(output_id)
+        .bind(role)
+        .bind(&artifact_hash)
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("seed an approved sign-off");
+    }
+    let (status, body) = fixture
+        .invoke("research.output_publish", json!({"output_id": output_id}))
+        .await;
+    assert_eq!(status, 200, "all sign-off roles signed: {body}");
+    assert_eq!(output(&body)["status"], "pending");
+    assert_eq!(output(&body)["required_decisions"], 2);
 }

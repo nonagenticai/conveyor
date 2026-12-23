@@ -2169,10 +2169,11 @@ fn AnalysisBody(list: Value, manifest: Value, verify: Value) -> impl IntoView {
 
 // ── outputs, imports and sealed exports ──────────────────────────────────────────────────────
 
-const OUTPUT_ACTIONS: [(&str, &str); 11] = [
+const OUTPUT_ACTIONS: [(&str, &str); 12] = [
     ("research.output_prepare", "Prepare output"),
     ("research.output_compile", "Compile output"),
     ("research.output_publish", "Publish output"),
+    ("research.output_signoff", "Sign off output"),
     ("research.output_export", "Seal export"),
     ("research.import_create", "Import batch"),
     ("research.media_search", "Media search"),

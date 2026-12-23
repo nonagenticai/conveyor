@@ -50,6 +50,9 @@ pub const MANIFEST_SCHEMA: &str = "conveyor.research.output_manifest/1";
 pub const DEFAULT_TEMPLATE: &str = "default";
 /// The approval gate that publishes one output.
 pub const OUTPUT_PUBLISH_GATE: &str = "research.output.publish";
+/// The approval gate that records one declared role's sign-off over a compiled output
+/// (`publication.signoff` in the pinned profile).
+pub const OUTPUT_SIGNOFF_GATE: &str = "research.output.signoff";
 /// The `meta.target` prefix for a publication gate.
 pub const OUTPUT_TARGET_PREFIX: &str = "research_output/";
 /// The `governed_asset.kind` of the compiled publication artifact.
@@ -243,6 +246,10 @@ pub struct PublishCheck {
     pub row: ResearchOutputRow,
     /// True when the project's pinned profile sets `publication.dual_control = true`.
     pub dual_control: bool,
+    /// The per-role sign-off roles the pinned profile declares (`publication.signoff`), in
+    /// declared order; each needs an approved `research.output.signoff` approval over the exact
+    /// compiled artifact before the publication gate may open.
+    pub signoff_roles: Vec<String>,
 }
 
 fn valid_hash(value: &str) -> bool {
@@ -971,6 +978,7 @@ struct ClaimArtifactRow {
     content_hash: String,
     accepted_by: Option<Uuid>,
     accepted_at: Option<DateTime<Utc>>,
+    meta: Value,
 }
 
 #[derive(sqlx::FromRow)]
@@ -1049,7 +1057,7 @@ pub async fn build_artifact_tx(
     let mut claims = Vec::with_capacity(row.claim_ids.len());
     for id in &row.claim_ids {
         let sql = "SELECT id, kind, statement, assertion_basis, basis_text, \
-                          interpretation_state, content_hash, accepted_by, accepted_at \
+                          interpretation_state, content_hash, accepted_by, accepted_at, meta \
                      FROM research_claim WHERE tenant_id = $1 AND id = $2";
         let claim: Option<ClaimArtifactRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
             .bind(tenant.as_uuid())
@@ -1076,6 +1084,18 @@ pub async fn build_artifact_tx(
                 })
             })
             .collect();
+        // The bilingual review fields recorded on the claim's meta are rendered as top-level
+        // claim fields (`null` when the claim carries none).
+        let language = claim
+            .meta
+            .get("language")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let translation_status = claim
+            .meta
+            .get("translation_status")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
         claims.push(json!({
             "id": claim.id,
             "kind": claim.kind,
@@ -1086,6 +1106,8 @@ pub async fn build_artifact_tx(
             "content_hash": claim.content_hash,
             "accepted_by": claim.accepted_by,
             "accepted_at": claim.accepted_at,
+            "language": language,
+            "translation_status": translation_status,
             "evidence": links,
         }));
     }
@@ -1420,6 +1442,19 @@ pub fn render_csv(artifact: &Value, template: &Value) -> String {
             "content_hash",
             template_text(template, "labels", "content_hash", "content_hash"),
         ),
+        (
+            "language",
+            template_text(template, "labels", "language", "language"),
+        ),
+        (
+            "translation_status",
+            template_text(
+                template,
+                "labels",
+                "translation_status",
+                "translation_status",
+            ),
+        ),
     ];
     let mut out = String::new();
     let header_line: Vec<String> = headers
@@ -1440,6 +1475,8 @@ pub fn render_csv(artifact: &Value, template: &Value) -> String {
             "assertion_basis",
             "interpretation_state",
             "content_hash",
+            "language",
+            "translation_status",
         ]
         .iter()
         .map(|key| csv_field(claim.get(*key).and_then(Value::as_str).unwrap_or("")))
@@ -1642,6 +1679,9 @@ pub struct OutputManifestContext {
     pub supersessions: Vec<Value>,
     /// `[{evidence_id, rights}]` for every referenced evidence row.
     pub rights: Vec<Value>,
+    /// `{languages: [..], template_locale: ".."}` — the pinned profile's declared languages
+    /// and the template's locale (the bilingual review fields' frame).
+    pub translation: Value,
 }
 
 /// Resolve the pinned context of an output manifest from the ledger rows.
@@ -1686,17 +1726,51 @@ pub async fn output_manifest_context_tx(
         }
         None => None,
     };
+    let mut languages: Vec<String> = Vec::new();
     let profile = match profile_pin_get_tx(&mut *conn, tenant, row.project_id)
         .await
         .map_err(profile_error)?
     {
-        Some(pin) => Some(json!({
-            "version_id": pin.profile_version_id,
-            "version_no": pin.version_no,
-            "content_hash": pin.content_hash,
-        })),
+        Some(pin) => {
+            let version = profile_version_get_tx(&mut *conn, tenant, pin.profile_version_id)
+                .await
+                .map_err(profile_error)?;
+            if let Some(items) = version
+                .definition
+                .get("languages")
+                .and_then(Value::as_array)
+            {
+                for item in items {
+                    if let Some(language) = item
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|value| !value.is_empty())
+                    {
+                        if !languages.iter().any(|existing| existing == language) {
+                            languages.push(language.to_owned());
+                        }
+                    }
+                }
+            }
+            Some(json!({
+                "version_id": pin.profile_version_id,
+                "version_no": pin.version_no,
+                "content_hash": pin.content_hash,
+            }))
+        }
         None => None,
     };
+    let output_locale = row
+        .snapshot
+        .get("template")
+        .and_then(|entry| entry.get("definition"))
+        .map(template_locale)
+        .unwrap_or("en")
+        .to_owned();
+    let translation = json!({
+        "languages": languages,
+        "template_locale": output_locale,
+    });
     let evidence_rights = output_evidence_rights_tx(&mut *conn, tenant, row)
         .await
         .map_err(ResearchOutputStoreError::Database)?;
@@ -1861,6 +1935,7 @@ pub async fn output_manifest_context_tx(
         prompts,
         supersessions,
         rights,
+        translation,
     })
 }
 
@@ -1908,6 +1983,7 @@ pub fn build_output_manifest_with_context(
         "prompts": context.prompts,
         "supersessions": context.supersessions,
         "rights": context.rights,
+        "translation": context.translation,
         "documents": {
             "json": documents.get("json").and_then(|entry| entry.get("content_hash")),
             "html": documents.get("html").and_then(|entry| entry.get("content_hash")),
@@ -2034,24 +2110,71 @@ pub async fn publish_check_tx(
             ));
         }
     }
-    let dual_control = match profile_pin_get_tx(&mut *conn, tenant, row.project_id)
+    let mut dual_control = false;
+    let mut signoff_roles: Vec<String> = Vec::new();
+    if let Some(pin) = profile_pin_get_tx(&mut *conn, tenant, row.project_id)
         .await
         .map_err(profile_error)?
     {
-        Some(pin) => {
-            let version = profile_version_get_tx(&mut *conn, tenant, pin.profile_version_id)
-                .await
-                .map_err(profile_error)?;
-            version
-                .definition
-                .get("publication")
-                .and_then(|policy| policy.get("dual_control"))
+        let version = profile_version_get_tx(&mut *conn, tenant, pin.profile_version_id)
+            .await
+            .map_err(profile_error)?;
+        if let Some(publication) = version.definition.get("publication") {
+            dual_control = publication
+                .get("dual_control")
                 .and_then(Value::as_bool)
-                .unwrap_or(false)
+                .unwrap_or(false);
+            if let Some(roles) = publication.get("signoff").and_then(Value::as_array) {
+                for role in roles {
+                    if let Some(role) = role.as_str().map(str::trim).filter(|role| !role.is_empty())
+                    {
+                        if !signoff_roles.iter().any(|existing| existing == role) {
+                            signoff_roles.push(role.to_owned());
+                        }
+                    }
+                }
+            }
         }
-        None => false,
-    };
-    Ok(PublishCheck { row, dual_control })
+    }
+    Ok(PublishCheck {
+        row,
+        dual_control,
+        signoff_roles,
+    })
+}
+
+/// The sign-off roles of an output that have no approved `research.output.signoff` approval
+/// over its exact compiled artifact (`artifact_hash`), in the declared order.
+pub async fn missing_output_signoffs_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    row: &ResearchOutputRow,
+    roles: &[String],
+) -> Result<Vec<String>, ResearchOutputStoreError> {
+    if roles.is_empty() {
+        return Ok(Vec::new());
+    }
+    let target = format!("{OUTPUT_TARGET_PREFIX}{}", row.id);
+    let artifact_hash = row.artifact_hash.clone().unwrap_or_default();
+    let signed: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT meta->>'role'
+           FROM approval
+          WHERE tenant_id = $1 AND gate = $2 AND status = 'approved'
+            AND meta->>'target' = $3
+            AND COALESCE(meta->>'artifact_hash', '') = $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(OUTPUT_SIGNOFF_GATE)
+    .bind(&target)
+    .bind(&artifact_hash)
+    .fetch_all(&mut *conn)
+    .await?;
+    let signed: Vec<String> = signed.into_iter().flatten().collect();
+    Ok(roles
+        .iter()
+        .filter(|role| !signed.iter().any(|value| value == *role))
+        .cloned()
+        .collect())
 }
 
 /// Apply the publication approval to a compiled output (R6.2, R6.3): flips the output to

@@ -1119,6 +1119,16 @@ pub fn ahtapol_hta_profile_definition() -> Value {
                         "ci_lower": {"type": "number", "required": false},
                         "ci_upper": {"type": "number", "required": false}
                     }
+                },
+                "guideline_extraction": {
+                    "additional": false,
+                    "fields": {
+                        "guideline_title": {"type": "string", "required": true},
+                        "issuer": {"type": "string", "required": true},
+                        "recommendation_text": {"type": "string", "required": true},
+                        "strength": {"type": "string", "required": false},
+                        "evidence_level": {"type": "string", "required": false}
+                    }
                 }
             }
         },
@@ -1162,7 +1172,7 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         },
         "enabled_packs": [
             "systematic-review", "evidence-synthesis", "appraisal", "decision-modelling",
-            "health-economics", "terminology-mapping"
+            "health-economics", "terminology-mapping", "guideline-intelligence"
         ],
         "enabled_methods": [
             "meta_analysis", "confidence_interval", "trend", "diagnostic_accuracy",

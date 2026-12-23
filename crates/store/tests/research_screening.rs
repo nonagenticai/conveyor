@@ -1811,3 +1811,91 @@ async fn screening_policy_binds_a_sealed_corpus_and_enforces_thresholds_and_stop
 
     tx.commit().await.expect("commit");
 }
+
+/// R15.3 — `research.flow` ties the PRISMA identification counts to the executed search runs of
+/// the protocol version: the sources the runs registered, the run count and the hit count;
+/// sources assigned without a recorded search run count as other identified sources.
+#[tokio::test]
+async fn flow_identification_counts_tie_to_search_runs() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-screening-r153").await;
+    let tenant = tenant_of(&seeded);
+    let reviewer_a = seeded.user;
+    let seat_a = seed_seat(&db, seeded.tenant, "Reviewer A", Some(reviewer_a), None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let version = locked_protocol(&db, &mut tx, tenant, reviewer_a, 1).await;
+    let from_search = register_source(&mut tx, tenant, reviewer_a, "Search hit").await;
+    let other_source = register_source(&mut tx, tenant, reviewer_a, "Hand assigned").await;
+    let _ = assign(
+        &mut tx,
+        tenant,
+        version.id,
+        from_search,
+        "title_abstract",
+        seat_a,
+        reviewer_a,
+    )
+    .await;
+    let _ = assign(
+        &mut tx,
+        tenant,
+        version.id,
+        other_source,
+        "title_abstract",
+        seat_a,
+        reviewer_a,
+    )
+    .await;
+
+    let strategy_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_search_strategy
+             (tenant_id, project_id, protocol_version_id, name, databases, queries)
+         VALUES ($1, $2, $3, 'R15.3 strategy', '[\"openalex\"]'::jsonb,
+                 '[{\"text\": \"telemonitoring\"}]'::jsonb)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(version.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed search strategy");
+    let results = json!([
+        {
+            "query": "telemonitoring",
+            "hit_count": 10,
+            "source_ids": [from_search.to_string()]
+        },
+        {"query": "remote monitoring", "hit_count": 2, "source_ids": []}
+    ]);
+    sqlx::query(
+        "INSERT INTO research_search_run
+             (tenant_id, project_id, protocol_version_id, strategy_id, status, results,
+              hit_count, source_count, input_hash)
+         VALUES ($1, $2, $3, $4, 'completed', $5, 12, 1, $6)",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(version.id)
+    .bind(strategy_id)
+    .bind(&results)
+    .bind("aa".repeat(32))
+    .execute(&db.super_pool)
+    .await
+    .expect("seed search run");
+
+    let flow = flow_tx(&mut tx, tenant, version.id).await.expect("flow");
+    assert_eq!(flow.counts["records_identified"], 2);
+    assert_eq!(
+        flow.counts["records_identified_search"], 1,
+        "the source registered by the search run is a search identification"
+    );
+    assert_eq!(
+        flow.counts["records_identified_other"], 1,
+        "the hand-assigned source is an other identification"
+    );
+    assert_eq!(flow.counts["search_runs"], 1);
+    assert_eq!(flow.counts["search_hits"], 12);
+    tx.commit().await.expect("commit");
+}

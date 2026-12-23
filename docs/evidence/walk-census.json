@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 89,
-    "actions": 1343,
-    "attrs": 1227,
+    "actions": 1344,
+    "attrs": 1228,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "f8bb4c427819dea01e7588231f2d39a0cf44e2427eb85d827a507877dab2a7ad",
-    "actions_sha256": "875bb40363bc95b828ca036bbb5879ddab01495570cd15dd9a1cf9817e7ee92e",
-    "actions_json_sha256": "0826a361fec947cad952b08aa77f7a810726bbf4fc8ab1445e3d94e166f16fa2",
+    "actions_sha256": "4d703c09993549d7321ea74dd46868047491f8be581dc358e9ebe7ac10908c97",
+    "actions_json_sha256": "0804b2bf4301577644da487ff8b7a180bfee32d7ab124be1a935c4a3dc207655",
     "scope_map_entries": 87
   },
   "routes": [
@@ -16546,6 +16546,21 @@
     },
     {
       "name": "research.output_publish",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.output_signoff",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

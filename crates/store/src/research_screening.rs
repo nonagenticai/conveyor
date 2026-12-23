@@ -2018,8 +2018,48 @@ pub async fn flow_tx(
         .iter()
         .filter(|conflict| conflict.status == "open" || conflict.status == "unblinded")
         .count() as i64;
+    // R15-C: the PRISMA identification counts are tied to the executed search runs of the
+    // protocol version — the sources the runs registered (`results[].source_ids`), the number
+    // of runs and the hits they reported. Sources assigned without a recorded search run count
+    // as other identified sources.
+    let search_rows: Vec<(Value, i32)> = sqlx::query_as(
+        "SELECT results, hit_count FROM research_search_run
+          WHERE tenant_id = $1 AND protocol_version_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut search_source_ids: BTreeSet<Uuid> = BTreeSet::new();
+    let mut search_runs = 0i64;
+    let mut search_hits = 0i64;
+    for (results, hit_count) in &search_rows {
+        search_runs += 1;
+        search_hits += i64::from(*hit_count);
+        let Some(items) = results.as_array() else {
+            continue;
+        };
+        for item in items {
+            let Some(ids) = item.get("source_ids").and_then(Value::as_array) else {
+                continue;
+            };
+            for value in ids {
+                if let Some(id) = value.as_str().and_then(|raw| Uuid::parse_str(raw).ok()) {
+                    search_source_ids.insert(id);
+                }
+            }
+        }
+    }
+    let identified_from_search = identified
+        .iter()
+        .filter(|source_id| search_source_ids.contains(source_id))
+        .count() as i64;
     let counts = json!({
         "records_identified": records_identified,
+        "records_identified_search": identified_from_search,
+        "records_identified_other": records_identified - identified_from_search,
+        "search_runs": search_runs,
+        "search_hits": search_hits,
         "duplicates_removed": duplicates_removed,
         "records_screened": ta_screened,
         "not_yet_screened": not_yet_screened,

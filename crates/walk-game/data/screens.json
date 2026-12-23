@@ -6406,6 +6406,11 @@
           "input": {}
         },
         {
+          "action": "research.output_signoff",
+          "label": "Sign off output",
+          "input": {}
+        },
+        {
           "action": "research.output_export",
           "label": "Seal export",
           "input": {}

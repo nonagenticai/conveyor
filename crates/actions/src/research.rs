@@ -136,6 +136,11 @@ pub(crate) const GATE_CLAIM_SUPERSEDE: &str = "research.claim.supersede";
 pub(crate) const GATE_SCREENING_COMPLETE: &str = "research.screening.complete";
 /// The approval gate that publishes one compiled research output.
 pub(crate) const GATE_OUTPUT_PUBLISH: &str = "research.output.publish";
+/// The approval gate that records one declared role's sign-off over a compiled output
+/// (`publication.signoff` in the pinned profile; human-only).
+pub(crate) const GATE_OUTPUT_SIGNOFF: &str = "research.output.signoff";
+/// The role whose sign-off belongs to the legal-governance seat (vacant by default).
+const LEGAL_GOVERNANCE_SIGNOFF_ROLE: &str = "legal_governance";
 /// The `meta.target` prefix for an output publication gate.
 const OUTPUT_TARGET_PREFIX: &str = "research_output/";
 /// The `meta.target` prefix for an observation gate.
@@ -2261,6 +2266,32 @@ pub(crate) async fn apply_research_gate_effect_tx(
             .map_err(|error| output_error(error, "approvals.decide"))?;
             Ok(())
         }
+        GATE_OUTPUT_SIGNOFF if target.starts_with(OUTPUT_TARGET_PREFIX) => {
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            let role = record
+                .meta
+                .get("role")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if role == LEGAL_GOVERNANCE_SIGNOFF_ROLE {
+                // The legal-governance sign-off stays behind the vacant seat: only a seated
+                // holder of `research.interpretation_accept` may decide it.
+                let holds = store::research_claim::approver_holds_interpretation_authority_tx(
+                    &mut *tx, tenant, approver,
+                )
+                .await
+                .map_err(|error| claim_error(error, "approvals.decide"))?;
+                if !holds {
+                    return Err(ActionError::new(
+                        409,
+                        "position_vacant",
+                        "the legal-governance seat is vacant; only a seated holder of \
+                         research.interpretation_accept may sign off a legal-governance role",
+                    ));
+                }
+            }
+            Ok(())
+        }
         _ => Ok(()),
     }
 }
@@ -2596,6 +2627,13 @@ pub struct EvidenceCaptureIn {
     /// Free metadata (a JSON object).
     #[serde(default)]
     pub meta: Option<Value>,
+    /// The content language tag (e.g. `pl`, `en-GB`); recorded in `meta.language`.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// The translation status (`original | machine_translated | human_translated | reviewed`);
+    /// recorded in `meta.translation_status`.
+    #[serde(default)]
+    pub translation_status: Option<String>,
 }
 
 /// `research.evidence_get` input.
@@ -2721,6 +2759,14 @@ pub struct ClaimProposeIn {
     /// Free metadata (a JSON object).
     #[serde(default)]
     pub meta: Option<Value>,
+    /// The content language tag (e.g. `pl`, `en-GB`); must be one of the pinned profile's
+    /// `languages` when it declares them, and is recorded in `meta.language`.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// The translation status (`original | machine_translated | human_translated | reviewed`);
+    /// recorded in `meta.translation_status`.
+    #[serde(default)]
+    pub translation_status: Option<String>,
 }
 
 /// `research.claim_link_evidence` input.
@@ -3021,6 +3067,70 @@ fn rights_denied(detail: impl Into<String>) -> ActionError {
     ActionError::new(409, "rights_denied", detail)
 }
 
+/// Validate and record the bilingual review fields (R15-C) in a row's metadata: `meta.language`
+/// is a language tag (2–16 ASCII letters and `-`/`_`, lowercased) and must sit in the pinned
+/// profile's `languages` vocabulary when one is declared; `meta.translation_status` is one of
+/// [`store::research_evidence::TRANSLATION_STATUSES`].
+fn validate_bilingual_fields(
+    meta: &mut Value,
+    language: Option<&str>,
+    translation_status: Option<&str>,
+    allowed_languages: &[String],
+) -> Result<(), ActionError> {
+    if let Some(raw) = language {
+        let tag = raw.trim().to_ascii_lowercase();
+        let valid_format = (2..=16).contains(&tag.len())
+            && tag
+                .chars()
+                .all(|ch| ch.is_ascii_alphabetic() || ch == '-' || ch == '_')
+            && !tag.starts_with('-')
+            && !tag.starts_with('_')
+            && !tag.ends_with('-')
+            && !tag.ends_with('_');
+        if !valid_format {
+            return Err(invalid(
+                "language",
+                "invalid_value",
+                "language must be a language tag such as pl or en-GB",
+            ));
+        }
+        if !allowed_languages.is_empty()
+            && !allowed_languages
+                .iter()
+                .any(|allowed| allowed.eq_ignore_ascii_case(&tag))
+        {
+            return Err(invalid(
+                "language",
+                "invalid_value",
+                format!(
+                    "language must be one of the pinned profile's languages: {}",
+                    allowed_languages.join(", ")
+                ),
+            ));
+        }
+        if let Some(map) = meta.as_object_mut() {
+            map.insert("language".to_owned(), json!(tag));
+        }
+    }
+    if let Some(raw) = translation_status {
+        let status = raw.trim();
+        if !store::research_evidence::TRANSLATION_STATUSES.contains(&status) {
+            return Err(invalid(
+                "translation_status",
+                "invalid_value",
+                format!(
+                    "translation_status is one of {}",
+                    store::research_evidence::TRANSLATION_STATUSES.join(", ")
+                ),
+            ));
+        }
+        if let Some(map) = meta.as_object_mut() {
+            map.insert("translation_status".to_owned(), json!(status));
+        }
+    }
+    Ok(())
+}
+
 /// The project a protocol version anchors to, for the gate's `project_id`.
 async fn protocol_project_id_tx(
     tx: &mut PgConnection,
@@ -3132,7 +3242,13 @@ async fn research_evidence_capture(
         }
         None => None,
     };
-    let meta = json_object_or_empty(input.meta, "meta")?;
+    let mut meta = json_object_or_empty(input.meta, "meta")?;
+    validate_bilingual_fields(
+        &mut meta,
+        input.language.as_deref(),
+        input.translation_status.as_deref(),
+        &[],
+    )?;
     let row = store::research_evidence::evidence_capture_tx(
         &mut *tx,
         ctx.tenant,
@@ -3529,7 +3645,39 @@ async fn research_claim_propose(
         None if kind == "interpretation" => Some(DEFAULT_INTERPRETATION_CEILING.to_owned()),
         None => None,
     };
-    let meta = json_object_or_empty(input.meta, "meta")?;
+    let mut meta = json_object_or_empty(input.meta, "meta")?;
+    // R15-C: a claim's language must sit in the pinned profile's `languages` vocabulary when
+    // the claim is anchored to a protocol version of a pinned project.
+    let allowed_languages: Vec<String> = match input.protocol_version_id {
+        Some(_) => {
+            match protocol_project_id_tx(&mut *tx, ctx.tenant, input.protocol_version_id, action)
+                .await?
+            {
+                Some(project_id) => {
+                    pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action)
+                        .await?
+                        .and_then(|definition| definition.get("languages").cloned())
+                        .and_then(|value| value.as_array().cloned())
+                        .map(|items| {
+                            items
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .map(str::to_owned)
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                }
+                None => Vec::new(),
+            }
+        }
+        None => Vec::new(),
+    };
+    validate_bilingual_fields(
+        &mut meta,
+        input.language.as_deref(),
+        input.translation_status.as_deref(),
+        &allowed_languages,
+    )?;
     let row = store::research_claim::claim_propose_tx(
         &mut *tx,
         ctx.tenant,
@@ -7864,6 +8012,28 @@ async fn research_output_publish(
         .await
         .map_err(|error| output_error(error, action))?;
     let target = format!("{OUTPUT_TARGET_PREFIX}{}", check.row.id);
+    // R15-C: every role the pinned profile declares in `publication.signoff` must have an
+    // approved sign-off approval over this exact compiled artifact before the publication gate
+    // may open (the legal-governance role stays behind the vacant seat).
+    let missing_signoffs = store::research_output::missing_output_signoffs_tx(
+        &mut *tx,
+        ctx.tenant,
+        &check.row,
+        &check.signoff_roles,
+    )
+    .await
+    .map_err(|error| output_error(error, action))?;
+    if !missing_signoffs.is_empty() {
+        return Err(ActionError::new(
+            409,
+            "research_signoff_missing",
+            format!(
+                "{action}: the pinned profile requires the sign-off role(s) {} before \
+                 publication (research.output_signoff)",
+                missing_signoffs.join(", ")
+            ),
+        ));
+    }
     let pending: Option<(Uuid, i32)> = sqlx::query_as(
         "SELECT id, required_decisions FROM approval
           WHERE tenant_id = $1 AND gate = $2 AND status = 'pending'
@@ -7930,6 +8100,138 @@ async fn research_output_publish(
         target,
         status: approval.status.as_str().to_owned(),
         required_decisions,
+    })
+}
+
+/// `research.output_signoff` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OutputSignoffIn {
+    /// The compiled output to sign off.
+    pub output_id: Uuid,
+    /// One of the pinned profile's `publication.signoff` roles.
+    pub role: String,
+}
+
+/// `research.output_signoff` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct OutputSignoffOut {
+    /// The sign-off approval row.
+    pub approval_id: Uuid,
+    /// The sign-off gate (`research.output.signoff`).
+    pub gate: String,
+    /// `research_output/<id>`.
+    pub target: String,
+    /// The role signed.
+    pub role: String,
+    /// `pending | approved`.
+    pub status: String,
+    /// Decisions required (1: each role is its own human sign-off).
+    pub required_decisions: u16,
+}
+
+/// Open (or return the existing) human-only `research.output.signoff` gate for one declared
+/// role of a compiled output. The profile's `publication.signoff` array names the roles; the
+/// sign-off is bound to the exact compiled artifact hash, so a recompiled output needs a fresh
+/// sign-off. The decision is person-only; the `legal_governance` role can be decided only by
+/// the seated legal-governance holder (the seat stays vacant by default).
+#[crate::action(
+    name = "research.output_signoff",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_signoff(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OutputSignoffIn,
+) -> Result<OutputSignoffOut, ActionError> {
+    let action = "research.output_signoff";
+    let role = input.role.trim();
+    if role.is_empty() {
+        return Err(invalid("role", "required", "role must not be empty"));
+    }
+    let check = store::research_output::publish_check_tx(&mut *tx, ctx.tenant, input.output_id)
+        .await
+        .map_err(|error| output_error(error, action))?;
+    if !check.signoff_roles.iter().any(|declared| declared == role) {
+        return Err(invalid(
+            "role",
+            "invalid_value",
+            format!(
+                "role is not a publication sign-off role declared by the pinned profile ({})",
+                if check.signoff_roles.is_empty() {
+                    "none declared".to_owned()
+                } else {
+                    check.signoff_roles.join(", ")
+                }
+            ),
+        ));
+    }
+    let Some(artifact_hash) = check.row.artifact_hash.clone() else {
+        return Err(ActionError::internal());
+    };
+    let target = format!("{OUTPUT_TARGET_PREFIX}{}", check.row.id);
+    let existing: Option<(Uuid, String, i32)> = sqlx::query_as(
+        "SELECT id, status, required_decisions FROM approval
+          WHERE tenant_id = $1 AND gate = $2 AND status IN ('pending', 'approved')
+            AND meta->>'target' = $3 AND meta->>'role' = $4
+            AND COALESCE(meta->>'artifact_hash', '') = $5
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(GATE_OUTPUT_SIGNOFF)
+    .bind(&target)
+    .bind(role)
+    .bind(&artifact_hash)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    if let Some((approval_id, status, required)) = existing {
+        return Ok(OutputSignoffOut {
+            approval_id,
+            gate: GATE_OUTPUT_SIGNOFF.to_owned(),
+            target,
+            role: role.to_owned(),
+            status,
+            required_decisions: u16::try_from(required).unwrap_or(1),
+        });
+    }
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Sign off research output {} as {role} (artifact {artifact_hash})",
+            check.row.id
+        ),
+        "output_id": check.row.id,
+        "role": role,
+        "artifact_hash": artifact_hash,
+    });
+    let new = store::approval::NewApproval {
+        project_id: Some(check.row.project_id),
+        gate: GATE_OUTPUT_SIGNOFF.to_owned(),
+        kind: "signoff".to_owned(),
+        required_decisions: 1,
+        requested_by: Some(ctx.actor_id),
+        meta,
+        ..store::approval::NewApproval::new(GATE_OUTPUT_SIGNOFF, "signoff")
+    };
+    let approval = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| approval_error(error, action))?;
+    Ok(OutputSignoffOut {
+        approval_id: approval.id,
+        gate: GATE_OUTPUT_SIGNOFF.to_owned(),
+        target,
+        role: role.to_owned(),
+        status: approval.status.as_str().to_owned(),
+        required_decisions: 1,
     })
 }
 

@@ -9,6 +9,7 @@ const ACTIONS = [
   ["research.output_prepare", "Prepare output"],
   ["research.output_compile", "Compile output"],
   ["research.output_publish", "Publish output"],
+  ["research.output_signoff", "Sign off output"],
   ["research.output_export", "Seal export"],
   ["research.import_create", "Import batch"],
   ["research.export_verify", "Verify export"],

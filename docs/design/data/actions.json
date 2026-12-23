@@ -1056,6 +1056,7 @@
     "research.output_get",
     "research.output_prepare",
     "research.output_publish",
+    "research.output_signoff",
     "research.pack_get",
     "research.pack_install",
     "research.pack_list",

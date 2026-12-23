@@ -2432,6 +2432,7 @@
         "research.output_get",
         "research.output_prepare",
         "research.output_publish",
+        "research.output_signoff",
         "research.quarantine_list"
       ]
     }

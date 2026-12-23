@@ -23,6 +23,16 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+/// The closed translation-status vocabulary of the bilingual review fields recorded on
+/// `research_evidence.meta` and `research_claim.meta` under `translation_status` (`language`
+/// carries the language tag).
+pub const TRANSLATION_STATUSES: [&str; 4] = [
+    "original",
+    "machine_translated",
+    "human_translated",
+    "reviewed",
+];
+
 /// Why a research evidence read or write failed.
 #[derive(Debug, thiserror::Error)]
 pub enum ResearchEvidenceStoreError {

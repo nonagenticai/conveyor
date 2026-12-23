@@ -1237,3 +1237,285 @@ async fn output_template_accepts_legacy_shapes_and_manifest_carries_the_pinned_c
     );
     let _ = tx.rollback().await;
 }
+
+/// R15.3 — the publication pre-check returns the pinned profile's `publication.signoff` roles;
+/// an output is publishable only once every role holds an approved `research.output.signoff`
+/// approval over its exact compiled artifact hash; the claim's bilingual review fields render
+/// into the artifact and CSV, and the manifest context carries the profile languages and the
+/// template locale.
+#[tokio::test]
+async fn output_signoff_roles_gate_publication_and_bilingual_fields_render() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-r153").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "r153").await;
+
+    // The pinned profile declares two sign-off roles and two languages.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let profile = profile_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfile {
+            key: "r153-profile".to_owned(),
+            name: "R153 profile".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("profile");
+    let version = profile_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfileVersion {
+            profile_id: profile.id,
+            definition: json!({
+                "languages": ["pl", "en"],
+                "publication": {
+                    "dual_control": true,
+                    "signoff": ["clinical", "economic"]
+                },
+                "templates": {
+                    "default": {
+                        "title": "Raport HTA",
+                        "locale": "pl",
+                        "headings": {"claims": "Twierdzenia"}
+                    }
+                }
+            }),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("profile version");
+    let active = profile_activate_tx(&mut tx, tenant, version.id, Some(seeded.user))
+        .await
+        .expect("activate");
+    profile_pin_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfilePin {
+            project_id: seeded.project,
+            profile_version_id: active.id,
+            pinned_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("pin");
+    tx.commit().await.expect("commit");
+
+    // One accepted claim carrying the bilingual review fields, linked to one evidence row.
+    let claim_approval = seed_approval(&db, seeded.tenant, "research.claim.accept").await;
+    let claim_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_claim
+             (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
+              state, accepted_by, accepted_at, approval_id, meta)
+         VALUES ($1, $2, 'finding', 'Polish guideline claim.', 'evidence', $3, 'accepted', $4,
+                 now(), $5, $6)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .bind(content_hash(
+        &json!({"statement": "Polish guideline claim."}),
+    ))
+    .bind(seeded.user)
+    .bind(claim_approval)
+    .bind(json!({"language": "pl", "translation_status": "original"}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed claim");
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash)
+         VALUES ($1, 'Polish guideline', $2) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(content_hash(&json!({"document": "pl"})))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed document");
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, document_id, locator, content_hash, rights)
+         VALUES ($1, $2, 'p. 1', $3, $4) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(document_id)
+    .bind(content_hash(&json!({"document": "pl"})))
+    .bind(json!({"default_display": "internal", "export": true}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed evidence");
+    sqlx::query(
+        "INSERT INTO research_claim_evidence (tenant_id, claim_id, evidence_id, relation)
+         VALUES ($1, $2, $3, 'supports')",
+    )
+    .bind(seeded.tenant)
+    .bind(claim_id)
+    .bind(evidence_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("link evidence");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare");
+    assert_eq!(row.claim_ids, vec![claim_id]);
+
+    // The artifact renders the claim's bilingual review fields and the CSV carries the columns.
+    let template = template_for_output_tx(&mut tx, tenant, &row)
+        .await
+        .expect("template");
+    let artifact = build_artifact_tx(&mut tx, tenant, &row)
+        .await
+        .expect("artifact");
+    assert_eq!(artifact["claims"][0]["language"], json!("pl"));
+    assert_eq!(
+        artifact["claims"][0]["translation_status"],
+        json!("original")
+    );
+    let csv = render_csv(&artifact, &template);
+    assert!(
+        csv.starts_with("kind (kind),statement (statement)"),
+        "the CSV header keeps its canonical prefix: {csv}"
+    );
+    assert!(csv.contains("language (language)"), "{csv}");
+    assert!(
+        csv.contains("translation_status (translation_status)"),
+        "{csv}"
+    );
+
+    // The manifest context records the profile languages and the template locale.
+    let context = output_manifest_context_tx(&mut tx, tenant, &row)
+        .await
+        .expect("manifest context");
+    assert_eq!(context.translation["languages"], json!(["pl", "en"]));
+    assert_eq!(context.translation["template_locale"], json!("pl"));
+
+    // Compile, then the publication pre-check names both declared sign-off roles.
+    let compiled = compile_output(&mut tx, tenant, seeded.project, row.id).await;
+    assert_eq!(compiled.status, "compiled");
+    let check = publish_check_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("publish check");
+    assert!(check.dual_control);
+    assert_eq!(check.signoff_roles, vec!["clinical", "economic"]);
+    let missing = conveyor_store::research_output::missing_output_signoffs_tx(
+        &mut tx,
+        tenant,
+        &check.row,
+        &check.signoff_roles,
+    )
+    .await
+    .expect("missing signoffs");
+    assert_eq!(missing, vec!["clinical", "economic"]);
+    tx.commit().await.expect("commit");
+
+    // One approved sign-off over the artifact leaves the other role missing.
+    let artifact_hash = check.row.artifact_hash.clone().expect("artifact hash");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'research.output.signoff', 'signoff', 'approved',
+                 jsonb_build_object('target', 'research_output/' || $2::text, 'role', $3,
+                                    'artifact_hash', $4))",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .bind("clinical")
+    .bind(&artifact_hash)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed clinical sign-off");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 3");
+    let before = publish_check_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("publish check");
+    let missing = conveyor_store::research_output::missing_output_signoffs_tx(
+        &mut tx,
+        tenant,
+        &before.row,
+        &before.signoff_roles,
+    )
+    .await
+    .expect("missing signoffs");
+    assert_eq!(missing, vec!["economic"]);
+    let _ = tx.rollback().await;
+
+    // A sign-off over a different artifact hash does not count; both roles over the exact
+    // artifact clear the check.
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'research.output.signoff', 'signoff', 'approved',
+                 jsonb_build_object('target', 'research_output/' || $2::text, 'role', $3,
+                                    'artifact_hash', $4))",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .bind("economic")
+    .bind("ff".repeat(32))
+    .execute(&db.super_pool)
+    .await
+    .expect("seed stale economic sign-off");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 4");
+    let before = publish_check_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("publish check");
+    let missing = conveyor_store::research_output::missing_output_signoffs_tx(
+        &mut tx,
+        tenant,
+        &before.row,
+        &before.signoff_roles,
+    )
+    .await
+    .expect("missing signoffs");
+    assert_eq!(
+        missing,
+        vec!["economic"],
+        "a sign-off over another artifact hash does not count"
+    );
+    let _ = tx.rollback().await;
+
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'research.output.signoff', 'signoff', 'approved',
+                 jsonb_build_object('target', 'research_output/' || $2::text, 'role', $3,
+                                    'artifact_hash', $4))",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .bind("economic")
+    .bind(&artifact_hash)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed economic sign-off");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 5");
+    let before = publish_check_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("publish check");
+    let missing = conveyor_store::research_output::missing_output_signoffs_tx(
+        &mut tx,
+        tenant,
+        &before.row,
+        &before.signoff_roles,
+    )
+    .await
+    .expect("missing signoffs");
+    assert!(missing.is_empty(), "both roles signed: {missing:?}");
+    let _ = tx.rollback().await;
+}
