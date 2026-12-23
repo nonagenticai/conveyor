@@ -30,6 +30,8 @@ mod film_robustness;
 mod gherkin_refusals;
 #[path = "inspect.rs"]
 mod inspect;
+#[path = "keybind_gap_media.rs"]
+mod keybind_gap_media;
 #[path = "loudness_captions.rs"]
 mod loudness_captions;
 #[path = "media_residuals.rs"]

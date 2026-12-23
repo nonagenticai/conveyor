@@ -100,7 +100,7 @@ async fn create_laya_config(running: &support::Running) -> String {
     id_of(output(&body), "id")
 }
 
-/// Seal the tenant's `laya.token`, so `laya.classify` reaches its service.
+/// Seal the tenant's `decision_model.token`, so `laya.classify` reaches its service.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -108,7 +108,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
@@ -309,6 +309,16 @@ async fn laya_rows(pg: &support::Pg, seeded: &support::Seeded) -> i64 {
         .expect("count the laya decisions")
 }
 
+/// Every decision row for one kind in the tenant, any rung.
+async fn decision_rows(pg: &support::Pg, seeded: &support::Seeded, kind: &str) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM decision WHERE tenant_id = $1 AND kind = $2")
+        .bind(seeded.tenant.as_uuid())
+        .bind(kind)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the decisions")
+}
+
 /// An approved `refinement.publish` gate naming `policy_id` (§7.2).
 ///
 /// Requested through the real action as `dev:alice`, whose request carries the policy id in
@@ -346,6 +356,7 @@ async fn approved_refinement_gate(running: &support::Running, policy_id: &str) -
     approval_id
 }
 
+/// @verify=a_rule_a_laya_and_a_human_decision_share_one_audit_shape
 /// P1.1 — a rule, a laya and a human decision share one audit shape.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_rule_a_laya_and_a_human_decision_share_one_audit_shape() {
@@ -1426,6 +1437,7 @@ async fn a_caller_cannot_supply_its_own_options() {
         )
         .await;
     assert_eq!(status, 422, "{refused}");
+    assert_eq!(output(&refused)["type"], "invalid_input", "{refused}");
 
     let (status, refused) = running
         .invoke(
@@ -1443,6 +1455,7 @@ async fn a_caller_cannot_supply_its_own_options() {
         )
         .await;
     assert_eq!(status, 422, "{refused}");
+    assert_eq!(output(&refused)["type"], "invalid_input", "{refused}");
 
     // laya answers outside the authored set: refused, not recorded.
     let _stub = laya_stub(
@@ -1463,11 +1476,12 @@ async fn a_caller_cannot_supply_its_own_options() {
     let (status, refused) = evaluate(&running, KIND, Some(&laya_config_id), "key-outside").await;
     assert_eq!(status, 422, "{refused}");
     assert_eq!(
-        output(&refused)["errors"][0]["code"],
-        "answer_not_in_set",
+        output(&refused)["type"],
+        "laya_answer_not_in_options",
         "{refused}"
     );
     assert_eq!(laya_rows(&pg, &seeded).await, 0);
+    assert_eq!(decision_rows(&pg, &seeded, KIND).await, 0);
 }
 
 /// A policy refinement pins the policy content it was authored against; a later policy edit
@@ -1521,7 +1535,7 @@ async fn a_policy_refinement_whose_base_changed_is_refused() {
 }
 
 /// A key no successful `laya.classify` call carries — forged, or the key of a call that was
-/// made with a different document — cannot be cited.
+/// made with a different document — cannot be cited: `422 laya_call_unverified`, no decision row.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_forged_laya_key_is_refused() {
     let _env = LAYA_ENV.lock().await;
@@ -1533,8 +1547,8 @@ async fn a_forged_laya_key_is_refused() {
 
     // A key nothing ever ran under.
     let (status, forged) = evaluate(&running, KIND, Some(&laya_config_id), "forged-key").await;
-    assert_eq!(status, 503, "{forged}");
-    assert_eq!(output(&forged)["type"], "gate_unavailable", "{forged}");
+    assert_eq!(status, 422, "{forged}");
+    assert_eq!(output(&forged)["type"], "laya_call_unverified", "{forged}");
 
     // A real, successful call — cited by a key that names a different one.
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
@@ -1543,13 +1557,14 @@ async fn a_forged_laya_key_is_refused() {
     let (status, classified) = classify(&running, request, "used-key").await;
     assert_eq!(status, 200, "{classified}");
     let (status, mismatched) = evaluate(&running, KIND, Some(&laya_config_id), "other-key").await;
-    assert_eq!(status, 503, "{mismatched}");
+    assert_eq!(status, 422, "{mismatched}");
     assert_eq!(
         output(&mismatched)["type"],
-        "gate_unavailable",
+        "laya_call_unverified",
         "{mismatched}"
     );
     assert_eq!(laya_rows(&pg, &seeded).await, 0);
+    assert_eq!(decision_rows(&pg, &seeded, KIND).await, 0);
     assert_eq!(stub.hits.get(), 1, "only the cited call reached laya");
 }
 
@@ -1704,8 +1719,12 @@ async fn a_tampered_laya_request_does_not_verify() {
     assert_eq!(status, 200, "{classified}");
 
     let (status, refused) = evaluate(&running, KIND, Some(&laya_config_id), "tampered-key").await;
-    assert_eq!(status, 503, "{refused}");
-    assert_eq!(output(&refused)["type"], "gate_unavailable", "{refused}");
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "laya_call_unverified",
+        "{refused}"
+    );
     assert!(
         output(&refused)["detail"]
             .as_str()
@@ -1714,6 +1733,7 @@ async fn a_tampered_laya_request_does_not_verify() {
         "{refused}"
     );
     assert_eq!(laya_rows(&pg, &seeded).await, 0);
+    assert_eq!(decision_rows(&pg, &seeded, KIND).await, 0);
     assert_eq!(stub.hits.get(), 1);
 }
 
@@ -1834,22 +1854,22 @@ async fn a_laya_decision_derives_its_fields_latency_and_provenance_from_the_resp
     assert_eq!(laya_rows(&pg, &seeded).await, 1);
 }
 
-/// A closed safety gate's laya outage applies `refused` and records the outage as an
-/// `unavailable` decision. The refusal is 503 `gate_unavailable`; the outcome survives the
-/// handler transaction's rollback in a decision row, never as a silent pass (§7.2,
-/// finding v1-w1c-5).
+/// A closed safety gate's *recorded* laya call that completed without a readable answer applies
+/// `refused` and records the outage as an `unavailable` decision with `meta.gate_unavailable`.
+/// The refusal is 503 `gate_unavailable`; the outcome survives the handler transaction's
+/// rollback in a decision row, never as a silent pass (§7.2, finding v1-w1c-5; issue #656 P3).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_closed_laya_outage_records_a_refused_unavailable_decision() {
     let (pg, running, seeded) = fixture().await;
     create_policy(&running, KIND, Some(GATE), 0.8, "closed", "block").await;
     let laya_config_id = create_laya_config(&running).await;
-    // Deliberately no `laya.token`: the classify call answers 503.
-
+    seal_laya_token(&pg, &seeded).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"error": "unavailable"})).await;
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
     let request = output(&prepared)["request"].clone();
     let (status, classified) = classify(&running, request, "key-outage").await;
-    assert_eq!(status, 503, "{classified}");
+    assert_eq!(status, 200, "{classified}");
     let (status, refused) = evaluate(&running, KIND, Some(&laya_config_id), "key-outage").await;
     assert_eq!(status, 503, "{refused}");
     assert_eq!(output(&refused)["type"], "gate_unavailable", "{refused}");
@@ -1881,6 +1901,7 @@ async fn a_closed_laya_outage_records_a_refused_unavailable_decision() {
     assert_eq!(outcome, "refused", "a closed policy refuses");
     assert_eq!(answer, "unavailable");
     assert_eq!(meta["decision"], "unavailable", "{meta}");
+    assert_eq!(meta["gate_unavailable"], true, "{meta}");
     assert_eq!(meta["fail_policy"], "closed", "{meta}");
     assert_eq!(meta["action"], "block", "{meta}");
     assert!(
@@ -1899,21 +1920,22 @@ async fn a_closed_laya_outage_records_a_refused_unavailable_decision() {
     );
 }
 
-/// An open routing gate's laya outage applies its configured action: with `annotate` the
-/// outcome is `accepted` and the decision records the note an operator audits. The refusal is
-/// still 503 `gate_unavailable`, never a silent pass (§7.2, finding v1-w1c-5).
+/// An open routing gate's recorded laya call that completed without a readable answer applies
+/// its configured action: with `annotate` the outcome is `accepted` and the decision records the
+/// note an operator audits with `meta.gate_unavailable`. The refusal is still 503
+/// `gate_unavailable`, never a silent pass (§7.2, finding v1-w1c-5; issue #656 P3).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_open_laya_outage_records_its_action_and_annotate_note() {
     let (pg, running, seeded) = fixture().await;
     create_policy(&running, KIND, Some(GATE), 0.8, "open", "annotate").await;
     let laya_config_id = create_laya_config(&running).await;
-    // Deliberately no `laya.token`: the classify call answers 503.
-
+    seal_laya_token(&pg, &seeded).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"error": "unavailable"})).await;
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
     let request = output(&prepared)["request"].clone();
     let (status, classified) = classify(&running, request, "key-open-outage").await;
-    assert_eq!(status, 503, "{classified}");
+    assert_eq!(status, 200, "{classified}");
     let (status, open) = evaluate(&running, KIND, Some(&laya_config_id), "key-open-outage").await;
     assert_eq!(status, 503, "{open}");
     assert_eq!(output(&open)["type"], "gate_unavailable", "{open}");
@@ -1938,6 +1960,7 @@ async fn an_open_laya_outage_records_its_action_and_annotate_note() {
     assert_eq!(outcome, "accepted", "an open annotate policy proceeds");
     assert_eq!(answer, "unavailable");
     assert_eq!(meta["decision"], "unavailable", "{meta}");
+    assert_eq!(meta["gate_unavailable"], true, "{meta}");
     assert_eq!(meta["fail_policy"], "open", "{meta}");
     assert_eq!(meta["action"], "annotate", "{meta}");
     let note = meta["note"].as_str().expect("the annotate note");

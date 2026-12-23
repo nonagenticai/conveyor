@@ -70,7 +70,7 @@ fn every_shared_host_budget_outlasts_its_host() {
 /// live call is carried as NOT-RUN in #2312's Definition of done with its deployment prerequisite.
 #[test]
 fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
-    // The tool version's own timeout is 1..=1,500 s (migrations/0247), and the broker carries the
+    // The tool version's own timeout is 1..=1,500 s (migrations/0269), and the broker carries the
     // same bound: a 50-step image_gen render (measured 647 s, host ceiling 900 s) is reachable on
     // the toolkit path with the same 1,500 s budget as the direct action path.
     assert_eq!(budget("tools.call"), 1_500_000);

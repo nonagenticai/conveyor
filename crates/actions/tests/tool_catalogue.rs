@@ -230,7 +230,7 @@ async fn the_ledger_reads_back_one_call() {
 /// `media.generate_image` declares 1,500 s in the registry because the shared image host serves
 /// one job at a time and its bounded worst case is the 120 s GPU lock wait + the 300 s idle-park
 /// wake + the 900 s engine ceiling. The published tool row, the broker (`tools.call` /
-/// `tools.resume`) and the `tool.timeout_secs` CHECK (`migrations/0247`) all carry the 1,500 s
+/// `tools.resume`) and the `tool.timeout_secs` CHECK (`migrations/0269`) all carry the 1,500 s
 /// cap, so the row resolves to `min(action budget, cap)`. Before conveyor#2312 `toolkits.publish`
 /// clamped every row to 300 s and `migrations/0055` checked the same bound, so a default-step
 /// call could never reach the action's budget. The assertion is against the registry rather than

@@ -175,7 +175,10 @@ def check_p1_2(base=None):
     review_row = next((r for r in ledger["reviews"] if r.get("review") == f"output-{NEW_REVIEW}"), None)
     assert review_row is not None, "closure-open-items ledger has no row for the new review"
     carriers = {item.get("carrier") for item in review_row.get("items", [])}
-    assert carriers == {"issue:3136", "issue:3134"}, carriers
+    # #3136 and #3134 closed when PR #3266 merged, so the two items were re-homed to the open
+    # catch-all #3069 (313796092a); their text still cites the original issues.
+    assert carriers == {"issue:3069"}, carriers
+    assert len(review_row.get("items", [])) == 2, review_row.get("items")
     # Negative: a closed live row contradicts the reopen decision.
     tmp = fixture_copy()
     try:

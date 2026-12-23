@@ -1,0 +1,36 @@
+{
+  "documents": {
+    "S01": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+    "S02": "01a2a343-5817-721d-925b-2692ca3d6cda"
+  },
+  "film": "Demo film live proof",
+  "scenes": [
+    {
+      "duration_seconds": 1.5,
+      "key": "S01",
+      "seconds": 2.0,
+      "text": "Demo film live proof opening scene.",
+      "wav_document_id": "01a2a343-4fec-777a-ba31-46fa8a4bf5a9",
+      "words": 6,
+      "words_per_second": 4.0
+    },
+    {
+      "duration_seconds": 1.0,
+      "key": "S02",
+      "seconds": 2.0,
+      "text": "Demo film live proof closing scene.",
+      "wav_document_id": "01a2a343-5817-721d-925b-2692ca3d6cda",
+      "words": 6,
+      "words_per_second": 6.0
+    }
+  ],
+  "timing_document_id": "01a2a343-8171-7665-b424-bf360ee7f769",
+  "totals": {
+    "duration_seconds": 2.5,
+    "max_scene_words_per_second": 6.0,
+    "scene_count": 2,
+    "seconds": 4.0,
+    "words": 12,
+    "words_per_second": 4.8
+  }
+}

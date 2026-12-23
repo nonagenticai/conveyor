@@ -6,7 +6,7 @@
 //! grade poll and the reject/rerun ladder), because a judge call must never hold a database
 //! transaction and an outage must park the step rather than decide it.
 //!
-//! ⛔ **Only a valid response can reject.** A timeout, a 5xx, a missing `laya.token`, an
+//! ⛔ **Only a valid response can reject.** A timeout, a 5xx, a missing `decision_model.token`, an
 //! unreadable body or a grader failure is an **outage**: the step waits and is retried, and the
 //! reject budget is untouched. Treating an outage as a reject would block a card on a network
 //! blip.
@@ -16,8 +16,8 @@ use std::borrow::Cow;
 
 use conveyor_domain::procedure::{CheckerRule, Inspection};
 
-/// The sealed secret that holds a tenant's laya bearer token.
-pub const LAYA_TOKEN_SECRET: &str = "laya.token";
+/// The sealed secret that holds a tenant's decision-model bearer token.
+pub const LAYA_TOKEN_SECRET: &str = "decision_model.token";
 
 /// The handler service key; `invoke.rs` resolves it to the canonical `decision_model` row
 /// (conveyor#3209 P1), and the legacy `laya` alias normalises to `decision_model`.
@@ -382,7 +382,7 @@ fn wire_output() -> Schema {
 /// `laya.judge` — the estate's TypeSafe AI decision service (SPEC D28).
 ///
 /// It is an **external action**: the engine owns the timeout, the idempotency claim and the audit
-/// row, and the per-tenant bearer comes from the sealed `laya.token` secret named here. A missing
+/// row, and the per-tenant bearer comes from the sealed `decision_model.token` secret named here. A missing
 /// secret is a `503`, which the step executor treats as an outage (wait), never as a rejection.
 fn laya_judge() -> ActionSpec {
     ActionSpec {

@@ -613,10 +613,50 @@ async fn image_gen_is_byo_tenant_row_only() {
     support::unset_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL");
 }
 
-/// @verify=TSVC.REGISTRATION.P1.2 — legacy `inference` / `llm` and `laya` aliases land on the canonical keys, and
-/// decision_model + systemone_jev defaults its model and format.
+/// Non-canonical `llm` / `inference` / `laya` keys are refused as `unknown_service` by every
+/// service action.
+/// @verify=TSVC1.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn legacy_aliases_and_decision_defaults_resolve_to_canonical_rows() {
+async fn non_canonical_keys_are_unknown_service() {
+    let pg = support::Pg::fresh().await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    for key in ["llm", "inference", "laya"] {
+        let write = json!({
+            "service": key,
+            "destination_url": "https://router.example/v1",
+            "provider": "acme",
+            "api_format": "openai_chat",
+            "model": "m",
+            "token": "tok-alias-secret",
+        });
+        for (action, input) in [
+            ("service_endpoint.get", json!({"service": key})),
+            ("service_endpoint.set", write.clone()),
+            ("service_endpoint.delete", json!({"service": key})),
+            ("service_endpoint.test", json!({"service": key})),
+        ] {
+            let (status, body) = running
+                .invoke(action, "dev:alice", input, None, None, None)
+                .await;
+            assert_eq!(status, 422, "{action} {key}: {body}");
+            assert!(
+                body["errors"].as_array().is_some_and(|errors| {
+                    errors.iter().any(|error| {
+                        error["field"] == "service" && error["code"] == "unknown_service"
+                    })
+                }),
+                "{action} {key}: expected unknown_service, got {body}"
+            );
+        }
+    }
+}
+
+/// @verify=TSVC.REGISTRATION.P1.2 — a canonical `decision_model` + `systemone_jev` registration
+/// defaults its model and format.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn decision_defaults_resolve_to_the_canonical_row() {
     let pg = support::Pg::fresh().await;
     let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -626,27 +666,7 @@ async fn legacy_aliases_and_decision_defaults_resolve_to_canonical_rows() {
             "service_endpoint.set",
             "dev:alice",
             json!({
-                "service": "llm",
-                "destination_url": "https://router.example/v1",
-                "provider": "acme",
-                "api_format": "inference_router",
-                "model": "medium",
-                "token": "tok-inference",
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{body}");
-    assert_eq!(body["output"]["service"], "llm_medium");
-
-    let (status, body) = running
-        .invoke(
-            "service_endpoint.set",
-            "dev:alice",
-            json!({
-                "service": "laya",
+                "service": "decision_model",
                 "destination_url": "https://decision.example/v1",
                 "provider": "systemone",
                 "token": "tok-decision",
@@ -660,4 +680,176 @@ async fn legacy_aliases_and_decision_defaults_resolve_to_canonical_rows() {
     assert_eq!(body["output"]["service"], "decision_model");
     assert_eq!(body["output"]["api_format"], "systemone_jev");
     assert_eq!(body["output"]["model"], "jev-latest");
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.get",
+            "dev:alice",
+            json!({"service": "decision_model"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["source"], "tenant");
+    assert_eq!(body["output"]["model"], "jev-latest");
+}
+
+/// A token-required service cannot be saved again without a token after `clear_token` removed the
+/// stored secret; a subsequent token save succeeds.
+/// @verify=TSVC1.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn required_token_is_required_again_after_clear() {
+    let pg = support::Pg::fresh().await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let write = |token: Option<&str>, clear: bool| {
+        let mut body = json!({
+            "service": "llm_large",
+            "destination_url": "https://large.example/v1",
+            "provider": "acme",
+            "api_format": "openai_chat",
+            "model": "large-model",
+        });
+        if let Some(token) = token {
+            body["token"] = json!(token);
+        }
+        if clear {
+            body["clear_token"] = json!(true);
+        }
+        body
+    };
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            write(Some("tok-large-1"), false),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["token_present"], true);
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            write(None, true),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["token_present"], false);
+
+    // clear_token itself stays allowed after the secret is gone.
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            write(None, true),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["token_present"], false);
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            write(None, false),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["errors"].as_array().is_some_and(|errors| {
+            errors
+                .iter()
+                .any(|error| error["field"] == "token" && error["code"] == "token_required")
+        }),
+        "{body}"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            write(Some("tok-large-2"), false),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["token_present"], true);
+    assert_eq!(
+        body["output"]["destination_url"],
+        "https://large.example/v1"
+    );
+}
+
+/// A first save of a required-token service with `clear_token: true` is refused `token_required`:
+/// clearing cannot create a tokenless required-token registration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clear_token_on_a_first_save_does_not_create_a_tokenless_row() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "llm_large",
+                "destination_url": "https://large.example/v1",
+                "provider": "acme",
+                "api_format": "openai_chat",
+                "model": "large-model",
+                "clear_token": true,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["errors"].as_array().is_some_and(|errors| {
+            errors
+                .iter()
+                .any(|error| error["field"] == "token" && error["code"] == "token_required")
+        }),
+        "{body}"
+    );
+
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM tenant_service_endpoint
+          WHERE tenant_id = $1 AND service = 'llm_large'",
+    )
+    .bind(alice.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the refused endpoint row");
+    assert_eq!(rows, 0, "a refused first save writes no endpoint row");
+    let secrets: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = 'llm_large.token'",
+    )
+    .bind(alice.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the refused secret");
+    assert_eq!(secrets, 0, "a refused first save writes no secret");
 }

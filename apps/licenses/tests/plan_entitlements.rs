@@ -214,7 +214,8 @@ async fn migration_adds_entitlements_and_registers_large_model() {
 async fn migration_is_safe_on_a_fresh_database() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("migrate");
-    assert_eq!(applied(&database.pool).await, 6);
+    // 0001 baseline through 0007 byo_mode contract drop.
+    assert_eq!(applied(&database.pool).await, 7);
     assert_entitlements_column(&database.pool).await;
 
     let large_model: i64 =

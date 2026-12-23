@@ -710,7 +710,7 @@ fn naming(step: &str, error: CapabilityError) -> CapabilityError {
 
 /// A hand-written base64 decoder for `Page.captureScreenshot`'s `data` field. The alphabet is the
 /// standard one; padding and whitespace are ignored.
-fn base64_decode(text: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn base64_decode(text: &str) -> Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(text.len() / 4 * 3);
     let mut accumulator: u32 = 0;
     let mut bits: u32 = 0;

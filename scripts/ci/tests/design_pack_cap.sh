@@ -23,7 +23,7 @@ publish=.github/workflows/design-pack-publish.yml
 data_job="$(awk '/^  design-data:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
 surfaces_job="$(awk '/^  design-surfaces:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
 aggregate_job="$(awk '/^  design-pack:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
-pub="$(awk '/^  publish:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$publish")"
+pub="$(awk '/^  design-pack-publish:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$publish")"
 
 # P1: the cap. 30 matches design-pack-publish's job cap and covers the measured 16m14s setup
 # plus the checks, instead of the 20-minute cap that killed three PRs at 20m15s. The parallel

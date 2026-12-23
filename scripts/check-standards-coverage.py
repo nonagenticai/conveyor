@@ -37,10 +37,13 @@ from __future__ import annotations
 
 import argparse
 import ast
+import atexit
 import copy
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any, Callable
@@ -286,8 +289,45 @@ def load_inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], Path]
     )
 
 
+def self_test_snapshot(coverage: dict[str, Any]) -> Path:
+    """A synthetic snapshot carrying every pointer the committed coverage names.
+
+    The self-test must not read the generated design-pack snapshot: `docs/design/data` is a
+    gitignored build output, absent on a clean checkout (the released coverage control turned
+    a clean-checkout test red instead of exercising its own mechanism).
+    """
+    directory = Path(tempfile.mkdtemp(prefix="standards-coverage-"))
+    atexit.register(shutil.rmtree, directory, ignore_errors=True)
+    documents: dict[str, dict[str, Any]] = {}
+    for entry in (coverage.get("entries") or {}).values():
+        source = (entry or {}).get("source") or {}
+        file = source.get("file")
+        pointer = str(source.get("pointer") or "/")
+        if not file or pointer == "/" or not pointer.startswith("/"):
+            continue
+        document = documents.setdefault(str(file), {})
+        parts = [
+            part.replace("~1", "/").replace("~0", "~")
+            for part in pointer[1:].split("/")
+        ]
+        cursor: dict[str, Any] = document
+        for part in parts[:-1]:
+            child = cursor.get(part)
+            if not isinstance(child, dict):
+                child = {}
+                cursor[part] = child
+            cursor = child
+        cursor[parts[-1]] = []
+    for name, document in documents.items():
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(document), encoding="utf-8")
+    return directory
+
+
 def self_test() -> int:
-    coverage, standard, output_standard, snapshot = load_inputs()
+    coverage, standard, output_standard, _pack = load_inputs()
+    snapshot = self_test_snapshot(coverage)
     actions = action_names()
     registry = registry_names(standard)
     clauses = manifest_clauses()

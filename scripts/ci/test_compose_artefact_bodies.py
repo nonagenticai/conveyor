@@ -30,14 +30,21 @@ def case(fn):
     return fn
 
 
-def run(standard: Path, snapshot: Path = SNAPSHOT, out: Path | None = None):
+def run(
+    standard: Path,
+    snapshot: Path = SNAPSHOT,
+    out: Path | None = None,
+    subject_kind: str = "project",
+    subject: str = "PX",
+    category: str = CATEGORY,
+):
     command = [
         sys.executable, str(SCRIPT),
         "--standard", str(standard),
         "--snapshot", str(snapshot),
-        "--category", CATEGORY,
-        "--subject-kind", "project",
-        "--subject", "PX",
+        "--category", category,
+        "--subject-kind", subject_kind,
+        "--subject", subject,
     ]
     if out is not None:
         command += ["--out", str(out)]
@@ -136,6 +143,43 @@ def no_evidence_is_refused() -> None:
     # Every source is optional and resolves to zero rows. The skeleton's intent paragraphs are
     # not evidence: a heading-only body must never become a published artefact.
     assert_refusal(FIX / "no-evidence-standard.json", "NO_EVIDENCE")
+
+
+@case
+def capability_subject_composes_body() -> None:
+    # #3425 / #1213: the generator synthesizes one capability subject whose id and key are the
+    # programme id; a `subject_kind: capability` template must compose instead of refusing
+    # UNKNOWN_SUBJECT.
+    proc = run(
+        FIX / "capability-standard.json",
+        subject_kind="capability",
+        subject="prog-1",
+        category="capability-fixture",
+    )
+    assert proc.returncode == 0, proc.stderr
+    summary = json.loads(proc.stdout)
+    assert summary["schema"] == "artefact-body/v1"
+    assert summary["title"] == "Capability Fixture — Architecture capability — prog-1"
+    assert [heading["heading"] for heading in summary["headings"]] == ["Scope", "Evidence"]
+    assert [source["count"] for source in summary["headings"][0]["sources"]] == [1]
+    assert summary["body"].startswith("# Capability Fixture — Architecture capability — prog-1\n")
+
+
+@case
+def unknown_capability_subject_is_refused() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "summary.json"
+        proc = run(
+            FIX / "capability-standard.json",
+            out=out,
+            subject_kind="capability",
+            subject="no-such-programme",
+            category="capability-fixture",
+        )
+        assert proc.returncode == 2, (proc.returncode, proc.stdout, proc.stderr)
+        error = json.loads(proc.stderr)
+        assert error["code"] == "UNKNOWN_SUBJECT", error
+        assert not out.exists(), "UNKNOWN_SUBJECT wrote a body to --out"
 
 
 @case

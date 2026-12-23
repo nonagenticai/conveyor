@@ -290,7 +290,7 @@ async fn insert_version(
         // declared `timeout_class` resolves here (P5, #2359: fast = 30 s, standard = 300 s,
         // slow = 1,200 s); absent, it falls back to the action's budget, clamped so the tool
         // version never gives up before the destination does (conveyor#3501,
-        // `migrations/0247_tool_timeout_bound_1500.sql`).
+        // `migrations/0269_tool_timeout_bound_1500.sql`).
         let timeout_secs = tool.resolved_timeout_secs(spec.timeout_ms);
         // The declared verification path travels with the tool version (§11.3); a read tool's
         // absent declaration is stored as `{}`, never as JSON null.

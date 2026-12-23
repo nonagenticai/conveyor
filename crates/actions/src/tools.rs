@@ -75,7 +75,7 @@ fn tools_call() -> ActionSpec {
         // A read tool is safe to repeat; a write tool's own idempotency decides, and the caller
         // can supply an `Idempotency-Key` which the engine replays.
         idempotent: false,
-        // A tool version's timeout is 1..=1,500 s (`migrations/0247_tool_timeout_bound_1500.sql`);
+        // A tool version's timeout is 1..=1,500 s (`migrations/0269_tool_timeout_bound_1500.sql`);
         // the dispatcher waits for the longest of them and the destination's own timeout is the
         // narrower one. 1,500 s is the shared image host's full render plus the GPU lock wait and
         // idle-park wake (conveyor#3501), so a default-step `media.generate_image` call is

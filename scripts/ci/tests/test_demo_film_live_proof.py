@@ -52,9 +52,11 @@ print(json.dumps({
 STUB_KUBECTL_TEMPLATE = r'''#!/usr/bin/env python3
 import base64
 import hashlib
+import io
 import json
 import sys
 import uuid
+import zipfile
 from pathlib import Path
 
 CONFIG = __CONFIG__
@@ -92,6 +94,73 @@ def store(state, content_type, data, title=""):
 def output_of(action, payload, state):
     if action == "media.capabilities":
         return {"actions": ["media.verify_recording", "produce.demo_film"]}
+    if action == "produce.blueprints":
+        return {
+            "blueprints": [{
+                "key": "demo_video",
+                "phases": [
+                    {"id": "film_storyboard", "action": "produce.film_storyboard"},
+                    {"id": "vo_pack", "action": "produce.vo_pack"},
+                    {"id": "film_timeline", "action": "produce.film_timeline"},
+                    {"id": "demo_film", "action": "produce.demo_film"},
+                    {"id": "verify_recording", "action": "media.verify_recording"},
+                    {"id": "package", "action": "produce.package"},
+                ],
+            }],
+            "unresolved": [],
+        }
+    if action == "procedures.get":
+        return {
+            "id": "01a2a322-782b-7581-8aec-94d867195c35",
+            "key": payload.get("key"),
+            "status": "published",
+        }
+    if action == "processes.get":
+        return {
+            "id": "01a2a322-4b5e-7863-85d5-c4c15f6f27d2",
+            "key": payload.get("key"),
+            "status": "published",
+            "version": 1,
+            "steps": [{"position": 1}],
+        }
+    if action == "produce.film_storyboard":
+        scenes = [
+            {
+                "id": scene.get("id"),
+                "index": index,
+                "seconds": scene.get("seconds"),
+                "duration_ms": int(round(float(scene.get("seconds") or 0) * 1000)),
+                "kind": scene.get("kind"),
+                "slide": scene.get("slide"),
+                "source": scene.get("source"),
+                "visual": "visual for %s" % scene.get("id"),
+                "on_screen_text": scene.get("on_screen_text") or "",
+                "narration": scene.get("narration") or "",
+            }
+            for index, scene in enumerate(payload.get("scenes") or [])
+        ]
+        patch = CONFIG.get("storyboard_patch") or {}
+        if "scene_ids" in patch:
+            scenes = [s for s in scenes if s.get("id") in patch["scene_ids"]]
+        if "schema" in patch:
+            schema = patch["schema"]
+        else:
+            schema = "film.storyboard/1"
+        storyboard = {
+            "schema": schema,
+            "brief": payload.get("brief"),
+            "target_duration_ms": payload.get("target_duration_ms"),
+            "total_duration_ms": sum(s["duration_ms"] for s in scenes),
+            "scenes": scenes,
+        }
+        raw = json.dumps(storyboard, sort_keys=True).encode("utf-8")
+        doc_id, digest, size = store(state, "application/json", raw, "storyboard")
+        return {
+            "document_id": doc_id,
+            "total_duration_ms": storyboard["total_duration_ms"],
+            "scene_count": len(scenes),
+            "bytes": size,
+        }
     if action == "documents.create":
         data = base64.b64decode(payload.get("content_base64") or "")
         title = payload.get("title") or ""
@@ -227,10 +296,90 @@ def output_of(action, payload, state):
             "sha256": digest,
             "byte_len": size,
         }
+    if action == "produce.package":
+        corpus = state["docs"][payload["selector_corpus_document"]]
+        entries = []
+        zip_buffer = io.BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_STORED) as archive:
+            for key in ("file_map", "shared_files"):
+                for entry in payload.get(key) or []:
+                    doc = state["docs"][entry["document_id"]]
+                    raw = base64.b64decode(doc["content"])
+                    entries.append({
+                        "path": entry["path"],
+                        "document_id": entry["document_id"],
+                        "content_type": doc["content_type"],
+                        "size_bytes": len(raw),
+                        "content_hash": sha256(raw),
+                        "shared": key == "shared_files",
+                    })
+                    archive.writestr(entry["path"], raw)
+        archive_bytes = zip_buffer.getvalue()
+        manifest = {
+            "schema": "conveyor.package/1",
+            "name": payload.get("name"),
+            "version": payload.get("version"),
+            "date": payload.get("date"),
+            "file_map": entries,
+            "shared_files": [e["path"] for e in entries if e["shared"]],
+            "scan": {"findings": [], "scanned_entries": len(entries) + 2},
+        }
+        manifest_raw = json.dumps(manifest, sort_keys=True).encode("utf-8")
+        manifest_id, manifest_hash, manifest_size = store(
+            state, "application/json", manifest_raw, "package manifest"
+        )
+        index_raw = b"# Package index\n"
+        index_id, index_hash, index_size = store(
+            state, "text/markdown", index_raw, "package index"
+        )
+        delivery = {
+            "schema": "conveyor.delivery/1",
+            "source_hash": sha256(manifest_raw),
+            "entries": [{"path": "package-manifest.json"}],
+        }
+        delivery_raw = json.dumps(delivery, sort_keys=True).encode("utf-8")
+        delivery_id, delivery_hash, delivery_size = store(
+            state, "application/json", delivery_raw, "delivery manifest"
+        )
+        zip_id, zip_hash, zip_size = store(
+            state, "application/zip", archive_bytes, "package zip"
+        )
+        out = {
+            "manifest_document_id": manifest_id,
+            "manifest_content_hash": manifest_hash,
+            "index_document_id": index_id,
+            "index_content_hash": index_hash,
+            "zip_document_id": zip_id,
+            "zip_content_hash": zip_hash,
+            "zip_size_bytes": zip_size,
+            "delivery_manifest_document_id": delivery_id,
+            "delivery_source_hash": delivery["source_hash"],
+            "scan_findings": 0,
+        }
+        patch = CONFIG.get("package_patch") or {}
+        for key, value in patch.items():
+            out[key] = value
+        _ = (corpus, manifest_size, index_size, delivery_hash, delivery_size)
+        return out
     raise RuntimeError("stub kubectl: unknown action %r" % (action,))
 
 
 def main(argv):
+    if any("/version" in arg for arg in argv):
+        names = [
+            "produce.film_storyboard", "produce.vo_pack", "produce.film_timeline",
+            "produce.demo_film", "media.verify_recording", "decks.render",
+            "produce.package", "produce.blueprints", "procedures.get", "processes.get",
+            "process_runs.start", "documents.create", "documents.download",
+        ]
+        print(json.dumps({
+            "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
+            "build_time": "2026-12-23T11:31:33Z",
+            "actions": [
+                {"name": name, "version": 1, "kind": "internal"} for name in names
+            ],
+        }))
+        return 0
     if "get" in argv and "pods" in argv:
         print(json.dumps({"items": [{
             "metadata": {"name": "conveyor-0", "creationTimestamp": "2026-12-23T00:00:00Z"},
@@ -370,7 +519,13 @@ class LiveProofTests(unittest.TestCase):
             self.assertFalse((raw / "old.json").exists(), "old raw files are replaced, not mixed")
             expected_raw = {
                 "media_capabilities.json",
+                "version.json",
+                "produce_blueprints.json",
+                "procedures_get.json",
+                "processes_get.json",
                 "fixture_documents.json",
+                "produce_film_storyboard.json",
+                "storyboard_document.json",
                 "produce_vo_pack.json",
                 "produce_film_timeline.json",
                 "timeline_document.json",
@@ -379,6 +534,11 @@ class LiveProofTests(unittest.TestCase):
                 "verification_report.json",
                 "decks_render.json",
                 "deck_document.json",
+                "produce_package.json",
+                "package_manifest.json",
+                "package_index.json",
+                "package_delivery_manifest.json",
+                "package_zip_entries.json",
             }
             self.assertEqual(expected_raw, {p.name for p in raw.iterdir()})
             # The staged live-proof.json and raw/ belong to the same run.
@@ -488,6 +648,48 @@ class LiveProofTests(unittest.TestCase):
                     f"{name}: expected non-zero exit: {result.stdout}{result.stderr}",
                 )
                 self.assertIn("acceptance assertion failed", result.stderr, name)
+                self.assertEqual(snapshot_bundle(case_dir), before, f"{name}: bundle changed")
+                self.assertEqual(
+                    leftover_artifacts(work), [], f"{name}: staging/backup left behind"
+                )
+
+    # @verify=DFFULL-3.1
+    @verify("DFFULL-3.1")
+    def test_dffull_3_1_missing_or_tampered_storyboard_and_package_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            for name, config, expected in (
+                (
+                    "package-scan",
+                    {"package_patch": {"scan_findings": 1}},
+                    "package scan findings 1",
+                ),
+                (
+                    "package-missing-zip",
+                    {"package_patch": {"zip_document_id": None}},
+                    "produce.package returned incomplete ids",
+                ),
+                (
+                    "storyboard-scene",
+                    {"storyboard_patch": {"scene_ids": ["S01"]}},
+                    "storyboard scenes are ['S01']",
+                ),
+            ):
+                case_dir = work / name
+                (case_dir / "raw").mkdir(parents=True)
+                (case_dir / "raw" / "old.json").write_bytes(b'{"old": true}\n')
+                (case_dir / "live-proof.json").write_bytes(
+                    b'{"passed": true, "previous": true}\n'
+                )
+                before = snapshot_bundle(case_dir)
+                stubs = Stubs(work / f"stubs-{name}", config)
+                result = stubs.run(case_dir)
+                self.assertNotEqual(
+                    result.returncode,
+                    0,
+                    f"{name}: expected non-zero exit: {result.stdout}{result.stderr}",
+                )
+                self.assertIn(expected, result.stderr, name)
                 self.assertEqual(snapshot_bundle(case_dir), before, f"{name}: bundle changed")
                 self.assertEqual(
                     leftover_artifacts(work), [], f"{name}: staging/backup left behind"

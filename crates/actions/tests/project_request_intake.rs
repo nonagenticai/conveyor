@@ -2390,3 +2390,41 @@ async fn clarify_raised_by_the_request_owner_is_refused_as_a_self_decision() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["status"], "approved", "{body}");
 }
+
+/// Request classification is seeded open/handover. When `laya.classify` leaves no completed
+/// exchange (no sealed `decision_model.token`), `ladder.evaluate` refuses the unverified call
+/// key `422 laya_call_unverified` and writes no decision row; the caller applies the fail
+/// policy, so the intake still opens for a human to classify.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn create_applies_the_open_handover_policy_when_no_laya_call_completed() {
+    let (pg, running, seeded) = fixture().await;
+    conveyor_store::seed_ladder::seed_decision_policies(&pg.owner, Some("dev-a"))
+        .await
+        .expect("seed the default decision policies");
+    // Deliberately no `decision_model.token`: `laya.classify` answers 503 and leaves no call.
+
+    let (status, body) = create(
+        &running,
+        json!({
+            "external_ref": "no-classify-exchange",
+            "external_origin": "control-plane",
+            "payload": {"title": "Intake"},
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(
+        output(&body)["external_ref"],
+        "no-classify-exchange",
+        "{body}"
+    );
+
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM decision WHERE tenant_id = $1 AND kind = 'request.classify'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count request.classify decisions");
+    assert_eq!(count, 0, "an unrecorded outage writes no decision row");
+}
