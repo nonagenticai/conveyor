@@ -1158,6 +1158,12 @@ fn blog_article_review_and_contract_check_thread_the_dossier() {
     };
     let dossier_ref = serde_json::json!("{{steps.2.output.child_output.dossier.toml}}");
 
+    let contract_input = &step(3).input_template;
+    assert_eq!(
+        contract_input["dossier_toml"], dossier_ref,
+        "contract_build receives the merged dossier bytes for evidence/RQ derivation: {contract_input}"
+    );
+
     let review_article = &step(5).input_template["article"];
     assert_eq!(
         review_article["dossier_toml"], dossier_ref,
