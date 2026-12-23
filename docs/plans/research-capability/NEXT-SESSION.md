@@ -1,118 +1,58 @@
 # Research capability — next session (long-lift lane)
 
-## Session handoff (2026-12-23, session 2 — R14 implemented, validation started)
+## Session handoff (2026-12-23, session 3 — R15 implemented, static-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits
-only (no push, no PR). R14-A (business: `strategy.claim_by_research`, `market-research` pack,
-enriched `business-research` profile), R14-B (AHTAPol: migration 0261, `cost_effectiveness`,
-`budget_impact`, `rate_meta` engines) and R14-C (legal: `research.mapping_get`,
-`research.mapping_for_term`, profile vocabularies, ceiling test) are committed on the lane.
-Static gates green (ledger 257, registry 1342/1237 internal, data architecture 356 tables,
-governance, walk census 89 routes/1342 actions, walk npm 85, early-gate, walk read parity);
-`cargo-guard.py clippy -p conveyor-store -p conveyor-actions -p conveyor-actions-derive
---all-targets -- -D warnings` clean (exit 0).
+only (no push, no PR). R15-A…E are committed on the lane (five commits after `d287d5b640`):
+- **R15-A kernel correctness** — renderer accepts the canonical `locale`/`headings`/`labels` and
+  the legacy `language`/`sections` shapes; seeded templates canonical (Polish headings on HTA);
+  `crates/store/src/research_rights.rs` + `409 rights_denied` at `research.evidence_get` /
+  `research.source_get` / `research.output_compile` / `research.output_export`; analysis and
+  output manifest context (protocol/corpus/profile versions, sources, prompts, supersessions,
+  rights, translation); screening policy binds a sealed corpus version and enforces
+  `max_machine_exclusions` / `max_false_exclusions` / `max_false_exclusion_rate`.
+- **R15-B CS repo evidence** — `research.repo_capture` over `repo_snapshot`/`repo_read` inside
+  the existing `docs/` allow-list; `cs-research` `repo_evidence` schema.
+- **R15-C AHTAPol depth** — `guideline-intelligence` pack + `guideline_extraction` schema;
+  PRISMA identification counts from `research_search_run`; `research.output_signoff` +
+  `research.output_publish` gated on every `publication.signoff` role (human-only; the
+  `legal_governance` role refused `409 position_vacant` while the seat is vacant); bilingual
+  `language`/`translation_status` fields on evidence and claims, rendered in claims/CSV/manifest.
+- **R15-D business and legal** — migration `0262_research_brand_guideline.sql`:
+  `strategy_brand_fact_research` (+ `strategy.brand_fact_cite_research` /
+  `strategy.brand_fact_research`) and `research_guideline` (ordinary, non-canonical;
+  `research.guideline_register` / `research.guideline_get`); profile-scoped mapping
+  method/confidence and jurisdiction/authority_type validation.
+- **R15-E org + toolkit seed** — `seed/organisation.json` positions 4 → 29 (research + AHTAPol
+  seats); one department RACI `A` per research department; `seed/toolkits/research.json` 13 tools
+  + `timeout_class`, still `draft`; `seed/tool_provenance.json` rows.
 
-**Validation findings (fix first in the next session):**
-1. `research_org_template::research_template_lands_in_its_own_industry_departments_over_hta`
-   FAILS: `duplicate key value violates unique constraint "department_tenant_name_key"`
-   (Key (tenant_id, name)=(…, evidence) already exists) — `department` is UNIQUE
-   `(tenant_id, name)` (migrations/0001_platform.sql:68) while the research template expects
-   an `evidence` department per industry; `seed_research_organisation` inserts colliding names.
-   Fix the seed (reuse/place into the existing department, or scope the uniqueness by
-   industry with a migration) so both industries keep their departments per README §4.2.
-2. `research_screening::dedupe_clusters_validate_membership_and_resolutions_supersede` and
-   `flow_counts_equal_the_decision_rows_and_rebuild_identically` FAIL: `permission denied for
-   table research_dedupe_cluster` (42501) — scripts/grants-runtime.sql revokes UPDATE/DELETE on
-   `research_dedupe_cluster` (line 243) while `resolution_resolve_tx` (crates/store/src/
-   research_dedupe.rs:447) writes the resolved cluster; align the resolution path with the
-   append-only grant (write only `research_dedupe_resolution`, or relax the cluster lifecycle
-   columns) and re-run.
-3. `research_legal::a_terminology_mapping_is_proposed_accepted_and_immutable` was reported
-   "running for over 60 seconds" and the suite hung (stopped after 46 min with the test binary
-   still alive). Run it alone with `cargo-guard.py test -p conveyor-store --test integration --
-   --exact research_legal::a_terminology_mapping_is_proposed_accepted_and_immutable
-   --nocapture`; confirm whether it deadlocks on its own `dup_tx`/approval path or waits on a
-   DB lock; fix; add a timeout guard if it is a test-only lock.
-4. All new R14 store tests passed: `research_consumers::reverse_lookup_lists_strategy_claims_
-   with_approval_and_evidence_filter`, `research_legal::a_mapping_is_read_by_term_and_claim_
-   with_state`, `research_legal::legal_profile_vocabularies_and_mapping_kind_ceiling`,
-   `research_profiles::business_profile_enables_market_research_and_experiment_outcome`,
-   `research_analysis::analysis_methods_include_the_healthcare_engines_with_numeric_tolerance`
-   and `research_pack` (8-pack catalogue). The actions suites (strategy_capability,
-   research_analysis_engines, research_mapping, research_pack, research_search, research_tools,
-   research_compat, research_governance, registry, parity_http_mcp, process_catalogue) were
-   NOT run yet.
-5. Not done: `served-spec.lock.json` regeneration (84 R13 + 3 R14 new actions; build the server
-   binary through cargo-guard, then `bash scripts/ci/served-spec-lock.sh --binary <path>
-   --write`), `python3 -I scripts/ci/walk-grounding-check.py --actions --served
-   served-spec.lock.json`, `bash scripts/ci/gate-affected.sh`.
+**Static gates at HEAD:** fmt, migration ledger 258, registry invariants 1348, data architecture
+358 tables, data governance, agent wiring + self-test, walk coverage 89 routes / 1348 actions
+(0 gaps, self-test 0 failing), walk grounding 0 unmapped, ui-parity, apps/walk npm tests 85/85,
+early-gate, T14 toolkit-gate self-test. **No Rust compile, no test run, no
+`served-spec.lock.json` regeneration this session (owner decision: static-only).**
 
-## Next session — deliver the whole research capability in this one worktree
-
-Owner direction: implement everything still unbuilt locally in `.worktrees/research-capability`
-(no push, no PR; static gates after each slice; local commit each slice).
-
-### Phase 0 — make the lane green (must finish before new slices)
-1. Fix finding 1 (department uniqueness vs research template) with the minimal honest change:
-   inspect `seed_research_organisation` in crates/store/src/seed_organisation.rs (department
-   upsert) and the org seed loader; prefer reusing an existing department of the same name
-   when the tenant already has one, and keep the two-industry expectation in the test only
-   where the README requires it. Commit the fix + test.
-2. Fix finding 2 (dedupe cluster 42501): align `resolution_resolve_tx` with the append-only
-   grants or grant the one lifecycle column the resolution needs; keep the table
-   append-only otherwise. Commit.
-3. Fix finding 3 (mapping test hang/timeout); commit.
-4. Run the full research store suite and the action suites listed in finding 4 (sequential,
-   via cargo-guard); fix every red in lane code. Run the org/seed suites (`organisation`,
-   `s07_seed`, `seed_organisation_limits`, `process_seed`). Record non-lane reds honestly.
-5. Regenerate `served-spec.lock.json` (needs built `conveyor` server binary), add the new
-   research/strategy action grants to `docs/evidence/walk-action-map.json`, run
-   `walk-grounding-check.py --actions --served served-spec.lock.json`, then
-   `bash scripts/ci/gate-affected.sh`. Commit the validation fixes + lock.
-
-### Phase 1 — R15 slices (gap analysis 2026-12-23; all unblocked statically)
-- **R15-A kernel correctness** — (a) align seeded profile templates with the output renderer
-  (`sections`/`language` in seed_organisation.rs :860-865, :978-987, :1136-1152, :1252-1260 vs
-  `headings`/`labels`/`locale` in crates/store/src/research_output.rs:253-275,1176-1193) —
-  new profile versions or a renderer accepting both; (b) rights enforcement at read/display/
-  export (`research.output_export` crates/actions/src/research.rs:10535, corpus reads) using
-  the evidence/source rights snapshots; (c) manifest §4.6 fields (protocol/corpus/profile/
-  schema/template versions, source retrieval metadata, prompt/model versions, supersession
-  links) in research_analysis.rs:339-358 and research_output.rs:1516-1539; (d) screening
-  auto-exclusion policy: bind a locked validation set and enforce thresholds/stopping rule
-  (research_screening.rs:1328-1362 is shape-only today).
-- **R15-B CS repo evidence** — new composite `research.repo_capture` materialising
-  `research.repo_snapshot`/`research.repo_read` (integrations/research_evidence.rs:1019-1092)
-  into a hash-pinned `document` + `research_source` + `research_evidence` with commit/blob/
-  content-hash locator and rights snapshot; starts under the existing `docs/` allow-list
-  (widening that allow-list is an owner/security decision); CS template headings/labels.
-- **R15-C AHTAPol depth** — enable the `guideline-intelligence` pack and add a
-  `guideline_extraction` schema in the `ahtapol-hta` profile (ordinary guideline sources only;
-  canonical recommendations/provisions stay ADR-gated); tie PRISMA identification counts in
-  `research.flow` (research_screening.rs:1694-1875) to `research_search_run`; per-role
-  sign-off gates for `publication.signoff` at `research.output_publish` (the legal-governance
-  sign-off stays behind the vacant seat); bilingual review fields (`languages`,
-  translation status) stored and surfaced.
-- **R15-D business + legal inside the gate** — append-only brand-fact↔research citation link
-  (new migration + validation/read actions, modelled on `strategy_claim_research`); validate
-  sources/claims/mappings against the pinned profile's `terminology_bindings.jurisdictions`/
-  `authority_types` and make the mapping method/confidence range profile-scoped (today fixed
-  0..1, crates/actions/src/research.rs:8204-8235); ordinary (non-canonical) guideline registry
-  for legal research.
-- **R15-E org + toolkit seed completion** — seed positions/RACI/chain-of-command for the
-  research jobs beyond the four existing rows and for AHTAPol research seats (README §4.2
-  table); enrich `seed/toolkits/research.json` (descriptions, repo/compat entries) and
-  `seed/tool_provenance.json`; the toolkit stays draft (publication needs a deployment live
-  probe — blocked here).
-
-### Phase 2 — final local validation and PR readiness
-- Static gates after each slice; clippy clean; research suites; org/seed suites; served-spec
-  lock regenerated after every action addition; walk grounding `--actions`; gate-affected.sh.
-- Still closed by owner/ADR (never implement): canonical regulatory model/actions
-  (`research.regulation_lookup`, `research.recommendation_compare`), legal-governance seat
-  holder, `apps/scientific` retirement, blog ledger unification, widening the repo `docs/`
-  allow-list, toolkit publication.
-- Push and the single PR happen only when the owner asks for the deep-validation/PR step.
+**Still queued for the deep-validation session (not yet run):**
+1. The three Phase 0 failures from session 2 remain unfixed/unverified:
+   `research_org_template::research_template_lands_in_its_own_industry_departments_over_hta`
+   (department uniqueness collision), two `research_screening` dedupe-cluster 42501 failures
+   (grants vs `resolution_resolve_tx`) and the `research_legal` terminology-mapping test hang.
+   Note: the R15-E test `research_org_template::research_template_seats_and_raci_cover_every_department`
+   and the updated `organisation.rs` AHTAPol count (33) also wait for a real run; the old count
+   (19) did not include the HTA `legal_governance_owner` seat and would already have been red.
+2. Compile everything and run the research store + actions suites:
+   `research_output`, `research_analysis`, `research_screening`, `research_compat`,
+   `research_consumers`, `research_legal`, `research_org_template`, `organisation`, plus the
+   action suites `research_profile_schema`, `research_repo_capture`, `research_compat`,
+   `strategy_capability`, `research_tools`, `registry`, `parity_http_mcp`.
+3. `served-spec.lock.json` is stale: 14 new actions since R14 (`research.repo_capture`,
+   `research.output_signoff`, `research.guideline_register`, `research.guideline_get`,
+   `strategy.brand_fact_cite_research`, `strategy.brand_fact_research` + the R14 + R13 set —
+   registry now 1348 actions). Build the server binary, run
+   `bash scripts/ci/served-spec-lock.sh --binary <path> --write`, then
+   `python3 -I scripts/ci/walk-grounding-check.py --actions --served served-spec.lock.json`.
+4. `bash scripts/ci/gate-affected.sh`; then (only when the owner asks) the single PR.
 
 ---
 

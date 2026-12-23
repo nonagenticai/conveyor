@@ -765,6 +765,88 @@ Owner decisions at pickup: all three domains in one session; deep validation of 
 
 ---
 
+## R15 — Kernel correctness, CS repo capture, AHTAPol depth, business/legal, org+toolkit seed
+
+**Status (2026-12-23 session 3): R15-A…E implemented on `lane/research-capability`, committed
+locally; static gates green; no compile, no test run, no `served-spec.lock.json` regeneration
+(owner decision: static-only; the queued validation items stay in `NEXT-SESSION.md`).**
+
+- **R15-A kernel correctness** — the renderer accepts the canonical `locale`/`headings`/`labels`
+  template shape and the legacy `language` + `sections` (object map or editorial array) shape;
+  the seeded profile templates declare the canonical shape (Polish headings/labels on the HTA
+  templates). Content rights (`crates/store/src/research_rights.rs`): an explicit `display: false`
+  refuses `research.evidence_get` / `research.source_get` and `research.output_compile` (`409
+  rights_denied`), an explicit `export: false` / `display: false` / `restricted` display class
+  refuses `research.output_export` (`409 rights_denied`); reads keep returning the rights
+  snapshot and the restricted class stays readable on the gated read API. Analysis and output
+  manifests carry the pinned context (protocol/corpus/profile versions, source retrieval
+  metadata + rights, proposal models/prompt versions, supersession links, profile languages +
+  template locale) via `ManifestContext` / `OutputManifestContext`. Screening auto-exclusion
+  policy: a `validation_set.corpus_version_id` must name a sealed corpus version (same project),
+  `monitoring.max_machine_exclusions` stops machine exclusions (`409
+  screening_policy_stopping_rule_reached`) and `error_thresholds.max_false_exclusions` /
+  `max_false_exclusion_rate` count machine exclusions a human later overrode (`409
+  screening_policy_threshold_exceeded`).
+- **R15-B CS repo evidence** — `research.repo_capture` (registry 1342 → 1343) composes
+  `research.repo_snapshot` / `research.repo_read` inside the existing `docs/` allow-list and
+  materialises each matched file as a hash-pinned `document` + `research_source` +
+  `research_evidence` with a `<commit>:<path>` locator and rights snapshot; a path outside the
+  allow-list or a protocol version of another project is `422`; `cs-research` adds the
+  `repo_evidence` extraction schema.
+- **R15-C AHTAPol depth** — `ahtapol-hta` enables `guideline-intelligence` and the
+  `guideline_extraction` schema; `research.flow` ties the PRISMA identification counts to the
+  protocol version's `research_search_run` rows (`records_identified_search|other`,
+  `search_runs`, `search_hits`); per-role publication sign-off: `research.output_signoff`
+  (registry 1343 → 1344) opens one human-only `research.output.signoff` approval per role the
+  pinned profile declares in `publication.signoff`, bound to the exact compiled artifact hash,
+  and `research.output_publish` refuses `409 research_signoff_missing` until every role signed
+  (the `legal_governance` role stays behind the vacant seat — `409 position_vacant` at decide);
+  bilingual review fields: `language` + `translation_status` validated (profile `languages`,
+  closed status vocabulary) and recorded in `meta`, rendered into the artifact claims and CSV
+  columns, and framed in the output manifest's `translation` block.
+- **R15-D business and legal inside the gate** — migration `0262_research_brand_guideline.sql`:
+  `strategy_brand_fact_research` (append-only brand-fact ↔ accepted research claim link,
+  modelled on `strategy_claim_research`) with `strategy.brand_fact_cite_research` /
+  `strategy.brand_fact_research` (registry 1344 → 1346; walk exemptions), and
+  `research_guideline` (ordinary, non-canonical guideline registry; `canonicity` pinned to
+  `ordinary`) with `research.guideline_register` / `research.guideline_get` (registry 1346 →
+  1348). The pinned profile's `terminology_bindings` scope the legal vocabulary: claim `meta`
+  jurisdiction / authority_type, mapping `method` and `confidence` range
+  (`min_confidence`..`max_confidence`) and the guideline jurisdiction / authority type are
+  validated against it; the denylist stays in force.
+- **R15-E org and toolkit seed** — `seed/organisation.json` positions 4 → 29: a vacant seat for
+  every research job (15) and for the fourteen AHTAPol research jobs; `seed_research_governance`
+  seeds one department-scoped RACI `A` for each of the six research departments naming its lead
+  seat (`research_lead`, `information_specialist`, `systematic_reviewer`, `methodologist`,
+  `legal_analyst`, `publication_manager`); `seed/toolkits/research.json` gains `timeout_class`
+  on every tool and the `repo_capture`, `guideline_register`, `output_signoff` tools (10 → 13,
+  stays `draft`); `seed/tool_provenance.json` gains the three `tool:research.*` rows.
+- Derived artefacts regenerated: migration ledger 258, registry 1348, data architecture 358
+  tables, walk census 89 routes / 1348 actions, web/walk surfaces, ui-parity.
+
+**Acceptance.**
+- `@verify=R15.1` template shapes, rights predicates and refusals, manifest context, screening
+  policy binding and threshold/stopping-rule enforcement —
+  `crates/store/tests/research_output.rs`, `crates/store/tests/research_analysis.rs`,
+  `crates/store/tests/research_screening.rs`, `crates/store/tests/research_compat.rs`,
+  `crates/actions/tests/research_compat.rs`.
+- `@verify=R15.2` `research.repo_capture` materialises the two `docs/` registers at the pinned
+  commit and refuses a path outside `docs/` or a protocol version of another project —
+  `crates/actions/tests/research_repo_capture.rs`.
+- `@verify=R15.3` `research.flow` search-run identification counts, sign-off roles gate
+  publication (legal-governance seat vacant), bilateral review fields render —
+  `crates/store/tests/research_screening.rs`, `crates/store/tests/research_output.rs`,
+  `crates/actions/tests/research_profile_schema.rs`.
+- `@verify=R15.4` brand-fact citation link (accepted-only, append-only) and the ordinary
+  guideline registry + profile-scoped mapping vocabulary —
+  `crates/store/tests/research_consumers.rs`, `crates/actions/tests/strategy_capability.rs`,
+  `crates/actions/tests/research_profile_schema.rs`.
+- `@verify=R15.5` research seats and department RACI in the seed, AHTAPol seats, the draft
+  thirteen-tool research toolkit — `crates/store/tests/research_org_template.rs`,
+  `crates/actions/tests/research_tools.rs`.
+
+---
+
 ## Open questions (defaults recorded at capture)
 
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the

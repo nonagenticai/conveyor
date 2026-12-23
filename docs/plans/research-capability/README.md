@@ -146,7 +146,13 @@ retention/rights policy).
 5. **Pinned and reproducible.** Protocol version, corpus version, profile version, method/engine,
    tool versions, prompt versions, input hashes and artefact hashes are pinned in a run manifest.
 6. **Rights ≠ entitlement.** Content rights (store/process/display/export/redistribute) are recorded
-   on every source and checked at retrieval, display and export.
+   on every source and checked at retrieval, display and export. R15-A makes the check explicit
+   (`crates/store/src/research_rights.rs`): the kernel refuses only on an explicit denial — an
+   explicit `display: false` refuses `research.evidence_get` / `research.source_get` and
+   `research.output_compile` (`409 rights_denied`); an explicit `export: false` or `display:
+   false`, or the `restricted` display class, refuses `research.output_export` (`409
+   rights_denied`); a restricted-class record stays readable on the gated `research:read` API
+   and carries its rights snapshot.
 7. **The ceiling is configuration.** Interpretation ceilings, auto-exclusion and approval policies
    are tenant rows; the default is human.
 8. **No second store.** Search/graph projections rebuild from conveyor rows; no graph database and
@@ -335,7 +341,9 @@ the manifest is a projection over them.
   adds the reverse read `strategy.claim_by_research` (strategy claims citing a research claim,
   with their approval state), the `market-research` capability pack and the enriched
   `business-research` profile (marketing/sales question and outcome fields, `experiment_outcome`
-  extraction schema).
+  extraction schema). R15-D adds the brand-fact citation link `strategy_brand_fact_research`
+  (append-only; `strategy.brand_fact_cite_research` / `strategy.brand_fact_research`) modelled
+  on `strategy_claim_research`.
 - **Blog** — **not** part of the research capability (owner decision 2026-12-22): blogs, videos
   and other artefacts are *outputs* of research; the blog evidence ledger (0167) stays the blog's
   own ledger and no unification with the research ledger is done.
@@ -349,7 +357,12 @@ the manifest is a projection over them.
 - **AHTAPol** — profile `ahtapol-hta` over the kernel: PICOTS, PRISMA, RoB, GRADE, AGREE,
   economic-model requirements, Polish report templates, terminology bindings, bilingual review,
   sign-off gates. R14-B adds the `cost_effectiveness`, `budget_impact` and `rate_meta`
-  deterministic analysis engines to the `ahtapol-hta` profile. The `apps/scientific`
+  deterministic analysis engines to the `ahtapol-hta` profile. R15-C enables the
+  `guideline-intelligence` pack and `guideline_extraction` schema, ties the PRISMA
+  identification counts to the executed `research_search_run` rows, gates
+  `research.output_publish` on the profile's `publication.signoff` roles (`research.output_signoff`,
+  human-only; the legal-governance role stays behind the vacant seat) and records the bilingual
+  review fields (`language`, `translation_status`) on evidence and claims. The `apps/scientific`
   evidence-review contract is **kept and enhanced** (owner
   decision 2026-12-22, never retired) and mapped onto the research primitives in
   `SCIENTIFIC-COMPAT.md`; R12 closed the remaining four `partial` families (`stages`,
@@ -362,9 +375,13 @@ the manifest is a projection over them.
   guideline registry and terminology broker re-homed as gated primitives/packs. R14-C adds the
   mapping reads `research.mapping_get` / `research.mapping_for_term` and the profile's closed
   jurisdiction and authority-type vocabularies; acceptance stays on the human-only claim gate
-  and the seat stays vacant.
+  and the seat stays vacant. R15-D registers the ordinary (non-canonical) guideline registry
+  `research_guideline` (`research.guideline_register` / `research.guideline_get`, canonicity
+  pinned to `ordinary`) and validates claim/mapping/guideline jurisdiction, authority type,
+  mapping method and confidence range against the pinned profile's `terminology_bindings`.
 - **CS** — literature and experiment tracking (analysis runs, formal verification via lean4, repos
-  via `research.repo_*`).
+  via `research.repo_*`). R15-B adds `research.repo_capture`, materialising matched `docs/`
+  files at a pinned commit into `document` + `research_source` + `research_evidence`.
 
 ### 4.8 Non-goals and boundaries
 
