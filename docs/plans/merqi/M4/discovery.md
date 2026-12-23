@@ -13,7 +13,7 @@ live_status: live-pending
 # M4 acceptance — target discovery and enrichment (M4.1)
 
 Status: locally built source, preflight pending, live-pending. The discovery recording action
-family, migration, store, prepared procedure definition, tests and static harness exist as
+family, migration, store, seeded procedure definition, tests and static harness exist as
 local source in this repository; their compile/runtime verdict belongs to preflight/CI and is
 not claimed here. No live discovery run, card, evidence or client read-back is claimed; every
 live clause is marked live-pending.
@@ -52,9 +52,10 @@ Feature: A target is discovered, enriched and recorded as typed cards
       tenant
 
   @verify=DISC.3
-  Scenario: the prepared discovery procedure names only registered actions and closed schemas
-    Given the prepared discovery procedure definition under docs/plans/merqi/M4/
-    When the definition and the discovery action schemas are inspected
+  Scenario: the seeded discovery procedure names only registered actions and closed schemas
+    Given the seeded discovery procedure row in seed/content-produce-procedures.json and the
+      definition under docs/plans/merqi/M4/
+    When the seed row, the definition and the discovery action schemas are inspected
     Then every step names a registered action (research.web_capture, analyse.site,
       discovery.record)
     And the discovery.record input schema is closed to its declared fields
@@ -72,14 +73,16 @@ Feature: A target is discovered, enriched and recorded as typed cards
   (`crates/actions/src/sales_pipeline.rs`, `migrations/0247_sales_pipeline.sql`). The M4 design
   (`docs/plans/merqi/M4/architecture-design.md`) fixes that the discovery procedure assembles
   these existing actions and introduces no second scraper, analysis service, queue or client.
-- **Prepared procedure definition (seed wiring owned by the main thread).**
-  `docs/plans/merqi/M4/discovery-procedure.json` is the prepared definition for the procedure
+- **Seeded procedure definition.** `docs/plans/merqi/M4/discovery-procedure.json` (status
+  `seeded`) and `seed/content-produce-procedures.json` (`procedures` row
+  `merqi.marketing.target_discovery`) carry the same definition for the procedure
   `merqi.marketing.target_discovery`: step 1 `research.web_capture` captures the target page as
   an evidence document, step 2 `analyse.site` analyses that stored evidence with the stated
   intent, and step 3 `discovery.record` records the typed cards citing the evidence document.
   It also names the related existing actions (`webscraper.scrape_url|scrape_bulk`,
-  `company.create`, `contact.create`, `lead.capture`) and their roles. No `seed/**` file was
-  edited; the main-thread integration pass wires this definition into the process seed.
+  `company.create`, `contact.create`, `lead.capture`) and their roles. The look-up-first
+  content-procedure seed (`crates/store/src/process_seed.rs`) installs the row per tenant as a
+  published SOP and matching published process, idempotently; no new migration is required.
 - **The missing recording step is the local `discovery.*` family.**
   `crates/actions/src/discovery.rs` registers `discovery.record` (write, `cards:write`),
   `discovery.get` and `discovery.list` (read, `cards:read`), all `kind = "internal"`,
@@ -108,15 +111,16 @@ Feature: A target is discovered, enriched and recorded as typed cards
 - **Store and tests.** `crates/store/src/discovery.rs` holds the tenant-bound insert/get/list
   queries; `crates/actions/tests/discovery.rs` binds `@verify=DISC.1`–`@verify=DISC.3`
   (happy path with typed cards/sources/links/read-back/append-only, fail-closed refusals and
-  tenant scoping, closed schemas plus the prepared definition naming registered actions).
+  tenant scoping, closed schemas, the seeded procedure definition naming registered actions,
+  and the published SOP/process created by the content-procedure seed).
   `scripts/ci/tests/merqi_discovery.sh` is the offline static harness for `DISC.1`–`DISC.3`
-  with negative fixtures.
+  with negative fixtures, including the seeded row.
 
 ## Definition of Ready (INVEST)
 
 | Criterion | Evidence |
 |---|---|
-| Independent | New modules `crates/actions/src/discovery.rs`, `crates/store/src/discovery.rs`, migration 0261 and the prepared definition; no peer-owned file edited |
+| Independent | New modules `crates/actions/src/discovery.rs`, `crates/store/src/discovery.rs`, migration 0261, the seeded `merqi.marketing.target_discovery` row in `seed/content-produce-procedures.json` and the definition |
 | Negotiable | The outcome (typed cards with sources, closed kinds, fail-closed refusals) is fixed; step wiring and presentation are settled at delivery |
 | Valuable | Removes the M4.1 gap: a target profile's discovery is recorded as typed cards with sources from existing captured evidence and visible from the campaign record |
 | Estimable | Baseline, files and verify commands are named (`bash scripts/ci/tests/merqi_discovery.sh`, `cargo test -p conveyor-actions --test integration discovery` via preflight) |
@@ -142,6 +146,8 @@ compilation and no live run are claimed.
 - `docs/plans/merqi/M2/architecture-design.md`
 - `docs/plans/merqi/M4/architecture-design.md`
 - `docs/plans/merqi/M4/discovery-procedure.json`
+- `seed/content-produce-procedures.json`
+- `crates/store/src/process_seed.rs`
 - `crates/actions/src/discovery.rs`
 - `crates/store/src/discovery.rs`
 - `crates/actions/tests/discovery.rs`
@@ -157,9 +163,10 @@ compilation and no live run are claimed.
 
 ## Evidence status
 
-The discovery action family, store queries, migration table, prepared procedure definition,
-tests and static harness exist as local source in the repository. Their compile and runtime
-verdict belongs to preflight/CI and is not claimed here. The discovery harness
+The discovery action family, store queries, migration table, seeded procedure definition
+(`seed/content-produce-procedures.json` row `merqi.marketing.target_discovery`), tests and
+static harness exist as local source in the repository. Their compile and runtime verdict
+belongs to preflight/CI and is not claimed here. The discovery harness
 (`bash scripts/ci/tests/merqi_discovery.sh`) is static source-reading only. No live target
 discovery, card, evidence or client read-back was produced for this record.
 
@@ -170,4 +177,4 @@ discovery, card, evidence or client read-back was produced for this record.
 | A live target-profile discovery run records company and contact cards with typed fields and sources in a deployed tenant | live-pending |
 | The run and its evidence are visible in both deployed clients (operator app and walk Portfolio & plan destinations) | live-pending |
 | Enrichment proceeds only within the recorded consent, suppression and licence/budget gates on a live deployment | live-pending |
-| The prepared discovery procedure is seeded as a database-resident process row and runs end to end on a deployed build | live-pending |
+| The seeded discovery procedure is published as a database-resident procedure/process row in a deployed tenant and runs end to end | live-pending |

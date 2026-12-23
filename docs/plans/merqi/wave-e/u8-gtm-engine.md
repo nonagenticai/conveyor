@@ -97,8 +97,9 @@ Still absent or designed after the local build-out below:
 `gtm.measurement_record`; source-complete integration tests are in
 `crates/actions/tests/gtm.rs` and the offline harness is
 `scripts/ci/tests/merqi_wave_e_gtm.sh`. The engine pins the one canonical published procedure key
-`gtm.loop` (tenant A runs first; client tenants reuse the same key and template — each tenant
-materialises its own RLS-scoped `procedure` row, no per-tenant fork), records steps
+`gtm.loop` (tenant A runs first; client tenants reuse the same key and template seeded in
+`seed/content-produce-procedures.json` — each tenant materialises its own RLS-scoped `procedure`
+row and matching process row from that template, no per-tenant fork), records steps
 only from real successful `action_invocation` rows whose action the stage accepts, requires an
 approved strategy set (its governed document active and published, and every claim and the brand
 identity satisfying the canonical approval holds: approved version, canonical gate target and
@@ -127,9 +128,12 @@ verification remains pending; no live run is claimed.
 - **Order:** tenant A (conveyor) is the first proving ground (ruling 27); client tenants reuse
   the same procedure afterwards; U8 follows the Wave D proof.
 - **Canonical procedure and stages (local build-out):** one canonical procedure key `gtm.loop`
-  and one canonical procedure template (tenant A first; every client tenant materialises its own
-  tenant-scoped `procedure` row under RLS from the same key and template; no per-tenant forked
-  procedure) with stages
+  and one canonical procedure template seeded in `seed/content-produce-procedures.json`
+  (`procedures` row `gtm.loop`, seven steps, one per stage: `strategy.set_get`,
+  `research.web_capture`, `produce.brief`, `site.plan`, `lead.capture`, `lead.handover`,
+  `analyse.site`; tenant A first; every client tenant materialises its own tenant-scoped
+  `procedure` row under RLS from the same key and template; no per-tenant forked procedure) with
+  stages
   `strategy → research → content_plan → placement → demand → handover → diagnostics`; the stage
   vocabulary has no sales stage.
 
@@ -229,8 +233,8 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7`
   verification remains pending.
 - **Seed output-standard gap (closed 2026-12-22):** `seed/output-standard.json` carries the
   `go-to-market`, BMC and operating-model categories since 2026-12-22 (grounded templates,
-  `due: false`, no live rows); this build-out did not edit the seed (see Pending owner/peer
-  coordination below).
+  `due: false`, no live rows); this build-out edited only its own `gtm.loop` procedure template
+  row in `seed/content-produce-procedures.json` (see Pending owner/peer coordination below).
 
 ## Live-pending
 
@@ -259,13 +263,16 @@ database row was written.
   `gtm.*` invocation, procedure row, cadence or measurement exists.
 - `seed/output-standard.json` was not edited by this build-out; the
   `go-to-market`/BMC/operating-model categories landed separately on 2026-12-22 as templates only,
-  and no live output is claimed.
+  and no live output is claimed. The only seed edit is the canonical `gtm.loop` procedure
+  template row in `seed/content-produce-procedures.json`; no live procedure or process row is
+  claimed from it.
 
 ## Local implementation (landed locally; preflight pending)
 
 | Surface | Local artefact |
 |---|---|
 | Migration | `migrations/0249_gtm_engine.sql` — `gtm_plan`, `gtm_cadence`, `gtm_run`, `gtm_run_step`, `gtm_measurement`; ENABLE + FORCE RLS and `tenant_isolation` on every table; tenant-composite plan anchors and `gtm_run` cadence/run FKs; canonical `procedure_key = 'gtm.loop'`; one measurement per `(tenant_id, action_invocation_id)`; no sales stage; expand-only / forward-only |
+| Seed template | `seed/content-produce-procedures.json` — `procedures` row `gtm.loop`, seven computed steps in canonical stage order (`strategy`, `research`, `content_plan`, `placement`, `demand`, `handover`, `diagnostics`), installed per tenant as a published SOP and matching published process by the look-up-first content-procedure seed |
 | Store | `crates/store/src/gtm.rs` — tenant-bound plan, cadence, run, step, invocation-proof and measurement queries; `strategy_set_approval_tx` mirrors the canonical strategy approval holds |
 | Actions | `crates/actions/src/gtm.rs` — `gtm.plan_create`, `gtm.plan_get`, `gtm.plan_list`, `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`, `gtm.run_start`, `gtm.run_get`, `gtm.run_list`, `gtm.run_step`, `gtm.run_complete`, `gtm.run_fail`, `gtm.campaign_create`, `gtm.measurement_record`; `gtm.plan_create` and `gtm.run_start` refuse an unapproved set before any write |
 | Tests | `crates/actions/tests/gtm.rs` — source-complete WVE.7.1–WVE.7.8 tests including approval-holds drift and cross-run duplicate measurement (runtime pending preflight) |
@@ -274,8 +281,9 @@ database row was written.
 
 Behaviour guaranteed in source:
 
-- the one canonical published procedure key and template is `gtm.loop`; each tenant materialises
-  its own RLS-scoped `procedure` row from the same key and template (no per-tenant fork);
+- the one canonical published procedure key and template is `gtm.loop`, seeded in
+  `seed/content-produce-procedures.json`; each tenant materialises its own RLS-scoped `procedure`
+  row (and matching process row) from the same key and template (no per-tenant fork);
   `gtm.plan_create` and `gtm.run_start` refuse without an approved strategy set (published
   governed document, and claims and brand identity satisfying the canonical approval holds:
   matching `approved_version`, canonical gate target and deciding approval, and a still-active
@@ -309,6 +317,11 @@ Behaviour guaranteed in source:
 - **Registry/migration mirrors (landed `d89a876a4b`):** the `pub mod gtm;` lines, the migration
   ledger entry, the merged-test module line and the served-spec/action registry mirrors landed in
   `d89a876a4b`; preflight/compile verification remains pending.
+- **Seed template (closed):** the canonical `gtm.loop` procedure template now lives in
+  `seed/content-produce-procedures.json` (`procedures` row `gtm.loop`, seven steps in canonical
+  stage order); the look-up-first content-procedure seed installs it as a published SOP and
+  matching published process per tenant with no new migration. The tests assert the template's
+  stages/actions and that a fresh tenant publishes it.
 
 ## Delivery item (BDD)
 
@@ -386,7 +399,7 @@ Feature: the GTM engine runs a governed strategy-to-proof loop on existing conve
 | Negotiable | Outcome fixed by WVE.7.1–WVE.7.8; implementation settled as a governed loop over existing strategy/research/analyse/produce/site/blog/lead/campaign actions with no second registry, procedure store or CRM |
 | Valuable | One governed strategy → campaign → measurement loop for conveyor's own GTM (tenant A), reusable by client tenants, with ruling 26 boundary and no Python port |
 | Estimable | Baseline is the shipped strategy/campaign/lead/procedure/run primitives; files, tables, actions and local acceptance commands are named above |
-| Small | One work package (WP-E3), local source build-out only; no live writes, no GitHub writes, no seed edits |
+| Small | One work package (WP-E3), local source build-out only; no live writes, no GitHub writes; one seed row (the `gtm.loop` procedure template in `seed/content-produce-procedures.json`) |
 | Testable | Each scenario carries `@verify=WVE.7.<n>`; source-complete tests in `crates/actions/tests/gtm.rs`; offline harness `scripts/ci/tests/merqi_wave_e_gtm.sh` |
 
 ### Definition of Done (per scenario)
@@ -396,7 +409,7 @@ Feature: the GTM engine runs a governed strategy-to-proof loop on existing conve
 | WVE.7.1 | Loop start/step/complete + measurement actions and gtm_run/gtm_run_step/gtm_measurement tables; source test `gtm_loop_closes_strategy_to_measurement` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.1` | exit 0 (local static harness); Rust runtime pending preflight |
 | WVE.7.2 | Approved strategy set + published COA gate + `realises` trace link in `gtm.campaign_create`; source test `gtm_campaign_requires_approved_strategy_and_published_coa` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.2` | exit 0 (local static harness); Rust runtime pending preflight |
 | WVE.7.3 | Handover stage accepts only `lead.handover`; no sales stage/action in migration or actions; source test `gtm_handover_stops_at_manual_sales` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.3` | exit 0 (local static harness); Rust runtime pending preflight |
-| WVE.7.4 | One canonical `GTM_LOOP_PROCEDURE_KEY = "gtm.loop"` + DB CHECK; source test `tenant_a_first_and_client_tenant_reuses_procedure` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.4 | One canonical `GTM_LOOP_PROCEDURE_KEY = "gtm.loop"` + DB CHECK; seeded `gtm.loop` template in `seed/content-produce-procedures.json`; source tests `tenant_a_first_and_client_tenant_reuses_procedure`, `gtm_loop_procedure_template_is_seeded_in_the_content_seed`, `seeded_gtm_loop_template_publishes_for_a_tenant` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4` | exit 0 (local static harness); Rust runtime pending preflight |
 | WVE.7.5 | No python/legacy reference; research/claim actions in the stage map; source test `gtm_engine_has_no_python_marketing_port_dependency` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5` | exit 0 (local static harness); Rust runtime pending preflight |
 | WVE.7.6 | Unanchored/unanchored-mismatch/unapproved refusals; no approval writes; source test `gtm_fails_closed_and_never_self_approves` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6` | exit 0 (local static harness); Rust runtime pending preflight |
 | WVE.7.7 | `Cron::parse`/`next_after` cadence; invocation-backed step checks + stage order; source test `gtm_cadence_and_step_are_governed` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.7` | exit 0 (local static harness); Rust runtime pending preflight |

@@ -13,7 +13,9 @@
 //! @verify=WVE.7.3 the engine stops at qualification and handover: one handover record for the
 //!                    manual sales process and no sales pipeline step (ruling 26).
 //! @verify=WVE.7.4 tenant A (conveyor) runs first and client tenants reuse the same canonical
-//!                    `gtm.loop` procedure; no per-tenant forked procedure exists.
+//!                    `gtm.loop` procedure template seeded in
+//!                    `seed/content-produce-procedures.json`; no per-tenant forked procedure
+//!                    exists.
 //! @verify=WVE.7.5 archived Python marketing/sales/growth are not ported; no runtime dependency
 //!                    exists and the engine rebuilds research and claims on conveyor actions.
 //! @verify=WVE.7.6 the GTM engine fails closed on unanchored/unapproved anchors and never
@@ -354,6 +356,36 @@ async fn publish_gtm_procedure(running: &support::Running, token: &str) -> Uuid 
         .await;
     assert_eq!(status, 200, "procedures.publish: {body}");
     id
+}
+
+/// The committed canonical `gtm.loop` procedure template from the content-procedure seed.
+fn gtm_loop_template() -> Value {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let path = format!("{root}/../../seed/content-produce-procedures.json");
+    let raw = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
+    let document: Value =
+        serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {path}: {error}"));
+    let mut rows = Vec::new();
+    for section in ["stages", "procedures"] {
+        let entries = document[section]
+            .as_array()
+            .unwrap_or_else(|| panic!("{section} is an array in {path}"));
+        for row in entries {
+            if row["key"] == json!(GTM_PROCEDURE_KEY) {
+                rows.push((section, row.clone()));
+            }
+        }
+    }
+    assert_eq!(
+        rows.len(),
+        1,
+        "the canonical gtm.loop procedure template appears exactly once in {path}"
+    );
+    assert_eq!(
+        rows[0].0, "procedures",
+        "the canonical gtm.loop template lives in the procedures array"
+    );
+    rows[0].1.clone()
 }
 
 /// Compose, approve and publish a source page through the real document actions.
@@ -1436,6 +1468,132 @@ async fn tenant_a_first_and_client_tenant_reuses_procedure() {
         )
         .await;
     assert_eq!(status, 404, "{refused}");
+}
+
+/// @verify=WVE.7.4
+#[test]
+fn gtm_loop_procedure_template_is_seeded_in_the_content_seed() {
+    let template = gtm_loop_template();
+    assert_eq!(template["title"], json!(GTM_PROCEDURE_TITLE));
+    assert_eq!(template["description"], json!(GTM_PROCEDURE_DESCRIPTION));
+    let steps = template["steps"]
+        .as_array()
+        .expect("the seeded gtm.loop template has steps");
+    assert_eq!(
+        steps.len(),
+        conveyor_actions::gtm::GTM_STAGES.len(),
+        "the seeded template carries one step for each canonical GTM stage"
+    );
+    let registry = conveyor_actions::registry::registry();
+    for (index, stage) in conveyor_actions::gtm::GTM_STAGES.iter().enumerate() {
+        let step = &steps[index];
+        assert_eq!(
+            step["stage"],
+            json!(*stage),
+            "step {} carries its canonical stage: {step}",
+            index + 1
+        );
+        let action = step["action"]
+            .as_str()
+            .unwrap_or_else(|| panic!("step {} action in {step}", index + 1));
+        assert!(
+            registry.get(action).is_some(),
+            "the seeded gtm.loop template names a registered action: {action}"
+        );
+        assert!(
+            conveyor_actions::gtm::stage_accepts_action(stage, action),
+            "the {stage} stage accepts the seeded action {action}"
+        );
+        assert!(
+            !action.contains("sales."),
+            "the seeded gtm.loop template has no sales action: {action}"
+        );
+        assert!(
+            step["input_template"].is_object(),
+            "step {} carries an input template: {step}",
+            index + 1
+        );
+        assert!(
+            step["acceptance_criteria"]
+                .as_array()
+                .is_some_and(|items| !items.is_empty()),
+            "step {} carries acceptance criteria: {step}",
+            index + 1
+        );
+        assert!(
+            step["outputs"]
+                .as_array()
+                .is_some_and(|items| !items.is_empty()),
+            "step {} names its outputs: {step}",
+            index + 1
+        );
+    }
+    assert!(
+        !steps.iter().any(|step| step["stage"] == json!("sales")),
+        "no sales stage exists in the seeded gtm.loop template (ruling 26)"
+    );
+}
+
+/// @verify=WVE.7.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_gtm_loop_template_publishes_for_a_tenant() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary the content seed installs alongside");
+    let counts = conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("the content-procedure seed applies");
+    assert!(
+        counts.sops > 0 && counts.processes > 0,
+        "the seed created procedure and process rows: {counts:?}"
+    );
+    let template = gtm_loop_template();
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the seeded gtm.loop check");
+    let sop =
+        conveyor_store::procedure::published_by_key_tx(&mut tx, seeded.tenant, GTM_PROCEDURE_KEY)
+            .await
+            .expect("resolve the published gtm.loop SOP")
+            .expect("the seeded gtm.loop SOP is published");
+    assert_eq!(sop.status, "published");
+    assert_eq!(sop.key, GTM_PROCEDURE_KEY);
+    assert_eq!(sop.title, text(&template, "title"));
+    let process =
+        conveyor_store::process::published_by_key_tx(&mut tx, seeded.tenant, GTM_PROCEDURE_KEY)
+            .await
+            .expect("resolve the published gtm.loop process")
+            .expect("the seeded gtm.loop process is published");
+    assert_eq!(process.status, "published");
+    let steps = conveyor_store::process::list_steps_tx(&mut tx, seeded.tenant, process.id)
+        .await
+        .expect("list the seeded gtm.loop process steps");
+    let template_steps = template["steps"].as_array().expect("template steps");
+    assert_eq!(steps.len(), template_steps.len());
+    let actions: Vec<String> = steps
+        .iter()
+        .map(|step| step.action.clone().unwrap_or_default())
+        .collect();
+    let template_actions: Vec<String> = template_steps
+        .iter()
+        .map(|step| {
+            step["action"]
+                .as_str()
+                .unwrap_or_else(|| panic!("template step action in {step}"))
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(
+        actions, template_actions,
+        "the seeded gtm.loop process carries the template steps in order"
+    );
+    assert!(
+        steps.iter().all(|step| step.procedure_id.is_some()),
+        "every seeded gtm.loop step binds a published SOP"
+    );
+    tx.commit().await.expect("commit the seeded gtm.loop check");
 }
 
 // ── WVE.7.5 ─────────────────────────────────────────────────────────────────────────────

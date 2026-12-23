@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # WP-M4.1 — target discovery/enrichment recording: migration 0261, discovery.* actions, store,
-# prepared procedure definition, tests and docs.
+# seeded procedure definition, tests and docs.
 #
 # Run from anywhere in the repository:
 #   bash scripts/ci/tests/merqi_discovery.sh DISC.1
@@ -31,13 +31,14 @@
 #                 evidence/category check dropped, consent rule dropped, tenant scope dropped,
 #                 store path dropped, trace link dropped, scope lightened, refusal test dropped)
 #                 are refused.
-# @verify=DISC.3 docs record the local discovery recording build, the prepared procedure
-#                 definition (registered actions research.web_capture/analyse.site/
-#                 discovery.record, no-bought-lists and evidence-required rules) with BDD story,
-#                 Gherkin DISC.1-3 and every live clause live-pending (no live discovery claim);
-#                 negative fixtures (dropped @verify tag, live-pending upgraded, dropped story/
-#                 action/migration/table/definition mention, definition rule or step tampered)
-#                 are refused.
+# @verify=DISC.3 docs record the local discovery recording build, the seeded procedure
+#                 definition (seed/content-produce-procedures.json row plus
+#                 docs/plans/merqi/M4/discovery-procedure.json; registered actions
+#                 research.web_capture/analyse.site/discovery.record, no-bought-lists and
+#                 evidence-required rules) with BDD story, Gherkin DISC.1-3 and every live clause
+#                 live-pending (no live discovery claim); negative fixtures (dropped @verify tag,
+#                 live-pending upgraded, dropped story/action/migration/table/definition mention,
+#                 definition rule or step tampered, seed row or step tampered) are refused.
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 set -euo pipefail
@@ -71,11 +72,12 @@ TESTS = "crates/actions/tests/discovery.rs"
 DESIGN = "docs/plans/merqi/M4/architecture-design.md"
 NOTE = "docs/plans/merqi/M4/discovery.md"
 DEF = "docs/plans/merqi/M4/discovery-procedure.json"
+SEED = "seed/content-produce-procedures.json"
 
 REQUIRED_FILES = {
     "DISC.1": [MIGRATION, FOLLOWUP],
     "DISC.2": [ACTIONS, STORE, TESTS],
-    "DISC.3": [DESIGN, NOTE, DEF],
+    "DISC.3": [DESIGN, NOTE, DEF, SEED],
 }
 
 EXPECTED_DISCOVERY_COLUMNS = [
@@ -471,7 +473,9 @@ def test_problems(text):
         ("relrowsecurity", "tests must assert RLS is enabled"),
         ("relforcerowsecurity", "tests must assert RLS is forced"),
         ("conveyor_actions::registry::registry()", "tests must inspect the closed input schema"),
-        ("discovery-procedure.json", "tests must inspect the prepared procedure definition"),
+        ("discovery-procedure.json", "tests must inspect the seeded procedure definition"),
+        ("content-produce-procedures.json", "tests must inspect the seeded procedure row"),
+        ("process_seed::apply_all", "tests must assert the seeded procedure publishes"),
         ("crm_company", "tests must assert the crm_company typed card"),
         ("crm_contact", "tests must assert the crm_contact typed card"),
         ("contact_company_link", "tests must assert the typed contact-company link"),
@@ -509,7 +513,8 @@ def note_problems(text):
         ("research.web_capture", "documentation must name research.web_capture"),
         ("analyse.site", "documentation must name analyse.site"),
         ("webscraper.scrape_url", "documentation must name the existing webscraper action"),
-        ("discovery-procedure.json", "documentation must name the prepared procedure definition"),
+        ("discovery-procedure.json", "documentation must name the seeded procedure definition"),
+        ("seed/content-produce-procedures.json", "documentation must name the seeded procedure row"),
         ("evidence", "documentation must record the evidence requirement"),
         ("bought", "documentation must state the no-bought-lists rule"),
     ):
@@ -557,6 +562,10 @@ def definition_problems(text):
         data = json.loads(text)
     except Exception as exc:
         return [f"{DEF} is not valid JSON: {exc}"]
+    if data.get("status") != "seeded":
+        problems.append(
+            f"{DEF} status must be seeded once the procedure is in the process seed"
+        )
     procedure = data.get("procedure", {})
     if procedure.get("key") != "merqi.marketing.target_discovery":
         problems.append(
@@ -567,11 +576,11 @@ def definition_problems(text):
     for expected in EXPECTED_STEPS:
         if expected not in actions:
             problems.append(
-                f"{DEF} prepared procedure must name action {expected}"
+                f"{DEF} seeded procedure must name action {expected}"
             )
     if len(actions) != len(EXPECTED_STEPS):
         problems.append(
-            f"{DEF} prepared procedure must carry exactly the steps {EXPECTED_STEPS}"
+            f"{DEF} seeded procedure must carry exactly the steps {EXPECTED_STEPS}"
         )
     related = [
         entry.get("action")
@@ -600,8 +609,87 @@ def definition_problems(text):
     for kind in ("web_capture", "research_evidence", "site_analysis", "consent_record"):
         if kind not in kinds:
             problems.append(f"{DEF} closed_source_kinds must include {kind}")
-    if "no_seed_edit" not in rules:
-        problems.append(f"{DEF} rules must record the no_seed_edit handoff")
+    if not isinstance(rules.get("seed_wiring"), str) or not rules["seed_wiring"].strip():
+        problems.append(
+            f"{DEF} rules must record the seed_wiring that installs the content-procedure row"
+        )
+    if "no_seed_edit" in rules:
+        problems.append(f"{DEF} rules must not keep the no_seed_edit handoff")
+    return problems
+
+
+def seed_problems(text):
+    problems = []
+    if not text.strip():
+        return [f"{SEED} is empty"]
+    try:
+        document = json.loads(text)
+    except Exception as exc:
+        return [f"{SEED} is not valid JSON: {exc}"]
+    rows = []
+    for section in ("stages", "procedures"):
+        for row in document.get(section, []):
+            if isinstance(row, dict) and row.get("key") == "merqi.marketing.target_discovery":
+                rows.append((section, row))
+    if len(rows) != 1:
+        problems.append(
+            f"{SEED} must carry the merqi.marketing.target_discovery row exactly once "
+            f"(found {len(rows)})"
+        )
+        return problems
+    section, row = rows[0]
+    if section != "procedures":
+        problems.append(
+            f"{SEED} merqi.marketing.target_discovery must live in the procedures array"
+        )
+    steps = row.get("steps", [])
+    actions = [step.get("action") for step in steps if isinstance(step, dict)]
+    if actions != EXPECTED_STEPS:
+        problems.append(
+            f"{SEED} target discovery steps must be {EXPECTED_STEPS} in order (got {actions})"
+        )
+    if not isinstance(row.get("title"), str) or not row["title"].strip():
+        problems.append(f"{SEED} target discovery row must carry a title")
+    if not isinstance(row.get("description"), str) or not row["description"].strip():
+        problems.append(f"{SEED} target discovery row must carry a description")
+    for index, step in enumerate(steps):
+        if not isinstance(step, dict):
+            continue
+        if not isinstance(step.get("input_template"), dict):
+            problems.append(
+                f"{SEED} target discovery step {index + 1} must carry an input_template"
+            )
+        if not isinstance(step.get("inspection"), dict) or not step.get("inspection"):
+            problems.append(
+                f"{SEED} target discovery step {index + 1} must carry an inspection"
+            )
+        if not isinstance(step.get("acceptance_criteria"), list) or not step.get("acceptance_criteria"):
+            problems.append(
+                f"{SEED} target discovery step {index + 1} must carry acceptance_criteria"
+            )
+        if not isinstance(step.get("outputs"), list) or not step.get("outputs"):
+            problems.append(
+                f"{SEED} target discovery step {index + 1} must name its outputs"
+            )
+    if len(steps) == 3:
+        if steps[1].get("input_template", {}).get("document_id") != "{{steps.1.output.document_id}}":
+            problems.append(
+                f"{SEED} target discovery step 2 must read steps.1.output.document_id"
+            )
+        step3 = steps[2].get("input_template", {})
+        for field in (
+            "campaign_id",
+            "icp_profile_id",
+            "board_id",
+            "list_id",
+            "owner_id",
+            "companies",
+            "contacts",
+        ):
+            if field not in step3:
+                problems.append(
+                    f"{SEED} target discovery step 3 must pass {field}"
+                )
     return problems
 
 
@@ -642,6 +730,7 @@ def base_errors(data):
         note_problems(data[NOTE])
         + design_problems(data[DESIGN])
         + definition_problems(data[DEF])
+        + seed_problems(data[SEED])
     )
 
 
@@ -1006,24 +1095,52 @@ else:
         ),
         (
             "definition capture step replaced",
-            "prepared procedure must name action research.web_capture",
+            "seeded procedure must name action research.web_capture",
             replace_in(DEF, '"action": "research.web_capture"', '"action": "unknown.action"'),
         ),
         (
             "definition analyse step removed",
-            "prepared procedure must name action analyse.site",
+            "seeded procedure must name action analyse.site",
             replace_in(DEF, '"action": "analyse.site"', '"action": "analyse.unknown"'),
         ),
         (
-            "definition seed handoff note removed",
-            "no_seed_edit handoff",
-            replace_in(DEF, '"no_seed_edit":', '"seed_done":'),
+            "definition seed wiring note removed",
+            "seed_wiring",
+            replace_in(DEF, '"seed_wiring":', '"seed_pending":'),
+        ),
+        (
+            "definition seeded status reverted",
+            "status must be seeded",
+            replace_in(
+                DEF,
+                '"status": "seeded"',
+                '"status": "prepared-for-seed-coordination"',
+            ),
+        ),
+        (
+            "seed discovery procedure key changed",
+            "merqi.marketing.target_discovery row",
+            replace_in(
+                SEED,
+                '"key": "merqi.marketing.target_discovery"',
+                '"key": "merqi.marketing.removed"',
+            ),
+        ),
+        (
+            "seed discovery step action changed",
+            "target discovery steps must be",
+            replace_in(
+                SEED,
+                '"action": "discovery.record"',
+                '"action": "unknown.action"',
+            ),
         ),
     ]
     summary = (
-        "docs and the prepared procedure definition record the local discovery recording build, "
-        "registered action steps, closed sources/no-bought-lists/evidence rules, BDD story and "
-        "Gherkin DISC.1-3 with every live clause live-pending"
+        "docs and the seeded procedure definition record the local discovery recording build, "
+        "the content-procedure seed row, registered action steps, closed "
+        "sources/no-bought-lists/evidence rules, BDD story and Gherkin DISC.1-3 with every live "
+        "clause live-pending"
     )
 
 problems, refused = check_fixtures(fixtures)

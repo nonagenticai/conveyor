@@ -27,9 +27,10 @@
 #                 fixtures (injected sales.advance, dropped sales_transition assertion) are
 #                 refused.
 # @verify=WVE.7.4 tenant A (conveyor) runs first and client tenants reuse the one canonical
-#                 `gtm.loop` procedure key and template (each tenant materialises its own
+#                 `gtm.loop` procedure key and template seeded in
+#                 `seed/content-produce-procedures.json` (each tenant materialises its own
 #                 RLS-scoped row); no per-tenant fork; negative fixtures (mutated canonical key,
-#                 mutated constant) are refused.
+#                 mutated constant, mutated orphaned seeded template) are refused.
 # @verify=WVE.7.5 archived Python marketing/sales/growth are not ported; no runtime dependency
 #                 exists and the engine rebuilds research and claims on conveyor actions;
 #                 negative fixtures (injected python reference, dropped research stage token) are
@@ -61,6 +62,7 @@ run_check() {
   local tag="$1"
   if ! python3 -I - "$tag" <<'PY'
 import copy
+import json
 import re
 import sys
 from pathlib import Path
@@ -76,6 +78,17 @@ ACTIONS = "crates/actions/src/gtm.rs"
 TESTS = "crates/actions/tests/gtm.rs"
 DOC = "docs/plans/merqi/wave-e/u8-gtm-engine.md"
 HARNESS = "scripts/ci/tests/merqi_wave_e_gtm.sh"
+SEED = "seed/content-produce-procedures.json"
+
+GTM_STAGE_ORDER = [
+    "strategy",
+    "research",
+    "content_plan",
+    "placement",
+    "demand",
+    "handover",
+    "diagnostics",
+]
 
 TABLES = ["gtm_plan", "gtm_cadence", "gtm_run", "gtm_run_step", "gtm_measurement"]
 EXPECTED_ACTIONS = [
@@ -138,10 +151,133 @@ DOC_FORBIDDEN_LIVE = [
 
 def load():
     texts = {}
-    for rel in (MIGRATION, STORE, ACTIONS, TESTS, DOC):
+    for rel in (MIGRATION, STORE, ACTIONS, TESTS, DOC, SEED):
         path = ROOT / rel
         texts[rel] = path.read_text(encoding="utf-8") if path.is_file() else None
     return texts
+
+
+def stage_accepts_action(stage, action):
+    if stage == "strategy":
+        return action in ("strategy.set_get", "strategy.claim_use")
+    if stage == "research":
+        return (
+            action.startswith("research.")
+            or action.startswith("webscraper.")
+            or action
+            in (
+                "analyse.site",
+                "analyse.content",
+                "analyse.app",
+                "analyse.icp",
+                "analyse.brand",
+                "analyse.assess",
+                "analyse.design_tokens",
+                "analyse.environment",
+            )
+        )
+    if stage == "content_plan":
+        return action.startswith(
+            (
+                "produce.",
+                "decks.",
+                "blog.",
+                "media.",
+                "storyboards.",
+                "narration.",
+                "music.",
+                "captions.",
+            )
+        )
+    if stage == "placement":
+        return action.startswith("site.") or action in (
+            "blog.publish",
+            "blog.verify_start",
+            "blog.verify_retrieval",
+            "blog.pr_status",
+            "documents.create",
+        )
+    if stage == "demand":
+        return action in (
+            "campaign.create",
+            "gtm.campaign_create",
+            "lead.capture",
+            "lead.intake",
+            "lead.qualify",
+            "email.send",
+        )
+    if stage == "handover":
+        return action == "lead.handover"
+    if stage == "diagnostics":
+        return action.startswith("analyse.")
+    return False
+
+
+def seed_template_problems(text):
+    if text is None or not text.strip():
+        return [f"{SEED}: missing or empty canonical procedure template file"]
+    try:
+        document = json.loads(text)
+    except Exception as exc:
+        return [f"{SEED}: is not valid JSON: {exc}"]
+    rows = []
+    for section in ("stages", "procedures"):
+        for row in document.get(section, []):
+            if isinstance(row, dict) and row.get("key") == "gtm.loop":
+                rows.append((section, row))
+    if len(rows) != 1:
+        return [
+            f"{SEED}: the canonical gtm.loop procedure template must appear exactly once "
+            f"(found {len(rows)})"
+        ]
+    section, row = rows[0]
+    problems = []
+    if section != "procedures":
+        problems.append(f"{SEED}: gtm.loop template must live in the procedures array")
+    if not isinstance(row.get("title"), str) or not row["title"].strip():
+        problems.append(f"{SEED}: gtm.loop template must carry a title")
+    if not isinstance(row.get("description"), str) or not row["description"].strip():
+        problems.append(f"{SEED}: gtm.loop template must carry a description")
+    steps = row.get("steps", [])
+    if not isinstance(steps, list) or len(steps) != len(GTM_STAGE_ORDER):
+        problems.append(
+            f"{SEED}: gtm.loop template must carry {len(GTM_STAGE_ORDER)} steps "
+            f"(got {len(steps) if isinstance(steps, list) else 0})"
+        )
+        steps = steps if isinstance(steps, list) else []
+    stages = [step.get("stage") for step in steps if isinstance(step, dict)]
+    if stages != GTM_STAGE_ORDER:
+        problems.append(
+            f"{SEED}: gtm.loop template stages must be {GTM_STAGE_ORDER} (got {stages})"
+        )
+    for index, step in enumerate(steps):
+        if not isinstance(step, dict):
+            problems.append(f"{SEED}: gtm.loop step {index + 1} must be an object")
+            continue
+        action = step.get("action")
+        if not isinstance(action, str) or not action.strip():
+            problems.append(f"{SEED}: gtm.loop step {index + 1} must name an action")
+            continue
+        stage = step.get("stage")
+        if not isinstance(stage, str) or not stage_accepts_action(stage, action):
+            problems.append(
+                f"{SEED}: gtm.loop step {index + 1} action {action!r} is not accepted by stage {stage!r}"
+            )
+        if action.startswith("sales."):
+            problems.append(
+                f"{SEED}: gtm.loop step {index + 1} must not name a sales action {action!r}"
+            )
+        if not isinstance(step.get("input_template"), dict):
+            problems.append(f"{SEED}: gtm.loop step {index + 1} must carry an input_template")
+        if not isinstance(step.get("acceptance_criteria"), list) or not step.get("acceptance_criteria"):
+            problems.append(
+                f"{SEED}: gtm.loop step {index + 1} must carry acceptance_criteria"
+            )
+        if not isinstance(step.get("outputs"), list) or not step.get("outputs"):
+            problems.append(f"{SEED}: gtm.loop step {index + 1} must name its outputs")
+    if "sales" in stages:
+        problems.append(f"{SEED}: gtm.loop template must not carry a sales stage (ruling 26)")
+    return problems
 
 
 def common_problems(t):
@@ -155,6 +291,7 @@ def common_problems(t):
     actions = t[ACTIONS]
     tests = t[TESTS]
     doc = t[DOC]
+    seed = t[SEED]
 
     # ── migration ─────────────────────────────────────────────────────────────────────
     if "Expand-only" not in migration or "Forward only" not in migration:
@@ -265,9 +402,18 @@ def common_problems(t):
     for needle in ("lead_handover", "sales_transition", "trace_link", "action_invocation"):
         if needle not in tests:
             problems.append(f"{TESTS}: tests do not cover {needle!r}")
+    for needle in (
+        "gtm_loop_procedure_template_is_seeded_in_the_content_seed",
+        "seeded_gtm_loop_template_publishes_for_a_tenant",
+    ):
+        if needle not in tests:
+            problems.append(f"{TESTS}: test {needle} is missing")
+
+    # ── seeded canonical procedure template ─────────────────────────────────────────────
+    problems.extend(seed_template_problems(seed))
 
     # ── doc ───────────────────────────────────────────────────────────────────────────
-    for rel in (MIGRATION, STORE, ACTIONS, TESTS, HARNESS):
+    for rel in (MIGRATION, STORE, ACTIONS, TESTS, HARNESS, SEED):
         if rel not in doc:
             problems.append(f"{DOC}: local build-out does not name {rel}")
     if "live-pending" not in doc:
@@ -349,6 +495,10 @@ def scenario_problems(tag, t):
             problems.append(f"{MIGRATION}: gtm_run procedure_key must be CHECKed canonical")
         if "per-tenant fork" not in doc and "per-tenant forked" not in doc:
             problems.append(f"{DOC}: WVE.7.4 must record no per-tenant forked procedure")
+        if "seed/content-produce-procedures.json" not in doc:
+            problems.append(f"{DOC}: WVE.7.4 must record the seeded canonical gtm.loop template")
+        if "gtm_loop_procedure_template_is_seeded_in_the_content_seed" not in tests:
+            problems.append(f"{TESTS}: WVE.7.4 must assert the seeded gtm.loop template")
     elif tag == "WVE.7.5":
         lower = actions.lower()
         for forbidden in ("python", "merqi_site", "archived_python", "growth_application"):
@@ -498,6 +648,30 @@ def fixture_mutations(tag):
                     ),
                 ),
                 "procedure_key",
+            ),
+            (
+                "mutated seeded gtm.loop template key",
+                lambda t: t.__setitem__(
+                    SEED,
+                    t[SEED].replace(
+                        '"key": "gtm.loop"',
+                        '"key": "gtm.loop.client"',
+                        1,
+                    ),
+                ),
+                "gtm.loop procedure template",
+            ),
+            (
+                "seeded gtm.loop step action not accepted by stage",
+                lambda t: t.__setitem__(
+                    SEED,
+                    t[SEED].replace(
+                        '"action": "lead.handover",\n          "stage": "handover"',
+                        '"action": "sales.advance",\n          "stage": "handover"',
+                        1,
+                    ),
+                ),
+                "not accepted by stage",
             ),
         ]
     if tag == "WVE.7.5":

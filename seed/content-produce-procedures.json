@@ -4883,6 +4883,241 @@
           "stage": null
         }
       ]
+    },
+    {
+      "key": "merqi.marketing.target_discovery",
+      "title": "Target discovery and enrichment",
+      "description": "Discover and enrich one target from a target profile: capture the target page as evidence with the existing scraper-backed research action, analyse the captured evidence with the existing site analysis action, then record the typed company/contact cards with their cited evidence sources through discovery.record.",
+      "serves": [],
+      "steps": [
+        {
+          "action": "research.web_capture",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the target page is captured as an active tenant evidence document"
+          ],
+          "outputs": [
+            "document_id",
+            "title",
+            "links",
+            "word_count",
+            "fetched_at",
+            "text_sha256"
+          ],
+          "input_template": {
+            "url": "{{run.inputs.url}}"
+          },
+          "stage": null
+        },
+        {
+          "action": "analyse.site",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the captured evidence document is analysed for the stated intent"
+          ],
+          "outputs": [
+            "url",
+            "findings",
+            "summary"
+          ],
+          "input_template": {
+            "document_id": "{{steps.1.output.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "intent": "{{run.inputs.intent}}"
+          },
+          "stage": null
+        },
+        {
+          "action": "discovery.record",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "every recorded company and contact cites an active tenant evidence document"
+          ],
+          "outputs": [
+            "id",
+            "company_count",
+            "contact_count",
+            "payload"
+          ],
+          "input_template": {
+            "campaign_id": "{{run.inputs.campaign_id}}",
+            "icp_profile_id": "{{run.inputs.icp_profile_id}}",
+            "board_id": "{{run.inputs.board_id}}",
+            "list_id": "{{run.inputs.list_id}}",
+            "owner_id": "{{run.inputs.owner_id}}",
+            "companies": "{{run.inputs.companies}}",
+            "contacts": "{{run.inputs.contacts}}"
+          },
+          "stage": null
+        }
+      ]
+    },
+    {
+      "key": "gtm.loop",
+      "title": "GTM engine loop",
+      "description": "Governed strategy-to-proof loop over existing conveyor actions",
+      "serves": [],
+      "steps": [
+        {
+          "action": "strategy.set_get",
+          "stage": "strategy",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the approved strategy set is read with its claims and brand identity"
+          ],
+          "outputs": [
+            "id",
+            "subject",
+            "title",
+            "document_id",
+            "claims",
+            "brand_identity"
+          ],
+          "input_template": {
+            "strategy_set_id": "{{run.inputs.strategy_set_id}}"
+          }
+        },
+        {
+          "action": "research.web_capture",
+          "stage": "research",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the target page is captured as an active tenant evidence document"
+          ],
+          "outputs": [
+            "document_id",
+            "title",
+            "links",
+            "word_count",
+            "fetched_at",
+            "text_sha256"
+          ],
+          "input_template": {
+            "url": "{{run.inputs.url}}"
+          }
+        },
+        {
+          "action": "produce.brief",
+          "stage": "content_plan",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the brief names a title, an objective and at least one key message"
+          ],
+          "outputs": [
+            "title",
+            "objective",
+            "audience",
+            "key_messages",
+            "tone",
+            "success_criteria"
+          ],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}"
+          }
+        },
+        {
+          "action": "site.plan",
+          "stage": "placement",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the site plan is deterministic and names every page target"
+          ],
+          "outputs": [
+            "site",
+            "plan_sha",
+            "pages"
+          ],
+          "input_template": {
+            "site": "{{run.inputs.site}}",
+            "pages": "{{run.inputs.pages}}"
+          }
+        },
+        {
+          "action": "lead.capture",
+          "stage": "demand",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the inbound lead is captured as a typed lead card with its source"
+          ],
+          "outputs": [
+            "capture_id",
+            "card_id",
+            "address",
+            "source",
+            "deduplicated"
+          ],
+          "input_template": {
+            "address": "{{run.inputs.lead_address}}",
+            "source": "{{run.inputs.source}}"
+          }
+        },
+        {
+          "action": "lead.handover",
+          "stage": "handover",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the qualified, consented lead is handed to a named active owner for manual sales"
+          ],
+          "outputs": [
+            "handover_id",
+            "card_id",
+            "owner_id",
+            "score",
+            "band"
+          ],
+          "input_template": {
+            "card_id": "{{run.inputs.lead_card_id}}",
+            "owner_id": "{{run.inputs.owner_id}}"
+          }
+        },
+        {
+          "action": "analyse.site",
+          "stage": "diagnostics",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the diagnostics report over the captured evidence closes publish to proof"
+          ],
+          "outputs": [
+            "url",
+            "findings",
+            "summary"
+          ],
+          "input_template": {
+            "document_id": "{{steps.2.output.document_id}}",
+            "url": "{{run.inputs.url}}"
+          }
+        }
+      ]
     }
   ],
   "families": [

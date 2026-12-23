@@ -14,10 +14,12 @@
 //!                 source, the target profile mismatches the campaign, the attributes use a
 //!                 reserved key, or the run is empty; foreign campaigns/profiles/records are
 //!                 refused 404.
-//! @verify=DISC.3 the input schemas are closed and the prepared procedure definition under
-//!                 `docs/plans/merqi/M4/discovery-procedure.json` names only registered
-//!                 actions (`research.web_capture`, `analyse.site`, `discovery.record`) and
-//!                 keeps the no-bought-list rule explicit.
+//! @verify=DISC.3 the input schemas are closed, the seeded procedure definition
+//!                 (`docs/plans/merqi/M4/discovery-procedure.json` and the
+//!                 `seed/content-produce-procedures.json` row `merqi.marketing.target_discovery`)
+//!                 names only registered actions (`research.web_capture`, `analyse.site`,
+//!                 `discovery.record`), keeps the no-bought-list rule explicit, and the
+//!                 content-procedure seed publishes its SOP and process.
 
 use crate::support;
 
@@ -1212,7 +1214,7 @@ fn discovery_schemas_are_closed_and_the_prepared_procedure_uses_registered_actio
         "discovery.get input schema: {get_schema}"
     );
 
-    // The prepared procedure definition names only actions the compiled registry resolves.
+    // The seeded procedure definition names only actions the compiled registry resolves.
     let root = env!("CARGO_MANIFEST_DIR");
     let path = format!("{root}/../../docs/plans/merqi/M4/discovery-procedure.json");
     let raw = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
@@ -1221,7 +1223,7 @@ fn discovery_schemas_are_closed_and_the_prepared_procedure_uses_registered_actio
     let steps = definition["procedure"]["steps"]
         .as_array()
         .expect("procedure steps");
-    assert!(!steps.is_empty(), "the prepared procedure has steps");
+    assert!(!steps.is_empty(), "the seeded procedure has steps");
     let mut actions = Vec::new();
     for step in steps {
         let action = step["action"]
@@ -1229,7 +1231,7 @@ fn discovery_schemas_are_closed_and_the_prepared_procedure_uses_registered_actio
             .unwrap_or_else(|| panic!("step action in {step}"));
         assert!(
             registry.get(action).is_some(),
-            "prepared procedure names a registered action: {action}"
+            "seeded procedure names a registered action: {action}"
         );
         actions.push(action.to_owned());
     }
@@ -1250,4 +1252,155 @@ fn discovery_schemas_are_closed_and_the_prepared_procedure_uses_registered_actio
     );
     assert_eq!(definition["rules"]["no_bought_lists"], json!(true));
     assert_eq!(definition["rules"]["evidence_required"], json!(true));
+    assert_eq!(definition["status"], json!("seeded"));
+    assert!(
+        definition["rules"]["seed_wiring"]
+            .as_str()
+            .is_some_and(|note| !note.trim().is_empty()),
+        "the definition records the seed wiring: {definition}"
+    );
+    assert!(
+        definition["rules"].get("no_seed_edit").is_none(),
+        "the definition no longer carries the seed handoff note"
+    );
+
+    // The committed content-procedure seed carries the same procedure row, in the same shape
+    // as the other procedures, and names only registered actions.
+    let seed_path = format!("{root}/../../seed/content-produce-procedures.json");
+    let seed_raw = std::fs::read_to_string(&seed_path)
+        .unwrap_or_else(|error| panic!("read {seed_path}: {error}"));
+    let seed: Value = serde_json::from_str(&seed_raw)
+        .unwrap_or_else(|error| panic!("parse {seed_path}: {error}"));
+    let mut seeded_rows = Vec::new();
+    for section in ["stages", "procedures"] {
+        let rows = seed[section]
+            .as_array()
+            .unwrap_or_else(|| panic!("{section} is an array in {seed_path}"));
+        for row in rows {
+            if row["key"] == json!("merqi.marketing.target_discovery") {
+                seeded_rows.push((section, row));
+            }
+        }
+    }
+    assert_eq!(
+        seeded_rows.len(),
+        1,
+        "the seeded target discovery row appears exactly once: {seed_path}"
+    );
+    let (section, seeded_row) = seeded_rows[0];
+    assert_eq!(section, "procedures");
+    assert_eq!(
+        seeded_row["title"],
+        json!("Target discovery and enrichment")
+    );
+    assert!(
+        seeded_row["description"]
+            .as_str()
+            .is_some_and(|description| !description.trim().is_empty()),
+        "the seeded row carries a description: {seeded_row}"
+    );
+    let seeded_steps = seeded_row["steps"].as_array().expect("seeded steps");
+    assert_eq!(seeded_steps.len(), actions.len());
+    let seeded_actions: Vec<String> = seeded_steps
+        .iter()
+        .map(|step| {
+            step["action"]
+                .as_str()
+                .unwrap_or_else(|| panic!("seeded step action in {step}"))
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(seeded_actions, actions);
+    for step in seeded_steps {
+        let action = step["action"].as_str().expect("seeded step action");
+        assert!(
+            registry.get(action).is_some(),
+            "seeded step names a registered action: {action}"
+        );
+        assert!(
+            step["input_template"].is_object(),
+            "seeded step carries an input template: {step}"
+        );
+    }
+    assert_eq!(
+        seeded_steps[1]["input_template"]["document_id"],
+        json!("{{steps.1.output.document_id}}")
+    );
+    for field in [
+        "campaign_id",
+        "icp_profile_id",
+        "board_id",
+        "list_id",
+        "owner_id",
+        "companies",
+        "contacts",
+    ] {
+        assert!(
+            seeded_steps[2]["input_template"].get(field).is_some(),
+            "seeded discovery step passes {field}: {}",
+            seeded_steps[2]
+        );
+    }
+}
+
+/// @verify=DISC.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_discovery_procedure_publishes_sop_and_process() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary the content seed installs alongside");
+    let counts = conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("the content-procedure seed applies");
+    assert!(
+        counts.sops > 0 && counts.processes > 0,
+        "the seed created procedure and process rows: {counts:?}"
+    );
+
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the seeded procedure check");
+    let sop = conveyor_store::procedure::published_by_key_tx(
+        &mut tx,
+        seeded.tenant,
+        "merqi.marketing.target_discovery",
+    )
+    .await
+    .expect("resolve the published SOP")
+    .expect("the seeded target discovery SOP is published");
+    assert_eq!(sop.status, "published");
+    let process = conveyor_store::process::published_by_key_tx(
+        &mut tx,
+        seeded.tenant,
+        "merqi.marketing.target_discovery",
+    )
+    .await
+    .expect("resolve the published process")
+    .expect("the seeded target discovery process is published");
+    assert_eq!(process.status, "published");
+    let steps = conveyor_store::process::list_steps_tx(&mut tx, seeded.tenant, process.id)
+        .await
+        .expect("list the seeded process steps");
+    let actions: Vec<String> = steps
+        .iter()
+        .map(|step| step.action.clone().unwrap_or_default())
+        .collect();
+    assert_eq!(
+        actions,
+        vec![
+            "research.web_capture".to_owned(),
+            "analyse.site".to_owned(),
+            "discovery.record".to_owned(),
+        ],
+        "the seeded process carries the three executable steps in order"
+    );
+    assert!(
+        steps.iter().all(|step| step.procedure_id.is_some()),
+        "every seeded step binds a published SOP"
+    );
+    tx.commit()
+        .await
+        .expect("commit the seeded procedure check");
 }

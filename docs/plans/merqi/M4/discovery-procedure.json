@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "status": "prepared-for-seed-coordination",
-  "source": "docs/plans/merqi/M4/architecture-design.md (M4.1); docs/plans/merqi/M0/briefs/M4-marketing-capability.md; crates/actions/src/integrations/research_evidence.rs; crates/actions/src/analysis/actions.rs; crates/actions/src/discovery.rs",
-  "note": "Prepared database-resident procedure definition for the M4.1 target discovery/enrichment procedure. The process seed row is not edited by the build session; the main-thread integration pass wires this definition into the procedure/process seed. Every step calls an existing registered action; no second scraper, queue, client or store is introduced.",
+  "status": "seeded",
+  "source": "docs/plans/merqi/M4/architecture-design.md (M4.1); docs/plans/merqi/M0/briefs/M4-marketing-capability.md; crates/actions/src/integrations/research_evidence.rs; crates/actions/src/analysis/actions.rs; crates/actions/src/discovery.rs; seed/content-produce-procedures.json",
+  "note": "Seeded database-resident procedure definition for the M4.1 target discovery/enrichment procedure. The same definition is committed as the `merqi.marketing.target_discovery` row in `seed/content-produce-procedures.json` procedures; the look-up-first content-procedure seed installs it per tenant as a published SOP and matching published process (idempotent; no new migration required). Every step calls an existing registered action; no second scraper, queue, client or store is introduced.",
   "procedure": {
     "key": "merqi.marketing.target_discovery",
     "title": "Target discovery and enrichment",
@@ -111,6 +111,6 @@
     "reserved_attributes": "attributes keys starting with discovery_ and the keys sources, consent_basis, consent_to_contact are refused",
     "trace_links": "campaign -> card and card -> evidence document trace links are written in the same transaction",
     "external_calls": "only the existing registered actions research.web_capture (scraper-backed) and analyse.site (read) make external calls; discovery.record performs database writes only",
-    "no_seed_edit": "the process/procedure seed row is prepared here for the main-thread integration pass; no seed/** file was edited by this build session"
+    "seed_wiring": "seed/content-produce-procedures.json procedures row merqi.marketing.target_discovery, in the same shape as the other content procedures; the look-up-first content-procedure seed creates a published SOP and matching published process per tenant and needs no migration"
   }
 }
