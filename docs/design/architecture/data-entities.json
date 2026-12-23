@@ -66312,7 +66312,7 @@
           "nullable": false,
           "default": "30",
           "constraints": [
-            "check: (timeout_secs BETWEEN 1 AND 1200)",
+            "check: (timeout_secs BETWEEN 1 AND 1500)",
             "check: (timeout_secs BETWEEN 1 AND 300)"
           ],
           "definition": "Numeric value Timeout secs recorded on the Tool row.",
