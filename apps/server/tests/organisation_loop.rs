@@ -2794,6 +2794,7 @@ async fn standard_type(h: &Harness, key: &str) -> Uuid {
 async fn approved_artifact(
     h: &Harness,
     token: &str,
+    approver: &str,
     project_id: Uuid,
     key: &str,
     phase: &str,
@@ -2882,13 +2883,13 @@ async fn approved_artifact(
     let version = artifact["version"].as_i64().expect("an artefact version");
     let (status, body) = call_if_match(
         h,
-        token,
+        approver,
         "architecture.artifacts_approve",
         json!({"id": id}),
         &format!("\"{version}\""),
     )
     .await;
-    assert_eq!(status, 200, "approve {key}: {body}");
+    assert_eq!(status, 200, "approve {key} as {approver}: {body}");
     id
 }
 
@@ -3216,7 +3217,17 @@ async fn architecture_and_benefits_acceptance() {
         // E's contract and artefacts are both required at E; F has its own set. Every phase
         // after Preliminary names a live contract in the tailored profile.
         for &(key, kind) in artifacts {
-            approved_artifact(&h, ALICE, architecture_id, key, phase, plateau, kind).await;
+            approved_artifact(
+                &h,
+                ALICE,
+                REVIEWER,
+                architecture_id,
+                key,
+                phase,
+                plateau,
+                kind,
+            )
+            .await;
         }
         let contract_kind = match phase {
             "preliminary" => None,
@@ -3756,9 +3767,11 @@ async fn the_buildout_runs_under_the_capability() {
     )
     .await;
 
-    // P0's Preliminary artefacts, live and approved by the delegated rule principal.
+    // P0's Preliminary artefacts, authored by the operator and approved by the delegated rule
+    // principal.
     let principles = approved_artifact(
         &h,
+        ALICE,
         DELEGATE,
         p0,
         "principles_catalog",

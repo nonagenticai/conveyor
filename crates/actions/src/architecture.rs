@@ -747,7 +747,8 @@ async fn architecture_artifacts_update(
     .with_etag(etag_of(record.version)))
 }
 
-/// `architecture.artifacts_approve`; the approval decision is recorded on the row.
+/// `architecture.artifacts_approve` — approve an artefact, by an actor other than its author.
+/// The approval decision is recorded on the row.
 #[crate::action(
     name = "architecture.artifacts_approve",
     version = 1,
@@ -768,6 +769,19 @@ async fn architecture_artifacts_approve(
         .await
         .map_err(|error| arch_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such architecture artefact"))?;
+    // The author is recorded at create time; the approver must be a different actor (AP-03
+    // dual control), mirroring `architecture.contracts_approve`. A legacy row with no recorded
+    // author is allowed through, as for a legacy contract with no recorded requester.
+    if current
+        .author_id
+        .is_some_and(|author| author == ctx.actor_id)
+    {
+        return Err(ActionError::new(
+            409,
+            "requester_is_approver",
+            "an artefact is approved by an actor other than the one that authored it",
+        ));
+    }
     let expected =
         require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
     let record = store::architecture::approve_artifact_tx(

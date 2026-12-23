@@ -71,10 +71,10 @@ Feature: Operations
 
 | @verify | Verify |
 |---|---|
-| `svc-30.1` | `cargo test -p conveyor-actions --test ops` |
-| `svc-30.2` | `cargo test -p conveyor-actions --test ops_write` |
-| `svc-30.3` | `cargo test -p conveyor-actions --test ops` |
-| `svc-30.4` | `cargo test -p conveyor-actions --test ops_read` |
+| `svc-30.1` | `cargo test -p conveyor-actions --test integration ops` |
+| `svc-30.2` | `cargo test -p conveyor-actions --test integration ops_write` |
+| `svc-30.3` | `cargo test -p conveyor-actions --test integration ops` |
+| `svc-30.4` | `cargo test -p conveyor-actions --test integration ops_read` |
 
 ## INVEST
 
@@ -91,10 +91,10 @@ Feature: Operations
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-30.1` | incident triaged with runbook link, zero cluster requests | `cargo test -p conveyor-actions --test ops` |
-| `svc-30.2` | 403 `approval_required`; 403 `approval_wrong_target`; no cluster call | `cargo test -p conveyor-actions --test ops_write` |
-| `svc-30.3` | one linked postmortem, state resolved, one kata for systemic, second refused 409 | `cargo test -p conveyor-actions --test ops` |
-| `svc-30.4` | 403 `internal_action` for direct callers; 503 `action-service-unconfigured` | `cargo test -p conveyor-actions --test ops_read` |
+| `svc-30.1` | incident triaged with runbook link, zero cluster requests | `cargo test -p conveyor-actions --test integration ops` |
+| `svc-30.2` | 403 `approval_required`; 403 `approval_wrong_target`; no cluster call | `cargo test -p conveyor-actions --test integration ops_write` |
+| `svc-30.3` | one linked postmortem, state resolved, one kata for systemic, second refused 409 | `cargo test -p conveyor-actions --test integration ops` |
+| `svc-30.4` | 403 `internal_action` for direct callers; 503 `action-service-unconfigured` | `cargo test -p conveyor-actions --test integration ops_read` |
 
 Invariant proved: **INV-SVC-2** (typed actions only), **INV-SVC-4** (missing cluster configuration
 fails closed), **INV-SVC-6** (resolution carries its postmortem evidence) and **INV-SVC-7**

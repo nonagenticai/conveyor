@@ -290,6 +290,8 @@ fn procedure_out() -> Vec<ProcedureStepOut> {
             requires_document: step.requires_document,
             requires_approval: step.requires_approval,
             paid: step.paid,
+            template_key: step.template_key.map(str::to_owned),
+            template_version: step.template_version.map(str::to_owned),
         })
         .collect()
 }
@@ -468,6 +470,12 @@ pub struct ProcedureStepOut {
     pub requires_approval: bool,
     /// Whether the step is a paid generation step.
     pub paid: bool,
+    /// The bound default document-template key for a document-bearing step, when one is bound.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_key: Option<String>,
+    /// The bound default template version reference (`current`), when a template is bound.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_version: Option<String>,
 }
 
 /// A sales pipeline.
@@ -1475,6 +1483,17 @@ pub struct OpportunityAdvanceOut {
     pub evidence: Value,
 }
 
+/// A template version reference accepted by `opportunity.step_document`: a positive integer or
+/// the literal `"current"` (the highest version).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum TemplateVersionRef {
+    /// An explicit positive version number.
+    Number(i64),
+    /// A numeric version string or `current`.
+    Text(String),
+}
+
 /// `opportunity.step_document` input — generate a proposal or contract governed document.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct OpportunityStepDocumentIn {
@@ -1484,8 +1503,18 @@ pub struct OpportunityStepDocumentIn {
     pub stage: String,
     /// The document title.
     pub title: String,
-    /// The Markdown body of the document.
-    pub body: String,
+    /// The Markdown body of the document. Required unless `template_key` is supplied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    /// An optional versioned proposal/contract document template key (for example
+    /// `proposal.default`). When supplied, the governed document body is composed from that
+    /// template via the `pricing.template_get` store resolution instead of `body`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_key: Option<String>,
+    /// The template version to pin (a positive integer or `"current"`); the current version
+    /// when absent. Requires `template_key`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_version: Option<TemplateVersionRef>,
     /// Evidence recorded with the step and carried on the approval gate.
     #[serde(default)]
     pub evidence: Value,
@@ -1991,11 +2020,284 @@ async fn opportunity_advance(
     }))
 }
 
+/// Parse a template version reference (`1`, `"1"` or `"current"`); `None` means the current
+/// (highest) version.
+fn parse_template_version_ref(reference: &TemplateVersionRef) -> Result<Option<i64>, ActionError> {
+    let parsed = match reference {
+        TemplateVersionRef::Number(version) => Some(*version),
+        TemplateVersionRef::Text(raw) => {
+            let text = raw.trim();
+            if text.eq_ignore_ascii_case("current") {
+                None
+            } else {
+                Some(text.parse::<i64>().map_err(|_| {
+                    invalid(
+                        "template_version",
+                        "invalid_value",
+                        "template_version must be a positive integer or \"current\"",
+                    )
+                })?)
+            }
+        }
+    };
+    if parsed.is_some_and(|version| version < 1) {
+        return Err(invalid(
+            "template_version",
+            "invalid_value",
+            "template_version must be a positive integer or \"current\"",
+        ));
+    }
+    Ok(parsed)
+}
+
+fn template_kind_mismatch(expected: &str, found: &str, template_key: &str) -> ActionError {
+    ActionError::new(
+        409,
+        "template_kind_mismatch",
+        format!(
+            "template {template_key} is a {found} template, not {expected}; the step cannot \
+             compose a {expected} document from it"
+        ),
+    )
+}
+
+fn template_store_error(error: store::pricing::PricingStoreError, action: &str) -> ActionError {
+    use store::pricing::PricingStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::AcceptanceAlreadyExists | E::SubjectVersionSuperseded | E::TemplateVersionConflict => {
+            ActionError::internal()
+        }
+    }
+}
+
+fn compose_sales_template(
+    raw: &str,
+    stage: &str,
+    opportunity: &store::sales_pipeline::OpportunityRecord,
+    card: &store::card::CardRecord,
+) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw;
+    while let Some(start) = rest.find("{{") {
+        let Some(close) = rest[start + 2..].find("}}") else {
+            out.push_str(rest);
+            return out;
+        };
+        let end = start + 2 + close + 2;
+        out.push_str(&rest[..start]);
+        let token = &rest[start + 2..end - 2];
+        let value = match token {
+            "opportunity.name" | "card.name" => Some(card.name.clone()),
+            "card.id" => Some(card.card.id.to_string()),
+            "opportunity.id" => Some(opportunity.id.to_string()),
+            "opportunity.stage" => Some(opportunity.stage.clone()),
+            "opportunity.currency" => Some(opportunity.currency.clone()),
+            "opportunity.source" => Some(opportunity.source.clone()),
+            "opportunity.next_action" => Some(opportunity.next_action.clone().unwrap_or_default()),
+            "opportunity.amount_cents" => Some(opportunity.amount_cents.to_string()),
+            "opportunity.probability" => Some(opportunity.probability.to_string()),
+            "stage" => Some(stage.to_owned()),
+            _ => None,
+        };
+        match value {
+            Some(value) => out.push_str(&value),
+            None => out.push_str(&rest[start..end]),
+        }
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Resolve a versioned proposal/contract document template through the same store lookup
+/// `pricing.template_get` uses and compose its body with the opportunity/card facts.
+#[allow(clippy::too_many_arguments)]
+async fn resolve_step_template_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    stage: &str,
+    template_key: &str,
+    version: Option<i64>,
+    opportunity: &store::sales_pipeline::OpportunityRecord,
+    card: &store::card::CardRecord,
+    action: &str,
+) -> Result<(String, Value), ActionError> {
+    let record =
+        store::pricing::get_template_version_tx(&mut *conn, tenant, stage, template_key, version)
+            .await
+            .map_err(|error| template_store_error(error, action))?;
+    let record = match record {
+        Some(record) => record,
+        None => {
+            let other_kind = if stage == "proposal" {
+                "contract"
+            } else {
+                "proposal"
+            };
+            let exact_other = store::pricing::get_template_version_tx(
+                &mut *conn,
+                tenant,
+                other_kind,
+                template_key,
+                version,
+            )
+            .await
+            .map_err(|error| template_store_error(error, action))?;
+            if exact_other.is_some() {
+                return Err(template_kind_mismatch(stage, other_kind, template_key));
+            }
+            let any_stage = store::pricing::get_template_version_tx(
+                &mut *conn,
+                tenant,
+                stage,
+                template_key,
+                None,
+            )
+            .await
+            .map_err(|error| template_store_error(error, action))?;
+            if any_stage.is_some() {
+                let detail = match version {
+                    Some(version) => {
+                        format!("template {stage}/{template_key} has no version {version}")
+                    }
+                    None => format!("template {stage}/{template_key} has no current version"),
+                };
+                return Err(ActionError::new(409, "template_version_not_found", detail));
+            }
+            let any_other = store::pricing::get_template_version_tx(
+                &mut *conn,
+                tenant,
+                other_kind,
+                template_key,
+                None,
+            )
+            .await
+            .map_err(|error| template_store_error(error, action))?;
+            if any_other.is_some() {
+                return Err(template_kind_mismatch(stage, other_kind, template_key));
+            }
+            return Err(ActionError::new(
+                409,
+                "template_not_found",
+                format!(
+                    "no {stage} document template {template_key} exists in this tenant; set \
+                     one with pricing.template_set"
+                ),
+            ));
+        }
+    };
+    if record.template_kind != stage {
+        return Err(template_kind_mismatch(
+            stage,
+            &record.template_kind,
+            template_key,
+        ));
+    }
+    let raw = match (&record.body_template, record.document_id) {
+        (Some(body), _) => body.clone(),
+        (None, Some(document_id)) => {
+            let pinned = record.document_version.ok_or_else(|| {
+                ActionError::new(
+                    409,
+                    "template_version_not_found",
+                    format!("template {stage}/{template_key} does not pin a document version"),
+                )
+            })?;
+            let document = store::document::get_document_tx(&mut *conn, tenant, document_id)
+                .await
+                .map_err(|error| document_error(error, action))?
+                .ok_or_else(|| {
+                    ActionError::new(
+                        409,
+                        "template_document_missing",
+                        format!(
+                            "template {stage}/{template_key} names governed document \
+                             {document_id}, which does not exist in this tenant"
+                        ),
+                    )
+                })?;
+            if document.status != "active" {
+                return Err(ActionError::new(
+                    409,
+                    "template_document_unapproved",
+                    format!(
+                        "template document {document_id} is {}, not active; the template \
+                         cannot be composed",
+                        document.status
+                    ),
+                ));
+            }
+            let current = i64::try_from(document.version.get()).unwrap_or(i64::MAX);
+            if current != pinned {
+                return Err(ActionError::new(
+                    409,
+                    "template_document_version_mismatch",
+                    format!(
+                        "template document {document_id} is at version {current}, not the \
+                         pinned version {pinned}"
+                    ),
+                ));
+            }
+            document
+                .body
+                .filter(|body| !body.trim().is_empty())
+                .ok_or_else(|| {
+                    ActionError::new(
+                        409,
+                        "template_document_empty",
+                        format!("template document {document_id} carries no body to compose from"),
+                    )
+                })?
+        }
+        (None, None) => {
+            return Err(ActionError::new(
+                409,
+                "template_empty",
+                format!(
+                    "template {stage}/{template_key} carries neither an inline body template \
+                     nor a governed document"
+                ),
+            ));
+        }
+    };
+    let body = compose_sales_template(&raw, stage, opportunity, card);
+    if body.trim().is_empty() {
+        return Err(ActionError::new(
+            409,
+            "template_empty",
+            format!("template {stage}/{template_key} composed to an empty body"),
+        ));
+    }
+    if body.len() > crate::documents::MAX_OUTPUT_BYTES {
+        return Err(ActionError::new(
+            413,
+            "payload_too_large",
+            format!(
+                "the composed {stage} body is {} bytes; the cap is {}",
+                body.len(),
+                crate::documents::MAX_OUTPUT_BYTES
+            ),
+        ));
+    }
+    let meta = json!({
+        "template_id": record.id,
+        "template_key": record.template_key,
+        "template_kind": record.template_kind,
+        "template_version": record.version,
+        "template_content_hash": record.content_hash,
+    });
+    Ok((body, meta))
+}
+
 /// Generate the proposal or contract governed document for the opportunity's current stage and
 /// park the step on a server-side approval gate.
 ///
 /// The document is stored and versioned through the existing document store (`document` +
-/// `revision`); the approval gate is the only transition past the step. The bound job carrying
+/// `revision`); the approval gate is the only transition past the step. When `template_key` is
+/// supplied, the body is resolved through `pricing.template_get`'s store lookup
+/// (`get_template_version_tx`) and composed from the versioned template; otherwise the supplied
+/// `body` is used unchanged. The bound job carrying
 /// the card cannot open its own gate (`409 sales_self_approval`) — the guard resolves the
 /// caller's identity from the authenticated principal and the card's bound binding, failing
 /// closed for a non-user caller that cannot be proven to be a different job — and the approval
@@ -2104,36 +2406,84 @@ async fn opportunity_step_document(
             .map_err(|error| store_error(error, action))?,
         };
     let title = require_non_blank("title", &input.title)?;
-    if input.body.trim().is_empty() {
-        return Err(invalid("body", "required", "must not be empty"));
-    }
-    if input.body.len() > crate::documents::MAX_OUTPUT_BYTES {
-        return Err(ActionError::new(
-            413,
-            "payload_too_large",
-            format!(
-                "the {stage} body is {} bytes; the cap is {}",
-                input.body.len(),
-                crate::documents::MAX_OUTPUT_BYTES
-            ),
+    let template_key = match input.template_key.as_deref() {
+        Some(raw) => Some(crate::pricing::normalize_template_key(raw)?),
+        None => None,
+    };
+    if template_key.is_none() && input.template_version.is_some() {
+        return Err(invalid(
+            "template_key",
+            "required",
+            "template_version requires template_key",
         ));
     }
+    let (body, template_meta) = match template_key {
+        Some(template_key) => {
+            if input
+                .body
+                .as_deref()
+                .is_some_and(|raw| !raw.trim().is_empty())
+            {
+                return Err(invalid(
+                    "body",
+                    "invalid_value",
+                    "provide either body or template_key, not both",
+                ));
+            }
+            let template_version = match input.template_version.as_ref() {
+                Some(reference) => parse_template_version_ref(reference)?,
+                None => None,
+            };
+            resolve_step_template_tx(
+                &mut *tx,
+                ctx.tenant,
+                stage,
+                &template_key,
+                template_version,
+                &opportunity,
+                &card,
+                action,
+            )
+            .await?
+        }
+        None => {
+            let body = input.body.unwrap_or_default();
+            if body.trim().is_empty() {
+                return Err(invalid("body", "required", "must not be empty"));
+            }
+            if body.len() > crate::documents::MAX_OUTPUT_BYTES {
+                return Err(ActionError::new(
+                    413,
+                    "payload_too_large",
+                    format!(
+                        "the {stage} body is {} bytes; the cap is {}",
+                        body.len(),
+                        crate::documents::MAX_OUTPUT_BYTES
+                    ),
+                ));
+            }
+            (body, None)
+        }
+    };
     let board = store::board::get_board_tx(&mut *tx, ctx.tenant, card.card.board_id)
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
     let evidence = object_or_empty("evidence", input.evidence)?;
-    let content_hash = sha256_hex(&input.body);
+    let content_hash = sha256_hex(&body);
     let document_id = Uuid::now_v7();
-    let meta = json!({
+    let mut meta = json!({
         "content_type": "text/markdown",
-        "size_bytes": input.body.len() as i64,
+        "size_bytes": body.len() as i64,
         "sha256": content_hash.clone(),
         "kind": format!("sales_{stage}"),
         "opportunity_id": opportunity.id,
         "stage": stage,
         "card_id": opportunity.card_id,
     });
+    if let Some(template_meta) = template_meta {
+        meta["template"] = template_meta;
+    }
     let document = store::document::create_document_tx(
         &mut *tx,
         ctx.tenant,
@@ -2147,7 +2497,7 @@ async fn opportunity_step_document(
             status: "active".to_owned(),
             object_key: None,
             content_hash: Some(content_hash.clone()),
-            body: Some(input.body),
+            body: Some(body),
             external_ref: None,
             meta,
             publishable: false,

@@ -52,6 +52,12 @@ pub struct M3ProcedureStep {
     pub requires_approval: bool,
     /// Whether the step is a paid generation step (licence-gated and metered).
     pub paid: bool,
+    /// The bound default document-template key for a document-bearing step
+    /// (`proposal.default` / `contract.default`, seeded by `seed/sales-templates.json`).
+    pub template_key: Option<&'static str>,
+    /// The bound default template version reference (`current`); `None` when no template is
+    /// bound.
+    pub template_version: Option<&'static str>,
 }
 
 /// The M3 procedure set: demo, pricing, proposal, contract, onboarding.
@@ -62,6 +68,8 @@ pub const M3_PROCEDURE: [M3ProcedureStep; 5] = [
         requires_document: false,
         requires_approval: false,
         paid: true,
+        template_key: None,
+        template_version: None,
     },
     M3ProcedureStep {
         stage: "pricing",
@@ -69,6 +77,8 @@ pub const M3_PROCEDURE: [M3ProcedureStep; 5] = [
         requires_document: false,
         requires_approval: false,
         paid: false,
+        template_key: None,
+        template_version: None,
     },
     M3ProcedureStep {
         stage: "proposal",
@@ -76,6 +86,8 @@ pub const M3_PROCEDURE: [M3ProcedureStep; 5] = [
         requires_document: true,
         requires_approval: true,
         paid: false,
+        template_key: Some("proposal.default"),
+        template_version: Some("current"),
     },
     M3ProcedureStep {
         stage: "contract",
@@ -83,6 +95,8 @@ pub const M3_PROCEDURE: [M3ProcedureStep; 5] = [
         requires_document: true,
         requires_approval: true,
         paid: false,
+        template_key: Some("contract.default"),
+        template_version: Some("current"),
     },
     M3ProcedureStep {
         stage: "onboarding",
@@ -90,6 +104,8 @@ pub const M3_PROCEDURE: [M3ProcedureStep; 5] = [
         requires_document: false,
         requires_approval: false,
         paid: false,
+        template_key: None,
+        template_version: None,
     },
 ];
 

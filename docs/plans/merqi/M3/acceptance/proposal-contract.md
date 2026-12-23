@@ -85,10 +85,13 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   - `sales_document_template` versions proposal/contract document templates by
     `(template_kind, template_key, version)` with either an inline body template or a governed
     document id + version and a sha256 content hash (`pricing.template_set`,
-    `pricing.template_get`, `pricing.template_list`); the seed process binding into
-    `seed/processes/types/crm_lead.yaml` and the `opportunity.step_document` template
-    consumption are prepared payloads pending peer-owned seed coordination and are not wired
-    here;
+    `pricing.template_get`, `pricing.template_list`); the default templates
+    `proposal.default` and `contract.default` are seeded from `seed/sales-templates.json`
+    through `seed_catalogue`, the code-declared M3 procedure descriptor binds the proposal and
+    contract steps to them (`template_key` / `template_version`), and `opportunity.step_document`
+    composes the governed document from an explicit `template_key` / `template_version` via the
+    `pricing.template_get` store lookup (the process-seed YAML schema has no template field, so
+    `seed/processes/types/crm_lead.yaml` is unchanged);
   - `sales_proposal_acceptance` and `sales_contract_acceptance` are append-only,
     non-electronic-signature acceptance events per proposal/contract pinned to the current row
     version and governed document version, recorded only by an active human tenant member
@@ -99,8 +102,12 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   The new tables carry ENABLE + FORCE RLS on `app_current_tenant()`, tenant-composite FKs and
   append-only triggers. Tests are `crates/actions/tests/proposals_acceptance.rs` and the
   offline harness is `scripts/ci/tests/merqi_pricing_acceptance.sh` (PRICING.1–PRICING.3, see
-  `docs/plans/merqi/wave-e/pricing-acceptance.md`). This is locally built source, preflight
-  pending, live-pending; no live writes are claimed.
+  `docs/plans/merqi/wave-e/pricing-acceptance.md`). The default templates are seeded from
+  `seed/sales-templates.json` by `seed_catalogue`, the M3 procedure descriptor binds the
+  proposal/contract steps to `proposal.default` / `contract.default`, and
+  `opportunity.step_document` composes a governed document from an explicit `template_key` /
+  `template_version`. This is locally built source, preflight pending, live-pending; no live
+  writes are claimed.
 - **What is built locally and what is still not built.** The earlier statement that no
   proposal/contract document-generation step existed is corrected: `opportunity.step_document`
   (WP-E1, migration `0247_sales_pipeline.sql` / `crates/actions/src/sales_pipeline.rs`) stores
@@ -109,10 +116,11 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   `0253_proposals_pricing_contracts.sql`, `crates/actions/src/proposals.rs`) builds the dedicated
   pricing/proposal/contract records over the same governed document store, extended locally by
   WP-PRICE (migration `0260_pricing_acceptance.sql`, `crates/store/src/pricing.rs`,
-  `crates/actions/src/pricing.rs`). What is still not built: no seed-owned proposal/contract
-  document template binding in `seed/processes/types/crm_lead.yaml` (the template records and
-  versioned actions exist locally; the seed payload and the `opportunity.step_document`
-  template consumption are prepared pending peer seed coordination); no e-signature
+  `crates/actions/src/pricing.rs`). The default proposal/contract templates are seeded from
+  `seed/sales-templates.json`, the M3 step binding is carried by the code-declared M3
+  procedure descriptor, and `opportunity.step_document` consumes an explicit template binding;
+  `seed/processes/types/crm_lead.yaml` is unchanged because the process-seed YAML schema has
+  no template field. What is still not built: no e-signature
   integration — the local acceptance flow records a person's non-electronic-signature
   acceptance event with `e_signature_claimed` pinned false, and no electronic signature is
   claimed; no live deployment of any family. The M3 brief's proposal and contract steps are
@@ -175,12 +183,14 @@ The document store, revision history, approval store, publication gate and the e
 approval path exist in the repository, and the local `opportunity.step_document` governed
 document step (migration 0247) plus the local dedicated proposals/pricing/contracts source
 (migration 0253, WP-M1) and the local pricing/acceptance/template source (migration 0260,
-WP-PRICE) are built as source under the owner ruling of 2026-12-22. The WP-M1 family is wired
-into the action catalog and registry; the WP-PRICE local source is locally built source,
-preflight pending and live-pending (its new action catalog/registry wiring is reported for the
-integration pass). The seed-owned template binding, a live e-signature integration (never
-claimed; acceptance is explicitly a non-electronic-signature event), live execution and
-compile/runtime verdict remain pending and are not claimed here.
+WP-PRICE) are built as source under the owner ruling of 2026-12-22. The WP-M1 family and the
+WP-PRICE local source are wired into the action catalog and registry (locally built source,
+preflight pending and live-pending). The default templates are seeded from
+`seed/sales-templates.json`, the M3 step template reference is on the code-declared procedure
+descriptor, and `opportunity.step_document` consumes an explicit `template_key` /
+`template_version`; a live e-signature integration (never claimed; acceptance is explicitly a
+non-electronic-signature event), live execution and compile/runtime verdict remain pending
+and are not claimed here.
 
 ## Live clauses
 

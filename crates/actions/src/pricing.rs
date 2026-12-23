@@ -114,7 +114,7 @@ fn normalize_template_kind(raw: &str) -> Result<String, ActionError> {
     Ok(kind)
 }
 
-fn normalize_template_key(raw: &str) -> Result<String, ActionError> {
+pub(crate) fn normalize_template_key(raw: &str) -> Result<String, ActionError> {
     let key = raw.trim();
     if key.is_empty() {
         return Err(invalid("template_key", "required", "must not be empty"));

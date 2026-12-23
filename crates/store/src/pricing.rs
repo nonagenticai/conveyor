@@ -28,6 +28,8 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
 
@@ -644,6 +646,128 @@ pub async fn list_templates_tx(
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows)
+}
+
+// ── default template seed (`seed/sales-templates.json`) ──────────────────────────────────
+
+/// The committed default proposal/contract templates, embedded at compile time so a deployment
+/// carries them even when `seed/` is absent from the image.
+const SALES_TEMPLATES_SEED: &str = include_str!("../../../seed/sales-templates.json");
+
+#[derive(Debug, Deserialize)]
+struct SalesTemplateSeedDocument {
+    version: i32,
+    #[serde(default)]
+    templates: Vec<SalesTemplateSeedRow>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SalesTemplateSeedRow {
+    template_key: String,
+    template_kind: String,
+    title: String,
+    body_template: String,
+}
+
+/// Failures seeding or parsing the committed default template catalogue.
+#[derive(Debug, thiserror::Error)]
+pub enum TemplateSeedError {
+    /// The database refused a template read or insert.
+    #[error(transparent)]
+    Store(#[from] PricingStoreError),
+    /// The embedded seed document is malformed (a build-time constant).
+    #[error("seed/sales-templates.json is invalid: {0}")]
+    Document(String),
+    /// A seed row carries an invalid key, kind, title or blank body.
+    #[error("seed/sales-templates.json row {0:?} is invalid: {1}")]
+    Row(String, String),
+}
+
+fn seed_template_key_valid(key: &str) -> bool {
+    let mut chars = key.chars();
+    matches!(chars.next(), Some(first) if first.is_ascii_lowercase())
+        && key.len() <= 100
+        && chars.all(|ch| {
+            ch.is_ascii_lowercase() || ch.is_ascii_digit() || matches!(ch, '_' | '.' | '-')
+        })
+}
+
+fn seed_content_hash(body: &str) -> String {
+    let digest = Sha256::digest(body.as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Install the committed default proposal/contract templates (`proposal.default` and
+/// `contract.default`, version 1) into one tenant, idempotently.
+///
+/// The embedded `seed/sales-templates.json` is the seed source. A `(template_kind, template_key)`
+/// that already has any version in the tenant is skipped, so a tenant's own edits or appended
+/// versions are never overwritten. Returns the number of version-1 rows inserted.
+pub async fn seed_sales_templates_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<u32, TemplateSeedError> {
+    let document: SalesTemplateSeedDocument = serde_json::from_str(SALES_TEMPLATES_SEED)
+        .map_err(|error| TemplateSeedError::Document(error.to_string()))?;
+    if document.version != 1 {
+        return Err(TemplateSeedError::Document(format!(
+            "unsupported version {}",
+            document.version
+        )));
+    }
+    let mut inserted = 0u32;
+    for row in document.templates {
+        if !seed_template_key_valid(&row.template_key) {
+            return Err(TemplateSeedError::Row(
+                row.template_key,
+                "template_key must match ^[a-z][a-z0-9_.-]{0,99}$".to_owned(),
+            ));
+        }
+        if !matches!(row.template_kind.as_str(), "proposal" | "contract") {
+            return Err(TemplateSeedError::Row(
+                row.template_key,
+                "template_kind must be proposal or contract".to_owned(),
+            ));
+        }
+        if row.title.trim().is_empty() {
+            return Err(TemplateSeedError::Row(
+                row.template_key,
+                "title must not be empty".to_owned(),
+            ));
+        }
+        if row.body_template.trim().is_empty() {
+            return Err(TemplateSeedError::Row(
+                row.template_key,
+                "body_template must not be empty".to_owned(),
+            ));
+        }
+        let current =
+            current_template_version_tx(conn, tenant, &row.template_kind, &row.template_key)
+                .await?;
+        if current > 0 {
+            continue;
+        }
+        let content_hash = seed_content_hash(&row.body_template);
+        insert_template_tx(
+            conn,
+            tenant,
+            &NewTemplate {
+                id: Uuid::now_v7(),
+                template_key: row.template_key,
+                template_kind: row.template_kind,
+                version: 1,
+                title: row.title,
+                body_template: Some(row.body_template),
+                document_id: None,
+                document_version: None,
+                content_hash,
+                created_by: None,
+            },
+        )
+        .await?;
+        inserted += 1;
+    }
+    Ok(inserted)
 }
 
 // ── acceptance / person / decision helpers ───────────────────────────────────────────────

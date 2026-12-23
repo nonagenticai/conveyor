@@ -77,11 +77,11 @@ Total: 14 procedures, 96 steps, 55 scenarios.
 **Separation of duties applies to every procedure.** The seat that drafts is never the seat that
 approves. The code enforces distinct approvers on the approvals path and on contract approval:
 `approvals.decide` refuses the requester deciding their own gate and enforces dual control
-(`required_decisions` distinct approvers), and `architecture.contracts_approve` refuses the
-contract requester (`409 requester_is_approver`). At HEAD `architecture.artifacts_approve` records
-the action context's `actor_id` as `reviewer_id` and does not compare the reviewer to the author: the distinct
-approver on an artefact is a governance rule (AP-03 dual control), not a code refusal — an
-enforcement gap. The Board is a `governance_body` row, not a seat (`docs/SPEC_V2.md` §8.1).
+(`required_decisions` distinct approvers); `architecture.contracts_approve` refuses the
+contract requester (`409 requester_is_approver`) and `architecture.artifacts_approve` refuses the
+artefact's author (`409 requester_is_approver`; a legacy row with no recorded author is allowed
+through, mirroring `architecture.contracts_approve`). The Board is a `governance_body` row, not a
+seat (`docs/SPEC_V2.md` §8.1).
 
 ---
 
@@ -112,10 +112,11 @@ capabilities defined.
 
 **Gates and approvals.** Step 5 is a fail-closed validation. Step 8 is the approval gate: the
 procedure requires a distinct holder (the Architecture Board, or a seat delegated `approve`) to
-approve; the author does not approve its own artefact. At HEAD `architecture.artifacts_approve`
-records the acting principal as reviewer and does not refuse self-approval (an enforcement gap;
-the procedure rule is AP-03 dual control). The Board decision, where the artefact is
-principle-level, is `architecture.board_decide`.
+approve; the author does not approve its own artefact. `architecture.artifacts_approve` records
+the acting principal as reviewer and refuses the artefact's author as approver
+(`409 requester_is_approver`; a legacy NULL-author row is allowed through; the procedure rule is
+AP-03 dual control). The Board decision, where the artefact is principle-level, is
+`architecture.board_decide`.
 
 **Outputs and evidence.** One capability row per capability, a published model revision, one typed
 `architecture_artifact` with entries and links, one approval row, one event.
@@ -126,9 +127,9 @@ principle-level, is `architecture.board_decide`.
 **Failure branches.**
 - A profile-illegal element or relationship: `models.validate` fails; no artefact is written; return
   to step 4.
-- The approver is the author: the procedure forbids it (AP-03 dual control; escalate to the
-  Board); at HEAD `architecture.artifacts_approve` does not refuse self-approval in code (an
-  enforcement gap).
+- The approver is the author: refused by `architecture.artifacts_approve`
+  (`409 requester_is_approver`; a legacy NULL-author row is allowed through; AP-03 dual control;
+  escalate to the Board).
 - A resource is not in the resource catalogue: step 4 refuses; the resource is proposed as a
   recorded change, never invented.
 

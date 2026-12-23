@@ -4859,13 +4859,30 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         | "architecture.artifacts_entries"
         | "architecture.artifacts_links"
         | "architecture.artifacts_update"
-        | "architecture.artifacts_approve"
         | "architecture.artifacts_supersede" => {
             // conveyor#1575 P2: approve refuses an untyped artefact, and these samples share
             // one fixture, so it names the standard type. A non-principles catalogue type keeps
             // this generic fixture out of the principles-board-decision rule.
             let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
             let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
+            ctx.push(sample.name, artifact);
+        }
+        "architecture.artifacts_approve" => {
+            // The action refuses the artefact's author as approver (AP-03 dual control). The
+            // sample's caller is `dev:alice`, so the prepared row is authored by the second
+            // member (`bob`) and alice approves it.
+            let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
+            let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
+            sqlx::query(
+                "UPDATE architecture_artifact SET author_id = $3
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(artifact)
+            .bind(ctx.bob_user)
+            .execute(&pg.super_pool)
+            .await
+            .expect("re-author the parity artefact for the distinct approver");
             ctx.push(sample.name, artifact);
         }
         "architecture.artifacts_retire" => {

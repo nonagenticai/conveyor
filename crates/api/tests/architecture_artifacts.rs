@@ -373,8 +373,9 @@ async fn a_diagram_without_a_document_is_refused() {
     )
     .await;
     let id = arch::id_of(&created);
-    let (status, refused) = arch::call(
+    let (status, refused) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": id }),
         Some("\"1\""),
@@ -426,8 +427,9 @@ async fn a_diagram_without_a_viewpoint_is_refused() {
     )
     .await;
     let id = arch::id_of(&created);
-    let (status, refused) = arch::call(
+    let (status, refused) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": id }),
         Some("\"1\""),
@@ -479,8 +481,9 @@ async fn an_empty_catalogue_is_refused() {
     )
     .await;
     let id = arch::id_of(&created);
-    let (status, refused) = arch::call(
+    let (status, refused) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": id }),
         Some("\"1\""),
@@ -877,8 +880,9 @@ async fn approval_refuses_blank_mandatory_metadata_for_every_kind() {
                 arch::seed_artifact_board_decision(&f, &id).await;
             }
             let etag = format!("\"{}\"", created["version"]);
-            let (status, refused) = arch::call(
+            let (status, refused) = arch::call_as(
                 &f.running,
+                support::REVIEWER,
                 "architecture.artifacts_approve",
                 json!({ "id": id }),
                 Some(&etag),
@@ -934,8 +938,9 @@ async fn approval_refuses_blank_mandatory_metadata_for_every_kind() {
     )
     .await;
     let etag = format!("\"{}\"", created["version"]);
-    let (status, refused) = arch::call(
+    let (status, refused) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": arch::id_of(&created) }),
         Some(&etag),
@@ -994,8 +999,9 @@ async fn approval_requires_a_document_or_contract_for_non_diagrams() {
             arch::seed_artifact_board_decision(&f, &id).await;
         }
         let etag = format!("\"{}\"", created["version"]);
-        let (status, refused) = arch::call(
+        let (status, refused) = arch::call_as(
             &f.running,
+            support::REVIEWER,
             "architecture.artifacts_approve",
             json!({ "id": id }),
             Some(&etag),

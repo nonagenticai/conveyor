@@ -93,8 +93,9 @@ async fn approve_requires_a_type() {
         .await
         .expect("clear the type");
 
-    let (status, refused) = arch::call(
+    let (status, refused) = arch::call_as(
         &f.running,
+        crate::support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": id }),
         Some("\"1\""),

@@ -70,10 +70,10 @@ Feature: Board and card
 
 | @verify | Verify |
 |---|---|
-| `svc-10.1` | `cargo test -p conveyor-actions --test board` |
-| `svc-10.2` | `cargo test -p conveyor-actions --test board` |
+| `svc-10.1` | `cargo test -p conveyor-actions --test integration board` |
+| `svc-10.2` | `cargo test -p conveyor-actions --test integration board` |
 | `svc-10.3` | `cargo test -p conveyor-server --test card_spec_refusal` |
-| `svc-10.4` | `cargo test -p conveyor-actions --test card_done_gate` |
+| `svc-10.4` | `cargo test -p conveyor-actions --test integration card_done_gate` |
 
 ## INVEST
 
@@ -90,9 +90,9 @@ Feature: Board and card
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-10.1` | one card row and one event | `cargo test -p conveyor-actions --test board` |
-| `svc-10.2` | 409, state unchanged | `cargo test -p conveyor-actions --test board` |
+| `svc-10.1` | one card row and one event | `cargo test -p conveyor-actions --test integration board` |
+| `svc-10.2` | 409, state unchanged | `cargo test -p conveyor-actions --test integration board` |
 | `svc-10.3` | 422, stored spec unchanged | `cargo test -p conveyor-server --test card_spec_refusal` |
-| `svc-10.4` | 409, card not done | `cargo test -p conveyor-actions --test card_done_gate` |
+| `svc-10.4` | 409, card not done | `cargo test -p conveyor-actions --test integration card_done_gate` |
 
 Invariant proved: **INV-SVC-2** and **INV-SVC-6** (no completion without evidence).

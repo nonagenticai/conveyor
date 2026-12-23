@@ -69,10 +69,10 @@ Feature: Position and authority
 
 | @verify | Verify |
 |---|---|
-| `svc-16.1` | `cargo test -p conveyor-actions --test positions` |
-| `svc-16.2` | `cargo test -p conveyor-actions --test positions` |
-| `svc-16.3` | `cargo test -p conveyor-actions --test job_authority` |
-| `svc-16.4` | `cargo test -p conveyor-actions --test positions` |
+| `svc-16.1` | `cargo test -p conveyor-actions --test integration positions` |
+| `svc-16.2` | `cargo test -p conveyor-actions --test integration positions` |
+| `svc-16.3` | `cargo test -p conveyor-actions --test integration job_authority` |
+| `svc-16.4` | `cargo test -p conveyor-actions --test integration positions` |
 
 ## INVEST
 
@@ -89,9 +89,9 @@ Feature: Position and authority
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-16.1` | one position row and one chart node | `cargo test -p conveyor-actions --test positions` |
-| `svc-16.2` | 409 no_authority_in_chain | `cargo test -p conveyor-actions --test positions` |
-| `svc-16.3` | lapsed delegation no longer resolves | `cargo test -p conveyor-actions --test job_authority` |
-| `svc-16.4` | lowest holder returned, no copy | `cargo test -p conveyor-actions --test positions` |
+| `svc-16.1` | one position row and one chart node | `cargo test -p conveyor-actions --test integration positions` |
+| `svc-16.2` | 409 no_authority_in_chain | `cargo test -p conveyor-actions --test integration positions` |
+| `svc-16.3` | lapsed delegation no longer resolves | `cargo test -p conveyor-actions --test integration job_authority` |
+| `svc-16.4` | lowest holder returned, no copy | `cargo test -p conveyor-actions --test integration positions` |
 
 Invariant proved: **INV-SVC-1** and the §4.7 resolver rule (one holder, pinned).

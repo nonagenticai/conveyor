@@ -717,13 +717,18 @@ async fn preliminary_selects_newest_approved_principles_catalogue() {
         .as_i64()
         .expect("the updated successor version");
     arch::seed_artifact_board_decision(&f, &new_id).await;
-    let approved_new = arch::ok(
+    let (status, approved_new) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": new_id }),
         Some(&format!("\"{updated_version}\"")),
     )
     .await;
+    assert_eq!(
+        status, 200,
+        "the distinct approver approves the successor: {approved_new}"
+    );
     assert_eq!(approved_new["status"], "approved", "{approved_new}");
     approved(
         &f,

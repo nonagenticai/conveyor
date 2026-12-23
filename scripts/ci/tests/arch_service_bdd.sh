@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# conveyor — WP-5: the four deferred service-level BDD documents (AS-04, AS-05, AS-07, AS-15).
+# conveyor — service-level BDD documents: the four foundational docs (AS-04, AS-05, AS-07,
+# AS-15) plus the full 44-service catalogue delivery set.
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.1
@@ -9,18 +10,19 @@
 # Reads committed docs, `docs/design/data/actions.json` and the named Rust/harness sources only:
 # no network, no clock, no database, no cargo compile.
 #
-# @verify=SVCBDD.1 the four service BDD documents (AS-04 Benefits, AS-05 Capability register,
-#                 AS-07 Models/elements/views, AS-15 Architecture Board sitting) exist with the
-#                 required frontmatter fields, every Action-family table token resolves to an
-#                 action in actions.json, every scenario carries a non-empty Verification row
-#                 whose command names a real harness or Rust test target; negative fixtures
+# @verify=SVCBDD.1 the four foundational service BDD documents (AS-04 Benefits, AS-05 Capability
+#                 register, AS-07 Models/elements/views, AS-15 Architecture Board sitting) exist
+#                 with the required frontmatter fields, every Action-family table token resolves
+#                 to an action in actions.json, every scenario carries a non-empty Verification
+#                 row whose command names a real harness or Rust test target; negative fixtures
 #                 (a tampered action name, a missing frontmatter field, a missing Verification
 #                 row, a nonexistent Verify command) fail closed.
-# @verify=SVCBDD.2 every `@verify` id is unique across all AS-*.md documents and the four new
-#                 documents use their own svc-04/05/07/15 ranges (16 scenarios); the service
-#                 catalogue serves 18 services with links to the four docs and defers 26;
-#                 negative fixtures (a duplicate id across documents, a tampered catalogue
-#                 count, a missing served row, a deferred id still in §3.2) fail closed.
+# @verify=SVCBDD.2 every `@verify` id is unique across all 44 AS-*.md documents and every
+#                 document uses its own svc-XX range (AS-01 has svc-01.1–5, the other 43 have
+#                 svc-XX.1–4: 177 scenarios); the service catalogue serves 44 services with
+#                 links to all 44 docs and defers 0; negative fixtures (a duplicate id across
+#                 documents, a tampered catalogue count, a missing served row, a deferred id
+#                 still in §3.2) fail closed.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -55,6 +57,52 @@ NEW_DOCS = {
     "AS-07": "docs/plans/architecture/services/AS-07-models-and-views.md",
     "AS-15": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
 }
+ALL_DOCS = {
+    "AS-01": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+    "AS-02": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
+    "AS-03": "docs/plans/architecture/services/AS-03-wbs-baseline-register.md",
+    "AS-04": "docs/plans/architecture/services/AS-04-benefits.md",
+    "AS-05": "docs/plans/architecture/services/AS-05-capability-register.md",
+    "AS-06": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
+    "AS-07": "docs/plans/architecture/services/AS-07-models-and-views.md",
+    "AS-08": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
+    "AS-09": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
+    "AS-10": "docs/plans/architecture/services/AS-10-board-and-card.md",
+    "AS-11": "docs/plans/architecture/services/AS-11-run.md",
+    "AS-12": "docs/plans/architecture/services/AS-12-approval.md",
+    "AS-13": "docs/plans/architecture/services/AS-13-proof-and-evidence.md",
+    "AS-14": "docs/plans/architecture/services/AS-14-meeting.md",
+    "AS-15": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md",
+    "AS-16": "docs/plans/architecture/services/AS-16-position-and-authority.md",
+    "AS-17": "docs/plans/architecture/services/AS-17-raci.md",
+    "AS-18": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
+    "AS-19": "docs/plans/architecture/services/AS-19-queues.md",
+    "AS-20": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
+    "AS-21": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
+    "AS-22": "docs/plans/architecture/services/AS-22-coach.md",
+    "AS-23": "docs/plans/architecture/services/AS-23-kata.md",
+    "AS-24": "docs/plans/architecture/services/AS-24-lessons.md",
+    "AS-25": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
+    "AS-26": "docs/plans/architecture/services/AS-26-tool-authoring.md",
+    "AS-27": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md",
+    "AS-28": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md",
+    "AS-29": "docs/plans/architecture/services/AS-29-development-execution.md",
+    "AS-30": "docs/plans/architecture/services/AS-30-operations.md",
+    "AS-31": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
+    "AS-32": "docs/plans/architecture/services/AS-32-blog.md",
+    "AS-33": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
+    "AS-34": "docs/plans/architecture/services/AS-34-production.md",
+    "AS-35": "docs/plans/architecture/services/AS-35-media-and-studio.md",
+    "AS-36": "docs/plans/architecture/services/AS-36-documents.md",
+    "AS-37": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
+    "AS-38": "docs/plans/architecture/services/AS-38-analysis.md",
+    "AS-39": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
+    "AS-40": "docs/plans/architecture/services/AS-40-publication-seam.md",
+    "AS-41": "docs/plans/architecture/services/AS-41-knowledge-query.md",
+    "AS-42": "docs/plans/architecture/services/AS-42-memory.md",
+    "AS-43": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
+    "AS-44": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md",
+}
 REQUIRED_FRONTMATTER = [
     "document",
     "version",
@@ -66,10 +114,8 @@ REQUIRED_FRONTMATTER = [
     "related_project",
 ]
 EXPECTED_IDS = {
-    "AS-04": [f"svc-04.{n}" for n in range(1, 5)],
-    "AS-05": [f"svc-05.{n}" for n in range(1, 5)],
-    "AS-07": [f"svc-07.{n}" for n in range(1, 5)],
-    "AS-15": [f"svc-15.{n}" for n in range(1, 5)],
+    service: [f"svc-{service[3:]}.{n}" for n in (range(1, 6) if service == "AS-01" else range(1, 5))]
+    for service in ALL_DOCS
 }
 CATALOGUE = "docs/plans/architecture/service-catalogue.md"
 ACTIONS_JSON = "docs/design/data/actions.json"
@@ -374,14 +420,14 @@ def duplicate_ids(docs):
 
 def catalogue_errors(text):
     errors = []
-    if "as 18 rows" not in text:
-        errors.append("catalogue intro does not state 18 served rows")
-    if "The other 26 application-service ids" not in text:
-        errors.append("catalogue intro does not state 26 deferred ids")
-    if "### 3.1 Delivery service set (18 services)" not in text:
-        errors.append("catalogue §3.1 heading is not (18 services)")
-    if "### 3.2 Deferred application-service ids (26)" not in text:
-        errors.append("catalogue §3.2 heading is not (26)")
+    if "as 44 rows" not in text:
+        errors.append("catalogue intro does not state 44 served rows")
+    if "no application-service id is deferred" not in text:
+        errors.append("catalogue intro does not state that no id is deferred")
+    if "### 3.1 Delivery service set (44 services)" not in text:
+        errors.append("catalogue §3.1 heading is not (44 services)")
+    if "### 3.2 Deferred application-service ids (0)" not in text:
+        errors.append("catalogue §3.2 heading is not (0)")
     match31 = re.search(r"^### 3\.1 .*?\n(.*?)(?=^### 3\.2 |\Z)", text, re.M | re.S)
     match32 = re.search(r"^### 3\.2 .*?\n(.*?)(?=^## 4\. |\Z)", text, re.M | re.S)
     if not match31 or not match32:
@@ -389,11 +435,11 @@ def catalogue_errors(text):
         return errors
     served_rows = re.findall(r"^\| \*\*(AS-\d\d)\*\*", match31.group(1), re.M)
     deferred_rows = re.findall(r"^\| (AS-\d\d) \|", match32.group(1), re.M)
-    if len(served_rows) != 18:
-        errors.append(f"catalogue §3.1 has {len(served_rows)} served rows, expected 18")
-    if len(deferred_rows) != 26:
-        errors.append(f"catalogue §3.2 has {len(deferred_rows)} deferred rows, expected 26")
-    for service, rel in NEW_DOCS.items():
+    if len(served_rows) != 44:
+        errors.append(f"catalogue §3.1 has {len(served_rows)} served rows, expected 44")
+    if len(deferred_rows) != 0:
+        errors.append(f"catalogue §3.2 has {len(deferred_rows)} deferred rows, expected 0")
+    for service, rel in ALL_DOCS.items():
         if service not in served_rows:
             errors.append(f"catalogue §3.1 does not list {service}")
         if service in deferred_rows:
@@ -401,25 +447,23 @@ def catalogue_errors(text):
         filename = Path(rel).name
         if f"](services/{filename})" not in match31.group(1):
             errors.append(f"catalogue §3.1 does not link {service} to services/{filename}")
-        if service == "AS-04" and "AS-04 Benefits" not in text:
-            errors.append("catalogue §7.1 does not map AS-04")
-        if service == "AS-05" and "AS-05 Capability register" not in text:
-            errors.append("catalogue §7.1 does not map AS-05")
-        if service == "AS-07" and "AS-07 Models" not in text:
-            errors.append("catalogue §7.1 does not map AS-07")
-        if service == "AS-15" and "AS-15 Architecture Board sitting" not in text:
-            errors.append("catalogue §7.1 does not map AS-15")
-    if "The 26 deferred ids in §3.2" not in text:
-        errors.append("catalogue §7.3 does not state the 26 deferred ids")
-    if "Eighteen services carry a BDD here; the other 26" not in text:
-        errors.append("catalogue §8 does not state eighteen served / 26 deferred")
-    pass1 = re.search(r"^1\. \*\*Organisation and delivery spine\*\* — (.*?)(?=^2\. )", text, re.M | re.S)
-    if not pass1:
-        errors.append("catalogue §7.3 pass 1 is missing")
+    match71 = re.search(r"^### 7\.1 .*?\n(.*?)(?=^### 7\.2 )", text, re.M | re.S)
+    if not match71:
+        errors.append("catalogue §7.1 section is missing")
     else:
-        for service in NEW_DOCS:
-            if service in pass1.group(1):
-                errors.append(f"catalogue §7.3 pass 1 still names served {service}")
+        mapped = set(re.findall(r"^\| (AS-\d\d) ", match71.group(1), re.M))
+        for service in ALL_DOCS:
+            if service not in mapped:
+                errors.append(f"catalogue §7.1 does not map {service}")
+    if "### 7.3 Deferred BDD split (closed)" not in text:
+        errors.append("catalogue §7.3 is not marked closed")
+    if "The 0 deferred ids in §3.2" not in text:
+        errors.append("catalogue §7.3 does not state the 0 deferred ids")
+    if "Forty-four services carry a BDD here; the other 0" not in text:
+        errors.append("catalogue §8 does not state forty-four served / 0 deferred")
+    for n in range(1, 5):
+        if not re.search(rf"^{n}\. \*\*", text, re.M):
+            errors.append(f"catalogue §7.3 pass {n} is missing")
     return errors
 
 
@@ -502,18 +546,23 @@ elif tag == "SVCBDD.2":
     docs = {}
     for path in sorted(services_dir.glob("AS-*.md")):
         docs[path.name] = path.read_text(encoding="utf-8")
-    for rel in NEW_DOCS.values():
+    for service, rel in ALL_DOCS.items():
         if Path(rel).name not in docs:
             error(f"missing service document {rel}")
+        elif docs.get(Path(rel).name, "") != (ROOT / rel).read_text(encoding="utf-8"):
+            error(f"service document {rel} does not match the path expected for {service}")
     duplicates = duplicate_ids(docs)
     for problem in duplicates:
         error(f"duplicate @verify id across documents: {problem}")
     for service, expected in EXPECTED_IDS.items():
-        name = Path(NEW_DOCS[service]).name
+        name = Path(ALL_DOCS[service]).name
         text = docs.get(name, "")
         found = sorted(re.findall(r"@verify=(svc-\d+\.\d+)", text))
         if found != expected:
             error(f"{service} @verify ids are {found}, expected {expected}")
+    total_ids = sum(len(ids) for ids in EXPECTED_IDS.values())
+    if len(set(re.findall(r"@verify=(svc-\d+\.\d+)", "\n".join(docs.values())))) != total_ids:
+        error(f"expected {total_ids} unique @verify ids across {len(ALL_DOCS)} documents")
     catalogue_path = ROOT / CATALOGUE
     if not catalogue_path.is_file():
         error(f"{CATALOGUE} is missing")
@@ -543,12 +592,12 @@ elif tag == "SVCBDD.2":
 
         # 2. a tampered catalogue count fails closed
         tampered = catalogue_text.replace(
-            "### 3.1 Delivery service set (18 services)",
-            "### 3.1 Delivery service set (14 services)",
+            "### 3.1 Delivery service set (44 services)",
+            "### 3.1 Delivery service set (40 services)",
             1,
         ).replace(
-            "Eighteen services carry a BDD here; the other 26",
-            "Fourteen services carry a BDD here; the other 30",
+            "Forty-four services carry a BDD here; the other 0",
+            "Forty services carry a BDD here; the other 4",
             1,
         )
         if tampered == catalogue_text:
@@ -558,7 +607,7 @@ elif tag == "SVCBDD.2":
             expect_failure(
                 "a tampered catalogue count",
                 catalogue_errors(tampered),
-                "§3.1 heading is not (18 services)",
+                "§3.1 heading is not (44 services)",
             )
 
         # 3. a served row removed from §3.1 fails closed
@@ -576,9 +625,9 @@ elif tag == "SVCBDD.2":
 
         # 4. a served id re-listed in §3.2 fails closed
         reintroduced = catalogue_text.replace(
-            "| AS-09 | Delivery project record |",
-            "| AS-07 | Models, elements and views | `models.*` | T9 | `services/AS-07-models-and-views.md` |\n"
-            "| AS-09 | Delivery project record |",
+            "| ID | Service | Action family | Delivering project |\n|---|---|---|---|",
+            "| ID | Service | Action family | Delivering project |\n|---|---|---|---|\n"
+            "| AS-07 | Models, elements and views | `models.*` | T9 |",
             1,
         )
         if reintroduced == catalogue_text:
@@ -591,9 +640,9 @@ elif tag == "SVCBDD.2":
             )
     if not ERRORS:
         print(
-            "ok: SVCBDD.2 73 @verify ids across 18 AS documents are unique; the four new docs "
-            "carry svc-04/05/07/15.1–4 (16 scenarios); the catalogue serves 18 services with "
-            "links to the four docs and defers 26; negative fixtures refused"
+            "ok: SVCBDD.2 177 @verify ids across 44 AS documents are unique; AS-01 carries "
+            "svc-01.1–5 and the other 43 docs svc-XX.1–4; the catalogue serves 44 services "
+            "with links to all 44 docs and defers 0; negative fixtures refused"
         )
 else:
     print(f"FAIL: unknown scenario {tag}")

@@ -68,10 +68,10 @@ Feature: Credentials and endpoints
 
 | @verify | Verify |
 |---|---|
-| `svc-27.1` | `cargo test -p conveyor-api --test secrets_never_revealed` |
-| `svc-27.2` | `cargo test -p conveyor-actions --test service_endpoint_registration` |
-| `svc-27.3` | `cargo test -p conveyor-actions --test service_endpoint_truthfulness` |
-| `svc-27.4` | `cargo test -p conveyor-actions --test service_endpoint_probe` |
+| `svc-27.1` | `cargo test -p conveyor-api --test integration secrets_never_revealed` |
+| `svc-27.2` | `cargo test -p conveyor-actions --test integration service_endpoint_registration` |
+| `svc-27.3` | `cargo test -p conveyor-actions --test integration service_endpoint_truthfulness` |
+| `svc-27.4` | `cargo test -p conveyor-actions --test integration service_endpoint_probe` |
 
 ## INVEST
 
@@ -88,10 +88,10 @@ Feature: Credentials and endpoints
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-27.1` | metadata-only responses, sealed row, cross-tenant 404 | `cargo test -p conveyor-api --test secrets_never_revealed` |
-| `svc-27.2` | `token_present` true, no token leak, member write refused | `cargo test -p conveyor-actions --test service_endpoint_registration` |
-| `svc-27.3` | 503 `unconfigured`, zero platform-default requests | `cargo test -p conveyor-actions --test service_endpoint_truthfulness` |
-| `svc-27.4` | format path and token header used; unsafe destination refused pre-socket | `cargo test -p conveyor-actions --test service_endpoint_probe` |
+| `svc-27.1` | metadata-only responses, sealed row, cross-tenant 404 | `cargo test -p conveyor-api --test integration secrets_never_revealed` |
+| `svc-27.2` | `token_present` true, no token leak, member write refused | `cargo test -p conveyor-actions --test integration service_endpoint_registration` |
+| `svc-27.3` | 503 `unconfigured`, zero platform-default requests | `cargo test -p conveyor-actions --test integration service_endpoint_truthfulness` |
+| `svc-27.4` | format path and token header used; unsafe destination refused pre-socket | `cargo test -p conveyor-actions --test integration service_endpoint_probe` |
 
 Invariant proved: **INV-SVC-3** (every read and write is tenant-scoped) and **INV-SVC-4** (fail
 closed on missing configuration before the first upstream call).

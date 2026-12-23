@@ -90,14 +90,15 @@ acceptance events (local source only, preflight pending, live-pending; see
   `proposal.acceptance_list`, `contract.accept`, `contract.acceptance_get`,
   `contract.acceptance_list`), tests `crates/actions/tests/proposals_acceptance.rs` and
   harness `scripts/ci/tests/merqi_pricing_acceptance.sh`.
-- Still designed and not built: the seed-owned proposal/contract template binding in
-  `seed/processes/types/crm_lead.yaml` and the `opportunity.step_document` template
-  consumption (the template records/actions exist locally; the seed payload and step binding
-  are prepared pending peer seed coordination), an e-signature integration (explicitly not
-  claimed: the local acceptance flow is a person-recorded non-electronic-signature acceptance
-  event with `e_signature_claimed` pinned false), an invoice workflow, and any live deployment
-  of the family. The WP-PRICE action catalog/registry integration wiring is reported for the
-  integration pass.
+- Still designed and not built: an e-signature integration (explicitly not claimed: the local
+  acceptance flow is a person-recorded non-electronic-signature acceptance event with
+  `e_signature_claimed` pinned false), an invoice workflow, and any live deployment of the
+  family. The WP-PRICE action catalog/registry wiring is landed. The default templates
+  `proposal.default` and `contract.default` are seeded from `seed/sales-templates.json` by
+  `seed_catalogue`, the M3 procedure descriptor binds the proposal/contract steps to them, and
+  `opportunity.step_document` composes a governed document from an explicit `template_key` /
+  `template_version`; `seed/processes/types/crm_lead.yaml` is unchanged because the process
+  seed schema carries no M3 template field.
 - Designed seams reused: claims obey the `strategy.claim_use` person-approval contract; pricing
   bases pin an approved governed document + version; approvals open through the approval store
   and are decided through `approvals.decide`; sending dispatches `email.send` after the
@@ -182,8 +183,9 @@ owner approval, #3164 and #3337.
 ## Non-claims
 
 - The 13 sales pricing, proposal and contract actions are registered in
-  `docs/design/data/actions.json` and the compiled-registry wiring at this head, but none is
-  shipped or live; the WP-M1 local source is not a deployed capability.
+  `docs/design/data/actions.json` and the compiled-registry wiring at this head (WP-PRICE's 12
+  actions are wired there too), but none is shipped or live; the local source is not a
+  deployed capability.
 - `studio.proposal_decide` is the video-editor timeline decision, not a sales proposal;
   architecture, blog and tools contracts are not sales contracts.
 - No electronic signature is claimed: the local acceptance flow records a person's
@@ -192,8 +194,10 @@ owner approval, #3164 and #3337.
   claimed.
 - The local WP-PRICE pricing engine, document templates and acceptance actions are locally
   built source (preflight pending, live-pending); their action catalog/registry wiring is
-  reported for the integration pass. The seed template binding and `opportunity.step_document`
-  template consumption are prepared and not wired; an invoice workflow is not built.
+  landed. The default templates are seeded from `seed/sales-templates.json`, the M3 step
+  template reference is on the code-declared procedure descriptor, and
+  `opportunity.step_document` consumes an explicit template binding; an invoice workflow is
+  not built.
 
 ## Local implementation status
 
@@ -217,8 +221,8 @@ ruling of 2026-12-22 adding the dedicated action family; live clauses above and 
 | WP-PRICE actions | `crates/actions/src/pricing.rs` — `pricing.quote_compute`, `pricing.quote_get`, `pricing.quote_list`, `pricing.template_set`, `pricing.template_get`, `pricing.template_list`, `proposal.accept`, `proposal.acceptance_get`, `proposal.acceptance_list`, `contract.accept`, `contract.acceptance_get`, `contract.acceptance_list` (all internal, tenant-scoped; locally built source, preflight pending, live-pending) |
 | WP-PRICE tests and harness | `crates/actions/tests/proposals_acceptance.rs` (PRICING.2, source-complete; runtime pending preflight) and `scripts/ci/tests/merqi_pricing_acceptance.sh` (PRICING.1–PRICING.3 offline with fail-closed negative fixtures) |
 | WP-PRICE rules | A quote needs an approved pricing basis at its pinned version; lines must be positive (quantity >= 1, unit_amount_cents > 0); discount/tax basis points are 0..=10000 with integer half-up rounding. An acceptance requires a person actor with active tenant membership (`acceptance_requires_person`), the current subject row version (`proposal_version_superseded` / `contract_version_superseded`), the approved distinct-human gate (`proposal_not_approved` / `contract_not_approved`), no earlier acceptance (`proposal_already_accepted` / `contract_already_accepted`), and pins `e_signature_claimed` false. Template versions append immutably by `(template_kind, template_key, version)` with `template_version_conflict` on a stale base version |
-| WP-PRICE seed/template binding status | Template records and actions are built locally; the `seed/processes/types/crm_lead.yaml` binding and `opportunity.step_document` template consumption are prepared payloads pending peer-owned seed coordination (prepared in `docs/plans/merqi/wave-e/pricing-acceptance.md`) |
-| WP-PRICE integration pending | New modules `crates/store/src/pricing.rs` and `crates/actions/src/pricing.rs` need `pub mod` wiring, the `(260, ...)` migration ledger entry, the `proposals_acceptance` test module entry and action catalog/registry/parity samples; the 12 new actions are not yet in `docs/design/data/actions.json`. Live clauses stay `live-pending`. |
+| WP-PRICE seed/template binding status | Applied locally: `seed/sales-templates.json` carries `proposal.default` and `contract.default`, `seed_catalogue` installs them idempotently at version 1, the M3 procedure descriptor binds proposal/contract `template_key`/`template_version`, and `opportunity.step_document` composes a governed document from an explicit `template_key`/`template_version` via `pricing.template_get`'s `get_template_version_tx`; `seed/processes/types/crm_lead.yaml` is unchanged (no M3 template field in the seed schema) |
+| WP-PRICE integration wiring | Landed: `pub mod pricing` in `crates/store/src/lib.rs` and `crates/actions/src/lib.rs`, the `(260, "pricing acceptance")` migration ledger entry, the `proposals_acceptance` test module entry in `crates/actions/tests/all.rs`, and the 12 actions in `docs/design/data/actions.json`, compiled registry and parity samples. Live clauses stay `live-pending`. |
 
 Runtime/preflight status: **pending** — no Rust compilation was run locally (owner direction
 2026-11-20); the offline harness and `rustfmt --check` are the only local checks run. WP-PRICE

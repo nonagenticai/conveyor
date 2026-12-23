@@ -35,6 +35,10 @@
 # @verify=ADMP2.3 architecture.maturity_plan writes wbs_node kind='milestone' rows with
 #                 meta.assessment_id against a dated nine-dimension assessment and the snapshot
 #                 reports them; prepared baseline/plan repair is live-pending.
+# @verify=ADMP2.4 architecture.artifacts_approve refuses the artefact's author
+#                 (409 requester_is_approver) before the store write, allows a legacy NULL
+#                 author, the source tests cover refusal/distinct-approver/legacy, and the
+#                 architecture procedure docs state the enforced refusal (no gap wording).
 # @verify=ADMP3.1 Preliminary and A–H phase nodes (kind='phase', lowercase meta.phase_code,
 #                 exactly once) are materialised for project_type_code='architecture' and for
 #                 projects declaring meta.adm_phase on create and reconcile paths.
@@ -746,6 +750,54 @@ elif tag == "ADMP3.2":
     else:
         errors.append("negative fixture: the phase-advance approval check accepted a tampered rule")
 
+elif tag == "ADMP2.4":
+    approve_action = block(ACTIONS, "async fn architecture_artifacts_approve(")
+    if not approve_action:
+        errors.append("architecture_artifacts_approve is missing from the actions source")
+    else:
+        for needle in (
+            ".author_id",
+            "is_some_and",
+            "requester_is_approver",
+            "legacy row with no recorded",
+        ):
+            if needle not in norm(approve_action):
+                errors.append(f"architecture_artifacts_approve lacks {needle!r}")
+        refusal_at = approve_action.find("requester_is_approver")
+        store_at = approve_action.find("approve_artifact_tx(")
+        if not (0 <= refusal_at < store_at):
+            errors.append(
+                "architecture_artifacts_approve does not refuse the author before approve_artifact_tx"
+            )
+    approval_test = read("crates/actions/tests/architecture_artifact_approval.rs")
+    for needle in (
+        "the_author_cannot_approve_their_own_artefact",
+        "a_distinct_approver_approves_the_artefact",
+        "a_legacy_artefact_with_no_author_can_be_approved",
+        "requester_is_approver",
+        "author_id = NULL",
+        "status, version, reviewer_id",
+    ):
+        if needle not in approval_test:
+            errors.append(f"artifact approval test lacks {needle!r}")
+    for path in (
+        "docs/plans/architecture/architecture-roles-and-capabilities.md",
+        "docs/plans/procedures/diagram-development-procedures.md",
+    ):
+        text = read(path)
+        for stale in (
+            "enforcement gap",
+            "not a code refusal at HEAD",
+            "not refused in code at HEAD",
+            "does not refuse self-approval",
+        ):
+            if stale in text:
+                errors.append(f"{path} still carries the stale gap wording {stale!r}")
+        if "409 requester_is_approver" not in text:
+            errors.append(f"{path} does not state the enforced 409 requester_is_approver refusal")
+        if "NULL-author" not in text and "no recorded author" not in text:
+            errors.append(f"{path} does not document the legacy NULL-author policy")
+
 else:
     print(f"FAIL: unknown scenario {tag!r}", file=sys.stderr)
     raise SystemExit(2)
@@ -763,11 +815,11 @@ PY
 }
 
 case "$scenario" in
-  ADMP1.1|ADMP1.2|ADMP1.3|ADMP2.1|ADMP2.2|ADMP2.3|ADMP3.1|ADMP3.2)
+  ADMP1.1|ADMP1.2|ADMP1.3|ADMP2.1|ADMP2.2|ADMP2.3|ADMP2.4|ADMP3.1|ADMP3.2)
     check_scenario "$scenario"
     ;;
   *)
-    echo "usage: bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1|ADMP1.2|ADMP1.3|ADMP2.1|ADMP2.2|ADMP2.3|ADMP3.1|ADMP3.2" >&2
+    echo "usage: bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1|ADMP1.2|ADMP1.3|ADMP2.1|ADMP2.2|ADMP2.3|ADMP2.4|ADMP3.1|ADMP3.2" >&2
     exit 2
     ;;
 esac

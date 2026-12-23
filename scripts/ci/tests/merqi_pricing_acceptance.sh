@@ -57,6 +57,7 @@ run_check() {
   local tag="$1"
   if ! python3 -I - "$tag" <<'PY'
 import copy
+import json
 import re
 import sys
 from pathlib import Path
@@ -72,6 +73,11 @@ FOLLOWUP = "migrations/0265_tenant_composite_document_and_board_list_fks.sql"
 ACTIONS = "crates/actions/src/pricing.rs"
 STORE = "crates/store/src/pricing.rs"
 TESTS = "crates/actions/tests/proposals_acceptance.rs"
+SEED_TEMPLATES = "seed/sales-templates.json"
+SEED_RS = "crates/store/src/seed.rs"
+SALES_ACTIONS = "crates/actions/src/sales_pipeline.rs"
+SALES_STORE = "crates/store/src/sales_pipeline.rs"
+SALES_TESTS = "crates/actions/tests/sales_pipeline.rs"
 DESIGN_NOTE = "docs/plans/merqi/wave-e/pricing-acceptance.md"
 M3_DOC = "docs/plans/merqi/M3/acceptance/proposal-contract.md"
 WAVE_E_DOC = "docs/plans/merqi/wave-e/proposals-pricing-contracts.md"
@@ -79,7 +85,16 @@ HARNESS = "scripts/ci/tests/merqi_pricing_acceptance.sh"
 
 REQUIRED_FILES = {
     "PRICING.1": [MIGRATION, FOLLOWUP],
-    "PRICING.2": [ACTIONS, STORE, TESTS],
+    "PRICING.2": [
+        ACTIONS,
+        STORE,
+        TESTS,
+        SEED_TEMPLATES,
+        SEED_RS,
+        SALES_ACTIONS,
+        SALES_STORE,
+        SALES_TESTS,
+    ],
     "PRICING.3": [DESIGN_NOTE, M3_DOC, WAVE_E_DOC],
 }
 
@@ -543,6 +558,179 @@ def store_problems(text):
     return problems
 
 
+def seed_template_problems(seed_text, seed_rs, store_text):
+    problems = []
+    try:
+        document = json.loads(seed_text)
+    except Exception as error:
+        return [f"{SEED_TEMPLATES} is not valid JSON: {error}"]
+    if document.get("version") != 1:
+        problems.append(f"{SEED_TEMPLATES} must declare version 1")
+    rows = {
+        row.get("template_key"): row
+        for row in (document.get("templates") or [])
+        if isinstance(row, dict)
+    }
+    for key, kind, title, body in (
+        (
+            "proposal.default",
+            "proposal",
+            "Default proposal template",
+            "# Proposal\n\nPrepared for {{opportunity.name}}.\n",
+        ),
+        (
+            "contract.default",
+            "contract",
+            "Default contract template",
+            "# Contract\n\nTerms for {{opportunity.name}}.\n",
+        ),
+    ):
+        row = rows.get(key)
+        if row is None:
+            problems.append(f"{SEED_TEMPLATES} must carry the {key} template")
+            continue
+        if row.get("template_kind") != kind:
+            problems.append(f"{SEED_TEMPLATES} {key} must be a {kind} template")
+        if row.get("title") != title:
+            problems.append(f"{SEED_TEMPLATES} {key} title must be {title!r}")
+        if row.get("body_template") != body:
+            problems.append(f"{SEED_TEMPLATES} {key} body_template must be {body!r}")
+        if not row.get("body_template", "").strip():
+            problems.append(f"{SEED_TEMPLATES} {key} body_template must not be blank")
+    for needle, message in (
+        (
+            'include_str!("../../../seed/sales-templates.json")',
+            f"{STORE} must embed seed/sales-templates.json",
+        ),
+        (
+            "pub async fn seed_sales_templates_tx(",
+            f"{STORE} must define seed_sales_templates_tx",
+        ),
+        (
+            "current_template_version_tx(",
+            "seed_sales_templates_tx must check the current template version",
+        ),
+        (
+            "insert_template_tx(",
+            "seed_sales_templates_tx must insert template versions",
+        ),
+        (
+            "if current > 0 {",
+            "seed_sales_templates_tx must skip a key that already has a version",
+        ),
+    ):
+        if needle not in store_text:
+            problems.append(message)
+    if "seed_sales_templates_tx(" not in seed_rs:
+        problems.append(f"{SEED_RS} seed_catalogue must install the default templates")
+    return problems
+
+
+def binding_problems(sales_actions, sales_store, sales_tests):
+    problems = []
+    for needle, message in (
+        (
+            "pub struct OpportunityStepDocumentIn",
+            f"{SALES_ACTIONS} must keep OpportunityStepDocumentIn",
+        ),
+        (
+            "pub template_key: Option<String>",
+            f"{SALES_ACTIONS} OpportunityStepDocumentIn must accept optional template_key",
+        ),
+        (
+            "pub template_version: Option<TemplateVersionRef>",
+            f"{SALES_ACTIONS} OpportunityStepDocumentIn must accept optional template_version",
+        ),
+        (
+            "crate::pricing::normalize_template_key(",
+            f"{SALES_ACTIONS} must normalise template_key",
+        ),
+        (
+            "get_template_version_tx(",
+            f"{SALES_ACTIONS} must resolve templates through pricing.template_get's store lookup",
+        ),
+        (
+            "compose_sales_template(",
+            f"{SALES_ACTIONS} must compose the document body from the template",
+        ),
+        (
+            '"template_kind_mismatch"',
+            f"{SALES_ACTIONS} must refuse a template kind mismatch with template_kind_mismatch",
+        ),
+        (
+            '"template_not_found"',
+            f"{SALES_ACTIONS} must refuse a missing template with template_not_found",
+        ),
+        (
+            '"template_version_not_found"',
+            f"{SALES_ACTIONS} must refuse a missing template version with template_version_not_found",
+        ),
+        (
+            '"template_document_version_mismatch"',
+            f"{SALES_ACTIONS} must pin a document-backed template version",
+        ),
+        (
+            'invalid("body", "required", "must not be empty")',
+            f"{SALES_ACTIONS} must keep the existing body-required behaviour when no template is named",
+        ),
+        (
+            'meta["template"]',
+            f"{SALES_ACTIONS} must record the template binding in document meta",
+        ),
+    ):
+        if needle not in sales_actions:
+            problems.append(message)
+    for needle, message in (
+        (
+            'template_key: Some("proposal.default")',
+            f"{SALES_STORE} M3 proposal step must bind proposal.default",
+        ),
+        (
+            'template_key: Some("contract.default")',
+            f"{SALES_STORE} M3 contract step must bind contract.default",
+        ),
+        (
+            'template_version: Some("current")',
+            f"{SALES_STORE} M3 step binding must pin the current template version",
+        ),
+    ):
+        if needle not in sales_store:
+            problems.append(message)
+    for needle, message in (
+        (
+            "pricing_2_seeded_sales_templates_compose_step_documents",
+            f"{SALES_TESTS} must carry the seeded template and step composition test",
+        ),
+        (
+            "@verify=PRICING.2",
+            f"{SALES_TESTS} must bind @verify=PRICING.2 on the template test",
+        ),
+        (
+            '"opportunity.step_document"',
+            f"{SALES_TESTS} must exercise opportunity.step_document with templates",
+        ),
+        (
+            "template_kind_mismatch",
+            f"{SALES_TESTS} must cover the template kind mismatch refusal",
+        ),
+        (
+            "template_not_found",
+            f"{SALES_TESTS} must cover the missing template refusal",
+        ),
+        (
+            "template_version_not_found",
+            f"{SALES_TESTS} must cover the missing template version refusal",
+        ),
+        (
+            "Prepared for ",
+            f"{SALES_TESTS} must assert the composed proposal body",
+        ),
+    ):
+        if needle not in sales_tests:
+            problems.append(message)
+    return problems
+
+
 def action_problems(text):
     problems = []
     if not text.strip():
@@ -753,12 +941,26 @@ def design_note_problems(text):
         problems.append(f"{DESIGN_NOTE} must state no electronic signature is claimed")
     if "non-electronic-signature" not in text:
         problems.append(f"{DESIGN_NOTE} must record the non-electronic-signature acceptance event")
-    if "seed/processes/types/crm_lead.yaml" not in text or "opportunity.step_document" not in text:
-        problems.append(
-            f"{DESIGN_NOTE} must record the prepared seed/crm_lead.yaml and opportunity.step_document template binding"
-        )
-    if "prepared" not in text.lower():
-        problems.append(f"{DESIGN_NOTE} must record the seed template binding as prepared")
+    for needle in (
+        "seed/sales-templates.json",
+        "seed/processes/types/crm_lead.yaml",
+        "opportunity.step_document",
+        "template_key",
+        "template_version",
+        "M3 procedure descriptor",
+        "seed_catalogue",
+    ):
+        if needle not in text:
+            problems.append(
+                f"{DESIGN_NOTE} must record the applied seed/template binding ({needle})"
+            )
+    for stale in (
+        "Prepared seed/template binding (not applied)",
+        "Integration pending",
+        "prepared pending peer seed coordination",
+    ):
+        if stale in text:
+            problems.append(f"{DESIGN_NOTE} still carries stale wording: {stale!r}")
     for needle in LOCAL_TERMS:
         if needle not in text:
             problems.append(f"{DESIGN_NOTE} must name {needle}")
@@ -795,12 +997,21 @@ def m3_doc_problems(text):
         "no electronic signature is claimed",
         "seed/processes/types/crm_lead.yaml",
         "opportunity.step_document",
-        "prepared",
+        "seed/sales-templates.json",
+        "template_key",
+        "template_version",
+        "M3 procedure descriptor",
         "preflight pending",
     ):
         haystack = text.lower() if needle == needle.lower() and needle.startswith("no electronic") else text
         if needle not in haystack:
             problems.append(f"{M3_DOC} must name {needle!r}")
+    for stale in (
+        "prepared pending peer seed coordination",
+        "seed-owned template binding",
+    ):
+        if stale in text:
+            problems.append(f"{M3_DOC} still carries stale wording: {stale!r}")
     if "There is no `proposal.*` or `contract.*` action" in text:
         problems.append(f"{M3_DOC}: still claims no proposal.*/contract.* action exists")
     if text.count("live-pending") < 4:
@@ -866,9 +1077,21 @@ def wave_e_doc_problems(text):
         "Definition of Done",
         "INVEST",
         "As a ",
+        "seed/sales-templates.json",
+        "template_key",
+        "template_version",
+        "M3 procedure descriptor",
+        "opportunity.step_document",
     ):
         if needle not in text:
             problems.append(f"{WAVE_E_DOC} must name {needle!r}")
+    for stale in (
+        "prepared pending peer seed coordination",
+        "WP-PRICE integration pending",
+        "reported for the integration pass",
+    ):
+        if stale in text:
+            problems.append(f"{WAVE_E_DOC} still carries stale wording: {stale!r}")
     if "no pricing.*" in text.lower():
         problems.append(f"{WAVE_E_DOC}: still claims no pricing.* action exists")
     if "no electronic signature is claimed" not in text.lower():
@@ -915,6 +1138,12 @@ def base_errors(data):
             store_problems(data[STORE])
             + action_problems(data[ACTIONS])
             + test_problems(data[TESTS])
+            + seed_template_problems(
+                data[SEED_TEMPLATES], data[SEED_RS], data[STORE]
+            )
+            + binding_problems(
+                data[SALES_ACTIONS], data[SALES_STORE], data[SALES_TESTS]
+            )
         )
     return (
         design_note_problems(data[DESIGN_NOTE])
@@ -1282,11 +1511,67 @@ elif TAG == "PRICING.2":
                 '    scopes = ["documents:read"],',
             ),
         ),
+        (
+            "default proposal template removed from seed",
+            "must carry the proposal.default template",
+            replace_in(SEED_TEMPLATES, '"proposal.default"', '"proposal.removed"'),
+        ),
+        (
+            "seed_catalogue template install removed",
+            "seed_catalogue must install the default templates",
+            replace_in(SEED_RS, "seed_sales_templates_tx(&mut *tx, tenant)", "// removed"),
+        ),
+        (
+            "step_document template lookup removed",
+            "resolve templates through pricing.template_get",
+            replace_in(
+                SALES_ACTIONS,
+                "get_template_version_tx(",
+                "removed_template_lookup(",
+            ),
+        ),
+        (
+            "step_document kind mismatch code changed",
+            "template_kind_mismatch",
+            replace_in(
+                SALES_ACTIONS,
+                '"template_kind_mismatch"',
+                '"template_kind_wrong"',
+            ),
+        ),
+        (
+            "step_document body required check removed",
+            "must keep the existing body-required behaviour",
+            replace_in(
+                SALES_ACTIONS,
+                'invalid("body", "required", "must not be empty")',
+                'invalid("body", "required", "changed")',
+            ),
+        ),
+        (
+            "M3 proposal template binding removed",
+            "M3 proposal step must bind proposal.default",
+            replace_in(
+                SALES_STORE,
+                'template_key: Some("proposal.default")',
+                "template_key: None",
+            ),
+        ),
+        (
+            "seeded template step test removed",
+            "must carry the seeded template and step composition test",
+            replace_in(
+                SALES_TESTS,
+                "pricing_2_seeded_sales_templates_compose_step_documents",
+                "pricing_2_removed",
+            ),
+        ),
     ]
     summary = (
         "store/actions/tests implement deterministic integer pricing math, quote snapshots, "
-        "version-pinned person/approval-gated non-e-signature acceptance and immutable template "
-        "versioning; tests bind PRICING.2"
+        "version-pinned person/approval-gated non-e-signature acceptance, immutable template "
+        "versioning, the seeded default templates and opportunity.step_document template "
+        "composition; tests bind PRICING.2"
     )
 else:
     fixtures = [
@@ -1377,12 +1662,32 @@ else:
             "must not claim 'live-verified'",
             replace_in(WAVE_E_DOC, "live-pending", "live-verified"),
         ),
+        (
+            "design applied seed template removed",
+            "applied seed/template binding",
+            replace_in(DESIGN_NOTE, "seed/sales-templates.json", "removed.json"),
+        ),
+        (
+            "design stale integration wording restored",
+            "stale wording",
+            regex_in(DESIGN_NOTE, r"\Z", "\n- Integration pending.\n"),
+        ),
+        (
+            "m3 doc seed template removed",
+            "must name 'seed/sales-templates.json'",
+            replace_in(M3_DOC, "seed/sales-templates.json", "removed.json"),
+        ),
+        (
+            "wave-e doc seed template removed",
+            "must name 'seed/sales-templates.json'",
+            replace_in(WAVE_E_DOC, "seed/sales-templates.json", "removed.json"),
+        ),
     ]
     summary = (
         "docs record the local WP-PRICE build honestly (migration, store, actions, tests, "
-        "harness, prepared seed template binding, integration pending) with BDD story, INVEST "
-        "and per-scenario DoD, no electronic signature claimed, and every live clause "
-        "live-pending"
+        "harness, applied seed template binding and step composition, landed integration "
+        "wiring) with BDD story, INVEST and per-scenario DoD, no electronic signature "
+        "claimed, and every live clause live-pending"
     )
 
 problems, refused = check_fixtures(fixtures)

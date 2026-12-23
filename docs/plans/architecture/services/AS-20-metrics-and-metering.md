@@ -68,10 +68,10 @@ Feature: Metrics and metering
 
 | @verify | Verify |
 |---|---|
-| `svc-20.1` | `cargo test -p conveyor-actions --test metrics` |
-| `svc-20.2` | `cargo test -p conveyor-actions --test metrics` |
-| `svc-20.3` | `cargo test -p conveyor-actions --test metrics` |
-| `svc-20.4` | `cargo test -p conveyor-store --test metrics_` |
+| `svc-20.1` | `cargo test -p conveyor-actions --test integration metrics` |
+| `svc-20.2` | `cargo test -p conveyor-actions --test integration metrics` |
+| `svc-20.3` | `cargo test -p conveyor-actions --test integration metrics` |
+| `svc-20.4` | `cargo test -p conveyor-store --test integration metrics_` |
 
 ## INVEST
 
@@ -88,9 +88,9 @@ Feature: Metrics and metering
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-20.1` | figures equal a fresh computation; no aggregate row | `cargo test -p conveyor-actions --test metrics` |
-| `svc-20.2` | refusal, threshold unchanged | `cargo test -p conveyor-actions --test metrics` |
-| `svc-20.3` | non-exact result and one incident | `cargo test -p conveyor-actions --test metrics` |
-| `svc-20.4` | one tenant's rows only | `cargo test -p conveyor-store --test metrics_` |
+| `svc-20.1` | figures equal a fresh computation; no aggregate row | `cargo test -p conveyor-actions --test integration metrics` |
+| `svc-20.2` | refusal, threshold unchanged | `cargo test -p conveyor-actions --test integration metrics` |
+| `svc-20.3` | non-exact result and one incident | `cargo test -p conveyor-actions --test integration metrics` |
+| `svc-20.4` | one tenant's rows only | `cargo test -p conveyor-store --test integration metrics_` |
 
 Invariant proved: **INV-SVC-3** and **INV-SVC-5** (no speculative aggregate store).

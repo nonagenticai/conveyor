@@ -602,7 +602,8 @@ pub async fn seed_artifact_board_decision(f: &Fixture, id: &str) -> Uuid {
     .expect("seed the artefact's board decision")
 }
 
-/// Approve a draft artefact; a principles catalogue carries a seeded subject-bound board decision.
+/// Approve a draft artefact by the distinct reviewer (never its author); a principles catalogue
+/// carries a seeded subject-bound board decision.
 pub async fn approve_artifact(f: &Fixture, id: &str) -> Value {
     if let Ok(artifact_id) = Uuid::parse_str(id) {
         let kind: Option<(String, Option<String>)> = sqlx::query_as(
@@ -625,13 +626,19 @@ pub async fn approve_artifact(f: &Fixture, id: &str) -> Value {
             seed_artifact_board_decision(f, id).await;
         }
     }
-    ok(
+    let (status, out) = call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": id }),
         Some("\"1\""),
     )
-    .await
+    .await;
+    assert_eq!(
+        status, 200,
+        "architecture.artifacts_approve as the reviewer: {out}"
+    );
+    out
 }
 
 pub async fn request_contract(

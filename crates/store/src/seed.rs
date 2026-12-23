@@ -107,6 +107,10 @@ pub enum SeedError {
     /// a programming error, never a data error).
     #[error("the embedded catalogue seed is not valid JSON: {0}")]
     Catalogue(String),
+    /// The embedded default proposal/contract template seed (`seed/sales-templates.json`)
+    /// could not be parsed or installed.
+    #[error("sales template seed: {0}")]
+    SalesTemplates(String),
     /// The embedded capability document is not valid JSON (also a build-time constant).
     #[error("the embedded capability seed is not valid JSON: {0}")]
     CapabilityDocument(String),
@@ -2290,6 +2294,13 @@ pub async fn seed_catalogue(
         .bind(tenant_id)
         .execute(&mut *tx)
         .await?;
+        // WP-PRICE: the committed default proposal/contract document templates
+        // (`seed/sales-templates.json`) are installed beside the catalogue vocabulary,
+        // look-up-first, so a tenant's own template versions are never overwritten. The counts
+        // are not folded into `ImportCounts`, which accounts for `seed/catalogue.json` rows.
+        crate::pricing::seed_sales_templates_tx(&mut *tx, tenant)
+            .await
+            .map_err(|error| SeedError::SalesTemplates(error.to_string()))?;
         tx.commit().await?;
         // SPEC D27: every seeded tenant gets the built-in prompt catalogue.
         //

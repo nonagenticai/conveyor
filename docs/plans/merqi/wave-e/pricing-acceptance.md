@@ -68,7 +68,8 @@ Feature: pricing snapshots, versioned document templates and non-e-signature acc
     Given the M3 proposal-contract acceptance record, the Wave E.3 definition and this note
     When the documentation is inspected
     Then the local migration, store, actions, tests and harness are named
-    And the seed template binding is recorded as prepared pending peer seed coordination
+    And the seed template records, M3 step template reference and
+      opportunity.step_document template consumption are recorded as applied locally
     And no electronic signature is claimed and every live clause stays live-pending
 ```
 
@@ -127,17 +128,36 @@ Feature: pricing snapshots, versioned document templates and non-e-signature acc
 - **Tests and harness.** `crates/actions/tests/proposals_acceptance.rs` covers the deterministic
   pricing math, quote snapshots, invalid/zero/negative refusal, proposal and contract acceptance
   version pinning and person/approval refusals, the non-e-signature pin, append-only triggers,
-  template versioning/conflicts, cross-tenant scoping and forced RLS. The offline harness
-  `scripts/ci/tests/merqi_pricing_acceptance.sh` verifies PRICING.1–PRICING.3 with fail-closed
-  in-memory tamper fixtures.
-- **Prepared seed/template binding (not applied).** The template records and versioned actions
-  exist, but `seed/` is peer-owned and `opportunity.step_document` is outside this work
-  package's file allowlist, so nothing in `seed/processes/types/crm_lead.yaml` or
-  `crates/actions/src/sales_pipeline.rs` is edited. The prepared binding for main-thread/peer
-  coordination is a seed template payload plus an M3 step template reference:
+  template versioning/conflicts, cross-tenant scoping and forced RLS;
+  `crates/actions/tests/sales_pipeline.rs::pricing_2_seeded_sales_templates_compose_step_documents`
+  covers the seeded default templates, the M3 step template reference and
+  `opportunity.step_document` template composition/refusals. The offline harness
+  `scripts/ci/tests/merqi_pricing_acceptance.sh` verifies PRICING.1–PRICING.3 (including the
+  applied seed/template binding) with fail-closed in-memory tamper fixtures.
+- **Applied seed/template binding (WP-F).** The two default templates are seeded from
+  `seed/sales-templates.json` (`proposal.default`, kind `proposal`; `contract.default`, kind
+  `contract`) by `seed_catalogue` through `crates/store/src/pricing.rs::seed_sales_templates_tx`:
+  version 1 is installed idempotently beside the catalogue vocabulary and an existing tenant
+  template version is never overwritten. The M3 procedure descriptor
+  (`store::sales_pipeline::M3_PROCEDURE`) binds the proposal step to
+  `proposal.default@current` and the contract step to `contract.default@current`, exposed by
+  `pipeline.create` / `pipeline.get` as `template_key` / `template_version`.
+  `opportunity.step_document` now accepts optional `template_key` and `template_version`
+  (positive integer or `"current"`) inputs: when present it resolves the template through the
+  same store lookup `pricing.template_get` uses (`get_template_version_tx`), refuses a missing
+  template/version or a kind mismatch with typed 409 codes (`template_not_found`,
+  `template_version_not_found`, `template_kind_mismatch`, `template_document_*`) and malformed
+  inputs with 422, composes the governed document body from the inline or document-backed
+  template (`{{opportunity.name}}` etc. from the opportunity and its `crm_lead` card), and
+  records the template id/key/version/content hash in `document.meta.template`; when absent the
+  existing body-based behaviour is unchanged. The process-seed YAML schema (`StepSpec`) has no
+  template field and `seed/processes/types/crm_lead.yaml` defines the list-stage ladder rather
+  than the M3 `opportunity.step_document` steps, so that file is unchanged; the M3 template
+  reference lives in the code-declared M3 procedure descriptor. The applied payload:
 
   ```json
   {
+    "seed_file": "seed/sales-templates.json",
     "templates": [
       {
         "template_key": "proposal.default",
@@ -152,33 +172,28 @@ Feature: pricing snapshots, versioned document templates and non-e-signature acc
         "body_template": "# Contract\n\nTerms for {{opportunity.name}}.\n"
       }
     ],
-    "crm_lead_step_binding": {
+    "m3_step_binding": {
       "proposal": {"template_key": "proposal.default", "template_version": "current"},
       "contract": {"template_key": "contract.default", "template_version": "current"}
-    },
-    "opportunity_step_document": {
-      "note": "optional template_key/template_version inputs would compose the governed document body from pricing.template_get; existing body-based behaviour unchanged when absent"
     }
   }
   ```
-
-  This payload is prepared only; it does not claim the seed file or `opportunity.step_document`
-  is bound.
-- **Integration pending.** New modules `crates/store/src/pricing.rs` and
-  `crates/actions/src/pricing.rs` need `pub mod` wiring, the migration ledger entry `(260,
-  "pricing acceptance")`, the `proposals_acceptance` test module entry in
-  `crates/actions/tests/all.rs`, and action catalog / compiled registry / parity samples for the
-  12 new actions (expected action count delta +12 from the 1273/219 baseline).
+- **Integration landed.** The new modules `crates/store/src/pricing.rs` and
+  `crates/actions/src/pricing.rs` are wired (`pub mod` lines, the `(260, "pricing acceptance")`
+  migration ledger entry, the `proposals_acceptance` test module entry in
+  `crates/actions/tests/all.rs`, and the action catalog / compiled registry / parity samples
+  for the 12 new actions in `docs/design/data/actions.json`). Local runtime/preflight verdict
+  remains pending; every live clause stays `live-pending`.
 
 ## Definition of Ready (INVEST)
 
 | Criterion | Question | Evidence |
 |---|---|---|
-| Independent | Lands without another unit's files? | Self-contained allowlist: migration `0260`, `crates/store/src/pricing.rs`, `crates/actions/src/pricing.rs`, `crates/actions/tests/proposals_acceptance.rs`, harness, merqi docs. Shared wiring is handed to the integration pass; seed and `sales_pipeline.rs` are untouched. |
+| Independent | Lands without another unit's files? | Self-contained: migration `0260`, `crates/store/src/pricing.rs`, `crates/actions/src/pricing.rs`, `crates/actions/tests/proposals_acceptance.rs`, harness, merqi docs, the `seed/sales-templates.json` seed plus its `seed_catalogue` hook, and the `opportunity.step_document` template inputs in `crates/actions/src/sales_pipeline.rs`. |
 | Negotiable | Outcome fixed, implementation settled at delivery? | Outcome fixed by PRICING.1–PRICING.3 and the owner ruling of 2026-12-22; table/action names documented under Local design. |
 | Valuable | Does `so that` name a benefit or gap? | Closes the stated Wave E.3 / M3.2 gaps: pricing engine, proposal/contract document templates and a non-e-signature acceptance flow, without claiming an electronic signature or live delivery. |
 | Estimable | Baseline, files and acceptance command named? | Baseline: migrations `0247`/`0253`, `crates/store/src/proposals.rs`, `crates/actions/src/proposals.rs`, `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`; files named above; commands `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.1|2|3`. |
-| Small | One unit, one branch, one PR? | One work package (WP-PRICE): one migration, one store/action/test triple, one static harness and docs on `lane/architecture-buildout`. |
+| Small | One unit, one branch, one PR? | One work package (WP-PRICE + WP-F binding): one migration, one store/action/test triple, the default template seed and step binding, one static harness and docs on `lane/architecture-buildout`. |
 | Testable | Does every scenario carry `@verify`? | PRICING.1–PRICING.3 each carry `@verify` and the harness asserts each offline with fail-closed negative fixtures; `crates/actions/tests/proposals_acceptance.rs` binds `@verify=PRICING.2`. |
 
 ## Definition of Done
@@ -186,7 +201,7 @@ Feature: pricing snapshots, versioned document templates and non-e-signature acc
 | Scenario | Evidence at completion | Verify: |
 |---|---|---|
 | PRICING.1 | Locally run harness accepted the migration shape/RLS/composite FKs/math CHECKs/append-only triggers/expand-only checks; tampered migration fixtures refused for the intended reasons. | `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.1` |
-| PRICING.2 | Locally run harness accepted the store/actions/tests wiring, deterministic math, version-pinned acceptance, person/approval rules, non-e-signature pin and template versioning; tampered fixtures refused. Rust tests source-complete, runtime pending preflight; `rustfmt --edition 2024 --check` passes. | `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.2` |
+| PRICING.2 | Locally run harness accepted the store/actions/tests wiring, deterministic math, version-pinned acceptance, person/approval rules, non-e-signature pin, template versioning, the default template seed and `opportunity.step_document` template composition; tampered fixtures refused. Rust tests source-complete, runtime pending preflight; `rustfmt --edition 2024 --check` passes. | `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.2` |
 | PRICING.3 | Locally run harness accepted the honest local record and live-pending clauses in the M3 and Wave E docs and this note; tampered docs refused. | `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.3` |
 
 ## Live clauses (live-pending)

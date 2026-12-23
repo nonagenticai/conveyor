@@ -2006,7 +2006,7 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
                 read_action="architecture.artifacts_get", read_id_from_output="id")
             live.write(
                 "architecture.artifacts_approve", {"id": created["id"]}, key=key,
-                if_match=created.get("version") or 1,
+                actor=APPROVER, if_match=created.get("version") or 1,
                 header=f"# Approve {binding['title']}\n\nAction `architecture.artifacts_approve` "
                        f"for the fresh procedure-backed row {created['id']}; it replaces the "
                        f"predecessor whose entries carry keys this source no longer draws.",

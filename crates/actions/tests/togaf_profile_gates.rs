@@ -8,6 +8,7 @@
 //! `cargo test -p conveyor-actions --test togaf_profile_gates`.
 
 use crate::arch;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -698,8 +699,9 @@ async fn adopted_profile_and_principles_catalog_cite_subject_bound_board_decisio
     let artifact_id = arch::id_of(&created);
 
     // Without any decision the principles catalogue cannot be approved.
-    let (status, refused) = arch::call(
+    let (status, refused) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": artifact_id }),
         Some("\"1\""),
@@ -742,13 +744,18 @@ async fn adopted_profile_and_principles_catalog_cite_subject_bound_board_decisio
         "{decision_meta}"
     );
 
-    let approved = arch::ok(
+    let (status, approved) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": artifact_id }),
         Some("\"1\""),
     )
     .await;
+    assert_eq!(
+        status, 200,
+        "the distinct approver approves the catalogue: {approved}"
+    );
     assert_eq!(approved["status"], "approved", "{approved}");
 
     // A board decision about this catalogue does not approve a DIFFERENT catalogue.
@@ -769,8 +776,9 @@ async fn adopted_profile_and_principles_catalog_cite_subject_bound_board_decisio
     )
     .await;
     let other_id = arch::id_of(&other);
-    let (status, refused) = arch::call(
+    let (status, refused) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": other_id }),
         Some("\"1\""),

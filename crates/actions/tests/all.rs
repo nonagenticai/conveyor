@@ -60,6 +60,8 @@ mod approvals;
 mod approvals_null_approver_email;
 #[path = "arch_model_artefacts.rs"]
 mod arch_model_artefacts;
+#[path = "architecture_artifact_approval.rs"]
+mod architecture_artifact_approval;
 #[path = "architecture_artifact_type.rs"]
 mod architecture_artifact_type;
 #[path = "architecture_artifacts.rs"]

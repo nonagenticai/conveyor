@@ -1041,6 +1041,268 @@ async fn wve_2_2_bound_job_cannot_request_its_own_gate() {
     );
 }
 
+/// @verify=PRICING.2 — the seeded default templates and the M3 step template binding.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pricing_2_seeded_sales_templates_compose_step_documents() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity = create_opportunity(&running, &card_id, None, None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+    for expected in ["demo", "pricing", "proposal"] {
+        let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+        assert_eq!(status, 201, "{advanced}");
+        assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
+    }
+
+    // seed_catalogue installs proposal.default and contract.default at version 1.
+    let (status, proposal_template) = call(
+        &running,
+        "pricing.template_get",
+        TOKEN,
+        json!({"template_key": "proposal.default", "template_kind": "proposal"}),
+    )
+    .await;
+    assert_eq!(status, 200, "{proposal_template}");
+    assert_eq!(
+        output(&proposal_template)["version"],
+        1,
+        "{proposal_template}"
+    );
+    assert_eq!(
+        output(&proposal_template)["body_template"],
+        "# Proposal\n\nPrepared for {{opportunity.name}}.\n",
+        "{proposal_template}"
+    );
+    let (status, contract_template) = call(
+        &running,
+        "pricing.template_get",
+        TOKEN,
+        json!({"template_key": "contract.default", "template_kind": "contract"}),
+    )
+    .await;
+    assert_eq!(status, 200, "{contract_template}");
+    assert_eq!(
+        output(&contract_template)["version"],
+        1,
+        "{contract_template}"
+    );
+
+    // Re-running the catalogue seed never overwrites an existing template version.
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue seed is idempotent for templates");
+    let (status, again) = call(
+        &running,
+        "pricing.template_get",
+        TOKEN,
+        json!({"template_key": "proposal.default", "template_kind": "proposal"}),
+    )
+    .await;
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(output(&again)["version"], 1, "{again}");
+
+    // Refusals leave the step free of a document: missing key, wrong kind, missing key,
+    // missing version, malformed version and both body+template.
+    let (status, refused) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal",
+            "template_version": "current"
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    let (status, refused) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal",
+            "template_key": "contract.default",
+            "template_version": "current"
+        }),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "template_kind_mismatch",
+        "{refused}"
+    );
+    let (status, refused) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal",
+            "template_key": "proposal.missing",
+            "template_version": "current"
+        }),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(output(&refused)["type"], "template_not_found", "{refused}");
+    let (status, refused) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal",
+            "template_key": "proposal.default",
+            "template_version": 99
+        }),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "template_version_not_found",
+        "{refused}"
+    );
+    let (status, refused) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal",
+            "template_key": "proposal.default",
+            "template_version": "not-a-version"
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    let (status, refused) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal",
+            "body": "# Body",
+            "template_key": "proposal.default",
+            "template_version": "current"
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+
+    // The proposal document body is composed from proposal.default with the lead card name.
+    let card_uuid = Uuid::parse_str(&card_id).expect("lead card uuid");
+    let card_name: String =
+        sqlx::query_scalar("SELECT name FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("lead card name");
+    let expected_proposal = format!("# Proposal\n\nPrepared for {card_name}.\n");
+    let (status, proposal) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal — template",
+            "template_key": "proposal.default",
+            "template_version": "current"
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{proposal}");
+    let proposal_document_id =
+        Uuid::parse_str(&text(output(&proposal), "document_id")).expect("proposal document uuid");
+    let (body, meta): (String, Value) =
+        sqlx::query_as("SELECT body, meta FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(proposal_document_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read composed proposal document");
+    assert_eq!(body, expected_proposal);
+    assert_eq!(
+        meta["template"]["template_key"], "proposal.default",
+        "{meta}"
+    );
+    assert_eq!(meta["template"]["template_version"], 1, "{meta}");
+    assert_eq!(
+        output(&proposal)["content_hash"].as_str().map(str::len),
+        Some(64),
+        "{proposal}"
+    );
+
+    // Approve the proposal and compose the contract from contract.default at the next stage.
+    let (status, approved) = approve(&running, &text(output(&proposal), "approval_id")).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["stage"], "contract", "{advanced}");
+    let (status, contract) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "contract",
+            "title": "Contract — template",
+            "template_key": "contract.default",
+            "template_version": 1
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{contract}");
+    let contract_document_id =
+        Uuid::parse_str(&text(output(&contract), "document_id")).expect("contract document uuid");
+    let contract_body: String =
+        sqlx::query_scalar("SELECT body FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(contract_document_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read composed contract document");
+    assert_eq!(
+        contract_body,
+        format!("# Contract\n\nTerms for {card_name}.\n")
+    );
+
+    // The M3 procedure exposes the bound default template references.
+    let (status, pipeline) = call(
+        &running,
+        "pipeline.create",
+        TOKEN,
+        json!({"name": "Template pipeline", "board_id": board_id}),
+    )
+    .await;
+    assert_eq!(status, 201, "{pipeline}");
+    let procedure = output(&pipeline)["procedure"]
+        .as_array()
+        .expect("procedure steps");
+    assert_eq!(
+        procedure[2]["template_key"], "proposal.default",
+        "{pipeline}"
+    );
+    assert_eq!(procedure[2]["template_version"], "current", "{pipeline}");
+    assert_eq!(
+        procedure[3]["template_key"], "contract.default",
+        "{pipeline}"
+    );
+}
+
 /// @verify=WVE.2.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn wve_2_3_paid_step_is_licence_gated_and_metered() {

@@ -69,10 +69,10 @@ Feature: Procedures and asset authoring
 
 | @verify | Verify |
 |---|---|
-| `svc-28.1` | `cargo test -p conveyor-actions --test procedures` |
-| `svc-28.2` | `cargo test -p conveyor-actions --test procedures` |
-| `svc-28.3` | `cargo test -p conveyor-actions --test asset_review` |
-| `svc-28.4` | `cargo test -p conveyor-actions --test authoring_assistant` |
+| `svc-28.1` | `cargo test -p conveyor-actions --test integration procedures` |
+| `svc-28.2` | `cargo test -p conveyor-actions --test integration procedures` |
+| `svc-28.3` | `cargo test -p conveyor-actions --test integration asset_review` |
+| `svc-28.4` | `cargo test -p conveyor-actions --test integration authoring_assistant` |
 
 ## INVEST
 
@@ -89,10 +89,10 @@ Feature: Procedures and asset authoring
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-28.1` | draft → published with one event each; 412 without/stale If-Match | `cargo test -p conveyor-actions --test procedures` |
-| `svc-28.2` | 409 `procedure.draft_exists`; v2 published and v1 retired | `cargo test -p conveyor-actions --test procedures` |
-| `svc-28.3` | non-human decision refused; 409 `asset_not_reviewed`; asset stays draft | `cargo test -p conveyor-actions --test asset_review` |
-| `svc-28.4` | 409 `authoring_question_open` naming the question; approval unconsumed | `cargo test -p conveyor-actions --test authoring_assistant` |
+| `svc-28.1` | draft → published with one event each; 412 without/stale If-Match | `cargo test -p conveyor-actions --test integration procedures` |
+| `svc-28.2` | 409 `procedure.draft_exists`; v2 published and v1 retired | `cargo test -p conveyor-actions --test integration procedures` |
+| `svc-28.3` | non-human decision refused; 409 `asset_not_reviewed`; asset stays draft | `cargo test -p conveyor-actions --test integration asset_review` |
+| `svc-28.4` | 409 `authoring_question_open` naming the question; approval unconsumed | `cargo test -p conveyor-actions --test integration authoring_assistant` |
 
 Invariant proved: **INV-SVC-2** (typed actions only), **INV-SVC-6** (no completion without
 evidence — a judged inspection and a recorded human review) and **INV-SVC-7** (the authoring job

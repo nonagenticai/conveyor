@@ -71,10 +71,10 @@ Feature: Tool authoring
 
 | @verify | Verify |
 |---|---|
-| `svc-26.1` | `cargo test -p conveyor-actions --test tool_authoring` |
-| `svc-26.2` | `cargo test -p conveyor-actions --test tool_authoring` |
-| `svc-26.3` | `cargo test -p conveyor-actions --test tool_authoring` |
-| `svc-26.4` | `cargo test -p conveyor-actions --test tool_authoring` |
+| `svc-26.1` | `cargo test -p conveyor-actions --test integration tool_authoring` |
+| `svc-26.2` | `cargo test -p conveyor-actions --test integration tool_authoring` |
+| `svc-26.3` | `cargo test -p conveyor-actions --test integration tool_authoring` |
+| `svc-26.4` | `cargo test -p conveyor-actions --test integration tool_authoring` |
 
 ## INVEST
 
@@ -91,10 +91,10 @@ Feature: Tool authoring
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-26.1` | valid draft, one passing replay per operation, one toolkit version after approval, one `tool_call` row | `cargo test -p conveyor-actions --test tool_authoring` |
-| `svc-26.2` | 422 `contract_test_required`, no version, no approval gate | `cargo test -p conveyor-actions --test tool_authoring` |
-| `svc-26.3` | 403 `effect_ceiling`, no version; missing binding 422 `binding_required` | `cargo test -p conveyor-actions --test tool_authoring` |
-| `svc-26.4` | 403 `platform_review_required`, no promotion | `cargo test -p conveyor-actions --test tool_authoring` |
+| `svc-26.1` | valid draft, one passing replay per operation, one toolkit version after approval, one `tool_call` row | `cargo test -p conveyor-actions --test integration tool_authoring` |
+| `svc-26.2` | 422 `contract_test_required`, no version, no approval gate | `cargo test -p conveyor-actions --test integration tool_authoring` |
+| `svc-26.3` | 403 `effect_ceiling`, no version; missing binding 422 `binding_required` | `cargo test -p conveyor-actions --test integration tool_authoring` |
+| `svc-26.4` | 403 `platform_review_required`, no promotion | `cargo test -p conveyor-actions --test integration tool_authoring` |
 
 Invariant proved: **INV-SVC-2** (typed actions only), **INV-SVC-6** (no completion without
 evidence — a passing recorded replay before publication) and **INV-SVC-7** (the publishing job
