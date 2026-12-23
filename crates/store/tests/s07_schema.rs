@@ -403,9 +403,10 @@ const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
 /// (capability domain vocabulary) has not merged yet, and C-U2 ships `0233_trace_link_meta.sql`.
 /// 247–266 are the reserved gap created when the self-development migrations were renumbered to
 /// `0267`–`0268` above main's `0246` per conveyor#3441; other in-flight lanes hold ranges there.
-const IN_FLIGHT_GAPS: [i64; 21] = [
+/// 270 is reserved by issue #3532; #3533 ships `0271_slot_sync_secret_trigger.sql`.
+const IN_FLIGHT_GAPS: [i64; 22] = [
     232, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264,
-    265, 266,
+    265, 266, 270,
 ];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit

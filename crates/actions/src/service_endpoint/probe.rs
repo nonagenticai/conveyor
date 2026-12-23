@@ -391,6 +391,11 @@ pub(crate) async fn test_endpoint_core(
             AuthHeader::XApiKey => request.header("x-api-key", token),
             AuthHeader::XGoogApiKey => request.header("x-goog-api-key", token),
         };
+        // Anthropic's Messages API requires the version header; the gateway call already
+        // sends it, and the probe must match (conveyor#3533 P4).
+        if format_name == "anthropic_messages" {
+            request = request.header("anthropic-version", "2023-06-01");
+        }
     }
 
     let started = Instant::now();

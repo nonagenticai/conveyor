@@ -1003,6 +1003,9 @@ mod tests {
                 // media.generate_image's 1,500 s budget (0269_tool_timeout_bound_1500.sql;
                 // renumbered from 0247 over main's 0267-0268 at the 2026-12-23 merge).
                 (269, "tool timeout bound 1500".to_owned()),
+                // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
+                // slot sync (0271_slot_sync_secret_trigger.sql).
+                (271, "slot sync secret trigger".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
