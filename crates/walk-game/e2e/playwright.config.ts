@@ -34,7 +34,7 @@ const LOW = QUALITY === "low" ? { extraHTTPHeaders: { "x-walk-profile": "low" } 
 // full quality on a GPU workstation, and the JSON report carries this metadata in
 // `config.projects[]` (the recorded exclusion).
 const FRAME_BOUND =
-  /a station stops the avatar|a wall slides instead of sticking|a floor change rebuilds the collision map|the published game walks down the stairwell|a colleague stops the avatar|every floor and room is reachable by keyboard/;
+  /map stair directions|the top floor guard|walk beside the customer chair|a station stops the avatar|a wall slides instead of sticking|a floor change rebuilds the collision map|the published game walks down the stairwell|a colleague stops the avatar|every floor and room is reachable by keyboard/;
 const FRAME_PROJECT = {
   name: "frame",
   testMatch: /(look|building|profile|demo\.world|ui)\.spec\.ts/,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fixture for unit #1775: the T20 delivery pack, read from the tree, never from the live record.
 #
-#   T20-PACK.1      the thirteen plan documents, the 18-row artefact register and its pointers
+#   T20-PACK.1      the fourteen plan documents, the 18-row artefact register and its pointers
 #   T20-SEED.1      seed/programme.json's T20 at tranche 10; tranche 10's exit text names the
 #                   projects it covers; both seed files parse
 #   T20-PORTFOLIO.1 the design's portfolio scope kind, portfolio-root resolution and the
@@ -20,7 +20,7 @@ bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
 
 PACK=docs/plans/T20
 
-# ── T20-PACK.1: the pack is exactly the thirteen expected documents ────────────────────────
+# ── T20-PACK.1: the pack is exactly the fourteen expected documents ────────────────────────
 # @verify=T20-PACK.1
 expected="artifact-register
 architecture-design
@@ -34,6 +34,7 @@ msp-profile
 project-brief
 project-wbs-baseline-registers
 safe-epic
+self-development-arming-decisions
 statement-of-architecture-work"
 actual="$(
   for f in "$PACK"/*.md; do
@@ -43,13 +44,13 @@ actual="$(
 )"
 want="$(printf '%s\n' "$expected" | sort)"
 count="$(printf '%s\n' "$actual" | grep -c . || true)"
-[ "$count" -eq 13 ] \
-  && ok "the T20 pack carries thirteen .md files" \
-  || bad "the T20 pack must carry thirteen .md files (found $count)"
+[ "$count" -eq 14 ] \
+  && ok "the T20 pack carries fourteen .md files" \
+  || bad "the T20 pack must carry fourteen .md files (found $count)"
 if [ "$actual" = "$want" ]; then
-  ok "the T20 pack files are exactly the thirteen expected documents"
+  ok "the T20 pack files are exactly the fourteen expected documents"
 else
-  bad "the T20 pack file set differs from the expected thirteen"
+  bad "the T20 pack file set differs from the expected fourteen"
   printf 'expected:\n%s\nactual:\n%s\n' "$want" "$actual"
 fi
 

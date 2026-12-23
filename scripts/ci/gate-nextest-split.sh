@@ -558,19 +558,28 @@ def load_weights():
             with open(json_path, "r", encoding="utf-8", errors="replace") as fh:
                 obj = json.load(fh)
             if isinstance(obj, dict):
-                for key in ("packages", "package_seconds", "package_weights", "package_runtimes", "weights"):
-                    if isinstance(obj.get(key), dict):
-                        packages.update(nummap(obj[key]))
-                for key in ("targets", "target_seconds", "target_weights", "target_runtimes"):
-                    if isinstance(obj.get(key), dict):
-                        targets.update(nummap(obj[key]))
-                packages.update(nummap(obj))
-                if not packages and not targets:
-                    for val in obj.values():
-                        if isinstance(val, dict):
-                            packages.update(nummap(val))
-                            if packages:
-                                break
+                # main #3374's shard_runtimes.json (conveyor.shard-runtimes/1) records per-binary
+                # archive shard weights for shard_plan.py; it is not the package/target seconds
+                # this local splitter uses. Fall through to shard_packages.py for that schema.
+                if obj.get("schema") == "conveyor.shard-runtimes/1":
+                    pass
+                else:
+                    for key in ("packages", "package_seconds", "package_weights", "package_runtimes", "weights"):
+                        if isinstance(obj.get(key), dict):
+                            packages.update(nummap(obj[key]))
+                    for key in ("targets", "target_seconds", "target_weights", "target_runtimes"):
+                        if isinstance(obj.get(key), dict):
+                            targets.update(nummap(obj[key]))
+                    # Only spill a bare mapping of names->numbers; never treat metadata or nested
+                    # structures as weights.
+                    if not packages and not targets:
+                        packages.update(nummap(obj))
+                    if not packages and not targets:
+                        for val in obj.values():
+                            if isinstance(val, dict):
+                                packages.update(nummap(val))
+                                if packages:
+                                    break
         except Exception:
             packages, targets = {}, {}
     if not packages and not targets and os.path.isfile(py_path):

@@ -9,13 +9,18 @@ separate step after the merge).
 
 DENIED in this repo:
   * `gh pr create ... --draft` (also `-d`) — a draft PR to probe CI spends the CI budget;
-  * `gh pr merge ... --squash` (also `-s`) or `--delete-branch` (also `-d`).
+  * `gh pr merge ... --squash` (also `-s`) or `--delete-branch` (also `-d`);
+  * `gh pr merge ...` when the session-level queue arming guard
+    (`scripts/ci/queue_latency.py --guard-merge-command`, conveyor#3374) refuses the arming:
+    the PR head's newest preflight run is red or cannot be resolved. The guard fails closed on
+    a missing script, a timeout or a non-zero exit.
 
 ALLOWED: `gh pr merge <n> --auto`, a plain `gh pr merge <n>`, every other `gh pr` command, another
 repository (`-R`), a quoted mention and data inside a heredoc.
 
 FAILS OPEN on anything it cannot resolve: an unparseable command, an unreadable cwd, another
-repository. A wrong deny blocks every PR merge for every session in this repo.
+repository. A wrong deny blocks every PR merge for every session in this repo. The queue arming
+guard is the deliberate exception: it fails CLOSED (a merge is never admitted without it).
 
 Full catalog: the `conveyor-refusals` skill.
 Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the harness sends.
@@ -34,6 +39,10 @@ from typing import NoReturn
 REPO = "nonagenticai/conveyor"
 WRAPPERS = {"env", "command", "exec", "nohup", "time", "nice", "sudo", "caffeinate"}
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+# The hook's own checkout (a linked worktree may be newer than the shared checkout's working tree).
+HOOK_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(os.path.dirname(HOOK_DIR))
+QUEUE_GUARD_TIMEOUT = 30
 
 
 def allow() -> NoReturn:
@@ -206,6 +215,63 @@ def _has_flag(args: list[str], *names: str) -> bool:
     return False
 
 
+def _queue_arming_guard(command: str, cwd: str, repo_root: str) -> tuple[bool, str]:
+    """(allow, reason) from `scripts/ci/queue_latency.py --guard-merge-command`.
+
+    Refuses a merge while the PR head's newest preflight run is red or cannot be resolved.
+    Fails CLOSED: a missing script, a timeout or any non-zero exit denies the merge — unlike
+    the flag checks below, a merge is never admitted without the arming check (conveyor#3374).
+    """
+    script = os.path.join(repo_root, "scripts", "ci", "queue_latency.py")
+    if not os.path.isfile(script):
+        return False, (
+            "PR merge denied: the queue arming guard script is missing "
+            f"({script}).\n"
+            "Restore scripts/ci/queue_latency.py; a merge is never admitted without the "
+            "preflight arming check.\n"
+            "Full catalog: the `conveyor-refusals` skill."
+        )
+    run_cwd = cwd if cwd and os.path.isdir(cwd) else repo_root
+    try:
+        out = subprocess.run(
+            [
+                sys.executable or "python3",
+                script,
+                "--repo",
+                REPO,
+                "--guard-merge-command",
+                command,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=QUEUE_GUARD_TIMEOUT,
+            cwd=run_cwd,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, (
+            "PR merge denied: the queue arming guard could not run "
+            f"({exc.__class__.__name__}: {exc}).\n"
+            "Resolve the guard failure before `gh pr merge`.\n"
+            "Full catalog: the `conveyor-refusals` skill."
+        )
+    if out.returncode != 0:
+        detail = (out.stdout or out.stderr or "").strip()
+        line = detail.splitlines()[-1] if detail else f"exit {out.returncode}"
+        return False, (
+            "PR merge denied: queue arming refused.\n"
+            f"{line}\n"
+            "Fix the head preflight run and push a new head before `gh pr merge <n> --auto`.\n"
+            "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+            "Full catalog: the `conveyor-refusals` skill."
+        )
+    return True, "queue arming guard allowed"
+
+
+# Module-level indirection so the guard suite can stub the subprocess (which calls `gh`).
+_QUEUE_GUARD = _queue_arming_guard
+
+
 def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
     """(allow, reason). Pure enough to test; no stdin, no process exit."""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -298,6 +364,9 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                     "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
                     "Full catalog: the `conveyor-refusals` skill."
                 )
+            guard_ok, guard_reason = _QUEUE_GUARD(part, current or cwd, REPO_ROOT)
+            if not guard_ok:
+                return False, guard_reason
     return True, "no forbidden PR flag found"
 
 

@@ -157,7 +157,7 @@ run_gate() { # $1 = the affected closure the stub returns
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       GATE_LOCAL_NEXTEST=0 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      TEST_DATABASE_URL="postgres://fixture/db" \
+      TEST_DATABASE_URL="postgres://fixture/db" REDIS_URL="redis://fixture/redis" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
@@ -168,7 +168,7 @@ run_gate_no_db() { # as run_gate, with no test Postgres in the environment
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       GATE_LOCAL_NEXTEST=0 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
+      env -u TEST_DATABASE_URL -u REDIS_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
 if [ "$MODE" = all ]; then

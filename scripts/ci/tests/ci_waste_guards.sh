@@ -273,8 +273,9 @@ check(G4, slow.get("period") == "300s" and slow.get("terminate-after") == 2,
 check(G4, (config.get("profile") or {}).get("default", {}).get("slow-timeout") is None,
       "nextest slow-timeout leaked into the default (local) profile")
 shard_job = active(job_block(ci, "checks-shard", G4))
-check(G4, '--partition "count:${SHARD}/8"' in shard_job,
-      "checks-shard partition changed from the pinned count:N/8 contract")
+check(G4, "name: shard-plan" in shard_job and "scripts/ci/shard_plan.py --plan" in shard_job
+      and '-E "$filter_expr"' in shard_job,
+      "checks-shard no longer runs the runtime-balanced shard plan (#3374)")
 check(G4, "--profile ci" in shard_job, "checks-shard no longer runs the ci profile carrying the timeout")
 
 statuses = {group: "ok" for group in GROUPS}

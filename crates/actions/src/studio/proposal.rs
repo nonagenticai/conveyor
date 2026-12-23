@@ -4,7 +4,7 @@
 //!
 //! An AI actor holds `studio:propose` and calls [`studio_propose`]: the action asks the model,
 //! through the existing [`compose`] transport (the tenant's inference destination and sealed
-//! `inference.token`, with the engine's run-budget gate and the caller's `budget_tokens` as the
+//! `llm_medium.token`, with the engine's run-budget gate and the caller's `budget_tokens` as the
 //! router's output cap), for a typed RFC 6902 patch and a rationale. The patch is validated
 //! against the head with the same engine a human edit uses, then written as a `proposal`
 //! document — the proposal never writes the timeline.

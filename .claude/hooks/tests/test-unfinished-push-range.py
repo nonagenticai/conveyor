@@ -89,6 +89,10 @@ def _write_config(repo: str) -> None:
         fh.write(
             "[user]\n\temail = pushrange@example.com\n\tname = Pushrange Test\n"
             "[commit]\n\tgpgsign = false\n"
+            # The template repo is directory-copied per fixture; background auto-maintenance
+            # holds maintenance.lock briefly and races shutil.copytree. Disable it.
+            "[gc]\n\tauto = 0\n"
+            "[maintenance]\n\tauto = false\n"
         )
 
 

@@ -120,10 +120,9 @@ function boxDistance(x: number, z: number, box: Box): number {
   return Math.hypot(x - clampedX, z - clampedZ);
 }
 
-/// Whether the avatar's circle overlaps a box when the circle is `margin` wide.
-function overlaps(x: number, z: number, box: Box, margin: number): boolean {
-  return x > box[0] - margin && x < box[2] + margin && z > box[1] - margin && z < box[3] + margin;
-}
+// A circle can touch a chair corner inside the expanded rectangle.
+// Measure to the closest point, allowing 1 mm for f32 rounding.
+const contactRadius = 0.32 - 0.001;
 
 /// Walks forward while sampling the published state; the key is always released.
 async function sampleWalk(page: Page, milliseconds: number): Promise<GameState[]> {
@@ -434,9 +433,9 @@ test("a station stops the avatar: it never enters a solid", async ({ page }) => 
   for (const sample of samples) {
     for (const box of boxes) {
       expect(
-        overlaps(sample.avatar[0], sample.avatar[1], box, 0.28),
+        boxDistance(sample.avatar[0], sample.avatar[1], box),
         `avatar at ${sample.avatar} entered [${box.join(", ")}]`,
-      ).toBe(false);
+      ).toBeGreaterThanOrEqual(contactRadius);
     }
   }
 
@@ -504,9 +503,9 @@ test("a floor change rebuilds the collision map", async ({ page }) => {
   for (const sample of samples) {
     for (const box of floorSix) {
       expect(
-        overlaps(sample.avatar[0], sample.avatar[1], box, 0.28),
+        boxDistance(sample.avatar[0], sample.avatar[1], box),
         `avatar at ${sample.avatar} entered [${box.join(", ")}]`,
-      ).toBe(false);
+      ).toBeGreaterThanOrEqual(contactRadius);
     }
   }
 });

@@ -407,6 +407,12 @@ DATA=(
   # #3042: every open closure-review item has an OPEN owner (ledger + registry), the 16 P1 item
   # texts are carried by 5 distinct OPEN unit issues, and the Rust close-gate witness is present.
   "bash scripts/ci/tests/closure_item_owner.sh"
+  # #3064/#3065/#3066: the T10, T2 and T4 closure P1 findings are carried by their OPEN owner
+  # units and the delivered code/test witnesses exist in the tree. (#3068's harness stays out of
+  # the standing gate while its two S07 findings are blocked.)
+  "bash scripts/ci/tests/closure_t10_governance_gates.sh"
+  "bash scripts/ci/tests/closure_t2_decision_ladder.sh"
+  "bash scripts/ci/tests/closure_t4_systemic_kata.sh"
   # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt in the
   # tree, so a cleaned closure review cannot outlive its proof.
   "bash scripts/ci/tests/test_closure_live_receipts.sh"
@@ -417,6 +423,8 @@ DATA=(
   "bash scripts/ci/tests/seed_workflows.sh --rls"
   "bash scripts/ci/tests/seed_workflows.sh --retention"
   "bash scripts/ci/tests/seed_workflows.sh --decisions"
+  # #2970/#3459: the retired seedproof scaffolding stays absent and this guard is wired in.
+  "bash scripts/ci/tests/seed_scaffolding_retired.sh"
   "bash scripts/ci/tests/package_c_review.sh"
   # #2592: T17's one reproducing gate command (the closure review's item 1).
   "bash scripts/ci/tests/t17_gate.sh"

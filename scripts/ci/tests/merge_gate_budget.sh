@@ -114,10 +114,13 @@ tests = [
      "nextest archive --locked --profile ci" in build
      and "--archive-file nextest-archive.tar.zst" in build
      and "name: nextest-archive" in build),
-    ("checks-shard downloads the archive and partitions count:N/8",
+    ("checks-shard downloads the archive and balanced shard plan and runs its filter list",
      "actions/download-artifact@" in shard_code
      and "name: nextest-archive" in shard_code
-     and '--partition "count:${SHARD}/8"' in shard_code
+     and "name: shard-plan" in shard_code
+     and 'scripts/ci/shard_plan.py --plan "$RUNNER_TEMP/shard-plan.json"' in shard_code
+     and '-E "$filter_expr"' in shard_code
+     and "--partition" not in shard_code
      and "shard_packages" not in shard_code),
     ("checks-merge is a thin aggregate (no gate or compile)",
      "gate-affected.sh" not in merge_code and "nextest" not in merge_code and "cargo " not in merge_code),
@@ -183,8 +186,9 @@ checks = [
     ("the pinned nextest is installed in the shard job", pin in shard and sum_ in shard),
     ("the archive job builds and uploads the archive", "nextest archive --locked --profile ci" in build
      and "name: nextest-archive" in build and "retention-days: 1" in build),
-    ("the shard job downloads the archive and partitions count:N/8",
-     "--archive-file" in shard and '--partition "count:${SHARD}/8"' in shard
+    ("the shard job downloads the archive and balanced shard plan and runs its filter list",
+     "--archive-file" in shard and "name: shard-plan" in shard
+     and '-E "$filter_expr"' in shard and "--partition" not in shard
      and "actions/download-artifact@" in shard),
     ("the shard job no longer uses the package split", "shard_packages.py" not in shard),
     ("check 2b passes the affected packages", calls_2b),

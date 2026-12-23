@@ -27,7 +27,8 @@
 #   - ast.parse over scripts/ci/**/*.py (only changed files when path-gated; no __pycache__)
 #   - actionlint over .github/workflows/*.yml|*.yaml when actionlint is installed (SKIP otherwise;
 #     only changed workflows when path-gated)
-#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, install_hooks.sh,
+#   - the preflight reusable-workflow SHA pin against scripts/ci/workflow-pins.json
+#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, lane_truth.sh, install_hooks.sh,
 #     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh, gate_remediation_wiring.sh and the
 #     hook suites test-unfinished-push-range.py and test-foreign-claim.py (each path-gated)
 #
@@ -48,6 +49,7 @@ self_test() {
   trap "rm -rf '$SELF_TEST_TMP'" EXIT
 
   self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  repo_dir="$(cd "$(dirname "$0")/../.." && pwd)"
   tmp="$SELF_TEST_TMP"
   st_fail=0
   st_ok() { printf 'ok: self-test %s\n' "$1"; }
@@ -81,7 +83,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
+    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -95,6 +97,20 @@ PY
     cat >"$tmp/.claude/hooks/tests/test-foreign-claim.py" <<'PY'
 print("ok")
 PY
+    cp "$repo_dir/scripts/ci/check-workflow-pins.py" "$tmp/scripts/ci/check-workflow-pins.py"
+    cp "$repo_dir/scripts/ci/workflow-pins.json" "$tmp/scripts/ci/workflow-pins.json"
+    pin_sha="$(python3 -I -c '
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+print(data["pins"]["nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml"]["current_sha"])
+' "$repo_dir/scripts/ci/workflow-pins.json")"
+    cat >"$tmp/.github/workflows/preflight.yml" <<YML
+name: preflight
+on: push
+jobs:
+  preflight:
+    uses: nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@${pin_sha}
+YML
   }
   write_ok_sh
   write_ok_py
@@ -193,7 +209,7 @@ SH
   # 6. actionlint absent from PATH is SKIP and exit 0 (fail-open on an optional tool).
   bin="$tmp/bin"
   mkdir -p "$bin"
-  for tool in bash python3 git find sort wc tr tail sed cat grep mktemp rm; do
+  for tool in bash python3 git find sort wc tr tail sed cat grep mktemp rm env; do
     if [ "$tool" = rm ] && [ -x /bin/rm ]; then
       target=/bin/rm
     elif [ "$tool" = rm ] && [ -x /usr/bin/rm ]; then
@@ -475,6 +491,26 @@ EOF
   return 1
 }
 
+# 4. Workflow pin currency: the reusable-workflow SHA pinned in preflight.yml must match the
+# recorded current SHA in scripts/ci/workflow-pins.json (offline, no network).
+job_pin() {
+  local out
+  if [ ! -f scripts/ci/check-workflow-pins.py ]; then
+    printf 'FAIL: workflow pin (scripts/ci/check-workflow-pins.py missing)\n'
+    return 1
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    printf 'SKIP: workflow pin (python3 not installed)\n'
+    return 0
+  fi
+  if out="$(python3 -I scripts/ci/check-workflow-pins.py --root "$ROOT" 2>&1)"; then
+    printf 'ok: workflow pin\n'
+    return 0
+  fi
+  printf 'FAIL: workflow pin (scripts/ci/check-workflow-pins.py)\n%s\n' "$out"
+  return 1
+}
+
 job_fixture() {
   local name="$1" script="$2" rc=0 out
   if [ ! -f "$script" ]; then
@@ -546,6 +582,10 @@ fixture_runs() {
         'scripts/ci/wip.py' \
         '.github/workflows/board.yml' \
         'scripts/ci/tests/board.sh' ;;
+    lane_truth)
+      any_changed \
+        'scripts/ci/lane_truth.py' \
+        'scripts/ci/tests/lane_truth.sh' ;;
     install_hooks)
       any_changed \
         '.githooks/*' \
@@ -588,21 +628,24 @@ fixture_runs() {
 
 # gate_remediation_wiring.sh asserts this exact wiring line is present in early-gate.sh:
 # check_fixture gate_remediation_wiring scripts/ci/tests/gate_remediation_wiring.sh
+# check_fixture lane_truth scripts/ci/tests/lane_truth.sh
 run_job() {
   case "$1" in
     0) job_shell ;;
     1) job_python ;;
     2) job_workflow ;;
-    3) job_fixture merge_proven scripts/ci/tests/merge_proven.sh ;;
-    4) job_fixture commit_msg_signoff scripts/ci/tests/commit_msg_signoff.sh ;;
-    5) job_fixture board scripts/ci/tests/board.sh ;;
-    6) job_fixture install_hooks scripts/ci/tests/install_hooks.sh ;;
-    7) job_fixture hook_lib_link scripts/ci/tests/hook_lib_link.sh ;;
-    8) job_fixture install_hooks_libs scripts/ci/tests/install_hooks_libs.sh ;;
-    9) job_fixture push_check scripts/ci/tests/push_check.sh ;;
-    10) job_fixture gate_remediation_wiring scripts/ci/tests/gate_remediation_wiring.sh ;;
-    11) job_py_fixture unfinished_push_range .claude/hooks/tests/test-unfinished-push-range.py ;;
-    12) job_py_fixture foreign_claim .claude/hooks/tests/test-foreign-claim.py ;;
+    3) job_pin ;;
+    4) job_fixture merge_proven scripts/ci/tests/merge_proven.sh ;;
+    5) job_fixture commit_msg_signoff scripts/ci/tests/commit_msg_signoff.sh ;;
+    6) job_fixture board scripts/ci/tests/board.sh ;;
+    7) job_fixture lane_truth scripts/ci/tests/lane_truth.sh ;;
+    8) job_fixture install_hooks scripts/ci/tests/install_hooks.sh ;;
+    9) job_fixture hook_lib_link scripts/ci/tests/hook_lib_link.sh ;;
+    10) job_fixture install_hooks_libs scripts/ci/tests/install_hooks_libs.sh ;;
+    11) job_fixture push_check scripts/ci/tests/push_check.sh ;;
+    12) job_fixture gate_remediation_wiring scripts/ci/tests/gate_remediation_wiring.sh ;;
+    13) job_py_fixture unfinished_push_range .claude/hooks/tests/test-unfinished-push-range.py ;;
+    14) job_py_fixture foreign_claim .claude/hooks/tests/test-foreign-claim.py ;;
   esac
 }
 
@@ -642,6 +685,7 @@ is_run=()
 is_run[0]=1
 is_run[1]=1
 is_run[2]=1
+is_run[3]=1
 
 set_fixture_run() { # idx name
   if fixture_runs "$2"; then
@@ -652,20 +696,21 @@ set_fixture_run() { # idx name
   fi
 }
 
-set_fixture_run 3 merge_proven
-set_fixture_run 4 commit_msg_signoff
-set_fixture_run 5 board
-set_fixture_run 6 install_hooks
-set_fixture_run 7 hook_lib_link
-set_fixture_run 8 install_hooks_libs
-set_fixture_run 9 push_check
-set_fixture_run 10 gate_remediation_wiring
-set_fixture_run 11 unfinished_push_range
-set_fixture_run 12 foreign_claim
+set_fixture_run 4 merge_proven
+set_fixture_run 5 commit_msg_signoff
+set_fixture_run 6 board
+set_fixture_run 7 lane_truth
+set_fixture_run 8 install_hooks
+set_fixture_run 9 hook_lib_link
+set_fixture_run 10 install_hooks_libs
+set_fixture_run 11 push_check
+set_fixture_run 12 gate_remediation_wiring
+set_fixture_run 13 unfinished_push_range
+set_fixture_run 14 foreign_claim
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 6 11 3 9 12 7 8 4 5 10 0 1 2; do
+for idx in 8 13 4 11 14 7 9 10 5 6 12 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -680,10 +725,10 @@ while [ "$q_head" -lt "$q_tail" ]; do
   wait_one
 done
 
-# Print in canonical order: shell syntax, python syntax, workflow lint, fixtures.
+# Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 12 ]; do
+while [ "$idx" -le 14 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then

@@ -330,7 +330,7 @@ gate_fixture_run() { # <fx> [ENV=VAL ...]
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       -u TEST_DATABASE_URL -u REDIS_URL -u TEST_REDIS_PRIVATE_URL \
       -u CONVEYOR_S3_ENDPOINT -u CONVEYOR_S3_ACCESS_KEY -u CONVEYOR_S3_SECRET_KEY \
-      -u CONVEYOR_S3_BUCKET -u GATE_SKIP_LOCAL_SERVICES \
+      -u CONVEYOR_S3_BUCKET -u GATE_SKIP_LOCAL_SERVICES -u GATE_SERVICES_WITH_S3 \
       -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_PREFIX \
       PATH="${FX_PATH_EXTRA:+$FX_PATH_EXTRA:}$fx/bin:$STUB:$PATH" \
       CARGO_GUARD="$fx/bin/cargo-guard" \
@@ -597,8 +597,8 @@ if [ "$FX_RC" -ne 0 ]; then
 else
   bad "no-runtime gate run must refuse, but exited 0"
 fi
-if printf '%s\n' "$out13" | grep -qF 'missing postgresql@19'; then
-  ok "the refusal names the missing runtime (postgresql@19)"
+if printf '%s\n' "$out13" | grep -qF 'Docker' && printf '%s\n' "$out13" | grep -qF 'PostgreSQL 19'; then
+  ok "the refusal names the missing runtime (Docker and PostgreSQL 19)"
 else
   bad "the refusal does not name the missing runtime: $out13"
 fi
@@ -612,9 +612,9 @@ if printf '%s\n' "$out13" | grep -qF 'REFUSED check 2b'; then
 else
   bad "the refusal is not named check 2b: $out13"
 fi
-if [ ! -s "$fx13/cargo.log" ] \
+if ! grep -Eq '^(cargo|cargo-guard) (clippy|build|test|nextest)' "$fx13/cargo.log" 2>/dev/null \
    && ! printf '%s\n' "$out13" | grep -qF 'check 1: clippy'; then
-  ok "no compile started before the refusal (cargo never invoked)"
+  ok "no compile started before the refusal (only the cheap fmt/metadata invariants ran)"
 else
   bad "a compile started before the refusal: $(cat "$fx13/cargo.log" 2>/dev/null || true)"
 fi
@@ -631,7 +631,7 @@ pre14="$fail"
 fx14="$TMP/gatefix14"
 gate_fixture_setup "$fx14"
 FX_PATH_EXTRA="$STUB_S3"
-gate_fixture_run "$fx14"
+gate_fixture_run "$fx14" GATE_SERVICES_RUNTIME=native GATE_SERVICES_WITH_S3=auto
 FX_PATH_EXTRA=""
 out14="$FX_OUT"
 if [ "$FX_RC" -eq 0 ] && printf '%s\n' "$out14" | grep -qF 'gate-affected: OK'; then
@@ -658,7 +658,7 @@ fi
 
 # S3 unavailable is non-fatal: the gate continues without CONVEYOR_S3_*.
 FX_PATH_EXTRA=""
-gate_fixture_run "$fx14"
+gate_fixture_run "$fx14" GATE_SERVICES_RUNTIME=native
 out14b="$FX_OUT"
 if [ "$FX_RC" -eq 0 ] && printf '%s\n' "$out14b" | grep -qF 'gate-affected: OK'; then
   ok "an unavailable RustFS is non-fatal and the gate continues"

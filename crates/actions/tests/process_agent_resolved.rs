@@ -617,7 +617,7 @@ async fn stub_laya_recording() -> (String, Arc<Mutex<Vec<Value>>>) {
     (base, bodies)
 }
 
-/// Seal the tenant's `laya.token`, so `laya.judge` reaches the stub instead of failing closed.
+/// Seal the tenant's `decision_model.token`, so `laya.judge` reaches the stub instead of failing closed.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -625,7 +625,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )

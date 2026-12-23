@@ -69,9 +69,10 @@ pub use index_check::{IndexArticle, IndexCheckInput, IndexCheckReport, index_che
 pub use ledger::{DossierSourceLocators, dossier_source_ids, dossier_source_locators};
 pub use render::{Beat, Draft, Question, RenderContract, RenderError, render};
 pub use review::{
-    ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FixerError,
-    FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError, apply_fixer,
-    beat_for_check_rule, beat_for_text, changed_beats, request_verdict, validate_verdict,
+    ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FROZEN_CLAIM_BEAT,
+    FixerError, FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError,
+    apply_fixer, beat_for_check_rule, beat_for_text, changed_beats, request_verdict,
+    validate_verdict,
 };
 
 pub use contract::{

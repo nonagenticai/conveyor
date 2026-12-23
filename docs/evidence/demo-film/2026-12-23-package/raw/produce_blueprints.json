@@ -1,0 +1,1893 @@
+{
+  "blueprints": [
+    {
+      "family": "production",
+      "key": "action_reel",
+      "phases": [
+        {
+          "action": "produce.brief",
+          "id": "brief",
+          "params": {
+            "audience": "{{ run.inputs.phases.brief.audience }}",
+            "goal": "{{ run.inputs.phases.brief.goal }}",
+            "language": "{{ run.inputs.phases.brief.language }}",
+            "opt_in": "{{ run.inputs.phases.brief.opt_in }}",
+            "pacing": "{{ run.inputs.phases.brief.pacing }}",
+            "source_refs": "{{ run.inputs.phases.brief.source_refs }}",
+            "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.brief.tone }}",
+            "topic": "{{ run.inputs.phases.brief.topic }}"
+          }
+        },
+        {
+          "action": "webscraper.scrape_bulk",
+          "id": "source_ingest",
+          "params": {
+            "allow_network": "{{ run.inputs.phases.source_ingest.allow_network }}",
+            "auth_config": "{{ run.inputs.phases.source_ingest.auth_config }}",
+            "follow_links": "{{ run.inputs.phases.source_ingest.follow_links }}",
+            "max_depth": "{{ run.inputs.phases.source_ingest.max_depth }}",
+            "scraper_type": "{{ run.inputs.phases.source_ingest.scraper_type }}",
+            "urls": "{{ run.inputs.phases.source_ingest.urls }}"
+          }
+        },
+        {
+          "action": "media_discovery.search",
+          "id": "asset_search",
+          "params": {
+            "language": "{{ run.inputs.phases.asset_search.language }}",
+            "limit": "{{ run.inputs.phases.asset_search.limit }}",
+            "media_types": "{{ run.inputs.phases.asset_search.media_types }}",
+            "query": "{{ run.inputs.phases.asset_search.query }}",
+            "sort_by": "{{ run.inputs.phases.asset_search.sort_by }}",
+            "sources": "{{ run.inputs.phases.asset_search.sources }}"
+          }
+        },
+        {
+          "action": "media.probe_video",
+          "id": "footage_probe",
+          "params": {
+            "language": "{{ run.inputs.phases.footage_probe.language }}",
+            "opt_in": "{{ run.inputs.phases.footage_probe.opt_in }}",
+            "pacing": "{{ run.inputs.phases.footage_probe.pacing }}",
+            "source_refs": "{{ run.inputs.phases.footage_probe.source_refs }}"
+          }
+        },
+        {
+          "action": "analyse.video",
+          "id": "shot_analysis",
+          "params": {
+            "language": "{{ run.inputs.phases.shot_analysis.language }}",
+            "opt_in": "{{ run.inputs.phases.shot_analysis.opt_in }}",
+            "pacing": "{{ run.inputs.phases.shot_analysis.pacing }}",
+            "source_refs": "{{ run.inputs.phases.shot_analysis.source_refs }}"
+          }
+        },
+        {
+          "action": "analyse.assess",
+          "id": "segment_select",
+          "params": {
+            "language": "{{ run.inputs.phases.segment_select.language }}",
+            "opt_in": "{{ run.inputs.phases.segment_select.opt_in }}",
+            "pacing": "{{ run.inputs.phases.segment_select.pacing }}",
+            "source_refs": "{{ run.inputs.phases.segment_select.source_refs }}",
+            "tone": "{{ run.inputs.phases.segment_select.tone }}"
+          }
+        },
+        {
+          "action": "analyse.assess",
+          "id": "cut_plan",
+          "params": {
+            "language": "{{ run.inputs.phases.cut_plan.language }}",
+            "opt_in": "{{ run.inputs.phases.cut_plan.opt_in }}",
+            "pacing": "{{ run.inputs.phases.cut_plan.pacing }}",
+            "target_duration_ms": "{{ run.inputs.phases.cut_plan.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.cut_plan.tone }}"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "graphics_design",
+          "params": {
+            "language": "{{ run.inputs.phases.graphics_design.language }}",
+            "opt_in": "{{ run.inputs.phases.graphics_design.opt_in }}",
+            "pacing": "{{ run.inputs.phases.graphics_design.pacing }}",
+            "source_refs": "{{ run.inputs.phases.graphics_design.source_refs }}",
+            "tone": "{{ run.inputs.phases.graphics_design.tone }}"
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "narrate",
+          "params": {
+            "lexicon": "{{ run.inputs.phases.narrate.lexicon }}",
+            "speed": "{{ run.inputs.phases.narrate.speed }}",
+            "text": "{{ run.inputs.phases.narrate.text }}",
+            "voice": "{{ run.inputs.phases.narrate.voice }}",
+            "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "render",
+          "params": {
+            "cadence": "{{ run.inputs.phases.render.cadence }}",
+            "height": "{{ run.inputs.phases.render.height }}",
+            "name": "{{ run.inputs.phases.render.name }}",
+            "shots": "{{ run.inputs.phases.render.shots }}",
+            "width": "{{ run.inputs.phases.render.width }}"
+          }
+        }
+      ],
+      "title": "A montage"
+    },
+    {
+      "family": "analysis",
+      "key": "app_review",
+      "phases": [
+        {
+          "action": "analyse.app",
+          "id": "capture",
+          "params": {}
+        },
+        {
+          "action": "analyse.inspect",
+          "id": "inspect",
+          "params": {}
+        },
+        {
+          "action": "analyse.assess",
+          "id": "analyse",
+          "params": {
+            "auth_info": "{{ run.inputs.phases.analyse.auth_info }}",
+            "brand": "{{ run.inputs.phases.analyse.brand }}",
+            "claims": "{{ run.inputs.phases.analyse.claims }}",
+            "competitor_urls": "{{ run.inputs.phases.analyse.competitor_urls }}",
+            "document_id": "{{ run.inputs.phases.analyse.document_id }}",
+            "include_llm": "{{ run.inputs.phases.analyse.include_llm }}",
+            "intent": "{{ run.inputs.phases.analyse.intent }}",
+            "review_lens": "{{ run.inputs.phases.analyse.review_lens }}",
+            "rubric": "{{ run.inputs.phases.analyse.rubric }}",
+            "url": "{{ run.inputs.phases.analyse.url }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "app_review_script",
+          "params": {
+            "audience": "{{ run.inputs.phases.app_review_script.audience }}",
+            "language": "{{ run.inputs.phases.app_review_script.language }}",
+            "opt_in": "{{ run.inputs.phases.app_review_script.opt_in }}",
+            "pacing": "{{ run.inputs.phases.app_review_script.pacing }}",
+            "source_refs": "{{ run.inputs.phases.app_review_script.source_refs }}",
+            "target_duration_ms": "{{ run.inputs.phases.app_review_script.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.app_review_script.tone }}",
+            "topic": "{{ run.inputs.phases.app_review_script.topic }}"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.app_review_script }}",
+            "op": "exists"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "app_review_record",
+          "params": {
+            "duration_ms": "{{ run.inputs.phases.app_review_record.duration_ms }}",
+            "language": "{{ run.inputs.phases.app_review_record.language }}",
+            "opt_in": "{{ run.inputs.phases.app_review_record.opt_in }}",
+            "pacing": "{{ run.inputs.phases.app_review_record.pacing }}",
+            "source_refs": "{{ run.inputs.phases.app_review_record.source_refs }}"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.app_review_record }}",
+            "op": "exists"
+          }
+        },
+        {
+          "action": "analyse.report",
+          "id": "report",
+          "params": {
+            "claims": [],
+            "document_id": "{{ run.inputs.phases.report.document_id }}",
+            "reports": [
+              "{{ nodes.capture.output }}",
+              "{{ nodes.analyse.output }}"
+            ],
+            "snippets": true
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "store",
+          "params": {
+            "body": "# App review\n\nApp evidence: {{ nodes.capture.output.url }}\n\nThe findings and assessment rows are recorded in this document's metadata.",
+            "meta": "{{ nodes.report.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "App review findings"
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "growth_bundle",
+          "params": {
+            "body": "{{ run.inputs.phases.growth_bundle.body }}",
+            "category": "evidence",
+            "meta": {
+              "inputs": {
+                "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+                "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+                "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+                "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+                "title": "{{ run.inputs.phases.growth_bundle.title }}"
+              },
+              "output_shape": [
+                "id",
+                "status",
+                "body",
+                "meta",
+                "category"
+              ],
+              "procedure": "merqi.produce.growth_bundle",
+              "source_stage": "app_review_compile"
+            },
+            "project_id": "{{ run.project_id }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.growth_bundle }}",
+            "op": "exists"
+          }
+        }
+      ],
+      "title": "An application assessment"
+    },
+    {
+      "family": "production",
+      "key": "audiobook",
+      "phases": [
+        {
+          "action": "produce.script",
+          "id": "script",
+          "params": {
+            "audience": "{{ run.inputs.phases.script.audience }}",
+            "cast": "{{ run.inputs.phases.script.cast }}",
+            "chapter_mode": "{{ run.inputs.phases.script.chapter_mode }}",
+            "direction": "{{ run.inputs.phases.script.direction }}",
+            "language": "{{ run.inputs.phases.script.language }}",
+            "manuscript": "{{ run.inputs.phases.script.manuscript }}",
+            "opt_in": "{{ run.inputs.phases.script.opt_in }}",
+            "pacing": "{{ run.inputs.phases.script.pacing }}",
+            "pause_for_review": "{{ run.inputs.phases.script.pause_for_review }}",
+            "pronunciations": "{{ run.inputs.phases.script.pronunciations }}",
+            "source_refs": "{{ run.inputs.phases.script.source_refs }}",
+            "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.script.tone }}",
+            "topic": "{{ run.inputs.phases.script.topic }}",
+            "voice_acting": "{{ run.inputs.phases.script.voice_acting }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "audiobook_plan",
+          "params": {
+            "audience": "{{ run.inputs.phases.audiobook_plan.audience }}",
+            "language": "{{ run.inputs.phases.audiobook_plan.language }}",
+            "opt_in": "{{ run.inputs.phases.audiobook_plan.opt_in }}",
+            "pacing": "{{ run.inputs.phases.audiobook_plan.pacing }}",
+            "source_refs": "{{ run.inputs.phases.audiobook_plan.source_refs }}",
+            "target_duration_ms": "{{ run.inputs.phases.audiobook_plan.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.audiobook_plan.tone }}",
+            "topic": "{{ run.inputs.phases.audiobook_plan.topic }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "audiobook_segment",
+          "params": {
+            "language": "{{ run.inputs.phases.audiobook_segment.language }}",
+            "opt_in": "{{ run.inputs.phases.audiobook_segment.opt_in }}",
+            "pacing": "{{ run.inputs.phases.audiobook_segment.pacing }}",
+            "target_duration_ms": "{{ run.inputs.phases.audiobook_segment.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.audiobook_segment.tone }}"
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "narration",
+          "params": {
+            "lexicon": "{{ run.inputs.phases.narration.lexicon }}",
+            "speed": "{{ run.inputs.phases.narration.speed }}",
+            "text": "{{ run.inputs.phases.narration.text }}",
+            "voice": "{{ run.inputs.phases.narration.voice }}",
+            "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}"
+          }
+        },
+        {
+          "action": "media.concat_audio",
+          "id": "compile",
+          "params": {
+            "clips": "{{ run.inputs.phases.compile.clips }}",
+            "gap_ms": "{{ run.inputs.phases.compile.gap_ms }}",
+            "output_format": "{{ run.inputs.phases.compile.output_format }}"
+          }
+        }
+      ],
+      "title": "A narrated long-form reading"
+    },
+    {
+      "family": "analysis",
+      "key": "audit_video",
+      "phases": [
+        {
+          "action": "analyse.extract_frames",
+          "id": "extract_frames",
+          "params": {}
+        },
+        {
+          "action": "media.ocr",
+          "id": "ocr",
+          "params": {}
+        },
+        {
+          "action": "analyse.video",
+          "id": "vision_verification",
+          "params": {}
+        },
+        {
+          "action": "analyse.report",
+          "id": "report",
+          "params": {}
+        },
+        {
+          "action": "documents.compose",
+          "id": "store",
+          "params": {
+            "body": "# Video quality audit\n\nThe findings and scorecard are recorded in this document's metadata.",
+            "meta": "{{ steps.4.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "Video quality audit findings"
+          }
+        }
+      ],
+      "title": "A video quality audit"
+    },
+    {
+      "family": "production",
+      "key": "course",
+      "phases": [
+        {
+          "action": "produce.script",
+          "id": "outline",
+          "params": {
+            "audience": "{{ run.inputs.phases.outline.audience }}",
+            "language": "{{ run.inputs.phases.outline.language }}",
+            "lessons": "{{ run.inputs.phases.outline.lessons }}",
+            "opt_in": "{{ run.inputs.phases.outline.opt_in }}",
+            "outcome": "{{ run.inputs.phases.outline.outcome }}",
+            "pacing": "{{ run.inputs.phases.outline.pacing }}",
+            "source_refs": "{{ run.inputs.phases.outline.source_refs }}",
+            "target_duration_ms": "{{ run.inputs.phases.outline.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.outline.tone }}",
+            "topic": "{{ run.inputs.phases.outline.topic }}"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "per_lesson_compilation",
+          "params": {
+            "cadence": "{{ run.inputs.phases.per_lesson_compilation.cadence }}",
+            "height": "{{ run.inputs.phases.per_lesson_compilation.height }}",
+            "name": "{{ run.inputs.phases.per_lesson_compilation.name }}",
+            "shots": "{{ run.inputs.phases.per_lesson_compilation.shots }}",
+            "width": "{{ run.inputs.phases.per_lesson_compilation.width }}"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "stitch",
+          "params": {
+            "cadence": "{{ run.inputs.phases.stitch.cadence }}",
+            "height": "{{ run.inputs.phases.stitch.height }}",
+            "name": "{{ run.inputs.phases.stitch.name }}",
+            "shots": "{{ run.inputs.phases.stitch.shots }}",
+            "width": "{{ run.inputs.phases.stitch.width }}"
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "growth_bundle",
+          "params": {
+            "body": "{{ run.inputs.phases.growth_bundle.body }}",
+            "category": "evidence",
+            "meta": {
+              "inputs": {
+                "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+                "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+                "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+                "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+                "title": "{{ run.inputs.phases.growth_bundle.title }}"
+              },
+              "output_shape": [
+                "id",
+                "status",
+                "body",
+                "meta",
+                "category"
+              ],
+              "procedure": "merqi.produce.growth_bundle",
+              "source_stage": "course_stitch"
+            },
+            "project_id": "{{ run.project_id }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          }
+        },
+        {
+          "action": "media.thumbnail",
+          "id": "thumbnail",
+          "params": {
+            "count": "{{ run.inputs.phases.thumbnail.count }}",
+            "format": "{{ run.inputs.phases.thumbnail.format }}",
+            "video_url": "{{ run.inputs.phases.thumbnail.video_url }}"
+          }
+        }
+      ],
+      "title": "A multi-lesson course"
+    },
+    {
+      "family": "analysis",
+      "key": "cro_audit",
+      "phases": [
+        {
+          "action": "analyse.site",
+          "id": "crawl",
+          "params": {}
+        },
+        {
+          "action": "analyse.assess",
+          "id": "analyse",
+          "params": {}
+        },
+        {
+          "action": "produce.script",
+          "id": "script",
+          "params": {},
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "decks.render",
+          "id": "slides",
+          "params": {
+            "base": "{{ run.inputs.phases.slides.base }}",
+            "deck": "{{ run.inputs.phases.slides.deck }}",
+            "format": "{{ run.inputs.phases.slides.format }}"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "narrate",
+          "params": {
+            "lexicon": "{{ run.inputs.phases.narrate.lexicon }}",
+            "speed": "{{ run.inputs.phases.narrate.speed }}",
+            "text": "{{ run.inputs.phases.narrate.text }}",
+            "voice": "{{ run.inputs.phases.narrate.voice }}",
+            "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "record",
+          "params": {
+            "allow_network": true,
+            "duration_ms": "{{ run.inputs.phases.record.duration_ms }}",
+            "fps": "{{ run.inputs.phases.record.fps }}",
+            "height": "{{ run.inputs.phases.record.height }}",
+            "session": "{{ run.inputs.phases.record.session }}",
+            "url": "{{ run.inputs.phases.record.url }}",
+            "width": "{{ run.inputs.phases.record.width }}"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "compile",
+          "params": {
+            "cadence": "{{ run.inputs.phases.compile.cadence }}",
+            "height": "{{ run.inputs.phases.compile.height }}",
+            "name": "{{ run.inputs.phases.compile.name }}",
+            "shots": "{{ run.inputs.phases.compile.shots }}",
+            "width": "{{ run.inputs.phases.compile.width }}"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "analyse.report",
+          "id": "report",
+          "params": {
+            "claims": [],
+            "document_id": "{{ run.inputs.phases.crawl.document_id }}",
+            "reports": [
+              "{{ nodes.crawl.output }}",
+              "{{ nodes.analyse.output }}"
+            ]
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "store",
+          "params": {
+            "body": "# CRO audit\n\nSource: {{ nodes.crawl.output.url }}\n\nThe findings and scorecard are recorded in this document's metadata.",
+            "meta": "{{ nodes.report.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "CRO audit findings"
+          }
+        },
+        {
+          "action": "produce.deliver",
+          "id": "deliver",
+          "params": {
+            "documents": [
+              "{{ nodes.store.output.id }}",
+              "{{ nodes.compile.output.job_id }}"
+            ],
+            "title": "CRO audit delivery"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        }
+      ],
+      "title": "A conversion audit"
+    },
+    {
+      "family": "production",
+      "key": "demo_video",
+      "phases": [
+        {
+          "action": "produce.brief",
+          "id": "brief",
+          "params": {
+            "audience": "{{ run.inputs.phases.brief.audience }}",
+            "constraints": "{{ run.inputs.phases.brief.constraints }}",
+            "model": "{{ run.inputs.phases.brief.model }}",
+            "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}",
+            "topic": "{{ run.inputs.phases.brief.topic }}"
+          }
+        },
+        {
+          "action": "media.run_gherkin",
+          "id": "demo_video_gen",
+          "params": {
+            "allow_network": true,
+            "feature": "{{ run.inputs.phases.demo_video_gen.feature }}",
+            "marks": true,
+            "target_url": "{{ run.inputs.phases.demo_video_gen.target_url }}",
+            "video": true
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "script_doctor",
+          "params": {
+            "brief": "{{ run.inputs.phases.script_doctor.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.script_doctor.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "claim_finish",
+          "params": {
+            "brief": "{{ run.inputs.phases.claim_finish.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.claim_finish.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "retention_plan",
+          "params": {
+            "brief": "{{ run.inputs.phases.retention_plan.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.retention_plan.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.film_storyboard",
+          "id": "film_storyboard",
+          "params": {
+            "brief": "{{ run.inputs.phases.film_storyboard.brief }}",
+            "scenes": "{{ run.inputs.phases.film_storyboard.scenes }}",
+            "target_duration_ms": "{{ run.inputs.phases.film_storyboard.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.vo_pack",
+          "id": "vo_pack",
+          "params": {
+            "film": "{{ run.inputs.phases.vo_pack.film }}",
+            "max_words_per_second": "{{ run.inputs.phases.vo_pack.max_words_per_second }}",
+            "scenes": "{{ run.inputs.phases.vo_pack.scenes }}",
+            "storyboard": "{{ steps.6.output.document_id }}",
+            "tolerance_seconds": "{{ run.inputs.phases.vo_pack.tolerance_seconds }}"
+          }
+        },
+        {
+          "action": "produce.film_timeline",
+          "id": "film_timeline",
+          "params": {
+            "chapters": "{{ run.inputs.phases.film_timeline.chapters }}",
+            "slides": "{{ run.inputs.phases.film_timeline.slides }}",
+            "stills": "{{ run.inputs.phases.film_timeline.stills }}",
+            "storyboard_document": "{{ steps.6.output.document_id }}",
+            "takes": "{{ run.inputs.phases.film_timeline.takes }}",
+            "voice_over_document": "{{ steps.7.output.timing_document_id }}"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "screen_capture",
+          "params": {
+            "allow_network": true,
+            "duration_ms": "{{ run.inputs.phases.screen_capture.duration_ms }}",
+            "fps": "{{ run.inputs.phases.screen_capture.fps }}",
+            "height": "{{ run.inputs.phases.screen_capture.height }}",
+            "session": "{{ run.inputs.phases.screen_capture.session }}",
+            "url": "{{ run.inputs.phases.screen_capture.url }}",
+            "width": "{{ run.inputs.phases.screen_capture.width }}"
+          }
+        },
+        {
+          "action": "media.capture_static_insert",
+          "id": "static_insert",
+          "params": {
+            "captured_at": "{{ run.inputs.phases.static_insert.captured_at }}",
+            "deployed_sha": "{{ run.inputs.phases.static_insert.deployed_sha }}",
+            "document": "{{ run.inputs.phases.static_insert.document }}",
+            "html": "{{ run.inputs.phases.static_insert.html }}",
+            "origin": "{{ run.inputs.phases.static_insert.origin }}",
+            "run_address": "{{ run.inputs.phases.static_insert.run_address }}",
+            "source_message_id": "{{ run.inputs.phases.static_insert.source_message_id }}",
+            "title": "{{ run.inputs.phases.static_insert.title }}"
+          }
+        },
+        {
+          "action": "analyse.assess",
+          "id": "reconcile_timeline",
+          "params": {
+            "document_id": "{{ run.inputs.phases.reconcile_timeline.document_id }}",
+            "rubric": "{{ run.inputs.phases.reconcile_timeline.rubric }}",
+            "url": "{{ run.inputs.phases.reconcile_timeline.url }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "demo_video_sound_director",
+          "params": {
+            "brief": "{{ run.inputs.phases.demo_video_sound_director.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.demo_video_sound_director.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "demo_video_footage_direction",
+          "params": {
+            "brief": "{{ run.inputs.phases.demo_video_footage_direction.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.demo_video_footage_direction.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "narration",
+          "params": {
+            "lexicon": "{{ run.inputs.phases.narration.lexicon }}",
+            "speed": "{{ run.inputs.phases.narration.speed }}",
+            "text": "{{ run.inputs.phases.narration.text }}",
+            "voice": "{{ run.inputs.phases.narration.voice }}",
+            "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}"
+          }
+        },
+        {
+          "action": "decks.render",
+          "id": "slides",
+          "params": {
+            "base": "{{ run.inputs.phases.slides.base }}",
+            "deck": "{{ run.inputs.phases.slides.deck }}",
+            "format": "{{ run.inputs.phases.slides.format }}",
+            "theme": "{{ run.inputs.phases.slides.theme }}"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "render",
+          "params": {
+            "cadence": "{{ run.inputs.phases.render.cadence }}",
+            "height": "{{ run.inputs.phases.render.height }}",
+            "name": "{{ run.inputs.phases.render.name }}",
+            "shots": "{{ run.inputs.phases.render.shots }}",
+            "width": "{{ run.inputs.phases.render.width }}"
+          }
+        },
+        {
+          "action": "produce.demo_film",
+          "id": "demo_film",
+          "params": {
+            "deck": "{{ run.inputs.phases.demo_film.deck }}",
+            "output": "{{ run.inputs.phases.demo_film.output }}",
+            "timeline_document": "{{ steps.8.output.document_id }}"
+          }
+        },
+        {
+          "action": "media.verify_recording",
+          "id": "verify_recording",
+          "params": {
+            "expected_duration_seconds": "{{ steps.17.output.duration_s }}",
+            "film_document": "{{ steps.17.output.film_document_id }}",
+            "marks_document": "{{ steps.17.output.marks_document_id }}"
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "growth_bundle",
+          "params": {
+            "body": "{{ run.inputs.phases.growth_bundle.body }}",
+            "category": "evidence",
+            "meta": {
+              "inputs": {
+                "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+                "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+                "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+                "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+                "title": "{{ run.inputs.phases.growth_bundle.title }}"
+              },
+              "output_shape": [
+                "id",
+                "status",
+                "body",
+                "meta",
+                "category"
+              ],
+              "procedure": "merqi.produce.growth_bundle",
+              "source_stage": "final_critique"
+            },
+            "project_id": "{{ run.project_id }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          }
+        },
+        {
+          "action": "produce.package",
+          "id": "package",
+          "params": {
+            "consumer_order": "{{ run.inputs.phases.package.consumer_order }}",
+            "date": "{{ run.inputs.phases.package.date }}",
+            "deployed_sha": "{{ run.inputs.phases.package.deployed_sha }}",
+            "e2e": "{{ run.inputs.phases.package.e2e }}",
+            "file_map": [
+              {
+                "document_id": "{{ steps.6.output.document_id }}",
+                "path": "film/storyboard.json"
+              },
+              {
+                "document_id": "{{ steps.8.output.document_id }}",
+                "path": "film/timeline.json"
+              },
+              {
+                "document_id": "{{ steps.10.output.document.id }}",
+                "path": "capture/static-insert.html"
+              },
+              {
+                "document_id": "{{ steps.7.output.timing_document_id }}",
+                "path": "vo/timing.json"
+              },
+              {
+                "document_id": "{{ steps.17.output.marks_document_id }}",
+                "path": "film/marks.json"
+              },
+              {
+                "document_id": "{{ steps.17.output.film_document_id }}",
+                "path": "film/demo-film.mp4"
+              },
+              {
+                "document_id": "{{ steps.18.output.report_document_id }}",
+                "path": "film/verification.json"
+              }
+            ],
+            "films": "{{ run.inputs.phases.package.films }}",
+            "gaps": "{{ run.inputs.phases.package.gaps }}",
+            "live_url": "{{ run.inputs.phases.package.live_url }}",
+            "name": "{{ run.inputs.phases.package.name }}",
+            "next_version": "{{ run.inputs.phases.package.next_version }}",
+            "owner_actions": "{{ run.inputs.phases.package.owner_actions }}",
+            "readiness": "{{ run.inputs.phases.package.readiness }}",
+            "selector_corpus_document": "{{ run.inputs.phases.package.selector_corpus_document }}",
+            "selector_totals": "{{ run.inputs.phases.package.selector_totals }}",
+            "shared_files": "{{ run.inputs.phases.package.shared_files }}",
+            "target_duration_seconds": "{{ run.inputs.phases.package.target_duration_seconds }}",
+            "version": "{{ run.inputs.phases.package.version }}"
+          }
+        },
+        {
+          "action": "youtube.upload",
+          "id": "publish",
+          "params": {
+            "description": "{{ run.inputs.phases.publish.description }}",
+            "document_id": "{{ steps.17.output.film_document_id }}",
+            "privacy": "{{ run.inputs.phases.publish.privacy }}",
+            "title": "{{ run.inputs.phases.publish.title }}"
+          }
+        }
+      ],
+      "title": "A product demonstration"
+    },
+    {
+      "family": "production",
+      "key": "generic",
+      "phases": [
+        {
+          "action": "produce.brief",
+          "id": "brief",
+          "params": {
+            "angle": "{{ run.inputs.phases.brief.angle }}",
+            "audience": "{{ run.inputs.phases.brief.audience }}",
+            "language": "{{ run.inputs.phases.brief.language }}",
+            "opt_in": "{{ run.inputs.phases.brief.opt_in }}",
+            "pacing": "{{ run.inputs.phases.brief.pacing }}",
+            "source_refs": "{{ run.inputs.phases.brief.source_refs }}",
+            "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.brief.tone }}",
+            "topic": "{{ run.inputs.phases.brief.topic }}"
+          }
+        },
+        {
+          "action": "webscraper.scrape_bulk",
+          "id": "source_ingest",
+          "params": {
+            "allow_network": "{{ run.inputs.phases.source_ingest.allow_network }}",
+            "auth_config": "{{ run.inputs.phases.source_ingest.auth_config }}",
+            "follow_links": "{{ run.inputs.phases.source_ingest.follow_links }}",
+            "max_depth": "{{ run.inputs.phases.source_ingest.max_depth }}",
+            "scraper_type": "{{ run.inputs.phases.source_ingest.scraper_type }}",
+            "urls": "{{ run.inputs.phases.source_ingest.urls }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "script",
+          "params": {
+            "audience": "{{ run.inputs.phases.script.audience }}",
+            "language": "{{ run.inputs.phases.script.language }}",
+            "opt_in": "{{ run.inputs.phases.script.opt_in }}",
+            "pacing": "{{ run.inputs.phases.script.pacing }}",
+            "source_refs": "{{ run.inputs.phases.script.source_refs }}",
+            "source_script": "{{ run.inputs.phases.script.source_script }}",
+            "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}",
+            "tone": "{{ run.inputs.phases.script.tone }}",
+            "topic": "{{ run.inputs.phases.script.topic }}"
+          }
+        },
+        {
+          "action": "produce.storyboard",
+          "id": "storyboard",
+          "params": {}
+        },
+        {
+          "action": "media_discovery.search",
+          "id": "asset_search",
+          "params": {
+            "language": "{{ run.inputs.phases.asset_search.language }}",
+            "limit": "{{ run.inputs.phases.asset_search.limit }}",
+            "media_types": "{{ run.inputs.phases.asset_search.media_types }}",
+            "query": "{{ run.inputs.phases.asset_search.query }}",
+            "sort_by": "{{ run.inputs.phases.asset_search.sort_by }}",
+            "sources": "{{ run.inputs.phases.asset_search.sources }}"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "site_capture",
+          "params": {
+            "allow_network": true,
+            "duration_ms": "{{ run.inputs.phases.site_capture.duration_ms }}",
+            "fps": "{{ run.inputs.phases.site_capture.fps }}",
+            "height": "{{ run.inputs.phases.site_capture.height }}",
+            "session": "{{ run.inputs.phases.site_capture.session }}",
+            "url": "{{ run.inputs.phases.site_capture.url }}",
+            "width": "{{ run.inputs.phases.site_capture.width }}"
+          }
+        },
+        {
+          "action": "media.generate_image",
+          "id": "stills",
+          "params": {
+            "extra_params": "{{ run.inputs.phases.stills.extra_params }}",
+            "negative_prompt": "{{ run.inputs.phases.stills.negative_prompt }}",
+            "prompt": "{{ run.inputs.phases.stills.prompt }}",
+            "prompts": "{{ run.inputs.phases.stills.prompts }}",
+            "provider": "{{ run.inputs.phases.stills.provider }}",
+            "size": "{{ run.inputs.phases.stills.size }}",
+            "style": "{{ run.inputs.phases.stills.style }}"
+          }
+        },
+        {
+          "action": "media.generate_video",
+          "id": "generated_video",
+          "params": {
+            "aspect_ratio": "{{ run.inputs.phases.generated_video.aspect_ratio }}",
+            "dialect": "{{ run.inputs.phases.generated_video.dialect }}",
+            "duration_seconds": "{{ run.inputs.phases.generated_video.duration_seconds }}",
+            "extra_params": "{{ run.inputs.phases.generated_video.extra_params }}",
+            "fallback_providers": "{{ run.inputs.phases.generated_video.fallback_providers }}",
+            "height": "{{ run.inputs.phases.generated_video.height }}",
+            "image_url": "{{ run.inputs.phases.generated_video.image_url }}",
+            "job_timeout_ms": "{{ run.inputs.phases.generated_video.job_timeout_ms }}",
+            "model": "{{ run.inputs.phases.generated_video.model }}",
+            "poll_budget_ms": "{{ run.inputs.phases.generated_video.poll_budget_ms }}",
+            "poll_interval_ms": "{{ run.inputs.phases.generated_video.poll_interval_ms }}",
+            "prompt": "{{ run.inputs.phases.generated_video.prompt }}",
+            "prompts": "{{ run.inputs.phases.generated_video.prompts }}",
+            "provider": "{{ run.inputs.phases.generated_video.provider }}",
+            "size": "{{ run.inputs.phases.generated_video.size }}",
+            "style": "{{ run.inputs.phases.generated_video.style }}",
+            "width": "{{ run.inputs.phases.generated_video.width }}"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "motion_graphics",
+          "params": {
+            "allow_network": true,
+            "duration_ms": "{{ run.inputs.phases.motion_graphics.duration_ms }}",
+            "fps": "{{ run.inputs.phases.motion_graphics.fps }}",
+            "height": "{{ run.inputs.phases.motion_graphics.height }}",
+            "html": "{{ run.inputs.phases.motion_graphics.motion_html }}",
+            "ken_burns": "{{ run.inputs.phases.motion_graphics.ken_burns }}",
+            "motion_html": "{{ run.inputs.phases.motion_graphics.motion_html }}",
+            "part_id": "{{ run.inputs.phases.motion_graphics.part_id }}",
+            "renderer": "media.record_browser",
+            "session": "{{ run.inputs.phases.motion_graphics.session }}",
+            "slide_durations_ms": "{{ run.inputs.phases.motion_graphics.slide_durations_ms }}",
+            "title_card": "{{ run.inputs.phases.motion_graphics.title_card }}",
+            "title_card_duration_ms": "{{ run.inputs.phases.motion_graphics.title_card_duration_ms }}",
+            "url": "{{ run.inputs.phases.motion_graphics.url }}",
+            "width": "{{ run.inputs.phases.motion_graphics.width }}"
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "narration",
+          "params": {
+            "lexicon": "{{ run.inputs.phases.narration.lexicon }}",
+            "speed": "{{ run.inputs.phases.narration.speed }}",
+            "text": "{{ run.inputs.phases.narration.text }}",
+            "voice": "{{ run.inputs.phases.narration.voice }}",
+            "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "render",
+          "params": {
+            "cadence": "{{ run.inputs.phases.render.cadence }}",
+            "height": "{{ run.inputs.phases.render.height }}",
+            "name": "{{ run.inputs.phases.render.name }}",
+            "shots": "{{ run.inputs.phases.render.shots }}",
+            "width": "{{ run.inputs.phases.render.width }}"
+          }
+        }
+      ],
+      "title": "Any short media piece"
+    },
+    {
+      "family": "analysis",
+      "key": "growth_bundle",
+      "phases": [
+        {
+          "action": "analyse.site",
+          "id": "crawl",
+          "params": {}
+        },
+        {
+          "action": "analyse.assess",
+          "id": "analyse",
+          "params": {}
+        },
+        {
+          "action": "analyse.content",
+          "id": "score",
+          "params": {}
+        },
+        {
+          "action": "analyse.report",
+          "id": "report",
+          "params": {
+            "document_id": "{{ run.inputs.phases.crawl.document_id }}",
+            "reports": [
+              "{{ nodes.analyse.output }}",
+              "{{ nodes.score.output }}"
+            ],
+            "snippets": true
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "store",
+          "params": {
+            "body": "# Growth bundle\n\nSource: {{ nodes.crawl.output.url }}\n\nThe findings and scorecard are recorded in this document's metadata.",
+            "meta": "{{ nodes.report.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "Growth bundle findings"
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "growth_bundle",
+          "params": {
+            "body": "{{ run.inputs.phases.growth_bundle.body }}",
+            "category": "evidence",
+            "meta": {
+              "inputs": {
+                "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+                "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+                "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+                "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+                "title": "{{ run.inputs.phases.growth_bundle.title }}"
+              },
+              "output_shape": [
+                "id",
+                "status",
+                "body",
+                "meta",
+                "category"
+              ],
+              "procedure": "merqi.produce.growth_bundle",
+              "source_stage": "analysis_report"
+            },
+            "project_id": "{{ run.project_id }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          }
+        }
+      ],
+      "title": "A combined growth pack"
+    },
+    {
+      "family": "production",
+      "key": "lesson",
+      "phases": [
+        {
+          "action": "produce.script",
+          "id": "script",
+          "params": {
+            "brief": "{{ run.inputs.phases.script.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "decks.render",
+          "id": "slides",
+          "params": {
+            "base": "{{ run.inputs.phases.slides.base }}",
+            "deck": "{{ run.inputs.phases.slides.deck }}",
+            "format": "{{ run.inputs.phases.slides.format }}",
+            "theme": "{{ run.inputs.phases.slides.theme }}"
+          }
+        },
+        {
+          "action": "media.generate_image",
+          "id": "stills",
+          "params": {
+            "prompt": "{{ run.inputs.phases.stills.prompt }}",
+            "size": "{{ run.inputs.phases.stills.size }}"
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "narration",
+          "params": {
+            "lexicon": "{{ run.inputs.phases.narration.lexicon }}",
+            "speed": "{{ run.inputs.phases.narration.speed }}",
+            "text": "{{ run.inputs.phases.narration.text }}",
+            "voice": "{{ run.inputs.phases.narration.voice }}",
+            "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}"
+          }
+        },
+        {
+          "action": "decks.animate",
+          "id": "animate",
+          "params": {
+            "assemble": "{{ run.inputs.phases.animate.assemble }}",
+            "base": "{{ run.inputs.phases.animate.base }}",
+            "deck": "{{ run.inputs.phases.animate.deck }}",
+            "motion": "{{ run.inputs.phases.animate.motion }}",
+            "narration": "{{ run.inputs.phases.animate.narration }}",
+            "output_name": "{{ run.inputs.phases.animate.output_name }}",
+            "slide_durations_ms": "{{ run.inputs.phases.animate.slide_durations_ms }}"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "record",
+          "params": {
+            "allow_network": true,
+            "duration_ms": "{{ run.inputs.phases.record.duration_ms }}",
+            "fps": "{{ run.inputs.phases.record.fps }}",
+            "height": "{{ run.inputs.phases.record.height }}",
+            "session": "{{ run.inputs.phases.record.session }}",
+            "url": "{{ run.inputs.phases.record.url }}",
+            "width": "{{ run.inputs.phases.record.width }}"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "compile",
+          "params": {
+            "cadence": "{{ run.inputs.phases.compile.cadence }}",
+            "height": "{{ run.inputs.phases.compile.height }}",
+            "name": "{{ run.inputs.phases.compile.name }}",
+            "shots": "{{ run.inputs.phases.compile.shots }}",
+            "width": "{{ run.inputs.phases.compile.width }}"
+          }
+        }
+      ],
+      "title": "One narrated lesson"
+    },
+    {
+      "family": "analysis",
+      "key": "marketing_scorecard",
+      "phases": [
+        {
+          "action": "analyse.brand",
+          "id": "gather",
+          "params": {}
+        },
+        {
+          "action": "analyse.content",
+          "id": "score",
+          "params": {}
+        },
+        {
+          "action": "analyse.report",
+          "id": "report",
+          "params": {
+            "document_id": "{{ run.inputs.phases.gather.document_id }}",
+            "html": true,
+            "reports": [
+              "{{ nodes.gather.output }}",
+              "{{ nodes.score.output }}"
+            ]
+          }
+        },
+        {
+          "action": "media.render_html",
+          "id": "pdf",
+          "params": {
+            "format": "pdf",
+            "html": "{{ nodes.report.output.html }}",
+            "name": "marketing-scorecard"
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "store",
+          "params": {
+            "body": "# Marketing scorecard\n\nThe findings and scorecard are recorded in this document's metadata.",
+            "meta": "{{ nodes.report.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "Marketing scorecard findings"
+          }
+        }
+      ],
+      "title": "A scored campaign read"
+    },
+    {
+      "family": "production",
+      "key": "promo",
+      "phases": [
+        {
+          "action": "analyse.content",
+          "id": "promo_analyze",
+          "params": {
+            "document_ids": "{{ run.inputs.phases.promo_analyze.document_ids }}"
+          }
+        },
+        {
+          "action": "produce.brief",
+          "id": "brief",
+          "params": {
+            "audience": "{{ run.inputs.phases.brief.audience }}",
+            "constraints": "{{ run.inputs.phases.brief.constraints }}",
+            "model": "{{ run.inputs.phases.brief.model }}",
+            "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}",
+            "topic": "{{ run.inputs.phases.brief.topic }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "script",
+          "params": {
+            "brief": "{{ run.inputs.phases.script.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "promo_narrate",
+          "params": {
+            "lexicon": "{{ run.inputs.phases.promo_narrate.lexicon }}",
+            "speed": "{{ run.inputs.phases.promo_narrate.speed }}",
+            "text": "{{ run.inputs.phases.promo_narrate.text }}",
+            "voice": "{{ run.inputs.phases.promo_narrate.voice }}",
+            "voice_acting": "{{ run.inputs.phases.promo_narrate.voice_acting }}"
+          }
+        },
+        {
+          "action": "media.generate_image",
+          "id": "promo_image_prompts",
+          "params": {
+            "prompt": "{{ run.inputs.phases.promo_image_prompts.prompt }}",
+            "size": "{{ run.inputs.phases.promo_image_prompts.size }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "promo_visual_director",
+          "params": {
+            "brief": "{{ run.inputs.phases.promo_visual_director.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.promo_visual_director.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "promo_footage_direction",
+          "params": {
+            "brief": "{{ run.inputs.phases.promo_footage_direction.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.promo_footage_direction.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "promo_sound_director",
+          "params": {
+            "brief": "{{ run.inputs.phases.promo_sound_director.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.promo_sound_director.target_duration_ms }}"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "promo_motion_brief",
+          "params": {
+            "allow_network": true,
+            "duration_ms": "{{ run.inputs.phases.promo_motion_brief.duration_ms }}",
+            "fps": "{{ run.inputs.phases.promo_motion_brief.fps }}",
+            "height": "{{ run.inputs.phases.promo_motion_brief.height }}",
+            "session": "{{ run.inputs.phases.promo_motion_brief.session }}",
+            "url": "{{ run.inputs.phases.promo_motion_brief.url }}",
+            "width": "{{ run.inputs.phases.promo_motion_brief.width }}"
+          }
+        },
+        {
+          "action": "webscraper.scrape_bulk",
+          "id": "source_ingest",
+          "params": {
+            "auth_config": "{{ run.inputs.phases.source_ingest.auth_config }}",
+            "follow_links": "{{ run.inputs.phases.source_ingest.follow_links }}",
+            "max_depth": "{{ run.inputs.phases.source_ingest.max_depth }}",
+            "scraper_type": "{{ run.inputs.phases.source_ingest.scraper_type }}",
+            "urls": "{{ run.inputs.phases.source_ingest.urls }}"
+          }
+        },
+        {
+          "action": "media_discovery.search",
+          "id": "asset_search",
+          "params": {
+            "language": "{{ run.inputs.phases.asset_search.language }}",
+            "limit": "{{ run.inputs.phases.asset_search.limit }}",
+            "media_types": "{{ run.inputs.phases.asset_search.media_types }}",
+            "query": "{{ run.inputs.phases.asset_search.query }}",
+            "sort_by": "{{ run.inputs.phases.asset_search.sort_by }}",
+            "sources": "{{ run.inputs.phases.asset_search.sources }}"
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "growth_bundle",
+          "params": {
+            "body": "{{ run.inputs.phases.growth_bundle.body }}",
+            "category": "evidence",
+            "meta": {
+              "inputs": {
+                "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+                "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+                "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+                "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+                "title": "{{ run.inputs.phases.growth_bundle.title }}"
+              },
+              "output_shape": [
+                "id",
+                "status",
+                "body",
+                "meta",
+                "category"
+              ],
+              "procedure": "merqi.produce.growth_bundle",
+              "source_stage": "promo_review"
+            },
+            "project_id": "{{ run.project_id }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          }
+        },
+        {
+          "action": "decks.render",
+          "id": "slides",
+          "params": {
+            "base": "{{ run.inputs.phases.slides.base }}",
+            "deck": "{{ run.inputs.phases.slides.deck }}",
+            "format": "{{ run.inputs.phases.slides.format }}",
+            "theme": "{{ run.inputs.phases.slides.theme }}"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "render",
+          "params": {
+            "cadence": "{{ run.inputs.phases.render.cadence }}",
+            "height": "{{ run.inputs.phases.render.height }}",
+            "name": "{{ run.inputs.phases.render.name }}",
+            "shots": "{{ run.inputs.phases.render.shots }}",
+            "width": "{{ run.inputs.phases.render.width }}"
+          }
+        }
+      ],
+      "title": "A promotional clip"
+    },
+    {
+      "family": "analysis",
+      "key": "seo_audit",
+      "phases": [
+        {
+          "action": "analyse.site",
+          "id": "crawl",
+          "params": {}
+        },
+        {
+          "action": "analyse.assess",
+          "id": "analyse",
+          "params": {}
+        },
+        {
+          "action": "produce.script",
+          "id": "script",
+          "params": {},
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "decks.render",
+          "id": "slides",
+          "params": {
+            "base": "{{ run.inputs.phases.slides.base }}",
+            "deck": "{{ run.inputs.phases.slides.deck }}",
+            "format": "{{ run.inputs.phases.slides.format }}"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "narrate",
+          "params": {
+            "lexicon": "{{ run.inputs.phases.narrate.lexicon }}",
+            "speed": "{{ run.inputs.phases.narrate.speed }}",
+            "text": "{{ run.inputs.phases.narrate.text }}",
+            "voice": "{{ run.inputs.phases.narrate.voice }}",
+            "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "record",
+          "params": {
+            "allow_network": true,
+            "duration_ms": "{{ run.inputs.phases.record.duration_ms }}",
+            "fps": "{{ run.inputs.phases.record.fps }}",
+            "height": "{{ run.inputs.phases.record.height }}",
+            "session": "{{ run.inputs.phases.record.session }}",
+            "url": "{{ run.inputs.phases.record.url }}",
+            "width": "{{ run.inputs.phases.record.width }}"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "compile",
+          "params": {
+            "cadence": "{{ run.inputs.phases.compile.cadence }}",
+            "height": "{{ run.inputs.phases.compile.height }}",
+            "name": "{{ run.inputs.phases.compile.name }}",
+            "shots": "{{ run.inputs.phases.compile.shots }}",
+            "width": "{{ run.inputs.phases.compile.width }}"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        },
+        {
+          "action": "analyse.report",
+          "id": "report",
+          "params": {
+            "claims": [],
+            "document_id": "{{ run.inputs.phases.crawl.document_id }}",
+            "reports": [
+              "{{ nodes.crawl.output }}",
+              "{{ nodes.analyse.output }}"
+            ]
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "store",
+          "params": {
+            "body": "# SEO audit\n\nSource: {{ nodes.crawl.output.url }}\n\nThe findings and scorecard are recorded in this document's metadata.",
+            "meta": "{{ nodes.report.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "SEO audit findings"
+          }
+        },
+        {
+          "action": "produce.deliver",
+          "id": "deliver",
+          "params": {
+            "documents": [
+              "{{ nodes.store.output.id }}",
+              "{{ nodes.compile.output.job_id }}"
+            ],
+            "title": "SEO audit delivery"
+          },
+          "when": {
+            "of": [
+              {
+                "left": "{{ run.inputs.phases.crawl.generate_video }}",
+                "op": "eq",
+                "right": true
+              },
+              {
+                "left": "{{ run.inputs.phases.crawl.narrated }}",
+                "op": "ne",
+                "right": false
+              }
+            ],
+            "op": "and"
+          }
+        }
+      ],
+      "title": "A search audit"
+    },
+    {
+      "family": "analysis",
+      "key": "web_design",
+      "phases": [
+        {
+          "action": "analyse.site",
+          "id": "capture",
+          "params": {}
+        },
+        {
+          "action": "produce.redesign",
+          "id": "redesign",
+          "params": {}
+        },
+        {
+          "action": "media.render_html",
+          "id": "screenshot",
+          "params": {}
+        },
+        {
+          "action": "decks.animate",
+          "id": "animate",
+          "params": {}
+        },
+        {
+          "action": "produce.deliver",
+          "id": "deliver",
+          "params": {
+            "documents": "{{ run.inputs.phases.deliver.documents }}",
+            "notes": "{{ run.inputs.phases.deliver.notes }}",
+            "title": "{{ run.inputs.phases.deliver.title }}"
+          }
+        }
+      ],
+      "title": "A redesigned site"
+    },
+    {
+      "family": "analysis",
+      "key": "web_design_v2",
+      "phases": [
+        {
+          "action": "analyse.site",
+          "id": "capture",
+          "params": {}
+        },
+        {
+          "action": "produce.redesign",
+          "id": "redesign",
+          "params": {}
+        },
+        {
+          "action": "media.render_html",
+          "id": "screenshot",
+          "params": {}
+        },
+        {
+          "action": "decks.animate",
+          "id": "animate",
+          "params": {}
+        },
+        {
+          "action": "produce.deliver",
+          "id": "deliver",
+          "params": {
+            "documents": "{{ run.inputs.phases.deliver.documents }}",
+            "notes": "{{ run.inputs.phases.deliver.notes }}",
+            "title": "{{ run.inputs.phases.deliver.title }}"
+          }
+        }
+      ],
+      "title": "The redesign, second generation"
+    },
+    {
+      "family": "analysis",
+      "key": "website_review",
+      "phases": [
+        {
+          "action": "analyse.site",
+          "id": "capture",
+          "params": {}
+        },
+        {
+          "action": "analyse.assess",
+          "id": "analyse",
+          "params": {
+            "auth_info": "{{ run.inputs.phases.analyse.auth_info }}",
+            "brand": "{{ run.inputs.phases.analyse.brand }}",
+            "claims": "{{ run.inputs.phases.analyse.claims }}",
+            "document_id": "{{ run.inputs.phases.analyse.document_id }}",
+            "include_llm": "{{ run.inputs.phases.analyse.include_llm }}",
+            "intent": "{{ run.inputs.phases.analyse.intent }}",
+            "rubric": "{{ run.inputs.phases.analyse.rubric }}",
+            "url": "{{ run.inputs.phases.analyse.url }}"
+          }
+        },
+        {
+          "action": "analyse.assess",
+          "id": "slide_plan",
+          "params": {
+            "document_id": "{{ run.inputs.phases.slide_plan.document_id }}",
+            "rubric": "{{ run.inputs.phases.slide_plan.rubric }}",
+            "url": "{{ run.inputs.phases.slide_plan.url }}"
+          }
+        },
+        {
+          "action": "decks.render",
+          "id": "slides",
+          "params": {
+            "base": "{{ run.inputs.phases.slides.base }}",
+            "deck": "{{ run.inputs.phases.slides.deck }}",
+            "format": "{{ run.inputs.phases.slides.format }}"
+          }
+        },
+        {
+          "action": "analyse.report",
+          "id": "report",
+          "params": {}
+        },
+        {
+          "action": "documents.compose",
+          "id": "store",
+          "params": {
+            "body": "# Site assessment\n\nSource: {{ nodes.capture.output.url }}\n\nThe findings and scorecard are recorded in this document's metadata.",
+            "meta": "{{ nodes.report.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "Site assessment findings"
+          }
+        },
+        {
+          "action": "analyse.assess",
+          "id": "critique",
+          "params": {
+            "auth_info": "{{ run.inputs.phases.critique.auth_info }}",
+            "brand": "{{ run.inputs.phases.critique.brand }}",
+            "claims": "{{ run.inputs.phases.critique.claims }}",
+            "document_id": "{{ run.inputs.phases.critique.document_id }}",
+            "include_llm": "{{ run.inputs.phases.critique.include_llm }}",
+            "intent": "{{ run.inputs.phases.critique.intent }}",
+            "rubric": "{{ run.inputs.phases.critique.rubric }}",
+            "url": "{{ run.inputs.phases.critique.url }}"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.capture.critique }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "critique_store",
+          "params": {
+            "body": "# Website critique\n\nSource: {{ nodes.capture.output.url }}\n\nThe critique findings are recorded in this document's metadata.",
+            "meta": "{{ nodes.critique.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "Website critique findings"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.capture.critique }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "produce.redesign",
+          "id": "redesign",
+          "params": {},
+          "when": {
+            "left": "{{ run.inputs.phases.capture.redesign }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "redesign_store",
+          "params": {
+            "body": "# Website redesign\n\nSource: {{ nodes.capture.output.url }}\n\nProposed redesign: {{ nodes.redesign.output.title }}\n\n{{ nodes.redesign.output.summary }}",
+            "meta": "{{ nodes.redesign.output }}",
+            "project_id": "{{ run.project_id }}",
+            "title": "Website redesign document"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.capture.redesign }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "produce.script",
+          "id": "script",
+          "params": {},
+          "when": {
+            "left": "{{ run.inputs.phases.capture.video }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "produce.speech",
+          "id": "narrate",
+          "params": {},
+          "when": {
+            "left": "{{ run.inputs.phases.capture.video }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "media.record_browser",
+          "id": "record",
+          "params": {
+            "allow_network": true,
+            "duration_ms": "{{ run.inputs.phases.record.duration_ms }}",
+            "fps": "{{ run.inputs.phases.record.fps }}",
+            "height": "{{ run.inputs.phases.record.height }}",
+            "session": "{{ run.inputs.phases.record.session }}",
+            "url": "{{ run.inputs.phases.record.url }}",
+            "width": "{{ run.inputs.phases.record.width }}"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.capture.video }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "media.compile_video",
+          "id": "compile",
+          "params": {
+            "cadence": "{{ run.inputs.phases.compile.cadence }}",
+            "height": "{{ run.inputs.phases.compile.height }}",
+            "name": "{{ run.inputs.phases.compile.name }}",
+            "shots": "{{ run.inputs.phases.compile.shots }}",
+            "width": "{{ run.inputs.phases.compile.width }}"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.capture.video }}",
+            "op": "eq",
+            "right": true
+          }
+        },
+        {
+          "action": "documents.compose",
+          "id": "growth_bundle",
+          "params": {
+            "body": "{{ run.inputs.phases.growth_bundle.body }}",
+            "category": "evidence",
+            "meta": {
+              "inputs": {
+                "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+                "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+                "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+                "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+                "title": "{{ run.inputs.phases.growth_bundle.title }}"
+              },
+              "output_shape": [
+                "id",
+                "status",
+                "body",
+                "meta",
+                "category"
+              ],
+              "procedure": "merqi.produce.growth_bundle",
+              "source_stage": "website_review_compile"
+            },
+            "project_id": "{{ run.project_id }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          }
+        },
+        {
+          "action": "produce.deliver",
+          "id": "deliver",
+          "params": {
+            "documents": [
+              "{{ nodes.store.output.id }}",
+              "{{ nodes.compile.output.job_id }}"
+            ],
+            "notes": "Source: {{ nodes.capture.output.url }}",
+            "title": "Site review delivery"
+          },
+          "when": {
+            "left": "{{ run.inputs.phases.capture.video }}",
+            "op": "eq",
+            "right": true
+          }
+        }
+      ],
+      "title": "A site assessment"
+    }
+  ],
+  "unresolved": []
+}

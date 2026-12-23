@@ -48,6 +48,17 @@ START=$SECONDS
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
+# Shared ephemeral-service provider (#3332), beside this script in a real tree. Fixture
+# sandboxes that copy gate-affected.sh alone leave GATE_SERVICES_LIB=0 and fall back to the
+# named refusal rather than starting services.
+GATE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GATE_SERVICES_LIB=0
+if [ -f "$GATE_SCRIPT_DIR/gate-services.sh" ]; then
+  # shellcheck source=scripts/ci/gate-services.sh
+  . "$GATE_SCRIPT_DIR/gate-services.sh"
+  GATE_SERVICES_LIB=1
+fi
+
 BASE="${BASE:-origin/main}"
 HEAD="${HEAD:-HEAD}"
 # CI debug-profile parity: ci-public.yml and gate-evidence.yml build with full debug info off.
@@ -464,7 +475,11 @@ is_behind() {
 # recorded for the one-line refusal. A failure is recorded, never propagated: `set -e` must reach
 # the refusal line.
 CHECK_TMP="$PWD/.gate-tmp"
-trap 'rm -rf "$CHECK_TMP"' EXIT
+cleanup_gate_affected() {
+  [ -n "${CHECK_TMP:-}" ] && rm -rf "$CHECK_TMP" 2>/dev/null || true
+  if [ "${GATE_SERVICES_LIB:-0}" = 1 ]; then gate_services_cleanup; fi
+}
+trap cleanup_gate_affected EXIT
 CHECK_N=0
 CHECK_RC=0
 FAILED_CHECKS=""
@@ -952,57 +967,22 @@ RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
   grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/|acceptance/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
-# ── local services (gate-services.sh) before the checks that need the test Postgres ──────────
-# A Rust-surface diff runs checks 2/2b, which need the test Postgres. With no TEST_DATABASE_URL
-# supplied, start the local Postgres/Redis/S3 services once and stop them on exit (chaining the
-# EXIT trap already installed for CHECK_TMP). With no usable runtime the gate refuses here,
-# naming the missing runtime and TEST_DATABASE_URL, before any compile or test starts.
-if [ -n "$RUST_SURFACE" ] && [ -z "${TEST_DATABASE_URL:-}" ] \
-   && [ "${GATE_SKIP_LOCAL_SERVICES:-0}" != "1" ] \
-   && [ -f "$ROOT/scripts/ci/gate-services.sh" ]; then
-  serv_err="$(mktemp "${TMPDIR:-/tmp}/gate-services-err.XXXXXX")"
-  serv_ok=1
-  if ! source "$ROOT/scripts/ci/gate-services.sh" 2>"$serv_err"; then
-    serv_ok=0
-  elif ! gate_services_start 2>>"$serv_err"; then
-    serv_ok=0
-  fi
-  if [ "$serv_ok" = 1 ]; then
-    prev_exit="$(trap -p EXIT || true)"
-    prev_cmd=""
-    if [ -n "$prev_exit" ]; then
-      prev_cmd="${prev_exit#trap -- \'}"
-      prev_cmd="${prev_cmd%\' EXIT}"
-    fi
-    if [ -n "$prev_cmd" ]; then
-      trap "gate_services_stop || true; ${prev_cmd}" EXIT
-    else
-      trap 'gate_services_stop || true' EXIT
-    fi
-  else
-    serv_reason="$(tail -n 1 "$serv_err" 2>/dev/null || true)"
-    echo "gate-affected: local services unavailable: ${serv_reason:-gate_services_start failed}"
-    echo "REFUSED check 2b: the affected tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one) — local service runtime unavailable: ${serv_reason:-gate_services_start failed}"
-    rm -f "$serv_err"
-    failed=1
-    record_failure "check 2b: affected tests (no test services)"
-    refuse_now
-  fi
-  rm -f "$serv_err"
-fi
-
+# CI parity (#3332): ci-public.yml and the remote gate runners compile with full debug info
+# off; a caller-supplied value is preserved.
+export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
 if [ -x "$GUARD" ] && TARGET="$("$GUARD" --print-target 2>/dev/null)"; then
   CARGO_RUN=("$GUARD")
   export CARGO_TARGET_DIR="$TARGET"
-  echo "route: cargo-guard; target $TARGET"
+  echo "route: cargo-guard; target $TARGET; debug profile: CARGO_PROFILE_DEV_DEBUG=$CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG=$CARGO_PROFILE_TEST_DEBUG"
 else
   CARGO_RUN=(cargo)
   COMMON="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
   TARGET=""
   [ -n "$COMMON" ] && TARGET="$(dirname "$COMMON")/target/claude"
   [ -n "$TARGET" ] && export CARGO_TARGET_DIR="$TARGET"
-  echo "route: plain cargo — cargo-guard NOT installed; compiling checks will refuse"
+  echo "route: plain cargo — cargo-guard NOT installed; compiling checks will refuse; debug profile: CARGO_PROFILE_DEV_DEBUG=$CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG=$CARGO_PROFILE_TEST_DEBUG"
 fi
 [ -n "$TARGET" ] && [ ! -d "$TARGET" ] && echo "COLD: $TARGET does not exist; the first compile may exceed 5 minutes"
 
@@ -1284,6 +1264,101 @@ if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 
+# ── 1e. test services: provision ephemeral PostgreSQL 19 + Redis or refuse before any compile ──
+# The affected checks need the test services only when they will actually run tests: check 2
+# (a changed constant matched a test) or check 2b (the diff has a Rust surface and the affected
+# closure names packages). Resolve that need NOW, before clippy/served-spec-lock compile, so a
+# missing runtime refuses with a named actionable message and starts no compile (GATELOCAL.3).
+# A caller-supplied TEST_DATABASE_URL is used unchanged and starts no service (GATELOCAL.2).
+TEST_PKGS=""
+test_closure_failed=0
+if [ -n "$CHANGED" ]; then
+  if ! TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"; then
+    test_closure_failed=1
+  fi
+fi
+CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
+CONST_MATCHES=""
+if [ -n "$CONSTS" ]; then
+  while read -r name value; do
+    [ -n "${value:-}" ] || continue
+    files="$(select_const_tests "$name" "$value" crates apps)"
+    [ -n "$files" ] && CONST_MATCHES="$CONST_MATCHES
+$files"
+  done <<< "$CONSTS"
+  CONST_MATCHES="$(printf '%s\n' "$CONST_MATCHES" | sed '/^$/d' | sort -u)"
+fi
+
+NEED_TEST_SERVICES=0
+if [ -n "$CONST_MATCHES" ] || { [ -n "$RUST_SURFACE" ] && [ -n "$TEST_PKGS" ]; }; then
+  NEED_TEST_SERVICES=1
+fi
+if [ "$NEED_TEST_SERVICES" = 1 ]; then
+  REFUSE_CHECK_NAME="check 2b"
+  REFUSE_FAILURE="check 2b: affected tests (no service runtime)"
+  if [ -z "$TEST_PKGS" ] && [ -n "$CONST_MATCHES" ]; then
+    REFUSE_CHECK_NAME="check 2"
+    REFUSE_FAILURE="check 2: changed-constant tests (no service runtime)"
+  fi
+  NEED_SERVICES_PG=0
+  NEED_SERVICES_REDIS=0
+  NEED_SERVICES_PRIVATE_REDIS=0
+  [ -n "${TEST_DATABASE_URL:-}" ] || NEED_SERVICES_PG=1
+  [ -n "${REDIS_URL:-}" ] || NEED_SERVICES_REDIS=1
+  # The FLUSHALL rehearsal needs its own Redis (#3332). Provision it beside a provisioned shared
+  # Redis unless the caller already named one, matching gate.sh's TEST_REDIS_PRIVATE_URL.
+  if [ "$NEED_SERVICES_REDIS" = 1 ] && [ -z "${TEST_REDIS_PRIVATE_URL:-}" ]; then
+    NEED_SERVICES_PRIVATE_REDIS=1
+  fi
+  if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ]; then
+    echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged (no services started)"
+  else
+    if [ "$NEED_SERVICES_PG" = 0 ]; then
+      echo "test services: using caller-supplied TEST_DATABASE_URL unchanged; provisioning Redis"
+    elif [ "$NEED_SERVICES_REDIS" = 0 ]; then
+      echo "test services: using caller-supplied REDIS_URL unchanged; provisioning PostgreSQL 19"
+    fi
+    SERVICE_RUNTIME=""
+    if [ "$GATE_SERVICES_LIB" != 1 ]; then
+      SERVICE_ERROR="no test-service provider (scripts/ci/gate-services.sh is missing) and no service runtime available: Docker daemon or native PostgreSQL 19 + redis-server; set TEST_DATABASE_URL and REDIS_URL to already-running services"
+    elif ! SERVICE_RUNTIME="$(gate_services_detect_runtime "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"; then
+      SERVICE_ERROR="$(gate_services_runtime_error "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS")"
+    else
+      SERVICE_ERROR=""
+    fi
+    if [ -n "$SERVICE_ERROR" ]; then
+      echo "REFUSED $REFUSE_CHECK_NAME: the affected tests need the test services, but $SERVICE_ERROR"
+      failed=1; record_failure "$REFUSE_FAILURE"
+      refuse_now
+    fi
+    if [ "$NEED_SERVICES_PG" = 1 ] && [ "$NEED_SERVICES_REDIS" = 1 ]; then
+      echo "==> starting ephemeral PostgreSQL 19 and Redis on private random local ports ($SERVICE_RUNTIME)"
+    elif [ "$NEED_SERVICES_PG" = 1 ]; then
+      echo "==> starting ephemeral PostgreSQL 19 on a private random local port ($SERVICE_RUNTIME)"
+    else
+      echo "==> starting ephemeral Redis on a private random local port ($SERVICE_RUNTIME)"
+    fi
+    if ! gate_services_start "$SERVICE_RUNTIME" "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS" "$NEED_SERVICES_PRIVATE_REDIS"; then
+      echo "REFUSED $REFUSE_CHECK_NAME: failed to start ephemeral PostgreSQL 19/Redis ($SERVICE_RUNTIME); set TEST_DATABASE_URL and REDIS_URL to already-running services"
+      failed=1; record_failure "$REFUSE_FAILURE"
+      gate_services_cleanup
+      refuse_now
+    fi
+    if [ "$NEED_SERVICES_PG" = 1 ]; then
+      export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${GATE_SERVICES_PG_PORT}/postgres"
+    fi
+    if [ "$NEED_SERVICES_REDIS" = 1 ]; then
+      export REDIS_URL="redis://127.0.0.1:${GATE_SERVICES_REDIS_PORT}/"
+      if [ "$NEED_SERVICES_PRIVATE_REDIS" = 1 ]; then
+        export TEST_REDIS_PRIVATE_URL="redis://127.0.0.1:${GATE_SERVICES_PRIVATE_REDIS_PORT}/"
+      fi
+    fi
+    echo "    TEST_DATABASE_URL=$TEST_DATABASE_URL"
+    echo "    REDIS_URL=${REDIS_URL:-}"
+    echo "    TEST_REDIS_PRIVATE_URL=${TEST_REDIS_PRIVATE_URL:-}"
+  fi
+fi
+
 # ── 1d. the walk route/action population is grounded before the PR opens ─────────────────────
 # CI's walk census job runs these offline commands when the walk surface changes
 # (.github/workflows/walk.yml): `build-walk-coverage.py --check --game` and
@@ -1489,17 +1564,9 @@ fi
 refuse_now
 
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
-CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
 if [ -n "$CONSTS" ]; then
   echo "check 2: changed constants: $(printf '%s' "$CONSTS" | tr '\n' ';')"
-  MATCHES=""
-  while read -r name value; do
-    [ -n "${value:-}" ] || continue
-    files="$(select_const_tests "$name" "$value" crates apps)"
-    [ -n "$files" ] && MATCHES="$MATCHES
-$files"
-  done <<< "$CONSTS"
-  MATCHES="$(printf '%s\n' "$MATCHES" | sed '/^$/d' | sort -u)"
+  MATCHES="$CONST_MATCHES"
   if [ -n "$MATCHES" ]; then
     echo "check 2: tests still carry an old value:"
     printf '%s\n' "$MATCHES" | sed 's/^/    /'
@@ -1549,11 +1616,6 @@ refuse_now
 # `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
 # the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
 if [ -n "$CHANGED" ]; then
-  TEST_PKGS=""
-  test_closure_failed=0
-  if ! TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"; then
-    test_closure_failed=1
-  fi
   if [ "$test_closure_failed" -ne 0 ]; then
     if [ -z "$RUST_SURFACE" ]; then
       # No Rust source/manifest/build input changed, so check 2b is skipped by design and the

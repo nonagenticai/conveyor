@@ -229,6 +229,7 @@ async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -
 }
 
 /// @verify=GA.8 — a PAT credential keeps the existing `/user` DCO identity and one-PR path.
+/// @verify=contentwp2.7 — the blog publish pattern stays unchanged beside the content core.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_pr_no_merge() {
     let pg = support::Pg::fresh().await;

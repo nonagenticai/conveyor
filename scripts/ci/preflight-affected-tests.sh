@@ -8,16 +8,28 @@
 #   2. exits 0 fast without compiling when every changed path is docs, a script, workflow config
 #      or an acceptance manifest — the same Rust-surface predicate as gate-affected.sh;
 #   3. resolves the affected Cargo packages through scripts/ci/affected.sh;
-#   4. runs `cargo test --locked --lib --tests` for those packages non-serially against
-#      TEST_DATABASE_URL, under a bounded, terminating timeout.
+#   4. runs `cargo test --locked --lib --tests` for those packages in ONE invocation, with the
+#      test binaries run in parallel under `--test-threads=PREFLIGHT_TEST_THREADS` (default 4,
+#      the 4-CPU GitHub-hosted runner), against TEST_DATABASE_URL, under a bounded, terminating
+#      timeout. One invocation keeps the whole-thread budget on the slowest package instead of
+#      pinning a workspace-sized selection to 1 thread per shard: measured on run 51329317868, a
+#      round-robin 4-shard split put conveyor-actions (8,128 s of test time, 63% of the set) in
+#      one 1-thread shard and timed out at 3,600 s. The default budget is 7,200 s under
+#      preflight.yml's 150-minute job timeout (setup + fmt + clippy take ~7 min), so a full
+#      35-crate affected set (~54 min of tests at 4 threads on the measured weights, plus test
+#      compilation) completes inside the budget.
+#
+# A timeout is reported with a distinct `TIMEOUT (not a compile/test verdict)` notice naming the
+# timeout seconds, the timeout rc and the affected package count, and exits 124; a compile error
+# or test failure exits with cargo's rc and never prints that notice (#3375).
 #
 # Environment overrides: PREFLIGHT_BASE (default origin/main), PREFLIGHT_HEAD (default HEAD),
-# PREFLIGHT_TEST_TIMEOUT_SECONDS (default 3600), PREFLIGHT_TEST_THREADS (default 4).
+# PREFLIGHT_TEST_TIMEOUT_SECONDS (default 7200), PREFLIGHT_TEST_THREADS (default 4).
 set -euo pipefail
 
 BASE="${PREFLIGHT_BASE:-origin/main}"
 HEAD="${PREFLIGHT_HEAD:-HEAD}"
-TIMEOUT_SECONDS="${PREFLIGHT_TEST_TIMEOUT_SECONDS:-3600}"
+TIMEOUT_SECONDS="${PREFLIGHT_TEST_TIMEOUT_SECONDS:-7200}"
 THREADS="${PREFLIGHT_TEST_THREADS:-4}"
 
 # CI parity with ci-public.yml: no debug info in dev/test builds (smaller links, less disk).
@@ -25,44 +37,6 @@ export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
 export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 
 die() { printf 'preflight-affected-tests: %s\n' "$*" >&2; exit 2; }
-
-# A timeout is an infrastructure outcome, not a test verdict: report it distinctly from a red
-# test run. Exit code stays timeout(1)'s 124 (137 after --kill-after's SIGKILL) — the script
-# already exited with it, the existing fixture asserts rc=124, and the workflow only consumes
-# a non-zero status, so moving to 75 would change the contract for no gain.
-report_timeout() { # <rc>: print the TIMEOUT line when rc is 124/137; return 0 on timeout
-  local rc="$1"
-  if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-    printf 'preflight-affected-tests: TIMEOUT (not a test verdict) — affected tests exceeded %ss and were terminated; rerun or split the selection\n' \
-      "$TIMEOUT_SECONDS" >&2
-    return 0
-  fi
-  return 1
-}
-
-# Media-affected crates exercise real ffmpeg (as ci-public.yml installs before its media tests).
-# The reusable preflight runner does not provision it; install the apt package when a media
-# package is affected and ffmpeg is missing. Missing apt-get or a failed install warns only.
-ensure_media_tools() {
-  local pkg needs=0
-  for pkg in $PACKAGES; do
-    case "$pkg" in
-      conveyor-media|conveyor-actions|conveyor-produce|conveyor-render) needs=1 ;;
-    esac
-  done
-  [ "$needs" -eq 1 ] || return 0
-  if command -v ffmpeg >/dev/null 2>&1; then
-    return 0
-  fi
-  if command -v apt-get >/dev/null 2>&1; then
-    echo "preflight-affected-tests: ffmpeg missing for media-affected packages; installing via apt-get"
-    if ! { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg; }; then
-      printf 'preflight-affected-tests: WARNING: ffmpeg install failed; media tests may fail\n' >&2
-    fi
-  else
-    printf 'preflight-affected-tests: WARNING: media-affected packages need ffmpeg but ffmpeg is missing and apt-get is unavailable; media tests may fail\n' >&2
-  fi
-}
 
 case "$TIMEOUT_SECONDS" in
   ''|*[!0-9]*|0) die "PREFLIGHT_TEST_TIMEOUT_SECONDS must be a positive integer (got '$TIMEOUT_SECONDS')" ;;
@@ -136,8 +110,6 @@ if [ -z "${PACKAGES// /}" ]; then
   exit 0
 fi
 
-ensure_media_tools
-
 TIMEOUT_BIN=""
 if command -v timeout >/dev/null 2>&1; then
   TIMEOUT_BIN="timeout"
@@ -147,18 +119,88 @@ else
   die "no GNU timeout on PATH; refusing to run cargo tests unbounded"
 fi
 
+pkgs=()
+# shellcheck disable=SC2086 # affected.sh prints a space-separated package list
+for pkg in $PACKAGES; do
+  pkgs+=("$pkg")
+done
+COUNT="${#pkgs[@]}"
+case "$COUNT" in
+  ''|*[!0-9]*|0) die "affected.sh returned no package for: $PACKAGES" ;;
+esac
+
+START_SECONDS="$(date +%s)"
+DEADLINE=$((START_SECONDS + TIMEOUT_SECONDS))
+remaining_seconds() {
+  local now r
+  now="$(date +%s)"
+  r=$((DEADLINE - now))
+  if [ "$r" -lt 0 ]; then r=0; fi
+  printf '%s' "$r"
+}
+
+timeout_notice() { # <split-bound>
+  # A timeout is always reported with the same rc the script exits with (#3375): the timeout
+  # utility can report 137 after --kill-after, but the script's timeout verdict is 124.
+  printf 'preflight-affected-tests: TIMEOUT (not a compile/test verdict): affected tests exceeded %ss and were terminated (rc=124, affected_packages=%s, split_bound=%s)\n' \
+    "$TIMEOUT_SECONDS" "$COUNT" "$1" >&2
+}
+
+echo "preflight-affected-tests: affected packages: $PACKAGES"
+
+# conveyor-media's browser produce/record unit tests hard-fail when ffmpeg/ffprobe are absent
+# (owner decision 2026-12-17 D8: a missing tool must not pass as a silent skip). The reusable
+# preflight workflow starts Postgres/Redis but does not install media tools, while ci-public's
+# checks-shard job does; install them here when conveyor-media is affected and they are missing,
+# so the affected-test verdict is the tests' own verdict rather than a missing-tool precondition.
+ensure_media_tools() {
+  local pkg tool prefix=""
+  local needs_media=0
+  for pkg in $PACKAGES; do
+    if [ "$pkg" = "conveyor-media" ]; then needs_media=1; fi
+  done
+  if [ "$needs_media" -ne 1 ]; then return 0; fi
+  local missing=""
+  for tool in ffmpeg ffprobe; do
+    if ! command -v "$tool" >/dev/null 2>&1; then missing="$missing $tool"; fi
+  done
+  if [ -z "$missing" ]; then return 0; fi
+  if command -v apt-get >/dev/null 2>&1; then
+    if [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1; then prefix="sudo "; fi
+    echo "preflight-affected-tests: installing missing media tools ($missing ) for conveyor-media tests"
+    ${prefix}apt-get update -qq >/dev/null 2>&1 || true
+    ${prefix}env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+  fi
+  for tool in ffmpeg ffprobe; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      echo "preflight-affected-tests: WARNING: $tool is still missing; conveyor-media tests will report the missing-tool precondition" >&2
+    fi
+  done
+}
+ensure_media_tools
+
+echo "preflight-affected-tests: affected package count: $COUNT; parallel bound: single cargo invocation, --test-threads=$THREADS (thread budget=$THREADS)"
 args=()
 # shellcheck disable=SC2086 # affected.sh prints a space-separated package list
 for pkg in $PACKAGES; do
   args+=(-p "$pkg")
 done
-
-echo "preflight-affected-tests: affected packages: $PACKAGES"
 echo "preflight-affected-tests: timeout ${TIMEOUT_SECONDS}s, --test-threads=${THREADS}, TEST_DATABASE_URL is set"
 echo "preflight-affected-tests: cargo test --locked ${args[*]} --lib --tests -- --test-threads=${THREADS}"
 
+rem="$(remaining_seconds)"
+if [ "$rem" -le 0 ]; then
+  timeout_notice none
+  exit 124
+fi
 rc=0
-"$TIMEOUT_BIN" --signal=TERM --kill-after=30 "${TIMEOUT_SECONDS}s" \
+"$TIMEOUT_BIN" --signal=TERM --kill-after=30 "${rem}s" \
   cargo test --locked "${args[@]}" --lib --tests -- --test-threads="$THREADS" || rc=$?
-report_timeout "$rc" || true
+if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+  timeout_notice none
+  exit 124
+fi
+if [ "$rc" -ne 0 ]; then
+  printf 'preflight-affected-tests: FAILED — cargo test verdict: failed (rc=%s)\n' "$rc" >&2
+fi
 exit "$rc"

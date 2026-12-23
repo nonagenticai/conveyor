@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Runtime fixture for the DB-registered conveyor-test tenant (#2970). Loaded by `conveyor migrate --test-tenant fixtures/conveyor-test.json` and by tests through conveyor_store::test_tenant::register_test_tenant; every value becomes an ordinary database row — no include_dir! seed and no committed receipt.",
+  "note": "Runtime fixture for the DB-registered conveyor-test tenant (#2970/#3459). Loaded by `conveyor migrate --test-tenant fixtures/conveyor-test.json` and by tests through conveyor_store::test_tenant::register_test_tenant; the fixture rows plus the full runtime catalogue (catalogue vocabulary, built-in prompts, decision policies and runtime seed/processes catalogue) become ordinary database rows — no include_dir! seed and no committed receipt.",
   "tenant": {
     "id": "0198c0de-0000-7000-8000-000000002970",
     "slug": "conveyor-test",
@@ -13,8 +13,15 @@
     "role": "admin"
   },
   "licence": { "app_key": "conveyor", "status": "active" },
-  "model_refs": ["local-llm", "tier-medium"],
+  "model_refs": ["local-llm", "tier-low", "tier-flash", "tier-medium", "tier-high", "small", "medium", "large"],
   "service_endpoints": [
+    {
+      "service": "llm_small",
+      "destination_url": "https://inference.test.invalid",
+      "provider": "inference_router",
+      "api_format": "inference_router",
+      "model": "tier-low"
+    },
     {
       "service": "llm_medium",
       "destination_url": "https://inference.test.invalid",
@@ -23,11 +30,53 @@
       "model": "local-llm"
     },
     {
+      "service": "llm_large",
+      "destination_url": "https://inference.test.invalid",
+      "provider": "inference_router",
+      "api_format": "inference_router",
+      "model": "tier-high"
+    },
+    {
       "service": "decision_model",
       "destination_url": "https://laya.test.invalid",
       "provider": "systemone",
       "api_format": "systemone_jev",
       "model": "jev-latest"
+    },
+    {
+      "service": "vlm",
+      "destination_url": "https://api.test.invalid/vlm",
+      "provider": "inference_router",
+      "api_format": "inference_router",
+      "model": "large"
+    },
+    {
+      "service": "ocr",
+      "destination_url": "https://api.test.invalid/ocr",
+      "provider": "inference_router",
+      "api_format": "inference_router",
+      "model": "small"
+    },
+    {
+      "service": "image_gen",
+      "destination_url": "https://api.test.invalid/image-gen",
+      "provider": "jeveration",
+      "api_format": "jeveration",
+      "model": "large"
+    },
+    {
+      "service": "asr",
+      "destination_url": "https://api.test.invalid/asr",
+      "provider": "mlx",
+      "api_format": "openai_audio",
+      "model": "medium"
+    },
+    {
+      "service": "tts",
+      "destination_url": "https://api.test.invalid/tts",
+      "provider": "mlx",
+      "api_format": "openai_audio",
+      "model": "medium"
     }
   ],
   "capabilities": [
@@ -51,27 +100,7 @@
     }
   ],
   "card_types": [{ "code": "feature", "label": "Feature" }],
-  "prompts": [
-    {
-      "key": "agent",
-      "version": 1,
-      "title": "Agent prompt",
-      "sections": [
-        {
-          "position": 1,
-          "source_kind": "system",
-          "required": true,
-          "template": "You are the conveyor-test process agent."
-        },
-        {
-          "position": 2,
-          "source_kind": "process",
-          "required": true,
-          "template": ""
-        }
-      ]
-    }
-  ],
+  "prompts": [],
   "agents": [
     {
       "key": "conveyor_test_agent",

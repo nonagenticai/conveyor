@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use bevy::window::WindowEvent;
 use wasm_bindgen::prelude::*;
 
+use crate::model::locomotion::{STICK_DEAD_ZONE, STICK_JOG_START};
 use crate::ui::render::{KeyboardCapture, Theme, focus::UiKey, style};
 use crate::ui::tokens::Tokens;
 
@@ -22,12 +23,16 @@ pub fn cancel_touches() {
 
 #[derive(Component, Clone, Copy, PartialEq)]
 pub(crate) enum Pad {
-    Walk(KeyCode),
+    Stick,
+    Lens,
     Use,
 }
 
 enum Contact {
-    Button(Pad),
+    Stick(Vec2),
+    Lens(Vec2),
+    Use,
+    IgnoredPad,
     Look {
         start: Vec2,
         last: Vec2,
@@ -45,14 +50,20 @@ pub(super) struct Fingers {
 }
 
 impl Fingers {
-    fn held(&self, pad: Pad) -> bool {
+    pub fn lens(&self) -> bool {
         self.contacts
             .values()
-            .any(|c| matches!(c, Contact::Button(p) if *p == pad))
+            .any(|c| matches!(c, Contact::Lens(_)))
     }
 
-    pub fn walking(&self, key: KeyCode) -> bool {
-        self.held(Pad::Walk(key))
+    pub fn stick(&self) -> Vec2 {
+        self.contacts
+            .values()
+            .find_map(|contact| match contact {
+                Contact::Stick(offset) => Some(*offset),
+                _ => None,
+            })
+            .unwrap_or_default()
     }
 }
 
@@ -76,6 +87,7 @@ pub(super) fn sample(
     mut window_events: MessageMutator<WindowEvent>,
     mut fingers: ResMut<Fingers>,
     capture: Res<KeyboardCapture>,
+    (selection, clean): (Res<super::Selection>, Res<super::CleanView>),
     windows: Query<&Window>,
     buttons: Query<(&Pad, &ComputedNode, &UiGlobalTransform)>,
 ) {
@@ -84,16 +96,26 @@ pub(super) fn sample(
     let interrupted = INTERRUPTED.replace(false);
     if interrupted {
         fingers.contacts.clear();
-    } else if capture.blocked || buttons.is_empty() {
+    } else if capture.blocked || selection.room.is_some() || buttons.is_empty() {
         fingers
             .contacts
             .retain(|_, contact| matches!(contact, Contact::Other));
     }
     let Ok(window) = windows.single() else { return };
-    let hit = |point: Vec2| {
+    if clean.active {
+        fingers
+            .contacts
+            .retain(|_, c| matches!(c, Contact::Look { .. } | Contact::Other));
+    }
+    let offset = |point: Vec2, pad: Pad| {
+        if clean.active {
+            return None;
+        }
         buttons.iter().find_map(|(button, node, transform)| {
-            let offset = point * window.scale_factor() - transform.affine().translation;
-            (offset.abs().cmple(node.size() * 0.5).all()).then_some(*button)
+            (*button == pad && node.size().x > 0.).then(|| {
+                (point * window.scale_factor() - transform.affine().translation)
+                    / (node.size().x * 0.5)
+            })
         })
     };
     let mut started = Vec::new();
@@ -114,10 +136,26 @@ pub(super) fn sample(
                 if interrupted {
                     continue;
                 }
-                let contact = if capture.blocked || buttons.is_empty() {
+                let contact = if capture.blocked || selection.room.is_some() || buttons.is_empty() {
                     Contact::Other
-                } else if let Some(button) = hit(point) {
-                    Contact::Button(button)
+                } else if offset(point, Pad::Use).is_some_and(|p| p.length() <= 1.) {
+                    Contact::Use
+                } else if offset(point, Pad::Lens).is_some_and(|p| p.length() <= 1.) {
+                    if fingers.lens() {
+                        Contact::IgnoredPad
+                    } else {
+                        Contact::Lens(point)
+                    }
+                } else if let Some(p) = offset(point, Pad::Stick).filter(|p| p.length() <= 1.) {
+                    if fingers
+                        .contacts
+                        .values()
+                        .any(|c| matches!(c, Contact::Stick(_)))
+                    {
+                        Contact::IgnoredPad
+                    } else {
+                        Contact::Stick(p)
+                    }
                 } else if fingers
                     .contacts
                     .values()
@@ -134,13 +172,24 @@ pub(super) fn sample(
                 fingers.contacts.insert(id, contact);
             }
             TouchPhase::Moved => {
-                if let Some(Contact::Look {
+                if let Some(Contact::Stick(p)) = fingers.contacts.get_mut(&id) {
+                    *p = offset(point, Pad::Stick).unwrap_or_default();
+                } else if let Some(Contact::Lens(last)) = fingers.contacts.get_mut(&id) {
+                    let delta = point - *last;
+                    *last = point;
+                    fingers.delta += delta;
+                } else if let Some(Contact::Look {
                     start,
                     last,
                     dragged,
                 }) = fingers.contacts.get_mut(&id)
                 {
-                    *dragged |= point.distance(*start) > 8.0;
+                    if !*dragged && point.distance(*start) > 8.0 {
+                        // Consume the tap slop instead of jumping by eight pixels
+                        // when a slow finger movement becomes a camera drag.
+                        *last = *start + (point - *start).normalize() * 8.;
+                        *dragged = true;
+                    }
                     if *dragged {
                         let delta = point - *last;
                         *last = point;
@@ -151,7 +200,15 @@ pub(super) fn sample(
             TouchPhase::Ended | TouchPhase::Canceled => {
                 if event.phase == TouchPhase::Ended
                     && started.contains(&id)
-                    && !matches!(fingers.contacts.get(&id), Some(Contact::Button(_)))
+                    && !matches!(
+                        fingers.contacts.get(&id),
+                        Some(
+                            Contact::Stick(_)
+                                | Contact::Lens(_)
+                                | Contact::Use
+                                | Contact::IgnoredPad
+                        )
+                    )
                 {
                     fingers.deferred.push(*event);
                     event.phase = TouchPhase::Moved;
@@ -163,8 +220,12 @@ pub(super) fn sample(
                     continue;
                 }
                 match contact {
-                    Some(Contact::Button(button)) => {
-                        fingers.interact |= button == Pad::Use && hit(point) == Some(button);
+                    Some(Contact::Stick(_) | Contact::Lens(_) | Contact::IgnoredPad) => {
+                        event.phase = TouchPhase::Canceled
+                    }
+                    Some(Contact::Use) => {
+                        fingers.interact |=
+                            offset(point, Pad::Use).is_some_and(|p| p.length() <= 1.);
                         event.phase = TouchPhase::Canceled;
                     }
                     Some(Contact::Look { dragged, start, .. })
@@ -181,67 +242,128 @@ pub(super) fn sample(
     }
 }
 
+#[derive(Component)]
+pub(super) struct Thumb;
+
 pub(super) fn paint(
     fingers: Res<Fingers>,
     theme: Res<Theme>,
-    mut buttons: Query<(&Pad, &mut BackgroundColor)>,
+    mut thumb: Query<(&mut Node, &mut BackgroundColor), With<Thumb>>,
+    mut buttons: Query<(&Pad, &mut BorderColor, &mut BackgroundColor), Without<Thumb>>,
 ) {
-    for (pad, mut background) in &mut buttons {
-        let tokens = &theme.tokens;
-        let color = if fingers.held(*pad) {
-            tokens.button_primary
+    let tokens = &theme.tokens;
+    let stick = fingers.stick();
+    let active = stick.length() > STICK_DEAD_ZONE;
+    let accent = style::color(tokens.accent);
+    for (mut node, mut fill) in &mut thumb {
+        let centre = Vec2::splat(35.) + stick.clamp_length_max(1.) * 35.;
+        if node.left != px(centre.x) || node.top != px(centre.y) {
+            node.left = px(centre.x);
+            node.top = px(centre.y);
+        }
+        fill.set_if_neq(BackgroundColor(if active {
+            accent
         } else {
-            tokens.wood_dark
-        };
-        background.set_if_neq(BackgroundColor(style::color(color)));
+            accent.with_alpha(0.32)
+        }));
+    }
+    for (pad, mut border, mut fill) in &mut buttons {
+        if *pad != Pad::Stick {
+            let held = if *pad == Pad::Lens {
+                fingers.lens()
+            } else {
+                fingers.contacts.values().any(|c| matches!(c, Contact::Use))
+            };
+            fill.set_if_neq(BackgroundColor(style::color(if held {
+                tokens.button_primary
+            } else {
+                tokens.wood_dark
+            })));
+        } else {
+            border.set_if_neq(BorderColor::all(accent.with_alpha(
+                if stick.length() > STICK_JOG_START {
+                    1.
+                } else {
+                    0.45
+                },
+            )));
+        }
     }
 }
 
 pub(crate) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
-    use KeyCode::*;
-    for (name, pad, col, row, angle) in [
-        ("up", Pad::Walk(KeyW), 1., 1., -90_f32),
-        ("left", Pad::Walk(KeyA), 2., 0., 180.),
-        ("down", Pad::Walk(KeyS), 1., 0., 90.),
-        ("right", Pad::Walk(KeyD), 0., 0., 0.),
-        ("use", Pad::Use, 0., 1., 0.),
+    let accent = style::color(tokens.accent);
+    let circle = BorderRadius::all(percent(50));
+    for (name, pad, right, bottom, size) in [
+        ("stick", Pad::Stick, 16., 64., 112.),
+        ("lens", Pad::Lens, 59., 185., 48.),
+        ("use", Pad::Use, 125., 136., 48.),
     ] {
-        let use_key = pad == Pad::Use;
         let key = commands
             .spawn((
                 pad,
                 UiKey::new(format!("hud.touch.{name}")),
                 Node {
                     position_type: PositionType::Absolute,
-                    right: Val::Px(16. + col * 51.),
-                    bottom: Val::Px(63. + row * 51.),
-                    width: Val::Px(46.),
-                    height: Val::Px(46.),
+                    right: px(right),
+                    bottom: px(bottom),
+                    width: px(size),
+                    height: px(size),
                     align_items: AlignItems::Center,
                     justify_content: JustifyContent::Center,
-                    border: UiRect::all(Val::Px(1.)),
+                    border: UiRect::all(px(2)),
+                    border_radius: circle,
                     ..default()
                 },
-                BorderColor::all(style::color(if use_key {
-                    tokens.accent
-                } else {
-                    tokens.panel_border
-                })),
-                BackgroundColor(style::color(tokens.wood_dark)),
+                BorderColor::all(accent),
+                BackgroundColor(style::color(tokens.wood_dark).with_alpha(0.78)),
             ))
             .id();
         commands.entity(parent).add_child(key);
         commands.entity(key).with_children(|button| {
+            if pad != Pad::Stick {
+                button.spawn((
+                    Pickable::IGNORE,
+                    Text::new(if pad == Pad::Lens { "Lens" } else { "Use" }),
+                    TextFont::from_font_size(16.),
+                    TextColor(style::color(tokens.parchment)),
+                ));
+                return;
+            }
+            for i in 0..16 {
+                let angle = i as f32 * std::f32::consts::TAU / 16.;
+                let major = i % 4 == 0;
+                let length = if major { 10. } else { 4. };
+                button.spawn((
+                    Pickable::IGNORE,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: px(53. + angle.sin() * 44.),
+                        top: px(54. - angle.cos() * 44. - length * 0.5),
+                        width: px(2),
+                        height: px(length),
+                        ..default()
+                    },
+                    UiTransform::from_rotation(Rot2::radians(angle)),
+                    BackgroundColor(accent.with_alpha(if major { 1. } else { 0.5 })),
+                ));
+            }
             button.spawn((
+                Thumb,
                 Pickable::IGNORE,
-                Text::new(if use_key { "Use" } else { ">" }),
-                TextFont::from_font_size(if use_key { 16. } else { 24. }),
-                TextColor(style::color(if use_key {
-                    tokens.accent
-                } else {
-                    tokens.ink
-                })),
-                UiTransform::from_rotation(Rot2::degrees(angle)),
+                UiKey::new("hud.thumb"),
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: px(35),
+                    top: px(35),
+                    width: px(38),
+                    height: px(38),
+                    border_radius: circle,
+                    border: UiRect::all(px(1)),
+                    ..default()
+                },
+                BorderColor::all(accent),
+                BackgroundColor(accent),
             ));
         });
     }
