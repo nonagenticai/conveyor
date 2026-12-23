@@ -19,7 +19,7 @@
 #                              the ledger's due filter is proved by its own --self-test under
 #                              gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
-#                              passes at 40 sources / 108 rows, and the published pack carries it
+#                              passes at 41 sources / 110 rows, and the published pack carries it
 #
 # #2190 — the estate repair's scenarios; the design-pack data list (which runs this file) witnesses
 # all six, and this file runs the register/ADR checks they name:
