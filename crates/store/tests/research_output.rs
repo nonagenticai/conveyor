@@ -1641,15 +1641,23 @@ async fn prepare_and_compile_refuse_an_unlocked_protocol_version() {
     .expect("prepare from the locked version");
     tx.commit().await.expect("commit");
 
-    // A version that loses its lock after prepare cannot compile.
+    // A version that loses its lock after prepare cannot compile. Out-of-band DB drift is
+    // simulated with the immutability triggers bypassed (session_replication_role = replica),
+    // as a DB-level actor could; the lifecycle trigger refuses the flip otherwise.
+    let mut drift = db.super_pool.begin().await.expect("drift tx");
+    sqlx::query("SET LOCAL session_replication_role = 'replica'")
+        .execute(&mut *drift)
+        .await
+        .expect("bypass triggers for the drift simulation");
     sqlx::query(
         "UPDATE research_protocol_version SET status = 'draft' WHERE tenant_id = $1 AND id = $2",
     )
     .bind(seeded.tenant)
     .bind(version_id)
-    .execute(&db.super_pool)
+    .execute(&mut *drift)
     .await
     .expect("flip the version to draft");
+    drift.commit().await.expect("commit the drift simulation");
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 3");
     let refused_compile = compile_check_tx(&mut tx, tenant, row.id).await;
     assert!(

@@ -788,6 +788,8 @@ mod research_r16_actions;
 mod research_r17_actions;
 #[path = "research_r18.rs"]
 mod research_r18;
+#[path = "research_r19.rs"]
+mod research_r19;
 #[path = "research_repo_capture.rs"]
 mod research_repo_capture;
 #[path = "research_search.rs"]

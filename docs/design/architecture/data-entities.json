@@ -62243,7 +62243,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: (quarantine_reason IS NULL OR quarantine_reason IN ( 'missing_title', 'missing_identifier', 'invalid_identifier', 'duplicate_in_batch', 'denied_identifier', 'invalid_record'))",
+            "check: (quarantine_reason IS NULL OR quarantine_reason IN ( 'missing_title', 'missing_identifier', 'invalid_identifier', 'duplicate_in_batch', 'denied_identifier', 'invalid_record', 'rights_denied'))",
             "check: (status <> 'imported' OR quarantine_reason IS NULL)",
             "check: (status <> 'quarantined' OR quarantine_reason IS NOT NULL)"
           ],

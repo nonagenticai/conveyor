@@ -279,13 +279,17 @@ counts; automatic exclusion off by default.
 
 - Migration: `research_analysis_spec`, `research_analysis_run`.
 - Actions: `research.analysis_spec|run|get`, `research.manifest_build`, `research.snapshot_verify`.
-- `analysis_run` composes the existing tools through the broker: `scientific_stats.*`
-  (meta_analysis, confidence_interval, trend), `scientific_formal.*` (translate, verify),
-  `lean4.*`, sandbox; result is a hash-pinned `document`; manifest jsonb records inputs/params
-  hashes, method/engine/version/seed/tolerances, tool/prompt versions, app commit/image, rights and
-  approvals.
-- `research.manifest_build` assembles the manifest from rows + `tool_call` + `inference_call` +
-  document hashes; `research.snapshot_verify` verifies hashes.
+- `analysis_run` runs the statistics methods in-process through `conveyor_scientific::stats`
+  (engine recorded as `conveyor-scientific`; `scientific_stats.*` actions are not invoked through
+  the broker) and invokes `scientific_formal.translate|verify` / `lean4.check|prove` through the
+  action engine; there is no sandbox engine (see the re-scope above); result is a hash-pinned
+  `document`; manifest jsonb records inputs/params hashes, method/engine/version/seed/tolerances,
+  proposal/prompt versions, the environment block (app commit/image, OS, BLAS, hardware class),
+  rights and approvals.
+- `research.manifest_build` assembles the manifest from the spec/run rows, the pinned ledger
+  context and the run's recorded `action_invocation` ids (not a projection over `tool_call` /
+  `inference_call`); `research.snapshot_verify` verifies hashes and returns
+  `409 snapshot_hash_mismatch` on drift.
 
 **Acceptance.**
 - `@verify=R5.1` a run with identical spec inputs and parameters produces the same manifest hash
@@ -425,7 +429,8 @@ probes, through the broker where external.
 - Reuse without rebuild: `discovery.*`, `research.web_capture|papers_search|media_search|
   media_transcript|repo_read|repo_snapshot|artifact_lookup`, `webscraper.*`,
   `media_discovery.*`, `scientific_stats.*`, `scientific_formal.*`, `lean4.*`, strata
-  `knowledge.query`/`ingest.*`, `documents.*`, `memory.*`, `sources.*`.
+  `knowledge.query` (retrieval) and `documents.ingest` (the `strata_ingest` handoff),
+  `documents.*`, `memory.*`, `sources.*`.
 - Each tool has a probe and one live call before `published`; typed absences (`unavailable`,
   `not_found`) are distinct from an empty success.
 
@@ -583,7 +588,9 @@ the object revise gate); consumer activation is one idempotent tenant command.
   (`research_protocol`, `research_corpus_curation`, `research_screening`, `research_extraction`,
   `research_appraisal`, `research_synthesis`, `research_analysis_run`, `research_publication`)
   added to the `research` project type's `card_types` and lane-flow matrix (card types 87 → 95);
-  eight type files `seed/processes/types/research_*.yaml` carry four-stage processes and SOPs
+  eight research phase type files
+  `seed/processes/types/research_{protocol,corpus_curation,screening,extraction,appraisal,synthesis,analysis_run,publication}.yaml`
+  carry four-stage processes and SOPs
   stating the kernel gate/evidence rules (process catalogue 292 → 324 processes, 73 → 81 type
   files); `seed/processes/maps.yaml` gains the `research` process map with the project type's
   nine phases in order (`protocol → corpus → screening → extraction → appraisal → synthesis →
@@ -865,8 +872,8 @@ verified by clippy only (test binaries not run — deep-validation session).**
 - **R16-A — kernel store** (migration `0265_research_vocabularies.sql`: source-kind CHECK widened
   to the 28-kind union of all four profiles, screening decision CHECK adds `uncertain`; `0266`:
   method CHECK adds `probabilistic_analysis`, appraisal framework CHECK adds `etd` and
-  `model_structure`; `0267`: `research_terminology_mapping` gains `effective_from`, `effective_to`,
-  `licence_class`, `display_class` with interval/display-class checks; `0268`: `job_catalogue`
+  `model_structure`; `0270`: `research_terminology_mapping` gains `effective_from`, `effective_to`,
+  `licence_class`, `display_class` with interval/display-class checks; `0271`: `job_catalogue`
   unique per `(tenant_id, industry_id, job_key)`). `research_profile.rs` gains the pure profile
   validators (`check_source_kind`, `check_claim_kind`, `check_interpretation_state`,
   `validate_question_fields`, `validate_eligibility_fields`, `validate_outcome_fields`,
@@ -888,8 +895,10 @@ verified by clippy only (test binaries not run — deep-validation session).**
   vacant-seat refusal preserved); profile rights defaults merged at capture; store/process rights
   enforced at capture and analysis input; `display: false` evidence refused (`409 rights_denied`)
   by `evidence_list` and `claim_trace`; installed-pack entitlement gating for analysis methods;
-  `manifest_build`/`snapshot_verify` extended to `output_id` and `evidence_snapshot_id` (drift
-  `409 snapshot_hash_mismatch`); `repo_capture` with empty `paths` captures the existing `docs/`
+  `manifest_build`/`snapshot_verify` extended to `output_id` and `evidence_snapshot_id`
+  (`snapshot_verify` returns `409 snapshot_hash_mismatch` on drift; `manifest_build` is read-only
+  and reports `matches`/`verified` with `mismatches`); `repo_capture` with empty `paths` captures
+  the existing `docs/`
   subtree; new reverse read `strategy.brand_fact_by_research`; mapping metadata carried through
   propose/read outputs.
 - **R16-C — organisation, profiles, processes, surfaces**: software tenant gains `strategy`,
@@ -1023,6 +1032,140 @@ Five read-only domain audits (business, AHTAPol, legal, CS, cross-cutting) again
 `--all-targets`), clippy, the research store/action suites and the served-spec lock regeneration
 are run in the Phase 0 + R18 close-out of this session; `gate-affected.sh` remains queued because
 another session holds the shared gate lock.
+
+---
+
+## R19 — Session-8 fresh audit closure (adversarial defects + conformance truth)
+
+**Status (2026-12-24 session 8): implemented on `lane/research-capability`, committed locally.**
+
+**User story:** As a research sponsor and quality reviewer, I want every research primitive to
+enforce the contract it declares — lifecycle, rights, screening and manifest truth — so that
+accepted evidence, blinded decisions and published outputs cannot be altered around the human
+gates, and the design documents describe exactly what the kernel implements.
+
+```gherkin
+Feature: Research kernel enforces its declared contracts
+
+  Scenario: A malformed publication policy cannot fail open
+    Given a research profile whose publication block is present but malformed
+    When a version is created or an output publication state is checked
+    Then the kernel refuses it instead of treating it as no dual control and no sign-off
+
+  Scenario: A rights snapshot that forbids storage cannot store
+    Given a research source, capture or import record whose rights set store false
+    When the caller tries to store it
+    Then the call is refused with rights_denied (quarantined for an import record) @verify=R19.1
+
+  Scenario: Lifecycle and settlement stamps cannot be rewritten out of band
+    Given a protocol draft, a profile draft, or a settled observation or claim
+    When the runtime role directly updates a lifecycle status or a settlement stamp
+    Then the database refuses illegal transitions and frozen stamps @verify=R19.2
+
+  Scenario: Screening decisions stay blinded and in vocabulary
+    Given an unblinded conflict and a caller who does not hold its adjudicator seat
+    When the caller repeats the unblind request, or adjudicates with a reason outside the protocol vocabulary
+    Then the call is refused instead of returning the blinded view or recording an out-of-vocabulary reason @verify=R19.3
+
+  Scenario: Sources and captures report omits and malformed years honestly
+    Given a discovery work with an out-of-range year, a repo capture whose file read fails, or a capture with an empty locator
+    When the caller invokes source resolution, repo capture or source capture
+    Then the malformed year is ignored, the omitted path is reported, and the empty locator is refused before any capture side effect @verify=R19.4
+```
+
+### R19-A — kernel hardening (adversarial audit, confirmed defects)
+
+- **R19-A1 profile policy fail-closed** (`@verify=R19.1`, `research_profile.rs`,
+  `research_output.rs`, `crates/actions/src/research.rs`): `validate_profile_definition` at
+  `profile_version_create_tx` rejects a malformed `publication` block (`publication` not an
+  object; `dual_control` not bool; `signoff` not an array of non-empty strings;
+  `role_authorities` not an object of non-empty strings). `publish_check_tx` and the sign-off
+  gate effect in `apply_research_gate_effect_tx` return `Invalid`/`422 invalid_value` instead
+  of defaulting open.
+- **R19-A2 storage-rights enforcement** (`@verify=R19.1`, `crates/actions/src/research.rs`,
+  `research_compat.rs`, migration 0274): `research.source_resolve` and
+  `research.source_capture` refuse `store: false` rights with `409 rights_denied`;
+  `research.import_create` quarantines such a record with the new closed-set reason
+  `rights_denied`.
+- **R19-A3 lifecycle and settlement guards** (`@verify=R19.2`, migration 0274):
+  `research_protocol_version` accepts only `draft -> locked` (with a real approved
+  `research.protocol.lock` approval) and `locked/superseded -> superseded` with lock stamps
+  frozen; `research_profile_version` accepts only `draft -> active` with activation stamps and
+  `active -> superseded` with stamps frozen; `refuse_research_observation_rewrite` and
+  `refuse_research_claim_rewrite` freeze every settlement stamp (`accepted_*`, `rejected_*`,
+  `superseded_*`) after settlement so a legal transition changes only its own stamp group.
+- **R19-A4 screening guards** (`@verify=R19.3`, `research_screening.rs`): the idempotent
+  `conflict_unblind_tx` branch requires the actor to be the unblinding member and still hold the
+  adjudicator seat (`seat_not_held` otherwise); `conflict_adjudicate_tx` enforces the protocol's
+  `screening.exclusion_reasons` vocabulary through the shared helper used by
+  `decision_decide_tx`.
+- **R19-A5 source/capture honesty** (`@verify=R19.4`, `crates/actions/src/research.rs`):
+  `read_discovery_work` range-checks the year as `i64` before casting (numeric and string
+  branches); `research.repo_capture` records every skipped matched path (failed read, non-`found`
+  status, invalid hash) in `omitted_paths` and sets `truncated` when any eligible file is
+  omitted; `research.source_capture` refuses an empty locator (`{}`) with `422 invalid_value`
+  before invoking `research.web_capture`.
+
+Tests: `crates/store/tests/research_r19.rs`, `crates/actions/tests/research_r19.rs`; fixture
+updates in `crates/store/tests/{research_output,research_profiles,research_screening}.rs`.
+
+### R19-B — conformance truth and seed grants
+
+- **R19-B1 documentation truth** (`@verify=R19.1`, `README.md`, `PLAN.md`,
+  `SCIENTIFIC-COMPAT.md`): corrected claims now match the implementation — `analysis_run`
+  composes in-process `conveyor_scientific::stats` (engine `conveyor-scientific`) and the
+  `scientific_formal.*` / `lean4.*` actions, no sandbox; `screen_score` records a caller-supplied
+  proposal; `source_capture` uses `research.web_capture` or an existing hash-pinned document
+  (no direct strata_ingest/docling invoke); `dedupe_cluster` records caller-supplied candidate
+  clusters; §4.6 names the manifest fields actually recorded and lists what is not; vocabularies
+  include `uncertain`/`rejected`/`unavailable`; engine names, migration numbers (0270/0271),
+  R1–R18, activation templates and process-file list corrected.
+- **R19-B2 seeded read grant** (`@verify=R19.1`, `seed/organisation.json`,
+  `seed/processes/types/research_publication.yaml`): the four seeded role grant lists and the
+  publication process gain `research.output_export_list` (`max_side_effect: read`).
+- **R19-B3 generated catalogue** (`@verify=R19.2`): `data-entities.json` regenerated for the
+  widened quarantine-reason CHECK (migration 0274).
+
+### Source-delta register (AHTAPol / archived repos — unincorporated ideas, not in this lane)
+
+Session-8 source re-read confirmed these ideas exist in `nonagenticai/AHTAPol` and archived
+research repos beyond README §2 and PLAN R1–R19. They are **not** implemented here; each is a
+candidate extension for an owner decision, with source evidence:
+
+| # | Idea | Source | Size |
+|---|---|---|---|
+| S1 | Rights as (action × use_basis) incl. `provider_send`/`model_inference`, translation, territory, attribution, expiry, link-only zone | AHTAPol `16` L440-470; guideline-KB scope L510-548 | M |
+| S2 | Screening blinding aggregates: own-assignments-only queue, no aggregate while blinded, 404 not 403 | `evidence_review_service` README L47-50 | S/M |
+| S3 | Analysis `use_mode` exploratory/publication, `unreviewed|accepted|rejected` diagnostic decision, publication gating | AHTAPol `10` L556-562 | M |
+| S4 | Output withdraw/supersede and producer flow counts/`canonical_counts_hash` in compiled output | AHTAPol `12` L88, `16` L2286-2290; `research_output_service` README L14-18 | S/M |
+| S5 | EvidenceLocation typed selector union, selector schema, quoted-text digest, locator resolve round-trip | AHTAPol `10` L191-226; `research_contracts` locator selector schema | M |
+| S6 | Evidence-snapshot gates ledger (`gates_evaluated`/`fully_gated`) with protocol/corpus pins | `evidence_review_service` README L165-172 | S/M |
+| S7 | `ResearchObject` study grouping: one primary report, included-only, citation precondition | `evidence_review_service` README L75-84 | M |
+| S8 | Evidence-synthesis depth: raw arms, measures, REML/HK, prediction intervals, subgroup/meta-regression, Egger/PET-PEESE, zero-cell | AHTAPol `10` L563-591 | M/L |
+| S9 | Terminology release pinning, `ConceptRef(system, release, code)`, release diff/migration | AHTAPol `09` L1126-1177, `16` L1033-1077 | M |
+| S10 | Survival fit/partitioned survival and EVPI/CEAC/CEAF for economic models | AHTAPol `09` L666-696, `10` L594-606 | M/L |
+| S11 | Country/field source packs, authority-verification levels, surveillance change detection (never auto-withdraw on 404) | guideline-KB scope L274-320; AHTAPol `16` L706-764 | L |
+| S12 | Inter-rater reliability (κ/ICC/Fleiss) for blinded screening and appraisal | AHTAPol `00-REVIEW` L76 | S |
+| S13 | Field-level provenance (`FieldProvenance` JSON-pointer refs) and typed absence/completeness claims | AHTAPol `16` L405-423 | S/M |
+| S14 | Bitemporal assertions (`valid_at`/`known_at`, half-open intervals, retroactive correction) | AHTAPol `16` L310-345 | L |
+| S15 | Rich `ProposalBundle` (classification, calibrated confidence, alternatives, validation issues) | AHTAPol `10` L226-242 | S/M |
+
+Also noted: contradiction reporting / Chain-of-Verification (`scientific-processor`
+`contradiction_service.py`, `cove_service.py`), and the released canonical-hash profile
+(`research_contracts`). Conformance finding: extraction acceptance and appraisal judgement
+project gates (`extraction_accepted`, `appraisal_judged`) are catalogue/phase metadata with no
+acceptance action yet — candidate for owner prioritisation alongside S3.
+
+### R19 file-ownership map
+
+- Store + migration: `crates/store/src/{research_profile,research_output,research_screening,research_compat,migrate}.rs`,
+  `migrations/0274_research_r19_guards.sql`, store tests `research_r19.rs` + fixture updates.
+- Actions: `crates/actions/src/research.rs`, `crates/actions/tests/research_r19.rs`.
+- Docs: `docs/plans/research-capability/{README,PLAN,SCIENTIFIC-COMPAT}.md`.
+- Seed: `seed/organisation.json`, `seed/processes/types/research_publication.yaml`.
+- Generated: `docs/design/architecture/data-entities.json`.
+
+**Validation:** see `NEXT-SESSION.md` session-8 handoff for the recorded gate results.
 
 ---
 

@@ -90,6 +90,19 @@ async fn seed_pending_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -
     .expect("seed approval")
 }
 
+async fn seed_approved_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, $2, 'gate', 'approved')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(gate)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed approval")
+}
+
 fn screening_definition(reviewers_required: i64) -> Value {
     json!({
         "question": {"population": "adults", "intervention": "screening programme"},
@@ -130,7 +143,7 @@ async fn locked_protocol(
     )
     .await
     .expect("create the protocol version");
-    let approval = seed_pending_approval(db, tenant.as_uuid(), "research.protocol.lock").await;
+    let approval = seed_approved_approval(db, tenant.as_uuid(), "research.protocol.lock").await;
     apply_protocol_lock_tx(&mut *tx, tenant, version.id, approval, Some(user))
         .await
         .expect("lock the protocol version")

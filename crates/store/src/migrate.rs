@@ -1098,6 +1098,11 @@ mod tests {
                 // immutable version rows refuse DELETE so no cascade removes history
                 // (0273_research_immutable_parent_delete.sql).
                 (273, "research immutable parent delete".to_owned()),
+                // R19-A audit fix: the research lifecycle and settlement state machines are
+                // enforced at the database (protocol/profile lifecycle triggers, frozen
+                // settlement stamps) and the import record carries the `rights_denied`
+                // quarantine reason (0274_research_r19_guards.sql).
+                (274, "research r19 guards".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -190,8 +190,11 @@ installable into any tenant):
   accepts only the project's seated accountable holder; R12 ships the eight phase card types
   and their four-stage process type files, the `research` process map and `research.*` grants
   on the research jobs, and `migrate --research-activation` (`--tenant <slug>`,
-  `--research-consumer <business|ahtapol|cs|legal>`) installs the research organisation template
-  plus the consumer profile, a starter research project pinned to the active profile version,
+  `--research-consumer <business|ahtapol|cs|legal>`) installs the consumer's organisation
+  template (`business` → the software tenant's `strategy`/`marketing`/`sales` business research
+  template, R16-C; `cs` → the software tenant's `research_engineering` department, R18-C;
+  `ahtapol` and `legal` → the field-neutral `research` industry template) plus the consumer
+  profile, a starter research project pinned to the active profile version,
   its anchored starter protocol version 1 and the project's RACI `A` naming the vacant
   `research_lead` seat.) The `legal_governance_owner` is
   a `position` whose `position_authority` holds `research.interpretation_accept` (and the ADR
@@ -200,8 +203,10 @@ installable into any tenant):
 - **Project type `research`**: phases `protocol → corpus → screening → extraction → appraisal →
   synthesis → analysis → publication → close`; gates: protocol lock, screening completion,
   extraction acceptance, appraisal judgement, publication. R12 ships one card type per phase
-  (`research_protocol` … `research_publication`, card types 87 → 95), the eight
-  `seed/processes/types/research_*.yaml` four-stage process files (process catalogue 292 → 324)
+  (`research_protocol` … `research_publication`, card types 87 → 95), the eight research phase
+  process type files
+  `seed/processes/types/research_{protocol,corpus_curation,screening,extraction,appraisal,synthesis,analysis_run,publication}.yaml`
+  (process catalogue 292 → 324; `research_spike.yaml` predates the lane)
   and the `research` process map repeating the nine phases in order (`seed/processes/maps.yaml`,
   maps 3 → 4).
 
@@ -224,49 +229,62 @@ FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append
    document_id, optional passage_id, locator text/selector jsonb, quote, content_hash, rights
    snapshot, captured_by). Reuses `source`/`source_passage`/`document`; the evidence row is the
    exact, hash-pinned locator a claim resolves to.
-   Actions: `research.source_register`, `research.evidence_capture`, `research.evidence_get`,
-   `research.evidence_list`.
+   Actions: `research.source_register`, `research.source_get`, `research.evidence_capture`,
+   `research.evidence_get`, `research.evidence_list`.
 4. **`research_screening_decision`** (protocol_version_id, source_id, stage `title_abstract|full_text`,
-   decision `include|exclude|maybe`, reason, reviewer, blinded round) and
+   decision `include|exclude|maybe|uncertain`, reason, reviewer, blinded round) and
    **`research_screening_conflict`** (unblind, adjudicate). Flow counts (identification → screened →
    included) are computed, never stored.
-   Actions: `research.screen_assign`, `research.screen_decide`, `research.screen_conflicts`,
-   `research.screen_adjudicate`, `research.flow`.
+   Actions: `research.screen_assign`, `research.screen_decide`, `research.screen_decisions`,
+   `research.screen_queue`, `research.screen_stages`, `research.screen_conflicts`,
+   `research.screen_unblind`, `research.screen_adjudicate`, `research.screen_policy_get`,
+   `research.screen_policy_set`, `research.screen_complete`, `research.flow` (see
+   `SCIENTIFIC-COMPAT.md` for the evidence-review mapping).
 5. **`research_observation`** — typed extracted value: protocol_version_id, subject (research object),
    field, value jsonb, evidence_id, state `proposed|accepted|rejected|superseded`, proposed_by/kind,
    accepted_by, approval_id.
    Actions: `research.observation_propose`, `research.observation_accept` (gate),
-   `research.observation_reject`, `research.observation_list`.
+   `research.observation_reject`, `research.observation_list`, `research.observation_supersede`
+   (gate).
 6. **`research_claim` / `research_claim_evidence`** — a typed assertion (finding, recommendation,
    interpretation, mapping, hypothesis) with text, kind, protocol_version_id, state
-   `proposed|accepted|superseded`, `interpretation_state` (`machine_proposed |
+   `proposed|accepted|rejected|superseded`, `interpretation_state` (`machine_proposed |
    non_authoritative_summary | authoritative`, nullable) and acceptance approval; evidence links
    (`supports|refutes|context`). Claims are append-only once accepted; correction supersedes.
    Actions: `research.claim_propose`, `research.claim_link_evidence`, `research.claim_accept`
-   (gate; enforces the interpretation ceiling), `research.claim_list`, `research.claim_trace`
+   (gate; enforces the interpretation ceiling), `research.claim_reject`, `research.claim_supersede`
+   (gate), `research.claim_list`, `research.claim_trace`
    (claim → evidence → source → document → hash, both directions).
 7. **`research_analysis_spec` / `research_analysis_run`** — spec (input ids: corpus/observations;
    method; estimand; parameters jsonb; hash) and run (spec_id, executor/tool calls, engine + version,
    seed, tolerances, result document/artefact id, manifest jsonb).
-   Actions: `research.analysis_spec`, `research.analysis_run` (composes `scientific_stats.*`,
-   `scientific_formal.*`, `lean4.*`, sandbox), `research.analysis_get`.
+   Actions: `research.analysis_spec`, `research.analysis_run` (the statistics methods run
+   in-process through `conveyor_scientific::stats`, recording engine `conveyor-scientific`;
+   `formal_translate`, `formal_verify`, `lean4_check` and `lean4_prove` invoke
+   `scientific_formal.translate|verify` / `lean4.check|prove` through the action engine; there is
+   no sandbox engine and `scientific_stats.*` is not invoked through the broker),
+   `research.analysis_get`.
 8. **`research_output`** — compilation of an approved snapshot (protocol version + corpus version +
    accepted claims/observations + analysis runs) under a template into a hash-pinned `document` +
    `governed_asset(kind='publication')`, behind the publication gate.
    Actions: `research.output_prepare`, `research.output_compile`, `research.output_publish` (gate),
-   `research.output_get`.
+   `research.output_signoff`, `research.output_get`, `research.output_export`,
+   `research.output_export_list`, `research.export_verify`.
 9. **`research_profile` / `research_profile_version`** — the tenant solution profile: field
    vocabulary, question/eligibility/extraction/appraisal/outcome schemas (jsonb), allowed workflow
    transitions and gates, role mappings, report templates, enabled methods/packs, terminology
    bindings, interpretation ceiling, retention/rights policy; versioned, activated, pinned to
    projects.
    Actions: `research.profile_create`, `research.profile_version`, `research.profile_activate`,
-   `research.profile_get`.
+   `research.profile_pin`, `research.profile_get`.
 10. **Legal (design only, gated).** `research_normative_work` / `research_normative_edition` /
     `research_recommendation` / `research_regulatory_provision` / `research_regulatory_effect` /
     `research_mapping`. **No table, migration, action, event or projection is created until the
     regulatory ADR is accepted by the architecture owner and a seated legal-governance owner.**
-    Until then legal research uses `research_source` + `research_evidence` +
+    The ordinary, non-canonical primitives added by R14–R15 (migration 0253
+    `research_terminology_mapping`; migration 0262 `research_guideline`, whose `canonicity` is
+    pinned to `ordinary`) are not that canonical regulatory model and stay behind the human-only
+    gates (§4.7). Until then legal research uses `research_source` + `research_evidence` +
     `research_claim(kind='interpretation', interpretation_state='machine_proposed')` and ordinary
     documents (the `DM-AT-18` positive control), with the ceiling enforced by `research.claim_accept`
     refusing anything above `machine_proposed` / `non_authoritative_summary` when no seated
@@ -279,9 +297,11 @@ FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append
 `research.media_transcript`, `research.repo_read`, `research.repo_snapshot`,
 `research.artifact_lookup` (`research.book_query` is the retired stub), `webscraper.*`,
 `media_discovery.*`, `scientific_stats.*`
-(meta_analysis, confidence_interval, trend), `scientific_formal.*` (translate, verify), `lean4.*`,
-`knowledge.query` / `ingest.*` (strata), `documents.*`, `memory.*`, `sources.*`, inference
-(generation), broker / toolkit / tool_binding.
+(meta_analysis, confidence_interval, trend; `research.analysis_run` calls the same
+`conveyor_scientific::stats` library in-process), `scientific_formal.*` (translate, verify),
+`lean4.*`, `knowledge.query` (strata retrieval), `documents.ingest` (the `strata_ingest`
+handoff), `documents.*`, `memory.*`, `sources.*`, inference (generation), broker / toolkit /
+tool_binding.
 
 **Add (new tools, each a toolkit + tool actions through the broker where external; internal
 composites where a typed absence is needed):**
@@ -289,15 +309,15 @@ composites where a typed absence is needed):**
 | Tool | Purpose |
 |---|---|
 | `research.source_resolve` | DOI/PMID/arXiv/URL → bibliographic source record (dedupe against `research_source`), rights snapshot |
-| `research.source_capture` | capture full text/PDF into a `document` with page/section locators (strata_ingest / docling path), content hash |
+| `research.source_capture` | capture full text into a `document` with page/section locators — the URL path through `research.web_capture`, or an existing hash-pinned `document_id` (for example one produced elsewhere by `documents.ingest` / strata_ingest–docling extraction) — content hash |
 | `research.search_strategy` | build and record a search strategy (databases, queries, dates, hit counts) for PRISMA identification |
 | `research.extract_propose` | schema-constrained extraction proposals with evidence spans (LLM draft; never accepted without a human/approval) |
-| `research.screen_score` | screening prioritisation proposal (laya/LLM rank; never auto-exclude by default) |
+| `research.screen_score` | record a screening prioritisation proposal from a caller-supplied `score`, optional `rank` and `scorer` (the kernel computes no ranking; never auto-excludes by default) |
 | `research.appraise_draft` | RoB/GRADE/AGREE/applicability draft judgements (proposal only) |
-| `research.citation_verify` | resolve a DOI/citation, check retraction/status; typed `verified|unresolved|retracted` |
-| `research.manifest_build` | assemble the reproducibility manifest from rows, `tool_call`, `inference_call`, document hashes |
-| `research.snapshot_verify` | verify a snapshot/output hash and member hashes |
-| `research.dedupe_cluster` | duplicate detection/scoring over a corpus (port the evidence-review logic; propose clusters; human resolves survivorship) |
+| `research.citation_verify` | resolve a DOI/citation, check retraction/status; typed `verified|unresolved|retracted|unavailable` |
+| `research.manifest_build` | assemble the reproducibility manifest from the spec/run rows, the pinned ledger context and the run's recorded `action_invocation` ids; reports a mismatch, never overwrites |
+| `research.snapshot_verify` | verify a snapshot/output hash and member hashes (`409 snapshot_hash_mismatch` on drift) |
+| `research.dedupe_cluster` | record caller-supplied candidate duplicate clusters (members, `score`, `matched_on`; the kernel computes no similarity) over a protocol version's sources; human resolves survivorship via `research.dedupe_resolve` |
 | `research.regulation_lookup`, `research.recommendation_compare` | **design only** until the ADR gate opens |
 
 ### 4.5 Human authority and automation (conveyor mechanics)
@@ -324,14 +344,33 @@ composites where a typed absence is needed):**
 
 ### 4.6 Reproducibility manifest
 
-Every `research_analysis_run` and `research_output` stores a manifest (jsonb + hashed document):
-input/parameter hashes; source retrieval metadata (URL, retrieved_at, edition, ETag/Last-Modified,
-content hash); protocol version, corpus version, profile version, schema/terminology/mapping/
-template versions; parser, extraction model, prompt and proposal versions; method, engine/provider,
-version, packages, seed, convergence and tolerances; app commit/image digest, OS, BLAS, hardware
-class, validation suite; rights and translation status; actor approvals and supersession links;
-artifact hashes. Conveyor already records `inference_call`, `tool_call`, `run` and `document` hash;
-the manifest is a projection over them.
+Every `research_analysis_run` and `research_output` stores a canonical manifest (jsonb + hashed
+document), assembled from the spec/run rows and the pinned ledger context (R18-A):
+
+- **Analysis manifest:** spec hash, method, estimand, parameters hash and tolerance; input hashes;
+  the protocol, corpus and project-pinned profile versions (`{version_id, version_no,
+  content_hash}`); the sources behind evidence inputs (`evidence_id`, `source_id`, `content_hash`
+  and the source's free-form `origin` — `research.source_resolve` stamps `via`, `identifier` and
+  `retrieved_at` on it); the extraction-proposal and appraisal-draft rows (`method`, `model`,
+  `prompt_version`); supersession links of claim/observation inputs; the project's accepted
+  terminology mappings; rights snapshots and actor approvals; `executor` (`in_process` or
+  `engine_invoke`), `engine` `{name, version, seed}` (statistics runs record `conveyor-scientific`;
+  formal/Lean runs record the invoked action name), `tools` (for engine invocations), result hash,
+  and an `environment` block (engine, app commit/image digest from `CONVEYOR_GIT_SHA` /
+  `CONVEYOR_IMAGE_DIGEST` when set, OS/arch, BLAS, hardware class, validation suite, packages,
+  convergence).
+- **Output manifest:** the snapshot and its hash, the template `{name, profile_version_id,
+  content_hash}`, the document hashes (`json`/`html`/`csv`), the artifact hash, and the same
+  context blocks (`protocol`, `corpus`, `profile`, `sources`, `prompts`, `supersessions`,
+  `terminology`, `rights`, `translation` `{languages, template_locale}`), with `executor:
+  in_process`, engine `conveyor-actions`, `tolerances: null` and a compile-time `environment`.
+
+Not recorded today: a source `edition`, `ETag`/`Last-Modified`, a parser identity, a schema
+version, a template version, or a projection over `tool_call` / `inference_call`. The manifest is
+built from the spec/run rows and the pinned ledger context; `research.manifest_build` re-derives
+it the same way plus the run's recorded `action_invocation` ids. `research.snapshot_verify`
+returns `409 snapshot_hash_mismatch` on drift; `manifest_build` reports `matches`/`verified` and
+`mismatches` without overwriting.
 
 ### 4.7 Consumers
 
@@ -349,8 +388,11 @@ the manifest is a projection over them.
   own ledger and no unification with the research ledger is done.
 - **Activation.** Each consumer is activated per tenant by one idempotent command,
   `migrate --research-activation` (`--tenant <slug>`,
-  `--research-consumer <business|ahtapol|cs|legal>`) (R12-B): it installs the research
-  organisation template and the consumer's profile, creates
+  `--research-consumer <business|ahtapol|cs|legal>`) (R12-B): it installs the consumer's
+  organisation template (`business` → the software tenant's `strategy`/`marketing`/`sales`
+  business research template; `cs` → the software tenant's `research_engineering` department;
+  `ahtapol` and `legal` → the field-neutral `research` industry template) and the consumer's
+  profile, creates
   the starter research project pinned to the active profile version, its anchored starter
   protocol version 1 and the project's RACI `A` naming the vacant `research_lead` seat; a
   second run creates nothing.
@@ -396,11 +438,13 @@ the manifest is a projection over them.
 
 ## 5. Delivery plan
 
-`PLAN.md` orders the work into slices R1–R16. R13 adds the capability-pack layer, the search
+`PLAN.md` orders the work into slices R1–R18. R13 adds the capability-pack layer, the search
 run loop, four wider analysis engines and the complete profile schemas; R14–R15 add the consumer,
 AHTAPol, legal and kernel-correctness depth; R16 closes the confirmed audit gaps across all four
 domains (profile vocabulary enforcement and rights, AHTAPol economic-model/PSA/sign-off/templates,
 the business organisation home and citation surface, legal mapping metadata and guideline
 authority validation, CS repo-capture defaults and output/snapshot verification, job grants,
-process agents and surfaces). Each slice is a commit group on `lane/research-capability`; PRs are
-opened only for major work items (one PR per work item), per the long-lift lane rule.
+process agents and surfaces); R17–R18 close the remaining manifest-completeness (§4.6), source
+handling, CS organisation and exports-list audit gaps. Each slice is a commit group on
+`lane/research-capability`; PRs are opened only for major work items (one PR per work item), per
+the long-lift lane rule.

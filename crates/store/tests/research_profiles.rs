@@ -105,6 +105,20 @@ async fn seed_pending_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -
     .expect("seed approval")
 }
 
+/// One approved approval row on a gate, seeded as the superuser.
+async fn seed_approved_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, $2, 'gate', 'approved')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(gate)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed approval")
+}
+
 /// Pin a project to the named profile's active version; returns that version's id.
 async fn pin_profile(
     tx: &mut PgConnection,
@@ -173,8 +187,8 @@ async fn accepted_claim_for_project(
     .await
     .expect("create the protocol version");
     // R16-audit fix: output snapshots prepare only against a locked protocol version.
-    let lock_pending = seed_pending_approval(db, tenant_id, "research.protocol.lock").await;
-    apply_protocol_lock_tx(tx, tenant, protocol_version.id, lock_pending, Some(actor))
+    let lock_approval = seed_approved_approval(db, tenant_id, "research.protocol.lock").await;
+    apply_protocol_lock_tx(tx, tenant, protocol_version.id, lock_approval, Some(actor))
         .await
         .expect("lock the protocol version");
     let evidence = evidence_capture_tx(

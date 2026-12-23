@@ -307,6 +307,68 @@ pub async fn profile_active_version_tx(
     Ok(row)
 }
 
+/// Read the `publication` policy block of a profile definition (R19-A).
+///
+/// A present block is validated strictly — a non-object `publication`, a non-boolean
+/// `dual_control`, a non-array `signoff` (or an empty/non-string entry) and a non-object
+/// `role_authorities` (or an empty/non-string role or action) are refused rather than silently
+/// read as "no dual control, no sign-off roles". An absent block is `(false, [])`.
+pub fn publication_policy(definition: &Value) -> Result<(bool, Vec<String>), &'static str> {
+    let Some(publication) = definition.get("publication") else {
+        return Ok((false, Vec::new()));
+    };
+    let Some(publication) = publication.as_object() else {
+        return Err("definition.publication must be a JSON object");
+    };
+    let dual_control = match publication.get("dual_control") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(value)) => *value,
+        Some(_) => return Err("definition.publication.dual_control must be a boolean"),
+    };
+    let mut signoff_roles: Vec<String> = Vec::new();
+    if let Some(signoff) = publication.get("signoff") {
+        let Some(roles) = signoff.as_array() else {
+            return Err("definition.publication.signoff must be an array of role names");
+        };
+        for role in roles {
+            let Some(role) = role.as_str().map(str::trim).filter(|role| !role.is_empty()) else {
+                return Err("definition.publication.signoff entries must be non-empty strings");
+            };
+            if !signoff_roles.iter().any(|existing| existing == role) {
+                signoff_roles.push(role.to_owned());
+            }
+        }
+    }
+    if let Some(authorities) = publication.get("role_authorities") {
+        let Some(authorities) = authorities.as_object() else {
+            return Err("definition.publication.role_authorities must be a JSON object");
+        };
+        for (role, action) in authorities {
+            if role.trim().is_empty()
+                || action
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|action| !action.is_empty())
+                    .is_none()
+            {
+                return Err(
+                    "definition.publication.role_authorities maps non-empty role names to \
+                     non-empty action names",
+                );
+            }
+        }
+    }
+    Ok((dual_control, signoff_roles))
+}
+
+/// Validate the policy blocks of a research profile definition (R19-A).
+///
+/// The `publication` block is the only policy block read with defaulting semantics at publish
+/// time, so a malformed block is refused at write time here.
+pub fn validate_profile_definition(definition: &Value) -> Result<(), &'static str> {
+    publication_policy(definition).map(|_| ())
+}
+
 /// Write one new draft version of a profile.
 ///
 /// The version number is the profile's next integer and the content hash is the canonical
@@ -317,6 +379,7 @@ pub async fn profile_version_create_tx(
     tenant: TenantId,
     input: &NewResearchProfileVersion,
 ) -> Result<ResearchProfileVersionRow, ResearchProfileStoreError> {
+    validate_profile_definition(&input.definition).map_err(ResearchProfileStoreError::Invalid)?;
     let profile = profile_get_tx(&mut *conn, tenant, input.profile_id).await?;
     if profile.status != "active" {
         return Err(ResearchProfileStoreError::Invalid(

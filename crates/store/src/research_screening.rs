@@ -882,6 +882,30 @@ async fn reconcile_conflict_tx(
     Ok(())
 }
 
+/// Refuse a non-empty reason code outside the locked protocol version's
+/// `screening.exclusion_reasons` vocabulary — shared by decisions and adjudications (R19-A).
+fn check_exclusion_reason_vocabulary(
+    version: &crate::research_protocol::ResearchProtocolVersionRow,
+    reason_code: &str,
+) -> Result<(), ResearchScreeningStoreError> {
+    if !reason_code.is_empty()
+        && let Some(reasons) = version
+            .definition
+            .get("screening")
+            .and_then(|screening| screening.get("exclusion_reasons"))
+            .and_then(Value::as_array)
+        && !reasons.is_empty()
+        && !reasons
+            .iter()
+            .any(|reason| reason.as_str() == Some(reason_code))
+    {
+        return Err(ResearchScreeningStoreError::Invalid(
+            "reason_code is not in the protocol's exclusion_reasons vocabulary",
+        ));
+    }
+    Ok(())
+}
+
 /// Write one screening decision for an assignment.
 ///
 /// Requires a locked protocol version, an un-withdrawn assignment, no completion result and no
@@ -948,21 +972,7 @@ pub async fn decision_decide_tx(
     }
     // The protocol's exclusion-reason vocabulary applies to every decision — a human seat and a
     // machine exclusion under an active policy alike.
-    if !reason_code.is_empty()
-        && let Some(reasons) = version
-            .definition
-            .get("screening")
-            .and_then(|screening| screening.get("exclusion_reasons"))
-            .and_then(Value::as_array)
-        && !reasons.is_empty()
-        && !reasons
-            .iter()
-            .any(|reason| reason.as_str() == Some(reason_code.as_str()))
-    {
-        return Err(ResearchScreeningStoreError::Invalid(
-            "reason_code is not in the protocol's exclusion_reasons vocabulary",
-        ));
-    }
+    check_exclusion_reason_vocabulary(&version, &reason_code)?;
     let current = decision_current_leaf_tx(&mut *conn, tenant, assignment.id).await?;
     let screening_policy_id: Option<Uuid> = if input.decided_by_kind == "user" {
         let Some(actor) = input.decided_by_user_id else {
@@ -1180,6 +1190,22 @@ pub async fn conflict_unblind_tx(
     }
     if conflict.status == "unblinded" {
         if conflict.unblinded_by_position_id == Some(input.adjudicator_position_id) {
+            // R19-A: the idempotent path returns the unblinded conflict view; it must not
+            // disclose it to a caller who neither performed the unblinding nor still holds
+            // the seat it was unblinded to.
+            if conflict.unblinded_by != input.actor
+                || !position_held_by_tx(
+                    &mut *conn,
+                    tenant,
+                    input.adjudicator_position_id,
+                    input.actor,
+                )
+                .await?
+            {
+                return Err(ResearchScreeningStoreError::SeatNotHeld(
+                    input.adjudicator_position_id,
+                ));
+            }
             return Ok(conflict);
         }
         return Err(ResearchScreeningStoreError::ConflictNotOpen(
@@ -1291,6 +1317,9 @@ pub async fn conflict_adjudicate_tx(
     if conflict.unblinded_by_position_id != Some(input.adjudicator_position_id) {
         return Err(ResearchScreeningStoreError::AdjudicatorNotUnblinded);
     }
+    let version =
+        require_protocol_version_tx(&mut *conn, tenant, conflict.protocol_version_id).await?;
+    check_exclusion_reason_vocabulary(&version, &reason_code)?;
     if result_exists_tx(&mut *conn, tenant, conflict.protocol_version_id).await? {
         return Err(ResearchScreeningStoreError::ScreeningFrozen);
     }

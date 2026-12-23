@@ -2,7 +2,8 @@
 
 Owner direction (2026-12-22): the `apps/scientific` evidence-review family is **kept and
 enhanced**, never retired. The research capability (`crates/store/src/research_*.rs`,
-`crates/actions/src/research.rs`, migrations 0247–0257) is the tenant-scoped kernel for new
+`crates/actions/src/research.rs`, migrations 0247 onward — lane migrations 0247–0266 and
+0270–0273) is the tenant-scoped kernel for new
 work; `apps/scientific` stays the scientific compute + evidence-review HTTP surface and must
 remain compatible with it.
 
@@ -61,8 +62,8 @@ route family is now `covered` or `app-only by design`.
 | `assertions` | record an assertion | `research.claim_propose` (evidence or `expert_assertion` with `basis_text`) | covered | Acceptance is the human-only claim gate. |
 | `evidence-snapshots` | create/list/get evidence snapshots | `research.evidence_snapshot`, `research.evidence_snapshot_get`, `research.evidence_snapshot_list`, `research.manifest_build`, `research.snapshot_verify`, `research.output_prepare` | covered | R12: `research.evidence_snapshot` pins a protocol version's accepted evidence spine (accepted observations, accepted claims and the evidence rows they rest on) in a canonical manifest with its content hash (0257, append-only, forced RLS); `evidence_snapshot_get` and `evidence_snapshot_list` read the pinned snapshots back. |
 | `review-jobs` | job status and cancel | — | app-only by design | `apps/scientific` owns review jobs (owner decision 2026-12-22); kernel orchestration is cards + runs. |
-| `stats` | meta-analysis, confidence interval, trend | `research.analysis_run` (engine `stats`, `conveyor_scientific::stats`) | covered | Deterministic result body is a hash-pinned document. |
-| `formal` | formal translation, verification, proofs | `research.analysis_run` (engines `formal`, `lean4`) | covered | Unconfigured backend is `503 analysis_executor_unavailable`. |
+| `stats` | meta-analysis, confidence interval, trend | `research.analysis_run` (engine recorded as `conveyor-scientific`; calls `conveyor_scientific::stats` in-process) | covered | Deterministic result body is a hash-pinned document. The `scientific_stats.*` actions exist separately; `analysis_run` does not invoke them through the broker. |
+| `formal` | formal translation, verification, proofs | `research.analysis_run` (the engine recorded is the invoked action: `scientific_formal.translate`, `scientific_formal.verify`, `lean4.check`, `lean4.prove`) | covered | Unconfigured backend is `503 analysis_executor_unavailable`. |
 | `verify` | RAGAS-style verification | — | app-only by design | Compute verdict over a model output, not a research fact; stays in the app. |
 | `pipeline` | pipeline status/history/anomalies | — | app-only by design | Graph-backed pipeline was not ported; stays in the app. |
 | `cache` | statistics cache stats/invalidate/clear | — | app-only by design | Compute cache, not a research fact. |

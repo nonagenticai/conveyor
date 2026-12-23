@@ -2384,21 +2384,11 @@ pub async fn publish_check_tx(
         let version = profile_version_get_tx(&mut *conn, tenant, pin.profile_version_id)
             .await
             .map_err(profile_error)?;
-        if let Some(publication) = version.definition.get("publication") {
-            dual_control = publication
-                .get("dual_control")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            if let Some(roles) = publication.get("signoff").and_then(Value::as_array) {
-                for role in roles {
-                    if let Some(role) = role.as_str().map(str::trim).filter(|role| !role.is_empty())
-                        && !signoff_roles.iter().any(|existing| existing == role)
-                    {
-                        signoff_roles.push(role.to_owned());
-                    }
-                }
-            }
-        }
+        // R19-A: fail closed. A malformed publication block is refused, never defaulted to
+        // "no dual control, no sign-off roles".
+        (dual_control, signoff_roles) =
+            crate::research_profile::publication_policy(&version.definition)
+                .map_err(ResearchOutputStoreError::Invalid)?;
     }
     Ok(PublishCheck {
         row,

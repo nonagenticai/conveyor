@@ -18,7 +18,7 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  allowed_actions: [research.output_prepare, research.output_compile, research.output_publish, research.output_signoff, research.output_export, research.output_get, research.export_verify, research.manifest_build, research.snapshot_verify, research.claim_list, research.claim_trace, research.pack_get, research.pack_list, research.guideline_get, documents.compose, documents.get, documents.list, cards.get, cards.comment]
+  allowed_actions: [research.output_prepare, research.output_compile, research.output_publish, research.output_signoff, research.output_export, research.output_export_list, research.output_get, research.export_verify, research.manifest_build, research.snapshot_verify, research.claim_list, research.claim_trace, research.pack_get, research.pack_list, research.guideline_get, documents.compose, documents.get, documents.list, cards.get, cards.comment]
 
 sops:
   - key: research_publication.ready

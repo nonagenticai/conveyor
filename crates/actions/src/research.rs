@@ -500,6 +500,57 @@ async fn pinned_profile_definition_tx(
     Ok(Some(version.definition))
 }
 
+/// The `publication.role_authorities[role]` action of a pinned profile definition, failing
+/// closed: a `publication` block or `role_authorities` object that is present but malformed, or
+/// an entry for this role that is not a non-empty action name, is refused rather than read as
+/// "no authority required".
+fn publication_role_authority(
+    definition: &Value,
+    role: &str,
+    action: &str,
+) -> Result<Option<String>, ActionError> {
+    let Some(publication) = definition.get("publication") else {
+        return Ok(None);
+    };
+    let Some(publication) = publication.as_object() else {
+        return Err(ActionError::new(
+            422,
+            "invalid_value",
+            format!("{action}: the pinned profile's publication block must be a JSON object"),
+        ));
+    };
+    let Some(authorities) = publication.get("role_authorities") else {
+        return Ok(None);
+    };
+    let Some(authorities) = authorities.as_object() else {
+        return Err(ActionError::new(
+            422,
+            "invalid_value",
+            format!(
+                "{action}: the pinned profile's publication.role_authorities must be a JSON object"
+            ),
+        ));
+    };
+    let Some(value) = authorities.get(role) else {
+        return Ok(None);
+    };
+    let Some(required) = value
+        .as_str()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    else {
+        return Err(ActionError::new(
+            422,
+            "invalid_value",
+            format!(
+                "{action}: the pinned profile's publication.role_authorities.{role} must be a \
+                 non-empty action name"
+            ),
+        ));
+    };
+    Ok(Some(required.to_owned()))
+}
+
 /// The pinned profile definition of the project a protocol version belongs to (`None` when the
 /// protocol is unanchored, its project unpinned, or the version names no protocol).
 async fn pinned_definition_for_protocol_tx(
@@ -2527,14 +2578,8 @@ pub(crate) async fn apply_research_gate_effect_tx(
                 )
                 .await?
             {
-                required_action = definition
-                    .get("publication")
-                    .and_then(|publication| publication.get("role_authorities"))
-                    .and_then(|authorities| authorities.get(role))
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .filter(|action| !action.is_empty())
-                    .map(str::to_owned);
+                required_action =
+                    publication_role_authority(&definition, role, "approvals.decide")?;
             }
             if let Some(required_action) = required_action {
                 let holds = approver_holds_action_authority_tx(
@@ -11041,13 +11086,15 @@ fn read_discovery_work(parsed: &ParsedIdentifier, output: &Value) -> Option<Disc
     .iter()
     .find_map(|pointer| {
         output.pointer(pointer).and_then(|value| {
-            value
-                .as_i64()
-                .map(|year| year as i32)
-                .or_else(|| value.as_str()?.trim().get(..4)?.parse::<i32>().ok())
+            // Range-check the parsed integer before casting: a wrapped `i64 as i32` (for example
+            // 4294968296 -> 1000) must not pass as a plausible publication year.
+            if let Some(year) = value.as_i64() {
+                return (1000..=9999).contains(&year).then_some(year as i32);
+            }
+            let year = value.as_str()?.trim().get(..4)?.parse::<i64>().ok()?;
+            (1000..=9999).contains(&year).then_some(year as i32)
         })
-    })
-    .filter(|year| (1000..=9999).contains(year));
+    });
     let raw_kind = first_str_in(
         output,
         &[
@@ -11198,6 +11245,11 @@ async fn research_source_resolve(
         }
         None => serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?,
     };
+    if !store::research_rights::store_allowed(&rights) {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot forbids storing this research source (store: false)"
+        )));
+    }
     let mut origin = match input.origin {
         Some(value) if value.is_object() => value,
         Some(_) => {
@@ -11447,13 +11499,22 @@ async fn research_source_capture(
         }
         None => serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?,
     };
+    if !store::research_rights::store_allowed(&rights) {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot forbids storing this research evidence (store: false)"
+        )));
+    }
     let locators = input.locators.unwrap_or_default();
     for locator in &locators {
-        if !locator.is_object() {
+        // Mirror `evidence_capture_tx`'s locator rule before any side effect: a locator must be
+        // a JSON object and carry at least one entry (a `{}` selector with empty locator text is
+        // refused by the store after `research.web_capture` has already committed a document).
+        let non_empty = locator.as_object().is_some_and(|map| !map.is_empty());
+        if !non_empty {
             return Err(invalid(
                 "locators",
                 "invalid_value",
-                "each locator must be a JSON object such as {\"page\": 3}",
+                "each locator must be a non-empty JSON object such as {\"page\": 3}",
             ));
         }
     }
@@ -11875,12 +11936,11 @@ async fn research_repo_capture(
         })
         .collect();
     let total_matched = eligible.len();
-    let omitted_paths: Vec<String> = eligible
+    let mut omitted_paths: Vec<String> = eligible
         .iter()
         .skip(limit as usize)
         .filter_map(|entry| entry.get("path").and_then(Value::as_str).map(str::to_owned))
         .collect();
-    let truncated = !omitted_paths.is_empty();
     let mut entries = Vec::new();
     for entry in eligible.iter().take(limit as usize) {
         let Some(path) = entry.get("path").and_then(Value::as_str) else {
@@ -11901,12 +11961,15 @@ async fn research_repo_capture(
         {
             ToolInvoke::Ok(output) => output,
             // A file the read action refuses or cannot find is skipped; the snapshot's other
-            // files still materialise.
+            // files still materialise, and the path is reported as omitted so omission is
+            // never silent.
             ToolInvoke::Unavailable(_) | ToolInvoke::NotFound(_) | ToolInvoke::Failed { .. } => {
+                omitted_paths.push(path.to_owned());
                 continue;
             }
         };
         if read.get("status").and_then(Value::as_str) != Some("found") {
+            omitted_paths.push(path.to_owned());
             continue;
         }
         let content = read
@@ -11924,6 +11987,7 @@ async fn research_repo_capture(
                 .bytes()
                 .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
         {
+            omitted_paths.push(path.to_owned());
             continue;
         }
         let document_id = Uuid::now_v7();
@@ -12031,6 +12095,7 @@ async fn research_repo_capture(
         });
     }
     let count = entries.len();
+    let truncated = !omitted_paths.is_empty();
     Ok(RepoCaptureOut::Captured {
         repo: repo.to_owned(),
         commit,

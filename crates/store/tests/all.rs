@@ -176,6 +176,8 @@ mod research_r17_manifests;
 mod research_r17_org;
 #[path = "research_r17_profiles.rs"]
 mod research_r17_profiles;
+#[path = "research_r19.rs"]
+mod research_r19;
 #[path = "research_screening.rs"]
 mod research_screening;
 #[path = "research_search.rs"]

@@ -476,6 +476,12 @@ fn validate_import_record(
         Some(value) if value.is_object() => value.clone(),
         Some(_) => return Err("invalid_record"),
     };
+    // R19-A: a record whose rights snapshot explicitly denies storage (`store: false`) is
+    // quarantined, the same refusal `research.source_register` and `research.evidence_capture`
+    // apply when called directly.
+    if !crate::research_rights::store_allowed(&rights) {
+        return Err("rights_denied");
+    }
     let origin = match record.get("origin") {
         None | Some(Value::Null) => json!({}),
         Some(value) if value.is_object() => value.clone(),
