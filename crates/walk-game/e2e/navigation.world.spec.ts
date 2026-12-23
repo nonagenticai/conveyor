@@ -194,6 +194,25 @@ test("the building map previews floors and opens a room record", async ({ page }
   await expect(page).toHaveURL(/#\/floor\/8$/);
 });
 
+test("the building map walks to the lift and the andon cord from its landmarks", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await ready(page);
+  await page.keyboard.press("KeyM");
+  await expect.poll(() => node(page, "map.lift")).toBeDefined();
+  await expect.poll(() => node(page, "map.andon")).toBeDefined();
+  await click(page, "map.lift");
+  await expect.poll(() => node(page, "map.plan")).toBeUndefined();
+  await expect.poll(async () => (await read(page, "state")).prompt, { timeout: t(30_000) })
+    .toContain("Call lift");
+  await testInfo.attach("map-lift-walk", { body: await page.screenshot(), contentType: "image/png" });
+  await page.keyboard.press("KeyM");
+  await expect.poll(() => node(page, "map.andon")).toBeDefined();
+  await click(page, "map.andon");
+  await expect.poll(() => node(page, "map.plan")).toBeUndefined();
+  await expect.poll(async () => (await read(page, "state")).prompt, { timeout: t(30_000) })
+    .toContain("Inspect the andon cord");
+});
+
 function watchRenderer(page: Page) {
   const faults: string[] = [];
   page.on("pageerror", error => faults.push(error.message));
