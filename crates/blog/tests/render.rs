@@ -647,6 +647,82 @@ fn invalid_share_text_is_refused() {
     );
 }
 
+/// `@verify=PUBLISHMETA.3` — a paraphrased share text is replaced by a verbatim sentence from
+/// the article (the contract claim repeated in the lede), keeping up to two hashtags within cap.
+#[test]
+fn share_text_paraphrase_is_replaced_by_verbatim_article_sentence() {
+    let mut paraphrase = contract();
+    paraphrase.share_text =
+        "A renderer turns authored prose into one fixed shape. #rendering #contract".to_string();
+    let draft = draft();
+    assert!(
+        !draft
+            .beats
+            .iter()
+            .any(|beat| beat.prose.contains(paraphrase.share_text.as_str())),
+        "the fixture share text is a paraphrase, not an article sentence"
+    );
+
+    let html = render(&paraphrase, &draft).expect("a valid render");
+    let parsed = parse_manifest(&html).expect("the rendered article carries a manifest");
+    let share = &parsed.fields["share-text"];
+    assert_eq!(
+        share,
+        format!("{} #rendering #contract", CLAIM),
+        "share-text carries the verbatim claim sentence plus its hashtags"
+    );
+    assert!(share.chars().count() <= 200);
+    assert!(
+        share.contains(CLAIM),
+        "the claim is verbatim in the article"
+    );
+    let report = manifest_parse("rendering-prose", &html);
+    assert!(
+        !report
+            .findings
+            .iter()
+            .any(|finding| finding.rule.starts_with("share")),
+        "the normalised share text satisfies the manifest contract: {:?}",
+        report.findings
+    );
+}
+
+/// `@verify=PUBLISHMETA.4` — a share text that already quotes an article sentence is preserved,
+/// while invalid share text is still refused.
+#[test]
+fn verbatim_share_text_is_preserved() {
+    let mut verbatim = contract();
+    verbatim.share_text =
+        "The classical view treats rendering as a template problem. #rendering".to_string();
+    let html = render(&verbatim, &draft()).expect("a valid render");
+    let parsed = parse_manifest(&html).expect("the rendered article carries a manifest");
+    assert_eq!(
+        parsed.fields["share-text"], verbatim.share_text,
+        "a share text that is already an article sentence is preserved"
+    );
+
+    let mut long = contract();
+    long.share_text = "x".repeat(201);
+    assert_eq!(
+        code(render(&long, &draft()).unwrap_err()),
+        "share_text_too_long"
+    );
+
+    let mut tags = contract();
+    tags.share_text = "One #two #three #four".to_string();
+    assert_eq!(
+        code(render(&tags, &draft()).unwrap_err()),
+        "share_text_hashtags"
+    );
+
+    let mut selfref = contract();
+    selfref.share_text = "This article explains the renderer.".to_string();
+    assert_eq!(
+        code(render(&selfref, &draft()).unwrap_err()),
+        "share_text_self_reference"
+    );
+}
+
 #[test]
 fn invalid_claim_shape_is_refused() {
     let mut long = contract();
