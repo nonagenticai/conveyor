@@ -1,7 +1,7 @@
 ---
 document: architecture-buildout/adr-0042-seed
 version: 1
-status: prepared-live-pending
+status: executed-live
 category: evidence-pack
 owner: programme-architect
 reviewer: programme owner / Architecture Board
@@ -10,7 +10,7 @@ review_date: 2027-01-15
 
 # ADR 0042 offline seed prep — C1-D1 improvement baseline decision record (conveyor#3342)
 
-**Status: prepared, live-pending.** This pack prepares the `governed_asset(kind='adr')` row for
+**Status: executed 2026-12-23.** The live seed ran (`apply: created=2 updated=7 unchanged=102 transitions=4`; read-back 121 rows; idempotent re-run zero writes) and the 121-row bundle commit `472a5de788f2` was pushed to `refs/heads/design-pack-data` — see [`live-seed-executed.json`](live-seed-executed.json) and [`prepared-live-act.md`](prepared-live-act.md). This pack prepares the `governed_asset(kind='adr')` row for
 `docs/decisions/0042-c1-d1-improvement-baseline.md` in the decision register, matching
 `scripts/seed-adr-register.py` (key `adr-0042`, status `approved`, expected version 3). **No live
 apply ran**: no `decisions.create`, `decisions.update`, `decisions.transition` or

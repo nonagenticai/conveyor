@@ -1,0 +1,85 @@
+{
+  "scenario": "adr-0042-live-seed-and-pack-refresh",
+  "issue": 3342,
+  "checked_at": "2026-12-23T22:54:42Z",
+  "transport": "operator CLI over ssh (live pod `conveyor admin action invoke --tenant nonagentic`); seed script --apply via a CLI adapter of the same shape",
+  "commands": [
+    "conveyor admin action invoke --tenant nonagentic --name decisions.list (precondition, 119 rows)",
+    "python3 -I scripts/seed-adr-register.py --apply --local-bin <pod-cli-adapter> --tenant nonagentic",
+    "conveyor admin action invoke --tenant nonagentic --name decisions.list (read-back, 121 rows)",
+    "python3 -I scripts/seed-adr-register.py --apply ... (idempotent re-run)",
+    "CONVEYOR_BIN=<lane binary> SNAPSHOT_DATABASE_URL=<read-only tunnel> docs/design/scripts/publish-data.sh --data-only (detached origin/main f118b11c87 checkout)",
+    "git push origin 472a5de788f219bd330c2f09bc829bb02a6f560f:refs/heads/design-pack-data --force-with-lease=refs/heads/design-pack-data:d63966eb6c017526a2bf6452653c29a8628a9f9b"
+  ],
+  "observed_before": {
+    "rows": 119,
+    "adr_rows": 119,
+    "adr_0041_present": true,
+    "adr_0042_present": false,
+    "spec_d100_present": false
+  },
+  "apply": {
+    "created": 2,
+    "updated": 7,
+    "unchanged": 102,
+    "transitions": 4,
+    "changed": [
+      "adr-0042",
+      "spec-d100",
+      "spec-d24",
+      "spec-d26",
+      "spec-d27",
+      "spec-d50",
+      "spec-d68",
+      "spec-d79",
+      "spec-d85"
+    ]
+  },
+  "idempotent_rerun": {
+    "created": 0,
+    "updated": 0,
+    "unchanged": 111,
+    "transitions": 0
+  },
+  "observed_after": {
+    "rows": 121,
+    "adr_rows": 121,
+    "adr_0042": {
+      "id": "01a2a4fc-4d12-7706-86a3-9b5ce57130af",
+      "status": "approved",
+      "version": 3,
+      "content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811",
+      "adr_number": 42,
+      "date": "2026-12-22"
+    },
+    "spec_d100": {
+      "id": "01a2a4fc-9cbf-74cc-9a5d-fe40938326ff",
+      "status": "approved",
+      "version": 3,
+      "content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
+      "date": "2026-12-20"
+    },
+    "all_pre_existing_keys_kept": true
+  },
+  "bundle": {
+    "sha": "472a5de788f219bd330c2f09bc829bb02a6f560f",
+    "adr_rows": 121,
+    "governed_assets": 315,
+    "outputs": 2215,
+    "git_sha": "f118b11c87ce77ce1ac6b1f6ec8edea2d85fbe74"
+  },
+  "staging_ref": {
+    "refs/heads/design-pack-data": "472a5de788f219bd330c2f09bc829bb02a6f560f",
+    "previous": "d63966eb6c017526a2bf6452653c29a8628a9f9b"
+  },
+  "read_back_harnesses": {
+    "check-registers --check": "exit 0, 0 findings, adr_rows 121",
+    "check-registers --snapshot docs/design/data --only adr": "exit 0, 0 findings",
+    "seed_adr_register.sh docs/design/data": "exit 0, 111 seed rows, no missing/mismatch",
+    "register_review.sh": "exit 0, REGREV.3 PASS",
+    "record_hygiene.sh": "exit 0 after regenerating the shortcut register from the 121-row snapshot (documents 2215)",
+    "d100_live_register.sh": "exit 0, executed 121-row state"
+  },
+  "post_merge": "design-pack-publish dispatch on main remains post-merge: main f118b11c87 lacks docs/decisions/0041-0042 sources and the rebuilt claims ledger; the publisher owns design-pack-live.",
+  "result": "ok"
+}

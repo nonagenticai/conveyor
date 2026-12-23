@@ -1,6 +1,6 @@
-# ADR 0042 prepared live act (conveyor#3342) — operator runbook, LIVE-PENDING
+# ADR 0042 live act (conveyor#3342) — operator runbook, EXECUTED 2026-12-23
 
-**Status: prepared, not executed.** Every command below is a prepared live step; none ran in
+**Status: EXECUTED 2026-12-23 (owner-authorized session-28 run).** The live seed ran: `decisions.list` precondition 119 rows (adr-0041 approved v3 6f4632…, no adr-0042/spec-d100); `seed-adr-register.py --apply` over the operator CLI reported `created=2 updated=7 unchanged=102 transitions=4`; read-back 121 rows (adr-0042 approved v3 `77cc60d0…`, id `01a2a4fc-4d12-7706-86a3-9b5ce57130af`; spec-d100 approved v3 `880035c3…`, id `01a2a4fc-9cbf-74cc-9a5d-fe40938326ff`); idempotent re-run `created=0 updated=0 unchanged=111 transitions=0`. The 121-row data-only bundle commit `472a5de788f2` was force-with-lease pushed to `refs/heads/design-pack-data` (previous `d63966eb6c`), and §4d read-backs all pass. Measured evidence: [`live-seed-executed.json`](live-seed-executed.json). The post-merge `design-pack-publish` dispatch (§4c) remains pending until PR #3449 merges (main lacks docs/decisions/0041-0042 and the rebuilt claims ledger). The original prepared-only text follows for the record. Every command below is a prepared live step; none ran in
 this local-only session. No live row and no published-pack change exist yet. No approval or owner
 row is written: ADR 0042 is the owner's own accepted decision record (Accepted 2026-12-22, issue
 #3342) and the `decisions.*` actions have no approval gate.
