@@ -2616,6 +2616,11 @@ async fn publish_recapture_preserves_prior_capture_and_adds_distinct_file() {
         .find(|row| row["url"] == url && row["text_sha256"] == old_sha)
         .unwrap_or_else(|| panic!("the reviewed base capture row is preserved: {rows:?}"));
     assert_eq!(old_row["text_path"], json!(old_md_path));
+    assert_eq!(
+        github.created_file_bytes(&old_md_path).as_deref(),
+        Some(old_body.as_bytes()),
+        "the reviewed base capture file stays byte-identical in the created tree"
+    );
     let new_row = rows
         .iter()
         .find(|row| row["url"] == url && row["text_sha256"] == new_sha)

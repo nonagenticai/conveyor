@@ -1586,9 +1586,8 @@ async fn blog_dossier_merge(
             ));
         }
 
-        let had_any_claims = !reference.claims.is_empty() || !reference.conveyor_claims.is_empty();
         let mut effective_claims: Vec<ClaimIn> = reference.claims.clone();
-        if !had_any_claims
+        if effective_claims.is_empty()
             && let Some(text) = conveyor_blog::evidence::capture_claim_text(&capture_body)
         {
             let locator = url.clone().unwrap_or_else(|| "captured source".to_owned());
@@ -5649,20 +5648,15 @@ async fn normalize_research_captures_tx(
                 ),
             ));
         }
-        // Deterministic fallback for a capture that arrived with no claims at all: extract one
+        // Deterministic fallback when a capture arrived with no source claim: extract one
         // verbatim claim sentence from the stored capture body so every typed capture handed to
-        // merge carries a source claim. A reference with only repository-path claims still refuses
-        // `source_misattributed` (its claims list is non-empty).
+        // merge carries a source claim. Repository-path claims already partitioned into
+        // `conveyor_claims` stay conveyor claims; the capture still supplies its own source claim.
         let claims_empty = object
             .get("claims")
             .and_then(Value::as_array)
             .is_none_or(Vec::is_empty);
-        let conveyor_empty = object
-            .get("conveyor_claims")
-            .and_then(Value::as_array)
-            .is_none_or(Vec::is_empty);
         if claims_empty
-            && conveyor_empty
             && let Some(text) =
                 conveyor_blog::evidence::capture_claim_text(document.body.as_deref().unwrap_or(""))
         {
