@@ -9,8 +9,9 @@ import { invoke } from "./helpers";
 // from `strategy.artefact_list` / `strategy.artefact_get` (with structure, document id, version
 // and body), the tenant's ICP profiles from `strategy.icp_list` / `strategy.icp_get` and the
 // profiling read `strategy.icp_match` (showing the server's measured:false / unmeasured state
-// verbatim, never inventing a score), and on Go-To-Market `campaign.list`. The honest panel only
-// names the read that truly remains absent (no strategy set list at HEAD).
+// verbatim, never inventing a score), the tenant's strategy sets from `strategy.set_list` for the
+// picker, and on Go-To-Market `campaign.list`. The honest panel names the boundary that remains
+// outside the screen (claim and brand approval stay human acts).
 
 async function stubAction(page: Page, name: string, status: number, body: unknown) {
   await page.route(`**/api/actions/${name}/invocations`, (route) =>
@@ -111,6 +112,7 @@ test("[four-state][empty] an empty strategy room says so, never a fixture", asyn
   await stubAction(page, "models.list", 200, { output: { items: [] } });
   await stubAction(page, "campaign.list", 200, { output: { items: [] } });
   await stubAction(page, "strategy.icp_list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.set_list", 200, { output: { items: [] } });
 
   await page.goto("/strategy/business-model-canvas");
   await expect(page.getByTestId("strategy-screen")).toBeVisible();
@@ -127,7 +129,12 @@ test("[four-state][empty] an empty strategy room says so, never a fixture", asyn
   await expect(page.getByTestId("strategy-icp-profiles-empty")).toContainText(
     "No ICP profile exists in this tenant.",
   );
-  await expect(page.getByTestId("strategy-honest")).toContainText("No strategy.set_list read exists");
+  await expect(page.getByTestId("strategy-sets-empty")).toContainText(
+    "No strategy set exists in this tenant.",
+  );
+  await expect(page.getByTestId("strategy-honest")).toContainText(
+    "remains a human act outside this screen",
+  );
   await expect(page.getByTestId("strategy-honest")).not.toContainText(
     "No dedicated business-model-canvas action",
   );
@@ -156,6 +163,7 @@ test("[four-state][error] a failed strategy read is the error panel, with a retr
   });
   await stubAction(page, "strategy.icp_list", 500, { detail: "forced icp by the spec" });
   await stubAction(page, "strategy.set_get", 500, { detail: "forced by the spec" });
+  await stubAction(page, "strategy.set_list", 200, { output: { items: [] } });
 
   await page.goto("/strategy/business-model-canvas");
   const artefacts = page.getByTestId("strategy-artefacts");
@@ -220,6 +228,24 @@ test("@verify=C3UI.3 [four-state][happy] the three strategy rooms read the real 
   });
 
   await stubAction(page, "campaign.list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.set_list", 200, {
+    output: {
+      items: [
+        {
+          id: set.id,
+          subject: set.subject,
+          title: set.title,
+          document_id: "00000000-0000-0000-0000-0000000000f9",
+          document_version: 1,
+          programme_id: null,
+          portfolio_id: null,
+          version: 1,
+          created_at: "2026-12-22T00:00:00Z",
+          updated_at: "2026-12-22T00:00:00Z",
+        },
+      ],
+    },
+  });
   await stubAction(page, "strategy.icp_list", 200, {
     output: { items: [ICP_PROFILE] },
   });
@@ -238,6 +264,7 @@ test("@verify=C3UI.3 [four-state][happy] the three strategy rooms read the real 
   await page.goto("/strategy/business-model-canvas");
   await expect(page.getByRole("heading", { name: "Business Model Canvas" })).toBeVisible();
   await expect(page.getByTestId("strategy-models-table")).toContainText(modelTitle);
+  await expect(page.getByTestId("strategy-sets-table")).toContainText(title);
   await page
     .getByTestId("strategy-set-lookup")
     .getByLabel("Strategy set id", { exact: true })
@@ -302,7 +329,9 @@ test("@verify=C3UI.3 [four-state][happy] the three strategy rooms read the real 
 
   await page.goto("/strategy/operating-model");
   await expect(page.getByRole("heading", { name: "Operating Model" })).toBeVisible();
-  await expect(page.getByTestId("strategy-honest")).toContainText("No strategy.set_list read exists");
+  await expect(page.getByTestId("strategy-honest")).toContainText(
+    "remains a human act outside this screen",
+  );
   await expect(page.getByTestId("strategy-artefacts")).toBeVisible();
   await expect(page.getByTestId("strategy-icp-profiles-table")).toContainText("Operator teams");
 
@@ -336,6 +365,7 @@ test("[four-state][refusal] a refused strategy read shows the server's sentence 
     type: "not_found",
     detail: "no such strategy set in this tenant",
   });
+  await stubAction(page, "strategy.set_list", 200, { output: { items: [] } });
 
   await page.goto("/strategy/business-model-canvas");
   await expect(page.getByTestId("strategy-artefacts-error")).toContainText(
@@ -391,6 +421,7 @@ test("[four-state][refusal] a refused artefact detail and ICP match show the ser
   });
   await stubAction(page, "strategy.icp_list", 200, { output: { items: [ICP_PROFILE] } });
   await stubAction(page, "strategy.icp_get", 200, { output: ICP_DETAIL });
+  await stubAction(page, "strategy.set_list", 200, { output: { items: [] } });
   // The match read answers the handler's own 404 sentence (strategy_icp_match returns
   // resource_not_found("such ICP profile") for a profile that no longer exists).
   await stubAction(page, "strategy.icp_match", 404, {

@@ -2468,3 +2468,230 @@ async fn wve_2_8_tenant_isolation() {
     .await;
     assert_eq!(status, 404, "{refused}");
 }
+
+/// The M3 list reads (`pipeline.list`, `company.list`, `contact.list`, `opportunity.list`,
+/// `deal.list`) page the tenant's rows newest first, honour their filters, refuse unknown
+/// fields and bad cursors, and never expose another tenant's rows.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m3_list_reads_page_filter_scope_tenant_and_refuse_unknown_fields() {
+    let (pg, running, seeded) = fixture().await;
+    let _seed_b = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    publish_sales_procedure(&pg, &seeded).await;
+
+    let (status, pipeline) = call(
+        &running,
+        "pipeline.create",
+        TOKEN,
+        json!({"name": "Listed Pipeline", "board_id": board_id}),
+    )
+    .await;
+    assert_eq!(status, 201, "{pipeline}");
+    let pipeline_id = text(output(&pipeline), "id");
+
+    let (company_id, company_card_id) =
+        create_company(&running, &seeded, &board_id, &intake_id).await;
+    let (contact_id, contact_card_id) =
+        create_contact(&running, &seeded, &board_id, &intake_id).await;
+    let (status, link) = link_contact_company(&running, &contact_card_id, &company_card_id).await;
+    assert_eq!(status, 201, "{link}");
+
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let (status, lead_company) = link_lead_company(&running, &card_id, &company_id).await;
+    assert_eq!(status, 201, "{lead_company}");
+    let (status, lead_contact) = link_lead_contact(&running, &card_id, &contact_id).await;
+    assert_eq!(status, 201, "{lead_contact}");
+    let opportunity = create_opportunity(
+        &running,
+        &card_id,
+        Some(pipeline_id.as_str()),
+        Some(company_id.as_str()),
+        Some(contact_id.as_str()),
+    )
+    .await;
+    let opportunity_id = text(&opportunity, "id");
+
+    let deal_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO deal (tenant_id, opportunity_id, amount_cents, currency, owner_id)
+         VALUES ($1, $2, 250000, 'USD', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&opportunity_id).expect("opportunity uuid"))
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert deal");
+
+    // pipeline.list pages and filters.
+    let (status, body) = call(&running, "pipeline.list", TOKEN, json!({"limit": 1})).await;
+    assert_eq!(status, 200, "pipeline.list: {body}");
+    let page = output(&body);
+    assert_eq!(page["items"].as_array().map(Vec::len), Some(1), "{page}");
+    assert_eq!(page["items"][0]["id"], json!(pipeline_id), "{page}");
+    let (status, filtered) = call(
+        &running,
+        "pipeline.list",
+        TOKEN,
+        json!({"status": "active", "campaign_id": Uuid::now_v7()}),
+    )
+    .await;
+    assert_eq!(status, 200, "{filtered}");
+    assert_eq!(output(&filtered)["items"], json!([]), "{filtered}");
+    let (status, filtered) = call(
+        &running,
+        "pipeline.list",
+        TOKEN,
+        json!({"status": "active", "board_id": board_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{filtered}");
+    assert!(
+        output(&filtered)["items"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["id"] == json!(pipeline_id))),
+        "{filtered}"
+    );
+
+    // company.list / contact.list with the company filter over contact_company_link.
+    let (status, companies) = call(&running, "company.list", TOKEN, json!({"limit": 50})).await;
+    assert_eq!(status, 200, "{companies}");
+    assert!(
+        output(&companies)["items"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["id"] == json!(company_id))),
+        "{companies}"
+    );
+    let (status, contacts) = call(
+        &running,
+        "contact.list",
+        TOKEN,
+        json!({"company_id": company_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{contacts}");
+    assert!(
+        output(&contacts)["items"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["id"] == json!(contact_id))),
+        "{contacts}"
+    );
+    let (status, other_contacts) = call(
+        &running,
+        "contact.list",
+        TOKEN,
+        json!({"company_id": Uuid::now_v7()}),
+    )
+    .await;
+    assert_eq!(status, 200, "{other_contacts}");
+    assert_eq!(
+        output(&other_contacts)["items"],
+        json!([]),
+        "{other_contacts}"
+    );
+
+    // opportunity.list filters by pipeline and stage.
+    let (status, opportunities) = call(
+        &running,
+        "opportunity.list",
+        TOKEN,
+        json!({"pipeline_id": pipeline_id, "stage": "qualified"}),
+    )
+    .await;
+    assert_eq!(status, 200, "{opportunities}");
+    assert_eq!(
+        output(&opportunities)["items"].as_array().map(Vec::len),
+        Some(1),
+        "{opportunities}"
+    );
+    assert_eq!(
+        output(&opportunities)["items"][0]["id"],
+        json!(opportunity_id),
+        "{opportunities}"
+    );
+    let (status, empty_stage) = call(
+        &running,
+        "opportunity.list",
+        TOKEN,
+        json!({"pipeline_id": pipeline_id, "stage": "won"}),
+    )
+    .await;
+    assert_eq!(status, 200, "{empty_stage}");
+    assert_eq!(output(&empty_stage)["items"], json!([]), "{empty_stage}");
+
+    // deal.list filters by status and opportunity.
+    let (status, deals) = call(
+        &running,
+        "deal.list",
+        TOKEN,
+        json!({"status": "open", "opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{deals}");
+    assert_eq!(
+        output(&deals)["items"].as_array().map(Vec::len),
+        Some(1),
+        "{deals}"
+    );
+    assert_eq!(
+        output(&deals)["items"][0]["id"],
+        json!(deal_id.to_string()),
+        "{deals}"
+    );
+    let (status, closed_deals) = call(
+        &running,
+        "deal.list",
+        TOKEN,
+        json!({"status": "won", "opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{closed_deals}");
+    assert_eq!(output(&closed_deals)["items"], json!([]), "{closed_deals}");
+
+    // A listed row is readable by its get action.
+    let (status, got_pipeline) = call(
+        &running,
+        "pipeline.get",
+        TOKEN,
+        json!({"pipeline_id": pipeline_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{got_pipeline}");
+    let (status, got_deal) = call(
+        &running,
+        "deal.get",
+        TOKEN,
+        json!({"deal_id": deal_id.to_string()}),
+    )
+    .await;
+    assert_eq!(status, 200, "{got_deal}");
+
+    // Closed inputs and filters refuse 422.
+    for (action, input) in [
+        ("pipeline.list", json!({"bogus": true})),
+        ("pipeline.list", json!({"status": "teleported"})),
+        ("pipeline.list", json!({"cursor": "junk"})),
+        ("company.list", json!({"bogus": true})),
+        ("contact.list", json!({"bogus": true})),
+        ("opportunity.list", json!({"bogus": true})),
+        ("opportunity.list", json!({"stage": "teleported"})),
+        ("deal.list", json!({"bogus": true})),
+        ("deal.list", json!({"status": "teleported"})),
+    ] {
+        let (status, refused) = call(&running, action, TOKEN, input).await;
+        assert_eq!(status, 422, "{action} refused: {refused}");
+    }
+
+    // Tenant isolation: tenant B lists no rows of tenant A.
+    for action in [
+        "pipeline.list",
+        "company.list",
+        "contact.list",
+        "opportunity.list",
+        "deal.list",
+    ] {
+        let (status, foreign) = call(&running, action, "dev:bob", json!({})).await;
+        assert_eq!(status, 200, "{action} tenant B: {foreign}");
+        assert_eq!(output(&foreign)["items"], json!([]), "{action}: {foreign}");
+    }
+}

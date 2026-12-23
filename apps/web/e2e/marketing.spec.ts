@@ -9,9 +9,10 @@ import { expect, test, type Page } from "./fixture";
 // `campaign.qc_findings_get` for the selected campaign and offers the lifecycle writes
 // (`campaign.pause`, `campaign.resume`, `campaign.close`, `campaign.archive`,
 // `campaign.schedule_set`, `campaign.budget_set`) with the server's refusal sentence verbatim on
-// failure. The GTM measurements panel states the honest absence of a read action at HEAD. No
-// fixture row is rendered by the screen. The four-state cases stub the action reads (never the
-// DOM).
+// failure. The measurements panel reads `gtm.measurement_list` / `gtm.measurement_get`, the
+// sequences panel `sequence.list` / `sequence.get` (with the `sequence.status` write control)
+// and the discovery panel `discovery.list` / `discovery.get`. No fixture row is rendered by the
+// screen. The four-state cases stub the action reads (never the DOM).
 
 async function stubAction(page: Page, name: string, status: number, body: unknown) {
   await page.route(`**/api/actions/${name}/invocations`, (route) =>
@@ -29,6 +30,8 @@ async function stubEmptyPages(page: Page, skip: string[] = []) {
     "gtm.plan_list",
     "gtm.cadence_list",
     "gtm.run_list",
+    "gtm.measurement_list",
+    "sequence.list",
     "lead.handover_list",
   ]) {
     if (skip.includes(name)) continue;
@@ -220,8 +223,14 @@ test("[four-state][empty] an empty marketing surface says so, never a fixture", 
   await expect(page.getByTestId("marketing-lookup-idle")).toContainText(
     "Choose a marketing record action, enter its id and read it.",
   );
-  await expect(page.getByTestId("marketing-gtm-measurements")).toContainText(
-    "no read action at HEAD",
+  await expect(page.getByTestId("marketing-gtm-measurements-empty")).toContainText(
+    "No GTM measurement exists in this tenant.",
+  );
+  await expect(page.getByTestId("marketing-sequences-empty")).toContainText(
+    "No demand sequence exists in this tenant.",
+  );
+  await expect(page.getByTestId("marketing-discovery-idle")).toContainText(
+    "Enter a campaign id to list its discovery records.",
   );
   await expect(page.locator(".problem")).toHaveCount(0);
 });
@@ -440,6 +449,123 @@ test("@verify=C3UI.2 [four-state][happy] the marketing screen renders campaigns,
     },
   });
   await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
+  await stubAction(page, "gtm.measurement_list", 200, {
+    output: {
+      items: [
+        {
+          id: "measurement-1",
+          run_id: "run-1",
+          campaign_id: "campaign-1",
+          action_invocation_id: null,
+          action: "analyse.site",
+          input_hash: "abc",
+          outcome: "ok",
+          document_id: null,
+          metric: { overall_score: 80 },
+          note: null,
+          created_by: null,
+          created_at: "2026-12-22T00:00:00Z",
+        },
+      ],
+    },
+  });
+  await stubAction(page, "gtm.measurement_get", 200, {
+    output: {
+      id: "measurement-1",
+      run_id: "run-1",
+      campaign_id: "campaign-1",
+      action_invocation_id: null,
+      action: "analyse.site",
+      input_hash: "abc",
+      outcome: "ok",
+      document_id: null,
+      metric: { overall_score: 80 },
+      note: null,
+      created_by: null,
+      created_at: "2026-12-22T00:00:00Z",
+    },
+  });
+  await stubAction(page, "sequence.list", 200, {
+    output: {
+      items: [
+        {
+          id: "sequence-1",
+          name: "Welcome sequence",
+          status: "active",
+          max_steps: 5,
+          max_sends_per_enrollment: 5,
+          max_sends_per_day: 50,
+          min_hours_between_steps: 24,
+          version: 1,
+          created_at: "2026-12-22T00:00:00Z",
+          updated_at: "2026-12-22T00:00:00Z",
+        },
+      ],
+    },
+  });
+  await stubAction(page, "sequence.get", 200, {
+    output: {
+      sequence: {
+        id: "sequence-1",
+        name: "Welcome sequence",
+        status: "active",
+        max_steps: 5,
+        max_sends_per_enrollment: 5,
+        max_sends_per_day: 50,
+        min_hours_between_steps: 24,
+        version: 1,
+        created_at: "2026-12-22T00:00:00Z",
+        updated_at: "2026-12-22T00:00:00Z",
+      },
+      steps: [
+        {
+          id: "sequence-step-1",
+          sequence_id: "sequence-1",
+          position: 1,
+          delay_hours: 0,
+          step_kind: "email",
+          email_template_ref: "welcome",
+          action_name: null,
+          step_input: {},
+          created_at: "2026-12-22T00:00:00Z",
+        },
+      ],
+    },
+  });
+  await stubAction(page, "discovery.list", 200, {
+    output: {
+      items: [
+        {
+          id: "discovery-1",
+          campaign_id: "campaign-1",
+          icp_profile_id: "icp-1",
+          board_id: "board-1",
+          list_id: "list-1",
+          owner_id: "owner-1",
+          company_count: 1,
+          contact_count: 1,
+          payload: {},
+          created_by: null,
+          created_at: "2026-12-22T00:00:00Z",
+        },
+      ],
+    },
+  });
+  await stubAction(page, "discovery.get", 200, {
+    output: {
+      id: "discovery-1",
+      campaign_id: "campaign-1",
+      icp_profile_id: "icp-1",
+      board_id: "board-1",
+      list_id: "list-1",
+      owner_id: "owner-1",
+      company_count: 1,
+      contact_count: 1,
+      payload: {},
+      created_by: null,
+      created_at: "2026-12-22T00:00:00Z",
+    },
+  });
   await stubAction(page, "gtm.plan_get", 200, {
     output: {
       id: "plan-1",
@@ -462,9 +588,20 @@ test("@verify=C3UI.2 [four-state][happy] the marketing screen renders campaigns,
   await expect(page.getByTestId("marketing-gtm-plans-table")).toContainText("GTM Plan One");
   await expect(page.getByTestId("marketing-gtm-cadences-table")).toContainText("0 6 * * *");
   await expect(page.getByTestId("marketing-gtm-runs-table")).toContainText("gtm.loop");
-  await expect(page.getByTestId("marketing-gtm-measurements")).toContainText(
-    "GTM measurements have no read action at HEAD",
+  await expect(page.getByTestId("marketing-gtm-measurements-table")).toContainText(
+    "analyse.site",
   );
+  await page.getByTestId("marketing-measurement-open").click();
+  await expect(page.getByTestId("marketing-measurement-detail")).toContainText("overall_score");
+  await expect(page.getByTestId("marketing-sequences-table")).toContainText("Welcome sequence");
+  await page.getByTestId("marketing-sequence-open").click();
+  await expect(page.getByTestId("marketing-sequence-detail")).toContainText("Welcome sequence");
+  await expect(page.getByTestId("marketing-sequence-steps")).toContainText("email");
+  await page.getByLabel("Discovery campaign id").fill("campaign-1");
+  await page.getByTestId("marketing-discovery-read").click();
+  await expect(page.getByTestId("marketing-discovery-table")).toContainText("discovery-1");
+  await page.getByTestId("marketing-discovery-open").click();
+  await expect(page.getByTestId("marketing-discovery-detail")).toContainText("discovery-1");
   await expect(page.getByTestId("marketing-handovers-empty")).toContainText(
     "No lead handover row in this tenant.",
   );

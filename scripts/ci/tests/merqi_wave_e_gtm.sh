@@ -102,10 +102,14 @@ EXPECTED_ACTIONS = [
     "gtm.run_get",
     "gtm.run_list",
     "gtm.run_step",
+    "gtm.run_step_get",
+    "gtm.run_step_list",
     "gtm.run_complete",
     "gtm.run_fail",
     "gtm.campaign_create",
     "gtm.measurement_record",
+    "gtm.measurement_get",
+    "gtm.measurement_list",
 ]
 STORE_FUNCTIONS = [
     "insert_plan_tx",
@@ -125,9 +129,13 @@ STORE_FUNCTIONS = [
     "fail_run_tx",
     "insert_step_tx",
     "list_steps_tx",
+    "get_step_tx",
+    "list_steps_page_tx",
     "get_invocation_tx",
     "insert_measurement_tx",
     "list_measurements_tx",
+    "get_measurement_tx",
+    "list_all_measurements_tx",
 ]
 FORBIDDEN_ACTION_LITERALS = [
     "approvals.decide",
@@ -756,6 +764,30 @@ def fixture_mutations(tag):
                     t[ACTIONS].replace('starts_with("analyse.")', 'starts_with("other.")'),
                 ),
                 'starts_with("analyse.")',
+            ),
+            (
+                "dropped measurement_list action",
+                lambda t: t.__setitem__(
+                    ACTIONS,
+                    t[ACTIONS].replace(
+                        'name = "gtm.measurement_list"',
+                        'name = "gtm.measurement_note"',
+                        1,
+                    ),
+                ),
+                "gtm.measurement_list",
+            ),
+            (
+                "dropped measurement getter",
+                lambda t: t.__setitem__(
+                    STORE,
+                    t[STORE].replace(
+                        "pub async fn get_measurement_tx",
+                        "pub async fn get_measurement_old",
+                        1,
+                    ),
+                ),
+                "get_measurement_tx",
             ),
         ]
     return []

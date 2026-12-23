@@ -18,14 +18,14 @@
 #                 rooms are routed rooms (no longer not_live) and Sales pipeline / Marketing & GTM
 #                 have rooms on S2; negative fixtures (dropped route, a strategy room back to
 #                 not_live, dropped module) are refused.
-# @verify=C3UI.2 the screens read only real registered actions: sales.rs names pipeline.get,
-#                 company.get, contact.get, contact.links, opportunity.get, deal.get,
-#                 sdr.policy_get and lead.handover_list; marketing.rs names campaign.list/get,
-#                 gtm.plan_list/get, gtm.cadence_list/get, gtm.run_list/get, lead.handover_list,
-#                 lead.qualification_get and lead.handover_get and states the honest absence of a
-#                 GTM measurement read at HEAD; strategy.rs names strategy.set_get, models.list
-#                 and campaign.list, renders claims from the set read and states the honest
-#                 absence of dedicated BMC/operating-model/GTM reads. Every read is gated on
+# @verify=C3UI.2 the screens read only real registered actions: sales.rs names pipeline.get/list,
+#                 company.get/list, contact.get/list, contact.links, opportunity.get/list,
+#                 deal.get/list, sdr.policy_get and lead.handover_list; marketing.rs names
+#                 campaign.list/get, gtm.plan_list/get, gtm.cadence_list/get, gtm.run_list/get,
+#                 gtm.measurement_list/get, sequence.list/get/status, discovery.list/get,
+#                 lead.handover_list, lead.qualification_get and lead.handover_get; strategy.rs
+#                 names strategy.set_list/get, models.list and campaign.list, renders claims from
+#                 the set read and states the remaining honest boundary. Every read is gated on
 #                 has_action, invokes through the action client, renders no fixture, and quotes no
 #                 action token absent from docs/design/data/actions.json; negative fixtures
 #                 (dropped action literal, invented action token, static fixture, dropped
@@ -92,11 +92,16 @@ MODULES = ["sales", "marketing", "strategy", "merqi_reads"]
 
 SALES_ACTIONS = [
     "pipeline.get",
+    "pipeline.list",
     "company.get",
+    "company.list",
     "contact.get",
+    "contact.list",
     "contact.links",
     "opportunity.get",
+    "opportunity.list",
     "deal.get",
+    "deal.list",
     "sdr.policy_get",
     "lead.handover_list",
 ]
@@ -110,12 +115,24 @@ MARKETING_ACTIONS = [
     "gtm.cadence_get",
     "gtm.run_list",
     "gtm.run_get",
+    "gtm.measurement_list",
+    "gtm.measurement_get",
+    "sequence.list",
+    "sequence.get",
+    "sequence.status",
+    "discovery.list",
+    "discovery.get",
     "lead.handover_list",
     "lead.qualification_get",
     "lead.handover_get",
 ]
 
-STRATEGY_ACTIONS = ["strategy.set_get", "models.list", "campaign.list"]
+STRATEGY_ACTIONS = [
+    "strategy.set_list",
+    "strategy.set_get",
+    "models.list",
+    "campaign.list",
+]
 
 SCREEN_STATES = {
     SALES_REL: [
@@ -141,13 +158,27 @@ SCREEN_STATES = {
         "marketing-gtm-cadences-empty",
         "marketing-gtm-runs-empty",
         "marketing-gtm-measurements",
+        "marketing-gtm-measurements-loading",
+        "marketing-gtm-measurements-empty",
+        "marketing-gtm-measurements-table",
+        "marketing-sequences",
+        "marketing-sequences-loading",
+        "marketing-sequences-empty",
+        "marketing-sequences-error",
+        "marketing-sequences-table",
+        "marketing-discovery",
+        "marketing-discovery-idle",
+        "marketing-discovery-loading",
+        "marketing-discovery-error",
+        "marketing-discovery-refusal",
+        "marketing-discovery-empty",
+        "marketing-discovery-table",
         "marketing-handovers-empty",
         "marketing-lookup-error",
         "marketing-lookup-refusal",
         "marketing-lookup-idle",
         "marketing-lookup-detail",
         "gtm.measurement_record",
-        "no read action at HEAD",
     ],
     STRATEGY_REL: [
         "strategy-set-loading",
@@ -155,6 +186,11 @@ SCREEN_STATES = {
         "strategy-set-error",
         "strategy-set-refusal",
         "strategy-set-detail",
+        "strategy-sets",
+        "strategy-sets-loading",
+        "strategy-sets-empty",
+        "strategy-sets-error",
+        "strategy-sets-table",
         "strategy-claims",
         "strategy-models-empty",
         "strategy-models-error",
@@ -165,7 +201,7 @@ SCREEN_STATES = {
         "strategy.icp_list",
         "strategy.icp_match",
         "target-operating-model",
-        "No strategy.set_list read exists",
+        "remains a human act outside this screen",
     ],
 }
 
@@ -457,7 +493,7 @@ def fixture_mutations(tag):
                 "dropped pipeline.get action literal",
                 lambda t: t.__setitem__(
                     SALES_REL,
-                    t[SALES_REL].replace('"pipeline.get"', '"pipeline.unknown"', 1),
+                    t[SALES_REL].replace('"pipeline.get"', '"pipeline.unknown"'),
                 ),
                 "missing action literal pipeline.get",
             ),
@@ -465,7 +501,7 @@ def fixture_mutations(tag):
                 "invented action token",
                 lambda t: t.__setitem__(
                     SALES_REL,
-                    t[SALES_REL] + '\nconst _INVENTED: &str = "pipeline.list";\n',
+                    t[SALES_REL] + '\nconst _INVENTED: &str = "pipeline.teleport";\n',
                 ),
                 "invented action",
             ),

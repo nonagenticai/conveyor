@@ -817,6 +817,51 @@ pub async fn list_steps_tx(
         .await
 }
 
+/// Read one step in the caller's tenant.
+pub async fn get_step_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<GtmStepRecord>, sqlx::Error> {
+    let sql = format!("SELECT {STEP_COLUMNS} FROM gtm_run_step WHERE tenant_id = $1 AND id = $2");
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// One page of steps, optionally for one run, newest first.
+pub async fn list_steps_page_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Option<Uuid>,
+    after: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<GtmStepRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {STEP_COLUMNS} FROM gtm_run_step
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR run_id = $2)
+            AND ($3::timestamptz IS NULL
+                 OR (created_at, id) < ($3::timestamptz, $4::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    let (cursor_at, cursor_id) = match after {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}
+
 // ── action_invocation proof ─────────────────────────────────────────────────────────────
 
 /// The `action_invocation` columns the engine reads as proof.
@@ -963,6 +1008,38 @@ pub async fn list_measurements_tx(
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(run_id)
+        .fetch_all(&mut *conn)
+        .await
+}
+
+/// Read one measurement in the caller's tenant.
+pub async fn get_measurement_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<GtmMeasurementRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {MEASUREMENT_COLUMNS} FROM gtm_measurement WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// Every measurement of the caller's tenant, in recording order.
+pub async fn list_all_measurements_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<GtmMeasurementRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {MEASUREMENT_COLUMNS} FROM gtm_measurement
+          WHERE tenant_id = $1
+          ORDER BY created_at, id"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
         .fetch_all(&mut *conn)
         .await
 }

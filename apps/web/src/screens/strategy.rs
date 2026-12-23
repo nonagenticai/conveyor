@@ -3,9 +3,9 @@
 //! These three rooms were the `not_live` rooms on the S2 floor of the building directory
 //! (`status.rs`). Each room is now a real route wired to served reads:
 //!
-//! * `strategy.set_get` — one strategy set with its positioning, ICP, personas, messaging, claims
-//!   and brand identity (a strategy set has no list read at HEAD, so the room offers an honest id
-//!   lookup rather than inventing a list or a claim);
+//! * `strategy.set_list` / `strategy.set_get` — the tenant's strategy sets listed for a picker
+//!   and one strategy set read by id with its positioning, ICP, personas, messaging, claims and
+//!   brand identity (the id input stays as an honest fallback);
 //! * `strategy.artefact_list` / `strategy.artefact_get` — the room's strategic artefact category
 //!   (`business-model-canvas`, `target-operating-model` or `go-to-market`) read from the closed
 //!   list schema, with the selected artefact's structure, governed document id, document version
@@ -18,9 +18,10 @@
 //!   exist;
 //! * `campaign.list` — on the Go-To-Market room only, the tenant's campaign anchors.
 //!
-//! Only the reads that truly remain absent at HEAD (no `strategy.set_list`) are stated as honest
-//! absence; no canvas block, operating-model element, GTM row or ICP score is fabricated. Every
-//! read has the four states: loading, happy, empty, error and refusal (the server's sentence).
+//! The honest panel states what remains outside this read-only screen (claim and brand approval
+//! stay human acts); no canvas block, operating-model element, GTM row or ICP score is
+//! fabricated. Every read has the four states: loading, happy, empty, error and refusal (the
+//! server's sentence).
 
 use leptos::prelude::*;
 use serde_json::{Value, json};
@@ -67,13 +68,13 @@ impl StrategyRoom {
     fn description(self) -> &'static str {
         match self {
             Self::BusinessModelCanvas => {
-                "The strategy room for the tenant's business model: the strategy set (positioning, ICP, personas, messaging and claims) read from strategy.set_get, the business-model-canvas artefacts read from strategy.artefact_list and strategy.artefact_get, the ICP profiles and profiling read from strategy.icp_list, strategy.icp_get and strategy.icp_match, and the architecture models from models.list."
+                "The strategy room for the tenant's business model: the tenant's strategy sets listed by strategy.set_list and one strategy set (positioning, ICP, personas, messaging and claims) read from strategy.set_get, the business-model-canvas artefacts read from strategy.artefact_list and strategy.artefact_get, the ICP profiles and profiling read from strategy.icp_list, strategy.icp_get and strategy.icp_match, and the architecture models from models.list."
             }
             Self::OperatingModel => {
-                "The strategy room for the tenant's operating model: the strategy set and its claims read from strategy.set_get, the target-operating-model artefacts read from strategy.artefact_list and strategy.artefact_get, the ICP profiles and profiling read from strategy.icp_list, strategy.icp_get and strategy.icp_match, and the architecture models from models.list."
+                "The strategy room for the tenant's operating model: the tenant's strategy sets listed by strategy.set_list and one strategy set with its claims read from strategy.set_get, the target-operating-model artefacts read from strategy.artefact_list and strategy.artefact_get, the ICP profiles and profiling read from strategy.icp_list, strategy.icp_get and strategy.icp_match, and the architecture models from models.list."
             }
             Self::GoToMarket => {
-                "The strategy room for go-to-market: the strategy set and its brand identity read from strategy.set_get, the go-to-market artefacts read from strategy.artefact_list and strategy.artefact_get, the ICP profiles and profiling read from strategy.icp_list, strategy.icp_get and strategy.icp_match, the architecture models from models.list and the tenant's campaign anchors from campaign.list."
+                "The strategy room for go-to-market: the tenant's strategy sets listed by strategy.set_list and one set with its brand identity read from strategy.set_get, the go-to-market artefacts read from strategy.artefact_list and strategy.artefact_get, the ICP profiles and profiling read from strategy.icp_list, strategy.icp_get and strategy.icp_match, the architecture models from models.list and the tenant's campaign anchors from campaign.list."
             }
         }
     }
@@ -89,13 +90,13 @@ impl StrategyRoom {
     fn honest_detail(self) -> &'static str {
         match self {
             Self::BusinessModelCanvas => {
-                "The business-model-canvas artefact is served by strategy.artefact_list and strategy.artefact_get, and ICP profiles by strategy.icp_list, strategy.icp_get and strategy.icp_match. No strategy.set_list read exists at HEAD: a strategy set is read by id via strategy.set_get. No canvas block, element or metric is fabricated."
+                "The business-model-canvas artefact is served by strategy.artefact_list and strategy.artefact_get, ICP profiles by strategy.icp_list, strategy.icp_get and strategy.icp_match, and the tenant's strategy sets by strategy.set_list and strategy.set_get. No canvas block, element or metric is fabricated; approving a claim or the brand identity remains a human act outside this screen."
             }
             Self::OperatingModel => {
-                "The target-operating-model artefact is served by strategy.artefact_list and strategy.artefact_get, and ICP profiles by strategy.icp_list, strategy.icp_get and strategy.icp_match. No strategy.set_list read exists at HEAD: a strategy set is read by id via strategy.set_get. No operating-model capability or value stream is fabricated."
+                "The target-operating-model artefact is served by strategy.artefact_list and strategy.artefact_get, ICP profiles by strategy.icp_list, strategy.icp_get and strategy.icp_match, and the tenant's strategy sets by strategy.set_list and strategy.set_get. No operating-model capability or value stream is fabricated; approving a claim or the brand identity remains a human act outside this screen."
             }
             Self::GoToMarket => {
-                "The go-to-market artefact is served by strategy.artefact_list and strategy.artefact_get, ICP profiles by strategy.icp_list, strategy.icp_get and strategy.icp_match, and campaign anchors by campaign.list. No strategy.set_list read exists at HEAD: a strategy set is read by id via strategy.set_get. The GTM plan, cadence and run surfaces live on /marketing; no GTM row is fabricated."
+                "The go-to-market artefact is served by strategy.artefact_list and strategy.artefact_get, ICP profiles by strategy.icp_list, strategy.icp_get and strategy.icp_match, campaign anchors by campaign.list, and the tenant's strategy sets by strategy.set_list and strategy.set_get. The GTM plan, cadence and run surfaces live on /marketing; no GTM row is fabricated and approving a claim or the brand identity remains a human act outside this screen."
             }
         }
     }
@@ -1058,6 +1059,20 @@ fn StrategyRoomView(room: StrategyRoom) -> impl IntoView {
     });
     let models_retry = Callback::new(move |_| models_refresh.update(|count| *count += 1));
 
+    let sets_refresh = RwSignal::new(0_u32);
+    let sets = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = sets_refresh.get();
+        async move {
+            if !ctx.has_action("strategy.set_list") {
+                return Ok(Vec::new());
+            }
+            let client = ctx.client();
+            read_all_rows(&client, "strategy.set_list", json!({ "limit": 100 })).await
+        }
+    });
+    let sets_retry = Callback::new(move |_| sets_refresh.update(|count| *count += 1));
+
     let gtm = room == StrategyRoom::GoToMarket;
 
     view! {
@@ -1076,7 +1091,7 @@ fn StrategyRoomView(room: StrategyRoom) -> impl IntoView {
             <section class="panel" style="margin-top:12px" data-testid="strategy-set-lookup">
                 <div class="ph">
                     <span>"Strategy set"</span>
-                    <span class="muted">"strategy.set_get"</span>
+                    <span class="muted">"strategy.set_list · strategy.set_get"</span>
                 </div>
                 {move || {
                     if !ctx.has_action("strategy.set_get") {
@@ -1090,6 +1105,76 @@ fn StrategyRoomView(room: StrategyRoom) -> impl IntoView {
                     }
                     view! {
                         <div>
+                            {move || {
+                                if !ctx.has_action("strategy.set_list") {
+                                    return view! {
+                                        <p class="muted" data-testid="strategy-sets-absent">
+                                            "strategy.set_list is not in this role's manifest; enter a strategy set id below."
+                                        </p>
+                                    }
+                                    .into_any();
+                                }
+                                view! {
+                                    <div data-testid="strategy-sets">
+                                        {move || match sets.get() {
+                                            None => view! {
+                                                <p class="muted" data-testid="strategy-sets-loading">"Reading the strategy sets…"</p>
+                                            }
+                                            .into_any(),
+                                            Some(Err(error)) => read_error(error, sets_retry, "strategy-sets-error"),
+                                            Some(Ok(items)) if items.is_empty() => view! {
+                                                <div data-testid="strategy-sets-empty">
+                                                    <Empty message="No strategy set exists in this tenant.".to_owned()/>
+                                                </div>
+                                            }
+                                            .into_any(),
+                                            Some(Ok(items)) => view! {
+                                                <div class="tablewrap">
+                                                    <table class="table" data-testid="strategy-sets-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>"Title"</th>
+                                                                <th>"Subject"</th>
+                                                                <th>"Document"</th>
+                                                                <th class="num">"Version"</th>
+                                                                <th></th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {items.iter().map(|row| {
+                                                                let pick_id = field_text(row, "id");
+                                                                view! {
+                                                                    <tr>
+                                                                        <td><strong>{field_text(row, "title")}</strong></td>
+                                                                        <td>{field_text(row, "subject")}</td>
+                                                                        <td class="mono">{field_text(row, "document_id")}</td>
+                                                                        <td class="num">{field_text(row, "version")}</td>
+                                                                        <td>
+                                                                            <button
+                                                                                class="btn small"
+                                                                                data-testid="strategy-set-pick"
+                                                                                on:click=move |_| {
+                                                                                    set_id.set(pick_id.clone());
+                                                                                    last.set(Some(pick_id.clone()));
+                                                                                    run.run(pick_id.clone());
+                                                                                }
+                                                                            >
+                                                                                "Read set"
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                }
+                                                            }).collect_view()}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            }
+                                            .into_any(),
+                                        }}
+                                    </div>
+                                }
+                                .into_any()
+                            }}
                             <div class="filterbar">
                                 <label class="field">
                                     <span>"Strategy set id"</span>

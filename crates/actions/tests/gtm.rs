@@ -2692,3 +2692,249 @@ async fn gtm_measurement_requires_analyse_invocation_provenance() {
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], "gtm_measurement_exists", "{refused}");
 }
+
+/// `gtm.run_step_list` / `gtm.run_step_get` and `gtm.measurement_list` /
+/// `gtm.measurement_get` read the tenant's recorded steps and measurements, refuse unknown
+/// input fields, and never expose another tenant's rows.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn gtm_step_and_measurement_reads_are_paged_scoped_and_closed() {
+    let fx = gtm_fixture(true, true, true).await;
+    let looped = run_full_loop(&fx, "conveyor", false).await;
+    let _seed_b = support::seed(&fx.pg, "dev-b", "bob", "Bob").await;
+
+    let (status, body) = fx
+        .running
+        .invoke(
+            "gtm.run_step_list",
+            TOKEN,
+            json!({"gtm_run_id": looped.run_id, "limit": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "gtm.run_step_list: {body}");
+    let page = output(&body);
+    let items = page["items"].as_array().expect("items");
+    assert_eq!(items.len(), 2, "{page}");
+    assert!(page["next_cursor"].is_string(), "{page}");
+    let step_id = uuid_of(&items[0], "id");
+    assert_eq!(items[0]["run_id"], json!(looped.run_id), "{page}");
+    assert_eq!(items[0]["outcome"], json!("ok"), "{page}");
+
+    let (status, fetched) = fx
+        .running
+        .invoke(
+            "gtm.run_step_get",
+            TOKEN,
+            json!({"run_step_id": step_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "gtm.run_step_get: {fetched}");
+    assert_eq!(output(&fetched)["id"], json!(step_id), "{fetched}");
+    assert_eq!(
+        output(&fetched)["run_id"],
+        json!(looped.run_id),
+        "{fetched}"
+    );
+
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.run_step_get",
+            TOKEN,
+            json!({"run_step_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{refused}");
+
+    // Across runs: the unfiltered page includes the run's steps.
+    let (status, all_body) = fx
+        .running
+        .invoke(
+            "gtm.run_step_list",
+            TOKEN,
+            json!({"limit": 100}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "gtm.run_step_list all: {all_body}");
+    assert!(
+        output(&all_body)["items"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["id"] == json!(step_id))),
+        "{all_body}"
+    );
+
+    // Closed input.
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.run_step_list",
+            TOKEN,
+            json!({"stage": "research"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+
+    // Tenant isolation: tenant B lists nothing and cannot get tenant A's step.
+    let (status, foreign) = fx
+        .running
+        .invoke("gtm.run_step_list", "dev:bob", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "tenant B run_step_list: {foreign}");
+    assert_eq!(output(&foreign)["items"], json!([]), "{foreign}");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.run_step_get",
+            "dev:bob",
+            json!({"run_step_id": step_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{refused}");
+
+    // Measurements for one run reuse the run's recorded rows.
+    let (status, measured) = fx
+        .running
+        .invoke(
+            "gtm.measurement_list",
+            TOKEN,
+            json!({"gtm_run_id": looped.run_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "gtm.measurement_list: {measured}");
+    let measurements = output(&measured)["items"].as_array().expect("items");
+    assert_eq!(measurements.len(), 1, "{measured}");
+    assert_eq!(
+        measurements[0]["id"],
+        json!(looped.measurement_id),
+        "{measured}"
+    );
+    assert_eq!(
+        measurements[0]["campaign_id"],
+        json!(looped.campaign_id),
+        "{measured}"
+    );
+    assert_eq!(
+        measurements[0]["action"],
+        json!("analyse.site"),
+        "{measured}"
+    );
+    assert_eq!(measurements[0]["outcome"], json!("ok"), "{measured}");
+
+    // Tenant-wide list without a run filter.
+    let (status, all_measured) = fx
+        .running
+        .invoke(
+            "gtm.measurement_list",
+            TOKEN,
+            json!({"limit": 50}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "gtm.measurement_list all: {all_measured}");
+    assert!(
+        output(&all_measured)["items"]
+            .as_array()
+            .is_some_and(|rows| rows
+                .iter()
+                .any(|row| row["id"] == json!(looped.measurement_id))),
+        "{all_measured}"
+    );
+
+    let (status, got_measurement) = fx
+        .running
+        .invoke(
+            "gtm.measurement_get",
+            TOKEN,
+            json!({"measurement_id": looped.measurement_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "gtm.measurement_get: {got_measurement}");
+    assert_eq!(
+        output(&got_measurement)["id"],
+        json!(looped.measurement_id),
+        "{got_measurement}"
+    );
+    assert_eq!(
+        output(&got_measurement)["campaign_id"],
+        json!(looped.campaign_id),
+        "{got_measurement}"
+    );
+
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.measurement_get",
+            TOKEN,
+            json!({"measurement_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{refused}");
+
+    // Closed input refuses an invented member.
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.measurement_get",
+            TOKEN,
+            json!({"measurement_id": looped.measurement_id, "metric": {}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+
+    let (status, foreign) = fx
+        .running
+        .invoke(
+            "gtm.measurement_list",
+            "dev:bob",
+            json!({}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "tenant B measurement_list: {foreign}");
+    assert_eq!(output(&foreign)["items"], json!([]), "{foreign}");
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.measurement_get",
+            "dev:bob",
+            json!({"measurement_id": looped.measurement_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{refused}");
+}

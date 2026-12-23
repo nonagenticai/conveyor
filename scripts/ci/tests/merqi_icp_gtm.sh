@@ -315,6 +315,8 @@ def action_problems(text):
             ):
                 if expected not in decl:
                     problems.append(f"{name} declaration must carry {expected}")
+    if 'name = "strategy.set_list"' not in text:
+        problems.append(f"{ACTIONS} must declare the strategy.set_list action")
     closed_inputs = [
         "StrategyIcpSetIn",
         "StrategyIcpGetIn",
@@ -323,6 +325,7 @@ def action_problems(text):
         "StrategyIcpMatchIn",
         "StrategyArtefactSetIn",
         "StrategyArtefactGetIn",
+        "StrategySetListIn",
     ]
     for struct_name in closed_inputs:
         if not has(
@@ -817,6 +820,24 @@ elif TAG == "ICPGTM.2":
                 ACTIONS,
                 "#[serde(deny_unknown_fields)]\npub struct StrategyIcpMatchIn {",
                 "pub struct StrategyIcpMatchIn {",
+            ),
+        ),
+        (
+            "strategy.set_list declaration dropped",
+            "strategy.set_list",
+            replace_in(
+                ACTIONS,
+                'name = "strategy.set_list"',
+                'name = "strategy.set_unknown"',
+            ),
+        ),
+        (
+            "StrategySetListIn input opened",
+            "StrategySetListIn must be a closed input",
+            replace_in(
+                ACTIONS,
+                "#[serde(deny_unknown_fields)]\npub struct StrategySetListIn {",
+                "pub struct StrategySetListIn {",
             ),
         ),
         (

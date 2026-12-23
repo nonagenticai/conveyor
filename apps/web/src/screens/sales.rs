@@ -5,11 +5,11 @@
 //! tenant's evidence-backed ICP profiles (`strategy.icp_list` / `strategy.icp_get`) with a
 //! cross-link to the strategy room, and the record lookup invokes the served get reads
 //! `pipeline.get`, `company.get`, `contact.get`, `contact.links`, `opportunity.get` and
-//! `deal.get` by id (the M3 action family has no list action at HEAD, so the screen offers
-//! honest id lookups rather than inventing a list). Each read is gated by the caller's manifest:
-//! an absent action names itself, an empty result is the empty state, a 5xx is the shared error
-//! panel with a retry, and a 4xx refusal is the server's own sentence verbatim. No fixture row
-//! is rendered.
+//! `deal.get` by id or the served list reads `pipeline.list`, `company.list`, `contact.list`,
+//! `opportunity.list` and `deal.list` for a picker (each list row can then be opened with its
+//! get read). Each read is gated by the caller's manifest: an absent action names itself, an
+//! empty result is the empty state, a 5xx is the shared error panel with a retry, and a 4xx
+//! refusal is the server's own sentence verbatim. No fixture row is rendered.
 
 use leptos::prelude::*;
 use leptos_router::components::A;
@@ -33,12 +33,62 @@ const SALES_LOOKUPS: [(&str, &str, &str); 6] = [
     ("deal.get", "Deal", "deal_id"),
 ];
 
+/// The served list reads the record picker can invoke, with their label and matching get read.
+const SALES_LISTS: [(&str, &str, &str); 5] = [
+    ("pipeline.list", "Pipelines (list)", "pipeline.get"),
+    ("company.list", "Companies (list)", "company.get"),
+    ("contact.list", "Contacts (list)", "contact.get"),
+    (
+        "opportunity.list",
+        "Opportunities (list)",
+        "opportunity.get",
+    ),
+    ("deal.list", "Deals (list)", "deal.get"),
+];
+
 fn lookup_field(action: &str) -> &'static str {
     SALES_LOOKUPS
         .iter()
         .find(|(name, _, _)| *name == action)
         .map(|(_, _, field)| *field)
         .unwrap_or("pipeline_id")
+}
+
+fn list_get_action(action: &str) -> Option<&'static str> {
+    SALES_LISTS
+        .iter()
+        .find(|(name, _, _)| *name == action)
+        .map(|(_, _, get)| *get)
+}
+
+fn list_row_name(row: &Value) -> String {
+    let name = field_text(row, "name");
+    if name == "—" {
+        field_text(row, "title")
+    } else {
+        name
+    }
+}
+
+fn list_row_detail(action: &str, row: &Value) -> String {
+    match action {
+        "pipeline.list" => field_text(row, "status"),
+        "company.list" => field_text(row, "domain"),
+        "contact.list" => field_text(row, "email"),
+        "opportunity.list" => format!(
+            "{} · {} {}",
+            field_text(row, "stage"),
+            field_text(row, "amount_cents"),
+            field_text(row, "currency")
+        ),
+        "deal.list" => format!(
+            "{} · {} {}",
+            field_text(row, "status"),
+            field_text(row, "amount_cents"),
+            field_text(row, "currency")
+        ),
+        _ => field_text(row, "status"),
+    }
 }
 
 async fn load_sdr_policy(ctx: AppCtx) -> Result<Value, ApiError> {
@@ -576,6 +626,12 @@ fn SalesLookupPanel() -> impl IntoView {
         if action.is_empty() {
             return;
         }
+        if list_get_action(&action).is_some() {
+            let input = json!({ "limit": 50 });
+            last.set(Some((action.clone(), input.clone())));
+            run.run((action, input));
+            return;
+        }
         let raw = id_input.get().trim().to_owned();
         if raw.is_empty() {
             busy.set(false);
@@ -605,11 +661,16 @@ fn SalesLookupPanel() -> impl IntoView {
         <section class="panel" style="margin-top:12px" data-testid="sales-lookup">
             <div class="ph">
                 <span>"Sales record lookup"</span>
-                <span class="muted">"pipeline.get · company.get · contact.get · contact.links · opportunity.get · deal.get"</span>
+                <span class="muted">"pipeline.get · pipeline.list · company.list · contact.list · opportunity.list · deal.list · contact.links"</span>
             </div>
             {move || {
                 let mut permitted: Vec<(String, String)> = Vec::new();
                 for (action, label, _) in SALES_LOOKUPS {
+                    if ctx.has_action(action) {
+                        permitted.push((action.to_owned(), label.to_owned()));
+                    }
+                }
+                for (action, label, _) in SALES_LISTS {
                     if ctx.has_action(action) {
                         permitted.push((action.to_owned(), label.to_owned()));
                     }
@@ -679,6 +740,73 @@ fn SalesLookupPanel() -> impl IntoView {
                                     </p>
                                 }
                                 .into_any(),
+                                Some((action, output)) if list_get_action(&action).is_some() => {
+                                    let items = rows(&output);
+                                    if items.is_empty() {
+                                        view! {
+                                            <div data-testid="sales-lookup-empty">
+                                                <Empty message="No matching sales record in this tenant.".to_owned()/>
+                                            </div>
+                                        }
+                                        .into_any()
+                                    } else {
+                                        let open_action = list_get_action(&action).unwrap_or_default().to_owned();
+                                        view! {
+                                            <div class="tablewrap">
+                                                <table class="table" data-testid="sales-list-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>"Id"</th>
+                                                            <th>"Name"</th>
+                                                            <th>"Detail"</th>
+                                                            <th class="num">"Version"</th>
+                                                            <th></th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {items.iter().map(|row| {
+                                                            let row_id = field_text(row, "id");
+                                                            let get_id = row_id.clone();
+                                                            let row_name = list_row_name(row);
+                                                            let row_detail = list_row_detail(&action, row);
+                                                            let row_version = field_text(row, "version");
+                                                            let button_open = open_action.clone();
+                                                            view! {
+                                                                <tr>
+                                                                    <td class="mono">{row_id}</td>
+                                                                    <td><strong>{row_name}</strong></td>
+                                                                    <td>{row_detail}</td>
+                                                                    <td class="num">{row_version}</td>
+                                                                    <td>
+                                                                        {(!open_action.is_empty() && ctx.has_action(&open_action)).then(|| view! {
+                                                                            <button
+                                                                                class="btn small"
+                                                                                data-testid="sales-list-open"
+                                                                                on:click=move |_| {
+                                                                                    let mut body = serde_json::Map::new();
+                                                                                    body.insert(
+                                                                                        lookup_field(&button_open).to_owned(),
+                                                                                        json!(get_id.clone()),
+                                                                                    );
+                                                                                    let input = Value::Object(body);
+                                                                                    last.set(Some((button_open.clone(), input.clone())));
+                                                                                    run.run((button_open.clone(), input));
+                                                                                }
+                                                                            >
+                                                                                "Read record"
+                                                                            </button>
+                                                                        })}
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                        }).collect_view()}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        }
+                                        .into_any()
+                                    }
+                                }
                                 Some((action, output)) if action == "contact.links" => {
                                     let links = rows(&output);
                                     if links.is_empty() {

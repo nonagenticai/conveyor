@@ -49,8 +49,11 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
 - **Local C3 marketing screen (WP-M8, 2026-12-22; live-pending).** `apps/web` now registers
   `/marketing` (`apps/web/src/screens/marketing.rs`, `apps/web/e2e/marketing.spec.ts`
   @verify=C3UI.2) reading `campaign.list`/`campaign.get`, `gtm.plan_list`/`gtm.cadence_list`/
-  `gtm.run_list` and `lead.handover_list`/`lead.qualification_get`/`lead.handover_get` with four
-  states and honest absence panels (no served GTM measurement read exists; no fixture data). The
+  `gtm.run_list`, `gtm.measurement_list`/`gtm.measurement_get`, `sequence.list`/`sequence.get`
+  (with the `sequence.status` write control), `discovery.list`/`discovery.get` and
+  `lead.handover_list`/`lead.qualification_get`/`lead.handover_get` with four states and no
+  fixture data (the former GTM-measurement absence panel is replaced by the served
+  `gtm.measurement_list` / `gtm.measurement_get` read). The
   walk census was re-frozen at 87 routes / 1273 actions (`d3a44baca4`, including the marketing
   walk destination); the local Playwright suite was run in session 27 (full suite pre-merge 640
   passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio

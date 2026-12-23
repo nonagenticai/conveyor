@@ -4,10 +4,11 @@ import { getJson, invoke } from "./helpers";
 
 // Merqi Wave E C3 — the Sales pipeline & SDR destination at `/sales`. Every panel reads a served
 // registry action (`sdr.policy_get`, `lead.handover_list`, the ICP profile reads
-// `strategy.icp_list` / `strategy.icp_get` with a cross-link to the strategy room, and the record
+// `strategy.icp_list` / `strategy.icp_get` with a cross-link to the strategy room, the record
 // lookups `pipeline.get`, `company.get`, `contact.get`, `contact.links`, `opportunity.get`,
-// `deal.get`); the screen renders no fixture row. The four-state cases stub the action reads
-// (never the DOM) and the happy path drives the real actions.
+// `deal.get`, and the list pickers `pipeline.list`, `company.list`, `contact.list`,
+// `opportunity.list`, `deal.list`); the screen renders no fixture row. The four-state cases stub
+// the action reads (never the DOM) and the happy path drives the real actions.
 
 async function stubAction(page: Page, name: string, status: number, body: unknown) {
   await page.route(`**/api/actions/${name}/invocations`, (route) =>
@@ -275,4 +276,51 @@ test("[four-state][refusal] a refused ICP profile read shows the server's senten
   await expect(page.getByTestId("sales-icp-detail-refusal")).toContainText(
     "strategy.icp_get refused: 404: no such ICP profile in this tenant",
   );
+});
+
+test("[four-state][happy] the sales record picker lists through the list reads and opens a row with its get read", async ({
+  page,
+}) => {
+  await stubAction(page, "sdr.policy_get", 200, { output: POLICY_OUTPUT });
+  await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.icp_list", 200, { output: { items: [] } });
+  await stubAction(page, "pipeline.list", 200, {
+    output: {
+      items: [
+        {
+          id: "00000000-0000-0000-0000-0000000000a2",
+          name: "Listed Pipeline",
+          board_id: "00000000-0000-0000-0000-0000000000b2",
+          procedure_key: "sales.m3",
+          stages: ["demo", "pricing", "proposal", "contract", "onboarding"],
+          procedure: [],
+          status: "active",
+          version: 1,
+          created_at: "2026-12-22T00:00:00Z",
+          updated_at: "2026-12-22T00:00:00Z",
+        },
+      ],
+    },
+  });
+  await stubAction(page, "pipeline.get", 200, {
+    output: {
+      id: "00000000-0000-0000-0000-0000000000a2",
+      name: "Listed Pipeline",
+      board_id: "00000000-0000-0000-0000-0000000000b2",
+      procedure_key: "sales.m3",
+      stages: ["demo", "pricing", "proposal", "contract", "onboarding"],
+      procedure: [],
+      status: "active",
+      version: 1,
+      created_at: "2026-12-22T00:00:00Z",
+      updated_at: "2026-12-22T00:00:00Z",
+    },
+  });
+
+  await page.goto("/sales");
+  await page.getByLabel("Sales record action").selectOption("pipeline.list");
+  await page.getByTestId("sales-lookup-read").click();
+  await expect(page.getByTestId("sales-list-table")).toContainText("Listed Pipeline");
+  await page.getByTestId("sales-list-open").click();
+  await expect(page.getByTestId("sales-lookup-detail")).toContainText("Listed Pipeline");
 });

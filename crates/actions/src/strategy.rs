@@ -35,6 +35,7 @@ use crate::views::{Page, PageIn};
 
 const ACTION_SET_CREATE: &str = "strategy.set_create";
 const ACTION_SET_GET: &str = "strategy.set_get";
+const ACTION_SET_LIST: &str = "strategy.set_list";
 const ACTION_CLAIM_ADD: &str = "strategy.claim_add";
 const ACTION_CLAIM_USE: &str = "strategy.claim_use";
 const ACTION_BRAND_IDENTITY_SET: &str = "strategy.brand_identity_set";
@@ -87,6 +88,18 @@ pub struct StrategySetCreateIn {
 pub struct StrategySetGetIn {
     /// The strategy set id.
     pub strategy_set_id: Uuid,
+}
+
+/// `strategy.set_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategySetListIn {
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
 }
 
 /// The resolved source document a claim cites.
@@ -288,6 +301,31 @@ pub struct StrategySetOut {
     pub updated_at: DateTime<Utc>,
 }
 
+/// One strategy set row as `strategy.set_list` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategySetListOut {
+    /// The strategy set id.
+    pub id: Uuid,
+    /// The subject.
+    pub subject: String,
+    /// The display title.
+    pub title: String,
+    /// The governed document.
+    pub document_id: Uuid,
+    /// The governed document's current version.
+    pub document_version: i64,
+    /// The programme anchor, when the set is anchored to a programme.
+    pub programme_id: Option<Uuid>,
+    /// The portfolio anchor, when the set is anchored to a portfolio.
+    pub portfolio_id: Option<Uuid>,
+    /// The set version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
 fn default_object() -> Value {
     json!({})
 }
@@ -441,6 +479,20 @@ struct StrategySetRow {
     icp: Option<Value>,
     personas: Value,
     messaging: Option<Value>,
+    version: i64,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+#[derive(sqlx::FromRow)]
+struct StrategySetListRow {
+    id: Uuid,
+    subject: String,
+    title: String,
+    document_id: Uuid,
+    document_version: i64,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
     version: i64,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
@@ -975,6 +1027,85 @@ async fn strategy_set_get(
     };
     let out = set_out_from_row(row, document_version, claims, brand_identity)?;
     Ok(HandlerOutput::ok(out))
+}
+
+// ── strategy.set_list ────────────────────────────────────────────────────────────────────
+
+/// One page of the tenant's strategy sets, newest first.
+#[crate::action(
+    name = "strategy.set_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_set_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategySetListIn,
+) -> Result<Page<StrategySetListOut>, ActionError> {
+    let action = ACTION_SET_LIST;
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = match input.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let (cursor_at, cursor_id) = match cursor {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    let rows: Vec<StrategySetListRow> = sqlx::query_as(
+        "SELECT s.id, s.subject, s.title, s.document_id, d.version AS document_version,
+                s.programme_id, s.portfolio_id, s.version, s.created_at, s.updated_at
+           FROM strategy_set s
+           JOIN document d ON d.tenant_id = s.tenant_id AND d.id = s.document_id
+          WHERE s.tenant_id = $1
+            AND ($2::timestamptz IS NULL
+                 OR (s.created_at, s.id) < ($2::timestamptz, $3::uuid))
+          ORDER BY s.created_at DESC, s.id DESC
+          LIMIT $4",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(cursor_at)
+    .bind(cursor_id)
+    .bind(limit + 1)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let mut rows = rows;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    let items = rows
+        .into_iter()
+        .map(|row| StrategySetListOut {
+            id: row.id,
+            subject: row.subject,
+            title: row.title,
+            document_id: row.document_id,
+            document_version: row.document_version,
+            programme_id: row.programme_id,
+            portfolio_id: row.portfolio_id,
+            version: row.version,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        })
+        .collect();
+    Ok(Page { items, next_cursor })
 }
 
 // ── strategy.claim_add ───────────────────────────────────────────────────────────────────

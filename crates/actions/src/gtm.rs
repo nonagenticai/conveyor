@@ -563,6 +563,29 @@ pub struct GtmRunListIn {
     pub page: PageIn,
 }
 
+/// `gtm.run_step_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GtmRunStepGetIn {
+    /// The `gtm_run_step` row id.
+    pub run_step_id: Uuid,
+}
+
+/// `gtm.run_step_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GtmRunStepListIn {
+    /// Filter by run, when supplied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gtm_run_id: Option<Uuid>,
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+}
+
 /// `gtm.run_step` input: record one step from a real `action_invocation` row.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct GtmRunStepIn {
@@ -629,6 +652,29 @@ pub struct GtmCampaignCreateIn {
     /// The lead source label; `campaign` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lead_source: Option<String>,
+}
+
+/// `gtm.measurement_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GtmMeasurementGetIn {
+    /// The `gtm_measurement` row id.
+    pub measurement_id: Uuid,
+}
+
+/// `gtm.measurement_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GtmMeasurementListIn {
+    /// Filter by run, when supplied; absent lists every measurement in the tenant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gtm_run_id: Option<Uuid>,
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
 }
 
 /// `gtm.measurement_record` input: the diagnostics measurement closing publish -> proof.
@@ -1417,6 +1463,68 @@ async fn gtm_run_list(
     })
 }
 
+/// Read one recorded GTM loop step.
+#[crate::action(
+    name = "gtm.run_step_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["processes:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn gtm_run_step_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GtmRunStepGetIn,
+) -> Result<HandlerOutput<GtmStepOut>, ActionError> {
+    let action = "gtm.run_step_get";
+    let record = store::gtm::get_step_tx(&mut *tx, ctx.tenant, input.run_step_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such GTM run step"))?;
+    Ok(HandlerOutput::ok(step_out(record)))
+}
+
+/// One page of recorded GTM loop steps, optionally for one run, newest first.
+#[crate::action(
+    name = "gtm.run_step_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["processes:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn gtm_run_step_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GtmRunStepListIn,
+) -> Result<Page<GtmStepOut>, ActionError> {
+    let action = "gtm.run_step_list";
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = page_cursor(input.cursor.as_deref())?;
+    let mut rows =
+        store::gtm::list_steps_page_tx(&mut *tx, ctx.tenant, input.gtm_run_id, cursor, limit + 1)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(step_out).collect(),
+        next_cursor,
+    })
+}
+
 /// Record one loop step from a real, successful `action_invocation` row.
 #[crate::action(
     name = "gtm.run_step",
@@ -2179,4 +2287,77 @@ async fn gtm_measurement_record(
         }
     }
     Ok(HandlerOutput::created(measurement_out(record)))
+}
+
+/// Read one recorded diagnostics measurement.
+#[crate::action(
+    name = "gtm.measurement_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["processes:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn gtm_measurement_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GtmMeasurementGetIn,
+) -> Result<HandlerOutput<GtmMeasurementOut>, ActionError> {
+    let action = "gtm.measurement_get";
+    let record = store::gtm::get_measurement_tx(&mut *tx, ctx.tenant, input.measurement_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such GTM measurement"))?;
+    Ok(HandlerOutput::ok(measurement_out(record)))
+}
+
+/// One page of diagnostics measurements, optionally for one run, in recording order.
+#[crate::action(
+    name = "gtm.measurement_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["processes:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn gtm_measurement_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GtmMeasurementListIn,
+) -> Result<Page<GtmMeasurementOut>, ActionError> {
+    let action = "gtm.measurement_list";
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = page_cursor(input.cursor.as_deref())?;
+    let rows = match input.gtm_run_id {
+        Some(run_id) => store::gtm::list_measurements_tx(&mut *tx, ctx.tenant, run_id)
+            .await
+            .map_err(|error| store_error(error, action))?,
+        None => store::gtm::list_all_measurements_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| store_error(error, action))?,
+    };
+    let mut rows: Vec<_> = rows
+        .into_iter()
+        .filter(|row| match cursor {
+            Some((at, id)) => (row.created_at, row.id) > (at, id),
+            None => true,
+        })
+        .collect();
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.truncate(limit as usize);
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(measurement_out).collect(),
+        next_cursor,
+    })
 }

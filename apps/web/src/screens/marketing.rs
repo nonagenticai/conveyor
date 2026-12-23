@@ -1,11 +1,14 @@
 //! Marketing & GTM — the served campaign, lead and go-to-market engine surfaces.
 //!
 //! Every panel reads a real registry action through the one action client: `campaign.list`,
-//! `gtm.plan_list`, `gtm.cadence_list`, `gtm.run_list` and `lead.handover_list` render the
-//! tenant's pages directly, the record lookup invokes `campaign.get`, `gtm.plan_get`,
-//! `gtm.cadence_get`, `gtm.run_get`, `lead.qualification_get` and `lead.handover_get` by id, and
-//! the GTM measurements panel states the honest absence of a served measurement read action at
-//! HEAD (`gtm.measurement_record` is a write, not a read). The campaign management panel reads a
+//! `gtm.plan_list`, `gtm.cadence_list`, `gtm.run_list`, `lead.handover_list`, `sequence.list` and
+//! `gtm.measurement_list` render the tenant's pages directly, the record lookup invokes
+//! `campaign.get`, `gtm.plan_get`, `gtm.cadence_get`, `gtm.run_get`, `lead.qualification_get`
+//! and `lead.handover_get` by id, the sequences panel reads `sequence.get` and offers the
+//! `sequence.status` transition (a write, refused verbatim by the server), the discovery panel
+//! reads `discovery.list` for a chosen campaign and `discovery.get` for one discovery record,
+//! and the GTM measurements panel reads `gtm.measurement_list` with `gtm.measurement_get` (the
+//! former honest absence of a measurement read is gone). The campaign management panel reads a
 //! selected campaign's lifecycle (`campaign.lifecycle_get`), targets (`campaign.target_list`),
 //! members (`campaign.member_list`), budget (`campaign.budget_get`), usage roll-up
 //! (`campaign.usage_get`), performance reports (`campaign.performance_report_list`) and QC
@@ -24,7 +27,7 @@ use crate::components::{Empty, Planned};
 use crate::screens::merqi_reads::{
     detail_table, field_text, input_value, nested_text, read_error, refusal_text, select_value,
 };
-use crate::screens::v2_data::read_all_rows;
+use crate::screens::v2_data::{read_all_rows, rows};
 use crate::state::AppCtx;
 
 /// The served get reads the record lookup can invoke, with the input field each names.
@@ -61,7 +64,7 @@ pub fn MarketingScreen() -> impl IntoView {
                 <div>
                     <h1 id="marketing-title">"Marketing & GTM"</h1>
                     <p class="muted">
-                        "Campaigns, campaign management (lifecycle, targets, members, budget and usage, performance reports, QC findings), lead handovers and the governed GTM engine (plans, cadences and loop runs), read through the served campaign.*, lead.* and gtm.* actions. Each read is a real action gated by the manifest; no fixture row is rendered."
+                        "Campaigns, campaign management (lifecycle, targets, members, budget and usage, performance reports, QC findings), demand sequences, discovery records, lead handovers and the governed GTM engine (plans, cadences, loop runs and measurements), read through the served campaign.*, sequence.*, discovery.*, lead.* and gtm.* actions. Each read is a real action gated by the manifest; no fixture row is rendered."
                     </p>
                 </div>
             </header>
@@ -71,6 +74,8 @@ pub fn MarketingScreen() -> impl IntoView {
             <GtmCadencesPanel/>
             <GtmRunsPanel/>
             <GtmMeasurementsPanel/>
+            <SequencesPanel/>
+            <DiscoveryPanel/>
             <MarketingHandoversPanel/>
             <MarketingLookupPanel/>
         </section>
@@ -1386,16 +1391,788 @@ fn GtmRunsPanel() -> impl IntoView {
 
 #[component]
 fn GtmMeasurementsPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let data = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        async move {
+            if !ctx.has_action("gtm.measurement_list") {
+                return Ok(Vec::new());
+            }
+            let client = ctx.client();
+            read_all_rows(&client, "gtm.measurement_list", json!({ "limit": 50 })).await
+        }
+    });
+    let retry = Callback::new(move |_| refresh.update(|count| *count += 1));
+
+    let detail_busy = RwSignal::new(false);
+    let detail = RwSignal::new(Option::<Value>::None);
+    let detail_refusal = RwSignal::new(Option::<String>::None);
+    let detail_error = RwSignal::new(Option::<ApiError>::None);
+    let last_id = RwSignal::new(Option::<String>::None);
+
+    let read_measurement = Callback::new(move |id: String| {
+        detail_busy.set(true);
+        detail_refusal.set(None);
+        detail_error.set(None);
+        detail.set(None);
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "gtm.measurement_get",
+                    json!({ "measurement_id": id }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => detail.set(Some(invocation.output)),
+                Err(failure) => {
+                    if crate::screens::merqi_reads::is_refusal(&failure) {
+                        detail_refusal.set(Some(format!(
+                            "gtm.measurement_get refused: {}",
+                            refusal_text(&failure)
+                        )));
+                    } else {
+                        detail_error.set(Some(failure));
+                    }
+                }
+            }
+            detail_busy.set(false);
+        });
+    });
+    let detail_retry = Callback::new(move |_| {
+        if let Some(id) = last_id.get() {
+            read_measurement.run(id);
+        }
+    });
+
     view! {
         <section class="panel" style="margin-top:12px" data-testid="marketing-gtm-measurements">
             <div class="ph">
                 <span>"GTM measurements"</span>
-                <span class="muted">"no read action at HEAD"</span>
+                <span class="muted">"gtm.measurement_list · gtm.measurement_get"</span>
             </div>
-            <Planned
-                title="GTM measurements have no read action at HEAD".to_owned()
-                detail="gtm.measurement_record records a diagnostics measurement from a real analyse.* invocation, but no served gtm measurement list or get action exists at HEAD. This panel states the honest absence and invents no measurement rows.".to_owned()
-            />
+            <p class="muted">
+                "gtm.measurement_record writes a diagnostics measurement from a real analyse.* invocation; this panel reads the recorded rows."
+            </p>
+            {move || {
+                if !ctx.has_action("gtm.measurement_list") {
+                    return view! {
+                        <Planned
+                            title="GTM measurements are not in this role's manifest".to_owned()
+                            detail="gtm.measurement_list is required to read the tenant's diagnostics measurements; no measurement is invented here.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                view! {
+                    <div>
+                        {move || match data.get() {
+                            None => view! {
+                                <p class="muted" data-testid="marketing-gtm-measurements-loading">"Reading the GTM measurements…"</p>
+                            }
+                            .into_any(),
+                            Some(Err(error)) => read_error(error, retry, "marketing-gtm-measurements-error"),
+                            Some(Ok(items)) if items.is_empty() => view! {
+                                <div data-testid="marketing-gtm-measurements-empty">
+                                    <Empty message="No GTM measurement exists in this tenant.".to_owned()/>
+                                </div>
+                            }
+                            .into_any(),
+                            Some(Ok(items)) => view! {
+                                <div class="tablewrap">
+                                    <table class="table" data-testid="marketing-gtm-measurements-table">
+                                        <thead>
+                                            <tr>
+                                                <th>"Action"</th>
+                                                <th>"Campaign"</th>
+                                                <th>"Run"</th>
+                                                <th>"Outcome"</th>
+                                                <th>"Metric"</th>
+                                                <th>"Created"</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {items.iter().map(|row| {
+                                                let open_id = field_text(row, "id");
+                                                view! {
+                                                    <tr>
+                                                        <td><strong>{field_text(row, "action")}</strong></td>
+                                                        <td class="mono">{field_text(row, "campaign_id")}</td>
+                                                        <td class="mono">{field_text(row, "run_id")}</td>
+                                                        <td>{field_text(row, "outcome")}</td>
+                                                        <td class="mono">{field_text(row, "metric")}</td>
+                                                        <td class="muted mono">{field_text(row, "created_at")}</td>
+                                                        <td>
+                                                            {ctx.has_action("gtm.measurement_get").then(|| view! {
+                                                                <button
+                                                                    class="btn small"
+                                                                    data-testid="marketing-measurement-open"
+                                                                    on:click=move |_| {
+                                                                        last_id.set(Some(open_id.clone()));
+                                                                        read_measurement.run(open_id.clone());
+                                                                    }
+                                                                >
+                                                                    "Read measurement"
+                                                                </button>
+                                                            })}
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }).collect_view()}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            .into_any(),
+                        }}
+                        <div data-testid="marketing-measurement-detail-region">
+                            {move || {
+                                if detail_busy.get() {
+                                    return view! {
+                                        <p class="muted" data-testid="marketing-measurement-detail-loading">"Reading the measurement…"</p>
+                                    }
+                                    .into_any();
+                                }
+                                if let Some(failure) = detail_error.get() {
+                                    return read_error(failure, detail_retry, "marketing-measurement-detail-error");
+                                }
+                                if let Some(message) = detail_refusal.get() {
+                                    return view! {
+                                        <p class="notice" role="alert" data-testid="marketing-measurement-detail-refusal">{message}</p>
+                                    }
+                                    .into_any();
+                                }
+                                match detail.get() {
+                                    None => view! {
+                                        <p class="muted" data-testid="marketing-measurement-detail-idle">
+                                            "Choose a measurement and read its record."
+                                        </p>
+                                    }
+                                    .into_any(),
+                                    Some(output) => detail_table(&output, "marketing-measurement-detail"),
+                                }
+                            }}
+                        </div>
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+    }
+}
+
+fn sequence_detail_view(output: &Value) -> AnyView {
+    let steps: Vec<Value> = output
+        .get("steps")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    view! {
+        <div data-testid="marketing-sequence-detail">
+            <dl class="kv">
+                <dt>"Id"</dt>
+                <dd class="mono">{nested_text(output, &["sequence", "id"])}</dd>
+                <dt>"Name"</dt>
+                <dd>{nested_text(output, &["sequence", "name"])}</dd>
+                <dt>"Status"</dt>
+                <dd data-testid="marketing-sequence-status">
+                    {nested_text(output, &["sequence", "status"])}
+                </dd>
+                <dt>"Max steps"</dt>
+                <dd>{nested_text(output, &["sequence", "max_steps"])}</dd>
+                <dt>"Version"</dt>
+                <dd>{nested_text(output, &["sequence", "version"])}</dd>
+            </dl>
+            {if steps.is_empty() {
+                view! {
+                    <div data-testid="marketing-sequence-steps-empty">
+                        <Empty message="No step recorded on this sequence.".to_owned()/>
+                    </div>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <div class="tablewrap">
+                        <table class="table" data-testid="marketing-sequence-steps">
+                            <thead>
+                                <tr>
+                                    <th class="num">"Position"</th>
+                                    <th class="num">"Delay (h)"</th>
+                                    <th>"Kind"</th>
+                                    <th>"Target"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {steps.iter().map(|step| view! {
+                                    <tr>
+                                        <td class="num">{field_text(step, "position")}</td>
+                                        <td class="num">{field_text(step, "delay_hours")}</td>
+                                        <td>{field_text(step, "step_kind")}</td>
+                                        <td class="mono">{field_text(step, "action_name")}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+        </div>
+    }
+    .into_any()
+}
+
+#[component]
+fn SequencesPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let data = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        async move { load_page(ctx, "sequence.list").await }
+    });
+    let retry = Callback::new(move |_| refresh.update(|count| *count += 1));
+
+    let detail_busy = RwSignal::new(false);
+    let detail = RwSignal::new(Option::<Value>::None);
+    let detail_refusal = RwSignal::new(Option::<String>::None);
+    let detail_error = RwSignal::new(Option::<ApiError>::None);
+    let selected_id = RwSignal::new(String::new());
+    let last_read = RwSignal::new(Option::<String>::None);
+
+    let read_sequence = Callback::new(move |id: String| {
+        detail_busy.set(true);
+        detail_refusal.set(None);
+        detail_error.set(None);
+        detail.set(None);
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "sequence.get",
+                    json!({ "sequence_id": id }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => detail.set(Some(invocation.output)),
+                Err(failure) => {
+                    if crate::screens::merqi_reads::is_refusal(&failure) {
+                        detail_refusal.set(Some(format!(
+                            "sequence.get refused: {}",
+                            refusal_text(&failure)
+                        )));
+                    } else {
+                        detail_error.set(Some(failure));
+                    }
+                }
+            }
+            detail_busy.set(false);
+        });
+    });
+    let detail_retry = Callback::new(move |_| {
+        if let Some(id) = last_read.get() {
+            read_sequence.run(id);
+        }
+    });
+
+    let status_target = RwSignal::new("active".to_owned());
+    let status_busy = RwSignal::new(false);
+    let status_notice = RwSignal::new(Option::<String>::None);
+    let status_refusal = RwSignal::new(Option::<String>::None);
+    let status_error = RwSignal::new(Option::<ApiError>::None);
+    let status_last = RwSignal::new(Option::<String>::None);
+
+    let set_status = Callback::new(move |id: String| {
+        let target = status_target.get();
+        status_busy.set(true);
+        status_refusal.set(None);
+        status_error.set(None);
+        status_notice.set(None);
+        status_last.set(Some(id.clone()));
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "sequence.status",
+                    json!({ "sequence_id": id, "status": target }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => {
+                    let status = field_text(&invocation.output, "status");
+                    status_notice.set(Some(format!("sequence.status: sequence is now {status}")));
+                    refresh.update(|count| *count += 1);
+                    let reread = client
+                        .invoke(
+                            "sequence.get",
+                            json!({ "sequence_id": id }),
+                            InvokeOptions::default(),
+                        )
+                        .await;
+                    if let Ok(read) = reread {
+                        detail.set(Some(read.output));
+                    }
+                }
+                Err(failure) => {
+                    if crate::screens::merqi_reads::is_refusal(&failure) {
+                        status_refusal.set(Some(format!(
+                            "sequence.status refused: {}",
+                            refusal_text(&failure)
+                        )));
+                    } else {
+                        status_error.set(Some(failure));
+                    }
+                }
+            }
+            status_busy.set(false);
+        });
+    });
+    let status_retry = Callback::new(move |_| {
+        if let Some(id) = status_last.get() {
+            set_status.run(id);
+        }
+    });
+
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="marketing-sequences">
+            <div class="ph">
+                <span>"Demand sequences"</span>
+                <span class="muted">"sequence.list · sequence.get · sequence.status"</span>
+            </div>
+            {move || {
+                if !ctx.has_action("sequence.list") {
+                    return view! {
+                        <Planned
+                            title="Demand sequences are not in this role's manifest".to_owned()
+                            detail="sequence.list is required to read the tenant's demand sequences; no sequence is invented here.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                view! {
+                    <div>
+                        {move || match data.get() {
+                            None => view! {
+                                <p class="muted" data-testid="marketing-sequences-loading">"Reading the demand sequences…"</p>
+                            }
+                            .into_any(),
+                            Some(Err(error)) => read_error(error, retry, "marketing-sequences-error"),
+                            Some(Ok(items)) if items.is_empty() => view! {
+                                <div data-testid="marketing-sequences-empty">
+                                    <Empty message="No demand sequence exists in this tenant.".to_owned()/>
+                                </div>
+                            }
+                            .into_any(),
+                            Some(Ok(items)) => view! {
+                                <div class="tablewrap">
+                                    <table class="table" data-testid="marketing-sequences-table">
+                                        <thead>
+                                            <tr>
+                                                <th>"Name"</th>
+                                                <th>"Status"</th>
+                                                <th class="num">"Max steps"</th>
+                                                <th class="num">"Version"</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {items.iter().map(|row| {
+                                                let open_id = field_text(row, "id");
+                                                view! {
+                                                    <tr>
+                                                        <td><strong>{field_text(row, "name")}</strong></td>
+                                                        <td>{field_text(row, "status")}</td>
+                                                        <td class="num">{field_text(row, "max_steps")}</td>
+                                                        <td class="num">{field_text(row, "version")}</td>
+                                                        <td>
+                                                            {ctx.has_action("sequence.get").then(|| view! {
+                                                                <button
+                                                                    class="btn small"
+                                                                    data-testid="marketing-sequence-open"
+                                                                    on:click=move |_| {
+                                                                        selected_id.set(open_id.clone());
+                                                                        last_read.set(Some(open_id.clone()));
+                                                                        read_sequence.run(open_id.clone());
+                                                                    }
+                                                                >
+                                                                    "Read sequence"
+                                                                </button>
+                                                            })}
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }).collect_view()}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            .into_any(),
+                        }}
+                        <div data-testid="marketing-sequence-detail-region">
+                            {move || {
+                                if detail_busy.get() {
+                                    return view! {
+                                        <p class="muted" data-testid="marketing-sequence-detail-loading">"Reading the sequence…"</p>
+                                    }
+                                    .into_any();
+                                }
+                                if let Some(failure) = detail_error.get() {
+                                    return read_error(failure, detail_retry, "marketing-sequence-detail-error");
+                                }
+                                if let Some(message) = detail_refusal.get() {
+                                    return view! {
+                                        <p class="notice" role="alert" data-testid="marketing-sequence-detail-refusal">{message}</p>
+                                    }
+                                    .into_any();
+                                }
+                                match detail.get() {
+                                    None => view! {
+                                        <p class="muted" data-testid="marketing-sequence-detail-idle">
+                                            "Choose a sequence and read its ordered steps."
+                                        </p>
+                                    }
+                                    .into_any(),
+                                    Some(output) => sequence_detail_view(&output),
+                                }
+                            }}
+                        </div>
+                        {move || {
+                            if !ctx.has_action("sequence.status") {
+                                return view! {
+                                    <p class="muted" data-testid="marketing-sequence-status-absent">
+                                        "sequence.status is not in this role's manifest; changing a sequence status is a write."
+                                    </p>
+                                }
+                                .into_any();
+                            }
+                            view! {
+                                <div class="filterbar" data-testid="marketing-sequence-status-control">
+                                    <label class="field">
+                                        <span>"Target status"</span>
+                                        <select
+                                            aria-label="Sequence target status"
+                                            prop:value=move || status_target.get()
+                                            on:change=move |event| status_target.set(select_value(&event))
+                                        >
+                                            <option value="active">"active"</option>
+                                            <option value="paused">"paused"</option>
+                                            <option value="archived">"archived"</option>
+                                        </select>
+                                    </label>
+                                    <button
+                                        class="btn"
+                                        data-testid="marketing-sequence-status-set"
+                                        on:click=move |_| {
+                                            let id = selected_id.get();
+                                            if id.is_empty() {
+                                                status_refusal.set(Some("Choose a sequence before changing its status.".to_owned()));
+                                                return;
+                                            }
+                                            set_status.run(id);
+                                        }
+                                    >
+                                        "Change status"
+                                    </button>
+                                </div>
+                            }
+                            .into_any()
+                        }}
+                        {move || {
+                            if status_busy.get() {
+                                return view! {
+                                    <p class="muted" data-testid="marketing-sequence-status-busy">"Changing the sequence status…"</p>
+                                }
+                                .into_any();
+                            }
+                            if let Some(failure) = status_error.get() {
+                                return read_error(failure, status_retry, "marketing-sequence-status-error");
+                            }
+                            if let Some(message) = status_refusal.get() {
+                                return view! {
+                                    <p class="notice" role="alert" data-testid="marketing-sequence-status-refusal">{message}</p>
+                                }
+                                .into_any();
+                            }
+                            if let Some(message) = status_notice.get() {
+                                return view! {
+                                    <p class="muted" data-testid="marketing-sequence-status-notice">{message}</p>
+                                }
+                                .into_any();
+                            }
+                            view! { <span></span> }.into_any()
+                        }}
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+    }
+}
+
+#[component]
+fn DiscoveryPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+
+    let campaign_id = RwSignal::new(String::new());
+    let busy = RwSignal::new(false);
+    let list = RwSignal::new(Option::<Value>::None);
+    let refusal = RwSignal::new(Option::<String>::None);
+    let error = RwSignal::new(Option::<ApiError>::None);
+    let last = RwSignal::new(Option::<String>::None);
+
+    let load = Callback::new(move |id: String| {
+        busy.set(true);
+        refusal.set(None);
+        error.set(None);
+        list.set(None);
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "discovery.list",
+                    json!({ "campaign_id": id, "limit": 50 }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => list.set(Some(invocation.output)),
+                Err(failure) => {
+                    if crate::screens::merqi_reads::is_refusal(&failure) {
+                        refusal.set(Some(format!(
+                            "discovery.list refused: {}",
+                            refusal_text(&failure)
+                        )));
+                    } else {
+                        error.set(Some(failure));
+                    }
+                }
+            }
+            busy.set(false);
+        });
+    });
+    let retry = Callback::new(move |_| {
+        if let Some(id) = last.get() {
+            load.run(id);
+        }
+    });
+
+    let detail_busy = RwSignal::new(false);
+    let detail = RwSignal::new(Option::<Value>::None);
+    let detail_refusal = RwSignal::new(Option::<String>::None);
+    let detail_error = RwSignal::new(Option::<ApiError>::None);
+    let detail_last = RwSignal::new(Option::<(String, String)>::None);
+
+    let read_record = Callback::new(move |(campaign, discovery): (String, String)| {
+        detail_busy.set(true);
+        detail_refusal.set(None);
+        detail_error.set(None);
+        detail.set(None);
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "discovery.get",
+                    json!({ "campaign_id": campaign, "discovery_id": discovery }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => detail.set(Some(invocation.output)),
+                Err(failure) => {
+                    if crate::screens::merqi_reads::is_refusal(&failure) {
+                        detail_refusal.set(Some(format!(
+                            "discovery.get refused: {}",
+                            refusal_text(&failure)
+                        )));
+                    } else {
+                        detail_error.set(Some(failure));
+                    }
+                }
+            }
+            detail_busy.set(false);
+        });
+    });
+    let detail_retry = Callback::new(move |_| {
+        if let Some(pair) = detail_last.get() {
+            read_record.run(pair);
+        }
+    });
+
+    let submit = move |_| {
+        let raw = campaign_id.get().trim().to_owned();
+        if raw.is_empty() {
+            busy.set(false);
+            list.set(None);
+            error.set(None);
+            refusal.set(Some(
+                "Enter the campaign id to list its discovery records.".to_owned(),
+            ));
+            return;
+        }
+        last.set(Some(raw.clone()));
+        load.run(raw);
+    };
+
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="marketing-discovery">
+            <div class="ph">
+                <span>"Discovery records"</span>
+                <span class="muted">"discovery.list · discovery.get"</span>
+            </div>
+            {move || {
+                if !ctx.has_action("discovery.list") {
+                    return view! {
+                        <Planned
+                            title="Discovery records are not in this role's manifest".to_owned()
+                            detail="discovery.list is required to read a campaign's discovery records; no record is invented here.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                view! {
+                    <div>
+                        <div class="filterbar">
+                            <label class="field">
+                                <span>"Campaign id"</span>
+                                <input
+                                    class="inp mono"
+                                    aria-label="Discovery campaign id"
+                                    placeholder="uuid"
+                                    prop:value=move || campaign_id.get()
+                                    on:input=move |event| campaign_id.set(input_value(&event))
+                                />
+                            </label>
+                            <button
+                                class="btn primary"
+                                data-testid="marketing-discovery-read"
+                                on:click=submit
+                            >
+                                "List discovery"
+                            </button>
+                        </div>
+                        {move || {
+                            if busy.get() {
+                                return view! {
+                                    <p class="muted" data-testid="marketing-discovery-loading">"Reading the discovery records…"</p>
+                                }
+                                .into_any();
+                            }
+                            if let Some(failure) = error.get() {
+                                return read_error(failure, retry, "marketing-discovery-error");
+                            }
+                            if let Some(message) = refusal.get() {
+                                return view! {
+                                    <p class="notice" role="alert" data-testid="marketing-discovery-refusal">{message}</p>
+                                }
+                                .into_any();
+                            }
+                            match list.get() {
+                                None => view! {
+                                    <p class="muted" data-testid="marketing-discovery-idle">
+                                        "Enter a campaign id to list its discovery records."
+                                    </p>
+                                }
+                                .into_any(),
+                                Some(output) => {
+                                    let items = rows(&output);
+                                    if items.is_empty() {
+                                        view! {
+                                            <div data-testid="marketing-discovery-empty">
+                                                <Empty message="No discovery record exists for this campaign in this tenant.".to_owned()/>
+                                            </div>
+                                        }
+                                        .into_any()
+                                    } else {
+                                        view! {
+                                            <div class="tablewrap">
+                                                <table class="table" data-testid="marketing-discovery-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>"Discovery"</th>
+                                                            <th>"ICP profile"</th>
+                                                            <th class="num">"Companies"</th>
+                                                            <th class="num">"Contacts"</th>
+                                                            <th>"Created"</th>
+                                                            <th></th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {items.iter().map(|row| {
+                                                            let id_text = field_text(row, "id");
+                                                            let campaign_text = field_text(row, "campaign_id");
+                                                            let open_id = id_text.clone();
+                                                            let campaign = campaign_text.clone();
+                                                            view! {
+                                                                <tr>
+                                                                    <td class="mono">{id_text}</td>
+                                                                    <td class="mono">{field_text(row, "icp_profile_id")}</td>
+                                                                    <td class="num">{field_text(row, "company_count")}</td>
+                                                                    <td class="num">{field_text(row, "contact_count")}</td>
+                                                                    <td class="muted mono">{field_text(row, "created_at")}</td>
+                                                                    <td>
+                                                                        {ctx.has_action("discovery.get").then(|| view! {
+                                                                            <button
+                                                                                class="btn small"
+                                                                                data-testid="marketing-discovery-open"
+                                                                                on:click=move |_| {
+                                                                                    detail_last.set(Some((campaign.clone(), open_id.clone())));
+                                                                                    read_record.run((campaign.clone(), open_id.clone()));
+                                                                                }
+                                                                            >
+                                                                                "Read discovery"
+                                                                            </button>
+                                                                        })}
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                        }).collect_view()}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        }
+                                        .into_any()
+                                    }
+                                }
+                            }
+                        }}
+                        <div data-testid="marketing-discovery-detail-region">
+                            {move || {
+                                if detail_busy.get() {
+                                    return view! {
+                                        <p class="muted" data-testid="marketing-discovery-detail-loading">"Reading the discovery record…"</p>
+                                    }
+                                    .into_any();
+                                }
+                                if let Some(failure) = detail_error.get() {
+                                    return read_error(failure, detail_retry, "marketing-discovery-detail-error");
+                                }
+                                if let Some(message) = detail_refusal.get() {
+                                    return view! {
+                                        <p class="notice" role="alert" data-testid="marketing-discovery-detail-refusal">{message}</p>
+                                    }
+                                    .into_any();
+                                }
+                                match detail.get() {
+                                    None => view! {
+                                        <p class="muted" data-testid="marketing-discovery-detail-idle">
+                                            "Choose a discovery record and read it."
+                                        </p>
+                                    }
+                                    .into_any(),
+                                    Some(output) => detail_table(&output, "marketing-discovery-detail"),
+                                }
+                            }}
+                        </div>
+                    </div>
+                }
+                .into_any()
+            }}
         </section>
     }
 }

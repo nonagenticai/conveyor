@@ -121,6 +121,13 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   `docs/design/data/actions.json` (`contact.link_lead`, `contact.lead_links`), the compiled
   registry and `tests/all.rs` by the integration pass; no live writes, every live clause stays
   `live-pending`, runtime/preflight verdict pending.
+- **Local M3 read build-out (G1, 2026-12-24; live-pending).** `crates/actions/src/sales_pipeline.rs`
+  declares the tenant-scoped list reads `pipeline.list`, `opportunity.list`, `deal.list`,
+  `company.list` and `contact.list` over the 0247 tables and the 0256 `lead_link` /
+  `contact_company_link` relations (`crates/store/src/sales_pipeline.rs` list queries;
+  `crates/actions/tests/sales_pipeline.rs` covers paging, filters, closed inputs and tenant
+  isolation). Locally built source only: no live writes, every live clause `live-pending`,
+  runtime/preflight verdict pending.
 
 ## Sources
 

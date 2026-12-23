@@ -86,22 +86,27 @@ TABLES = [
 ACTIONS = [
     "pipeline.create",
     "pipeline.get",
+    "pipeline.list",
     "company.create",
     "company.get",
+    "company.list",
     "contact.create",
     "contact.get",
+    "contact.list",
     "contact.link_company",
     "contact.link_lead",
     "contact.lead_links",
     "contact.links",
     "opportunity.create",
     "opportunity.get",
+    "opportunity.list",
     "opportunity.advance",
     "opportunity.step_document",
     "opportunity.paid_step",
     "deal.open",
     "deal.close",
     "deal.get",
+    "deal.list",
 ]
 
 SCENARIO_IDS = [f"WVE.2.{n}" for n in range(1, 10)]
@@ -380,6 +385,11 @@ def store_problems(text):
         "pub async fn get_contact_company_link_by_cards_tx",
         "pub async fn attach_step_document_tx",
         "pub async fn mark_step_paid_tx",
+        "pub async fn list_pipelines_tx",
+        "pub async fn list_companies_tx",
+        "pub async fn list_contacts_tx",
+        "pub async fn list_opportunities_tx",
+        "pub async fn list_deals_tx",
     ):
         if needle not in text:
             problems.append(f"{rel}: missing {needle!r}")
@@ -637,6 +647,14 @@ def negative_fixtures(texts, actions):
             "removed licence gate",
             lambda t: t.__setitem__(ACTIONS_REL, t[ACTIONS_REL].replace("licence_get", "licence_absent", 1)),
             "licence",
+        ),
+        (
+            "dropped list read action",
+            lambda t: t.__setitem__(
+                ACTIONS_REL,
+                t[ACTIONS_REL].replace('name = "pipeline.list"', 'name = "pipeline.unknown"', 1),
+            ),
+            "pipeline.list",
         ),
         (
             "invented shipped action token",

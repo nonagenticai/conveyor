@@ -14,24 +14,26 @@
 # negative fixtures and fails closed when a tampered copy is accepted or refused for the wrong
 # reason.
 #
-# @verify=WEBREAD.1 apps/web/src/screens/strategy.rs wires strategy.artefact_list (filtered by
-#                   the room category) / strategy.artefact_get on selection and
-#                   strategy.icp_list / strategy.icp_get / strategy.icp_match, with four-state
-#                   reads (loading / empty / error / refusal), the explicit measured:false
-#                   unmeasured state and no caller-supplied or invented score/metric; the old
-#                   dedicated-action honest absence is gone and the honest note names only the
-#                   read that remains absent (no strategy set list). Negative fixtures (dropped
-#                   action literal, missing category filter, dropped measured:false display,
-#                   restored honest absence, dropped icp_match gate, invented action token,
-#                   static fixture, caller metric key) are refused.
+# @verify=WEBREAD.1 apps/web/src/screens/strategy.rs wires strategy.set_list for the strategy-set
+#                   picker, strategy.artefact_list (filtered by the room category) /
+#                   strategy.artefact_get on selection and strategy.icp_list / strategy.icp_get /
+#                   strategy.icp_match, with four-state reads (loading / empty / error /
+#                   refusal), the explicit measured:false unmeasured state and no caller-supplied
+#                   or invented score/metric; the old dedicated-action honest absence is gone and
+#                   the honest note states the remaining boundary (claim/brand approval stay
+#                   human acts). Negative fixtures (dropped action literal, missing category
+#                   filter, dropped measured:false display, restored honest absence, dropped
+#                   icp_match gate, invented action token, static fixture, caller metric key) are
+#                   refused.
 # @verify=WEBREAD.2 apps/web/src/screens/marketing.rs wires campaign.lifecycle_get,
 #                   campaign.target_list, campaign.member_list, campaign.budget_get,
-#                   campaign.usage_get, campaign.performance_report_list and
-#                   campaign.qc_findings_get, plus pause/resume/close/archive/schedule_set/
+#                   campaign.usage_get, campaign.performance_report_list,
+#                   campaign.qc_findings_get, gtm.measurement_list/get, sequence.list/get/status
+#                   and discovery.list/get, plus pause/resume/close/archive/schedule_set/
 #                   budget_set controls (confirmation prompts on close/archive) with the server
 #                   refusal sentence verbatim and four-state reads; negative fixtures (dropped
-#                   lifecycle/qc literal, dropped refusal handling, dropped pause gate, dropped
-#                   confirm prompt, invented action token, static fixture) are refused.
+#                   lifecycle/qc/sequence literal, dropped refusal handling, dropped pause gate,
+#                   dropped confirm prompt, invented action token, static fixture) are refused.
 # @verify=WEBREAD.3 the three Playwright specs (strategy-rooms, marketing, sales) keep their
 #                   four-state titles, @verify tags and routes, assert the new reads/states and
 #                   name only testids implemented by their screens; the merqi web note states
@@ -72,6 +74,7 @@ DOC_NOTE = "docs/plans/merqi/wave-e/web-console-wiring.md"
 ACTIONS_JSON = "docs/design/data/actions.json"
 
 STRATEGY_ACTIONS = [
+    "strategy.set_list",
     "strategy.set_get",
     "models.list",
     "campaign.list",
@@ -82,6 +85,7 @@ STRATEGY_ACTIONS = [
     "strategy.icp_match",
 ]
 STRATEGY_GATES = [
+    "strategy.set_list",
     "strategy.artefact_list",
     "strategy.artefact_get",
     "strategy.icp_list",
@@ -94,6 +98,12 @@ STRATEGY_CATEGORIES = [
     "go-to-market",
 ]
 STRATEGY_STATES = [
+    "strategy-sets",
+    "strategy-sets-loading",
+    "strategy-sets-empty",
+    "strategy-sets-error",
+    "strategy-sets-table",
+    "strategy-set-pick",
     "strategy-artefacts",
     "strategy-artefacts-loading",
     "strategy-artefacts-empty",
@@ -160,6 +170,13 @@ MARKETING_ACTIONS = [
     "gtm.cadence_get",
     "gtm.run_list",
     "gtm.run_get",
+    "gtm.measurement_list",
+    "gtm.measurement_get",
+    "sequence.list",
+    "sequence.get",
+    "sequence.status",
+    "discovery.list",
+    "discovery.get",
     "lead.handover_list",
     "lead.qualification_get",
     "lead.handover_get",
@@ -211,6 +228,26 @@ MARKETING_STATES = [
     "marketing-qc-unmeasured",
     "marketing-qc-detail",
     "marketing-qc-steps",
+    "marketing-gtm-measurements-loading",
+    "marketing-gtm-measurements-empty",
+    "marketing-gtm-measurements-table",
+    "marketing-measurement-detail",
+    "marketing-sequences",
+    "marketing-sequences-loading",
+    "marketing-sequences-empty",
+    "marketing-sequences-error",
+    "marketing-sequences-table",
+    "marketing-sequence-detail",
+    "marketing-sequence-steps-empty",
+    "marketing-sequence-status-control",
+    "marketing-discovery",
+    "marketing-discovery-idle",
+    "marketing-discovery-loading",
+    "marketing-discovery-error",
+    "marketing-discovery-refusal",
+    "marketing-discovery-empty",
+    "marketing-discovery-table",
+    "marketing-discovery-detail",
     "marketing-management-controls",
     "marketing-control-pause",
     "marketing-control-resume",
@@ -389,9 +426,9 @@ def strategy_problems(t, actions):
             )
     if '"strategy-honest"' not in text:
         problems.append(f"{STRATEGY_REL}: missing strategy-honest panel marker")
-    if "No strategy.set_list read exists" not in text:
+    if "remains a human act outside this screen" not in text:
         problems.append(
-            f"{STRATEGY_REL}: does not state the remaining absent strategy-set list read"
+            f"{STRATEGY_REL}: does not state the honest boundary (claim/brand approval remains a human act)"
         )
     if "is_refusal(" not in text:
         problems.append(f"{STRATEGY_REL}: does not classify refusals via is_refusal(")
@@ -518,6 +555,16 @@ def fixture_mutations(tag):
                 "missing action literal strategy.artefact_list",
             ),
             (
+                "dropped strategy.set_list literal",
+                lambda t: t.__setitem__(
+                    STRATEGY_REL,
+                    t[STRATEGY_REL].replace(
+                        '"strategy.set_list"', '"strategy.set_unknown"'
+                    ),
+                ),
+                "missing action literal strategy.set_list",
+            ),
+            (
                 "missing category filter on artefact_list",
                 lambda t: t.__setitem__(
                     STRATEGY_REL,
@@ -602,6 +649,16 @@ def fixture_mutations(tag):
                     ),
                 ),
                 "missing action literal campaign.qc_findings_get",
+            ),
+            (
+                "dropped sequence.list literal",
+                lambda t: t.__setitem__(
+                    MARKETING_REL,
+                    t[MARKETING_REL].replace(
+                        '"sequence.list"', '"sequence.unknown"'
+                    ),
+                ),
+                "missing action literal sequence.list",
             ),
             (
                 "dropped refusal handling",

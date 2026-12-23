@@ -228,6 +228,21 @@ fn optional_trimmed(raw: Option<String>) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
+fn list_cursor(cursor: Option<&str>) -> Result<Option<(DateTime<Utc>, Uuid)>, ActionError> {
+    match cursor {
+        None => Ok(None),
+        Some(raw) => store::actions::decode_time_cursor(raw)
+            .map(Some)
+            .ok_or_else(|| {
+                invalid(
+                    "cursor",
+                    "invalid_cursor",
+                    "not a cursor this service issued",
+                )
+            }),
+    }
+}
+
 fn object_or_empty(field: &str, raw: Value) -> Result<Value, ActionError> {
     match raw {
         Value::Null => Ok(json!({})),
@@ -514,6 +529,27 @@ pub struct PipelineGetIn {
     pub pipeline_id: Uuid,
 }
 
+/// `pipeline.list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PipelineListIn {
+    /// Only pipelines in this status (`draft | active | archived`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Only pipelines over this board.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub board_id: Option<Uuid>,
+    /// Only pipelines anchored to this campaign.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub campaign_id: Option<Uuid>,
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+}
+
 /// Create one sales pipeline over an existing board.
 #[crate::action(
     name = "pipeline.create",
@@ -623,6 +659,60 @@ async fn pipeline_get(
     Ok(HandlerOutput::ok(pipeline_out(record)))
 }
 
+/// One page of the tenant's sales pipelines, newest first.
+#[crate::action(
+    name = "pipeline.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn pipeline_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PipelineListIn,
+) -> Result<Page<PipelineOut>, ActionError> {
+    let action = "pipeline.list";
+    let status = optional_trimmed(input.status);
+    if let Some(status) = status.as_deref()
+        && !matches!(status, "draft" | "active" | "archived")
+    {
+        return Err(invalid(
+            "status",
+            "invalid_value",
+            "status must be draft, active or archived",
+        ));
+    }
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = list_cursor(input.cursor.as_deref())?;
+    let mut rows = store::sales_pipeline::list_pipelines_tx(
+        &mut *tx,
+        ctx.tenant,
+        status.as_deref(),
+        input.board_id,
+        input.campaign_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(pipeline_out).collect(),
+        next_cursor,
+    })
+}
+
 // ── company.* ─────────────────────────────────────────────────────────────────────────────
 
 /// `company.create` input.
@@ -677,6 +767,21 @@ pub struct CompanyOut {
 pub struct CompanyGetIn {
     /// The company id.
     pub company_id: Uuid,
+}
+
+/// `company.list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CompanyListIn {
+    /// Only companies owned by this user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_id: Option<Uuid>,
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
 }
 
 /// Create a typed company and its `crm_company` card.
@@ -760,6 +865,48 @@ async fn company_get(
     Ok(HandlerOutput::ok(company_out(record)))
 }
 
+/// One page of the tenant's companies, newest first.
+#[crate::action(
+    name = "company.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn company_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CompanyListIn,
+) -> Result<Page<CompanyOut>, ActionError> {
+    let action = "company.list";
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = list_cursor(input.cursor.as_deref())?;
+    let mut rows = store::sales_pipeline::list_companies_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.owner_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(company_out).collect(),
+        next_cursor,
+    })
+}
+
 // ── contact.* ─────────────────────────────────────────────────────────────────────────────
 
 /// `contact.create` input.
@@ -814,6 +961,24 @@ pub struct ContactOut {
 pub struct ContactGetIn {
     /// The contact id.
     pub contact_id: Uuid,
+}
+
+/// `contact.list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContactListIn {
+    /// Only contacts owned by this user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_id: Option<Uuid>,
+    /// Only contacts whose card is linked to this company through `contact_company_link`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub company_id: Option<Uuid>,
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
 }
 
 /// Create a typed contact and its `crm_contact` card.
@@ -909,6 +1074,49 @@ async fn contact_get(
         .map_err(|error| store_error(error, "contact.get"))?
         .ok_or_else(|| ActionError::resource_not_found("such contact"))?;
     Ok(HandlerOutput::ok(contact_out(record)))
+}
+
+/// One page of the tenant's contacts, newest first.
+#[crate::action(
+    name = "contact.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn contact_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ContactListIn,
+) -> Result<Page<ContactOut>, ActionError> {
+    let action = "contact.list";
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = list_cursor(input.cursor.as_deref())?;
+    let mut rows = store::sales_pipeline::list_contacts_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.owner_id,
+        input.company_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(contact_out).collect(),
+        next_cursor,
+    })
 }
 
 /// `contact.link_company` input — the typed contact<->company card relation (gap G5).
@@ -1447,6 +1655,28 @@ pub struct OpportunityGetIn {
     pub opportunity_id: Uuid,
 }
 
+/// `opportunity.list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OpportunityListIn {
+    /// Only opportunities in this pipeline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline_id: Option<Uuid>,
+    /// Only opportunities in this stage (`lead | qualified | demo | pricing | proposal |
+    /// contract | onboarding | won | lost`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<String>,
+    /// Only opportunities owned by this user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_id: Option<Uuid>,
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+}
+
 /// `opportunity.advance` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct OpportunityAdvanceIn {
@@ -1865,6 +2095,78 @@ async fn opportunity_get(
         .map(step_out)
         .collect();
     Ok(HandlerOutput::ok(opportunity_out(record, steps)))
+}
+
+/// One page of the tenant's opportunities with their recorded procedure steps, newest first.
+#[crate::action(
+    name = "opportunity.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn opportunity_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OpportunityListIn,
+) -> Result<Page<OpportunityOut>, ActionError> {
+    let action = "opportunity.list";
+    let stage = optional_trimmed(input.stage);
+    if let Some(stage) = stage.as_deref()
+        && !matches!(
+            stage,
+            "lead"
+                | "qualified"
+                | "demo"
+                | "pricing"
+                | "proposal"
+                | "contract"
+                | "onboarding"
+                | "won"
+                | "lost"
+        )
+    {
+        return Err(invalid(
+            "stage",
+            "invalid_value",
+            "stage must be lead, qualified, demo, pricing, proposal, contract, onboarding, won or lost",
+        ));
+    }
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = list_cursor(input.cursor.as_deref())?;
+    let mut rows = store::sales_pipeline::list_opportunities_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.pipeline_id,
+        stage.as_deref(),
+        input.owner_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    let mut items = Vec::with_capacity(rows.len());
+    for record in rows {
+        let steps = store::sales_pipeline::list_sales_steps_tx(&mut *tx, ctx.tenant, record.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .map(step_out)
+            .collect();
+        items.push(opportunity_out(record, steps));
+    }
+    Ok(Page { items, next_cursor })
 }
 
 /// Advance an opportunity to the next M3 stage.
@@ -2793,6 +3095,27 @@ pub struct DealGetIn {
     pub deal_id: Uuid,
 }
 
+/// `deal.list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DealListIn {
+    /// Only deals in this status (`open | won | lost`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Only the deal opened from this opportunity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opportunity_id: Option<Uuid>,
+    /// Only deals owned by this user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_id: Option<Uuid>,
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+}
+
 /// A commercial deal opened from an opportunity.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct DealOut {
@@ -3112,4 +3435,58 @@ async fn deal_get(
         .map_err(|error| store_error(error, "deal.get"))?
         .ok_or_else(|| ActionError::resource_not_found("such deal"))?;
     Ok(HandlerOutput::ok(deal_out(record)))
+}
+
+/// One page of the tenant's deals, newest first.
+#[crate::action(
+    name = "deal.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn deal_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DealListIn,
+) -> Result<Page<DealOut>, ActionError> {
+    let action = "deal.list";
+    let status = optional_trimmed(input.status);
+    if let Some(status) = status.as_deref()
+        && !matches!(status, "open" | "won" | "lost")
+    {
+        return Err(invalid(
+            "status",
+            "invalid_value",
+            "status must be open, won or lost",
+        ));
+    }
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = list_cursor(input.cursor.as_deref())?;
+    let mut rows = store::sales_pipeline::list_deals_tx(
+        &mut *tx,
+        ctx.tenant,
+        status.as_deref(),
+        input.opportunity_id,
+        input.owner_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(deal_out).collect(),
+        next_cursor,
+    })
 }

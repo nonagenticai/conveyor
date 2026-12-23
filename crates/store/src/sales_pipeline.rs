@@ -654,6 +654,43 @@ pub async fn get_pipeline_tx(
         .await
 }
 
+/// One page of sales pipelines, optionally filtered, newest first.
+pub async fn list_pipelines_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    status: Option<&str>,
+    board_id: Option<Uuid>,
+    campaign_id: Option<Uuid>,
+    after: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<PipelineRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {PIPELINE_COLUMNS} FROM sales_pipeline
+          WHERE tenant_id = $1
+            AND ($2::text IS NULL OR status = $2)
+            AND ($3::uuid IS NULL OR board_id = $3)
+            AND ($4::uuid IS NULL OR campaign_id = $4)
+            AND ($5::timestamptz IS NULL
+                 OR (created_at, id) < ($5::timestamptz, $6::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $7"
+    );
+    let (cursor_at, cursor_id) = match after {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(status)
+        .bind(board_id)
+        .bind(campaign_id)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}
+
 /// Insert one company row.
 pub async fn insert_company_tx(
     conn: &mut PgConnection,
@@ -692,6 +729,37 @@ pub async fn get_company_tx(
         .await
 }
 
+/// One page of companies, optionally filtered, newest first.
+pub async fn list_companies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    owner_id: Option<Uuid>,
+    after: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CompanyRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {COMPANY_COLUMNS} FROM company
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR owner_id = $2)
+            AND ($3::timestamptz IS NULL
+                 OR (created_at, id) < ($3::timestamptz, $4::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    let (cursor_at, cursor_id) = match after {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(owner_id)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}
+
 /// Insert one contact row.
 pub async fn insert_contact_tx(
     conn: &mut PgConnection,
@@ -727,6 +795,49 @@ pub async fn get_contact_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .fetch_optional(&mut *conn)
+        .await
+}
+
+/// One page of contacts, optionally filtered by owner and by the company the contact's card is
+/// linked to through `contact_company_link`, newest first.
+pub async fn list_contacts_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    owner_id: Option<Uuid>,
+    company_id: Option<Uuid>,
+    after: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<ContactRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {CONTACT_COLUMNS} FROM contact
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR owner_id = $2)
+            AND ($3::uuid IS NULL OR EXISTS (
+                SELECT 1
+                  FROM contact_company_link l
+                  JOIN company co
+                    ON co.tenant_id = l.tenant_id AND co.card_id = l.company_card_id
+                 WHERE l.tenant_id = contact.tenant_id
+                   AND l.contact_card_id = contact.card_id
+                   AND co.id = $3
+            ))
+            AND ($4::timestamptz IS NULL
+                 OR (created_at, id) < ($4::timestamptz, $5::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $6"
+    );
+    let (cursor_at, cursor_id) = match after {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(owner_id)
+        .bind(company_id)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
         .await
 }
 
@@ -982,6 +1093,43 @@ pub async fn get_opportunity_tx(
         .await
 }
 
+/// One page of opportunities, optionally filtered, newest first.
+pub async fn list_opportunities_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    pipeline_id: Option<Uuid>,
+    stage: Option<&str>,
+    owner_id: Option<Uuid>,
+    after: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<OpportunityRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {OPPORTUNITY_COLUMNS} FROM opportunity
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR pipeline_id = $2)
+            AND ($3::text IS NULL OR stage = $3)
+            AND ($4::uuid IS NULL OR owner_id = $4)
+            AND ($5::timestamptz IS NULL
+                 OR (created_at, id) < ($5::timestamptz, $6::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $7"
+    );
+    let (cursor_at, cursor_id) = match after {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(pipeline_id)
+        .bind(stage)
+        .bind(owner_id)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}
+
 /// Read the opportunity of a card, when the card has one.
 pub async fn get_opportunity_by_card_tx(
     conn: &mut PgConnection,
@@ -1059,6 +1207,43 @@ pub async fn get_deal_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .fetch_optional(&mut *conn)
+        .await
+}
+
+/// One page of deals, optionally filtered, newest first.
+pub async fn list_deals_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    status: Option<&str>,
+    opportunity_id: Option<Uuid>,
+    owner_id: Option<Uuid>,
+    after: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<DealRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {DEAL_COLUMNS} FROM deal
+          WHERE tenant_id = $1
+            AND ($2::text IS NULL OR status = $2)
+            AND ($3::uuid IS NULL OR opportunity_id = $3)
+            AND ($4::uuid IS NULL OR owner_id = $4)
+            AND ($5::timestamptz IS NULL
+                 OR (created_at, id) < ($5::timestamptz, $6::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $7"
+    );
+    let (cursor_at, cursor_id) = match after {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(status)
+        .bind(opportunity_id)
+        .bind(owner_id)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
         .await
 }
 

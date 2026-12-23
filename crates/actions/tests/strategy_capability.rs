@@ -1158,3 +1158,107 @@ async fn request_publish_succeeds_when_approved() {
         "the request emits exactly one document.publish_requested"
     );
 }
+
+/// @verify=M8-SET-LIST `strategy.set_list` pages the tenant's sets newest first, refuses unknown
+/// input fields and bad cursors, and never shows another tenant's sets.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn strategy_set_list_pages_and_scopes_tenant() {
+    let pg = support::Pg::fresh().await;
+    let _seeded_a = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let _seeded_b = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let running = support::Running::start(&pg).await;
+
+    let first = create_set(&running, TOKEN, "conveyor", "First strategy set").await;
+    let second = create_set(&running, TOKEN, "conveyor", "Second strategy set").await;
+    let first_id = first["id"].as_str().expect("first set id").to_owned();
+    let second_id = second["id"].as_str().expect("second set id").to_owned();
+
+    let (status, page_body) = running
+        .invoke(
+            "strategy.set_list",
+            TOKEN,
+            json!({"limit": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.set_list: {page_body}");
+    let page = output(&page_body);
+    let items = page["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1, "{page}");
+    assert!(
+        page["next_cursor"].is_string(),
+        "a second page cursor is returned: {page}"
+    );
+    assert!(items[0]["document_version"].is_i64(), "{page}");
+    let cursor = page["next_cursor"].as_str().expect("cursor").to_owned();
+
+    let (status, second_page_body) = running
+        .invoke(
+            "strategy.set_list",
+            TOKEN,
+            json!({"limit": 1, "cursor": cursor}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.set_list page 2: {second_page_body}");
+    let second_items = output(&second_page_body)["items"]
+        .as_array()
+        .expect("items")
+        .clone();
+    assert_eq!(second_items.len(), 1, "{second_page_body}");
+    assert_ne!(second_items[0]["id"], items[0]["id"], "pages do not repeat");
+    let seen = [first_id, second_id];
+    assert!(
+        seen.contains(
+            &second_items[0]["id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned()
+        )
+    );
+
+    // Tenant B sees no tenant A sets.
+    let (status, foreign_body) = running
+        .invoke("strategy.set_list", "dev:bob", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "tenant B strategy.set_list: {foreign_body}");
+    assert_eq!(output(&foreign_body)["items"], json!([]), "{foreign_body}");
+
+    // The input is closed: an unknown field is refused 422 unknown_field.
+    let (status, refused) = running
+        .invoke(
+            "strategy.set_list",
+            TOKEN,
+            json!({"subject": "conveyor"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    let errors = refused["errors"].as_array().expect("errors");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error["field"] == json!("subject")
+                && error["code"] == json!("unknown_field")),
+        "unknown field refused: {refused}"
+    );
+
+    // A cursor this service did not issue is refused 422.
+    let (status, refused) = running
+        .invoke(
+            "strategy.set_list",
+            TOKEN,
+            json!({"cursor": "not-a-cursor"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+}

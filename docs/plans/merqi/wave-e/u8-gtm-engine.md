@@ -57,7 +57,11 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   `gtm.run_fail`, `gtm.campaign_create`, `gtm.measurement_record`) in
   `docs/design/data/actions.json`; wiring in `crates/actions/src/lib.rs`,
   `crates/store/src/lib.rs`, `crates/store/src/migrate.rs` and `crates/actions/tests/all.rs`.
-  The engine is local source only: no live run is claimed.
+  The local G1 read build-out adds the tenant-scoped read actions `gtm.run_step_get`,
+  `gtm.run_step_list`, `gtm.measurement_get` and `gtm.measurement_list` over the same
+  `gtm_run_step` / `gtm_measurement` tables (store getters and paged list queries in
+  `crates/store/src/gtm.rs`, exercised in `crates/actions/tests/gtm.rs`). The engine is local
+  source only: no live run is claimed.
 
 ## What is absent or designed
 
@@ -274,7 +278,7 @@ database row was written.
 | Migration | `migrations/0249_gtm_engine.sql` — `gtm_plan`, `gtm_cadence`, `gtm_run`, `gtm_run_step`, `gtm_measurement`; ENABLE + FORCE RLS and `tenant_isolation` on every table; tenant-composite plan anchors and `gtm_run` cadence/run FKs; canonical `procedure_key = 'gtm.loop'`; one measurement per `(tenant_id, action_invocation_id)`; no sales stage; expand-only / forward-only |
 | Seed template | `seed/content-produce-procedures.json` — `procedures` row `gtm.loop`, seven computed steps in canonical stage order (`strategy`, `research`, `content_plan`, `placement`, `demand`, `handover`, `diagnostics`), installed per tenant as a published SOP and matching published process by the look-up-first content-procedure seed |
 | Store | `crates/store/src/gtm.rs` — tenant-bound plan, cadence, run, step, invocation-proof and measurement queries; `strategy_set_approval_tx` mirrors the canonical strategy approval holds |
-| Actions | `crates/actions/src/gtm.rs` — `gtm.plan_create`, `gtm.plan_get`, `gtm.plan_list`, `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`, `gtm.run_start`, `gtm.run_get`, `gtm.run_list`, `gtm.run_step`, `gtm.run_complete`, `gtm.run_fail`, `gtm.campaign_create`, `gtm.measurement_record`; `gtm.plan_create` and `gtm.run_start` refuse an unapproved set before any write |
+| Actions | `crates/actions/src/gtm.rs` — `gtm.plan_create`, `gtm.plan_get`, `gtm.plan_list`, `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`, `gtm.run_start`, `gtm.run_get`, `gtm.run_list`, `gtm.run_step`, `gtm.run_complete`, `gtm.run_fail`, `gtm.campaign_create`, `gtm.measurement_record`, plus the tenant-scoped read actions `gtm.run_step_get`, `gtm.run_step_list`, `gtm.measurement_get`, `gtm.measurement_list`; `gtm.plan_create` and `gtm.run_start` refuse an unapproved set before any write |
 | Tests | `crates/actions/tests/gtm.rs` — source-complete WVE.7.1–WVE.7.8 tests including approval-holds drift and cross-run duplicate measurement (runtime pending preflight) |
 | Harness | `scripts/ci/tests/merqi_wave_e_gtm.sh` — offline static checks + negative fixtures, `ok: WVE.7.<n>` |
 | Wiring (landed `d89a876a4b`) | `pub mod gtm;` in actions and store `lib.rs`; `migrate.rs` ledger `(249, "gtm engine")`; `tests/all.rs` `#[path = "gtm.rs"] mod gtm;`; registry mirrors (`actions.json`, `registry.rs`, `parity_http_mcp.rs`, `crates/api/src/lib.rs`) |
@@ -395,7 +399,7 @@ Feature: the GTM engine runs a governed strategy-to-proof loop on existing conve
 
 | Criterion | Evidence |
 |---|---|
-| Independent | Lands as its own migration 0249, store/action modules, tests and harness; wiring of `pub mod gtm;` and mirrors is named as pending main-thread work |
+| Independent | Lands as its own migration 0249, store/action modules, tests and harness; the `pub mod gtm;` wiring and mirrors are landed (session 21 integration; local build only, live clauses live-pending) |
 | Negotiable | Outcome fixed by WVE.7.1–WVE.7.8; implementation settled as a governed loop over existing strategy/research/analyse/produce/site/blog/lead/campaign actions with no second registry, procedure store or CRM |
 | Valuable | One governed strategy → campaign → measurement loop for conveyor's own GTM (tenant A), reusable by client tenants, with ruling 26 boundary and no Python port |
 | Estimable | Baseline is the shipped strategy/campaign/lead/procedure/run primitives; files, tables, actions and local acceptance commands are named above |
