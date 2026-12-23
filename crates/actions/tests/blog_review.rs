@@ -1184,3 +1184,386 @@ async fn dossier_merge_attaches_capture_status_and_date() {
     assert!(note.contains("capture_status=design"), "{note}");
     assert!(note.contains("capture_date=2026-12-02"), "{note}");
 }
+
+/// The live B-023 legacy dossier: `imai-gemba-kaizen` carries repository-path claim sections
+/// plus the captured external lean.org URL, and one leaking open question.
+const LIVE_REVIEW_DOSSIER: &str = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+rqs = ["RQ-8:supports"]
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
+
+[[source.claim]]
+text = "The conveyor's presence system is a computed read derived from run and lease state."
+kind = "secondary"
+sections = "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
+stable_id = "c11d8be919a96"
+
+[[source.claim]]
+text = "Presence is published on a tenant-wide SSE topic on every run transition."
+kind = "secondary"
+sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
+stable_id = "c084f1164bd56"
+
+[[artefact]]
+claim = "c11d8be919a96"
+kind = "repo_path"
+ref = "docs/design/GEMBA-WALK-PRESENCE.md"
+date = "2026-12-19"
+
+[[open_question]]
+text = "The SPEC_V2.md §4.7 computed queues section was truncated in the document read and could not be fully verified for its specific content about visual management alignment with Gemba Kaizen principles."
+"#;
+
+fn live_review_sections() -> conveyor_blog::ArticleSections {
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes AI work visible on its boards without asking.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The stream publishes presence events on every run transition.".to_owned(),
+    );
+    beats.insert(
+        "evidence".to_owned(),
+        "The evidence available today is a design record.".to_owned(),
+    );
+    conveyor_blog::ArticleSections {
+        order: vec![
+            "claim".to_owned(),
+            "mechanism".to_owned(),
+            "evidence".to_owned(),
+        ],
+        beats,
+    }
+}
+
+/// `@verify=B023REV.1`, `@verify=B023REV.2` — a repository-path claim with a captured external
+/// URL gives the fixer the URL locator (never a `§` derived from the repository path), the URL
+/// citation satisfies the ledger, and a legacy source with only repository-path claims fails fast
+/// with `dossier_source_misattributed` instead of looping the fixer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn repo_path_claim_citation_guidance_and_fail_fast() {
+    let fixture = fixture().await;
+    let sections = live_review_sections();
+    let check = json!({
+        "slug": "visual-management-visible-without-asking",
+        "ok": false,
+        "findings": [{
+            "rule": "sources.declared_not_cited",
+            "level": "error",
+            "slug": "visual-management-visible-without-asking",
+            "message": "lists 'imai-gemba-kaizen' in sources: but never cites it (a book list is not a citation)"
+        }],
+        "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+    });
+    let target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {"row": "transfer", "verdict": "pass", "quote": "The stream publishes presence events.", "reason": "pass"},
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": {},
+            "dossier_toml": LIVE_REVIEW_DOSSIER
+        }),
+    )
+    .await
+    .expect("the repository-path citation advice derives");
+    assert_eq!(target.status, 200, "{}", target.body);
+    assert_eq!(target.body["output"]["beat"], json!("evidence"));
+    let reason = target.body["output"]["reason"]
+        .as_str()
+        .expect("target reason");
+    assert!(
+        reason.contains("repository-path") && reason.contains("never write a § heading citation"),
+        "the target forbids a section citation derived from the repository path: {reason}"
+    );
+    assert!(
+        reason.contains(
+            "{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}"
+        ),
+        "the target names the captured external URL locator: {reason}"
+    );
+
+    // The capture URL citation is accepted by the ledger while the old § citation stays refused.
+    let declared: std::collections::BTreeSet<String> =
+        ["imai-gemba-kaizen".to_owned()].into_iter().collect();
+    let sources_toml = "[imai-gemba-kaizen]\nkind = \"secondary\"\nform = \"book\"\n";
+    let vocabulary_sources = std::collections::BTreeSet::new();
+    let vocabulary_metadata = std::collections::BTreeMap::new();
+    let cited = "<main><p>The stream publishes presences <span class=\"cite\">(imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/)</span>.</p></main>";
+    let accepted = conveyor_blog::ledger::check_dossier(&conveyor_blog::ledger::LedgerInput {
+        slug: "visual-management-visible-without-asking",
+        research_path: "research/visual-management-visible-without-asking.toml",
+        article_source: cited,
+        dossier_toml: LIVE_REVIEW_DOSSIER,
+        declared_sources: &declared,
+        sources_toml: Some(sources_toml),
+        vocabulary_sources: &vocabulary_sources,
+        vocabulary_metadata: &vocabulary_metadata,
+    });
+    assert!(
+        accepted.is_empty(),
+        "the captured external URL citation is accepted: {accepted:?}"
+    );
+    let section_cited = "<main><p>The stream publishes presences <span class=\"cite\">(imai-gemba-kaizen, §1 Presence)</span>.</p></main>";
+    let refused = conveyor_blog::ledger::check_dossier(&conveyor_blog::ledger::LedgerInput {
+        slug: "visual-management-visible-without-asking",
+        research_path: "research/visual-management-visible-without-asking.toml",
+        article_source: section_cited,
+        dossier_toml: LIVE_REVIEW_DOSSIER,
+        declared_sources: &declared,
+        sources_toml: Some(sources_toml),
+        vocabulary_sources: &vocabulary_sources,
+        vocabulary_metadata: &vocabulary_metadata,
+    });
+    assert!(
+        refused
+            .iter()
+            .any(|finding| finding.rule == "sources.cited_not_declared"),
+        "a § citation derived from a repository-path section is still refused: {refused:?}"
+    );
+
+    // A legacy source with only repository-path claims and no captured external locator fails
+    // fast instead of sending the fixer an impossible citation repair.
+    let repo_only = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+
+[[source.claim]]
+text = "The conveyor's presence system is a computed read derived from run and lease state."
+kind = "secondary"
+sections = "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"
+stable_id = "c11d8be919a96"
+"#;
+    let fail_fast = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {"row": "transfer", "verdict": "pass", "quote": "The stream publishes presence events.", "reason": "pass"},
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {
+                "slug": "visual-management-visible-without-asking",
+                "ok": false,
+                "findings": [{
+                    "rule": "sources.declared_not_cited",
+                    "level": "error",
+                    "slug": "visual-management-visible-without-asking",
+                    "message": "lists 'imai-gemba-kaizen' in sources: but never cites it (a book list is not a citation)"
+                }],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections,
+            "beat_slices": {},
+            "dossier_toml": repo_only
+        }),
+    )
+    .await
+    .expect_err("a repository-path-only source fails fast");
+    assert_eq!(fail_fast.status, 422, "{fail_fast:?}");
+    assert_eq!(
+        fail_fast.code, "dossier_source_misattributed",
+        "{fail_fast:?}"
+    );
+    assert!(
+        fail_fast.detail.contains("imai-gemba-kaizen")
+            && fail_fast
+                .detail
+                .contains("docs/design/GEMBA-WALK-PRESENCE.md"),
+        "the refusal names the source and repository path: {}",
+        fail_fast.detail
+    );
+}
+
+/// `@verify=B023REV.4` — a frozen-manifest evidence/RQ failure fails fast with
+/// `contract_evidence_incoherence`, while a generic evidence-row failure and a citation-row
+/// failure still derive the evidence beat for the fixer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn manifest_frozen_evidence_failure_fails_fast() {
+    let fixture = fixture().await;
+    let sections = live_review_sections();
+    let incoherent = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The evidence available today is a design record, not a measurement.",
+                "reason": "manifest evidence demonstrated and RQ-8 supports are incoherent with the design-only article"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": {}
+        }),
+    )
+    .await
+    .expect_err("frozen manifest incoherence fails fast");
+    assert_eq!(incoherent.status, 422, "{incoherent:?}");
+    assert_eq!(
+        incoherent.code, "contract_evidence_incoherence",
+        "{incoherent:?}"
+    );
+    assert!(
+        incoherent.detail.contains("demonstrated")
+            && incoherent.detail.contains("RQ-8")
+            && incoherent
+                .detail
+                .contains("design record, not a measurement"),
+        "the contract error names the frozen manifest fields and the editor quote: {}",
+        incoherent.detail
+    );
+
+    // The existing generic row-6 failure with no manifest wording still derives the beat.
+    let generic = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The evidence available today is a design record, not a measurement.",
+                "reason": "row 6 is unmet"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": {}
+        }),
+    )
+    .await
+    .expect("a generic row-6 failure still derives a beat");
+    assert_eq!(generic.body["output"]["beat"], json!("evidence"));
+
+    // A citation row-evidence failure still derives the evidence beat for the fixer.
+    let citation = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The evidence available today is a design record.",
+                "reason": "missing citation for imai-gemba-kaizen"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections,
+            "beat_slices": {}
+        }),
+    )
+    .await
+    .expect("a row-evidence citation failure still derives the evidence beat");
+    assert_eq!(citation.body["output"]["beat"], json!("evidence"));
+}
+
+/// `@verify=B023REV.5` — a leaking dossier open question fails fast with
+/// `dossier_process_leak`; a process-leak article sentence with a clean dossier still targets
+/// its containing beat and names `process_leak`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_process_leak_fails_fast_and_clean_dossier_targets_beat() {
+    let fixture = fixture().await;
+    let sections = live_review_sections();
+    let leaking = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "process_leak",
+                "verdict": "fail",
+                "quote": "The open question remains unverified due to document truncation.",
+                "reason": "process commentary in the prose"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": {},
+            "dossier_toml": LIVE_REVIEW_DOSSIER
+        }),
+    )
+    .await
+    .expect_err("a leaking dossier open question fails fast");
+    assert_eq!(leaking.status, 422, "{leaking:?}");
+    assert_eq!(leaking.code, "dossier_process_leak", "{leaking:?}");
+    assert!(
+        leaking.detail.contains("SPEC_V2.md") && leaking.detail.contains("truncat"),
+        "the refusal names the leaking dossier text and label: {}",
+        leaking.detail
+    );
+
+    // A clean dossier: the article prose leak still targets its containing mechanism beat.
+    let clean_dossier = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+
+[[source]]
+id = "imai-gemba-kaizen"
+
+[[source.claim]]
+text = "Presence is a computed read."
+chapters = "ch. 1"
+pages = "pp. 1-2"
+"#;
+    let mechanism_slice =
+        "[meta]\nslug = \"target\"\ntitle = \"slice mechanism\"\n\n[[source]]\nid = \"s\"\n";
+    let created = call(
+        &fixture,
+        "documents.compose",
+        json!({"title": "slice mechanism", "body": mechanism_slice}),
+    )
+    .await
+    .expect("the mechanism slice is stored");
+    let slice_id = created.body["output"]["id"]
+        .as_str()
+        .expect("slice id")
+        .to_owned();
+    let mut beat_slices = std::collections::BTreeMap::new();
+    beat_slices.insert("mechanism".to_owned(), slice_id);
+    let clean = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {"row": "transfer", "verdict": "pass", "quote": "The stream publishes presence events.", "reason": "pass"},
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "The stream publishes presence events on every run transition.",
+                    "reason": "process_leak: document truncation"
+                }],
+                "resolved": 1
+            },
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": clean_dossier
+        }),
+    )
+    .await
+    .expect("a clean dossier keeps the article-prose target");
+    assert_eq!(clean.body["output"]["beat"], json!("mechanism"));
+    assert_eq!(clean.body["output"]["source"], json!("convergence"));
+    assert!(
+        clean.body["output"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("process_leak")),
+        "the target reason names process_leak: {}",
+        clean.body
+    );
+}

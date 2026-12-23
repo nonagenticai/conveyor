@@ -72,6 +72,7 @@ fn converge(
     let input = ReviewConvergeIn {
         sentences,
         verdicts,
+        cleared: Vec::new(),
     };
     let first = review_converge(&input);
     let second = review_converge(&input);
@@ -223,5 +224,60 @@ fn only_unresolved_sentences_carry_verdicts() {
             .count(),
         1,
         "one unresolved sentence needs one verifier"
+    );
+}
+
+/// B023REV.6 (actions side) — a cleared unchanged sentence is carried without consuming a new
+/// verdict, a changed sentence is planned and verified, and a previous failure is not carried.
+#[test]
+fn converge_reuses_cleared_sentences_and_reverifies_changed() {
+    let a = unresolved(1);
+    let b = unresolved(2);
+    let carried = review_converge(&ReviewConvergeIn {
+        sentences: vec![a.clone(), b.clone()],
+        verdicts: vec![verdict(&b.text, "fail", "no dated artefact")],
+        cleared: vec![a.text.clone()],
+    });
+    assert!(!carried.ok, "the previously failed sentence still fails");
+    assert_eq!(carried.failing.len(), 1);
+    assert_eq!(carried.failing[0].sentence, b.text);
+    assert_eq!(
+        carried.resolved, 1,
+        "the unchanged cleared sentence resolves"
+    );
+    assert_eq!(carried.cleared, vec![a.text.clone()]);
+
+    // A changed sentence is not in the cleared set: it consumes a fresh verdict and both clear.
+    let b_changed = unresolved(3);
+    let fixed = review_converge(&ReviewConvergeIn {
+        sentences: vec![a.clone(), b_changed.clone()],
+        verdicts: vec![verdict(
+            &b_changed.text,
+            "pass",
+            "a dated artefact supports it",
+        )],
+        cleared: vec![a.text.clone()],
+    });
+    assert!(fixed.ok, "{:?}", fixed.failing);
+    assert_eq!(fixed.resolved, 2);
+    assert!(
+        fixed.cleared.contains(&a.text) && fixed.cleared.contains(&b_changed.text),
+        "the cleared union carries both: {:?}",
+        fixed.cleared
+    );
+
+    // A sentence changed away and back is only carried if the prior convergence cleared that
+    // exact text; with a different cleared set it must be verified again.
+    let changed_back = review_converge(&ReviewConvergeIn {
+        sentences: vec![a.clone(), b.clone()],
+        verdicts: Vec::new(),
+        cleared: vec![b.text.clone()],
+    });
+    assert!(!changed_back.ok, "an unverified sentence cannot pass");
+    assert_eq!(changed_back.failing.len(), 1);
+    assert_eq!(changed_back.failing[0].sentence, a.text);
+    assert_eq!(
+        changed_back.failing[0].reason,
+        "no verdict was recorded for this sentence"
     );
 }

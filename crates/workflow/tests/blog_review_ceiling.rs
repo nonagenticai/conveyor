@@ -28,7 +28,10 @@ fn unresolved(count: usize) -> Vec<SentenceMapping> {
 #[test]
 fn review_plan_accepts_a_full_origins_article() {
     let sentences = unresolved(55);
-    let plan = review_plan(&ReviewPlanIn { sentences });
+    let plan = review_plan(&ReviewPlanIn {
+        sentences,
+        cleared: Vec::new(),
+    });
     match plan {
         ReviewPlanResult::Plan { items, count } => {
             assert_eq!(count, 55, "all 55 sentences are planned in one run");
@@ -47,12 +50,14 @@ fn review_plan_refuses_above_ceiling_and_seed_matches() {
     assert!(cap >= 55, "the ceiling fits a legitimate origins article");
     match review_plan(&ReviewPlanIn {
         sentences: unresolved(cap),
+        cleared: Vec::new(),
     }) {
         ReviewPlanResult::Plan { count, .. } => assert_eq!(count, cap),
         other => panic!("exactly the ceiling is a plan: {other:?}"),
     }
     let overflow = review_plan(&ReviewPlanIn {
         sentences: unresolved(cap + 2),
+        cleared: Vec::new(),
     });
     match overflow {
         ReviewPlanResult::NeedsSplit { sentences } => {
