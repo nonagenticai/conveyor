@@ -1,6 +1,6 @@
 -- 0275_architecture_standard_diagram_types.sql — WP-2 / WP-3 seeds (2026-12-23): the seventeen
 -- missing standard `artifact_type` rows required to complete the five UML diagram families, the
--- thirteen ArchiMate 3.2 standard viewpoints recorded as explicit GAP by the 2025–2026 viewpoint
+-- thirteen ArchiMate 3.2 standard viewpoints recorded as explicit GAP by the 2026 viewpoint
 -- catalogue, and the two Preliminary ADM types decided by the owner on 2026-12-23.
 --
 -- A. The two remaining UML diagram families: `component_diagram` and `package_diagram`. The

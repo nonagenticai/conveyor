@@ -630,8 +630,8 @@ fn standard_viewpoint_catalogue_is_complete_and_matrix_legal() {
         if concepts.is_empty() {
             problems.push(format!("{id}: lists no allowed concepts"));
         }
-        for concept in concepts {
-            if !ELEMENT_KINDS.iter().any(|element| element.kind == concept) {
+        for concept in &concepts {
+            if !ELEMENT_KINDS.iter().any(|element| element.kind == *concept) {
                 problems.push(format!(
                     "{id}: allowed concept `{concept}` is not a profile element kind"
                 ));
@@ -669,6 +669,26 @@ fn standard_viewpoint_catalogue_is_complete_and_matrix_legal() {
             problems.push(format!(
                 "{id}: edge cell carries no edges and does not state the profile-matrix rule"
             ));
+        }
+        // Every edge endpoint of an authored standard row must be one of that view's registry
+        // allowed concepts. The one documented exception is `layered`: the ArchiMate 3.2
+        // registry `allowed_concepts` lists only `grouping` and `junction`, while its authored
+        // edge rows are the Layered viewpoint's cross-layer relationships (application, business,
+        // data and technology endpoints across layers).
+        if edge.contains("-[") && id != "layered" {
+            let (edges, parse_problems) = parse_edges(edge);
+            for problem in parse_problems {
+                problems.push(format!("{id}: {problem}"));
+            }
+            for parsed in edges {
+                for token in parsed.sources.iter().chain(parsed.targets.iter()) {
+                    if !concepts.contains(&token.as_str()) {
+                        problems.push(format!(
+                            "{id}: edge endpoint `{token}` is not in the registry allowed concepts {concepts:?}"
+                        ));
+                    }
+                }
+            }
         }
     }
     for row in &rows {

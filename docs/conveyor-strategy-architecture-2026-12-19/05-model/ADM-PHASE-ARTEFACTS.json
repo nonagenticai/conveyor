@@ -542,7 +542,7 @@
       },
       {
         "id": "ADM-D-GAP-02",
-        "text": "Application/Technology and System/Technology matrices and the Platform Decomposition, Processing, Environments and Locations diagrams: closed 2026-12-22 — application_technology_matrix, system_technology_matrix, platform_decomposition, processing and environments_locations are seeded artifact_type rows (migration 0246, d/hld, non-mandatory); the TOGAF standard names Environments and Locations as one diagram.",
+        "text": "Application/Technology and System/Technology matrices and the Platform Decomposition, Processing, Environments and Locations diagrams: closed 2026-12-22 — application_technology_matrix, system_technology_matrix, platform_decomposition, processing and environments_locations are seeded artifact_type rows (migration 0274, d/hld, non-mandatory); the TOGAF standard names Environments and Locations as one diagram.",
         "source": "docs/SPEC_V2.md §8.1; crates/store/src/architecture.rs seed_standard_tx"
       },
       {
@@ -4508,7 +4508,7 @@
       {
         "id": "ADM-B-GAP-03",
         "scenario": "ADMC.6",
-        "text": "Business-layer view bindings business_footprint, functional_decomposition and value_stream_stages: closed 2026-12-22 — recorded from the existing authored DRAFT CONVEYOR-STRATEGY bindings: artefacts/business_footprint.json (view-business-footprint) and artefacts/actor_role_process.json (view-actor-role-process, bound as business_footprint), artefacts/functional_decomposition.json (view-functional-decomposition) and artefacts/value_stream_stages.json (view-value-stream-process); migration 0243 creates the three artifact_type rows and all five model views are bound; prepared package content only, no live row, publish or approval claimed.",
+        "text": "Business-layer view bindings business_footprint, functional_decomposition and value_stream_stages: closed 2026-12-22 — recorded from the existing authored DRAFT CONVEYOR-STRATEGY bindings: artefacts/business_footprint.json (view-business-footprint) and artefacts/actor_role_process.json (view-actor-role-process, bound as business_footprint), artefacts/functional_decomposition.json (view-functional-decomposition) and artefacts/value_stream_stages.json (view-value-stream-process); migration 0271 creates the three artifact_type rows and all five model views are bound; prepared package content only, no live row, publish or approval claimed.",
         "source": "docs/architecture/conveyor-strategy/manifest.json; docs/architecture/conveyor-strategy/README.md; docs/architecture/conveyor-strategy/artefacts/business_footprint.json; docs/architecture/conveyor-strategy/artefacts/actor_role_process.json; docs/architecture/conveyor-strategy/artefacts/functional_decomposition.json; docs/architecture/conveyor-strategy/artefacts/value_stream_stages.json; migrations/0271_phase_b_business_artifact_types.sql"
       },
       {
@@ -4616,7 +4616,7 @@
             "content_change": "catalogue entry removed (295 tables)",
             "doc_spec_change": "SPEC §8.2/D79 already amended; framework_targets.rs, seed/output-standard.json concept business_capability, safe_work_items.rs and check-data-architecture.py re-pointed",
             "acceptance_check": "migration apply; check-data-architecture --check; framework_targets test + output-standard concept check; rollback plan backward_compatible=false",
-            "status": "sequenced in 03 §6 phase 4; landing id 0245 (see MIG-07); rollback plan docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json",
+            "status": "sequenced in 03 §6 phase 4; landing id 0273 (see MIG-07); rollback plan docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json",
             "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; migrations/0274_phase_d_technology_artifact_types.sql",
             "description": "0228 DROP business_capability; catalogue entry removed (295 tables)"
           }
@@ -4725,8 +4725,8 @@
             "file": "migrations/0268_capability_domain_vocabulary.sql",
             "unit": "C-U1 (absorbs DU2)",
             "name": "capability domain vocabulary",
-            "description": "Migration migrations/0268_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (268, capability domain vocabulary); renumbered from 0232 and then 0240",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (268, capability domain vocabulary); renumbered from 0232 and then 0240",
+            "description": "Migration migrations/0268_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (268, capability domain vocabulary); renumbered from 0232 then 0240 to 0268 at the 2026-12-23 merge",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (268, capability domain vocabulary); renumbered from 0232 then 0240 to 0268 at the 2026-12-23 merge",
             "source": "migrations/0268_capability_domain_vocabulary.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -4741,8 +4741,8 @@
             "file": "migrations/0269_waiver_review_calendar.sql",
             "unit": "conveyor#3153",
             "name": "waiver review calendar",
-            "description": "Migration migrations/0269_waiver_review_calendar.sql (conveyor#3153): present in migrations/ and pinned in the migrate.rs vector as (269, waiver review calendar); renumbered from 0235 and then 0241",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (269, waiver review calendar); renumbered from 0235 and then 0241",
+            "description": "Migration migrations/0269_waiver_review_calendar.sql (conveyor#3153): present in migrations/ and pinned in the migrate.rs vector as (269, waiver review calendar); renumbered from 0235 then 0241 to 0269 at the 2026-12-23 merge",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (269, waiver review calendar); renumbered from 0235 then 0241 to 0269 at the 2026-12-23 merge",
             "source": "migrations/0269_waiver_review_calendar.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -4757,8 +4757,8 @@
             "file": "migrations/0270_strategy_architecture_join.sql",
             "unit": "C-U4 (absorbs DU1)",
             "name": "strategy architecture join",
-            "description": "Migration migrations/0270_strategy_architecture_join.sql (C-U4 (absorbs DU1)): present in migrations/ and pinned in the migrate.rs vector as (270, strategy architecture join); renumbered from planned 0226 then 0239 to 0242",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (270, strategy architecture join); renumbered from planned 0226 then 0239 to 0242",
+            "description": "Migration migrations/0270_strategy_architecture_join.sql (C-U4 (absorbs DU1)): present in migrations/ and pinned in the migrate.rs vector as (270, strategy architecture join); renumbered from planned 0226 then 0239 to 0242 and to 0270 at the 2026-12-23 merge",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (270, strategy architecture join); renumbered from planned 0226 then 0239 to 0242 and to 0270 at the 2026-12-23 merge",
             "source": "migrations/0270_strategy_architecture_join.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -4789,8 +4789,8 @@
             "file": "migrations/0272_waiver_review_calendar_tenant_fk.sql",
             "unit": "#3339 WFK.1–WFK.2",
             "name": "waiver review calendar tenant fk",
-            "description": "Migration migrations/0272_waiver_review_calendar_tenant_fk.sql (#3339 WFK.1–WFK.2): present in migrations/ and pinned in the migrate.rs vector as (272, waiver review calendar tenant fk); renumbered from planned 0240",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (272, waiver review calendar tenant fk); renumbered from planned 0240",
+            "description": "Migration migrations/0272_waiver_review_calendar_tenant_fk.sql (#3339 WFK.1–WFK.2): present in migrations/ and pinned in the migrate.rs vector as (272, waiver review calendar tenant fk); renumbered from planned 0240 then 0244 and to 0272 at the 2026-12-23 merge",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (272, waiver review calendar tenant fk); renumbered from planned 0240 then 0244 and to 0272 at the 2026-12-23 merge",
             "source": "migrations/0272_waiver_review_calendar_tenant_fk.sql; crates/store/src/migrate.rs",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -4805,8 +4805,8 @@
             "file": "migrations/0273_drop_business_capability.sql",
             "unit": "DU4 / R-15",
             "name": "drop business capability",
-            "description": "Migration migrations/0273_drop_business_capability.sql (DU4 / R-15): present in migrations/ and pinned in the migrate.rs vector as (273, drop business capability); renumbered at pickup from planned 0228; not executed",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (273, drop business capability); renumbered at pickup from planned 0228; not executed",
+            "description": "Migration migrations/0273_drop_business_capability.sql (DU4 / R-15): present in migrations/ and pinned in the migrate.rs vector as (273, drop business capability); renumbered at pickup from planned 0228 then 0245 and to 0273 at the 2026-12-23 merge; not executed",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (273, drop business capability); renumbered at pickup from planned 0228 then 0245 and to 0273 at the 2026-12-23 merge; not executed",
             "source": "migrations/0273_drop_business_capability.sql; crates/store/src/migrate.rs; migrations/README.md",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -4821,8 +4821,8 @@
             "file": "migrations/0274_phase_d_technology_artifact_types.sql",
             "unit": "#3157 follow-up (session 18)",
             "name": "phase d technology artifact types",
-            "description": "Migration migrations/0274_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (274, phase d technology artifact types); Phase D artifact_type seeding migration, superseded as highest committed migration first by 0257_locale_catalog.sql and now by 0274_phase_d_technology_artifact_types.sql (269 committed migration files at HEAD 6b56c67aa7)",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (274, phase d technology artifact types); Phase D artifact_type seeding migration, superseded as highest committed migration first by 0257_locale_catalog.sql and now by 0274_phase_d_technology_artifact_types.sql (269 committed migration files at HEAD 6b56c67aa7)",
+            "description": "Migration migrations/0274_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (274, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 at the 2026-12-23 merge; the highest committed migration at HEAD 6b56c67aa7 (269 committed migration files, vector ends 274; next free 0275)",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (274, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 at the 2026-12-23 merge; the highest committed migration at HEAD 6b56c67aa7 (269 committed migration files, vector ends 274; next free 0275)",
             "source": "migrations/0274_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -5603,7 +5603,7 @@
       "notes": [
         "The live profile conveyor-software-delivery v3 is status adopted, adopted_at 2026-11-19T07:50:26.220655Z, board_decision_id 01a1f2c8-e26f-79ce-a082-5526648a47c5; the package adds no profile row and no approval (ADM-P-GAP-06 covers what stays live-pending).",
         "The receipt's artifact_requirements carries entries for a, b, c, d and preliminary only; e, f, g and h have no entry in the receipt (recorded as ADM-P-GAP-06); no requirement set is invented for them.",
-        "The 2026-12-10 receipt profile_get.standard reads 36 rows because it predates class_diagram/sequence_diagram (migration 0168); the 47-row standard is seed_standard_tx (docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1).",
+        "The 2026-12-10 receipt profile_get.standard reads 36 rows because it predates class_diagram/sequence_diagram (migration 0168); the 64-row standard is seed_standard_tx (docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1).",
         "phase_requirements lists the seeded mandatory set from seed_standard_tx per phase/plateau beside the receipt's artifact_requirements; the receipt requirement equals the seeded mandatory set for preliminary, a, b, c and d, and is empty for e, f, g and h."
       ],
       "package_prepared": [
@@ -5619,7 +5619,7 @@
         },
         {
           "item": "artifact_requirements",
-          "content": "per-phase seeded mandatory set summary (seed_standard_tx, 47 rows) compared with the receipt; e, f, g, h are absent from the receipt's artifact_requirements",
+          "content": "per-phase seeded mandatory set summary (seed_standard_tx, 64 rows) compared with the receipt; e, f, g, h are absent from the receipt's artifact_requirements",
           "state": "prepared comparison; no new profile row"
         }
       ],
@@ -5673,7 +5673,7 @@
         {
           "id": "TERM-07",
           "term": "artifact_type",
-          "definition": "The standard of seeded artefact types (per tenant): key, name, artifact_kind, phase_code, plateau, mandatory and position; 47 rows in seed_standard_tx.",
+          "definition": "The standard of seeded artefact types (per tenant): key, name, artifact_kind, phase_code, plateau, mandatory and position; 64 rows in seed_standard_tx.",
           "quote": "The standard is `artifact_type`, seeded per tenant",
           "source": "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1"
         },
@@ -6475,7 +6475,7 @@
         },
         {
           "name": "Governance, compliance, contracts, waivers",
-          "state": "BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0241/0244",
+          "state": "BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0269/0272",
           "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
         },
         {
@@ -6520,7 +6520,7 @@
       {
         "id": "ADM-P-GAP-06",
         "scenario": "ADMC.5",
-        "text": "Live profile coverage for phases e, f, g, h and the 47-row standard: open — live-pending. The live profile conveyor-software-delivery v3 receipt (2026-12-10) carries artifact_requirements for a, b, c, d and preliminary only (no e, f, g, h entry) and its profile_get.standard reads 36 rows because it predates migration 0168 and the later 0243/0246 additions; the committed standard is 47 rows in seed_standard_tx. Live act: a Board-adopted architecture.profile_tailor version recording the e/f/g/h requirement sets and a profile_get read-back of the 47-row standard; no new profile row is claimed.",
+        "text": "Live profile coverage for phases e, f, g, h and the 64-row standard: open — live-pending. The live profile conveyor-software-delivery v3 receipt (2026-12-10) carries artifact_requirements for a, b, c, d and preliminary only (no e, f, g, h entry) and its profile_get.standard reads 36 rows because it predates migration 0168 and the later 0271/0274/0275 additions; the committed standard is 64 rows in seed_standard_tx. Live act: a Board-adopted architecture.profile_tailor version recording the e/f/g/h requirement sets and a profile_get read-back of the 64-row standard; no new profile row is claimed.",
         "source": "docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1; crates/store/src/architecture.rs seed_standard_tx; migrations/0054_architecture.sql"
       },
       {

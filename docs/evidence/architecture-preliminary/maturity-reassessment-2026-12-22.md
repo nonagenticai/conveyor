@@ -22,6 +22,14 @@ proposes a dated re-assessment from committed repository evidence only and does 
 **Recording is live-pending via `architecture.maturity_assess`; the assessor proposes and never
 signs** — the Board decides whether the proposed scores are adopted and recorded.
 
+**Update note (2026-12-23).** Migration `0275_architecture_standard_diagram_types.sql` added 17
+standard `artifact_type` rows (2 UML diagram types, 13 ArchiMate 3.2 viewpoint diagrams and 2
+Preliminary catalogs, all `chart_extent` NULL), moving the seeded standard from 47 to 64 rows.
+On the same date `ADM-C-GAP-06` was closed locally by the organisation-context conceptual
+description in `docs/design/architecture/data-architecture.md` §3.11 (a documentation change, no
+live act), so the 53-row ADM gap register now reads 33 closed / 20 live-pending; the static
+harness `scripts/ci/tests/arch_maturity_reassessment.sh` MATR.1 checks both facts.
+
 | Field | Value |
 |---|---|
 | Proposed assessment date | 2026-12-22 (prepared proposal; not recorded) |
@@ -47,7 +55,7 @@ prepared, Board-pending proposal. Every proposed score is an integer 0–5 on th
 | `business_linkage` | Business linkage | 2 | 3 | Strategy model explicitly links goals, COA realization edges, stakeholder/constraint influence and capabilities; business adoption is not live-proven. |
 | `senior_management` | Senior-management involvement | 3 | 3 | Owner decisions on 2026-12-19 and 2026-12-22 plus the live Board and tranche 17; no new involvement measurement, so 3 holds. |
 | `operating_unit_participation` | Operating-unit participation | 1 | 2 | Responsibilities assigned across six bound architecture roles and two capability packs; procedures unpublished and live re-seed pending (Stage 1 = 2). |
-| `architecture_communication` | Architecture communication | 2 | 3 | Artefact standard, 47 seeded types and the repository are built with 941 live artefacts recorded; new-artefact publication is live-pending. |
+| `architecture_communication` | Architecture communication | 2 | 3 | Artefact standard, 64 seeded types and the repository are built with 941 live artefacts recorded; new-artefact publication is live-pending. |
 | `it_security` | IT security | 3 | 3 | No new IT-security role or assessment evidence in the buildout; baseline 3 carried forward, not re-measured live. |
 | `architecture_governance` | Architecture governance | 2 | 3 | Governance baseline, live Board, four contract kinds and 175 reviews; 100/153 contracts unreviewed and waiver/Design Board live-pending. |
 | `investment_strategy` | IT investment and acquisition strategy | 2 | 2 | Delivery compliance gate and plateau/RCDA artefacts exist, but 100/153 contracts unreviewed, benefits live-pending and no investment strategy evidence. |
@@ -139,9 +147,11 @@ evidence is cited by its committed path, not as a probe run here.
   the Motivation/Strategy model is 143 elements / 263 relationships / 4 views (`ADM-PHASES.md`
   §1.4; session 19).
 - **Standards, baseline and target.** `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md`
-  (artefact taxonomy and mandatory metadata), 47 seeded `artifact_type` rows
+  (artefact taxonomy and mandatory metadata), 64 seeded `artifact_type` rows
   (`crates/store/src/architecture.rs:722-726` `seed_standard_tx`; migration
-  `0274_phase_d_technology_artifact_types.sql` adds the six Phase D types), PF-1 v5 principles
+  `0274_phase_d_technology_artifact_types.sql` adds the six Phase D types and
+  `0275_architecture_standard_diagram_types.sql` adds 17 diagram and Preliminary types),
+  PF-1 v5 principles
   `AP-01…AP-33` adopted 2026-12-19 (`docs/architecture/principles/catalogue.v5.json`; the
   committed 2026-12-22 read-only journal records 33 matching live entries,
   `docs/evidence/architecture-buildout/live-reads-2026-12-22/journal.md` §1), and the
@@ -232,7 +242,7 @@ evidence is cited by its committed path, not as a probe run here.
 ### 3.6 `architecture_communication` — proposed 3 (baseline 2)
 
 - **Artefact standard and repository.** The artefact taxonomy and mandatory metadata standard are
-  authored (`artifact-taxonomy-and-metadata.md`); 47 seeded `artifact_type` rows
+  authored (`artifact-taxonomy-and-metadata.md`); 64 seeded `artifact_type` rows
   (`crates/store/src/architecture.rs:722-726`; migration 0274); the repository actions
   `architecture.artifacts_create|get|update|list|entries|links|link|approve|supersede|retire|delete`,
   `architecture.types_create` and `architecture.repository_search` are declared within the 45
@@ -376,14 +386,14 @@ input; the Board/authorised caller decides and records; the assessor never signs
 | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`maturity_list`, `profile_get`, `skills_list`) | recorded 2026-11-19 baseline scores, stage, duplicate assessment ids |
 | `docs/evidence/t9-live/README.md` ART.16; `docs/evidence/t9-live/duplicate-group-20261210T194219Z.json` | duplicate maturity group defect and measured duplicate state |
 | `crates/domain/src/architecture.rs` `MATURITY_DIMENSIONS` (`:45-55`) | the nine-key vocabulary |
-| `migrations/0054_architecture.sql:309-335`; `migrations/0267_skill_assessment_links.sql`; `migrations/0269_waiver_review_calendar.sql`; `migrations/0272_waiver_review_calendar_tenant_fk.sql`; `migrations/0274_phase_d_technology_artifact_types.sql` | maturity schema, skill links, review calendar, Phase D artifact types |
+| `migrations/0054_architecture.sql:309-335`; `migrations/0267_skill_assessment_links.sql`; `migrations/0269_waiver_review_calendar.sql`; `migrations/0272_waiver_review_calendar_tenant_fk.sql`; `migrations/0274_phase_d_technology_artifact_types.sql`; `migrations/0275_architecture_standard_diagram_types.sql` | maturity schema, skill links, review calendar, Phase D artifact types, 2026-12-23 standard diagram types |
 | `crates/actions/src/architecture.rs` (`architecture.*` 45 actions; `architecture.maturity_assess`, `maturity_plan`, `maturity_list`, `assessments_remove`) | governance and maturity action surface |
-| `crates/store/src/architecture.rs:722-726` `seed_standard_tx` (47 `artifact_type` rows) | seeded artefact standard |
+| `crates/store/src/architecture.rs:722-726` `seed_standard_tx` (64 `artifact_type` rows) | seeded artefact standard |
 | `docs/plans/architecture/architecture-roles-and-capabilities.md` §1–§6 | six specialised roles, two capability packs, LMA-AS-1/CMA-AS-1, what is not claimed |
 | `docs/plans/procedures/architecture-and-pm-procedures.md`; `line-management-architecture-procedures.md`; `change-management-architecture-procedures.md` | 20 procedure drafts (PR-ARCH-01…14, PR-LMA-01…03, PR-CMA-01…03) |
 | `seed/organisation.json`; `seed/role-dispositions.json`; `seed/role-agents.json` | active architecture jobs, dispositions (21 bound / 5 governance-only / 12 standby), role texts |
 | `crates/domain/src/profile/archimate.rs`; `scripts/ci/tests/archimate_profile_full.sh`; `docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/README.md` | 61 kinds, 11 relationships, 671 matrix rows / 11,443 triples, cross-check PASS |
-| `docs/architecture/conveyor-technology/models/technology_hld.archimate.json`; `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` §1.4–§1.8, §5; `ADM-PHASE-ARTEFACTS.json`; `scripts/ci/tests/arch_technology_model.sh` | Phase D model (37/17/3), three views, ADM A/C/D/E/F/G/H and Preliminary authored content, 53 gap rows (32 closed / 21 live-pending) |
+| `docs/architecture/conveyor-technology/models/technology_hld.archimate.json`; `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` §1.4–§1.8, §5; `ADM-PHASE-ARTEFACTS.json`; `scripts/ci/tests/arch_technology_model.sh` | Phase D model (37/17/3), three views, ADM A/C/D/E/F/G/H and Preliminary authored content, 53 gap rows (33 closed / 20 live-pending) |
 | `docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json`; `docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md` | Motivation/Strategy model (143/263/4) with 17 COA realization, 11 stakeholder influence, 8 constraint influence and 15 requirement edges |
 | `docs/plans/architecture-buildout/STATE.md` sessions 17–19; `docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md` §1–§5; `docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md` | buildout record: role activation, profile completion, legacy re-author, ADM gap closure, verified counts |
 | `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md` §1 | recorded 2026-12-22 read-only measurement: 153 contracts, 175 reviews, 53 covered, 100 uncovered, 0 waivers |

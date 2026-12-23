@@ -87,7 +87,7 @@
         "axis_b": "",
         "value": {
           "term": "artifact_type",
-          "definition": "The standard of seeded artefact types (per tenant): key, name, artifact_kind, phase_code, plateau, mandatory and position; 47 rows in seed_standard_tx.",
+          "definition": "The standard of seeded artefact types (per tenant): key, name, artifact_kind, phase_code, plateau, mandatory and position; 64 rows in seed_standard_tx.",
           "quote": "The standard is `artifact_type`, seeded per tenant",
           "source": "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1"
         },

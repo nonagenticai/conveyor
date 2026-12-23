@@ -816,8 +816,9 @@ DATA=(
   # — studio roadmap static scenarios (REM.2, ROADMAP-DOC, M8-PLAN, ROADMAP-ROWS; the live and
   # public-studio ones need a token/network), the offline studio claim-record checks (P1.1, P1.2,
   # P4.1, P5.1, P5.2; the v2/browser ones run in SURFACES via check-v2.cjs), derived-data currency
-  # (STUD.1–3), DB-truth remainder DBT.4 (DBT.2 is left unwired: its migration-counter
-  # expectation is stale) and tranche-17 activation (T17ACT.1–3). All static/offline.
+  # (STUD.1–3), DB-truth remainder DBT.4 and DBT.2 (now wired: its migration-counter
+  # expectation matches the current ledger) and tranche-17 activation (T17ACT.1–3). All
+  # static/offline.
   "bash scripts/ci/tests/studio_roadmap.sh REM.2"
   "bash scripts/ci/tests/studio_roadmap.sh ROADMAP-DOC"
   "bash scripts/ci/tests/studio_roadmap.sh M8-PLAN"

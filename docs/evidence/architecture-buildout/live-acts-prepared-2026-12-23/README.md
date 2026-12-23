@@ -121,4 +121,3 @@ bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.2
 Static checks only: every JSON parses, every `action` is declared in `docs/design/data/actions.json`,
 every `status` is `live-pending`, no approval/owner field carries a value, and this README names all
 21 gap ids and every payload file. Nothing in this pack was executed against a live tenant.
-

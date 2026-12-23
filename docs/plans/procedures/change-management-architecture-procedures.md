@@ -99,13 +99,13 @@ enabler intake and the programme architecture contract set-up.
 | id | **CMA-AS-1** |
 | owner | programme architect (contract chain, compliance, waiver) and solution architect (design artefacts, ADRs, runway enablers) propose; Board/owner approves |
 | scope | programme and project architecture artefacts inside the change machine (MSP/SAFe) |
-| seed rows | the 47 `artifact_type` rows (`crates/store/src/architecture.rs` `seed_standard_tx`); the four contract kinds; the `adr-register` and runway rows |
+| seed rows | the 64 `artifact_type` rows (`crates/store/src/architecture.rs` `seed_standard_tx`); the four contract kinds; the `adr-register` and runway rows |
 | categories | `statement-of-architecture-work`, `request-for-architecture-work`, `delivery-contract`, `statement-of-intent`, `architecture-analysis`, `architecture-design`, `architecture-artifact`, `architecture-artifact-instance`, `requirements-catalog`, `candidate-solutions`, `gap-analysis`, `compliance-review`, `waiver`, `adr-register`, `inception-analysis`, `phase-a`, `phase-g`, `phase-h` |
 | required metadata | the common metadata of `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §3; contract bodies immutable once approved and changed only by `architecture.contracts_supersede`; a compliance review names exactly one level and the live delivery contract; a waiver names its accepting owner and reassessment date; a diagram carries `meta.viewpoint` and `document_id`; a catalog/matrix carries its entries |
 | traceability | `trace_link` (19 ends, `crates/store/src/trace_link.rs`) — delivery contract, architecture artefacts, campaign, benefit profile, strategy set; a goal is a `model_element` of kind `goal`, not a separate end type; a runway enabler links `feature` → `nonfunctional_requirement` → `architecture_artifact` |
 | gate | design gate `pm.route_gate` against the live approved delivery contract; the Phase-G gate; the SAFe PI gate where the delivery runs a PI cadence |
 
-Diagram and BDD authoring: [`diagram-development-procedures.md`](diagram-development-procedures.md) binds the seeded diagram keys and BDD artefacts to their family, lead role, skill, procedure (PR-DIAG-01…04) and gates; the output-standard categories above are document categories (authored and published through `documents.compose` / `documents.publish` by `standards-author`), a different namespace from the 47 seeded `artifact_type` rows.
+Diagram and BDD authoring: [`diagram-development-procedures.md`](diagram-development-procedures.md) binds the seeded diagram keys and BDD artefacts to their family, lead role, skill, procedure (PR-DIAG-01…04) and gates; the output-standard categories above are document categories (authored and published through `documents.compose` / `documents.publish` by `standards-author`), a different namespace from the 64 seeded `artifact_type` rows.
 
 ### Gherkin
 

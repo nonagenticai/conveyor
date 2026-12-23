@@ -39,7 +39,7 @@ position rather than a suspected omission.
 | `architecture-maturity` | harness-only | the nine-dimension maturity and seven-category Skills Framework assessments are recorded, read and planned |
 | `architecture-rcda` | harness-only | an architectural concern is prioritised by risk and cost, decided and carried as an architecture-runway enabler |
 | `architecture-board-operation` | harness-only | an Architecture Board charter, sitting, decision, compliance review or waiver is operated under its charter |
-| `artifact-taxonomy` | harness-only | a TOGAF artefact type, kind and mandatory metadata are resolved and authored to the 47-type standard |
+| `artifact-taxonomy` | harness-only | a TOGAF artefact type, kind and mandatory metadata are resolved and authored to the 64-type standard |
 | `principles-author` | harness-only | the AP-01…AP-33 principles catalogue, snapshot projection and citation lint are authored and checked |
 | `strategy-architect` | harness-only | the Motivation/Strategy model core, strategy sets, campaign links, benefit traces and capability/value-stream links are authored under a declared allowlist with no approve/decide action |
 

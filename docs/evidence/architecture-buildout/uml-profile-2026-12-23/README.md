@@ -36,7 +36,7 @@ XMI `xmi:type` local names: `Activity`, `Action`, `InitialNode`, `FinalNode`, `D
 ### Source for the 25-kind list (not invented)
 
 S08 §7.2 records fr's `lib/modeling/uml.ts` (`UML_KIND_LABEL`) as the source of 25 UML kinds.
-That TypeScript source is absent from this checkout: `find /Users/georgedekker/Movies -name
+That TypeScript source is absent from this checkout: `find "$HOME/Movies" -name
 uml.ts` and `grep -rn UML_KIND_LABEL` found only the S08 record (also checked git history:
 `git log --all -S UML_KIND_LABEL` reaches only the generated S08 HTML). The 10 existing kinds
 were unchanged; the 15 missing kinds were derived from S08 §7.2's deferred categories

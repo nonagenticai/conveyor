@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # @verify=w2v-ui-1 — the manifest and UML model load and every source citation resolves at HEAD.
-# @verify=w2v-ui-2 — the model check passes with the five component/sequence bindings; an unbound
-#   model would still fail closed.
+# @verify=w2v-ui-2 — the model check passes with the five component/sequence bindings, and
+#   negative fixtures prove a tampered temp copy with no artefact binding (unbound model) or a
+#   binding naming a missing view is refused by the same check_project (fail-closed).
 # @verify=w2v-ui-3 — the UML notation determination carries required:true with the component and
 #   sequence keys and the BPMN determination required:false with a reason and resolving sources.
 # @verify=w2v-ui-4 — the Leptos consuming unit is named by the artefact set (#1823).
@@ -105,6 +106,75 @@ if [ "$output" != "$expected" ]; then
   echo "$output" >&2
   exit 1
 fi
+
+# Fail-closed negative fixtures: the same check_project refuses tampered temp copies of the
+# project — an unbound model (no artefact binding) and a binding naming a missing view. The
+# pristine temp copy passes first as a control, so a refusal is caused by the tamper alone.
+python3 - <<'PY'
+import importlib.util
+import json
+import shutil
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+spec = importlib.util.spec_from_file_location(
+    "model_artefacts", root / "scripts" / "model-artefacts.py"
+)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+profiles = mod.Profiles()
+source = root / "docs" / "architecture" / "w2v-ui"
+original_arch_root = mod.ARCH_ROOT
+
+
+def problems_for(mutate):
+    with tempfile.TemporaryDirectory(prefix="w2v-ui-negative.") as tmp:
+        arch = Path(tmp) / "architecture"
+        target = arch / "w2v-ui"
+        shutil.copytree(source, target)
+        mutate(target)
+        mod.ARCH_ROOT = arch
+        try:
+            return mod.check_project("W2V-UI", profiles)
+        finally:
+            mod.ARCH_ROOT = original_arch_root
+
+
+control = problems_for(lambda target: None)
+assert not control, f"pristine temp copy must pass: {control}"
+
+
+def unbound(target):
+    manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
+    manifest["artefacts"] = []
+    (target / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+unbound_problems = problems_for(unbound)
+assert any("no artefact binds this model" in p for p in unbound_problems), (
+    f"unbound model was not refused: {unbound_problems}"
+)
+
+
+def drifted_binding(target):
+    path = target / "artefacts" / "component_surface.json"
+    binding = json.loads(path.read_text(encoding="utf-8"))
+    binding["view"] = "view-does-not-exist"
+    path.write_text(json.dumps(binding, indent=2) + "\n", encoding="utf-8")
+
+
+drifted_problems = problems_for(drifted_binding)
+assert any("view-does-not-exist" in p for p in drifted_problems), (
+    f"drifted binding was not refused: {drifted_problems}"
+)
+print(
+    "w2v-ui artefacts: negative fixtures refused an unbound model and a binding with a "
+    "missing view"
+)
+PY
 
 # The artefact set names its two consuming units; each is a ready issue in the programme.
 for consumer in '#1823' '#1824'; do

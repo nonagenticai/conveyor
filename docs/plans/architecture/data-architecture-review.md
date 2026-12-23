@@ -23,11 +23,11 @@ This review covers the **full scope of conveyor data**: every store the conveyor
 **Re-measured at HEAD `6b56c67aa7` (2026-12-22).** `python3 -I scripts/check-data-architecture.py --root . --check`
 reports **368 tables in 13 bounded contexts**, 4590 columns and 28 core entities, clean
 (269 migration files, `0001_platform.sql` … `0274_phase_d_technology_artifact_types.sql`). The catalogue
-The HEAD `6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23)
-holds **270 migration files** through `0275_architecture_standard_diagram_types.sql`.
 carries 368 entities, 13 `tenancy_allowlist` tables (355 force-RLS, 13 none), 250 mutable / 109
 append-only / 9 configuration lifecycle classes, 908 foreign-key relationships on 330 entities,
-1746 glossary terms (`glossary_term` non-empty on all 368 rows) and notes on 58 tables. The findings register (§4) records the gaps as measured
+1746 glossary terms (`glossary_term` non-empty on all 368 rows) and notes on 58 tables. The HEAD
+`6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23) holds **270
+migration files** through `0275_architecture_standard_diagram_types.sql`. The findings register (§4) records the gaps as measured
 at the 2026-12-15 baseline; the counts in this section and §2.1 are the HEAD measurement. Snapshot
 evidence paths cited by this re-measurement: `docs/design/architecture/data-entities.json`,
 `docs/design/architecture/data-architecture.md`, `docs/design/architecture/data-governance.json`,

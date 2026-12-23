@@ -16,7 +16,7 @@
 # @verify=EXTENT.1 migration 0263 adds the nullable diagram-only chart_extent column with the
 #                 named artifact_type_chart_extent_check (NULL allowed; only diagram rows carry
 #                 core | extension), backfills the 13 core and 6 extension diagram keys under
-#                 NO FORCE RLS with FORCE restored, leaves the 5 unclassified diagrams and all
+#                 NO FORCE RLS with FORCE restored, leaves the 20 unclassified diagrams and all
 #                 non-diagrams NULL, is expand-only and idempotent; negative fixtures (weakened
 #                 check, dropped diagram guard, dropped NO FORCE/FORCE, destructive DROP,
 #                 unevidenced key classified, non-idempotent add/backfill, NOT NULL default)
@@ -577,9 +577,16 @@ def doc_problems(doc, taxonomy, deck):
         problems.append(
             "evidence note must record the unmeasured diagram reason (value_stream_stages)"
         )
-    if "13 core + 6 extension + 28 NULL" not in doc:
+    if "13 core + 6 extension + 45 NULL" not in doc:
         problems.append(
-            "evidence note must state the 13 core + 6 extension + 28 NULL counts"
+            "evidence note must state the 13 core + 6 extension + 45 NULL counts"
+        )
+    if (
+        "Total 64 seeded rows: 13 core + 6 extension + 45 NULL (20 unmeasured diagrams + 25 non-diagrams)."
+        not in doc
+    ):
+        problems.append(
+            "evidence note must state the 64-row counts (20 unmeasured diagrams + 25 non-diagrams)"
         )
     if "artifact-taxonomy-and-metadata.md" not in doc or "95–99" not in doc:
         problems.append(
@@ -772,7 +779,7 @@ if TAG == "EXTENT.1":
     summary = (
         "migration 0263 adds the nullable diagram-only chart_extent column with named "
         "artifact_type_chart_extent_check, backfills 13 core + 6 extension diagrams under NO "
-        "FORCE and restores FORCE, leaves 5 unclassified diagrams and all non-diagrams NULL, "
+        "FORCE and restores FORCE, leaves 20 unclassified diagrams and all non-diagrams NULL, "
         "and is expand-only and idempotent"
     )
 elif TAG == "EXTENT.2":
@@ -905,6 +912,15 @@ else:
             "BDD story removed",
             "BDD user story",
             replace_in(DOC, "As a programme architect", "Programme architect"),
+        ),
+        (
+            "extent counts reverted to the pre-0275 47-row figures",
+            "64-row counts",
+            replace_in(
+                DOC,
+                "Total 64 seeded rows: 13 core + 6 extension + 45 NULL (20 unmeasured diagrams + 25 non-diagrams).",
+                "Total 47 seeded rows: 13 core + 6 extension + 28 NULL (5 unmeasured diagrams + 23 non-diagrams).",
+            ),
         ),
     ]
     summary = (

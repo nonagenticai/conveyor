@@ -1,6 +1,6 @@
 ---
 name: artifact-taxonomy
-description: Use when an architecture artefact's TOGAF type, kind (catalog, principles_catalog, matrix or diagram), phase, plateau or mandatory metadata is chosen, authored, challenged or refused; when the tenant artefact standard must be read or grown; or when an approval is blocked by missing metadata, entries, document_id or a viewpoint. Guards the 47-type standard and the mandatory metadata; approval stays with a distinct approver.
+description: Use when an architecture artefact's TOGAF type, kind (catalog, principles_catalog, matrix or diagram), phase, plateau or mandatory metadata is chosen, authored, challenged or refused; when the tenant artefact standard must be read or grown; or when an approval is blocked by missing metadata, entries, document_id or a viewpoint. Guards the 64-type standard and the mandatory metadata; approval stays with a distinct approver.
 allowed-actions:
   - architecture.profile_get
   - architecture.types_create
@@ -30,7 +30,7 @@ it makes no `job_catalogue` claim.
 
 - An architecture artefact must be classified by its TOGAF type and kind (catalog,
   `principles_catalog`, matrix or diagram) and by its phase and plateau.
-- The tenant's artefact standard (the 47 seeded `artifact_type` rows) must be read, or a new type
+- The tenant's artefact standard (the 64 seeded `artifact_type` rows) must be read, or a new type
   must be added with `architecture.types_create`.
 - An artefact is authored, updated or reviewed and its mandatory metadata or kind-specific fields
   are challenged.
@@ -41,7 +41,7 @@ it makes no `job_catalogue` claim.
 
 | What | Where |
 |---|---|
-| The 47-type required inventory (catalogues, matrices, diagrams) and the metadata standard | [artifact-taxonomy-and-metadata.md](../../../docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md) |
+| The 64-type required inventory (catalogues, matrices, diagrams) and the metadata standard | [artifact-taxonomy-and-metadata.md](../../../docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md) |
 | Preliminary-phase artefact standard and repository state | [preliminary-phase-assessment.md](../../../docs/plans/architecture/preliminary/preliminary-phase-assessment.md) §2 |
 | Artefact standard and phase gates | `docs/SPEC_V2.md` §8.1; `docs/plans/T9-architecture-capability.md` §4.1 |
 | Schema (`artifact_type`, `architecture_artifact`, entries, links) | `migrations/0054_architecture.sql` |
@@ -61,10 +61,10 @@ it makes no `job_catalogue` claim.
 ## Procedure
 
 1. **Read the tenant standard.** Call `architecture.profile_get` to read the tenant's artefact
-   standard (`standard`) and profile; never hardcode a type id. The standard is 47 seeded
+   standard (`standard`) and profile; never hardcode a type id. The standard is 64 seeded
    `artifact_type` rows across catalogs, matrices and diagrams with `key`, `name`, `artifact_kind`,
    `phase_code`, `plateau`, `mandatory` and `position` (grown 36 → 38 via migration 0168, then
-   38 → 41 via 0243 and 41 → 47 via 0246).
+   38 → 41 via 0271, 41 → 47 via 0274 and 47 → 64 via 0275).
 2. **Resolve the kind and type.** Pick `artifact_kind` from `catalog`, `principles_catalog`,
    `matrix` or `diagram` and the matching `artifact_type_key`. The TOGAF chart's groups are the
    catalogues, matrices, core diagrams and extension diagrams; the phase-mandatory set is the

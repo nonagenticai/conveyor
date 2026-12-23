@@ -1750,8 +1750,9 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (368 tables, 13 contexts, 4590 columns, 1746 glossary terms, 261 "
-        "migration files ending 0274); gaps are closed or live-pending with no live row, profile "
+        "committed-HEAD state (368 tables, 13 contexts, 4590 columns, 1746 glossary terms, 269 "
+        "committed migration files ending 0274, next free 0275); gaps are closed or live-pending "
+        "with no live row, profile "
         "row or approval claimed"
     )
 else:

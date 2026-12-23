@@ -22,10 +22,10 @@ Scenario: the schema records a diagram's chart extent honestly
 
 @verify=EXTENT.2
 Scenario: the seeded standard, action read and tests carry the recorded extent
-  Given the 47-row standard seed
+  Given the 64-row standard seed
   When architecture.profile_get reads the tenant's standard
   Then the 13 core diagrams carry "core", the 6 extension diagrams carry "extension",
-    the 5 diagrams the chart does not classify stay NULL, and non-diagrams stay NULL
+    the 20 diagrams the chart does not classify stay NULL, and non-diagrams stay NULL
   And architecture.types_create refuses an extent on a non-diagram or an unknown value
 
 @verify=EXTENT.3
@@ -98,7 +98,7 @@ ALTER TABLE artifact_type
   core diagrams and extension diagrams: catalogues and matrices are their own groups and do not
   carry a core/extension extent, so their value is NULL. Five seeded diagram keys are not placed
   in either group by the committed chart; guessing their extent would invent a classification,
-  so they also stay NULL (unmeasured). The CHECK refuses any extent on a non-diagram kind and
+  so they also stay NULL (unmeasured). Twenty such keys exist in the 64-row standard: the 5 above from the 2026-12-22 47-row seed and the 15 diagram rows migration 0275 added on 2026-12-23 (2 UML diagram types + 13 ArchiMate 3.2 viewpoint diagrams). The CHECK refuses any extent on a non-diagram kind and
   refuses any value outside `core` / `extension`.
 - **Expand-only and RLS-safe backfill.** One nullable column plus a CHECK every existing row
   satisfies (all existing rows are NULL before the backfill); no table/column is dropped or
@@ -118,20 +118,29 @@ ALTER TABLE artifact_type
 `business_use_case`, `process_flow`, `process_application_realization`,
 `application_migration`, `software_distribution`, `processing`.
 
-**Unmeasured diagrams — 5 seeded keys (NULL):**
+**Unmeasured diagrams — 20 seeded keys (NULL):**
 
 | key | why it stays NULL |
 |---|---|
 | `principle_derivation`, `principle_realization` | conveyor principle diagrams; Slide 58's Preliminary column carries no diagram |
 | `class_diagram`, `sequence_diagram` | UML diagram families; not named in the TOGAF artifact reference chart |
 | `value_stream_stages` | seeded as a diagram, but the chart names "Value Stream Stages Catalog" (a catalogue) and "Value Stream Map" (a core diagram); no chart diagram has this name, so it is not guessed |
+| `component_diagram`, `package_diagram` | UML diagram families added by migration 0275 (2026-12-23); not named in the TOGAF artifact reference chart |
+| `organization`, `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`, `application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`, `outcome_realization`, `resource`, `layered` | ArchiMate 3.2 standard viewpoint diagrams added by migration 0275 (2026-12-23); the TOGAF artifact reference chart does not name them, so no extent is invented |
 
-**Non-diagrams — 23 seeded keys (NULL):** all `catalog`, `principles_catalog` and `matrix` rows
-(including `system_technology_matrix`, which is also absent from the chart, and the conveyor
+**Non-diagrams — 25 seeded keys (NULL):** all `catalog`, `principles_catalog` and `matrix` rows
+(including `system_technology_matrix`, which is also absent from the chart, the conveyor
 process artefacts `implementation_migration_plan`, `compliance_review`,
-`architecture_change_request`, `architecture_requirement`).
+`architecture_change_request`, `architecture_requirement`, and the two Preliminary catalogs
+`terminology_register` and `project_plan` added by migration 0275 on 2026-12-23).
 
-Total 47 seeded rows: 13 core + 6 extension + 28 NULL (5 unmeasured diagrams + 23 non-diagrams).
+Total 64 seeded rows: 13 core + 6 extension + 45 NULL (20 unmeasured diagrams + 25 non-diagrams).
+
+**Update 2026-12-23.** Migration `0275_architecture_standard_diagram_types.sql` added 17 standard
+`artifact_type` rows — 2 UML diagram types (`component_diagram`, `package_diagram`), 13 ArchiMate
+3.2 viewpoint diagrams and 2 Preliminary catalogs (`terminology_register`, `project_plan`) — all
+carrying `chart_extent` NULL (the committed TOGAF chart does not classify them; none is invented).
+The counts above are the 64-row standard.
 
 ## 5. Code, tests and harness
 
@@ -141,7 +150,7 @@ Total 47 seeded rows: 13 core + 6 extension + 28 NULL (5 unmeasured diagrams + 2
   (diagram-only, `core` / `extension` only, `None` always allowed). Requires the main thread to
   add `pub mod artifact_type_extent;` to `crates/store/src/lib.rs`.
 - `crates/store/src/architecture.rs` — `ArtifactTypeRecord.chart_extent`, `TYPE_COLUMNS`,
-  `seed_standard_tx` (all 47 rows now carry the seventh `Option<&str>` extent), `NewArtifactType`
+  `seed_standard_tx` (all 64 rows now carry the seventh `Option<&str>` extent), `NewArtifactType`
   and `create_type_tx` validation/insert.
 - `crates/actions/src/architecture.rs` — `ArtifactTypeOut.chart_extent` exposed by
   `architecture.profile_get` and `architecture.types_create`; `TypeCreateIn.chart_extent`

@@ -148,8 +148,10 @@ to have exactly one owning skill):
 | `package_diagram` | c/hld, non-mandatory | `package` |
 | `component_diagram` | c/hld, non-mandatory | `component` |
 
-All five families now have a seeded `artifact_type` row: `package_diagram` and
-`component_diagram` join the four above at c/hld, non-mandatory; never invent a type outside the seed.
+Exactly five of the eight families (`use_case`, `class`, `sequence`, `package`, `component`)
+have a seeded `artifact_type` row: `package_diagram` and `component_diagram` join the four above
+at c/hld, non-mandatory. The `activity`, `state_machine` and `deployment` families have no seeded
+row (GAP — hand to `programme-architect`); never invent a type outside the seed.
 
 ## Procedure
 1. **Resolve the demand.** `architecture.profile_get`; find the `standard[]` row at the project's phase/plateau with `artifact_kind="diagram"` naming a software-structure subject. The adopted `artifact_requirements` is the **mandatory** set; a non-mandatory row is usable, a row at another phase/plateau is not. Seeded UML keys are `business_use_case` (b/hld) and `application_use_case`, `class_diagram`, `sequence_diagram`, `package_diagram`, `component_diagram` (all c/hld), all non-mandatory; `conceptual_data`, `logical_data`, `data_dissemination`, `application_communication`, `process_application_realization`, `application_migration` and `software_distribution` are ArchiMate subjects — hand those to `archimate-modeller`. If no row names a UML subject, stop and hand the missing type to `programme-architect`; never invent `artifact_type_id`.

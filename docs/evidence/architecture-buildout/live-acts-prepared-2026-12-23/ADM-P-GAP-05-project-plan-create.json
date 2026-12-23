@@ -852,7 +852,7 @@
         "axis_b": "",
         "value": {
           "name": "Governance, compliance, contracts, waivers",
-          "state": "BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0241/0244",
+          "state": "BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0269/0272",
           "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
         },
         "position": 56
