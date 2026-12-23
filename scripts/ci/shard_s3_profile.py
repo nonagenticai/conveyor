@@ -3,10 +3,10 @@
 
 Two shard shapes exist:
 
-* `--partition S/N` — the compile-once archive (#1893): each shard runs a test-case partition
-  of the whole workspace, not a package subset, so any shard can carry `s3_wire` or
-  `tool_job_storage`; the helper answers 0 so every shard starts RustFS and the endpoint is
-  available wherever a wire test lands.
+* `--archive` (or the legacy `--partition S/N`) — the compile-once archive (#1893/#3374): each
+  shard runs a balanced filter list of the whole workspace, not a package subset, so any shard
+  can carry `s3_wire` or `tool_job_storage`; the helper answers 0 so every shard starts RustFS
+  and the endpoint is available wherever a wire test lands.
 * stdin argv lines — the legacy package-selection shape (`scripts/ci/shard_packages.py --shard
   S --of N [--packages ...]`): exits 0 when the shard selects `conveyor-actions`' `s3_wire` or
   `tool_job_storage` target, directly or through the whole package; otherwise 1.
@@ -54,11 +54,11 @@ def selects_wire(lines: list[str]) -> bool:
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args:
-        if len(args) == 2 and args[0] == "--partition":
-            # archive test-case partitions have no package assignment; every shard may carry
-            # the wire tests, so every shard gets the real endpoint.
+        if args == ["--archive"] or (len(args) == 2 and args[0] == "--partition"):
+            # archive shards have no package assignment; every shard may carry the wire tests,
+            # so every shard gets the real endpoint.
             return 0
-        print(f"usage: {Path(__file__).name} [--partition S/N]", file=sys.stderr)
+        print(f"usage: {Path(__file__).name} [--archive|--partition S/N]", file=sys.stderr)
         return 2
     lines = [line.strip() for line in sys.stdin.read().splitlines() if line.strip()]
     return 0 if selects_wire(lines) else 1

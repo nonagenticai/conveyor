@@ -14,8 +14,8 @@
 //! document}` where `document` carries a data URI: `document_url` for a PDF and `image_url` for
 //! an image. The engine reads the stored document under the caller's tenant, encodes its
 //! verified bytes, and returns the provider's answer unchanged. The model is the registration's
-//! top-level `model` (folded into settings by the engine) when present, otherwise
-//! [`DEFAULT_MODEL`].
+//! top-level `model` (folded into settings by the engine); a registration without one is refused
+//! before any call — there is no platform default.
 //!
 //! **The existing `media.ocr` executor kind is unchanged.** That internal action dispatches a
 //! runner job for the legacy pipeline; this named action consumes the tenant's registered
@@ -37,10 +37,6 @@ pub const SERVICE: &str = "ocr";
 
 /// The canonical sealed credential the tenant registers for `ocr`.
 pub const TOKEN_SECRET: &str = "ocr.token";
-
-/// The model the live OCR host serves by default; a tenant registration may override it through
-/// its closed `settings.model`.
-pub const DEFAULT_MODEL: &str = "mlx-community/PaddleOCR-VL-1.5-bf16";
 
 /// The document media types the OCR contract accepts.
 pub const ACCEPTED_MEDIA_TYPES: [&str; 5] = [
@@ -67,7 +63,7 @@ pub fn request_body(
             ),
         }]));
     }
-    let model = crate::analysis::provider_model(SERVICE, DEFAULT_MODEL, settings)?;
+    let model = crate::analysis::provider_model(SERVICE, settings)?;
     let data = crate::analysis::document_data_uri(content_type, bytes);
     let document = if content_type == "application/pdf" {
         json!({"type": "document_url", "document_url": data})
@@ -186,5 +182,29 @@ mod tests {
             !crate::spec::validate_input(&input, &serde_json::json!({})).is_empty(),
             "a document is required"
         );
+    }
+
+    #[test]
+    fn request_body_refuses_a_missing_or_malformed_model() {
+        let png = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+        for (settings, field) in [
+            (serde_json::json!({}), "settings.model"),
+            (serde_json::json!({"model": null}), "settings.model"),
+            (serde_json::json!({"model": "   "}), "settings.model"),
+            (serde_json::json!("not-an-object"), "settings"),
+        ] {
+            let error = request_body("image/png", &png, Some(&settings))
+                .expect_err("a malformed settings value must refuse");
+            assert_eq!(error.status, 422, "{}", error.detail);
+            assert_eq!(error.errors.len(), 1, "{:?}", error.errors);
+            assert_eq!(error.errors[0].field, field);
+            assert_eq!(error.errors[0].code, "invalid_setting");
+        }
+        let missing = request_body("image/png", &png, None)
+            .expect_err("a registration without settings must refuse");
+        assert_eq!(missing.status, 422, "{}", missing.detail);
+        assert_eq!(missing.errors.len(), 1, "{:?}", missing.errors);
+        assert_eq!(missing.errors[0].field, "settings.model");
+        assert_eq!(missing.errors[0].code, "invalid_setting");
     }
 }

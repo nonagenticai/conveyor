@@ -287,7 +287,10 @@ def check_evidence(doc: dict) -> list[str]:
     )
     read_source(
         ".github/workflows/ci-public.yml",
-        ["NEXTEST_TEST_THREADS", "--partition", "classify:", "checks:"],
+        # #3374: the runtime-balanced shard plan replaced `--partition count:N/8` with a
+        # per-shard filterset (`--filterset-out` from shard_plan.py); the classifier and checks
+        # wiring are unchanged.
+        ["NEXTEST_TEST_THREADS", "--filterset-out", "shard_plan.py", "classify:", "checks:"],
         "evidence concurrency classifier",
     )
     lines.append(

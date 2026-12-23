@@ -40,7 +40,7 @@ live execution, E2E credentials, `--deployed-url`, `--deployed-report`, the `dep
 evidence block, its exit condition, its combined-digest output and the deployed `ref_passed`
 branches. `run_evidence_problems` now requires exactly the three run classes `shell`, `node`
 and `playwright` and refuses any extra (including a retired `deployed_oidc`) entry. The
-`.github/workflows/gate-evidence.yml` `walk-gate` job no longer defines `deployed_url`,
+`.github/workflows/gate-evidence.yml` `gate-evidence-walk` job no longer defines `deployed_url`,
 `DEPLOYED_URL`, `E2E_USER`, `E2E_PASS`, `--deployed-url` or `--deployed-report`; it keeps the
 local server, wasm build, Playwright install, and the shell/node/local-Playwright run.
 

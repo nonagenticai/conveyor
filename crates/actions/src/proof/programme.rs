@@ -93,7 +93,7 @@ use super::render;
 /// batch kind and its `coding.redundancy/1` structural-candidate document, and the
 /// `code_duplication_analysis` process's redundancy dispatch; the model is unchanged, so this
 /// is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "bd4c9b54acbff8f54dcffaf66dc777c4572789af37b06375b07d4a3413a67f87";
+pub const SPEC_V2_SHA256: &str = "b9a72f197eceb9b40c0fd3a63732ff15ecec929287a3619958b6377388a360a5";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

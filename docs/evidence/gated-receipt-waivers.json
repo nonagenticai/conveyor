@@ -1,0 +1,35 @@
+{
+  "schema": "gated-receipt-waivers/v1",
+  "waivers": [
+    {
+      "id": "RESL.6",
+      "issue": 2094,
+      "reason": "GATED receipt row (T12 P7/budget/benefit DECISION-REQUIRED / GATED); waived to reopened issue #2094 (status:needs-human)",
+      "added": "2026-12-22"
+    },
+    {
+      "id": "REL.5",
+      "issue": 2094,
+      "reason": "GATED receipt row (S07 acceptance needs clean conveyor-e2e and deployed MinIO); waived to reopened issue #2094 (status:needs-human)",
+      "added": "2026-12-22"
+    },
+    {
+      "id": "REL.6",
+      "issue": 2094,
+      "reason": "GATED receipt row (S09 acceptance needs clean conveyor-e2e and deployed MinIO); waived to reopened issue #2094 (status:needs-human)",
+      "added": "2026-12-22"
+    },
+    {
+      "id": "REL.7",
+      "issue": 2094,
+      "reason": "GATED receipt row (ops live proof gated same as RESL.7); waived to reopened issue #2094 (status:needs-human)",
+      "added": "2026-12-22"
+    },
+    {
+      "id": "UI.16",
+      "issue": 2094,
+      "reason": "GATED receipt row (1k-card load receipt fixture prerequisite); waived to reopened issue #2094 (status:needs-human)",
+      "added": "2026-12-22"
+    }
+  ]
+}
