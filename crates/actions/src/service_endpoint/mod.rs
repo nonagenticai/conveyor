@@ -793,10 +793,16 @@ async fn set_endpoint_core(
     }
     let settings = validate_settings(found, input.settings)?;
 
+    let existing_row = registry::read_row(&mut *conn, tenant, found.key)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, service = found.key, action, "read the service endpoint");
+            ActionError::internal()
+        })?;
     if found.required_fields.contains(&"token")
         && existing_secret.is_none()
         && token_supplied.is_none()
-        && !clear_token
+        && !(clear_token && existing_row.is_some())
     {
         return Err(field_error(
             "token_required",

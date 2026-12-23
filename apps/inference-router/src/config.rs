@@ -1381,7 +1381,6 @@ mod tests {
         Config::from_lookup(|key| map.get(key).cloned())
     }
 
-    /// @verify=IRX.6
     #[test]
     fn secret_kek_rotation_config_parses_current_and_previous() {
         use base64::Engine as _;

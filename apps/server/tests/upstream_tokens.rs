@@ -41,6 +41,38 @@ fn init_env() {
     });
 }
 
+/// Restores an environment variable to its previous value on drop, so a panic between the set
+/// and the restore cannot leak this test's value into another test in the same binary.
+struct EnvRestore {
+    key: &'static str,
+    previous: Option<String>,
+}
+
+impl EnvRestore {
+    /// Set `key` to `value`, remembering the previous value for [`Drop`].
+    ///
+    /// SAFETY: the caller holds `common::STRATA_ENV_LOCK`, so no sibling test in this binary
+    /// (`all.rs` compiles `memory_consolidate.rs` and this module into one process) reads or
+    /// writes `key` while the guard is alive.
+    fn set(key: &'static str, value: &str) -> EnvRestore {
+        let previous = std::env::var(key).ok();
+        unsafe { std::env::set_var(key, value) };
+        EnvRestore { key, previous }
+    }
+}
+
+impl Drop for EnvRestore {
+    fn drop(&mut self) {
+        // SAFETY: the guard is constructed and dropped while `common::STRATA_ENV_LOCK` is held.
+        unsafe {
+            match &self.previous {
+                Some(value) => std::env::set_var(self.key, value),
+                None => std::env::remove_var(self.key),
+            }
+        }
+    }
+}
+
 async fn tenant(db: &common::TestDb, slug: &str) -> Uuid {
     sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id")
         .bind(slug)
@@ -843,6 +875,7 @@ async fn each_new_service_mints_on_the_active_conveyor_licence_under_its_own_sec
 
 /// The Strata upstream token fills the canonical `strata_rag.token` row that the uniform strata
 /// dependency rule reads under the deployment URL.
+/// @verify=TSVC1.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn filling_strata_seals_the_canonical_row_and_resolves_its_token() {
     init_env();
@@ -881,12 +914,12 @@ async fn filling_strata_seals_the_canonical_row_and_resolves_its_token() {
     let report = format!("{filled:?}");
     assert!(!report.contains("byo-strata-token"), "{report}");
 
-    // A deployment URL plus that canonical tenant secret resolves to the filled token.
+    // A deployment URL plus that canonical tenant secret resolves to the filled token. The lock
+    // is shared with `memory_consolidate.rs` because both modules compile into this one binary;
+    // the guard restores the previous value even if an assertion panics.
     let env_key = "CONVEYOR_EXTERNAL_STRATA_RAG_URL";
-    let previous = std::env::var(env_key).ok();
-    // SAFETY: `upstream_tokens.rs` is its own test binary and no sibling test reads this
-    // variable; the previous value is restored before the test returns.
-    unsafe { std::env::set_var(env_key, "https://deployment-rag.example.com:8092") };
+    let _lock = common::STRATA_ENV_LOCK.lock().await;
+    let _env = EnvRestore::set(env_key, "https://deployment-rag.example.com:8092");
     let resolved = {
         let mut tx = store::begin_scoped(&db.runtime, tenant_id)
             .await
@@ -902,10 +935,6 @@ async fn filling_strata_seals_the_canonical_row_and_resolves_its_token() {
         let _ = tx.rollback().await;
         dependency
     };
-    match previous {
-        Some(value) => unsafe { std::env::set_var(env_key, value) },
-        None => unsafe { std::env::remove_var(env_key) },
-    }
     let dependency =
         resolved.expect("the filled strata_rag.token resolves under the deployment URL");
     assert_eq!(

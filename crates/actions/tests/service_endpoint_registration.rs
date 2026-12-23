@@ -615,6 +615,7 @@ async fn image_gen_is_byo_tenant_row_only() {
 
 /// Non-canonical `llm` / `inference` / `laya` keys are refused as `unknown_service` by every
 /// service action.
+/// @verify=TSVC1.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn non_canonical_keys_are_unknown_service() {
     let pg = support::Pg::fresh().await;
@@ -697,6 +698,7 @@ async fn decision_defaults_resolve_to_the_canonical_row() {
 
 /// A token-required service cannot be saved again without a token after `clear_token` removed the
 /// stored secret; a subsequent token save succeeds.
+/// @verify=TSVC1.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn required_token_is_required_again_after_clear() {
     let pg = support::Pg::fresh().await;
@@ -796,4 +798,58 @@ async fn required_token_is_required_again_after_clear() {
         body["output"]["destination_url"],
         "https://large.example/v1"
     );
+}
+
+/// A first save of a required-token service with `clear_token: true` is refused `token_required`:
+/// clearing cannot create a tokenless required-token registration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clear_token_on_a_first_save_does_not_create_a_tokenless_row() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "llm_large",
+                "destination_url": "https://large.example/v1",
+                "provider": "acme",
+                "api_format": "openai_chat",
+                "model": "large-model",
+                "clear_token": true,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["errors"].as_array().is_some_and(|errors| {
+            errors
+                .iter()
+                .any(|error| error["field"] == "token" && error["code"] == "token_required")
+        }),
+        "{body}"
+    );
+
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM tenant_service_endpoint
+          WHERE tenant_id = $1 AND service = 'llm_large'",
+    )
+    .bind(alice.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the refused endpoint row");
+    assert_eq!(rows, 0, "a refused first save writes no endpoint row");
+    let secrets: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = 'llm_large.token'",
+    )
+    .bind(alice.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the refused secret");
+    assert_eq!(secrets, 0, "a refused first save writes no secret");
 }

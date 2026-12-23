@@ -1134,6 +1134,7 @@ async fn malformed_model_setting_is_refused_before_the_call() {
 
 /// A raw vlm/ocr registration with NULL or missing `settings.model` is refused typed with zero
 /// upstream hits — there is no platform default model.
+/// @verify=TSVC1.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn missing_model_setting_is_refused_before_the_call() {
     support::init_s09_env();

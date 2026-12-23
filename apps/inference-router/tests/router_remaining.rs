@@ -592,6 +592,101 @@ async fn local_allowed_failover_to_byo_records_byo_setup() {
 
 // ── P2: versioned KEK ring with lazy re-wrap ─────────────────────────────────────────────────
 
+/// @verify=IRX.6 — the config parses a versioned KEK ring (current + previous generation),
+/// exposes both to the sealer, and refuses malformed or duplicate key ids at boot.
+#[test]
+fn secret_kek_rotation_config_parses_current_and_previous() {
+    use conveyor_inference_router::config::{ConfigError, SecretKek};
+
+    fn parse_config(pairs: &[(&str, &str)]) -> Result<Config, ConfigError> {
+        let map: std::collections::HashMap<String, String> = pairs
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+            .collect();
+        Config::from_lookup(|key| map.get(key).cloned())
+    }
+
+    let old = base64::engine::general_purpose::STANDARD.encode([7u8; 32]);
+    let new = base64::engine::general_purpose::STANDARD.encode([9u8; 32]);
+
+    // Default: a single kek:v1 generation, even without a KEK value.
+    let defaults = parse_config(&[]).expect("defaults parse");
+    assert_eq!(defaults.secret_kek_id, "kek:v1");
+    assert_eq!(defaults.secret_kek, None);
+    assert_eq!(defaults.secret_kek_previous, None);
+    assert_eq!(defaults.secret_kek_previous_id, None);
+
+    let single =
+        parse_config(&[("INFERENCE_ROUTER_SECRET_KEK", old.as_str())]).expect("single generation");
+    assert_eq!(single.secret_kek_id, "kek:v1");
+    assert_eq!(
+        single.secret_kek.as_ref().map(SecretKek::expose),
+        Some(old.as_str())
+    );
+    assert!(single.secret_kek_previous.is_none());
+    assert!(single.secret_kek_previous_id.is_none());
+
+    // Configured rotation: current kek:v2 plus previous kek:v1, exposed to the sealer.
+    let rotated = parse_config(&[
+        ("INFERENCE_ROUTER_SECRET_KEK", new.as_str()),
+        ("INFERENCE_ROUTER_SECRET_KEK_ID", "kek:v2"),
+        ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS", old.as_str()),
+        ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID", "kek:v1"),
+    ])
+    .expect("rotation parses");
+    assert_eq!(rotated.secret_kek_id, "kek:v2");
+    assert_eq!(rotated.secret_kek_previous_id.as_deref(), Some("kek:v1"));
+    assert_eq!(
+        rotated.secret_kek_previous.as_ref().map(SecretKek::expose),
+        Some(old.as_str())
+    );
+    let sealer = Sealer::from_config(&rotated)
+        .expect("sealer builds")
+        .expect("sealer present");
+    assert_eq!(sealer.current_key_id(), "kek:v2");
+    let tenant = Uuid::parse_str("7c9e6679-7425-40de-944b-e07fc1f90ae7").expect("uuid");
+    let (ciphertext, key_id) = sealer.seal(tenant, b"sk-rotated").expect("seal");
+    assert!(!ciphertext.is_empty());
+    assert_eq!(key_id, "kek:v2");
+
+    // Previous id defaults to kek:v1 when the current id moved to kek:v2.
+    let default_previous = parse_config(&[
+        ("INFERENCE_ROUTER_SECRET_KEK", new.as_str()),
+        ("INFERENCE_ROUTER_SECRET_KEK_ID", "kek:v2"),
+        ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS", old.as_str()),
+    ])
+    .expect("default previous id");
+    assert_eq!(
+        default_previous.secret_kek_previous_id.as_deref(),
+        Some("kek:v1")
+    );
+
+    // Malformed and duplicate key ids are refused at parse time.
+    assert!(matches!(
+        parse_config(&[
+            ("INFERENCE_ROUTER_SECRET_KEK", new.as_str()),
+            ("INFERENCE_ROUTER_SECRET_KEK_ID", "kek:two"),
+        ]),
+        Err(ConfigError::InvalidSecretKekKeyId(raw)) if raw == "kek:two"
+    ));
+    assert!(matches!(
+        parse_config(&[
+            ("INFERENCE_ROUTER_SECRET_KEK", new.as_str()),
+            ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS", old.as_str()),
+            ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID", "kek:0"),
+        ]),
+        Err(ConfigError::InvalidSecretKekKeyId(raw)) if raw == "kek:0"
+    ));
+    assert!(matches!(
+        parse_config(&[
+            ("INFERENCE_ROUTER_SECRET_KEK", old.as_str()),
+            ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS", old.as_str()),
+            ("INFERENCE_ROUTER_SECRET_KEK_PREVIOUS_ID", "kek:v1"),
+        ]),
+        Err(ConfigError::DuplicateSecretKekKeyId(raw)) if raw == "kek:v1"
+    ));
+}
+
 /// @verify=IRX.3
 #[test]
 fn kek_ring_reads_v1_seals_v2_and_retains_v1() {
