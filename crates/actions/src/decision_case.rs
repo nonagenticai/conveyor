@@ -238,8 +238,8 @@ pub async fn decide(
     };
     if classify_unavailable {
         let code = match &classified {
-            Err(error) => error.code.as_ref(),
-            Ok(outcome) => "laya_unavailable",
+            Err(error) => error.code,
+            Ok(_) => "laya_unavailable",
         };
         tracing::warn!(
             code,
