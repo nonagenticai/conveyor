@@ -481,3 +481,225 @@ async fn ahtapol_profile_signoff_gate_and_bilingual_fields() {
     assert_eq!(output(&body)["status"], "pending");
     assert_eq!(output(&body)["required_decisions"], 2);
 }
+
+/// R15.4 — the legal profile's `terminology_bindings` scope the ordinary guideline registry
+/// and the terminology mapping: undeclared jurisdictions/authority types and undeclared mapping
+/// methods are refused; an ordinary guideline registers with `canonicity = ordinary` and reads
+/// back; a profile declaring a narrower confidence range narrows the accepted range.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn legal_guideline_registry_and_mapping_vocabulary_are_profile_scoped() {
+    let fixture = Fixture::new_for("legal").await;
+
+    let (status, body) = fixture
+        .invoke(
+            "research.guideline_register",
+            json!({
+                "project_id": fixture.project_id,
+                "protocol_version_id": fixture.protocol_version_id,
+                "title": "Polish clinical guideline 2026",
+                "issuer": "AOTMiT",
+                "jurisdiction": "PL",
+                "authority_type": "guideline",
+                "published_year": 2026,
+                "document_id": fixture.document_id
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "an ordinary guideline registers: {body}");
+    let guideline_id = output(&body)["id"].clone();
+    assert_eq!(output(&body)["canonicity"], "ordinary");
+    assert_eq!(output(&body)["jurisdiction"], "PL");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.guideline_register",
+            json!({
+                "project_id": fixture.project_id,
+                "protocol_version_id": fixture.protocol_version_id,
+                "title": "Martian guideline",
+                "issuer": "Martian body",
+                "jurisdiction": "Mars",
+                "document_id": fixture.document_id
+            }),
+        )
+        .await;
+    assert_eq!(status, 422, "an undeclared jurisdiction is refused: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.guideline_register",
+            json!({
+                "project_id": fixture.project_id,
+                "protocol_version_id": fixture.protocol_version_id,
+                "title": "Unanchored guideline",
+                "issuer": "AOTMiT",
+                "jurisdiction": "PL"
+            }),
+        )
+        .await;
+    assert_eq!(status, 422, "an unanchored guideline is refused: {body}");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.guideline_get",
+            json!({"guideline_id": guideline_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "the guideline reads by id: {body}");
+    assert_eq!(output(&body)["guideline"]["id"], guideline_id);
+    let (status, body) = fixture
+        .invoke(
+            "research.guideline_get",
+            json!({"project_id": fixture.project_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "the registry lists: {body}");
+    assert_eq!(
+        output(&body)["guidelines"].as_array().map(Vec::len),
+        Some(1)
+    );
+
+    // The legal profile's method vocabulary scopes the mapping method.
+    let mapping_input = |version: Uuid, method: &str, confidence: f64| {
+        json!({
+            "protocol_version_id": version,
+            "statement": "The ICD-10 term maps to the SNOMED concept.",
+            "assertion_basis": "expert_assertion",
+            "basis_text": "expert panel",
+            "from_vocabulary": "icd10",
+            "from_code": "I10",
+            "to_vocabulary": "snomed",
+            "to_code": "38341003",
+            "relation": "exact",
+            "method": method,
+            "confidence": confidence
+        })
+    };
+    let (status, body) = fixture
+        .invoke(
+            "research.mapping_propose",
+            mapping_input(fixture.protocol_version_id, "manual", 0.8),
+        )
+        .await;
+    assert_eq!(status, 201, "a declared mapping method is accepted: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.mapping_propose",
+            mapping_input(fixture.protocol_version_id, "telepathy", 0.8),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "an undeclared mapping method is refused: {body}"
+    );
+    let (status, body) = fixture
+        .invoke(
+            "research.mapping_propose",
+            mapping_input(fixture.protocol_version_id, "manual", 1.4),
+        )
+        .await;
+    assert_eq!(status, 422, "a confidence above 1 is refused: {body}");
+
+    // A profile that declares a narrower confidence range scopes that range.
+    let (status, body) = fixture
+        .invoke(
+            "research.profile_create",
+            json!({"key": "narrow-legal", "name": "Narrow legal profile"}),
+        )
+        .await;
+    assert_eq!(status, 201, "research.profile_create: {body}");
+    let profile_id = output(&body)["id"].clone();
+    let (status, body) = fixture
+        .invoke(
+            "research.profile_version",
+            json!({
+                "profile_id": profile_id,
+                "definition": {
+                    "field": "legal",
+                    "terminology_bindings": {
+                        "methods": ["manual"],
+                        "min_confidence": 0.4,
+                        "max_confidence": 0.9,
+                        "jurisdictions": ["PL"],
+                        "authority_types": ["guideline"]
+                    }
+                }
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "research.profile_version: {body}");
+    let version_id = output(&body)["id"].clone();
+    let (status, body) = fixture
+        .invoke(
+            "research.profile_activate",
+            json!({"version_id": version_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "research.profile_activate: {body}");
+
+    // A second project and protocol version pinned to the narrow profile.
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Narrow programme') RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed programme");
+    let narrow_project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, 'narrow-legal-project', 'Narrow legal project', $2) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed narrow project");
+    let narrow_protocol: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol (tenant_id, key, title, project_id)
+         VALUES ($1, 'narrow-legal-protocol', 'Narrow legal protocol', $2) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(narrow_project)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed narrow protocol");
+    let narrow_definition = json!({"question": "narrow question"});
+    let narrow_version: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol_version
+             (tenant_id, protocol_id, version_no, definition, content_hash, status)
+         VALUES ($1, $2, 1, $3, $4, 'draft') RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(narrow_protocol)
+    .bind(&narrow_definition)
+    .bind(content_hash(&narrow_definition))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed narrow protocol version");
+    let (status, body) = fixture
+        .invoke(
+            "research.profile_pin",
+            json!({"project_id": narrow_project, "version_id": version_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "research.profile_pin: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.mapping_propose",
+            mapping_input(narrow_version, "manual", 0.2),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "a confidence below the profile's min_confidence is refused: {body}"
+    );
+    let (status, body) = fixture
+        .invoke(
+            "research.mapping_propose",
+            mapping_input(narrow_version, "manual", 0.6),
+        )
+        .await;
+    assert_eq!(
+        status, 201,
+        "a confidence inside the profile's range is accepted: {body}"
+    );
+}

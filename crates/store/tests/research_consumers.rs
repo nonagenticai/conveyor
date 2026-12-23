@@ -679,3 +679,220 @@ async fn reverse_lookup_lists_strategy_claims_with_approval_and_evidence_filter(
         .expect("unknown claim lookup");
     assert!(empty.is_empty());
 }
+
+/// R15.4 — a recorded brand fact cites only accepted research claims (an unaccepted claim is
+/// refused and no citation is written); an evidence row not linked to the claim is refused; the
+/// citation is append-only and guarded at the database; the reverse lookup lists the brand
+/// facts citing a research claim.
+#[tokio::test]
+async fn a_brand_fact_cites_only_accepted_research_claims_and_links_are_append_only() {
+    use conveyor_store::strategy_research::{
+        cite_brand_fact_research_tx, list_by_brand_fact_tx, list_by_research_claim_brand_facts_tx,
+    };
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-brand-fact").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+
+    let document_id = seed_document(&db, seeded.tenant, "Brand report", &"52".repeat(32)).await;
+    let set_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO strategy_set (tenant_id, subject, title, document_id)
+         VALUES ($1, 'conveyor', 'Strategy', $2) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(document_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed strategy set");
+    let brand_fact_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO strategy_brand_fact (tenant_id, strategy_set_id, brand_facts, provenance)
+         VALUES ($1, $2,
+                 '{\"voice\": {\"required_terms\": [\"evidence\"]}}'::jsonb,
+                 '{\"source\": \"caller\"}'::jsonb)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(set_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed brand fact");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let proposed = claim_propose_tx(
+        &mut tx,
+        tenant,
+        &new_claim("finding", "Trust follows evidence."),
+    )
+    .await
+    .expect("propose");
+    let refused = cite_brand_fact_research_tx(
+        &mut tx,
+        tenant,
+        brand_fact_id,
+        Some(user),
+        &[cite(proposed.id, None, None)],
+    )
+    .await;
+    assert!(
+        matches!(
+            refused,
+            Err(StrategyResearchStoreError::ClaimNotAccepted { claim_id, .. })
+                if claim_id == proposed.id
+        ),
+        "an unaccepted claim is refused: {refused:?}"
+    );
+    let (accepted_id, evidence_id) = accepted_claim(
+        &db,
+        &mut tx,
+        tenant,
+        seeded.tenant,
+        document_id,
+        "Governed delivery builds trust.",
+        user,
+    )
+    .await;
+    let other_evidence = capture_evidence(&mut tx, tenant, document_id, "p. 9", user).await;
+    let refused = cite_brand_fact_research_tx(
+        &mut tx,
+        tenant,
+        brand_fact_id,
+        Some(user),
+        &[cite(accepted_id, Some(other_evidence), None)],
+    )
+    .await;
+    assert!(
+        matches!(
+            refused,
+            Err(StrategyResearchStoreError::EvidenceNotLinked { .. })
+        ),
+        "evidence not linked to the claim is refused: {refused:?}"
+    );
+    cite_brand_fact_research_tx(
+        &mut tx,
+        tenant,
+        brand_fact_id,
+        Some(user),
+        &[cite(accepted_id, Some(evidence_id), Some("supports"))],
+    )
+    .await
+    .expect("cite the accepted claim");
+    cite_brand_fact_research_tx(
+        &mut tx,
+        tenant,
+        brand_fact_id,
+        Some(user),
+        &[cite(accepted_id, Some(evidence_id), Some("supports"))],
+    )
+    .await
+    .expect("a repeat cite is a no-op");
+    let cites = list_by_brand_fact_tx(&mut tx, tenant, brand_fact_id)
+        .await
+        .expect("cites");
+    assert_eq!(cites.len(), 1);
+    assert_eq!(cites[0].research_claim_id, accepted_id);
+    assert_eq!(cites[0].research_claim_state, "accepted");
+    let reverse = list_by_research_claim_brand_facts_tx(&mut tx, tenant, accepted_id)
+        .await
+        .expect("reverse lookup");
+    assert_eq!(reverse.len(), 1);
+    assert_eq!(reverse[0].strategy_brand_fact_id, brand_fact_id);
+    tx.commit().await.expect("commit");
+
+    let mut probe = begin_scoped(&db.runtime, tenant).await.expect("probe");
+    let deleted = sqlx::query(
+        "DELETE FROM strategy_brand_fact_research
+          WHERE tenant_id = $1 AND strategy_brand_fact_id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(brand_fact_id)
+    .execute(&mut *probe)
+    .await;
+    assert!(
+        deleted.is_err(),
+        "the brand-fact citation cannot be deleted at runtime"
+    );
+    probe.rollback().await.expect("rollback probe");
+}
+
+/// R15.4 — the ordinary guideline registry validates its anchor and scope, pins canonicity to
+/// `ordinary`, reads back, is tenant-scoped and is append-only at the database.
+#[tokio::test]
+async fn ordinary_guidelines_validate_anchor_canonicity_and_are_append_only() {
+    use conveyor_store::research_guideline::{
+        NewResearchGuideline, ResearchGuidelineStoreError, guideline_get_tx, guideline_list_tx,
+        guideline_register_tx,
+    };
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-guideline").await;
+    let tenant = tenant_of(&seeded);
+    let document_id = seed_document(&db, seeded.tenant, "Guideline text", &"53".repeat(32)).await;
+    let protocol_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol (tenant_id, key, title, project_id)
+         VALUES ($1, 'guideline-protocol', 'Guideline protocol', $2) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed protocol");
+    let definition = json!({"question": "What does the guideline recommend?"});
+    let version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol_version
+             (tenant_id, protocol_id, version_no, definition, content_hash, status)
+         VALUES ($1, $2, 1, $3, $4, 'draft') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(protocol_id)
+    .bind(&definition)
+    .bind(conveyor_domain::compare::content_hash(&definition))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed protocol version");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let input = |document_id: Option<Uuid>| NewResearchGuideline {
+        project_id: seeded.project,
+        protocol_version_id: version_id,
+        document_id,
+        research_source_id: None,
+        title: "Polish clinical guideline".to_owned(),
+        issuer: "AOTMiT".to_owned(),
+        jurisdiction: "PL".to_owned(),
+        authority_type: "guideline".to_owned(),
+        published_year: Some(2026),
+        meta: json!({}),
+        created_by: Some(seeded.user),
+    };
+    let refused = guideline_register_tx(&mut tx, tenant, &input(None)).await;
+    assert!(
+        matches!(refused, Err(ResearchGuidelineStoreError::Invalid(_))),
+        "an unanchored guideline is refused: {refused:?}"
+    );
+    let row = guideline_register_tx(&mut tx, tenant, &input(Some(document_id)))
+        .await
+        .expect("register the guideline");
+    assert_eq!(row.canonicity, "ordinary");
+    let read = guideline_get_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("get")
+        .expect("the guideline exists");
+    assert_eq!(read.jurisdiction, "PL");
+    let listed = guideline_list_tx(&mut tx, tenant, Some(seeded.project), 10)
+        .await
+        .expect("list");
+    assert_eq!(listed.len(), 1);
+    tx.commit().await.expect("commit");
+
+    let mut probe = begin_scoped(&db.runtime, tenant).await.expect("probe");
+    let deleted = sqlx::query("DELETE FROM research_guideline WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant)
+        .bind(row.id)
+        .execute(&mut *probe)
+        .await;
+    assert!(
+        deleted.is_err(),
+        "the guideline entry cannot be deleted at runtime"
+    );
+    probe.rollback().await.expect("rollback probe");
+}

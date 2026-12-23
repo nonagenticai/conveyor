@@ -1102,3 +1102,156 @@ async fn strategy_claim_by_research_lists_consumers_with_approval() {
     assert_eq!(status, 200, "unknown claim lookup: {unknown}");
     assert_eq!(output(&unknown)["claims"].as_array().map(Vec::len), Some(0));
 }
+
+/// @verify=R15.4 — `strategy.brand_fact_cite_research` cites accepted research claims from a
+/// recorded brand-fact row (an unaccepted claim is refused with `409 research_claim_not_accepted`
+/// and nothing is written); `strategy.brand_fact_research` lists the citations; a repeat cite is
+/// idempotent and an unknown brand fact is `404`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn brand_fact_cites_accepted_research_claims() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let set = create_set(&running, TOKEN, "conveyor", "Conveyor strategy").await;
+    let set_id = set["id"].as_str().expect("set id").to_owned();
+    let brand_facts = json!({
+        "palette": ["#0b3d2e", "#f4f1e8"],
+        "typography": ["Inter"],
+        "voice": {"required_terms": ["evidence"], "forbidden_terms": ["hype"]}
+    });
+    let (status, identity) = running
+        .invoke(
+            "strategy.brand_identity_set",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "name": "Conveyor",
+                "voice": {"tone": "direct"},
+                "visuals": {"logo": "conveyor-mark"},
+                "narrative": "Governed delivery for owner-led product companies.",
+                "perceived_value_index": {"candidate": true, "score": 0.72},
+                "brand_facts": brand_facts,
+                "brand_facts_provenance": {"source": "caller", "note": "recorded by the caller"}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.brand_identity_set: {identity}");
+    let brand_fact_id = output(&identity)["brand_fact_id"].clone();
+    let accepted_id = seed_research_claim(
+        &pg,
+        &seeded,
+        "Accepted brand finding.",
+        true,
+        &"75".repeat(32),
+    )
+    .await;
+    let proposed_id = seed_research_claim(
+        &pg,
+        &seeded,
+        "Proposed brand finding.",
+        false,
+        &"76".repeat(32),
+    )
+    .await;
+
+    // An unaccepted claim is refused and nothing is written.
+    let (status, body) = running
+        .invoke(
+            "strategy.brand_fact_cite_research",
+            TOKEN,
+            json!({
+                "brand_fact_id": brand_fact_id,
+                "research_claims": [{"claim_id": proposed_id, "relation": "supports"}]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "an unaccepted claim is refused: {body}");
+    assert_eq!(body["type"], "research_claim_not_accepted", "{body}");
+    let (status, listed) = running
+        .invoke(
+            "strategy.brand_fact_research",
+            TOKEN,
+            json!({"brand_fact_id": brand_fact_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "brand fact research list: {listed}");
+    assert!(
+        output(&listed)["cites"]
+            .as_array()
+            .expect("cites")
+            .is_empty(),
+        "nothing was written for the refused cite: {listed}"
+    );
+
+    // An accepted claim is cited, and a repeat cite is idempotent.
+    let (status, body) = running
+        .invoke(
+            "strategy.brand_fact_cite_research",
+            TOKEN,
+            json!({
+                "brand_fact_id": brand_fact_id,
+                "research_claims": [{"claim_id": accepted_id, "relation": "supports"}]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "an accepted claim is cited: {body}");
+    let cites = output(&body)["cites"].as_array().expect("cites");
+    assert_eq!(cites.len(), 1);
+    assert_eq!(cites[0]["research_claim_id"], json!(accepted_id));
+    assert_eq!(cites[0]["state"], "accepted");
+    assert_eq!(cites[0]["relation"], "supports");
+    let (status, body) = running
+        .invoke(
+            "strategy.brand_fact_cite_research",
+            TOKEN,
+            json!({
+                "brand_fact_id": brand_fact_id,
+                "research_claims": [{"claim_id": accepted_id, "relation": "supports"}]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "a repeat cite is idempotent: {body}");
+    assert_eq!(output(&body)["cites"].as_array().map(Vec::len), Some(1));
+
+    // An unknown brand fact is 404 on both actions.
+    let (status, body) = running
+        .invoke(
+            "strategy.brand_fact_research",
+            TOKEN,
+            json!({"brand_fact_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "an unknown brand fact is not found: {body}");
+    let (status, body) = running
+        .invoke(
+            "strategy.brand_fact_cite_research",
+            TOKEN,
+            json!({
+                "brand_fact_id": Uuid::now_v7(),
+                "research_claims": [{"claim_id": accepted_id}]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "an unknown brand fact is not found: {body}");
+}

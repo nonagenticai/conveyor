@@ -40,6 +40,8 @@ const ACTION_CLAIM_RESEARCH: &str = "strategy.claim_research";
 const ACTION_CLAIM_BY_RESEARCH: &str = "strategy.claim_by_research";
 const ACTION_CLAIM_CITE_RESEARCH: &str = "strategy.claim_cite_research";
 const ACTION_BRAND_IDENTITY_SET: &str = "strategy.brand_identity_set";
+const ACTION_BRAND_FACT_RESEARCH: &str = "strategy.brand_fact_research";
+const ACTION_BRAND_FACT_CITE_RESEARCH: &str = "strategy.brand_fact_cite_research";
 
 /// The approval gate for one claim.
 pub(crate) const GATE_CLAIM_APPROVE: &str = "strategy.claim.approve";
@@ -228,6 +230,53 @@ pub struct ClaimResearchIn {
 pub struct ClaimCiteResearchIn {
     /// The draft strategy claim to cite research from.
     pub claim_id: Uuid,
+    /// The accepted research claims (and optional evidence rows) to cite.
+    pub research_claims: Vec<ResearchCiteIn>,
+}
+
+/// `strategy.brand_fact_research` input (`R15-D`): the recorded brand-fact row whose research
+/// citations to list.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactResearchIn {
+    /// The recorded brand-fact row id.
+    pub brand_fact_id: Uuid,
+}
+
+/// One research citation of a recorded brand fact, joined to the research claim's current
+/// state.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactResearchCiteOut {
+    /// The citing brand-fact row.
+    pub strategy_brand_fact_id: Uuid,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The cited research claim's kind.
+    pub kind: String,
+    /// The cited research claim's statement.
+    pub statement: String,
+    /// The cited research claim's current state (`accepted | superseded | ...`).
+    pub state: String,
+    /// The cited evidence row, when one was named.
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.brand_fact_research` output: every research citation the brand fact holds.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactResearchOut {
+    /// The citations, oldest first.
+    pub cites: Vec<BrandFactResearchCiteOut>,
+}
+
+/// `strategy.brand_fact_cite_research` input (`R15-D`): cite accepted research claims (and
+/// optional evidence rows) from one recorded brand-fact row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactCiteResearchIn {
+    /// The recorded brand-fact row to cite research from.
+    pub brand_fact_id: Uuid,
     /// The accepted research claims (and optional evidence rows) to cite.
     pub research_claims: Vec<ResearchCiteIn>,
 }
@@ -1381,6 +1430,118 @@ async fn strategy_claim_cite_research(
     .map_err(|error| research_cite_error(error, action))?;
     let out = claim_out_tx(&mut *tx, ctx.tenant, &row, action).await?;
     Ok(HandlerOutput::created(out))
+}
+
+// ── strategy.brand_fact_research / strategy.brand_fact_cite_research (R15-D) ─────────────
+
+fn brand_fact_research_cite_out(
+    row: store::strategy_research::BrandFactResearchCiteRow,
+) -> BrandFactResearchCiteOut {
+    BrandFactResearchCiteOut {
+        strategy_brand_fact_id: row.strategy_brand_fact_id,
+        research_claim_id: row.research_claim_id,
+        kind: row.research_claim_kind,
+        statement: row.research_claim_statement,
+        state: row.research_claim_state,
+        evidence_id: row.research_evidence_id,
+        relation: row.relation,
+        created_at: row.created_at,
+    }
+}
+
+async fn brand_fact_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    brand_fact_id: Uuid,
+) -> Result<bool, ActionError> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM strategy_brand_fact WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(brand_fact_id)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| store_error(error, "strategy.brand_fact_research"))
+}
+
+/// List the accepted research claims (and evidence rows) one recorded brand fact cites.
+#[crate::action(
+    name = "strategy.brand_fact_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "research:read"],
+    idempotent = true,
+    timeout_ms = 15000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_brand_fact_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BrandFactResearchIn,
+) -> Result<HandlerOutput<BrandFactResearchOut>, ActionError> {
+    let action = ACTION_BRAND_FACT_RESEARCH;
+    if !brand_fact_exists_tx(&mut *tx, ctx.tenant, input.brand_fact_id).await? {
+        return Err(ActionError::resource_not_found("such strategy brand fact"));
+    }
+    let rows =
+        store::strategy_research::list_by_brand_fact_tx(&mut *tx, ctx.tenant, input.brand_fact_id)
+            .await
+            .map_err(|error| research_cite_error(error, action))?;
+    Ok(HandlerOutput::ok(BrandFactResearchOut {
+        cites: rows.into_iter().map(brand_fact_research_cite_out).collect(),
+    }))
+}
+
+/// Cite accepted research claims (and optional evidence rows) from one recorded brand fact.
+///
+/// Only an accepted research claim may be cited; an unaccepted one is refused with
+/// `409 research_claim_not_accepted` and nothing is written.
+#[crate::action(
+    name = "strategy.brand_fact_cite_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:write", "research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_brand_fact_cite_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BrandFactCiteResearchIn,
+) -> Result<HandlerOutput<BrandFactResearchOut>, ActionError> {
+    let action = ACTION_BRAND_FACT_CITE_RESEARCH;
+    if input.research_claims.is_empty() {
+        return Err(invalid(
+            "research_claims",
+            "required",
+            "at least one research claim is required",
+        ));
+    }
+    if !brand_fact_exists_tx(&mut *tx, ctx.tenant, input.brand_fact_id).await? {
+        return Err(ActionError::resource_not_found("such strategy brand fact"));
+    }
+    let cites = new_research_cites(&input.research_claims);
+    store::strategy_research::cite_brand_fact_research_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.brand_fact_id,
+        recorded_actor(ctx.actor_id),
+        &cites,
+    )
+    .await
+    .map_err(|error| research_cite_error(error, action))?;
+    let rows =
+        store::strategy_research::list_by_brand_fact_tx(&mut *tx, ctx.tenant, input.brand_fact_id)
+            .await
+            .map_err(|error| research_cite_error(error, action))?;
+    Ok(HandlerOutput::created(BrandFactResearchOut {
+        cites: rows.into_iter().map(brand_fact_research_cite_out).collect(),
+    }))
 }
 
 // ── strategy.brand_identity_set ──────────────────────────────────────────────────────────

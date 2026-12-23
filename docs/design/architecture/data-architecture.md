@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-356 tables in 13 bounded contexts; 4433 columns; 28 core entities.
+358 tables in 13 bounded contexts; 4456 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -469,6 +469,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_evidence_snapshot` | knowledge | force | append-only | 9 | `0257_research_compat_gaps.sql` |
 | `research_export` | knowledge | force | append-only | 9 | `0256_research_compat.sql` |
 | `research_extraction_proposal` | knowledge | force | append-only | 16 | `0254_research_tools.sql` |
+| `research_guideline` | knowledge | force | append-only | 15 | `0262_research_brand_guideline.sql` |
 | `research_import_batch` | knowledge | force | append-only | 11 | `0256_research_compat.sql` |
 | `research_import_record` | knowledge | force | append-only | 10 | `0256_research_compat.sql` |
 | `research_observation` | knowledge | force | mutable | 25 | `0249_research_evidence.sql` |
@@ -506,6 +507,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard_snapshot` | knowledge | force | append-only | 8 | `0202_storyboard_authoring.sql` |
 | `storyboard_vo_line` | knowledge | force | mutable | 10 | `0154_storyboard.sql` |
 | `strategy_brand_fact` | knowledge | force | append-only | 7 | `0200_strategy_capability.sql` |
+| `strategy_brand_fact_research` | knowledge | force | append-only | 8 | `0262_research_brand_guideline.sql` |
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
 | `strategy_claim_research` | knowledge | force | append-only | 8 | `0255_research_consumers.sql` |

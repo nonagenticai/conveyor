@@ -3067,6 +3067,50 @@ fn rights_denied(detail: impl Into<String>) -> ActionError {
     ActionError::new(409, "rights_denied", detail)
 }
 
+/// Validate the legal-vocabulary fields (`jurisdiction`, `authority_type`) against the pinned
+/// profile's `terminology_bindings.jurisdictions` / `terminology_bindings.authority_types` when
+/// the profile declares them (R15-D). An absent value is not checked; an empty value or a
+/// value outside a declared non-empty vocabulary is refused with `422 invalid_value`.
+fn validate_jurisdiction_and_authority(
+    definition: Option<&Value>,
+    jurisdiction: Option<&str>,
+    authority_type: Option<&str>,
+) -> Result<(), ActionError> {
+    let bindings = definition.and_then(|definition| definition.get("terminology_bindings"));
+    for (field, value, key) in [
+        ("jurisdiction", jurisdiction, "jurisdictions"),
+        ("authority_type", authority_type, "authority_types"),
+    ] {
+        let Some(raw) = value else {
+            continue;
+        };
+        let value = raw.trim();
+        if value.is_empty() {
+            return Err(invalid(field, "required", "must not be empty"));
+        }
+        let vocabulary: Vec<&str> = bindings
+            .and_then(|bindings| bindings.get(key))
+            .and_then(Value::as_array)
+            .map(|items| items.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        if !vocabulary.is_empty()
+            && !vocabulary
+                .iter()
+                .any(|allowed| allowed.eq_ignore_ascii_case(value))
+        {
+            return Err(invalid(
+                field,
+                "invalid_value",
+                format!(
+                    "{field} must be one of the pinned profile's terminology_bindings.{key}: {}",
+                    vocabulary.join(", ")
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Validate and record the bilingual review fields (R15-C) in a row's metadata: `meta.language`
 /// is a language tag (2–16 ASCII letters and `-`/`_`, lowercased) and must sit in the pinned
 /// profile's `languages` vocabulary when one is declared; `meta.translation_status` is one of
@@ -3646,37 +3690,44 @@ async fn research_claim_propose(
         None => None,
     };
     let mut meta = json_object_or_empty(input.meta, "meta")?;
-    // R15-C: a claim's language must sit in the pinned profile's `languages` vocabulary when
-    // the claim is anchored to a protocol version of a pinned project.
-    let allowed_languages: Vec<String> = match input.protocol_version_id {
+    // R15-C/R15-D: the pinned profile of the claim's project frames the claim's vocabulary —
+    // its `languages` for the bilingual review fields and its `terminology_bindings`
+    // (`jurisdictions`, `authority_types`) for a meta jurisdiction / authority_type.
+    let pinned_definition = match input.protocol_version_id {
         Some(_) => {
             match protocol_project_id_tx(&mut *tx, ctx.tenant, input.protocol_version_id, action)
                 .await?
             {
                 Some(project_id) => {
-                    pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action)
-                        .await?
-                        .and_then(|definition| definition.get("languages").cloned())
-                        .and_then(|value| value.as_array().cloned())
-                        .map(|items| {
-                            items
-                                .iter()
-                                .filter_map(Value::as_str)
-                                .map(str::to_owned)
-                                .collect()
-                        })
-                        .unwrap_or_default()
+                    pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action).await?
                 }
-                None => Vec::new(),
+                None => None,
             }
         }
-        None => Vec::new(),
+        None => None,
     };
+    let allowed_languages: Vec<String> = pinned_definition
+        .as_ref()
+        .and_then(|definition| definition.get("languages").cloned())
+        .and_then(|value| value.as_array().cloned())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
     validate_bilingual_fields(
         &mut meta,
         input.language.as_deref(),
         input.translation_status.as_deref(),
         &allowed_languages,
+    )?;
+    validate_jurisdiction_and_authority(
+        pinned_definition.as_ref(),
+        meta.get("jurisdiction").and_then(Value::as_str),
+        meta.get("authority_type").and_then(Value::as_str),
     )?;
     let row = store::research_claim::claim_propose_tx(
         &mut *tx,
@@ -8580,7 +8631,59 @@ async fn research_mapping_propose(
             "a terminology mapping is anchored to a protocol version of a project",
         )
     })?;
+    // R15-D: the pinned profile's `terminology_bindings` scopes the mapping vocabulary — the
+    // declared methods, the confidence range [min_confidence, max_confidence] and the
+    // jurisdiction / authority_type fields.
+    let definition = pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action).await?;
+    if let Some(bindings) = definition
+        .as_ref()
+        .and_then(|definition| definition.get("terminology_bindings"))
+    {
+        if let Some(methods) = bindings.get("methods").and_then(Value::as_array) {
+            let methods: Vec<&str> = methods.iter().filter_map(Value::as_str).collect();
+            if !methods.is_empty()
+                && !methods
+                    .iter()
+                    .any(|allowed| *allowed == input.method.trim())
+            {
+                return Err(invalid(
+                    "method",
+                    "invalid_value",
+                    format!(
+                        "method must be one of the pinned profile's terminology_bindings.methods: {}",
+                        methods.join(", ")
+                    ),
+                ));
+            }
+        }
+        let min_confidence = bindings
+            .get("min_confidence")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        let max_confidence = bindings
+            .get("max_confidence")
+            .and_then(Value::as_f64)
+            .unwrap_or(1.0);
+        if !input.confidence.is_finite()
+            || input.confidence < min_confidence
+            || input.confidence > max_confidence
+        {
+            return Err(invalid(
+                "confidence",
+                "invalid_value",
+                format!(
+                    "confidence must be between the pinned profile's min_confidence \
+                     {min_confidence} and max_confidence {max_confidence}"
+                ),
+            ));
+        }
+    }
     let meta = json_object_or_empty(input.meta, "meta")?;
+    validate_jurisdiction_and_authority(
+        definition.as_ref(),
+        meta.get("jurisdiction").and_then(Value::as_str),
+        meta.get("authority_type").and_then(Value::as_str),
+    )?;
     let (claim, row) = store::research_terminology_mapping::mapping_propose_tx(
         &mut *tx,
         ctx.tenant,
@@ -9854,6 +9957,245 @@ async fn research_repo_capture(
         commit,
         entries,
         count,
+    })
+}
+
+// ── R15-D: the ordinary (non-canonical) legal guideline registry ─────────────────────────────
+
+/// `research.guideline_register` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GuidelineRegisterIn {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version of the project's protocol the entry is anchored to.
+    pub protocol_version_id: Uuid,
+    /// The guideline's title.
+    pub title: String,
+    /// The issuing body.
+    pub issuer: String,
+    /// The jurisdiction; validated against the pinned profile's `terminology_bindings.jurisdictions`
+    /// when it declares them.
+    pub jurisdiction: String,
+    /// The authority type; validated against the pinned profile's
+    /// `terminology_bindings.authority_types` when it declares them.
+    #[serde(default)]
+    pub authority_type: Option<String>,
+    /// The publication year, when known.
+    #[serde(default)]
+    pub published_year: Option<i32>,
+    /// The immutable document the guideline is stored in, when named.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    /// The bibliographic research source, when named.
+    #[serde(default)]
+    pub research_source_id: Option<Uuid>,
+    /// Free metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// One ordinary (non-canonical) guideline entry as reads return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GuidelineOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the entry is anchored to.
+    pub protocol_version_id: Uuid,
+    /// The immutable document the guideline is stored in, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// The bibliographic research source, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub research_source_id: Option<Uuid>,
+    /// The guideline's title.
+    pub title: String,
+    /// The issuing body.
+    pub issuer: String,
+    /// The jurisdiction.
+    pub jurisdiction: String,
+    /// The authority type (empty when not recorded).
+    pub authority_type: String,
+    /// The publication year, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub published_year: Option<i32>,
+    /// Always `ordinary`: the registry is not the canonical regulatory model.
+    pub canonicity: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The registering actor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Uuid>,
+    /// Registration instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.guideline_get` input: name a guideline id, or list the registry.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GuidelineGetIn {
+    /// One guideline entry to read.
+    #[serde(default)]
+    pub guideline_id: Option<Uuid>,
+    /// Narrow the list to one project.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// List size (default 50, at most 200).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.guideline_get` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GuidelineGetOut {
+    /// The entry read by id, when one was named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guideline: Option<GuidelineOut>,
+    /// The listed entries, newest first.
+    pub guidelines: Vec<GuidelineOut>,
+}
+
+fn guideline_view(row: &store::research_guideline::ResearchGuidelineRow) -> GuidelineOut {
+    GuidelineOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        document_id: row.document_id,
+        research_source_id: row.research_source_id,
+        title: row.title.clone(),
+        issuer: row.issuer.clone(),
+        jurisdiction: row.jurisdiction.clone(),
+        authority_type: row.authority_type.clone(),
+        published_year: row.published_year,
+        canonicity: row.canonicity.clone(),
+        meta: row.meta.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn guideline_error(
+    error: store::research_guideline::ResearchGuidelineStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_guideline::ResearchGuidelineStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("guideline", "invalid_value", detail),
+    }
+}
+
+/// Register one ordinary (non-canonical) legal guideline entry. The jurisdiction and
+/// authority type are validated against the pinned profile's `terminology_bindings`; the
+/// entry anchors to a `document` or a `research_source`; `canonicity` is always `ordinary`
+/// (the canonical regulatory model stays behind the ADR and the denylist).
+#[crate::action(
+    name = "research.guideline_register",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_guideline_register(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GuidelineRegisterIn,
+) -> Result<HandlerOutput<GuidelineOut>, ActionError> {
+    let action = "research.guideline_register";
+    let version_project = protocol_project_id_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some(input.protocol_version_id),
+        action,
+    )
+    .await?;
+    if version_project != Some(input.project_id) {
+        return Err(invalid(
+            "protocol_version_id",
+            "invalid_value",
+            "the protocol version does not belong to the project",
+        ));
+    }
+    let definition =
+        pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?;
+    validate_jurisdiction_and_authority(
+        definition.as_ref(),
+        Some(&input.jurisdiction),
+        input.authority_type.as_deref(),
+    )?;
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let row = store::research_guideline::guideline_register_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_guideline::NewResearchGuideline {
+            project_id: input.project_id,
+            protocol_version_id: input.protocol_version_id,
+            document_id: input.document_id,
+            research_source_id: input.research_source_id,
+            title: input.title,
+            issuer: input.issuer,
+            jurisdiction: input.jurisdiction,
+            authority_type: input.authority_type.unwrap_or_default(),
+            published_year: input.published_year,
+            meta,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| guideline_error(error, action))?;
+    Ok(HandlerOutput::created(guideline_view(&row)))
+}
+
+/// Read one ordinary guideline entry by id, or list the tenant's entries.
+#[crate::action(
+    name = "research.guideline_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_guideline_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GuidelineGetIn,
+) -> Result<GuidelineGetOut, ActionError> {
+    let action = "research.guideline_get";
+    if let Some(guideline_id) = input.guideline_id {
+        let row = store::research_guideline::guideline_get_tx(&mut *tx, ctx.tenant, guideline_id)
+            .await
+            .map_err(|error| guideline_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such research guideline"))?;
+        return Ok(GuidelineGetOut {
+            guideline: Some(guideline_view(&row)),
+            guidelines: Vec::new(),
+        });
+    }
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows =
+        store::research_guideline::guideline_list_tx(&mut *tx, ctx.tenant, input.project_id, limit)
+            .await
+            .map_err(|error| guideline_error(error, action))?;
+    Ok(GuidelineGetOut {
+        guideline: None,
+        guidelines: rows.iter().map(guideline_view).collect(),
     })
 }
 

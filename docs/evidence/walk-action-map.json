@@ -2340,6 +2340,8 @@
         "research.dedupe_run",
         "research.dedupe_runs",
         "research.extract_propose",
+        "research.guideline_get",
+        "research.guideline_register",
         "research.protocol_get",
         "research.protocol_list",
         "research.repo_capture",

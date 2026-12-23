@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 89,
-    "actions": 1344,
-    "attrs": 1228,
+    "actions": 1348,
+    "attrs": 1232,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "f8bb4c427819dea01e7588231f2d39a0cf44e2427eb85d827a507877dab2a7ad",
-    "actions_sha256": "4d703c09993549d7321ea74dd46868047491f8be581dc358e9ebe7ac10908c97",
-    "actions_json_sha256": "0804b2bf4301577644da487ff8b7a180bfee32d7ab124be1a935c4a3dc207655",
+    "actions_sha256": "b736378741fd319f31283b9ac7fcab3346d03db6327720c361c57f70d5bddfa5",
+    "actions_json_sha256": "fb33e58f9a7379e34871c4f9f257412b5274177cee0efdf735ac9e4fadada0a7",
     "scope_map_entries": 87
   },
   "routes": [
@@ -16245,6 +16245,36 @@
       "status": "absent"
     },
     {
+      "name": "research.guideline_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.guideline_register",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "research.import_create",
       "source": "attr",
       "kind": "internal",
@@ -18646,6 +18676,38 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.brand_fact_cite_research",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write",
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.brand_fact_research",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "documents:read",
+        "research:read"
       ],
       "metadata_complete": true,
       "status": "absent"

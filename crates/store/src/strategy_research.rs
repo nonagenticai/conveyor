@@ -384,3 +384,122 @@ pub async fn ensure_accepted_tx(
         None => Ok(()),
     }
 }
+
+// ── R15-D: brand-fact citations ──────────────────────────────────────────────────────────
+
+/// One brand-fact citation as reads return it, joined to the research claim's current state.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct BrandFactResearchCiteRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The citing brand-fact record.
+    pub strategy_brand_fact_id: Uuid,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The cited evidence row, when one was named.
+    pub research_evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// The research claim's current kind.
+    pub research_claim_kind: String,
+    /// The research claim's current statement.
+    pub research_claim_statement: String,
+    /// The research claim's current state (`accepted | superseded | ...`).
+    pub research_claim_state: String,
+    /// Who recorded the citation.
+    pub created_by: Option<Uuid>,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+const BRAND_CITE_COLUMNS: &str = "r.id, r.strategy_brand_fact_id, r.research_claim_id, \
+                                  r.research_evidence_id, r.relation, c.kind AS research_claim_kind, \
+                                  c.statement AS research_claim_statement, \
+                                  c.state AS research_claim_state, r.created_by, r.created_at";
+
+/// Validate and record citations of accepted research claims by one recorded brand fact.
+///
+/// The brand fact must exist in this tenant; the citations are validated like a strategy claim
+/// citation (only an accepted research claim, and a named evidence row linked to it), and a
+/// repeated citation is a no-op.
+pub async fn cite_brand_fact_research_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_brand_fact_id: Uuid,
+    created_by: Option<Uuid>,
+    cites: &[NewStrategyResearchCite],
+) -> Result<(), StrategyResearchStoreError> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM strategy_brand_fact WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(strategy_brand_fact_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !exists {
+        return Err(StrategyResearchStoreError::NotFound("strategy brand fact"));
+    }
+    let validated = validate_research_cites_tx(&mut *conn, tenant, cites).await?;
+    for cite in &validated {
+        sqlx::query(
+            "INSERT INTO strategy_brand_fact_research
+                 (tenant_id, strategy_brand_fact_id, research_claim_id, research_evidence_id,
+                  relation, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(tenant.as_uuid())
+        .bind(strategy_brand_fact_id)
+        .bind(cite.research_claim_id)
+        .bind(cite.research_evidence_id)
+        .bind(&cite.relation)
+        .bind(created_by)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Every research citation one brand fact holds, joined to the research claim's current state.
+pub async fn list_by_brand_fact_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_brand_fact_id: Uuid,
+) -> Result<Vec<BrandFactResearchCiteRow>, StrategyResearchStoreError> {
+    let sql = format!(
+        "SELECT {BRAND_CITE_COLUMNS}
+           FROM strategy_brand_fact_research r
+           JOIN research_claim c
+             ON c.tenant_id = r.tenant_id AND c.id = r.research_claim_id
+          WHERE r.tenant_id = $1 AND r.strategy_brand_fact_id = $2
+          ORDER BY r.created_at, r.id"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(strategy_brand_fact_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// Every brand fact citing one research claim (reverse lookup).
+pub async fn list_by_research_claim_brand_facts_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    research_claim_id: Uuid,
+) -> Result<Vec<BrandFactResearchCiteRow>, StrategyResearchStoreError> {
+    let sql = format!(
+        "SELECT {BRAND_CITE_COLUMNS}
+           FROM strategy_brand_fact_research r
+           JOIN research_claim c
+             ON c.tenant_id = r.tenant_id AND c.id = r.research_claim_id
+          WHERE r.tenant_id = $1 AND r.research_claim_id = $2
+          ORDER BY r.created_at DESC, r.id DESC"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(research_claim_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}

@@ -5650,6 +5650,16 @@
           "input": {}
         },
         {
+          "action": "research.guideline_register",
+          "label": "Register guideline",
+          "input": {}
+        },
+        {
+          "action": "research.guideline_get",
+          "label": "Guideline registry",
+          "input": {}
+        },
+        {
           "action": "research.corpus_create",
           "label": "New corpus",
           "input": {}

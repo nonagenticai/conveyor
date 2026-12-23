@@ -337,3 +337,16 @@ BEGIN
         REVOKE UPDATE, DELETE ON TABLE public.research_search_run FROM conveyor_runtime;
     END IF;
 END $$;
+
+-- R15-D of the research capability (0262): the brand-fact research citation link and the
+-- ordinary guideline registry are append-only; the runtime role holds no UPDATE and no DELETE
+-- on either row. Guarded by to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.strategy_brand_fact_research') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.strategy_brand_fact_research FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_guideline') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_guideline FROM conveyor_runtime;
+    END IF;
+END $$;

@@ -1052,6 +1052,10 @@ mod tests {
                 // depth — cost-effectiveness, budget-impact and rate-meta engines
                 // (0261_research_analysis_methods_2.sql).
                 (261, "research analysis methods 2".to_owned()),
+                // R15-D of the research capability (conveyor#3423): the brand-fact citation
+                // link and the ordinary (non-canonical) guideline registry
+                // (0262_research_brand_guideline.sql).
+                (262, "research brand guideline".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
