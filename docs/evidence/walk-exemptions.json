@@ -4529,6 +4529,62 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "surface": "workers.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen company lookup lists companies via company.list; the walk has no company list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "company.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen contact lookup lists contacts via contact.list; the walk has no contact list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "contact.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen deal lookup lists deals via deal.list; the walk has no deal list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "deal.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen opportunity lookup lists opportunities via opportunity.list; the walk has no opportunity list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "opportunity.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen pipeline lookup lists pipelines via pipeline.list; the walk has no pipeline list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "pipeline.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the marketing screen GTM measurement detail reads gtm.measurement_get; the walk has no GTM measurement view",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "gtm.measurement_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the marketing screen GTM measurements panel lists measurements via gtm.measurement_list; the walk has no GTM measurement view",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "gtm.measurement_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the strategy room set picker lists strategy sets via strategy.set_list; the walk has no strategy set list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "strategy.set_list"
     }
   ]
 }

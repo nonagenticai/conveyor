@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-23",
-    "git_sha": "04748a1b3e8a277305b712e2667976e9e85d12f6",
+    "date": "2026-12-24",
+    "git_sha": "c3b1fb1fddbccb63c1ac58d3fc14bd358d26cab4",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 88,
-    "actions": 1401,
-    "attrs": 1285,
+    "actions": 1412,
+    "attrs": 1296,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "bbfcd09aec3b5110603209db8d1f5c9700c5e7416bdaa4220ff7eb4c76d69442",
-    "actions_sha256": "1e6b8f0ed48b93c26494c48eee9ded0fbe3cbf8ce5a5f8939fd00916172f8059",
-    "actions_json_sha256": "5d57498f68d2470440b4ff5d26bca919450511643bae3fe72697b4e2481925d7",
+    "actions_sha256": "6fc42e1373194c5dfc23863ffcc385951299a0c59266f2391f66edbd368df524",
+    "actions_json_sha256": "182829dc5f429bbddc68f8ef3601bf7cdfe9d9ac78035519409b07e942314376",
     "scope_map_entries": 85
   },
   "routes": [
@@ -5948,6 +5948,21 @@
       "status": "absent"
     },
     {
+      "name": "company.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "completions.create",
       "source": "manual",
       "kind": "external",
@@ -6472,6 +6487,21 @@
     },
     {
       "name": "contact.links",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "contact.list",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -7140,6 +7170,21 @@
       "status": "absent"
     },
     {
+      "name": "data.crosswalk_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "data.glossary_get",
       "source": "attr",
       "kind": "internal",
@@ -7366,6 +7411,21 @@
     },
     {
       "name": "deal.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "deal.list",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -10595,6 +10655,36 @@
       "status": "absent"
     },
     {
+      "name": "gtm.measurement_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "processes:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "gtm.measurement_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "processes:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "gtm.measurement_record",
       "source": "attr",
       "kind": "internal",
@@ -10740,6 +10830,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "processes:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "gtm.run_step_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "processes:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "gtm.run_step_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "processes:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -13935,6 +14055,21 @@
       "status": "absent"
     },
     {
+      "name": "opportunity.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "opportunity.paid_step",
       "source": "attr",
       "kind": "internal",
@@ -14497,6 +14632,21 @@
     },
     {
       "name": "pipeline.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "pipeline.list",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -19629,6 +19779,21 @@
       "status": "absent"
     },
     {
+      "name": "strategy.set_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "studio.caption_transcribe",
       "source": "attr",
       "kind": "internal",
@@ -20446,7 +20611,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
@@ -20607,7 +20772,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
