@@ -506,9 +506,9 @@ fn stem(token: &str) -> String {
     } else if stem.len() > 4 && (stem.ends_with("ies") || stem.ends_with("ied")) {
         stem.truncate(stem.len() - 3);
         stem.push('y');
-    } else if stem.len() > 4 && (stem.ends_with("ed") || stem.ends_with("es")) {
+    } else if stem.len() > 4 && stem.ends_with("ed") {
         stem.truncate(stem.len() - 2);
-    } else if stem.len() > 3 && stem.ends_with('s') {
+    } else if stem.len() > 3 && stem.ends_with('s') && !stem.ends_with("ss") {
         stem.truncate(stem.len() - 1);
     }
     stem

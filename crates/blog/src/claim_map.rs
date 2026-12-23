@@ -292,7 +292,10 @@ pub fn claim_map_dossier_with_sections(
         // a dossier source claim. The classical beat requires coverage sentence by sentence; in
         // other beats a sentence with an external cue or shared external-source vocabulary needs
         // a citation.
-        if !cited && requires_citation(&visible, beat.as_deref(), &external_vocab) {
+        if markers.is_empty()
+            && !cited
+            && requires_citation(&visible, beat.as_deref(), &external_vocab)
+        {
             sentences.push(SentenceMapping {
                 text: sentence,
                 state: ClaimState::Failed,
