@@ -1,6 +1,5 @@
 {
-  "approval_id": "<approval-id>",
-  "approver": "conveyor-approver",
+  "approval_id": "01a2a32a-505b-701d-9105-8243bc1ba1c7",
   "decision": "approve",
   "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
   "note": "Approved by conveyor-approver under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: publish the T20 closure-review reconciliation output recording the 2026-12-23 reconciliation, with open items #3191, #3192 and #3193 discharged and closed (issue #3479)."

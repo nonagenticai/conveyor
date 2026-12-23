@@ -4,8 +4,8 @@
   "kind": "document.publish",
   "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
   "proposed_input": {
-    "id": "<compose-id>",
+    "id": "01a2a329-e3f3-71cc-aff9-10b0147b7443",
     "publish": true
   },
-  "target": "document/<compose-id>"
+  "target": "document/01a2a329-e3f3-71cc-aff9-10b0147b7443"
 }
