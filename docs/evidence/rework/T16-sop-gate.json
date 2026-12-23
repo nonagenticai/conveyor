@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T16",
   "gate": "sop",
-  "commit": "dbf5f30734c79eb8fb65399964624c862fb4b559",
+  "commit": "96793c32f806bdedebb17e910c32b8c377d03752",
   "commands": [
     [
       "cargo",
@@ -92,7 +92,7 @@
     "crates/actions/tests/sop_ingestion.rs": "sha256:05322c1b40ee0805998608fd51e60be801227d024c5c01f6ddff1aa0a8c18ba6",
     "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
     "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
-    "crates/actions/tests/support/mod.rs": "sha256:b212f876c0a99f0ef60c22c41913b6b8d5402305a867c12db62a4e80b797e3e4"
+    "crates/actions/tests/support/mod.rs": "sha256:03b438ce4bf89e2d3700af7b8aef06ce62fd94635eb4215bfe97a088e56b6a01"
   },
   "source_files": {
     "crates/actions/src/procedure/ingest.rs": "sha256:9cdca45e6baaa0e0d6e1856c946ed205cf57284a571f92e6d79bac23d8bc0e5f",
@@ -112,11 +112,11 @@
     "crates/actions/src/process/step.rs": "sha256:47be7240be57e2fae12277a226206574004feca38ca57050bfe78fcc262cef07",
     "crates/actions/src/process/trace.rs": "sha256:f0ca5cd8bd2ac5d743ef79f9b439618b519ab3154eaedd3464fae33cfa66a4ca",
     "crates/actions/src/process/views.rs": "sha256:9c4a461cc2952f6eb8c7fc9aa9480dde174c717e396edf4e58930731f4f37a4c",
-    "crates/actions/src/invoke.rs": "sha256:428acf052ea38e557822bc5419e5209b1af28777ca91c52c84b099290eecb1a4",
+    "crates/actions/src/invoke.rs": "sha256:2abf82de18bb9a111db7c3a62284ab45bb2d3193d4e11eb4167bda4e36e190e7",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/actions/src/capability/capabilities.rs": "sha256:6757c740b1870085dfd2b5c34ef447bd867424cfb6c83733bf17e635308b8c49",
     "crates/store/src/procedure.rs": "sha256:6749a977a5027301eb737910d8d0c3c1f54acdebe73107143672884ba3221f8d"
   },
-  "output_digest": "sha256:980d5774b116e44842894d9d6895bc2b195c17be9b6007cdcab2cd105e172a60",
-  "ran_at": "2026-12-22T21:33:31.941207+00:00"
+  "output_digest": "sha256:1eca9b64e7af5984fcc87f08447ab3dbc4104f4322af4499fa571aab4e9805a7",
+  "ran_at": "2026-12-23T02:43:30.008182+00:00"
 }

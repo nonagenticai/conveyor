@@ -610,6 +610,8 @@ mod ops_dependencies;
 mod ops_host;
 #[path = "ops_metrics.rs"]
 mod ops_metrics;
+#[path = "ops_metrics_action.rs"]
+mod ops_metrics_action;
 #[path = "ops_read.rs"]
 mod ops_read;
 #[path = "ops_toolkit.rs"]
@@ -896,8 +898,12 @@ mod studio_proposals;
 mod studio_render;
 #[path = "studio_timeline.rs"]
 mod studio_timeline;
+#[path = "t10_live_governance.rs"]
+mod t10_live_governance;
 #[path = "t14_live_receipts.rs"]
 mod t14_live_receipts;
+#[path = "t1_t2_declared_rules.rs"]
+mod t1_t2_declared_rules;
 #[path = "tenant_services_gaps.rs"]
 mod tenant_services_gaps;
 #[path = "test_decision_kinds.rs"]

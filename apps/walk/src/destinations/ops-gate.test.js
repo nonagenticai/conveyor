@@ -45,7 +45,7 @@ test("any other refusal is not a gate", () => {
 });
 
 test("the gate names the broker for the internal_action refusal", () => {
-  const gate = opsGate("Platform", { code: "internal_action", detail: "ops.pods is broker-only" });
+  const gate = opsGate("Platform", { code: "internal_action", detail: "ops.k8s_pods is broker-only" });
   assert.equal(gate.attrs["data-testid"], "ops-gate");
   assert.equal(gate.className, "empty");
   assert.match(gate.children[0].textContent, /through the broker/);

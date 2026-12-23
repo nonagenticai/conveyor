@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "head": "648e4183987efa7093f0b624111635cc98370e6a",
+  "recorded_at": "2026-12-21T07:15:19Z",
+  "command": "cd apps/web && npx playwright test --reporter=list,json",
+  "report": "t18-3141-final-report.json",
+  "suite": {
+    "passed": 585,
+    "failed": 6,
+    "skipped": 1,
+    "flaky": 0,
+    "portfolio_failed": 0
+  },
+  "tests": {
+    "VIEWP1.1": {
+      "title": "@verify=VIEWP1.1 the L1 portfolio Gantt draws actuals bars and names undated rows",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP1.2": {
+      "title": "@verify=VIEWP1.2 the L3 project Gantt draws root work packages and planned tracks only with both dates",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP1.3": {
+      "title": "@verify=VIEWP1.3 the portfolio spec asserts the drawn Gantt region and the no dated activity row copy",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP2.1": {
+      "title": "@verify=VIEWP2.1 the work-package route renders the L4 board from tenant reads and refuses an off-project card",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP2.2": {
+      "title": "@verify=VIEWP2.2 the delivery view links the work package to its own route and states missing or non-work-package cards honestly",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP3.1": {
+      "title": "@verify=VIEWP3.1 the work-package panel renders its architecture artefacts by type",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP3.2": {
+      "title": "@verify=VIEWP3.2 the artefact repository counts diagram types and names the three notations",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP4.1": {
+      "title": "@verify=VIEWP4.1 the app displays the server-derived work.progress counts at every level",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP4.2": {
+      "title": "@verify=VIEWP4.2 empty, done_unproven, inconsistent and execution-only counts are named honestly",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    },
+    "VIEWP4.3": {
+      "title": "@verify=VIEWP4.3 the portfolio spec asserts the displayed progress and the no work packages empty copy",
+      "file": "portfolio.spec.ts",
+      "status": "passed"
+    }
+  }
+}

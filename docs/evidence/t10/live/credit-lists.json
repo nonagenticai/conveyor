@@ -1,0 +1,3251 @@
+{
+  "01a1ff21-7354-7777-996b-4c8cb12f25e9": {
+    "items": [
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:25:44.426632Z",
+        "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+        "evidence": [
+          "docs/evidence/rework/P0.json",
+          "acceptance/programme/P0.toml",
+          "docs/evidence/rework/tranche-0/acts.md",
+          "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+        ],
+        "id": "01a2977d-fe23-70cf-9e0f-e693e404fef7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:25:50.717603Z",
+        "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+        "evidence": [
+          "docs/evidence/rework/PLATFORM.json",
+          "acceptance/programme/PLATFORM.toml",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977e-156a-74c2-a9db-5d05443fa926",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:25:57.222652Z",
+        "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+        "evidence": [
+          "acceptance/programme/S01.toml",
+          "docs/evidence/rework/S01.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977e-2eea-71d0-8d9f-42f3876feed6",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:03.441258Z",
+        "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+        "evidence": [
+          "acceptance/programme/S00.toml",
+          "docs/evidence/rework/S00.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977e-4556-7392-a102-968a4d44b53e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:08.990209Z",
+        "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+        "evidence": [
+          "acceptance/programme/DESIGN-PUBLISH.toml",
+          "docs/evidence/rework/DESIGN-PUBLISH.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977e-5c50-7db7-ab9a-aebbcac44c02",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:14.493650Z",
+        "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+        "evidence": [
+          "acceptance/programme/SPEC-V2.toml",
+          "docs/evidence/rework/SPEC-V2.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977e-6fe3-7674-b825-fa634977bba9",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:18.942761Z",
+        "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+        "evidence": [
+          "acceptance/programme/T0.toml",
+          "docs/evidence/rework/T0.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977e-8042-794a-96c4-2e2815204fac",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:22.715042Z",
+        "deliverable_id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+        "evidence": [
+          {
+            "kind": "crate",
+            "path": "crates/actions-derive",
+            "ref": "the ActionSpec derive macro"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/parity_http_mcp.rs",
+            "ref": "one declaration served over HTTP and MCP"
+          }
+        ],
+        "id": "01a2977e-8fe1-7a2d-ac2f-fec4118f5437",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:27.739698Z",
+        "deliverable_id": "01a20277-8d10-702f-a975-4dd6469e7b1d",
+        "evidence": [
+          "acceptance/programme/T13.toml",
+          "docs/evidence/rework/T13.json",
+          "docs/evidence/rework/T13/acts.md"
+        ],
+        "id": "01a2977e-a6ce-79f5-96e0-030d528ea72a",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:33.345038Z",
+        "deliverable_id": "01a21bf7-a565-7651-9e56-a7e97f517338",
+        "evidence": [
+          {
+            "acceptance": "the stage exit gate: retained V1 routes, slice-gate audit, P6 parity; parity instrument green; accessibility and performance budgets met",
+            "coverage_record": "docs/evidence/walk-coverage.json",
+            "recorded_at": "2026-11-29T14:29:39Z",
+            "review_id": "01a227b6-2944-7dbd-9934-8b9cbf0b34f9",
+            "stage": "S4"
+          }
+        ],
+        "id": "01a2977e-bc40-7ca1-b15c-9fe5d44304d3",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:39.253799Z",
+        "deliverable_id": "01a2220d-cf3f-7a2e-9fbd-3a3752769b18",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "charter and baseline gates"
+          },
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "plan_project: WBS, baseline, approval in one transaction"
+          }
+        ],
+        "id": "01a2977e-d17c-764d-ae6f-4adb560a1639",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+        "credited_at": "2026-12-21T07:26:44.743648Z",
+        "deliverable_id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+        "evidence": [
+          "acceptance/programme/T14.toml",
+          "docs/evidence/rework/T14.json",
+          "docs/evidence/rework/T14/acts.md"
+        ],
+        "id": "01a2977e-e7ee-7a45-92ca-e5fc691765a5",
+        "version": 1
+      }
+    ]
+  },
+  "01a1ff74-9819-72dc-a1f2-e102c73e9672": {
+    "items": [
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:26:50.961660Z",
+        "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+        "evidence": [
+          "docs/evidence/rework/P0.json",
+          "acceptance/programme/P0.toml",
+          "docs/evidence/rework/tranche-0/acts.md",
+          "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+        ],
+        "id": "01a2977e-feef-772c-ad4d-d528ce28d14b",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:26:57.310546Z",
+        "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+        "evidence": [
+          "docs/evidence/rework/PLATFORM.json",
+          "acceptance/programme/PLATFORM.toml",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977f-17be-7046-a6ec-60fef932e2c7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:27:03.169171Z",
+        "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+        "evidence": [
+          "acceptance/programme/S01.toml",
+          "docs/evidence/rework/S01.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977f-2f40-7a64-9126-efa97b1e6830",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:27:08.759239Z",
+        "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+        "evidence": [
+          "acceptance/programme/S00.toml",
+          "docs/evidence/rework/S00.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977f-450a-7c80-a2c4-e83e34dd73f7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:27:14.389618Z",
+        "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+        "evidence": [
+          "acceptance/programme/DESIGN-PUBLISH.toml",
+          "docs/evidence/rework/DESIGN-PUBLISH.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977f-5aab-717b-8d1b-fb5eb6048d43",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:27:20.947824Z",
+        "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+        "evidence": [
+          "acceptance/programme/SPEC-V2.toml",
+          "docs/evidence/rework/SPEC-V2.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977f-7483-7d18-9eb3-7d648731b078",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:27:26.506864Z",
+        "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+        "evidence": [
+          "acceptance/programme/T0.toml",
+          "docs/evidence/rework/T0.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977f-8bf3-72a9-b4a4-71f39fd61976",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:27:31.878804Z",
+        "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+        "evidence": [
+          "acceptance/programme/S02.toml",
+          "docs/evidence/rework/S02.json",
+          "docs/evidence/rework/S02/acts.md"
+        ],
+        "id": "01a2977f-9f68-7ac7-90dd-00a0a8389314",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:27:37.352980Z",
+        "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+        "evidence": [
+          "acceptance/programme/T1.toml",
+          "docs/evidence/rework/T1.json",
+          "docs/evidence/rework/T1/acts.md"
+        ],
+        "id": "01a2977f-b3e9-7ec9-bb76-fdf2a6251e15",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a1ff74-9819-72dc-a1f2-e102c73e9672",
+        "credited_at": "2026-12-21T07:27:43.218978Z",
+        "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+        "evidence": [
+          "acceptance/programme/T11.toml",
+          "docs/evidence/rework/T11.json",
+          "docs/evidence/rework/T11/acts.md"
+        ],
+        "id": "01a2977f-cb41-7299-9b5f-fe7cbb9bbec0",
+        "version": 1
+      }
+    ]
+  },
+  "01a2004a-87d8-77e9-b06a-171361548e38": {
+    "items": [
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:27:48.743406Z",
+        "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+        "evidence": [
+          "docs/evidence/rework/P0.json",
+          "acceptance/programme/P0.toml",
+          "docs/evidence/rework/tranche-0/acts.md",
+          "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+        ],
+        "id": "01a2977f-e3ae-7cbf-946f-2bef24099fcf",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:27:55.177027Z",
+        "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+        "evidence": [
+          "docs/evidence/rework/PLATFORM.json",
+          "acceptance/programme/PLATFORM.toml",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a2977f-f985-79e0-9458-d1c1b6992033",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:00.367750Z",
+        "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+        "evidence": [
+          "acceptance/programme/S01.toml",
+          "docs/evidence/rework/S01.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29780-0ee7-7217-af4d-d62dec09c5c6",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:05.924245Z",
+        "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+        "evidence": [
+          "acceptance/programme/S00.toml",
+          "docs/evidence/rework/S00.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29780-23ec-7a04-8b58-4101f6c0b49f",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:11.320235Z",
+        "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+        "evidence": [
+          "acceptance/programme/DESIGN-PUBLISH.toml",
+          "docs/evidence/rework/DESIGN-PUBLISH.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29780-3938-74c8-9096-21cb4385330f",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:16.224653Z",
+        "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+        "evidence": [
+          "acceptance/programme/SPEC-V2.toml",
+          "docs/evidence/rework/SPEC-V2.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29780-49e0-7202-90dd-29947928b537",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:21.393505Z",
+        "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+        "evidence": [
+          "acceptance/programme/T0.toml",
+          "docs/evidence/rework/T0.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29780-605f-7d5e-beb0-5d89195336d4",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:26.790943Z",
+        "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+        "evidence": [
+          "acceptance/programme/S02.toml",
+          "docs/evidence/rework/S02.json",
+          "docs/evidence/rework/S02/acts.md"
+        ],
+        "id": "01a29780-74f1-7dda-8d7e-2b3b954cca05",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:31.905964Z",
+        "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+        "evidence": [
+          "acceptance/programme/T1.toml",
+          "docs/evidence/rework/T1.json",
+          "docs/evidence/rework/T1/acts.md"
+        ],
+        "id": "01a29780-8975-74cd-9aab-6326a5d5fc48",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:37.533885Z",
+        "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+        "evidence": [
+          "acceptance/programme/T11.toml",
+          "docs/evidence/rework/T11.json",
+          "docs/evidence/rework/T11/acts.md"
+        ],
+        "id": "01a29780-a047-74d4-a9ef-439db8f11c50",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:42.899390Z",
+        "deliverable_id": "01a2005c-5973-782b-b582-e8934bde20b8",
+        "evidence": [
+          "acceptance/programme/T2.toml",
+          "docs/evidence/rework/T2.json",
+          "docs/evidence/rework/T2/acts.md"
+        ],
+        "id": "01a29780-b607-7a0c-9c30-68094aa6df60",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2004a-87d8-77e9-b06a-171361548e38",
+        "credited_at": "2026-12-21T07:28:48.927165Z",
+        "deliverable_id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+        "evidence": [
+          "acceptance/programme/S03.toml",
+          "docs/evidence/rework/S03.json",
+          "docs/evidence/rework/S03/acts.md"
+        ],
+        "id": "01a29780-ce42-7003-877f-27c7f6a85922",
+        "version": 1
+      }
+    ]
+  },
+  "01a20280-ef3f-7aac-8fad-3840a7995847": {
+    "items": [
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:28:55.088677Z",
+        "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+        "evidence": [
+          "docs/evidence/rework/P0.json",
+          "acceptance/programme/P0.toml",
+          "docs/evidence/rework/tranche-0/acts.md",
+          "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+        ],
+        "id": "01a29780-e4b6-7443-be26-3186b12e0eb3",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:01.073243Z",
+        "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+        "evidence": [
+          "docs/evidence/rework/PLATFORM.json",
+          "acceptance/programme/PLATFORM.toml",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29780-fdaf-716a-a4c6-47096bab6cdd",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:07.206849Z",
+        "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+        "evidence": [
+          "acceptance/programme/S01.toml",
+          "docs/evidence/rework/S01.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29781-153e-7bfb-8d3d-86b3cae238fd",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:13.713726Z",
+        "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+        "evidence": [
+          "acceptance/programme/S00.toml",
+          "docs/evidence/rework/S00.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29781-2f03-70cf-829d-6697089a490f",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:19.858559Z",
+        "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+        "evidence": [
+          "acceptance/programme/DESIGN-PUBLISH.toml",
+          "docs/evidence/rework/DESIGN-PUBLISH.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29781-4490-70ba-bac0-07c4117a1007",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:25.995255Z",
+        "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+        "evidence": [
+          "acceptance/programme/SPEC-V2.toml",
+          "docs/evidence/rework/SPEC-V2.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29781-5dc9-79e9-97b6-7ebcb673fcf3",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:31.763719Z",
+        "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+        "evidence": [
+          "acceptance/programme/T0.toml",
+          "docs/evidence/rework/T0.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29781-73bb-77a3-8958-dd6318c403bd",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:38.143956Z",
+        "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+        "evidence": [
+          "acceptance/programme/S02.toml",
+          "docs/evidence/rework/S02.json",
+          "docs/evidence/rework/S02/acts.md"
+        ],
+        "id": "01a29781-8c25-728a-940f-360157ee4ac7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:43.645993Z",
+        "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+        "evidence": [
+          "acceptance/programme/T1.toml",
+          "docs/evidence/rework/T1.json",
+          "docs/evidence/rework/T1/acts.md"
+        ],
+        "id": "01a29781-a2bc-771f-81d6-238607bac578",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:50.512171Z",
+        "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+        "evidence": [
+          "acceptance/programme/T11.toml",
+          "docs/evidence/rework/T11.json",
+          "docs/evidence/rework/T11/acts.md"
+        ],
+        "id": "01a29781-be79-7691-be7e-6421b21dd327",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:29:56.239280Z",
+        "deliverable_id": "01a2005c-5973-782b-b582-e8934bde20b8",
+        "evidence": [
+          "acceptance/programme/T2.toml",
+          "docs/evidence/rework/T2.json",
+          "docs/evidence/rework/T2/acts.md"
+        ],
+        "id": "01a29781-d440-76f4-9b0d-422a297ad2ca",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:02.359634Z",
+        "deliverable_id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+        "evidence": [
+          "acceptance/programme/S03.toml",
+          "docs/evidence/rework/S03.json",
+          "docs/evidence/rework/S03/acts.md"
+        ],
+        "id": "01a29781-eb88-7f7e-87b7-5cb93d88c118",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:07.475812Z",
+        "deliverable_id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+        "evidence": [
+          {
+            "kind": "crate",
+            "path": "crates/actions-derive",
+            "ref": "the ActionSpec derive macro"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/parity_http_mcp.rs",
+            "ref": "one declaration served over HTTP and MCP"
+          }
+        ],
+        "id": "01a29781-feb3-7cc0-a9d4-d0440c056504",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:12.562190Z",
+        "deliverable_id": "01a20255-a3e5-7454-9f11-2ca19de99a6a",
+        "evidence": [
+          {
+            "kind": "artifact",
+            "path": "docs/design/data/actions.json",
+            "ref": "549 actions served from one registry"
+          },
+          {
+            "kind": "lock",
+            "path": "served-spec.lock.json",
+            "ref": "580 operations, --check-lock green at a9a5f20a"
+          }
+        ],
+        "id": "01a29782-138a-76cb-884c-ded9deb58dec",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:17.877215Z",
+        "deliverable_id": "01a20277-8d10-702f-a975-4dd6469e7b1d",
+        "evidence": [
+          "acceptance/programme/T13.toml",
+          "docs/evidence/rework/T13.json",
+          "docs/evidence/rework/T13/acts.md"
+        ],
+        "id": "01a29782-29a8-79e7-bd5e-278eaee59a2e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:23.873210Z",
+        "deliverable_id": "01a2220d-cf3f-7a2e-9fbd-3a3752769b18",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "charter and baseline gates"
+          },
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "plan_project: WBS, baseline, approval in one transaction"
+          }
+        ],
+        "id": "01a29782-3c7d-70e5-af9b-9d8fc81cb065",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:28.322174Z",
+        "deliverable_id": "01a2220d-cf46-72b5-832e-73b0366dc122",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "a distinct approver on every gate"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/approval_standalone.rs",
+            "ref": "self-approval refused"
+          }
+        ],
+        "id": "01a29782-5098-7002-816b-b67fb8dcfb90",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:35.195915Z",
+        "deliverable_id": "01a2220d-cf4b-77d4-99b7-099d9ae40253",
+        "evidence": [
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "changes.request: impact block and gate"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/rework_path.rs",
+            "ref": "a baseline mutation requires its change"
+          }
+        ],
+        "id": "01a29782-6d67-7f69-94ca-b4618c1cfe73",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:41.560249Z",
+        "deliverable_id": "01a2220d-cf50-7770-afb3-0f22270f9732",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/closure_gate.rs",
+            "ref": "closure gate distinct approver"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/programme_close.rs",
+            "ref": "close_request, decision, close"
+          }
+        ],
+        "id": "01a29782-84d3-75d2-97b1-d1c8fb4ef9f0",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+        "credited_at": "2026-12-21T07:30:46.987716Z",
+        "deliverable_id": "01a2220d-cf55-7640-95be-66d2e7494b77",
+        "evidence": [
+          {
+            "kind": "script",
+            "path": "scripts/verify-project.py",
+            "ref": "the manifest's checks execute against the live rows"
+          }
+        ],
+        "id": "01a29782-989a-7a06-b3a2-2deaed147f80",
+        "version": 1
+      }
+    ]
+  },
+  "01a202a1-f4ee-7acc-8e57-50ac6f0417fd": {
+    "items": [
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:30:53.253760Z",
+        "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+        "evidence": [
+          "docs/evidence/rework/P0.json",
+          "acceptance/programme/P0.toml",
+          "docs/evidence/rework/tranche-0/acts.md",
+          "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+        ],
+        "id": "01a29782-b1ad-7c70-8aa5-8a362d79f767",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:00.012122Z",
+        "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+        "evidence": [
+          "docs/evidence/rework/PLATFORM.json",
+          "acceptance/programme/PLATFORM.toml",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29782-cdc3-7f15-a4b1-4e5cab209a82",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:06.376896Z",
+        "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+        "evidence": [
+          "acceptance/programme/S01.toml",
+          "docs/evidence/rework/S01.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29782-e6ed-7ed6-80d9-1d2007d4ea3d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:12.674976Z",
+        "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+        "evidence": [
+          "acceptance/programme/S00.toml",
+          "docs/evidence/rework/S00.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29782-ff06-74b7-bc1c-e098500f62a2",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:18.530717Z",
+        "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+        "evidence": [
+          "acceptance/programme/DESIGN-PUBLISH.toml",
+          "docs/evidence/rework/DESIGN-PUBLISH.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29783-142f-7e3c-a9f9-2f9cb771b32a",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:24.002418Z",
+        "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+        "evidence": [
+          "acceptance/programme/SPEC-V2.toml",
+          "docs/evidence/rework/SPEC-V2.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29783-29c9-7228-8b5c-cec9e21af921",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:28.809288Z",
+        "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+        "evidence": [
+          "acceptance/programme/T0.toml",
+          "docs/evidence/rework/T0.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29783-3c20-76c7-a68e-3e775560a1ab",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:33.505977Z",
+        "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+        "evidence": [
+          "acceptance/programme/S02.toml",
+          "docs/evidence/rework/S02.json",
+          "docs/evidence/rework/S02/acts.md"
+        ],
+        "id": "01a29783-4e7b-71e4-99d7-6c74fa64c4ee",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:37.228725Z",
+        "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+        "evidence": [
+          "acceptance/programme/T1.toml",
+          "docs/evidence/rework/T1.json",
+          "docs/evidence/rework/T1/acts.md"
+        ],
+        "id": "01a29783-5b10-7e17-bb8b-e4143c055fbc",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:40.207204Z",
+        "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+        "evidence": [
+          "acceptance/programme/T11.toml",
+          "docs/evidence/rework/T11.json",
+          "docs/evidence/rework/T11/acts.md"
+        ],
+        "id": "01a29783-669b-7850-947e-6d8f28670a43",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:42.780645Z",
+        "deliverable_id": "01a2005c-5973-782b-b582-e8934bde20b8",
+        "evidence": [
+          "acceptance/programme/T2.toml",
+          "docs/evidence/rework/T2.json",
+          "docs/evidence/rework/T2/acts.md"
+        ],
+        "id": "01a29783-70f8-7f7f-b2e2-f95d859b1ffb",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:45.505769Z",
+        "deliverable_id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+        "evidence": [
+          "acceptance/programme/S03.toml",
+          "docs/evidence/rework/S03.json",
+          "docs/evidence/rework/S03/acts.md"
+        ],
+        "id": "01a29783-7bac-7f92-a605-6de76f1de5ef",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:48.741103Z",
+        "deliverable_id": "01a20280-6f4b-77f0-87af-4e4a98414be5",
+        "evidence": [
+          "acceptance/programme/T9.toml",
+          "docs/evidence/rework/T9.json",
+          "docs/evidence/rework/T9/acts.md"
+        ],
+        "id": "01a29783-87ef-7745-9a49-ae160f22cb08",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:51.409105Z",
+        "deliverable_id": "01a20289-78c8-70b5-98ce-784f39be9408",
+        "evidence": [
+          "acceptance/programme/T10.toml",
+          "docs/evidence/rework/T10.json",
+          "docs/evidence/rework/T10/acts.md"
+        ],
+        "id": "01a29783-9268-7a92-81ad-3afcb1dc7d55",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:54.134756Z",
+        "deliverable_id": "01a2028d-dec8-7b26-9bde-e4cd578eaa62",
+        "evidence": [
+          "acceptance/programme/T4.toml",
+          "docs/evidence/rework/T4.json",
+          "docs/evidence/rework/T4/acts.md"
+        ],
+        "id": "01a29783-9d5a-730b-8b5b-ea2d18a8cdc0",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:31:57.097140Z",
+        "deliverable_id": "01a22212-4c04-7064-89df-263fb6a27bc9",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_pdf_sop_becomes_a_pddl_procedure_draft"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_sop_yields_capability_and_job_drafts"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29783-a892-7625-a2e3-d443177b069b",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:00.266790Z",
+        "deliverable_id": "01a22212-4c07-7b17-955c-fb1ceb703e4b",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_owl_file_becomes_a_knowledge_pack"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29783-b502-77ad-b621-8e0dc3796892",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:03.015217Z",
+        "deliverable_id": "01a22212-4c0a-7dc2-9127-96aefa36d6d2",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_bpmn_diagram_becomes_a_procedure_draft"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29783-c23a-75b5-8fca-9194c06d9a1d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:06.231922Z",
+        "deliverable_id": "01a22212-4c0e-7a1f-af13-c756cffb6e9b",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_human_approval_publishes_the_procedure"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::the_drafting_job_cannot_publish_its_own_procedure"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedures.rs",
+            "ref": "procedures::publish_refuses_a_draft_with_no_judge"
+          }
+        ],
+        "id": "01a29783-cc49-7f8b-bcb7-5f716d171809",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:08.826702Z",
+        "deliverable_id": "01a22212-4c19-7843-b599-4862cc4caa9f",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedure_versioning.rs",
+            "ref": "procedure_versioning::a_reingest_creates_a_new_draft_version"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedure_versioning.rs",
+            "ref": "procedure_versioning::the_published_procedure_keeps_its_source_and_pack"
+          }
+        ],
+        "id": "01a29783-d666-7266-a0bd-5e101e9f8255",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:11.486753Z",
+        "deliverable_id": "01a22212-4c1d-7ddb-8a2c-dc71d41556dc",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_bound_job_runs_the_pddl_steps"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_unreviewed_source_cannot_bind"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_false_precondition_stops_the_run"
+          }
+        ],
+        "id": "01a29783-e0c6-7932-8207-9aa9a299ecd9",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:14.177319Z",
+        "deliverable_id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+        "evidence": [
+          "acceptance/programme/T14.toml",
+          "docs/evidence/rework/T14.json",
+          "docs/evidence/rework/T14/acts.md"
+        ],
+        "id": "01a29783-eb5b-701d-a627-59e75de1e7ae",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:16.852858Z",
+        "deliverable_id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+        "evidence": [
+          "acceptance/programme/S05.toml",
+          "docs/evidence/rework/S05.json",
+          "docs/evidence/rework/S05/acts.md"
+        ],
+        "id": "01a29783-f5c6-79fe-846e-fca2d091bbaf",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:19.609146Z",
+        "deliverable_id": "01a223ec-df3b-7697-aed0-ee0dd963747f",
+        "evidence": [
+          "acceptance/programme/S07.toml",
+          "docs/evidence/rework/S07.json",
+          "docs/evidence/rework/S07/acts.md"
+        ],
+        "id": "01a29784-00a4-7062-8b3a-6ab5ee74e8ce",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:22.261222Z",
+        "deliverable_id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+        "evidence": [
+          "acceptance/programme/S09.toml",
+          "docs/evidence/rework/S09.json",
+          "docs/evidence/rework/S09/acts.md"
+        ],
+        "id": "01a29784-0ad8-7880-b3dc-576be856df48",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:24.932654Z",
+        "deliverable_id": "01a22405-291a-72f4-9829-d62d4702c217",
+        "evidence": [
+          "acceptance/programme/T18.toml",
+          "docs/evidence/rework/T18.json",
+          "docs/evidence/rework/T18/acts.md"
+        ],
+        "id": "01a29784-1618-767c-a65b-e70cc1e34eaa",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+        "credited_at": "2026-12-21T07:32:27.713198Z",
+        "deliverable_id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+        "evidence": [
+          "acceptance/programme/T19.toml",
+          "docs/evidence/rework/T19.json",
+          "docs/evidence/rework/T19/acts.md"
+        ],
+        "id": "01a29784-2019-79cb-ac8c-768481386125",
+        "version": 1
+      }
+    ]
+  },
+  "01a22213-f19a-784a-a2da-7aad4577ddda": {
+    "items": [
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:30.411164Z",
+        "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+        "evidence": [
+          "docs/evidence/rework/P0.json",
+          "acceptance/programme/P0.toml",
+          "docs/evidence/rework/tranche-0/acts.md",
+          "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+        ],
+        "id": "01a29784-2ab0-7078-bd48-298a9d419148",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:33.162054Z",
+        "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+        "evidence": [
+          "docs/evidence/rework/PLATFORM.json",
+          "acceptance/programme/PLATFORM.toml",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29784-357d-722f-bdc7-a819a84dd470",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:35.846752Z",
+        "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+        "evidence": [
+          "acceptance/programme/S01.toml",
+          "docs/evidence/rework/S01.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29784-3fe4-73be-9504-e7f73830ebb3",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:38.399551Z",
+        "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+        "evidence": [
+          "acceptance/programme/S00.toml",
+          "docs/evidence/rework/S00.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29784-49f7-7254-9aaf-c2727e06a181",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:41.021652Z",
+        "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+        "evidence": [
+          "acceptance/programme/DESIGN-PUBLISH.toml",
+          "docs/evidence/rework/DESIGN-PUBLISH.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29784-542d-7d23-8e46-a777730fe78e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:43.554664Z",
+        "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+        "evidence": [
+          "acceptance/programme/SPEC-V2.toml",
+          "docs/evidence/rework/SPEC-V2.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29784-5e0f-7543-bc21-15cd09b09c00",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:46.130470Z",
+        "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+        "evidence": [
+          "acceptance/programme/T0.toml",
+          "docs/evidence/rework/T0.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29784-6829-737c-a588-47664a27d1fe",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:48.711153Z",
+        "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+        "evidence": [
+          "acceptance/programme/S02.toml",
+          "docs/evidence/rework/S02.json",
+          "docs/evidence/rework/S02/acts.md"
+        ],
+        "id": "01a29784-7233-7199-85a2-504ea03c6989",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:51.284821Z",
+        "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+        "evidence": [
+          "acceptance/programme/T1.toml",
+          "docs/evidence/rework/T1.json",
+          "docs/evidence/rework/T1/acts.md"
+        ],
+        "id": "01a29784-7c4f-7b96-8a85-9e045ad2dad8",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:53.900304Z",
+        "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+        "evidence": [
+          "acceptance/programme/T11.toml",
+          "docs/evidence/rework/T11.json",
+          "docs/evidence/rework/T11/acts.md"
+        ],
+        "id": "01a29784-8677-7e95-99d3-edc925a2899d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:56.447545Z",
+        "deliverable_id": "01a2005c-5973-782b-b582-e8934bde20b8",
+        "evidence": [
+          "acceptance/programme/T2.toml",
+          "docs/evidence/rework/T2.json",
+          "docs/evidence/rework/T2/acts.md"
+        ],
+        "id": "01a29784-906c-7014-ada8-8e2f269e3271",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:32:59.082307Z",
+        "deliverable_id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+        "evidence": [
+          "acceptance/programme/S03.toml",
+          "docs/evidence/rework/S03.json",
+          "docs/evidence/rework/S03/acts.md"
+        ],
+        "id": "01a29784-9ab2-74fe-a1dc-0246b2c0274b",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:01.788109Z",
+        "deliverable_id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+        "evidence": [
+          {
+            "kind": "crate",
+            "path": "crates/actions-derive",
+            "ref": "the ActionSpec derive macro"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/parity_http_mcp.rs",
+            "ref": "one declaration served over HTTP and MCP"
+          }
+        ],
+        "id": "01a29784-a546-7203-ad0a-4a608c4fe9bf",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:04.494469Z",
+        "deliverable_id": "01a20255-a3e5-7454-9f11-2ca19de99a6a",
+        "evidence": [
+          {
+            "kind": "artifact",
+            "path": "docs/design/data/actions.json",
+            "ref": "549 actions served from one registry"
+          },
+          {
+            "kind": "lock",
+            "path": "served-spec.lock.json",
+            "ref": "580 operations, --check-lock green at a9a5f20a"
+          }
+        ],
+        "id": "01a29784-afec-706f-96b8-e1faf8d22f6e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:07.066257Z",
+        "deliverable_id": "01a20277-8d10-702f-a975-4dd6469e7b1d",
+        "evidence": [
+          "acceptance/programme/T13.toml",
+          "docs/evidence/rework/T13.json",
+          "docs/evidence/rework/T13/acts.md"
+        ],
+        "id": "01a29784-b9da-7fb9-81cf-89b2ee263d92",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:09.724958Z",
+        "deliverable_id": "01a20280-6f4b-77f0-87af-4e4a98414be5",
+        "evidence": [
+          "acceptance/programme/T9.toml",
+          "docs/evidence/rework/T9.json",
+          "docs/evidence/rework/T9/acts.md"
+        ],
+        "id": "01a29784-c432-7e99-9e57-6852abad6d52",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:12.233566Z",
+        "deliverable_id": "01a20289-78c8-70b5-98ce-784f39be9408",
+        "evidence": [
+          "acceptance/programme/T10.toml",
+          "docs/evidence/rework/T10.json",
+          "docs/evidence/rework/T10/acts.md"
+        ],
+        "id": "01a29784-ce43-74bc-89b1-c365d21bc624",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:14.850788Z",
+        "deliverable_id": "01a2028d-dec8-7b26-9bde-e4cd578eaa62",
+        "evidence": [
+          "acceptance/programme/T4.toml",
+          "docs/evidence/rework/T4.json",
+          "docs/evidence/rework/T4/acts.md"
+        ],
+        "id": "01a29784-d83e-738f-a4de-71d5a29d2057",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:17.465826Z",
+        "deliverable_id": "01a2220d-cf3f-7a2e-9fbd-3a3752769b18",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "charter and baseline gates"
+          },
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "plan_project: WBS, baseline, approval in one transaction"
+          }
+        ],
+        "id": "01a29784-e296-7d37-bd34-762add15af3d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:20.153275Z",
+        "deliverable_id": "01a2220d-cf46-72b5-832e-73b0366dc122",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "a distinct approver on every gate"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/approval_standalone.rs",
+            "ref": "self-approval refused"
+          }
+        ],
+        "id": "01a29784-ed21-779a-ba7b-c4d1b80808cd",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:22.732266Z",
+        "deliverable_id": "01a2220d-cf4b-77d4-99b7-099d9ae40253",
+        "evidence": [
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "changes.request: impact block and gate"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/rework_path.rs",
+            "ref": "a baseline mutation requires its change"
+          }
+        ],
+        "id": "01a29784-f737-7b1d-be8d-1dd5ff1c9d7a",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:25.393311Z",
+        "deliverable_id": "01a2220d-cf50-7770-afb3-0f22270f9732",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/closure_gate.rs",
+            "ref": "closure gate distinct approver"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/programme_close.rs",
+            "ref": "close_request, decision, close"
+          }
+        ],
+        "id": "01a29785-0177-72c2-91fa-879759292d20",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:28.007398Z",
+        "deliverable_id": "01a2220d-cf55-7640-95be-66d2e7494b77",
+        "evidence": [
+          {
+            "kind": "script",
+            "path": "scripts/verify-project.py",
+            "ref": "the manifest's checks execute against the live rows"
+          }
+        ],
+        "id": "01a29785-0bd0-7263-9b82-2734a3045c49",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:30.865680Z",
+        "deliverable_id": "01a22212-4c04-7064-89df-263fb6a27bc9",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_pdf_sop_becomes_a_pddl_procedure_draft"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_sop_yields_capability_and_job_drafts"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29785-16d3-7ea4-8e4e-8e6dea05d1a4",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:33.487662Z",
+        "deliverable_id": "01a22212-4c07-7b17-955c-fb1ceb703e4b",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_owl_file_becomes_a_knowledge_pack"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29785-211a-79c4-97bf-db204b744ac9",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:36.385555Z",
+        "deliverable_id": "01a22212-4c0a-7dc2-9127-96aefa36d6d2",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_bpmn_diagram_becomes_a_procedure_draft"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29785-2c5a-74b6-9034-d41220482b0a",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:38.961935Z",
+        "deliverable_id": "01a22212-4c0e-7a1f-af13-c756cffb6e9b",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_human_approval_publishes_the_procedure"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::the_drafting_job_cannot_publish_its_own_procedure"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedures.rs",
+            "ref": "procedures::publish_refuses_a_draft_with_no_judge"
+          }
+        ],
+        "id": "01a29785-3685-7420-8876-ecd656ed4377",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:41.524137Z",
+        "deliverable_id": "01a22212-4c19-7843-b599-4862cc4caa9f",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedure_versioning.rs",
+            "ref": "procedure_versioning::a_reingest_creates_a_new_draft_version"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedure_versioning.rs",
+            "ref": "procedure_versioning::the_published_procedure_keeps_its_source_and_pack"
+          }
+        ],
+        "id": "01a29785-40c3-7ff3-b505-05adc0597e96",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:44.319441Z",
+        "deliverable_id": "01a22212-4c1d-7ddb-8a2c-dc71d41556dc",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_bound_job_runs_the_pddl_steps"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_unreviewed_source_cannot_bind"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_false_precondition_stops_the_run"
+          }
+        ],
+        "id": "01a29785-4bca-799a-91ae-e473d173bbfd",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:47.008559Z",
+        "deliverable_id": "01a22214-5780-780f-9424-3dd00c0aaf79",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_incident_is_triaged_with_no_write"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29785-55fa-77ff-94a9-362a7fef6153",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:49.618272Z",
+        "deliverable_id": "01a22214-5783-7d9a-858d-df7627e81f50",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_incident_resolves_with_a_linked_postmortem"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29785-60a2-7338-b7c8-879ee127052b",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:52.364531Z",
+        "deliverable_id": "01a22214-5786-7e64-8923-b8ac9eb99008",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::the_four_write_verbs_are_callable_and_read_back"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_undeclared_verb_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::the_write_reads_back"
+          }
+        ],
+        "id": "01a29785-6ae9-77c4-aedd-4fab0d52b5b5",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:54.969335Z",
+        "deliverable_id": "01a22214-578a-7060-be05-258dc32b6f18",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::a_destructive_call_without_approval_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::an_approval_for_another_target_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::the_tenant_policy_sets_the_quorum"
+          }
+        ],
+        "id": "01a29785-7520-7cf7-a3b4-5db58817efac",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:33:57.615159Z",
+        "deliverable_id": "01a22214-578d-7a38-85bb-af59ed8216aa",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_approved_mitigation_sets_mitigated_at_with_a_read_back"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29785-7f42-7bdc-b4d9-7c25db16fa4f",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:34:00.130724Z",
+        "deliverable_id": "01a22214-5790-7b32-9da0-513a3cbf2af3",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_host.rs",
+            "ref": "ops_host::an_unregistered_host_refuses"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::a_systemic_finding_opens_exactly_one_kata"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_read.rs",
+            "ref": "ops_read::the_live_read_returns_the_pod_list (skipped: harness env)"
+          }
+        ],
+        "id": "01a29785-8938-7bfd-acad-d91237824a87",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:34:02.681289Z",
+        "deliverable_id": "01a2282d-77ad-7071-83f8-c5015a5f0c60",
+        "evidence": [
+          "acceptance/programme/S06.toml",
+          "docs/evidence/rework/S06.json",
+          "docs/evidence/rework/S06/acts.md"
+        ],
+        "id": "01a29785-9343-778a-8677-794b23392ce4",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:34:05.328116Z",
+        "deliverable_id": "01a22836-d22e-7ffb-b162-d0271366e5d9",
+        "evidence": [
+          "acceptance/programme/S08.toml",
+          "docs/evidence/rework/S08.json",
+          "docs/evidence/rework/S08/acts.md"
+        ],
+        "id": "01a29785-9d6b-7c87-86d7-2d63256e5a0d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:34:07.899096Z",
+        "deliverable_id": "01a22841-faaf-715e-ad41-95d7530f342d",
+        "evidence": [
+          "acceptance/programme/S17.toml",
+          "docs/evidence/rework/S17.json",
+          "docs/evidence/rework/S17/acts.md"
+        ],
+        "id": "01a29785-a776-77b8-8fbd-041d4f04619b",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+        "credited_at": "2026-12-21T07:34:10.402123Z",
+        "deliverable_id": "01a2284a-1614-71be-aa06-7397a4c3393d",
+        "evidence": [
+          "acceptance/programme/T17.toml",
+          "docs/evidence/rework/T17.json",
+          "docs/evidence/rework/T17/acts.md"
+        ],
+        "id": "01a29785-b142-7ee5-99a9-cae6b940a7e2",
+        "version": 1
+      }
+    ]
+  },
+  "01a2239a-1600-773d-a35f-554d4f8c8c81": {
+    "items": [
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:12.929826Z",
+        "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+        "evidence": [
+          "docs/evidence/rework/P0.json",
+          "acceptance/programme/P0.toml",
+          "docs/evidence/rework/tranche-0/acts.md",
+          "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+        ],
+        "id": "01a29785-bb1c-7207-90ff-5ec13a876b17",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:15.505682Z",
+        "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+        "evidence": [
+          "docs/evidence/rework/PLATFORM.json",
+          "acceptance/programme/PLATFORM.toml",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29785-c543-7701-9c38-70b26ce4611e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:18.083977Z",
+        "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+        "evidence": [
+          "acceptance/programme/S01.toml",
+          "docs/evidence/rework/S01.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29785-cf41-7490-bc77-e12cf0a67291",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:20.664420Z",
+        "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+        "evidence": [
+          "acceptance/programme/S00.toml",
+          "docs/evidence/rework/S00.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29785-d959-796f-9e71-d429992a50d7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:23.256008Z",
+        "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+        "evidence": [
+          "acceptance/programme/DESIGN-PUBLISH.toml",
+          "docs/evidence/rework/DESIGN-PUBLISH.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29785-e389-7a10-90d8-7534b369db93",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:25.852939Z",
+        "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+        "evidence": [
+          "acceptance/programme/SPEC-V2.toml",
+          "docs/evidence/rework/SPEC-V2.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29785-edaf-7ba8-a89e-1d844a53b7d6",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:28.467055Z",
+        "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+        "evidence": [
+          "acceptance/programme/T0.toml",
+          "docs/evidence/rework/T0.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29785-f7e6-7b77-9bfd-aef2ac204da5",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:31.090179Z",
+        "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+        "evidence": [
+          "acceptance/programme/S02.toml",
+          "docs/evidence/rework/S02.json",
+          "docs/evidence/rework/S02/acts.md"
+        ],
+        "id": "01a29786-0214-7a1b-9dce-eb7929c4cf75",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:33.690994Z",
+        "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+        "evidence": [
+          "acceptance/programme/T1.toml",
+          "docs/evidence/rework/T1.json",
+          "docs/evidence/rework/T1/acts.md"
+        ],
+        "id": "01a29786-0ca0-7b49-b5de-0a91608849c9",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:36.412221Z",
+        "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+        "evidence": [
+          "acceptance/programme/T11.toml",
+          "docs/evidence/rework/T11.json",
+          "docs/evidence/rework/T11/acts.md"
+        ],
+        "id": "01a29786-170d-79c9-8ac7-571f4c63f26e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:39.490696Z",
+        "deliverable_id": "01a2005c-5973-782b-b582-e8934bde20b8",
+        "evidence": [
+          "acceptance/programme/T2.toml",
+          "docs/evidence/rework/T2.json",
+          "docs/evidence/rework/T2/acts.md"
+        ],
+        "id": "01a29786-22f1-7771-bb45-cbbab568d75f",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:42.161505Z",
+        "deliverable_id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+        "evidence": [
+          "acceptance/programme/S03.toml",
+          "docs/evidence/rework/S03.json",
+          "docs/evidence/rework/S03/acts.md"
+        ],
+        "id": "01a29786-2d6c-75e5-909f-7df0c08c0816",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:44.754711Z",
+        "deliverable_id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+        "evidence": [
+          {
+            "kind": "crate",
+            "path": "crates/actions-derive",
+            "ref": "the ActionSpec derive macro"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/parity_http_mcp.rs",
+            "ref": "one declaration served over HTTP and MCP"
+          }
+        ],
+        "id": "01a29786-376e-774c-bd44-17fa7fb113d7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:47.336904Z",
+        "deliverable_id": "01a20255-a3e5-7454-9f11-2ca19de99a6a",
+        "evidence": [
+          {
+            "kind": "artifact",
+            "path": "docs/design/data/actions.json",
+            "ref": "549 actions served from one registry"
+          },
+          {
+            "kind": "lock",
+            "path": "served-spec.lock.json",
+            "ref": "580 operations, --check-lock green at a9a5f20a"
+          }
+        ],
+        "id": "01a29786-41be-7df0-927e-50796796094c",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:49.955599Z",
+        "deliverable_id": "01a20277-8d10-702f-a975-4dd6469e7b1d",
+        "evidence": [
+          "acceptance/programme/T13.toml",
+          "docs/evidence/rework/T13.json",
+          "docs/evidence/rework/T13/acts.md"
+        ],
+        "id": "01a29786-4bce-7eb3-b573-e5a75e605d5e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:52.499524Z",
+        "deliverable_id": "01a20280-6f4b-77f0-87af-4e4a98414be5",
+        "evidence": [
+          "acceptance/programme/T9.toml",
+          "docs/evidence/rework/T9.json",
+          "docs/evidence/rework/T9/acts.md"
+        ],
+        "id": "01a29786-55b3-72a7-8811-e48427e8af6f",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:55.097661Z",
+        "deliverable_id": "01a20289-78c8-70b5-98ce-784f39be9408",
+        "evidence": [
+          "acceptance/programme/T10.toml",
+          "docs/evidence/rework/T10.json",
+          "docs/evidence/rework/T10/acts.md"
+        ],
+        "id": "01a29786-5fd3-7d22-a02e-888607c35db6",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:34:57.831625Z",
+        "deliverable_id": "01a2028d-dec8-7b26-9bde-e4cd578eaa62",
+        "evidence": [
+          "acceptance/programme/T4.toml",
+          "docs/evidence/rework/T4.json",
+          "docs/evidence/rework/T4/acts.md"
+        ],
+        "id": "01a29786-6acc-700c-ad28-4533cab8065a",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:00.656722Z",
+        "deliverable_id": "01a2220d-cf3f-7a2e-9fbd-3a3752769b18",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "charter and baseline gates"
+          },
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "plan_project: WBS, baseline, approval in one transaction"
+          }
+        ],
+        "id": "01a29786-7590-7e14-8f9e-4095c67f5ac0",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:03.610366Z",
+        "deliverable_id": "01a2220d-cf46-72b5-832e-73b0366dc122",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "a distinct approver on every gate"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/approval_standalone.rs",
+            "ref": "self-approval refused"
+          }
+        ],
+        "id": "01a29786-811d-7f50-83aa-17545600321c",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:06.144188Z",
+        "deliverable_id": "01a2220d-cf4b-77d4-99b7-099d9ae40253",
+        "evidence": [
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "changes.request: impact block and gate"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/rework_path.rs",
+            "ref": "a baseline mutation requires its change"
+          }
+        ],
+        "id": "01a29786-8b29-729f-96b5-6bccade4d9e4",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:08.747692Z",
+        "deliverable_id": "01a2220d-cf50-7770-afb3-0f22270f9732",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/closure_gate.rs",
+            "ref": "closure gate distinct approver"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/programme_close.rs",
+            "ref": "close_request, decision, close"
+          }
+        ],
+        "id": "01a29786-952b-7ae0-b097-ba79373a6e68",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:11.336676Z",
+        "deliverable_id": "01a2220d-cf55-7640-95be-66d2e7494b77",
+        "evidence": [
+          {
+            "kind": "script",
+            "path": "scripts/verify-project.py",
+            "ref": "the manifest's checks execute against the live rows"
+          }
+        ],
+        "id": "01a29786-9f63-7688-ab6c-815742c6eb03",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:13.859868Z",
+        "deliverable_id": "01a22212-4c04-7064-89df-263fb6a27bc9",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_pdf_sop_becomes_a_pddl_procedure_draft"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_sop_yields_capability_and_job_drafts"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29786-a910-72fa-a68b-958879a64f9d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:16.619531Z",
+        "deliverable_id": "01a22212-4c07-7b17-955c-fb1ceb703e4b",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_owl_file_becomes_a_knowledge_pack"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29786-b404-7c5b-88e4-7eb689c90225",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:19.167518Z",
+        "deliverable_id": "01a22212-4c0a-7dc2-9127-96aefa36d6d2",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_bpmn_diagram_becomes_a_procedure_draft"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29786-bde7-78fa-8c7a-78f0735f29e0",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:21.820760Z",
+        "deliverable_id": "01a22212-4c0e-7a1f-af13-c756cffb6e9b",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_human_approval_publishes_the_procedure"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::the_drafting_job_cannot_publish_its_own_procedure"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedures.rs",
+            "ref": "procedures::publish_refuses_a_draft_with_no_judge"
+          }
+        ],
+        "id": "01a29786-c84d-7892-a879-f52c118a52aa",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:24.466988Z",
+        "deliverable_id": "01a22212-4c19-7843-b599-4862cc4caa9f",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedure_versioning.rs",
+            "ref": "procedure_versioning::a_reingest_creates_a_new_draft_version"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedure_versioning.rs",
+            "ref": "procedure_versioning::the_published_procedure_keeps_its_source_and_pack"
+          }
+        ],
+        "id": "01a29786-d2b0-7795-bd70-57fa677e769c",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:27.014859Z",
+        "deliverable_id": "01a22212-4c1d-7ddb-8a2c-dc71d41556dc",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_bound_job_runs_the_pddl_steps"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_unreviewed_source_cannot_bind"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_false_precondition_stops_the_run"
+          }
+        ],
+        "id": "01a29786-dc87-7926-a011-52cf9c3d2a26",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:29.512027Z",
+        "deliverable_id": "01a22214-5780-780f-9424-3dd00c0aaf79",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_incident_is_triaged_with_no_write"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29786-e64d-7396-a9e3-a442faf7dd68",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:32.104753Z",
+        "deliverable_id": "01a22214-5783-7d9a-858d-df7627e81f50",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_incident_resolves_with_a_linked_postmortem"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29786-f061-7944-a6e4-30c3f8b54f89",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:34.717326Z",
+        "deliverable_id": "01a22214-5786-7e64-8923-b8ac9eb99008",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::the_four_write_verbs_are_callable_and_read_back"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_undeclared_verb_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::the_write_reads_back"
+          }
+        ],
+        "id": "01a29786-fa98-709a-9655-cd8212059aa8",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:37.354023Z",
+        "deliverable_id": "01a22214-578a-7060-be05-258dc32b6f18",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::a_destructive_call_without_approval_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::an_approval_for_another_target_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::the_tenant_policy_sets_the_quorum"
+          }
+        ],
+        "id": "01a29787-0523-7441-8d78-1bdadc7d6611",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:40.017249Z",
+        "deliverable_id": "01a22214-578d-7a38-85bb-af59ed8216aa",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_approved_mitigation_sets_mitigated_at_with_a_read_back"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29787-0f4c-7919-9875-30ddff21ad1b",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:42.558295Z",
+        "deliverable_id": "01a22214-5790-7b32-9da0-513a3cbf2af3",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_host.rs",
+            "ref": "ops_host::an_unregistered_host_refuses"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::a_systemic_finding_opens_exactly_one_kata"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_read.rs",
+            "ref": "ops_read::the_live_read_returns_the_pod_list (skipped: harness env)"
+          }
+        ],
+        "id": "01a29787-194d-75b1-8815-84520ad2c41d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:45.290375Z",
+        "deliverable_id": "01a2292f-c019-735e-a8c0-709b2193be0a",
+        "evidence": [
+          "acceptance/programme/S06d.toml",
+          "docs/evidence/rework/S06d.json",
+          "docs/evidence/rework/S06d/acts.md"
+        ],
+        "id": "01a29787-23e8-7623-8e04-6cd43761141f",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:47.916334Z",
+        "deliverable_id": "01a22939-075b-7bb2-8b22-730b744bc4eb",
+        "evidence": [
+          "acceptance/programme/S13.toml",
+          "docs/evidence/rework/S13.json",
+          "docs/evidence/rework/S13/acts.md"
+        ],
+        "id": "01a29787-2e47-7dc8-83ba-9b09c893c666",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+        "credited_at": "2026-12-21T07:35:50.623584Z",
+        "deliverable_id": "01a22942-0301-7741-8577-7f9d31e64a75",
+        "evidence": [
+          "acceptance/programme/S19.toml",
+          "docs/evidence/rework/S19.json",
+          "docs/evidence/rework/S19/acts.md"
+        ],
+        "id": "01a29787-38ee-7a37-8571-8fd4d98d2535",
+        "version": 1
+      }
+    ]
+  },
+  "01a22792-6752-7757-800e-3f4a35c95177": {
+    "items": [
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:35:53.263627Z",
+        "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+        "evidence": [
+          "docs/evidence/rework/P0.json",
+          "acceptance/programme/P0.toml",
+          "docs/evidence/rework/tranche-0/acts.md",
+          "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+        ],
+        "id": "01a29787-432a-7734-966f-80f62f58b04a",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:35:56.059273Z",
+        "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+        "evidence": [
+          "docs/evidence/rework/PLATFORM.json",
+          "acceptance/programme/PLATFORM.toml",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29787-4e11-78fe-94a0-dc4e80695d38",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:35:58.755956Z",
+        "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+        "evidence": [
+          "acceptance/programme/S01.toml",
+          "docs/evidence/rework/S01.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29787-5907-7aa5-a114-b37161ad0716",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:01.428480Z",
+        "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+        "evidence": [
+          "acceptance/programme/S00.toml",
+          "docs/evidence/rework/S00.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29787-6308-7c71-b1e8-d69b895dfcd6",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:04.077845Z",
+        "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+        "evidence": [
+          "acceptance/programme/DESIGN-PUBLISH.toml",
+          "docs/evidence/rework/DESIGN-PUBLISH.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29787-6d4f-7425-8737-610be8cf707d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:06.793420Z",
+        "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+        "evidence": [
+          "acceptance/programme/SPEC-V2.toml",
+          "docs/evidence/rework/SPEC-V2.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29787-7804-7eec-a969-8acea0a6bc11",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:09.446748Z",
+        "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+        "evidence": [
+          "acceptance/programme/T0.toml",
+          "docs/evidence/rework/T0.json",
+          "docs/evidence/rework/tranche-0/acts.md"
+        ],
+        "id": "01a29787-825c-73c4-95ba-f128cfb66793",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:12.293384Z",
+        "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+        "evidence": [
+          "acceptance/programme/S02.toml",
+          "docs/evidence/rework/S02.json",
+          "docs/evidence/rework/S02/acts.md"
+        ],
+        "id": "01a29787-8d7d-7ba8-bd59-184d93fe83de",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:14.970413Z",
+        "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+        "evidence": [
+          "acceptance/programme/T1.toml",
+          "docs/evidence/rework/T1.json",
+          "docs/evidence/rework/T1/acts.md"
+        ],
+        "id": "01a29787-984e-7032-b8bd-30cb388d7197",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:17.763114Z",
+        "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+        "evidence": [
+          "acceptance/programme/T11.toml",
+          "docs/evidence/rework/T11.json",
+          "docs/evidence/rework/T11/acts.md"
+        ],
+        "id": "01a29787-a2cb-7f21-8d43-d5f6022b1a14",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:20.517118Z",
+        "deliverable_id": "01a2005c-5973-782b-b582-e8934bde20b8",
+        "evidence": [
+          "acceptance/programme/T2.toml",
+          "docs/evidence/rework/T2.json",
+          "docs/evidence/rework/T2/acts.md"
+        ],
+        "id": "01a29787-ad89-7948-8c5f-b84c4d4aec9e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:23.052144Z",
+        "deliverable_id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+        "evidence": [
+          "acceptance/programme/S03.toml",
+          "docs/evidence/rework/S03.json",
+          "docs/evidence/rework/S03/acts.md"
+        ],
+        "id": "01a29787-b778-71c4-bfa3-66a93c70d485",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:25.634419Z",
+        "deliverable_id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+        "evidence": [
+          {
+            "kind": "crate",
+            "path": "crates/actions-derive",
+            "ref": "the ActionSpec derive macro"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/parity_http_mcp.rs",
+            "ref": "one declaration served over HTTP and MCP"
+          }
+        ],
+        "id": "01a29787-c198-7992-8f95-f1f0e7df88d7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:28.189773Z",
+        "deliverable_id": "01a20255-a3e5-7454-9f11-2ca19de99a6a",
+        "evidence": [
+          {
+            "kind": "artifact",
+            "path": "docs/design/data/actions.json",
+            "ref": "549 actions served from one registry"
+          },
+          {
+            "kind": "lock",
+            "path": "served-spec.lock.json",
+            "ref": "580 operations, --check-lock green at a9a5f20a"
+          }
+        ],
+        "id": "01a29787-cbb5-744f-b85a-1a39f753a975",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:30.775450Z",
+        "deliverable_id": "01a20277-8d10-702f-a975-4dd6469e7b1d",
+        "evidence": [
+          "acceptance/programme/T13.toml",
+          "docs/evidence/rework/T13.json",
+          "docs/evidence/rework/T13/acts.md"
+        ],
+        "id": "01a29787-d5a2-7060-a9a4-7c17e5670416",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:33.355675Z",
+        "deliverable_id": "01a20280-6f4b-77f0-87af-4e4a98414be5",
+        "evidence": [
+          "acceptance/programme/T9.toml",
+          "docs/evidence/rework/T9.json",
+          "docs/evidence/rework/T9/acts.md"
+        ],
+        "id": "01a29787-dfa7-7408-9400-1da24e677ac6",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:35.924253Z",
+        "deliverable_id": "01a20289-78c8-70b5-98ce-784f39be9408",
+        "evidence": [
+          "acceptance/programme/T10.toml",
+          "docs/evidence/rework/T10.json",
+          "docs/evidence/rework/T10/acts.md"
+        ],
+        "id": "01a29787-eb6c-7c1f-a625-47739260cf2b",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:40.256714Z",
+        "deliverable_id": "01a2028d-dec8-7b26-9bde-e4cd578eaa62",
+        "evidence": [
+          "acceptance/programme/T4.toml",
+          "docs/evidence/rework/T4.json",
+          "docs/evidence/rework/T4/acts.md"
+        ],
+        "id": "01a29787-fcb3-7810-af7c-5a23d63565f2",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:44.347995Z",
+        "deliverable_id": "01a2220d-cf3f-7a2e-9fbd-3a3752769b18",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "charter and baseline gates"
+          },
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "plan_project: WBS, baseline, approval in one transaction"
+          }
+        ],
+        "id": "01a29788-0b73-7e62-9068-56c8e4a4d43e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:48.586128Z",
+        "deliverable_id": "01a2220d-cf46-72b5-832e-73b0366dc122",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/spine_gates.rs",
+            "ref": "a distinct approver on every gate"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/approval_standalone.rs",
+            "ref": "self-approval refused"
+          }
+        ],
+        "id": "01a29788-1db4-7c1b-b945-589eb128f4e1",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:36:53.932238Z",
+        "deliverable_id": "01a2220d-cf4b-77d4-99b7-099d9ae40253",
+        "evidence": [
+          {
+            "kind": "action",
+            "path": "crates/actions/src/pm/mod.rs",
+            "ref": "changes.request: impact block and gate"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/rework_path.rs",
+            "ref": "a baseline mutation requires its change"
+          }
+        ],
+        "id": "01a29788-34a9-74bf-88ac-bab73416d645",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:00.198055Z",
+        "deliverable_id": "01a2220d-cf50-7770-afb3-0f22270f9732",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/closure_gate.rs",
+            "ref": "closure gate distinct approver"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/programme_close.rs",
+            "ref": "close_request, decision, close"
+          }
+        ],
+        "id": "01a29788-4a15-7788-b8d2-7b143b1d8450",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:04.800433Z",
+        "deliverable_id": "01a2220d-cf55-7640-95be-66d2e7494b77",
+        "evidence": [
+          {
+            "kind": "script",
+            "path": "scripts/verify-project.py",
+            "ref": "the manifest's checks execute against the live rows"
+          }
+        ],
+        "id": "01a29788-5ba6-72ee-809e-2e99bddac0e6",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:09.734258Z",
+        "deliverable_id": "01a22212-4c04-7064-89df-263fb6a27bc9",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_pdf_sop_becomes_a_pddl_procedure_draft"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_sop_yields_capability_and_job_drafts"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29788-6f16-7358-b052-e7bf2f336092",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:14.724288Z",
+        "deliverable_id": "01a22212-4c07-7b17-955c-fb1ceb703e4b",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_owl_file_becomes_a_knowledge_pack"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29788-83ff-7d53-ae98-012f9c9ab1bb",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:20.277290Z",
+        "deliverable_id": "01a22212-4c0a-7dc2-9127-96aefa36d6d2",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_bpmn_diagram_becomes_a_procedure_draft"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+            "ref": "T16 acceptance transcript"
+          }
+        ],
+        "id": "01a29788-9a73-7f2c-a782-dd470d50efa7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:25.097332Z",
+        "deliverable_id": "01a22212-4c0e-7a1f-af13-c756cffb6e9b",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_human_approval_publishes_the_procedure"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::the_drafting_job_cannot_publish_its_own_procedure"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedures.rs",
+            "ref": "procedures::publish_refuses_a_draft_with_no_judge"
+          }
+        ],
+        "id": "01a29788-ad23-7f87-9989-041d422ce9b4",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:30.855369Z",
+        "deliverable_id": "01a22212-4c19-7843-b599-4862cc4caa9f",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedure_versioning.rs",
+            "ref": "procedure_versioning::a_reingest_creates_a_new_draft_version"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/procedure_versioning.rs",
+            "ref": "procedure_versioning::the_published_procedure_keeps_its_source_and_pack"
+          }
+        ],
+        "id": "01a29788-c174-7e39-bc17-f76a883ac60b",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:35.722872Z",
+        "deliverable_id": "01a22212-4c1d-7ddb-8a2c-dc71d41556dc",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_bound_job_runs_the_pddl_steps"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::an_unreviewed_source_cannot_bind"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/sop_ingestion.rs",
+            "ref": "sop_ingestion::a_false_precondition_stops_the_run"
+          }
+        ],
+        "id": "01a29788-d716-7237-8e6e-a32595e326aa",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:41.497662Z",
+        "deliverable_id": "01a22214-5780-780f-9424-3dd00c0aaf79",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_incident_is_triaged_with_no_write"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29788-ebd8-777b-897b-5f49dfdfa394",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:46.802962Z",
+        "deliverable_id": "01a22214-5783-7d9a-858d-df7627e81f50",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_incident_resolves_with_a_linked_postmortem"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29789-00dd-76fc-8668-a579433c4da5",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:52.111910Z",
+        "deliverable_id": "01a22214-5786-7e64-8923-b8ac9eb99008",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::the_four_write_verbs_are_callable_and_read_back"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_undeclared_verb_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::the_write_reads_back"
+          }
+        ],
+        "id": "01a29789-136e-7790-a242-f8e98d9baabd",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:37:56.603636Z",
+        "deliverable_id": "01a22214-578a-7060-be05-258dc32b6f18",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::a_destructive_call_without_approval_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_write.rs",
+            "ref": "ops_write::an_approval_for_another_target_is_refused"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::the_tenant_policy_sets_the_quorum"
+          }
+        ],
+        "id": "01a29789-26df-7238-8fcc-e1461bc1f850",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:00.948488Z",
+        "deliverable_id": "01a22214-578d-7a38-85bb-af59ed8216aa",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::an_approved_mitigation_sets_mitigated_at_with_a_read_back"
+          },
+          {
+            "kind": "document",
+            "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+            "ref": "T7 acceptance transcript"
+          }
+        ],
+        "id": "01a29789-3879-7891-a9b0-c3da2afd9a6d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:05.945086Z",
+        "deliverable_id": "01a22214-5790-7b32-9da0-513a3cbf2af3",
+        "evidence": [
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_host.rs",
+            "ref": "ops_host::an_unregistered_host_refuses"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops.rs",
+            "ref": "ops::a_systemic_finding_opens_exactly_one_kata"
+          },
+          {
+            "kind": "test",
+            "path": "crates/actions/tests/ops_read.rs",
+            "ref": "ops_read::the_live_read_returns_the_pod_list (skipped: harness env)"
+          }
+        ],
+        "id": "01a29789-4b88-74e5-ae3a-9973011ca6d8",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:11.730670Z",
+        "deliverable_id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+        "evidence": [
+          "acceptance/programme/T14.toml",
+          "docs/evidence/rework/T14.json",
+          "docs/evidence/rework/T14/acts.md"
+        ],
+        "id": "01a29789-6031-7c63-ad50-e4de4188ee12",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:16.426831Z",
+        "deliverable_id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+        "evidence": [
+          "acceptance/programme/S05.toml",
+          "docs/evidence/rework/S05.json",
+          "docs/evidence/rework/S05/acts.md"
+        ],
+        "id": "01a29789-76f2-7247-a754-de05fd0de676",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:22.749533Z",
+        "deliverable_id": "01a223ec-df3b-7697-aed0-ee0dd963747f",
+        "evidence": [
+          "acceptance/programme/S07.toml",
+          "docs/evidence/rework/S07.json",
+          "docs/evidence/rework/S07/acts.md"
+        ],
+        "id": "01a29789-8e1d-7d48-91d5-98d799747078",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:28.527860Z",
+        "deliverable_id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+        "evidence": [
+          "acceptance/programme/S09.toml",
+          "docs/evidence/rework/S09.json",
+          "docs/evidence/rework/S09/acts.md"
+        ],
+        "id": "01a29789-a37a-782a-996e-b50b47c411bb",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:33.696864Z",
+        "deliverable_id": "01a22405-291a-72f4-9829-d62d4702c217",
+        "evidence": [
+          "acceptance/programme/T18.toml",
+          "docs/evidence/rework/T18.json",
+          "docs/evidence/rework/T18/acts.md"
+        ],
+        "id": "01a29789-b97b-70da-8450-5e8552b63b3e",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:39.838522Z",
+        "deliverable_id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+        "evidence": [
+          "acceptance/programme/T19.toml",
+          "docs/evidence/rework/T19.json",
+          "docs/evidence/rework/T19/acts.md"
+        ],
+        "id": "01a29789-cfe6-74fb-8ee0-a42a0baf258c",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:45.235888Z",
+        "deliverable_id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
+        "evidence": [
+          "acceptance/programme/S06c.toml",
+          "docs/evidence/rework/S06c.json",
+          "docs/evidence/rework/S06c/acts.md"
+        ],
+        "id": "01a29789-e558-7534-a70a-c863301402eb",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:50.791652Z",
+        "deliverable_id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
+        "evidence": [
+          "acceptance/programme/S15.toml",
+          "docs/evidence/rework/S15.json",
+          "docs/evidence/rework/S15/acts.md"
+        ],
+        "id": "01a29789-fb7c-776e-93ec-5789b3cec76d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+        "credited_at": "2026-12-21T07:38:55.960961Z",
+        "deliverable_id": "01a22919-6874-7475-a125-0459d491f6ea",
+        "evidence": [
+          "acceptance/programme/S16.toml",
+          "docs/evidence/rework/S16.json",
+          "docs/evidence/rework/S16/acts.md"
+        ],
+        "id": "01a2978a-0f62-7673-92bd-2fc063a0ace1",
+        "version": 1
+      }
+    ]
+  },
+  "01a22860-62f6-7bae-b832-3e772f6e575b": {
+    "items": [
+      {
+        "cadence_id": "01a22860-62f6-7bae-b832-3e772f6e575b",
+        "credited_at": "2026-12-21T07:39:01.349908Z",
+        "deliverable_id": "01a22864-4ea7-7acc-af32-b4e520470682",
+        "evidence": [
+          "acceptance/programme/S06b.toml",
+          "docs/evidence/rework/S06b.json",
+          "docs/evidence/rework/S06b/acts.md"
+        ],
+        "id": "01a2978a-24d1-7fa0-9d80-fb98dc23a83d",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22860-62f6-7bae-b832-3e772f6e575b",
+        "credited_at": "2026-12-21T07:39:06.735800Z",
+        "deliverable_id": "01a22869-0a4b-7b87-acdd-e320b07b02c5",
+        "evidence": [
+          "acceptance/programme/S10.toml",
+          "docs/evidence/rework/S10.json",
+          "docs/evidence/rework/S10/acts.md"
+        ],
+        "id": "01a2978a-38d9-7af6-9e40-f1b1abdbcc66",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22860-62f6-7bae-b832-3e772f6e575b",
+        "credited_at": "2026-12-21T07:39:12.317940Z",
+        "deliverable_id": "01a2286d-ec76-7a48-8d93-036454d9df3c",
+        "evidence": [
+          "acceptance/programme/S11.toml",
+          "docs/evidence/rework/S11.json",
+          "docs/evidence/rework/S11/acts.md"
+        ],
+        "id": "01a2978a-50b9-7d00-b346-767c7098e289",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22860-62f6-7bae-b832-3e772f6e575b",
+        "credited_at": "2026-12-21T07:39:18.277086Z",
+        "deliverable_id": "01a22872-790a-7458-bb0c-cdcfa4cfff33",
+        "evidence": [
+          "acceptance/programme/T19F.toml",
+          "docs/evidence/rework/T19F.json",
+          "docs/evidence/rework/T19F/acts.md"
+        ],
+        "id": "01a2978a-65ba-7485-818c-bd3ccbc0ddf5",
+        "version": 1
+      }
+    ]
+  },
+  "01a22b1d-ae22-798d-902c-a3673fbe75a2": {
+    "items": [
+      {
+        "cadence_id": "01a22b1d-ae22-798d-902c-a3673fbe75a2",
+        "credited_at": "2026-12-21T07:39:23.439191Z",
+        "deliverable_id": "01a22b25-9cdd-76c8-897b-4c7ea4bb209e",
+        "evidence": [
+          "acceptance/programme/S18.toml",
+          "docs/evidence/rework/S18.json",
+          "docs/evidence/rework/S18/acts.md"
+        ],
+        "id": "01a2978a-7ad0-70ed-ba4b-1291887193c8",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22b1d-ae22-798d-902c-a3673fbe75a2",
+        "credited_at": "2026-12-21T07:39:29.142760Z",
+        "deliverable_id": "01a22b2f-de76-7f9e-965c-393fa91636df",
+        "evidence": [
+          "acceptance/programme/S20.toml",
+          "docs/evidence/rework/S20.json",
+          "docs/evidence/rework/S20/acts.md"
+        ],
+        "id": "01a2978a-92e1-72b5-9a13-472323a3df03",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22b1d-ae22-798d-902c-a3673fbe75a2",
+        "credited_at": "2026-12-21T07:39:35.450024Z",
+        "deliverable_id": "01a22b3c-fc6a-7753-b0cd-b880259bbcbf",
+        "evidence": [
+          "acceptance/programme/S21.toml",
+          "docs/evidence/rework/S21.json",
+          "docs/evidence/rework/S21/acts.md"
+        ],
+        "id": "01a2978a-aac8-7c85-8ffe-eec8f17f2e06",
+        "version": 1
+      }
+    ]
+  },
+  "01a22b54-cec0-7c47-811d-cb3bef2c4455": {
+    "items": [
+      {
+        "cadence_id": "01a22b54-cec0-7c47-811d-cb3bef2c4455",
+        "credited_at": "2026-12-21T07:39:41.697257Z",
+        "deliverable_id": "01a22b5b-751a-7aac-93cb-3687396cbb08",
+        "evidence": [
+          "acceptance/programme/S12.toml",
+          "docs/evidence/rework/S12.json",
+          "docs/evidence/rework/S12/acts.md"
+        ],
+        "id": "01a2978a-c1df-7c6f-9f10-e6112defd951",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22b54-cec0-7c47-811d-cb3bef2c4455",
+        "credited_at": "2026-12-21T07:39:47.055380Z",
+        "deliverable_id": "01a22b68-0b5b-7d73-8183-71b72beb3161",
+        "evidence": [
+          "acceptance/programme/T5.toml",
+          "docs/evidence/rework/T5.json",
+          "docs/evidence/rework/T5/acts.md"
+        ],
+        "id": "01a2978a-d700-7621-a393-2f5f388cb4ea",
+        "version": 1
+      }
+    ]
+  },
+  "01a22b97-16da-7c3e-a1c5-a61f3d37996f": {
+    "items": [
+      {
+        "cadence_id": "01a22b97-16da-7c3e-a1c5-a61f3d37996f",
+        "credited_at": "2026-12-21T07:39:53.385284Z",
+        "deliverable_id": "01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a",
+        "evidence": [
+          "acceptance/programme/S14.toml",
+          "docs/evidence/rework/S14.json",
+          "docs/evidence/rework/S14/acts.md"
+        ],
+        "id": "01a2978a-ef74-779e-b511-c0d227bf50e7",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22b97-16da-7c3e-a1c5-a61f3d37996f",
+        "credited_at": "2026-12-21T07:39:58.859764Z",
+        "deliverable_id": "01a22ba6-172b-734b-847a-669bf28f86ba",
+        "evidence": [
+          "acceptance/programme/T6.toml",
+          "docs/evidence/rework/T6.json",
+          "docs/evidence/rework/T6/acts.md"
+        ],
+        "id": "01a2978b-04e3-72d5-9ed1-c47223ba7e01",
+        "version": 1
+      },
+      {
+        "cadence_id": "01a22b97-16da-7c3e-a1c5-a61f3d37996f",
+        "credited_at": "2026-12-21T07:40:04.526290Z",
+        "deliverable_id": "01a22bb1-f0a7-7844-b62f-33a44a447fa7",
+        "evidence": [
+          "acceptance/programme/T8.toml",
+          "docs/evidence/rework/T8.json",
+          "docs/evidence/rework/T8/acts.md"
+        ],
+        "id": "01a2978b-1c94-75b6-bdeb-e99d0dafde2c",
+        "version": 1
+      }
+    ]
+  },
+  "01a22c6a-0576-7ac4-8806-e7d038095ba3": {
+    "items": [
+      {
+        "cadence_id": "01a22c6a-0576-7ac4-8806-e7d038095ba3",
+        "credited_at": "2026-12-21T07:40:10.179185Z",
+        "deliverable_id": "01a22c70-2ca4-79cb-81c4-30c10c3962ba",
+        "evidence": [
+          "acceptance/programme/T15.toml",
+          "docs/evidence/rework/T15.json",
+          "docs/evidence/rework/T15/acts.md"
+        ],
+        "id": "01a2978b-3231-7200-97d5-07010051bbf8",
+        "version": 1
+      }
+    ]
+  },
+  "01a22d25-7650-7db0-b050-ff358e7eab89": {
+    "items": [
+      {
+        "cadence_id": "01a22d25-7650-7db0-b050-ff358e7eab89",
+        "credited_at": "2026-12-21T07:40:14.862006Z",
+        "deliverable_id": "01a22d2b-11b6-70d3-81ed-0582ec03a182",
+        "evidence": [
+          "acceptance/programme/T12.toml",
+          "docs/evidence/rework/T12.json",
+          "docs/evidence/rework/T12/acts.md"
+        ],
+        "id": "01a2978b-4102-7efc-add2-5d00bf713c20",
+        "version": 1
+      }
+    ]
+  }
+}

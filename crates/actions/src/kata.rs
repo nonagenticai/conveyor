@@ -1361,15 +1361,50 @@ async fn kata_propose(
     if candidate_ref.is_empty() {
         return Err(invalid("candidate_ref", "required", "must not be empty"));
     }
+    // SPEC_V2 §7.3: candidate selection in a kata is a laya decision over the registered
+    // candidate classes when the tenant has an effective `kata.candidate` policy.
+    let candidate_facts = json!({
+        "candidate_ref": candidate_ref,
+        "description": &input.description,
+    });
+    let candidate_class = match crate::decision_case::decide(
+        &mut *tx,
+        &ctx,
+        crate::decision_case::CaseInput {
+            kind: "kata.candidate",
+            gate: None,
+            question: "Which registered candidate class should this kata pursue?",
+            facts: &candidate_facts,
+            project_id: None,
+            card_id: None,
+            meta: Some(json!({"kata_id": input.kata_id})),
+        },
+    )
+    .await?
+    {
+        Some(decision) => {
+            if !decision.accepted() {
+                return Err(crate::decision_case::refusal("kata.candidate", &decision));
+            }
+            Some(decision.answer.trim().to_owned())
+        }
+        None => None,
+    };
+    let mut payload = json!({
+        "candidate_ref": candidate_ref,
+        "description": input.description,
+    });
+    if let Some(candidate_class) = candidate_class
+        && let Some(map) = payload.as_object_mut()
+    {
+        map.insert("candidate_class".to_owned(), json!(candidate_class));
+    }
     let row = store::kata::record_get_tx(
         &mut *tx,
         ctx.tenant,
         input.kata_id,
         Get::Solution,
-        json!({
-            "candidate_ref": candidate_ref,
-            "description": input.description,
-        }),
+        payload,
         Some(ctx.actor_id),
     )
     .await

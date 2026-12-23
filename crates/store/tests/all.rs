@@ -214,6 +214,8 @@ mod terminal_reason_backfill;
 mod test_tenant;
 #[path = "tool.rs"]
 mod tool;
+#[path = "trace_chain_3140.rs"]
+mod trace_chain_3140;
 #[path = "tranche_review.rs"]
 mod tranche_review;
 #[path = "transitions.rs"]

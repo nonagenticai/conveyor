@@ -291,6 +291,12 @@
       "owner": "T18"
     },
     {
+      "path": "/projects/:project_id/wp/:card_id",
+      "view": "WorkPackageBoardScreen",
+      "room": "portfolio",
+      "owner": "T18"
+    },
+    {
       "path": "/runs",
       "view": "RunQueue",
       "room": "portfolio",

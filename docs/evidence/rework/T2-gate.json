@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T2",
   "gate": "decision-ladder",
-  "commit": "dbf5f30734c79eb8fb65399964624c862fb4b559",
+  "commit": "96793c32f806bdedebb17e910c32b8c377d03752",
   "commands": [
     [
       "cargo",
@@ -34,6 +34,29 @@
       "integration",
       "--",
       "refinement_gate::refinements_publish_requires_a_decision",
+      "--exact"
+    ],
+    [
+      "cargo",
+      "test",
+      "-p",
+      "conveyor-actions",
+      "--test",
+      "integration",
+      "--",
+      "t1_t2_declared_rules::mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder",
+      "t1_t2_declared_rules::a_low_confidence_or_unavailable_decision_applies_the_fail_policy",
+      "--exact"
+    ],
+    [
+      "cargo",
+      "test",
+      "-p",
+      "conveyor-actions",
+      "--test",
+      "integration",
+      "--",
+      "internal_agent_runtime::a_configured_gate_precheck_records_a_laya_decision_with_its_pins",
       "--exact"
     ],
     [
@@ -76,6 +99,9 @@
     "crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read",
     "crates/actions/tests/decision_ladder.rs::a_refinement_whose_base_changed_is_refused",
     "crates/actions/tests/decision_ladder.rs::a_policy_refinement_whose_base_changed_is_refused",
+    "crates/actions/tests/t1_t2_declared_rules.rs::mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder",
+    "crates/actions/tests/t1_t2_declared_rules.rs::a_low_confidence_or_unavailable_decision_applies_the_fail_policy",
+    "crates/actions/tests/internal_agent_runtime.rs::a_configured_gate_precheck_records_a_laya_decision_with_its_pins",
     "crates/actions/tests/decision_ladder.rs::a_generated_draft_cannot_transition_a_card",
     "crates/actions/tests/ladder_human_gate.rs::only_a_human_draft_apply_decision_can_gate_a_draft",
     "crates/actions/tests/ladder_human_gate.rs::a_human_draft_apply_decision_and_approval_applies_the_draft",
@@ -98,6 +124,9 @@
     "crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read",
     "crates/actions/tests/decision_ladder.rs::a_refinement_whose_base_changed_is_refused",
     "crates/actions/tests/decision_ladder.rs::a_policy_refinement_whose_base_changed_is_refused",
+    "crates/actions/tests/t1_t2_declared_rules.rs::mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder",
+    "crates/actions/tests/t1_t2_declared_rules.rs::a_low_confidence_or_unavailable_decision_applies_the_fail_policy",
+    "crates/actions/tests/internal_agent_runtime.rs::a_configured_gate_precheck_records_a_laya_decision_with_its_pins",
     "crates/actions/tests/decision_ladder.rs::a_generated_draft_cannot_transition_a_card",
     "crates/actions/tests/ladder_human_gate.rs::only_a_human_draft_apply_decision_can_gate_a_draft",
     "crates/actions/tests/ladder_human_gate.rs::a_human_draft_apply_decision_and_approval_applies_the_draft",
@@ -110,20 +139,31 @@
   "test_files": {
     "crates/actions/tests/decision_ladder.rs": "sha256:0bb1ff9ccb9eb99672bdbf84a87f5368fda4732cf749bc163e9f39f333f7ac30",
     "crates/actions/tests/documents_compose_gate.rs": "sha256:972de3907a0d60e9ba2ee78b8b55f17982d1f302db2f9bb67deccd79ed8f183e",
+    "crates/actions/tests/internal_agent_runtime.rs": "sha256:39825f1a6caf668b307cd502d4e3375d9adc4e3ceae71bff8c0cdfaef52d1540",
     "crates/actions/tests/ladder_human_gate.rs": "sha256:30f7636731702cf21d2e130142d681795d52802bf2842f45eaa4aef8a75a917b",
     "crates/actions/tests/refinement_gate.rs": "sha256:4d6437af7cd2a6942977ea927cb3eb5c087b3801a6b91274b39063103d51c632",
-    "crates/actions/tests/support/mod.rs": "sha256:b212f876c0a99f0ef60c22c41913b6b8d5402305a867c12db62a4e80b797e3e4"
+    "crates/actions/tests/support/mod.rs": "sha256:03b438ce4bf89e2d3700af7b8aef06ce62fd94635eb4215bfe97a088e56b6a01",
+    "crates/actions/tests/t1_t2_declared_rules.rs": "sha256:4acbd17f05d16b6c44674b712120dbe2d40192112eeaa4319570c5863189011e"
   },
   "source_files": {
     "crates/actions/src/ladder/mod.rs": "sha256:5f89f290df956544c27db2ab57ea7c6182eaa8c07d1d2290d32a3617fe89a2ec",
     "crates/actions/src/ladder/laya.rs": "sha256:ef8e50b0b2e0348a0fe62c37782bb87e70afb5fcb50239d280088b8cc13e221a",
+    "crates/actions/src/decision_case.rs": "sha256:001a086808d586e23095da2303d52f1f9263bbbc0f5ccdcd64e5e6cd809887fd",
     "crates/actions/src/documents/actions.rs": "sha256:62f1c8d1044ae9564981485c92fa0933cca46fabdfdb34541229ff067c4a7f7a",
     "crates/actions/src/documents/mod.rs": "sha256:d56023ba26ef7234650a8c0058eadfa5278b605c17cc5d902d2c20412f63ceff",
-    "crates/actions/src/control/approvals.rs": "sha256:1d22ece338410513a951534565cb5499151415d14acb5c4c7bd5a78d88953017",
-    "crates/actions/src/invoke.rs": "sha256:428acf052ea38e557822bc5419e5209b1af28777ca91c52c84b099290eecb1a4",
+    "crates/actions/src/control/approvals.rs": "sha256:51370d4cd08ebd8f3489e10c21b844369fe42ec153da96a34b33ea8f267225a4",
+    "crates/actions/src/control/run_create.rs": "sha256:88c2f18242ab0b07837275c8a3219aaae2d6d2f9440aebb44029f52b59e93c10",
+    "crates/actions/src/board/projects.rs": "sha256:841bafc00b05a6d80f1a907a2a5b74b499ff3b21ce436e90ee351cf143d8f69c",
+    "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
+    "crates/actions/src/ops/incidents.rs": "sha256:0c92f0b33b5d7d1524ee82a54721dc1c58c9438fe20dc16063ea5448e5a59d25",
+    "crates/actions/src/governance/requests.rs": "sha256:f8c66653570b74ce99e353d5eb5cafda961806d774ca4a08d34a246b4089aeef",
+    "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
+    "crates/actions/src/executor/internal_agent.rs": "sha256:2258503df4e23a42252717b3267324a6e01833fa3ad7a1fce84a0cf112a31ad8",
+    "crates/actions/src/invoke.rs": "sha256:2abf82de18bb9a111db7c3a62284ab45bb2d3193d4e11eb4167bda4e36e190e7",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
-    "crates/store/src/ladder.rs": "sha256:c4b69f81d3c76faa5e316af24c41561a6a8a1c5e98ad5d8f2c7616c2406e54c8"
+    "crates/store/src/ladder.rs": "sha256:c4b69f81d3c76faa5e316af24c41561a6a8a1c5e98ad5d8f2c7616c2406e54c8",
+    "crates/store/src/seed_ladder.rs": "sha256:5bffc845032b73f60c87dc7c59f7a5bf3e2d2d1209366dbfb3e1efb97f2e9fc0"
   },
-  "output_digest": "sha256:ecf73ca1bab2c49fa4f92269897fed52b4ba750ba7b4a12d51fae5e72da4dcd4",
-  "ran_at": "2026-12-22T21:34:11.283239+00:00"
+  "output_digest": "sha256:dc801c115b4f1e3803d16bd05081da63edbb847979b719d36bf26b36d19666fe",
+  "ran_at": "2026-12-23T02:44:01.832685+00:00"
 }

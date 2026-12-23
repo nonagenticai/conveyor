@@ -45,8 +45,8 @@ pin_gaps() { # <workflow-file> -> missing assertions, one per line
     || out+="needs_redis is not true"$'\n'
   grep -qE '^[[:space:]]+test_command:[[:space:]]*bash scripts/ci/preflight-affected-tests\.sh[[:space:]]*$' "$f" \
     || out+="test_command does not call scripts/ci/preflight-affected-tests.sh"$'\n'
-  grep -qE '^[[:space:]]+timeout_minutes:[[:space:]]*45[[:space:]]*$' "$f" \
-    || out+="timeout_minutes is not bounded to 45"$'\n'
+  grep -qE '^[[:space:]]+timeout_minutes:[[:space:]]*75[[:space:]]*$' "$f" \
+    || out+="timeout_minutes is not bounded to 75"$'\n'
   printf '%s' "$out"
 }
 

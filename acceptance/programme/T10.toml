@@ -2,7 +2,7 @@
 key = "T10"
 name = "SAFe cadence and MSP tranches"
 gate = "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized"
-gate_checks = ["T10-project", "T10-baseline", "T10-charter", "T10-contract", "T10-review", "T10-waivers", "T10-pi-cadence", "T10-pi-plan", "T10-pi-objectives", "T10-wsjf", "T10-demo-credits", "T10-lessons", "T10-product", "T10-artefact-standard", "T10-rework", "T10-cadence-gate"]
+gate_checks = ["T10-project", "T10-baseline", "T10-charter", "T10-contract", "T10-review", "T10-waivers", "T10-pi-cadence", "T10-pi-plan", "T10-pi-objectives", "T10-wsjf", "T10-demo-credits", "T10-lessons", "T10-product", "T10-artefact-standard", "T10-rework", "T10-cadence-gate", "T10-live-governance"]
 [[check]]
 id = "T10-project"
 check = "project"
@@ -113,3 +113,11 @@ kind = "command"
 severity = "P0"
 description = "the named tests discharge the declared gate clause by clause: PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized"
 command = "python3 -I scripts/check-t10-cadence-gate.py --self-test"
+
+
+[[check]]
+id = "T10-live-governance"
+kind = "command"
+severity = "P0"
+description = "the ten T10 live-governance scenarios are bound to their proving tests, source markers and gate clauses, and to the live snapshot/action read-backs when committed under docs/evidence/t10/live/"
+command = "bash scripts/ci/tests/t10_live_governance.sh --all"

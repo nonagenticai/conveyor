@@ -215,7 +215,7 @@ if runs L2P3.1; then
   need L2P3.1 "$SPEC" 'l2-capability-absent' 'the spec asserts the absent capability state'
   # No existing assertion weakened: the pre-existing delivery/portfolio scenarios stay present.
   need L2P3.1 "$SPEC" "the delivery view renders L1-L4 and the work package's execution" 'the existing L1-L4 delivery test'
-  need L2P3.1 "$SPEC" 'the portfolio level names the recorded dates honestly and draws no Gantt' 'the existing portfolio-level date test'
+  need L2P3.1 "$SPEC" 'the portfolio level draws the Gantt region and names undated rows' 'the updated portfolio-level date and Gantt test'
   need L2P3.1 "$SPEC" 'No projects in this tenant yet.' 'the existing empty-tenant assertion'
   need L2P3.1 "$SPEC" 'No projects in this programme yet.' 'the existing empty-programme assertion'
   need L2P3.1 "$SPEC" 'forced by the spec' 'the existing error-panel assertion'

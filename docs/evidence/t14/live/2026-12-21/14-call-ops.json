@@ -1,0 +1,12 @@
+{
+  "action": "tools.call",
+  "duration_ms": 3,
+  "output": {
+    "count": 0,
+    "items": [],
+    "namespace": "conveyor",
+    "resource": "pods"
+  },
+  "request_id": "01a29799-0d38-75d7-9e37-d8b324aaed10",
+  "route": "serve"
+}
