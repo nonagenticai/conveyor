@@ -81,11 +81,29 @@ def receipt_errors():
             capture_output=True,
             check=False,
         )
-        # Exit 1 = the commit exists but is not an ancestor of HEAD. A non-1 failure (128) means
-        # this checkout does not carry that commit (shallow CI checkout); the per-file sha256 map
-        # below then proves the executed walk tree is the tree at HEAD.
+        # Exit 1 = the commit exists as an object but is not an ancestor of HEAD. That is the
+        # ordinary full-clone case after the #3243 readiness fold: the receipt records the
+        # pre-fold branch commit (#3191/#3348), which was folded as a squash so it is no
+        # longer an ancestor of main. A non-1 failure (128) means this checkout does not carry
+        # that commit (shallow CI checkout). In both cases the per-file walk_tree_sha256 map
+        # below still binds the executed walk tree to the files at HEAD, so the head is
+        # accepted only through that unchanged tree check.
         if check.returncode == 1:
-            errs.append(f"receipt head_sha {head} is not an ancestor of HEAD")
+            present = subprocess.run(
+                ["git", "cat-file", "-e", f"{head}^{{commit}}"],
+                capture_output=True,
+                check=False,
+            )
+            if present.returncode != 0:
+                errs.append(
+                    f"receipt head_sha {head} is not an ancestor of HEAD and is not present "
+                    "as a commit object"
+                )
+        elif check.returncode not in (0, 128):
+            errs.append(
+                f"git merge-base could not evaluate receipt head_sha {head} "
+                f"(exit {check.returncode})"
+            )
     summary = r.get("summary") or {}
     if summary.get("total", 0) < 9 or summary.get("passed") != summary.get("total"):
         errs.append(f"receipt summary is not a full pass: {summary}")

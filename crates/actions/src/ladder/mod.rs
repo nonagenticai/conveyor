@@ -1441,6 +1441,23 @@ async fn laya_plan_tx(
         .await
         .map_err(|error| ladder_error(error, action))?
         .ok_or_else(|| ladder_error(LadderError::PolicyMissing.into(), action))?;
+    // `fire_when` decides whether the case is asked at all. A policy whose expression does not
+    // hold for this case is not asked and records no decision (SPEC_V2 §7.2, 0071).
+    let no_facts = Value::Null;
+    let facts_value = facts.unwrap_or(&no_facts);
+    if let Some(fire_when) = &effective.policy.fire_when {
+        let expression = FireWhen::parse(fire_when)
+            .map_err(|error| ladder_error(LadderStoreError::Illegal(error), action))?;
+        if let Some(expression) = expression
+            && !expression.fires(kind, gate, facts_value)
+        {
+            return Err(ActionError::new(
+                409,
+                "case_not_fired",
+                "the policy's fire_when does not hold for this case",
+            ));
+        }
+    }
     let config = match laya_config_id {
         Some(id) => store::ladder::get_laya_config_tx(&mut *conn, tenant, id)
             .await
@@ -1460,6 +1477,22 @@ async fn laya_plan_tx(
     let option_set = store::ladder::effective_option_set_tx(&mut *conn, tenant, kind, gate)
         .await
         .map_err(|error| ladder_error(error, action))?;
+    // A policy that declares a `choice` question answers from the authored set or not at all:
+    // free text is never the fallback (finding v1-w1c-4, SPEC_V2 §7.2).
+    if option_set.is_none()
+        && effective
+            .policy
+            .meta
+            .get("question_type")
+            .and_then(Value::as_str)
+            .is_some_and(|question_type| question_type.trim().eq_ignore_ascii_case("choice"))
+    {
+        return Err(ActionError::new(
+            409,
+            "option_set_missing",
+            "a choice case needs an authored option set",
+        ));
+    }
     let (request, options, option_set_id, option_set_version, option_set_hash) = match &option_set {
         Some(set) => {
             let visible = set.visible();
@@ -1520,14 +1553,16 @@ async fn laya_plan_tx(
     })
 }
 
-/// The `503 gate_unavailable` both halves of the unavailable path answer.
+/// The `503 gate_unavailable` a *recorded* call that completed without a readable answer
+/// answers (issue #656 P3).
 ///
 /// The design applies the policy's fail behaviour without ever treating the outage as a pass:
 /// a closed policy's outcome is `refused`; an open policy's is its configured action's
 /// (`escalated`, `refused` or the annotated `accepted` the caller must apply itself). The
 /// response carries that outcome, and the error carries the explicit payload the invocation
-/// boundary records as the outage `decision` row after this handler's transaction rolls back
-/// (finding v1-w1c-5).
+/// boundary records as the unavailable `decision` row after this handler's transaction rolls
+/// back (finding v1-w1c-5). A call key that names no completed exchange is refused
+/// [`call_unverified`] instead and writes no decision row.
 fn gate_unavailable(
     plan: &LayaPlan,
     fail_policy: FailPolicy,
@@ -1563,6 +1598,29 @@ fn gate_unavailable(
     })
 }
 
+/// The typed refusal a call key that names no completed `laya.classify` exchange gets.
+///
+/// A key with no successful call behind it, or one whose recorded request body is another case,
+/// is a caller error: no `decision` row is written and the caller resolves the outage from the
+/// policy (issue #656 P1.4, P3; `422 laya_call_unverified`).
+fn call_unverified(detail: impl Into<String>) -> ActionError {
+    ActionError::new(422, "laya_call_unverified", detail)
+}
+
+/// The `422 invalid_input` refusal for an inline `options` array (issue #656 P2.1).
+fn inline_options_refused() -> ActionError {
+    ActionError::new(
+        422,
+        "invalid_input",
+        "options are authored, versioned rows, never supplied with the request",
+    )
+    .with_errors(vec![FieldError {
+        field: "options".to_owned(),
+        code: "inline_options".to_owned(),
+        detail: "options are authored, versioned rows, never supplied with the request".to_owned(),
+    }])
+}
+
 /// The request `ladder.prepare` returns.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PrepareOut {
@@ -1589,6 +1647,9 @@ pub struct PrepareIn {
     pub input: Option<Value>,
     /// A laya config override; the effective policy's config is used otherwise.
     pub laya_config_id: Option<Uuid>,
+    /// Caller-supplied options. Present only so they can be refused: options are authored,
+    /// versioned rows (`decision_options.*`), never sent with the request.
+    pub options: Option<Value>,
 }
 
 /// Build the laya document for one case, from the same rows `ladder.evaluate` will rebuild.
@@ -1612,6 +1673,9 @@ async fn ladder_prepare(
     ctx: HandlerCtx,
     input: PrepareIn,
 ) -> Result<HandlerOutput<PrepareOut>, ActionError> {
+    if input.options.is_some() {
+        return Err(inline_options_refused());
+    }
     let kind = input.kind.trim();
     if kind.is_empty() {
         return Err(invalid("kind", "missing", "a case kind is required"));
@@ -1659,11 +1723,22 @@ pub struct EvaluateIn {
     pub laya_config_id: Option<Uuid>,
     /// The `Idempotency-Key` of the verified `laya.classify` call behind this answer.
     ///
-    /// There is deliberately no `answer`, `confidence`, `probabilities` or `latency_ms`: those
-    /// are read from the verified response and its invocation, never from the caller.
+    /// The verdict is read from the verified response and its invocation, never from the
+    /// caller: `answer`, `confidence`, `probabilities` and `latency_ms` are present only so
+    /// they can be refused explicitly, never to carry a verdict.
     pub laya_key: String,
     /// Free-form metadata.
     pub meta: Option<Value>,
+    /// A caller-supplied answer. Refused `422 caller_supplied_verdict`.
+    pub answer: Option<String>,
+    /// A caller-supplied confidence. Refused `422 caller_supplied_verdict`.
+    pub confidence: Option<f64>,
+    /// Caller-supplied probabilities. Refused `422 caller_supplied_verdict`.
+    pub probabilities: Option<Value>,
+    /// A caller-supplied latency. Refused `422 caller_supplied_verdict`.
+    pub latency_ms: Option<i32>,
+    /// Caller-supplied options. Refused: the menu is authored, never sent with the request.
+    pub options: Option<Value>,
 }
 
 /// Record the verified L1 decision for one case.
@@ -1671,9 +1746,10 @@ pub struct EvaluateIn {
 /// The answer, confidence, probabilities and latency are **not** inputs: this action rebuilds
 /// the `ladder.prepare` document from the same rows, requires a successful `laya.classify`
 /// replay for that exact request hash, and reads the answer from the stored response and the
-/// latency from the invocation's own `duration_ms`. A missing, forged, tampered or unreadable
-/// call is `503 gate_unavailable`; the refusal carries the policy's outcome, which the
-/// invocation boundary records as an `unavailable` decision after the transaction rolls back.
+/// latency from the invocation's own `duration_ms`. A missing, forged or tampered call key is
+/// refused `422 laya_call_unverified` and writes no decision row; a recorded call that completed
+/// without a readable answer is `503 gate_unavailable`, carrying the policy's outcome, which the
+/// invocation boundary records as an unavailable decision after the transaction rolls back.
 #[crate::action(
     name = "ladder.evaluate",
     version = 1,
@@ -1690,6 +1766,22 @@ async fn ladder_evaluate(
     ctx: HandlerCtx,
     input: EvaluateIn,
 ) -> Result<HandlerOutput<DecisionOut>, ActionError> {
+    // A verdict is evidence: a caller-supplied answer, confidence, probabilities or latency is
+    // refused before anything is read, never turned into a decision (finding v1-w1c-3).
+    if input.answer.is_some()
+        || input.confidence.is_some()
+        || input.probabilities.is_some()
+        || input.latency_ms.is_some()
+    {
+        return Err(ActionError::new(
+            422,
+            "caller_supplied_verdict",
+            "a laya decision is recorded from the call the engine made, never from a verdict in the request",
+        ));
+    }
+    if input.options.is_some() {
+        return Err(inline_options_refused());
+    }
     let kind = input.kind.trim();
     if kind.is_empty() {
         return Err(invalid("kind", "missing", "a case kind is required"));
@@ -1753,36 +1845,27 @@ async fn ladder_evaluate(
             status_code: 200,
             response,
         } => response,
+        // No completed exchange names this key: a failed call, another case's request body, a
+        // still-running call or no call at all. That is a caller error with no decision row —
+        // the caller resolves an outage from the policy (issue #656 P1.4, P3).
         store::idempotency::Lookup::Replay { status_code, .. } => {
-            return Err(gate_unavailable(
-                &plan,
-                fail_policy,
-                fail_action,
-                format!("the verified call answered {status_code}"),
-            ));
+            return Err(call_unverified(format!(
+                "the recorded laya.classify call answered {status_code}, not a completed exchange"
+            )));
         }
         store::idempotency::Lookup::Miss => {
-            return Err(gate_unavailable(
-                &plan,
-                fail_policy,
-                fail_action,
+            return Err(call_unverified(
                 "no successful laya.classify call carries this key",
             ));
         }
         store::idempotency::Lookup::ConflictHash => {
-            return Err(gate_unavailable(
-                &plan,
-                fail_policy,
-                fail_action,
-                "the key's request body is not this decision's request",
+            return Err(call_unverified(
+                "the key's recorded request body is not this decision's request",
             ));
         }
         store::idempotency::Lookup::InFlight { .. } => {
-            return Err(gate_unavailable(
-                &plan,
-                fail_policy,
-                fail_action,
-                "the laya.classify call is still running",
+            return Err(call_unverified(
+                "the laya.classify call carrying this key has not completed",
             ));
         }
     };
@@ -1797,20 +1880,10 @@ async fn ladder_evaluate(
         tracing::error!(%error, action = ctx.action, "read the laya invocation");
         ActionError::internal()
     })?
-    .ok_or_else(|| {
-        gate_unavailable(
-            &plan,
-            fail_policy,
-            fail_action,
-            "no successful laya.classify invocation carries this key",
-        )
-    })?;
+    .ok_or_else(|| call_unverified("no successful laya.classify invocation carries this key"))?;
     if invocation.input_hash != plan.request_hash {
-        return Err(gate_unavailable(
-            &plan,
-            fail_policy,
-            fail_action,
-            "the invocation hashed a different request body",
+        return Err(call_unverified(
+            "the invocation hashed a different request body; the key names another case",
         ));
     }
     let output = response.get("output").ok_or_else(|| {
@@ -1824,11 +1897,12 @@ async fn ladder_evaluate(
     let parsed = match laya::parse_answer(&plan.request, output) {
         Ok(parsed) => parsed,
         // A choice outside the authored set is the caller's answer being wrong, not an
-        // outage: §7.2's finite set is enforced with a 422, never hidden behind a 503.
+        // outage: §7.2's finite set is enforced with a 422, never hidden behind a 503, and
+        // no decision row is written (issue #656 P2.2).
         Err(laya::LayaError::AnswerOutsideSet { answer }) => {
-            return Err(invalid(
-                "answer",
-                "answer_not_in_set",
+            return Err(ActionError::new(
+                422,
+                "laya_answer_not_in_options",
                 format!("the answer {answer:?} is not a key of the authored option set"),
             ));
         }
@@ -1890,6 +1964,27 @@ async fn ladder_evaluate(
     } else {
         Some(Utc::now())
     };
+    // The decision cites the recorded exchange: the engine-measured invocation, the call key
+    // and the canonical case hash, written after any caller metadata so a caller cannot forge
+    // the provenance members.
+    let case_sha256 =
+        crate::spec::sha256_hex(&serde_json::to_vec(&plan.request).map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "serialize the laya case");
+            ActionError::internal()
+        })?);
+    let mut meta = match input.meta.clone() {
+        Some(Value::Object(object)) => Value::Object(object),
+        Some(other) => serde_json::json!({ "caller_meta": other }),
+        None => serde_json::json!({}),
+    };
+    if let Value::Object(object) = &mut meta {
+        object.insert("laya_call_key".to_owned(), serde_json::json!(key));
+        object.insert(
+            "laya_invocation_id".to_owned(),
+            serde_json::json!(invocation.id.to_string()),
+        );
+        object.insert("case_sha256".to_owned(), serde_json::json!(case_sha256));
+    }
     let record = store::ladder::record_decision_tx(
         &mut *tx,
         ctx.tenant,
@@ -1922,7 +2017,7 @@ async fn ladder_evaluate(
             latency_ms: Some(invocation.duration_ms),
             outcome,
             decided_at,
-            meta: input.meta.unwrap_or_else(|| serde_json::json!({})),
+            meta,
             options: plan.options,
         },
     )

@@ -17,9 +17,14 @@ live issue registry (or its committed fallback), joined to the conveyor's own ca
 unit with no real card is shown as **not intaken**. V1 surfaces implemented in the Rust app are
 unlabelled.
 The registry is served live by the app at `/design/data/issues.json`
-(`crates/api/src/issues.rs`, a 30 s cache) when the deployment carries a read-only GitHub token.
-The committed `data/issues.json` is the **build-time fallback**: its payload carries
-`source: file`, `stale: true` and its age, and no page renders it as a live read.
+(`crates/api/src/issues.rs`, a 30 s cache) from the public tenant's registered repository — the
+explicit `CONVEYOR_PUBLIC_REPOSITORY` binding when the tenant has several repositories, otherwise
+the single/default binding. An ambiguous binding is surfaced as a payload `warning`
+(`issue-registry-repository-ambiguous`) and the fallback is marked stale; it is never silently
+guessed. The committed `data/issues.json` is the **build-time fallback**: the app reads it from
+the git-synced design-pack root (`CONVEYOR_DESIGN_PACK_ROOT`, `/pack/current/docs`) first and
+then the image root (`CONVEYOR_WEB_ROOT`, `/srv/site`); its payload carries `source: file`,
+`stale: true` and its age, and no page renders it as a live read.
 The `issue-registry` workflow (`.github/workflows/issue-registry.yml`) refreshes that fallback on
 a schedule, on every push to main and on issue changes, landing the result through one auto-merged
 refresh pull request (#3041); `scripts/fetch-issues.sh` remains runnable by hand to reproduce a
