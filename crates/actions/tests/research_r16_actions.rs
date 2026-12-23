@@ -1801,7 +1801,7 @@ async fn strategy_brand_fact_by_research_returns_reverse_citations() {
          RETURNING id",
     )
     .bind(seeded.tenant_id)
-    .bind("7".repeat(32))
+    .bind("7".repeat(64))
     .bind(seeded.user_id)
     .bind(approval_id)
     .fetch_one(&pg.super_pool)

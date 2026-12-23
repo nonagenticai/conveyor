@@ -21,9 +21,9 @@ use conveyor_store::begin_scoped;
 use conveyor_store::document::{NewDocument, create_document_tx};
 use conveyor_store::record::record_page::sha256_hex;
 use conveyor_store::research_analysis::{
-    ManifestParts, NewAnalysisRun, NewAnalysisSpec, build_manifest_with_context, default_tolerance,
-    manifest_context_tx, manifest_hash as analysis_manifest_hash, manifest_inputs_tx,
-    run_insert_tx, snapshot_verify_tx, spec_create_or_get_tx,
+    AnalysisInputRef, ManifestParts, NewAnalysisRun, NewAnalysisSpec, build_manifest_with_context,
+    default_tolerance, manifest_context_tx, manifest_hash as analysis_manifest_hash,
+    manifest_inputs_tx, run_insert_tx, snapshot_verify_tx, spec_create_or_get_tx,
 };
 use conveyor_store::research_output::{
     NewCompiledOutput, NewResearchOutput, build_artifact_tx, build_output_manifest_with_context,
@@ -69,11 +69,12 @@ async fn seed_other_project(db: &support::TestDb, seeded: &support::Seeded, key:
     .expect("seed other project")
 }
 
-/// One protocol version anchored to a project, seeded as the superuser.
+/// One locked protocol version anchored to a project, seeded as the superuser.
 async fn seed_protocol_version(
     db: &support::TestDb,
     tenant: Uuid,
     project: Uuid,
+    user: Uuid,
     key: &str,
 ) -> (Uuid, Uuid) {
     let protocol_id: Uuid = sqlx::query_scalar(
@@ -89,20 +90,41 @@ async fn seed_protocol_version(
     .expect("seed protocol");
     let definition = json!({"question": "Does the intervention work?"});
     let hash = content_hash(&definition);
+    let approval_id = seed_approval(db, tenant, "research.protocol.lock").await;
     let version_id: Uuid = sqlx::query_scalar(
         "INSERT INTO research_protocol_version
-             (tenant_id, protocol_id, version_no, definition, content_hash, status)
-         VALUES ($1, $2, 1, $3, $4, 'draft')
+             (tenant_id, protocol_id, version_no, definition, content_hash, status,
+              locked_by, locked_at, approval_id)
+         VALUES ($1, $2, 1, $3, $4, 'locked', $5, now(), $6)
          RETURNING id",
     )
     .bind(tenant)
     .bind(protocol_id)
     .bind(&definition)
     .bind(&hash)
+    .bind(user)
+    .bind(approval_id)
     .fetch_one(&db.super_pool)
     .await
     .expect("seed protocol version");
     (protocol_id, version_id)
+}
+
+/// One hash-pinned input document in a project, seeded as the superuser.
+async fn seed_input_document(db: &support::TestDb, tenant: Uuid, project: Uuid, key: &str) -> Uuid {
+    let hash = content_hash(&json!({"input": key}));
+    sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, kind, title, content_hash)
+         VALUES ($1, $2, 'report', $3, $4)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(project)
+    .bind(format!("Input document {key}"))
+    .bind(&hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed input document")
 }
 
 /// One claim row in a chosen state, seeded as the superuser.
@@ -225,14 +247,17 @@ fn expected_entry(mapping_id: Uuid, claim_id: Uuid, from_code: &str, to_code: &s
     entry
 }
 
-fn new_analysis_spec(project_id: Uuid, version_id: Uuid) -> NewAnalysisSpec {
+fn new_analysis_spec(project_id: Uuid, version_id: Uuid, document_id: Uuid) -> NewAnalysisSpec {
     NewAnalysisSpec {
         project_id,
         protocol_version_id: Some(version_id),
         method: "meta_analysis".to_owned(),
         estimand: "pooled effect".to_owned(),
         parameters: json!({"studies": []}),
-        inputs: Vec::new(),
+        inputs: vec![AnalysisInputRef {
+            kind: "document".to_owned(),
+            id: document_id,
+        }],
         tolerance: default_tolerance("meta_analysis"),
         created_by: None,
     }
@@ -380,11 +405,25 @@ async fn analysis_manifest_pins_project_accepted_mappings() {
     let db = support::TestDb::fresh().await;
     let seeded = support::seed_tenant(&db.super_pool, "research-r17-analysis-manifest").await;
     let tenant = tenant_of(&seeded);
-    let (_, version_id) =
-        seed_protocol_version(&db, seeded.tenant, seeded.project, "r17-analysis-main").await;
+    let (_, version_id) = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.user,
+        "r17-analysis-main",
+    )
+    .await;
     let other_project = seed_other_project(&db, &seeded, "r17-analysis-other").await;
-    let (_, other_version_id) =
-        seed_protocol_version(&db, seeded.tenant, other_project, "r17-analysis-other").await;
+    let (_, other_version_id) = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        other_project,
+        seeded.user,
+        "r17-analysis-other",
+    )
+    .await;
+    let input_document_id =
+        seed_input_document(&db, seeded.tenant, seeded.project, "r17-analysis-main").await;
 
     let (claim_id, mapping_id) = seed_accepted_mapping(
         &db,
@@ -434,7 +473,7 @@ async fn analysis_manifest_pins_project_accepted_mappings() {
     let (spec, _) = spec_create_or_get_tx(
         &mut tx,
         tenant,
-        &new_analysis_spec(seeded.project, version_id),
+        &new_analysis_spec(seeded.project, version_id, input_document_id),
     )
     .await
     .expect("create the spec");
@@ -519,11 +558,23 @@ async fn output_manifest_pins_project_accepted_mappings() {
     let db = support::TestDb::fresh().await;
     let seeded = support::seed_tenant(&db.super_pool, "research-r17-output-manifest").await;
     let tenant = tenant_of(&seeded);
-    let (_, version_id) =
-        seed_protocol_version(&db, seeded.tenant, seeded.project, "r17-output-main").await;
+    let (_, version_id) = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.user,
+        "r17-output-main",
+    )
+    .await;
     let other_project = seed_other_project(&db, &seeded, "r17-output-other").await;
-    let (_, other_version_id) =
-        seed_protocol_version(&db, seeded.tenant, other_project, "r17-output-other").await;
+    let (_, other_version_id) = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        other_project,
+        seeded.user,
+        "r17-output-other",
+    )
+    .await;
 
     let (claim_id, mapping_id) = seed_accepted_mapping(
         &db,
@@ -653,8 +704,16 @@ async fn analysis_verify_reports_terminology_drift() {
     let db = support::TestDb::fresh().await;
     let seeded = support::seed_tenant(&db.super_pool, "research-r17-analysis-verify").await;
     let tenant = tenant_of(&seeded);
-    let (_, version_id) =
-        seed_protocol_version(&db, seeded.tenant, seeded.project, "r17-analysis-verify").await;
+    let (_, version_id) = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.user,
+        "r17-analysis-verify",
+    )
+    .await;
+    let input_document_id =
+        seed_input_document(&db, seeded.tenant, seeded.project, "r17-analysis-verify").await;
     let (claim_id, mapping_id) = seed_accepted_mapping(
         &db,
         seeded.tenant,
@@ -671,7 +730,7 @@ async fn analysis_verify_reports_terminology_drift() {
     let (spec, _) = spec_create_or_get_tx(
         &mut tx,
         tenant,
-        &new_analysis_spec(seeded.project, version_id),
+        &new_analysis_spec(seeded.project, version_id, input_document_id),
     )
     .await
     .expect("create the spec");
@@ -771,8 +830,14 @@ async fn output_verify_reports_terminology_drift() {
     let db = support::TestDb::fresh().await;
     let seeded = support::seed_tenant(&db.super_pool, "research-r17-output-verify").await;
     let tenant = tenant_of(&seeded);
-    let (_, version_id) =
-        seed_protocol_version(&db, seeded.tenant, seeded.project, "r17-output-verify").await;
+    let (_, version_id) = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.user,
+        "r17-output-verify",
+    )
+    .await;
     let (claim_id, mapping_id) = seed_accepted_mapping(
         &db,
         seeded.tenant,

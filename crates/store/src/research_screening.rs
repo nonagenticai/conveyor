@@ -798,6 +798,21 @@ async fn reconcile_conflict_tx(
     stage: &str,
     round_number: i32,
 ) -> Result<(), ResearchScreeningStoreError> {
+    // Serialise the check-then-insert per item/stage/round: two concurrent first decisions on
+    // one item both see no conflict row before insert, so one would lose the unique insert.
+    let lock_key = format!(
+        "research_screening_conflict:{}:{}:{}:{}:{}",
+        tenant.as_uuid(),
+        protocol_version_id,
+        source_id,
+        stage,
+        round_number
+    );
+    // `execute`, not `query_scalar`: the function returns `void`, which has no Rust decoder.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(lock_key)
+        .execute(&mut *conn)
+        .await?;
     let decisions = item_current_decisions_tx(
         &mut *conn,
         tenant,
@@ -835,10 +850,14 @@ async fn reconcile_conflict_tx(
             .await?;
         }
         (true, Some(conflict)) if conflict.status == "resolved_consensus" => {
+            // A re-opened conflict starts fresh: clear the prior disclosure/adjudication
+            // record so it can be unblinded to an adjudicator again.
             sqlx::query(
                 "UPDATE research_screening_conflict
-                    SET status = 'open', resolved_at = NULL, version = version + 1,
-                        updated_at = now()
+                    SET status = 'open', resolved_at = NULL,
+                        unblinded_at = NULL, unblinded_by = NULL,
+                        unblinded_by_position_id = NULL, unblinding_reason = '',
+                        version = version + 1, updated_at = now()
                   WHERE tenant_id = $1 AND id = $2",
             )
             .bind(tenant.as_uuid())
@@ -944,6 +963,7 @@ pub async fn decision_decide_tx(
             "reason_code is not in the protocol's exclusion_reasons vocabulary",
         ));
     }
+    let current = decision_current_leaf_tx(&mut *conn, tenant, assignment.id).await?;
     let screening_policy_id: Option<Uuid> = if input.decided_by_kind == "user" {
         let Some(actor) = input.decided_by_user_id else {
             return Err(ResearchScreeningStoreError::Invalid(
@@ -969,13 +989,38 @@ pub async fn decision_decide_tx(
                 input.decision.clone(),
             ));
         }
+        // A machine exclusion may correct only its own machine leaf: it can never supersede
+        // a human screening decision (either the current leaf or the named superseded row).
+        if current
+            .as_ref()
+            .is_some_and(|leaf| leaf.decided_by_kind == "user")
+        {
+            return Err(ResearchScreeningStoreError::HumanRequired(
+                "exclude superseding a human".to_owned(),
+            ));
+        }
+        if let Some(named) = input.supersedes_decision_id {
+            let superseded_human: Option<bool> = sqlx::query_scalar(
+                "SELECT decided_by_kind = 'user'
+                   FROM research_screening_decision
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(named)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if superseded_human == Some(true) {
+                return Err(ResearchScreeningStoreError::HumanRequired(
+                    "exclude superseding a human".to_owned(),
+                ));
+            }
+        }
         let policy = active_policy_for_protocol_tx(&mut *conn, tenant, version.protocol_id)
             .await?
             .ok_or(ResearchScreeningStoreError::AutoExclusionDisabled)?;
         enforce_auto_exclusion_policy_tx(&mut *conn, tenant, &version, &policy).await?;
         Some(policy.id)
     };
-    let current = decision_current_leaf_tx(&mut *conn, tenant, assignment.id).await?;
     match (input.supersedes_decision_id, current) {
         (Some(named), Some(leaf)) if named == leaf.id => {}
         (Some(_), other) => {

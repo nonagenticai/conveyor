@@ -1,5 +1,36 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-23, session 6 — R1–R16 audit + fix pass, static-only)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits only
+(no push, no PR). Five read-only audit agents covered R1–R6 kernel, R7–R10 services, R11–R13
+packs/engines, R14–R16, and lane-wide compile/consistency; five parallel fix agents closed the
+confirmed findings (committed after this handoff):
+- **Kernel/authz:** `approvals.request` refuses `research.*` gates (422 `research_gate_internal`);
+  output-publish gate effect and `apply_output_publish_tx` re-check publish preconditions,
+  sign-offs and dual-control quorum; reopened screening conflict clears unblinding so a fresh
+  unblinding works (migration 0269); machine auto-exclusion cannot supersede a human decision;
+  advisory lock on first-decision conflict race; plan/claim acceptance verifies evidence still
+  resolves; snapshot/output verification rejects a NULL or mismatched result body; output
+  prepare/compile require a locked protocol version; runtime DELETE revoked on research parent
+  rows + delete-refusing triggers on immutable version rows (migration 0270).
+- **Search/tools:** top-level `hit_count` sums discovery's reported total; explicit `sources`
+  honoured over query-level sources; `discovery_work_year` range-checks i64 before casting;
+  extract/appraise generate paths enforce evidence rights; `analysis_run` re-checks the pinned
+  profile's `enabled_methods`; pending supersede gates match the successor; malformed profile
+  schema declarations refused; screening queue/decisions share one visibility predicate.
+- **Outputs/surfaces:** `verify_output_tx` checks snapshot_hash/manifest_hash; Polish HTA
+  "Źródła" heading and claim/observation labels; `/research/evidence` trace failures no longer
+  kill the screen; business brand-fact views render real `set_title`/`brand_facts` columns (e2e
+  mocks updated).
+- **Tests:** mapping_accept evidence/reviewer, r17 corpus id path, r16 reverse-read 64-hex hash,
+  r17 manifest spec inputs; PLAN query cap corrected to 1–25.
+- Ledger now 266 migrations; static gates green at HEAD. **Still blocked in static-only mode:**
+  `served-spec.lock.json` regeneration (needs a built server binary — 94 actions stale) and every
+  Rust compile/test run including the new audit tests, queued for the deep-validation session.
+
+---
+
 ## Session handoff (2026-12-23, session 5 — R16 committed, R17 gap closure, static-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits only

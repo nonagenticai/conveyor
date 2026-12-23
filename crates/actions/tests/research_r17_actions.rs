@@ -199,7 +199,7 @@ async fn corpus_and_evidence_enforce_the_pinned_source_kinds() {
         )
         .await;
     assert_eq!(status, 201, "corpus_create: {body}");
-    let corpus_id = output(&body)["id"]
+    let corpus_id = output(&body)["corpus"]["id"]
         .as_str()
         .and_then(|raw| Uuid::parse_str(raw).ok())
         .expect("corpus id");

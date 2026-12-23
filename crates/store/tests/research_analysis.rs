@@ -440,6 +440,31 @@ async fn a_tampered_result_or_input_hash_fails_snapshot_verification() {
         input_tampered.issues
     );
     tx.rollback().await.expect("rollback");
+
+    // A result document whose body is NULL cannot be hash-verified: the hash column alone is
+    // not evidence the recorded result exists.
+    sqlx::query("UPDATE document SET content_hash = $1, body = NULL WHERE id = $2")
+        .bind(&run.result_hash)
+        .bind(run.result_document_id)
+        .execute(&db.super_pool)
+        .await
+        .expect("null the result document body");
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope again");
+    let null_body = snapshot_verify_tx(&mut tx, tenant, run.id)
+        .await
+        .expect("verify the null-body snapshot");
+    assert!(
+        null_body.issues.iter().any(|issue| {
+            issue.item == "result_document"
+                && issue.expected == run.result_hash
+                && issue.actual == "null body"
+        }),
+        "a result document with a NULL body fails: {:?}",
+        null_body.issues
+    );
+    tx.rollback().await.expect("rollback");
 }
 
 /// R5 (schema) — both analysis tables carry ENABLE + FORCE RLS and the tenant_isolation

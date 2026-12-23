@@ -96,6 +96,8 @@ fn propose_input(fixture: &Fixture, from_code: &str, to_code: &str) -> Value {
         "relation": "exact",
         "method": "expert_panel",
         "confidence": 0.9,
+        "assertion_basis": "expert_assertion",
+        "basis_text": "expert panel consensus",
     })
 }
 
@@ -237,7 +239,13 @@ async fn mapping_reads_reflect_state_and_accept_through_the_human_gate() {
     let rows = output(&accepted)["mappings"].as_array().expect("mappings");
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["id"], json!(mapping_id));
-    assert_eq!(rows[0]["reviewer_user_id"], json!(fixture.seeded.user_id));
+    let reviewer_id = support::reviewer_id(&fixture.pg).await;
+    assert_eq!(rows[0]["reviewer_user_id"], json!(reviewer_id));
+    assert_ne!(
+        rows[0]["reviewer_user_id"],
+        json!(fixture.seeded.user_id),
+        "the reviewer, not the proposer, is recorded"
+    );
     assert!(rows[0]["reviewed_at"].is_string());
 
     // A denylisted regulatory identifier in the input is refused before any write.

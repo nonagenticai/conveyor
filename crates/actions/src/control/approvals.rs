@@ -616,6 +616,21 @@ async fn approvals_request(
     if kind.is_empty() {
         return Err(invalid("kind", "missing", "a gate kind is required"));
     }
+    // Research capability gates (`research.*`) are opened only by their owning research action
+    // (`crates/actions/src/research.rs`), which evaluates the gate's preconditions and inserts
+    // the approval row through the store directly. Letting the generic request path open one
+    // would let an `approvals:write` member forge the gate and its target (and its quorum)
+    // and bypass the publication, sign-off and supersede preconditions.
+    if gate.starts_with("research.") {
+        return Err(ActionError::new(
+            422,
+            "research_gate_internal",
+            format!(
+                "approvals.request: the research gate {gate:?} is opened only by its owning \
+                 research action"
+            ),
+        ));
+    }
     let card_id = input.card_id;
     // The tenant's policy row is the quorum FLOOR (SPEC_V2 §5.4, §6.7). `pm::open_gate` applies
     // the same rule to the project gates; `approvals.request` is the other door that opens a

@@ -474,6 +474,72 @@ async fn the_screening_queue_projects_stages_and_blinds_other_seats() {
     assert!(matches!(cross, Err(ResearchCompatStoreError::NotFound(_))));
 }
 
+/// R9.4 audit — the queue blinds decision content with the same predicate as
+/// `research.screen_decisions` (completed, recorded by the viewer, or unblinded/adjudicated);
+/// holding the assignment's seat alone never reveals a decision another member recorded.
+#[tokio::test]
+async fn screening_queue_blinding_matches_screen_decisions_predicate() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-compat-queue-seat").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    member(&db, seeded.tenant, seeded.other_user).await;
+    let tenant = tenant_of(&seeded);
+    let user1 = seeded.user;
+    let user2 = seeded.other_user;
+
+    let version_id = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        user1,
+        "compat-queue-seat",
+    )
+    .await;
+    let source_id = seed_source(&db, seeded.tenant, "Trial record").await;
+    let seat = seed_seat(&db, seeded.tenant, "Reviewer 1", Some(user1), None).await;
+    let assignment = seed_assignment(
+        &db,
+        seeded.tenant,
+        version_id,
+        source_id,
+        "title_abstract",
+        seat,
+    )
+    .await;
+    // The viewer holds the seat, but the decision was recorded by another member.
+    seed_decision(
+        &db,
+        seeded.tenant,
+        assignment,
+        version_id,
+        source_id,
+        "title_abstract",
+        seat,
+        "include",
+        user2,
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let seat_holder = screening_queue_tx(&mut tx, tenant, version_id, None, None, Some(user1))
+        .await
+        .expect("queue projection for the seat holder");
+    assert_eq!(seat_holder.assignments.len(), 1);
+    assert!(seat_holder.assignments[0].decided);
+    assert_eq!(
+        seat_holder.assignments[0].decision, None,
+        "holding the seat does not reveal a decision another member recorded"
+    );
+    let recorder = screening_queue_tx(&mut tx, tenant, version_id, None, None, Some(user2))
+        .await
+        .expect("queue projection for the recorder");
+    assert_eq!(
+        recorder.assignments[0].decision.as_deref(),
+        Some("include"),
+        "the member who recorded the decision sees it"
+    );
+}
+
 /// R9.5 — a mixed import batch imports valid records as `research_source` rows and quarantines
 /// invalid ones with a closed-set reason; the tables are append-only and tenant-isolated.
 #[tokio::test]

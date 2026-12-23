@@ -894,7 +894,8 @@ fn output_headings_en() -> Value {
         "corpus": "Corpus",
         "observations": "Observations",
         "claims": "Claims",
-        "analysis": "Analysis"
+        "analysis": "Analysis",
+        "sources": "Sources"
     })
 }
 
@@ -919,7 +920,8 @@ fn output_headings_pl() -> Value {
         "corpus": "Korpus",
         "observations": "Obserwacje",
         "claims": "Twierdzenia",
-        "analysis": "Analiza"
+        "analysis": "Analiza",
+        "sources": "Źródła"
     })
 }
 
@@ -932,7 +934,9 @@ fn output_labels_pl() -> Value {
         "interpretation_state": "Stan interpretacji",
         "content_hash": "Hash treści",
         "language": "Język",
-        "translation_status": "Status tłumaczenia"
+        "translation_status": "Status tłumaczenia",
+        "claim": "Twierdzenie",
+        "observation": "Obserwacja"
     })
 }
 

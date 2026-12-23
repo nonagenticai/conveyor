@@ -30,7 +30,8 @@ use conveyor_store::research_profile::{
     profile_version_create_tx, profile_version_get_tx,
 };
 use conveyor_store::research_protocol::{
-    NewResearchProtocol, NewResearchProtocolVersion, protocol_create_tx, protocol_version_create_tx,
+    NewResearchProtocol, NewResearchProtocolVersion, apply_protocol_lock_tx, protocol_create_tx,
+    protocol_version_create_tx,
 };
 use conveyor_store::seed_organisation::{
     AHTAPOL_HTA_PROFILE_KEY, BUSINESS_RESEARCH_PROFILE_KEY, CS_RESEARCH_PROFILE_KEY,
@@ -171,6 +172,11 @@ async fn accepted_claim_for_project(
     )
     .await
     .expect("create the protocol version");
+    // R16-audit fix: output snapshots prepare only against a locked protocol version.
+    let lock_pending = seed_pending_approval(db, tenant_id, "research.protocol.lock").await;
+    apply_protocol_lock_tx(tx, tenant, protocol_version.id, lock_pending, Some(actor))
+        .await
+        .expect("lock the protocol version");
     let evidence = evidence_capture_tx(
         tx,
         tenant,
@@ -862,6 +868,98 @@ fn profile_validators_refuse_empty_lists_and_closed_empty_schemas() {
     let appraisal =
         appraisal_schema_summary(&hta, "grade").expect("the grade appraisal schema summary");
     assert!(appraisal.contains("certainty (string, required)"));
+}
+
+/// R13 audit — profile schema validators refuse malformed declarations: a non-object
+/// extraction/appraisal block, a non-object schema entry, and a non-object field spec or a
+/// non-boolean `required` / non-string or unknown `type` / non-boolean `additional`.
+#[test]
+fn profile_validators_refuse_malformed_schema_declarations() {
+    use conveyor_store::research_profile::{
+        validate_appraisal_judgements, validate_extraction_fields, validate_question_fields,
+    };
+    let fields = json!({"x": "value"});
+    // `extraction`/`appraisal`, when present and non-null, must be objects.
+    for bad in [json!({"extraction": "nope"}), json!({"extraction": []})] {
+        assert!(
+            validate_extraction_fields(&bad, "s", &fields).is_err(),
+            "a non-object extraction block is refused: {bad}"
+        );
+    }
+    for bad in [json!({"appraisal": "nope"}), json!({"appraisal": 1})] {
+        assert!(
+            validate_appraisal_judgements(&bad, "rob", &fields).is_err(),
+            "a non-object appraisal block is refused: {bad}"
+        );
+    }
+    assert!(validate_extraction_fields(&json!({"extraction": null}), "s", &fields).is_ok());
+    assert!(validate_appraisal_judgements(&json!({"appraisal": null}), "rob", &fields).is_ok());
+
+    // Each schema entry must be an object.
+    assert!(
+        validate_extraction_fields(
+            &json!({"extraction": {"schemas": {"s": "not-an-object"}}}),
+            "s",
+            &fields
+        )
+        .is_err(),
+        "a non-object extraction schema entry is refused"
+    );
+    assert!(
+        validate_appraisal_judgements(
+            &json!({"appraisal": {"schemas": {"rob": ["fields"]}}}),
+            "rob",
+            &fields
+        )
+        .is_err(),
+        "a non-object appraisal schema entry is refused"
+    );
+
+    // Field specs must be objects with boolean `required` (when present) and a known type.
+    for spec in [
+        json!("string"),
+        json!(5),
+        json!([]),
+        json!({"required": "yes", "type": "string"}),
+        json!({"required": 1, "type": "string"}),
+        json!({"type": "bogus"}),
+        json!({"type": 7}),
+    ] {
+        let definition = json!({
+            "extraction": {"schemas": {"s": {"fields": {"x": spec.clone()}}}}
+        });
+        assert!(
+            validate_extraction_fields(&definition, "s", &fields).is_err(),
+            "a malformed field spec is refused: {spec}"
+        );
+    }
+    let bad_additional = json!({
+        "extraction": {"schemas": {"s": {"additional": "no", "fields": {}}}}
+    });
+    assert!(
+        validate_extraction_fields(&bad_additional, "s", &json!({})).is_err(),
+        "a non-boolean additional is refused"
+    );
+    // The same rules apply to the direct-map question schema.
+    let bad_question = json!({"question": {"x": "string"}});
+    assert!(validate_question_fields(&bad_question, &fields).is_err());
+    let bad_question_type = json!({"question": {"x": {"type": "bogus"}}});
+    assert!(validate_question_fields(&bad_question_type, &fields).is_err());
+    // A well-formed declaration still passes.
+    let good = json!({
+        "extraction": {"schemas": {"s": {
+            "additional": false,
+            "fields": {"x": {"type": "string", "required": true}}
+        }}}
+    });
+    assert!(validate_extraction_fields(&good, "s", &fields).is_ok());
+    assert!(
+        validate_question_fields(
+            &json!({"question": {"x": {"type": "string", "required": true}}}),
+            &fields
+        )
+        .is_ok()
+    );
 }
 
 /// R13.4 — a tenant whose active profile version predates the current seed definition is

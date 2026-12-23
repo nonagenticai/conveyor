@@ -1078,6 +1078,13 @@ mod tests {
                 // R16-A of the research capability (conveyor#3423): job catalogue keys are
                 // unique per industry rather than per tenant (0268_job_industry_key.sql).
                 (268, "job industry key".to_owned()),
+                // R16 audit fix: a reopened screening conflict clears its prior unblinding
+                // record so a fresh unblinding can proceed (0269_research_screening_conflict_reopen.sql).
+                (269, "research screening conflict reopen".to_owned()),
+                // R16 audit fix: runtime DELETE is revoked on the research parent rows and the
+                // immutable version rows refuse DELETE so no cascade removes history
+                // (0270_research_immutable_parent_delete.sql).
+                (270, "research immutable parent delete".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

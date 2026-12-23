@@ -28,6 +28,10 @@ use conveyor_store::research_denylist::{
     REGULATORY_DENYLIST, ensure_no_denied_identifier, find_denied_identifier,
 };
 use conveyor_store::research_evidence::{NewResearchEvidence, evidence_capture_tx};
+use conveyor_store::research_observation::{
+    NewResearchObservation, ResearchObservationStoreError, apply_observation_accept_tx,
+    observation_accept_check_tx, observation_propose_tx, observation_reject_tx,
+};
 use conveyor_store::research_profile::{
     NewResearchProfilePin, profile_active_version_tx, profile_get_by_key_tx, profile_pin_tx,
 };
@@ -1047,4 +1051,251 @@ async fn legal_profile_vocabularies_and_mapping_kind_ceiling() {
         ),
         "a mapping-kind claim above machine_proposed is refused while the seat is vacant: {refused:?}"
     );
+}
+
+/// R3 hardening — acceptance verifies that every linked evidence row still resolves to the
+/// content hash pinned at capture; a tampered target refuses both the pre-check and the gate
+/// effect, while rejection of a proposed observation stays possible.
+#[tokio::test]
+async fn accept_refuses_evidence_that_no_longer_resolves() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-evidence-resolution").await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let doc_hash = "77".repeat(32);
+    let document_id = seed_document(&db, seeded.tenant, "Trial report", Some(&doc_hash)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let evidence = capture_document_evidence(&mut tx, tenant, document_id, user).await;
+
+    let claim = claim_propose_tx(&mut tx, tenant, &new_claim("finding", "Evidence changes."))
+        .await
+        .expect("propose the claim");
+    link(&mut tx, tenant, claim.id, evidence.id, user).await;
+    let observation = observation_propose_tx(
+        &mut tx,
+        tenant,
+        &NewResearchObservation {
+            protocol_version_id: None,
+            evidence_id: evidence.id,
+            subject: "intervention:telemonitoring".to_owned(),
+            field: "mean_sbp_change_mmhg".to_owned(),
+            value: json!(-5.2),
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: Some(user),
+            proposed_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("propose the observation");
+
+    // Before the target changes, both pre-checks admit the proposed rows.
+    claim_accept_check_tx(&mut tx, tenant, claim.id)
+        .await
+        .expect("a resolving claim is acceptable");
+    observation_accept_check_tx(&mut tx, tenant, observation.id)
+        .await
+        .expect("an observation over resolving evidence is acceptable");
+    tx.commit().await.expect("commit");
+
+    // Tamper the underlying document hash as the superuser: the evidence no longer resolves.
+    sqlx::query("UPDATE document SET content_hash = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant)
+        .bind(document_id)
+        .bind("88".repeat(32))
+        .execute(&db.super_pool)
+        .await
+        .expect("tamper the target document");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused_claim = claim_accept_check_tx(&mut tx, tenant, claim.id).await;
+    assert!(
+        matches!(
+            refused_claim,
+            Err(ResearchClaimStoreError::UnresolvedEvidence(_))
+        ),
+        "the claim pre-check refuses unresolvable evidence: {refused_claim:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let pending = seed_pending_approval(&db, seeded.tenant, "research.claim.accept").await;
+    let refused_apply = apply_claim_accept_tx(&mut tx, tenant, claim.id, pending, Some(user)).await;
+    assert!(
+        matches!(
+            refused_apply,
+            Err(ResearchClaimStoreError::UnresolvedEvidence(_))
+        ),
+        "the claim gate effect refuses unresolvable evidence: {refused_apply:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused_observation = observation_accept_check_tx(&mut tx, tenant, observation.id).await;
+    assert!(
+        matches!(
+            refused_observation,
+            Err(ResearchObservationStoreError::Invalid(_))
+        ),
+        "the observation pre-check refuses unresolvable evidence: {refused_observation:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let pending_observation =
+        seed_pending_approval(&db, seeded.tenant, "research.observation.accept").await;
+    let refused_obs_apply = apply_observation_accept_tx(
+        &mut tx,
+        tenant,
+        observation.id,
+        pending_observation,
+        Some(user),
+    )
+    .await;
+    assert!(
+        matches!(
+            refused_obs_apply,
+            Err(ResearchObservationStoreError::Invalid(_))
+        ),
+        "the observation gate effect refuses unresolvable evidence: {refused_obs_apply:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let rejected = observation_reject_tx(
+        &mut tx,
+        tenant,
+        observation.id,
+        Some(user),
+        "stale evidence",
+    )
+    .await
+    .expect("a proposed observation over stale evidence can still be rejected");
+    assert_eq!(rejected.state, "rejected");
+    tx.commit().await.expect("commit");
+}
+
+/// Research capability hardening (0270) — deleting a research profile, protocol or corpus
+/// identity cannot cascade to its immutable version rows; the runtime role holds no DELETE on
+/// the parent identities and the BEFORE DELETE triggers refuse the cascade for every role.
+#[tokio::test]
+async fn deleting_research_parents_cannot_cascade_to_immutable_versions() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-parent-delete").await;
+    let tenant = tenant_of(&seeded);
+
+    let profile_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_profile (tenant_id, key, name)
+         VALUES ($1, 'immutable-parent', 'Immutable parent') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed profile");
+    let profile_version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_profile_version
+             (tenant_id, profile_id, version_no, definition, content_hash)
+         VALUES ($1, $2, 1, '{}'::jsonb, $3) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(profile_id)
+    .bind("11".repeat(32))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed profile version");
+
+    let protocol_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol (tenant_id, key, title)
+         VALUES ($1, 'immutable-parent', 'Immutable parent') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed protocol");
+    let protocol_version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol_version
+             (tenant_id, protocol_id, version_no, definition, content_hash)
+         VALUES ($1, $2, 1, '{}'::jsonb, $3) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(protocol_id)
+    .bind("22".repeat(32))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed protocol version");
+
+    let corpus_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_corpus (tenant_id, key, title)
+         VALUES ($1, 'immutable-parent', 'Immutable parent') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed corpus");
+    let corpus_version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_corpus_version (tenant_id, corpus_id, version_no)
+         VALUES ($1, $2, 1) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(corpus_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed corpus version");
+
+    // Every version table refuses a direct DELETE, even as the superuser.
+    for (table, id) in [
+        ("research_profile_version", profile_version_id),
+        ("research_protocol_version", protocol_version_id),
+        ("research_corpus_version", corpus_version_id),
+    ] {
+        let sql = format!("DELETE FROM {table} WHERE id = $1");
+        let refused = sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(id)
+            .execute(&db.super_pool)
+            .await;
+        let message = format!("{refused:?}");
+        assert!(
+            refused.is_err() && message.contains("is refused"),
+            "{table}: a version row cannot be deleted directly: {refused:?}"
+        );
+    }
+
+    // Deleting each parent cannot cascade through the immutable version trigger.
+    for (table, id) in [
+        ("research_profile", profile_id),
+        ("research_protocol", protocol_id),
+        ("research_corpus", corpus_id),
+    ] {
+        let sql = format!("DELETE FROM {table} WHERE id = $1");
+        let refused = sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(id)
+            .execute(&db.super_pool)
+            .await;
+        let message = format!("{refused:?}");
+        assert!(
+            refused.is_err() && message.contains("is refused"),
+            "{table}: deleting the parent cannot cascade to immutable versions: {refused:?}"
+        );
+    }
+
+    // The runtime role holds no DELETE on the parent identities either.
+    for (table, id) in [
+        ("research_profile", profile_id),
+        ("research_protocol", protocol_id),
+        ("research_corpus", corpus_id),
+    ] {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let sql = format!("DELETE FROM {table} WHERE tenant_id = $1 AND id = $2");
+        let refused = sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(seeded.tenant)
+            .bind(id)
+            .execute(&mut *tx)
+            .await;
+        assert!(
+            refused.is_err(),
+            "{table}: the runtime role cannot delete a research parent: {refused:?}"
+        );
+        tx.rollback().await.expect("rollback");
+    }
 }

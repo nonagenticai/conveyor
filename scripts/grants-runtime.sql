@@ -204,6 +204,25 @@ BEGIN
     END IF;
 END $$;
 
+-- R-hardening (0270): the identity parent rows cascade `ON DELETE CASCADE` to the immutable
+-- version rows (`research_profile_version`, `research_protocol_version`,
+-- `research_corpus_version`). The runtime role holds no DELETE on the three parent identities,
+-- so an application bug cannot erase pinned version history through a parent cascade; the 0270
+-- BEFORE DELETE triggers refuse the cascade at the database too. Guarded by to_regclass for
+-- partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_profile') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_profile FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_protocol') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_protocol FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_corpus') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_corpus FROM conveyor_runtime;
+    END IF;
+END $$;
+
 -- R3 of the research capability (0249): an observation and a claim have immutable content; the
 -- runtime keeps UPDATE on the lifecycle columns only (state, the acceptance/rejection/supersede
 -- stamps, the optimistic `version` and `updated_at`) and no DELETE — an application bug cannot

@@ -2452,6 +2452,46 @@ pub(crate) async fn apply_research_gate_effect_tx(
                 return Ok(());
             };
             ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            // Re-run the publication preconditions at decide time: the pinned profile or the
+            // sign-offs may have changed since the gate was opened, and a gate row forged
+            // outside `research.output_publish` must not publish without them.
+            let check =
+                match store::research_output::publish_check_tx(&mut *tx, tenant, output_id).await {
+                    Ok(check) => check,
+                    Err(store::research_output::ResearchOutputStoreError::AlreadyPublished) => {
+                        return Ok(());
+                    }
+                    Err(error) => return Err(output_error(error, "approvals.decide")),
+                };
+            let missing_signoffs = store::research_output::missing_output_signoffs_tx(
+                &mut *tx,
+                tenant,
+                &check.row,
+                &check.signoff_roles,
+            )
+            .await
+            .map_err(|error| output_error(error, "approvals.decide"))?;
+            if !missing_signoffs.is_empty() {
+                return Err(ActionError::new(
+                    409,
+                    "research_signoff_missing",
+                    format!(
+                        "approvals.decide: the pinned profile requires the sign-off role(s) {} \
+                         before publication (research.output_signoff)",
+                        missing_signoffs.join(", ")
+                    ),
+                ));
+            }
+            if check.dual_control && record.approval.required_decisions < 2 {
+                return Err(ActionError::new(
+                    409,
+                    "research_dual_control_required",
+                    format!(
+                        "approvals.decide: the pinned profile requires dual control (at least 2 \
+                         decisions) to publish research output {output_id}"
+                    ),
+                ));
+            }
             store::research_output::apply_output_publish_tx(
                 &mut *tx,
                 tenant,
@@ -3464,26 +3504,52 @@ async fn open_research_gate_tx(
     meta: Value,
     action: &str,
 ) -> Result<GateOut, ActionError> {
-    let pending: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM approval
+    let pending: Vec<(Uuid, Option<String>)> = sqlx::query_as(
+        "SELECT id, meta->>'successor_id' FROM approval
           WHERE tenant_id = $1 AND gate = $2 AND status = 'pending'
             AND meta->>'target' = $3
-          ORDER BY created_at
-          LIMIT 1",
+          ORDER BY created_at",
     )
     .bind(ctx.tenant.as_uuid())
     .bind(gate)
     .bind(&target)
-    .fetch_optional(&mut *tx)
+    .fetch_all(&mut *tx)
     .await
     .map_err(|error| store_error(error, action))?;
-    if let Some(approval_id) = pending {
-        return Ok(GateOut {
-            approval_id,
-            gate: gate.to_owned(),
-            target,
-            status: "pending".to_owned(),
-        });
+    let successor = |meta: &Value| -> Option<String> {
+        meta.get("successor_id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|raw| !raw.is_empty())
+            .map(str::to_owned)
+    };
+    let requested_successor = successor(&meta);
+    for (approval_id, pending_successor) in &pending {
+        let pending_successor = pending_successor
+            .as_deref()
+            .map(str::trim)
+            .filter(|raw| !raw.is_empty());
+        if pending_successor == requested_successor.as_deref() {
+            return Ok(GateOut {
+                approval_id: *approval_id,
+                gate: gate.to_owned(),
+                target,
+                status: "pending".to_owned(),
+            });
+        }
+    }
+    if let Some((existing_id, existing_successor)) = pending.first() {
+        // A pending gate exists for this target but names a different successor: returning it
+        // would decide the wrong supersession, so the new request is a typed conflict.
+        return Err(ActionError::new(
+            409,
+            "approval_pending_conflict",
+            format!(
+                "{action}: a pending {gate} gate {existing_id} already exists for {target} with \
+                 successor {}",
+                existing_successor.as_deref().unwrap_or("none")
+            ),
+        ));
     }
     let required_decisions = match store::approval_policy::get(&mut *tx, ctx.tenant, gate).await {
         Ok(Some(policy)) => policy.required_decisions,
@@ -6137,6 +6203,60 @@ async fn ensure_analysis_input_rights_tx(
     Ok(())
 }
 
+/// R16-B: refuse a model draft (`research.extract_propose` / `research.appraise_draft` generate
+/// paths) whose referenced evidence forbids use as an analysis input or display: the evidence
+/// (and the content derived from it) is sent to the inference router, so the analysis-input and
+/// display predicates of the rights snapshot both bind.
+async fn ensure_draft_evidence_rights_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    evidence_ids: &[Uuid],
+    action: &str,
+) -> Result<(), ActionError> {
+    let mut seen: Vec<Uuid> = Vec::with_capacity(evidence_ids.len());
+    for evidence_id in evidence_ids {
+        if seen.contains(evidence_id) {
+            continue;
+        }
+        seen.push(*evidence_id);
+        let row = store::research_evidence::evidence_get_tx(&mut *conn, tenant, *evidence_id)
+            .await
+            .map_err(|error| evidence_error(error, action))?;
+        if !store::research_rights::analysis_input_allowed(&row.rights) {
+            return Err(rights_denied(format!(
+                "{action}: the rights snapshot of evidence {} forbids use as an analysis input",
+                row.id
+            )));
+        }
+        if !store::research_rights::display_allowed(&row.rights) {
+            return Err(rights_denied(format!(
+                "{action}: the rights snapshot of evidence {} forbids display",
+                row.id
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// The evidence ids captured over one document, for the drafting rights gate.
+async fn document_evidence_ids_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    document_id: Uuid,
+    action: &str,
+) -> Result<Vec<Uuid>, ActionError> {
+    let rows = store::research_evidence::evidence_list_tx(
+        &mut *conn,
+        tenant,
+        None,
+        Some(document_id),
+        1000,
+    )
+    .await
+    .map_err(|error| evidence_error(error, action))?;
+    Ok(rows.into_iter().map(|row| row.id).collect())
+}
+
 /// Enforce capability-pack entitlement for one analysis method (`R16-B`): when the tenant has at
 /// least one installed `research_pack` row, the method's providing pack must be listed in the
 /// pinned profile's `enabled_packs` (when declared) and installed in the tenant. A tenant with
@@ -6173,9 +6293,9 @@ async fn enforce_analysis_pack_tx(
         .iter()
         .copied()
         .filter(|pack| {
-            enabled.as_ref().map_or(true, |names| {
-                names.iter().any(|name| name.as_str() == *pack)
-            })
+            enabled
+                .as_ref()
+                .is_none_or(|names| names.iter().any(|name| name.as_str() == *pack))
         })
         .collect();
     if enabled_providers.is_empty() {
@@ -8592,6 +8712,13 @@ async fn research_analysis_run(
     // economic-model inputs, and evidence-input rights.
     let pinned_definition =
         pinned_profile_definition_tx(&mut *tx, ctx.tenant, spec.project_id, action).await?;
+    // A pinned profile's enabled_methods restrict the analysis methods: re-check the pinned
+    // definition at run time, mirroring `research.analysis_spec`.
+    if let Some(definition) = pinned_definition.as_ref()
+        && let Err(detail) = store::research_profile::check_enabled_method(definition, &spec.method)
+    {
+        return Err(invalid("method", "invalid_value", detail));
+    }
     enforce_analysis_pack_tx(
         &mut *tx,
         ctx.tenant,
@@ -12474,6 +12601,15 @@ async fn research_extract_propose(
                 ActionError::internal()
             })?
             .ok_or_else(|| ActionError::resource_not_found("such document"))?;
+        // R16-B: the document (and the evidence captured from it) is sent to the model, so the
+        // referenced evidence's rights snapshot must admit analysis use and display.
+        let mut referenced_evidence = Vec::new();
+        if let Some(evidence_id) = input.evidence_id {
+            referenced_evidence.push(evidence_id);
+        }
+        referenced_evidence
+            .extend(document_evidence_ids_tx(&mut *tx, ctx.tenant, document.id, action).await?);
+        ensure_draft_evidence_rights_tx(&mut *tx, ctx.tenant, &referenced_evidence, action).await?;
         let body = document.body.as_deref().unwrap_or("");
         let instruction = input.instruction.as_deref().unwrap_or("").trim();
         let system = "You draft a research extraction proposal for a human to review. Answer \
@@ -12731,16 +12867,22 @@ async fn research_appraise_draft(
     }
     let generated = input.generate.unwrap_or(false);
     let (judgements, rationale, method, model, prompt_version) = if generated {
+        let mut referenced_evidence: Vec<Uuid> = Vec::new();
         let target_body = match target_kind.as_str() {
-            "document" => store::document::get_document_tx(&mut *tx, ctx.tenant, input.target_id)
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "research.appraise_draft: read the document");
-                    ActionError::internal()
-                })?
-                .ok_or_else(|| ActionError::resource_not_found("such document"))?
-                .body
-                .unwrap_or_default(),
+            "document" => {
+                referenced_evidence.extend(
+                    document_evidence_ids_tx(&mut *tx, ctx.tenant, input.target_id, action).await?,
+                );
+                store::document::get_document_tx(&mut *tx, ctx.tenant, input.target_id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "research.appraise_draft: read the document");
+                        ActionError::internal()
+                    })?
+                    .ok_or_else(|| ActionError::resource_not_found("such document"))?
+                    .body
+                    .unwrap_or_default()
+            }
             "observation" => {
                 let row = store::research_observation::observation_get_tx(
                     &mut *tx,
@@ -12749,6 +12891,7 @@ async fn research_appraise_draft(
                 )
                 .await
                 .map_err(|error| observation_error(error, action))?;
+                referenced_evidence.push(row.evidence_id);
                 serde_json::to_string(&json!({
                     "subject": row.subject,
                     "field": row.field,
@@ -12762,6 +12905,11 @@ async fn research_appraise_draft(
                     store::research_claim::claim_get_tx(&mut *tx, ctx.tenant, input.target_id)
                         .await
                         .map_err(|error| claim_error(error, action))?;
+                let links =
+                    store::research_claim::claim_links_list_tx(&mut *tx, ctx.tenant, row.id)
+                        .await
+                        .map_err(|error| claim_error(error, action))?;
+                referenced_evidence.extend(links.iter().map(|link| link.evidence_id));
                 serde_json::to_string(&json!({
                     "kind": row.kind,
                     "statement": row.statement,
@@ -12774,6 +12922,9 @@ async fn research_appraise_draft(
             }
             _ => String::new(),
         };
+        // R16-B: the target (and its evidence) is sent to the model, so the referenced
+        // evidence's rights snapshot must admit analysis use and display.
+        ensure_draft_evidence_rights_tx(&mut *tx, ctx.tenant, &referenced_evidence, action).await?;
         let instruction = input.instruction.as_deref().unwrap_or("").trim();
         let system = "You draft a research appraisal for a human to review. Answer with one \
                       JSON object: {\"judgements\": { ... }, \"rationale\": \"...\"}. Never claim \
@@ -14470,8 +14621,8 @@ fn discovery_work_authors(work: &Value) -> Value {
 fn discovery_work_year(work: &Value) -> Option<i32> {
     work.get("year")
         .and_then(Value::as_i64)
-        .map(|year| year as i32)
         .filter(|year| (1000..=9999).contains(year))
+        .map(|year| year as i32)
 }
 
 fn discovery_work_kind(identifier: &WorkIdentifier) -> &'static str {
@@ -14562,8 +14713,8 @@ async fn research_search_run(
     }
     // The strategy recorded is the strategy that runs: when the caller names no adapters, the
     // recorded databases restrict the search (capped at the discovery adapter limit).
-    let global_sources = match explicit_sources {
-        Some(sources) => Some(sources),
+    let global_sources = match &explicit_sources {
+        Some(sources) => Some(sources.clone()),
         None => {
             let names: Vec<String> = strategy
                 .databases
@@ -14602,7 +14753,35 @@ async fn research_search_run(
 
     for query in &queries {
         let mut invoke_input = json!({"query": query.text, "limit": limit});
-        let sources = query.sources.as_ref().or(global_sources.as_ref());
+        // An explicit `sources` restriction is always honoured: when the query also names
+        // sources, the two are intersected; only without an explicit restriction do the query's
+        // own sources override the strategy's databases.
+        let sources: Option<Vec<String>> = match (&explicit_sources, query.sources.as_ref()) {
+            (Some(explicit), Some(query_sources)) => {
+                let narrowed: Vec<String> = query_sources
+                    .iter()
+                    .filter(|source| explicit.iter().any(|allowed| allowed == *source))
+                    .cloned()
+                    .collect();
+                if narrowed.is_empty() {
+                    return Err(invalid(
+                        "sources",
+                        "invalid_value",
+                        format!(
+                            "the query {:?} sources ({}) do not overlap the explicit sources \
+                             restriction ({})",
+                            query.text,
+                            query_sources.join(", "),
+                            explicit.join(", ")
+                        ),
+                    ));
+                }
+                Some(narrowed)
+            }
+            (Some(explicit), None) => Some(explicit.clone()),
+            (None, Some(query_sources)) => Some(query_sources.clone()),
+            (None, None) => global_sources.clone(),
+        };
         if let Some(sources) = sources.filter(|sources| !sources.is_empty()) {
             invoke_input["sources"] = json!(sources);
         }
@@ -14644,6 +14823,7 @@ async fn research_search_run(
         let reported_total = output
             .get("total")
             .and_then(Value::as_i64)
+            .filter(|total| *total >= 0)
             .unwrap_or(works.len() as i64);
         let sources_queried = output
             .get("sources_queried")
@@ -14756,7 +14936,7 @@ async fn research_search_run(
                 "deduped": deduped,
             }));
         }
-        total_hits += works.len() as i64;
+        total_hits = total_hits.saturating_add(reported_total);
         let candidates_truncated = candidates.len() > SEARCH_RUN_MAX_CANDIDATES;
         if candidates_truncated {
             candidates.truncate(SEARCH_RUN_MAX_CANDIDATES);

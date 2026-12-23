@@ -711,6 +711,292 @@ async fn flow_counts_equal_the_decision_rows_and_rebuild_identically() {
     tx.commit().await.expect("commit");
 }
 
+/// R4.1 audit — a conflict resolved by consensus and then re-opened by a fresh disagreement
+/// clears its prior unblinding record and can be unblinded and adjudicated again.
+#[tokio::test]
+async fn a_reopened_conflict_can_be_unblinded_and_adjudicated_again() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-screening-reopen").await;
+    let tenant = tenant_of(&seeded);
+    let reviewer_a = seeded.user;
+    let reviewer_b = seeded.other_user;
+    let adjudicator = seed_user(&db, "adjudicator").await;
+
+    let seat_a = seed_seat(&db, seeded.tenant, "Reviewer A", Some(reviewer_a), None).await;
+    let seat_b = seed_seat(
+        &db,
+        seeded.tenant,
+        "Reviewer B",
+        Some(reviewer_b),
+        Some(seat_a),
+    )
+    .await;
+    let seat_adv = seed_seat(
+        &db,
+        seeded.tenant,
+        "Adjudicator",
+        Some(adjudicator),
+        Some(seat_b),
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let version = locked_protocol(&db, &mut tx, tenant, reviewer_a, 2).await;
+    let source = register_source(&mut tx, tenant, reviewer_a, "Trial A").await;
+    let assign_a = assign(
+        &mut tx,
+        tenant,
+        version.id,
+        source,
+        "title_abstract",
+        seat_a,
+        reviewer_a,
+    )
+    .await;
+    let assign_b = assign(
+        &mut tx,
+        tenant,
+        version.id,
+        source,
+        "title_abstract",
+        seat_b,
+        reviewer_a,
+    )
+    .await;
+    let _dec_a = decide(&mut tx, tenant, assign_a, "include", "", reviewer_a, None).await;
+    let dec_b = decide(
+        &mut tx,
+        tenant,
+        assign_b,
+        "exclude",
+        "wrong_population",
+        reviewer_b,
+        None,
+    )
+    .await;
+    let conflict = conflict_list_tx(&mut tx, tenant, version.id, Some("open"))
+        .await
+        .expect("list conflicts")
+        .into_iter()
+        .next()
+        .expect("one open conflict");
+
+    // First disclosure, then consensus.
+    let unblinded = conflict_unblind_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningUnblind {
+            conflict_id: conflict.id,
+            adjudicator_position_id: seat_adv,
+            actor: Some(adjudicator),
+            reason: "first disclosure".to_owned(),
+        },
+    )
+    .await
+    .expect("first unblinding");
+    assert_eq!(unblinded.status, "unblinded");
+    let agreed = decide(
+        &mut tx,
+        tenant,
+        assign_b,
+        "include",
+        "",
+        reviewer_b,
+        Some(dec_b.id),
+    )
+    .await;
+    let resolved = conflict_get_tx(&mut tx, tenant, conflict.id)
+        .await
+        .expect("read the conflict");
+    assert_eq!(resolved.status, "resolved_consensus");
+    assert!(resolved.resolved_at.is_some());
+    assert!(resolved.unblinded_at.is_some());
+
+    // A fresh disagreement re-opens the conflict and clears the prior disclosure record.
+    let _disagreed = decide(
+        &mut tx,
+        tenant,
+        assign_b,
+        "exclude",
+        "wrong_population",
+        reviewer_b,
+        Some(agreed.id),
+    )
+    .await;
+    let reopened = conflict_get_tx(&mut tx, tenant, conflict.id)
+        .await
+        .expect("read the re-opened conflict");
+    assert_eq!(reopened.status, "open");
+    assert!(reopened.resolved_at.is_none(), "resolved_at is cleared");
+    assert!(reopened.unblinded_at.is_none(), "unblinded_at is cleared");
+    assert!(reopened.unblinded_by.is_none(), "unblinded_by is cleared");
+    assert!(
+        reopened.unblinded_by_position_id.is_none(),
+        "the disclosed seat is cleared"
+    );
+    assert_eq!(reopened.unblinding_reason, "");
+
+    // The re-opened conflict can be unblinded to the adjudicator and adjudicated.
+    let unblinded_again = conflict_unblind_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningUnblind {
+            conflict_id: conflict.id,
+            adjudicator_position_id: seat_adv,
+            actor: Some(adjudicator),
+            reason: "second disclosure".to_owned(),
+        },
+    )
+    .await
+    .expect("the re-opened conflict unblinds again");
+    assert_eq!(unblinded_again.status, "unblinded");
+    assert_eq!(unblinded_again.unblinding_reason, "second disclosure");
+    let (adjudicated, _adjudication) = conflict_adjudicate_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningAdjudication {
+            conflict_id: conflict.id,
+            adjudicator_position_id: seat_adv,
+            decision: "include".to_owned(),
+            reason_code: String::new(),
+            rationale: "the re-opened disagreement is adjudicated".to_owned(),
+            decided_by_user_id: adjudicator,
+        },
+    )
+    .await
+    .expect("adjudicate the re-opened conflict");
+    assert_eq!(adjudicated.status, "adjudicated");
+    assert_eq!(adjudicated.closed_by_position_id, Some(seat_adv));
+
+    tx.commit().await.expect("commit");
+}
+
+/// R4.3 audit — a machine auto-exclusion can never supersede a human screening decision
+/// (the current leaf or a named human row); it may only correct its own machine leaf.
+#[tokio::test]
+async fn machine_auto_exclusion_cannot_supersede_a_human_decision() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-screening-machine-human").await;
+    let tenant = tenant_of(&seeded);
+    let reviewer_a = seeded.user;
+    let seat_a = seed_seat(&db, seeded.tenant, "Reviewer A", Some(reviewer_a), None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let version = locked_protocol(&db, &mut tx, tenant, reviewer_a, 1).await;
+    let source_a = register_source(&mut tx, tenant, reviewer_a, "Trial A").await;
+    let source_b = register_source(&mut tx, tenant, reviewer_a, "Trial B").await;
+    let assignment_a = assign(
+        &mut tx,
+        tenant,
+        version.id,
+        source_a,
+        "title_abstract",
+        seat_a,
+        reviewer_a,
+    )
+    .await;
+    let assignment_b = assign(
+        &mut tx,
+        tenant,
+        version.id,
+        source_b,
+        "title_abstract",
+        seat_a,
+        reviewer_a,
+    )
+    .await;
+    let active = policy_set_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningPolicy {
+            protocol_id: None,
+            status: "active".to_owned(),
+            validation_set: Some(json!({"set_id": "validation-2026", "size": 200})),
+            error_thresholds: Some(json!({"max_false_exclusion_rate": 0.5})),
+            monitoring: Some(json!({"stopping_rule": "no count limit"})),
+            verification_policy: Some(json!({"sample_rate": 0.1})),
+            reversible_audit: Some(true),
+            actor: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("activate the policy");
+    assert_eq!(active.status, "active");
+
+    let human = decide(
+        &mut tx,
+        tenant,
+        assignment_a,
+        "include",
+        "",
+        reviewer_a,
+        None,
+    )
+    .await;
+    for supersedes in [Some(human.id), None] {
+        let refused = decision_decide_tx(
+            &mut tx,
+            tenant,
+            &NewScreeningDecision {
+                assignment_id: assignment_a,
+                decision: "exclude".to_owned(),
+                reason_code: "auto_not_population".to_owned(),
+                rationale: "machine override".to_owned(),
+                decided_by_user_id: None,
+                decided_by_kind: "agent".to_owned(),
+                supersedes_decision_id: supersedes,
+            },
+        )
+        .await;
+        assert!(
+            matches!(refused, Err(ResearchScreeningStoreError::HumanRequired(_))),
+            "a machine exclusion cannot supersede a human leaf: {refused:?}"
+        );
+    }
+    let current = decisions_current_tx(&mut tx, tenant, version.id, Some(source_a), None)
+        .await
+        .expect("current decisions");
+    assert_eq!(current.len(), 1);
+    assert_eq!(current[0].id, human.id);
+    assert_eq!(current[0].decision, "include");
+
+    // A machine may write its own exclusion and correct its own machine leaf.
+    let machine = decision_decide_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningDecision {
+            assignment_id: assignment_b,
+            decision: "exclude".to_owned(),
+            reason_code: "auto_not_population".to_owned(),
+            rationale: "below the threshold".to_owned(),
+            decided_by_user_id: None,
+            decided_by_kind: "agent".to_owned(),
+            supersedes_decision_id: None,
+        },
+    )
+    .await
+    .expect("a machine exclusion on a fresh assignment is admitted");
+    let corrected = decision_decide_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningDecision {
+            assignment_id: assignment_b,
+            decision: "exclude".to_owned(),
+            reason_code: "auto_not_population".to_owned(),
+            rationale: "corrected machine exclusion".to_owned(),
+            decided_by_user_id: None,
+            decided_by_kind: "agent".to_owned(),
+            supersedes_decision_id: Some(machine.id),
+        },
+    )
+    .await
+    .expect("a machine may correct its own machine leaf");
+    assert_eq!(corrected.supersedes_decision_id, Some(machine.id));
+    assert_eq!(corrected.decided_by_kind, "agent");
+
+    tx.commit().await.expect("commit");
+}
+
 /// R4.3 — with auto-exclusion off (default) no machine action can write an exclude decision;
 /// with a complete active policy a machine exclude is admitted naming the policy.
 #[tokio::test]

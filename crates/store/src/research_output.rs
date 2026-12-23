@@ -568,6 +568,11 @@ pub async fn prepare_tx(
     let version = protocol_version_get_tx(&mut *conn, tenant, input.protocol_version_id)
         .await
         .map_err(protocol_error)?;
+    if version.status != "locked" {
+        return Err(ResearchOutputStoreError::Invalid(
+            "the protocol version must be locked before an output can be prepared",
+        ));
+    }
     let protocol = protocol_get_tx(&mut *conn, tenant, version.protocol_id)
         .await
         .map_err(protocol_error)?;
@@ -875,8 +880,8 @@ pub async fn compile_check_tx(
             .get("result_hash")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        let live: Option<(String, String)> = sqlx::query_as(
-            "SELECT manifest_hash, result_hash FROM research_analysis_run
+        let live: Option<(String, String, Uuid)> = sqlx::query_as(
+            "SELECT manifest_hash, result_hash, result_document_id FROM research_analysis_run
               WHERE tenant_id = $1 AND id = $2",
         )
         .bind(tenant.as_uuid())
@@ -884,8 +889,30 @@ pub async fn compile_check_tx(
         .fetch_optional(&mut *conn)
         .await?;
         match live {
-            Some((manifest_hash, result_hash))
-                if manifest_hash == pinned_manifest && result_hash == pinned_result => {}
+            Some((manifest_hash, result_hash, result_document_id))
+                if manifest_hash == pinned_manifest && result_hash == pinned_result =>
+            {
+                // The producer's result bytes are the source of the artifact's numbers: the
+                // stored result document must still exist, carry a body and hash to the run's
+                // pinned `result_hash` before the output may compile.
+                let body: Option<Option<String>> = sqlx::query_scalar(
+                    "SELECT body FROM document WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(tenant.as_uuid())
+                .bind(result_document_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+                let Some(Some(body)) = body else {
+                    return Err(ResearchOutputStoreError::Invalid(
+                        "an analysis run result document is missing its body",
+                    ));
+                };
+                if crate::record::record_page::sha256_hex(body.as_bytes()) != result_hash {
+                    return Err(ResearchOutputStoreError::Invalid(
+                        "an analysis run result document does not match its result_hash",
+                    ));
+                }
+            }
             _ => {
                 return Err(ResearchOutputStoreError::Invalid(
                     "an analysis run no longer matches the snapshot",
@@ -896,6 +923,11 @@ pub async fn compile_check_tx(
     let protocol_version = protocol_version_get_tx(&mut *conn, tenant, row.protocol_version_id)
         .await
         .map_err(protocol_error)?;
+    if protocol_version.status != "locked" {
+        return Err(ResearchOutputStoreError::Invalid(
+            "the protocol version must be locked before an output can be compiled",
+        ));
+    }
     if snapshot
         .get("protocol_content_hash")
         .and_then(Value::as_str)
@@ -1133,9 +1165,16 @@ pub async fn build_artifact_tx(
                 .bind(run.result_document_id)
                 .fetch_optional(&mut *conn)
                 .await?;
-        let result = body
-            .flatten()
-            .map(|body| serde_json::from_str::<Value>(&body).unwrap_or(Value::String(body)));
+        let body = body.flatten().ok_or(ResearchOutputStoreError::Invalid(
+            "an analysis run result document is missing its body",
+        ))?;
+        if crate::record::record_page::sha256_hex(body.as_bytes()) != run.result_hash {
+            return Err(ResearchOutputStoreError::Invalid(
+                "an analysis run result document does not match its result_hash",
+            ));
+        }
+        let result: Value =
+            serde_json::from_str::<Value>(&body).unwrap_or_else(|_| Value::String(body));
         runs.push(json!({
             "id": run.id,
             "spec_id": run.spec_id,
@@ -1437,6 +1476,9 @@ impl RenderArtifact<'_> {
     }
 
     fn sources_body(&self) -> String {
+        let template = self.template;
+        let label_claim = html_label(template, "claim", "claim");
+        let label_observation = html_label(template, "observation", "observation");
         let mut body = String::from("<ul>\n");
         for claim in self.claims {
             let id = html_escape(claim.get("id").and_then(Value::as_str).unwrap_or(""));
@@ -1452,7 +1494,7 @@ impl RenderArtifact<'_> {
                 })
                 .unwrap_or_default();
             body.push_str(&format!(
-                "<li><strong>claim</strong> <code>{id}</code>: {}</li>\n",
+                "<li><strong>{label_claim}</strong> <code>{id}</code>: {}</li>\n",
                 evidence.join(", ")
             ));
         }
@@ -1465,7 +1507,7 @@ impl RenderArtifact<'_> {
                     .unwrap_or(""),
             );
             body.push_str(&format!(
-                "<li><strong>observation</strong> <code>{id}</code>: <code>{evidence_id}</code></li>\n"
+                "<li><strong>{label_observation}</strong> <code>{id}</code>: <code>{evidence_id}</code></li>\n"
             ));
         }
         body.push_str("</ul>\n");
@@ -2400,9 +2442,18 @@ pub async fn apply_output_publish_tx(
     if row.status != "compiled" {
         return Err(ResearchOutputStoreError::NotCompiled(row.status));
     }
+    // Re-check the publication preconditions at the apply point, not only when the gate is
+    // requested: a direct `approvals.request` must not be able to publish an output that still
+    // lacks a declared role's sign-off over its exact compiled artifact.
+    let check = publish_check_tx(&mut *conn, tenant, output_id).await?;
+    let missing_signoffs =
+        missing_output_signoffs_tx(&mut *conn, tenant, &check.row, &check.signoff_roles).await?;
+    if !missing_signoffs.is_empty() {
+        return Err(ResearchOutputStoreError::ApprovalNotPassed);
+    }
     let target = format!("{OUTPUT_TARGET_PREFIX}{output_id}");
-    let approval: Option<(String, String, Option<String>)> = sqlx::query_as(
-        "SELECT gate, status, meta->>'target' FROM approval
+    let approval: Option<(String, String, Option<String>, i32)> = sqlx::query_as(
+        "SELECT gate, status, meta->>'target', required_decisions FROM approval
           WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
@@ -2410,10 +2461,11 @@ pub async fn apply_output_publish_tx(
     .fetch_optional(&mut *conn)
     .await?;
     match approval {
-        Some((gate, status, approval_target))
+        Some((gate, status, approval_target, required_decisions))
             if gate == OUTPUT_PUBLISH_GATE
                 && status == "approved"
-                && approval_target.as_deref() == Some(target.as_str()) => {}
+                && approval_target.as_deref() == Some(target.as_str())
+                && (!check.dual_control || required_decisions >= 2) => {}
         _ => return Err(ResearchOutputStoreError::ApprovalNotPassed),
     }
     let sql = format!(
@@ -2586,6 +2638,24 @@ pub async fn verify_output_tx(
                 "artifact_hash: {artifact_hash} does not match the canonical JSON document hash {recomputed}"
             ));
         }
+    }
+    // The recorded snapshot and manifest hashes must still agree with the stored JSON, not
+    // merely with one another.
+    let recomputed_snapshot_hash = content_hash(&row.snapshot);
+    if recomputed_snapshot_hash != row.snapshot_hash {
+        mismatches.push(format!(
+            "snapshot_hash: {} does not match the snapshot hash {recomputed_snapshot_hash}",
+            row.snapshot_hash
+        ));
+    }
+    let recomputed_manifest_hash = manifest_hash(&row.manifest);
+    match row.manifest_hash.as_deref() {
+        Some(recorded) if recorded == recomputed_manifest_hash.as_str() => {}
+        Some(recorded) => mismatches.push(format!(
+            "manifest_hash: {recorded} does not match the manifest hash {recomputed_manifest_hash}"
+        )),
+        None if row.status == "prepared" => {}
+        None => mismatches.push("manifest_hash: missing for a compiled output".to_owned()),
     }
     // The project's accepted terminology mappings the manifest pins (R17-C).
     let current_terminology = Value::Array(

@@ -25,6 +25,41 @@ function firstRows(output, keys) {
 }
 
 /**
+ * The non-empty string entries of a JSON array, or an empty list.
+ * @param {any} value @returns {string[]}
+ */
+function stringList(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item) => typeof item === "string")
+    .map((item) => item.trim())
+    .filter((item) => item !== "");
+}
+
+/**
+ * A readable summary of a brand-fact document (`BrandFacts`: palette, typography, voice), or
+ * `—` when it declares none of them. `StrategyBrandFactByResearchOut` carries `brand_facts`,
+ * not a `text`/`statement` field.
+ * @param {any} value @returns {string}
+ */
+function brandFactsSummary(value) {
+  if (!value || typeof value !== "object") return "—";
+  const parts = [];
+  const palette = stringList(value.palette);
+  if (palette.length > 0) parts.push(`palette: ${palette.join(", ")}`);
+  const typography = stringList(value.typography);
+  if (typography.length > 0) parts.push(`typography: ${typography.join(", ")}`);
+  const voice = value.voice && typeof value.voice === "object" ? value.voice : null;
+  if (voice) {
+    const required = stringList(voice.required_terms);
+    if (required.length > 0) parts.push(`required terms: ${required.join(", ")}`);
+    const forbidden = stringList(voice.forbidden_terms);
+    if (forbidden.length > 0) parts.push(`forbidden terms: ${forbidden.join(", ")}`);
+  }
+  return parts.length > 0 ? parts.join(" · ") : "—";
+}
+
+/**
  * @param {any} ctx
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
@@ -157,12 +192,13 @@ export async function render(ctx) {
         body.append(
           table(
             "Brand facts citing a research claim",
-            ["Brand fact", "Research claim", "Text", "Status", "Relation"],
+            ["Brand fact", "Research claim", "Set", "Brand facts", "Status", "Relation"],
             firstRows(brandByResearch, ["brand_facts", "facts", "claims", "cites", "items"]).map(
               (row) => [
-                firstText(row, ["strategy_brand_fact_id", "brand_fact_id", "id"]),
+                firstText(row, ["id", "strategy_brand_fact_id", "brand_fact_id"]),
                 firstText(row, ["research_claim_id", "claim_id"]),
-                firstText(row, ["text", "statement"]),
+                firstText(row, ["set_title", "subject"]),
+                brandFactsSummary(row.brand_facts),
                 text(row, "status"),
                 text(row, "relation"),
               ],

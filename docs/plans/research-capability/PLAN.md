@@ -697,7 +697,7 @@ R1–R12 lane code, surfaces/docs) were run; the confirmed defects were fixed in
 discovery_refused` (503 only for a backend outage); `discovery.search` works are identified by
 doi/pmid/arxiv/openalex/s2 and every identifier is probed for dedupe, and the strategy's
 `databases` default the adapters searched; the search-strategy query vocabulary is validated at
-record time (1–50 executable queries) and per-query sources are capped; generation prompts carry
+record time (1–25 executable queries) and per-query sources are capped; generation prompts carry
 the pinned profile's schema summary and appraisal judgements are validated against the pinned
 profile's appraisal schema; decision-tree/Markov outputs are guarded for finiteness and
 `cycle_length ≤ 1000`; profile seeding refreshes a stale active version; the validators refuse an

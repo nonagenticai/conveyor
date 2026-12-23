@@ -185,8 +185,8 @@ const RAW_QUEUE_SQL: &str = "SELECT a.id AS assignment_id, a.source_id, a.stage,
 ///
 /// `viewer` is the acting user (the blinded seat basis). The projection never returns another
 /// seat's decision content: a decision is shown only when the screening is complete, the viewer
-/// holds the assignment's seat, the viewer recorded the decision, or the item's conflict is
-/// unblinded or adjudicated.
+/// recorded the decision, or the item's conflict is unblinded or adjudicated — the same
+/// predicate `research.screen_decisions` applies. Assignment listing stays unfiltered.
 pub async fn screening_queue_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -228,19 +228,6 @@ pub async fn screening_queue_tx(
         }
     };
 
-    let mut held: BTreeSet<Uuid> = BTreeSet::new();
-    if let Some(viewer) = viewer {
-        let positions: Vec<(Uuid,)> = sqlx::query_as(
-            "SELECT id FROM position \
-              WHERE tenant_id = $1 AND holder_user_id = $2 AND status IN ('open', 'active')",
-        )
-        .bind(tenant.as_uuid())
-        .bind(viewer)
-        .fetch_all(&mut *conn)
-        .await?;
-        held = positions.into_iter().map(|(id,)| id).collect();
-    }
-
     let conflicts = match conflict_list_tx(&mut *conn, tenant, protocol_version_id, None).await {
         Ok(conflicts) => conflicts,
         Err(ResearchScreeningStoreError::NotFound(_)) => Vec::new(),
@@ -277,7 +264,6 @@ pub async fn screening_queue_tx(
         let own = viewer.is_some() && row.decided_by_user_id == viewer;
         let visible = completed
             || own
-            || held.contains(&row.reviewer_position_id)
             || unblinded.contains(&(row.source_id, row.stage.clone(), row.round_number));
         assignments.push(ScreeningQueueRow {
             assignment_id: row.assignment_id,

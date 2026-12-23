@@ -296,10 +296,49 @@ pub async fn observation_list_tx(
     Ok(rows)
 }
 
-/// Whether one observation is acceptable: the row exists and is `proposed`.
+fn map_evidence_error(
+    error: crate::research_evidence::ResearchEvidenceStoreError,
+) -> ResearchObservationStoreError {
+    use crate::research_evidence::ResearchEvidenceStoreError as E;
+    match error {
+        E::Database(error) => ResearchObservationStoreError::Database(error),
+        E::NotFound(_) => ResearchObservationStoreError::Invalid(
+            "the observation's evidence row no longer exists in this tenant",
+        ),
+        E::Invalid(detail) => ResearchObservationStoreError::Invalid(detail),
+        E::DocumentWithoutHash => ResearchObservationStoreError::Invalid(
+            "the observation's evidence document has no content hash to pin",
+        ),
+    }
+}
+
+/// Verify the observation's evidence row still resolves to the hash pinned at capture.
+async fn verify_observation_evidence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    observation: &ResearchObservationRow,
+) -> Result<(), ResearchObservationStoreError> {
+    let evidence =
+        crate::research_evidence::evidence_get_tx(&mut *conn, tenant, observation.evidence_id)
+            .await
+            .map_err(map_evidence_error)?;
+    let resolution =
+        crate::research_evidence::evidence_resolution_tx(&mut *conn, tenant, &evidence)
+            .await
+            .map_err(map_evidence_error)?;
+    if !resolution.resolves {
+        return Err(ResearchObservationStoreError::Invalid(
+            "the evidence no longer resolves to the hash pinned at capture",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether one observation is acceptable: the row exists, is `proposed`, and its evidence row
+/// still resolves to the hash pinned at capture.
 ///
-/// Read before opening the acceptance gate, so a request for a settled row is refused with its
-/// own code instead of opening a gate whose approval would fail.
+/// Read before opening the acceptance gate, so a request for a settled row or unresolvable
+/// evidence is refused with its own code instead of opening a gate whose approval would fail.
 pub async fn observation_accept_check_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -311,6 +350,7 @@ pub async fn observation_accept_check_tx(
             observation.state,
         ));
     }
+    verify_observation_evidence_tx(&mut *conn, tenant, &observation).await?;
     Ok(observation)
 }
 
@@ -322,7 +362,14 @@ pub async fn observation_reject_tx(
     rejected_by: Option<Uuid>,
     reason: &str,
 ) -> Result<ResearchObservationRow, ResearchObservationStoreError> {
-    observation_accept_check_tx(&mut *conn, tenant, observation_id).await?;
+    // Rejection only needs a proposed row: an observation whose evidence no longer resolves
+    // must still be rejectable.
+    let observation = observation_get_tx(&mut *conn, tenant, observation_id).await?;
+    if observation.state != "proposed" {
+        return Err(ResearchObservationStoreError::NotProposed(
+            observation.state,
+        ));
+    }
     if rejected_by.is_none() {
         return Err(ResearchObservationStoreError::Invalid(
             "a rejection names the rejecting member",
@@ -378,6 +425,9 @@ pub async fn apply_observation_accept_tx(
             "an acceptance names the accepting member",
         ));
     }
+    // Re-verify the evidence at the gate's effect: the target may have changed since the gate
+    // was opened.
+    verify_observation_evidence_tx(&mut *conn, tenant, &observation).await?;
     let sql = format!(
         "UPDATE research_observation
             SET state = 'accepted',

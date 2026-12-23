@@ -484,20 +484,35 @@ pub const PROFILE_FIELD_TYPES: [&str; 5] = ["string", "number", "boolean", "arra
 /// map is treated as declaring no fields (so `additional: false` refuses every field), and a
 /// malformed schema is refused rather than trusted.
 fn validate_schema_fields(schema: &Value, fields: &Value, context: &str) -> Result<(), String> {
+    let Some(schema) = schema.as_object() else {
+        return Err(format!("{context}: schema is not a JSON object"));
+    };
     let empty = serde_json::Map::new();
     let field_map = match schema.get("fields") {
         Some(Value::Object(map)) => map,
         Some(_) => return Err(format!("{context}: schema fields is not an object")),
         None => &empty,
     };
+    match schema.get("additional") {
+        None | Some(Value::Null) | Some(Value::Bool(_)) => {}
+        Some(_) => return Err(format!("{context}: schema additional is not a boolean")),
+    }
     let Some(fields) = fields.as_object() else {
         return Err(format!("{context}: fields must be a JSON object"));
     };
     for (name, spec) in field_map {
-        let required = spec
-            .get("required")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
+        let Some(spec) = spec.as_object() else {
+            return Err(format!("{context}: field {name:?} spec is not an object"));
+        };
+        let required = match spec.get("required") {
+            None => false,
+            Some(Value::Bool(required)) => *required,
+            Some(_) => {
+                return Err(format!(
+                    "{context}: field {name:?} required is not a boolean"
+                ));
+            }
+        };
         let expected_type = match spec.get("type") {
             Some(Value::String(expected_type)) => Some(expected_type.as_str()),
             Some(_) => {
@@ -601,10 +616,16 @@ pub fn validate_extraction_fields(
     schema_key: &str,
     fields: &Value,
 ) -> Result<(), String> {
-    let Some(schemas) = definition
-        .get("extraction")
-        .and_then(|extraction| extraction.get("schemas"))
-    else {
+    let Some(extraction) = definition.get("extraction") else {
+        return Ok(());
+    };
+    if extraction.is_null() {
+        return Ok(());
+    }
+    let Some(extraction) = extraction.as_object() else {
+        return Err("the pinned research profile's extraction is not an object".to_owned());
+    };
+    let Some(schemas) = extraction.get("schemas") else {
         return Ok(());
     };
     let Some(schemas) = schemas.as_object() else {
@@ -626,10 +647,16 @@ pub fn validate_appraisal_judgements(
     framework: &str,
     judgements: &Value,
 ) -> Result<(), String> {
-    let Some(schemas) = definition
-        .get("appraisal")
-        .and_then(|appraisal| appraisal.get("schemas"))
-    else {
+    let Some(appraisal) = definition.get("appraisal") else {
+        return Ok(());
+    };
+    if appraisal.is_null() {
+        return Ok(());
+    }
+    let Some(appraisal) = appraisal.as_object() else {
+        return Err("the pinned research profile's appraisal is not an object".to_owned());
+    };
+    let Some(schemas) = appraisal.get("schemas") else {
         return Ok(());
     };
     let Some(schemas) = schemas.as_object() else {

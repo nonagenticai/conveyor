@@ -247,11 +247,30 @@ test("the business research destination exposes the strategy research citation l
       output({
         brand_facts: [
           {
-            strategy_brand_fact_id: brandFactId,
+            citation_id: "00000000-0000-4000-8000-000000000a25",
+            id: brandFactId,
+            strategy_set_id: "00000000-0000-4000-8000-000000000a24",
+            subject: "pricing",
+            set_title: "Pricing strategy",
+            brand_facts: {
+              palette: ["#0b3d2e", "#f4f1e8"],
+              typography: ["Inter"],
+              voice: { required_terms: ["traceable"], forbidden_terms: ["hype"] },
+            },
+            provenance: { source: "caller" },
+            recorded_by: null,
+            recorded_at: "2026-12-20T09:00:00Z",
+            identity_id: null,
+            status: "draft",
+            approval_id: null,
+            approved_by: null,
+            approved_version: null,
+            approved_at: null,
             research_claim_id: researchClaimId,
-            text: "Annual billing is the default term.",
-            status: "recorded",
+            research_claim_state: "accepted",
+            evidence_id: null,
             relation: "supports",
+            created_at: "2026-12-20T09:00:00Z",
           },
         ],
       }),
@@ -276,9 +295,14 @@ test("the business research destination exposes the strategy research citation l
   await expect(page.getByTestId("walk-research-business-claim-by-research")).toContainText(
     "Enterprise buyers prefer annual billing.",
   );
-  await expect(page.getByTestId("walk-research-business-brand-by-research")).toContainText(
-    "Annual billing is the default term.",
-  );
+  const brandByResearch = page.getByTestId("walk-research-business-brand-by-research");
+  await expect(brandByResearch).toContainText(brandFactId);
+  await expect(brandByResearch).toContainText("Pricing strategy");
+  await expect(brandByResearch).toContainText("palette: #0b3d2e, #f4f1e8");
+  await expect(brandByResearch).toContainText("typography: Inter");
+  await expect(brandByResearch).toContainText("required terms: traceable");
+  await expect(brandByResearch).toContainText("forbidden terms: hype");
+  await expect(brandByResearch).not.toContainText("Annual billing is the default term.");
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 

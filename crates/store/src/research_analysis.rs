@@ -1121,8 +1121,9 @@ pub async fn invocation_actions_tx(
 
 /// Verify every hash and ledger fact a run's manifest names (R5.3 and the full-snapshot check).
 ///
-/// Checks: the result document (content hash column and the sha256 of its body) against
-/// `run.result_hash`; the spec's canonical hash recomputed from its fields; the manifest hash
+/// Checks: the result document (content hash column and the sha256 of its body; a NULL body is
+/// an issue) against `run.result_hash`; the spec's canonical hash recomputed from its fields;
+/// the manifest hash
 /// recomputed from the manifest; every input hash currently resolvable; every recorded engine
 /// invocation id; every recorded approval's current status. Also returns the externally
 /// sourced input documents for the caller to re-fetch.
@@ -1160,14 +1161,23 @@ pub async fn snapshot_verify_tx(
                     actual: content_hash.unwrap_or_else(|| "null".to_owned()),
                 });
             }
-            if let Some(body) = body {
-                let body_hash = crate::record::record_page::sha256_hex(body.as_bytes());
-                if body_hash != run.result_hash {
-                    issues.push(SnapshotIssue {
-                        item: "result_document.body".to_owned(),
-                        expected: run.result_hash.clone(),
-                        actual: body_hash,
-                    });
+            match body {
+                // A result document without bytes cannot be verified: the hash column alone is
+                // not evidence the recorded result exists.
+                None => issues.push(SnapshotIssue {
+                    item: "result_document".to_owned(),
+                    expected: run.result_hash.clone(),
+                    actual: "null body".to_owned(),
+                }),
+                Some(body) => {
+                    let body_hash = crate::record::record_page::sha256_hex(body.as_bytes());
+                    if body_hash != run.result_hash {
+                        issues.push(SnapshotIssue {
+                            item: "result_document.body".to_owned(),
+                            expected: run.result_hash.clone(),
+                            actual: body_hash,
+                        });
+                    }
                 }
             }
         }

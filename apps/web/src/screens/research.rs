@@ -1397,7 +1397,8 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
                 )
                 .await?
             };
-            let claim_id = if !claim.is_empty() {
+            let explicit_claim = !claim.is_empty();
+            let claim_id = if explicit_claim {
                 claim
             } else {
                 array_field(&claims_out, "claims")
@@ -1406,11 +1407,22 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
                     .filter(|id| id != "—")
                     .unwrap_or_default()
             };
-            let trace = if claim_id.is_empty() {
-                Value::Null
-            } else {
-                call(ctx, "research.claim_trace", json!({ "claim_id": claim_id })).await?
-            };
+            // The first claim is auto-selected when the route names none, and its trace may
+            // legitimately fail (`422 claim_unresolved_evidence`) without the lists being broken.
+            // An auto trace failure renders as a localized empty trace; an explicitly requested
+            // `?claim=` failure stays an inline error in the trace panel.
+            let (trace, trace_error, trace_note): (Value, Option<String>, Option<String>) =
+                if claim_id.is_empty() {
+                    (Value::Null, None, None)
+                } else {
+                    match call(ctx, "research.claim_trace", json!({ "claim_id": claim_id })).await {
+                        Ok(trace) => (trace, None, None),
+                        Err(error) if explicit_claim => {
+                            (Value::Null, Some(error.to_string()), None)
+                        }
+                        Err(error) => (Value::Null, None, Some(error.to_string())),
+                    }
+                };
             Ok::<_, ApiError>((
                 claims_out,
                 evidence_out,
@@ -1418,6 +1430,8 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
                 mappings,
                 evidence_row,
                 trace,
+                trace_error,
+                trace_note,
                 snapshots_out,
                 snapshot_row,
             ))
@@ -1487,6 +1501,8 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
                     mappings,
                     evidence_row,
                     trace,
+                    trace_error,
+                    trace_note,
                     snapshots,
                     snapshot_row,
                 ))) => {
@@ -1498,6 +1514,8 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
                             mappings=mappings
                             evidence_row=evidence_row
                             trace=trace
+                            trace_error=trace_error
+                            trace_note=trace_note
                             snapshots=snapshots
                             snapshot_row=snapshot_row
                         />
@@ -1534,6 +1552,8 @@ fn EvidenceBody(
     mappings: Value,
     evidence_row: Value,
     trace: Value,
+    trace_error: Option<String>,
+    trace_note: Option<String>,
     snapshots: Value,
     snapshot_row: Value,
 ) -> impl IntoView {
@@ -1555,15 +1575,29 @@ fn EvidenceBody(
         <section class="panel" data-testid="research-claim-trace">
             <div class="ph"><span>"Claim trace"</span></div>
             {if !trace_has {
-                view! {
-                    <Empty message=if ctx.has_action("research.claim_trace") {
-                        "No claim is selected: open a claim or pass ?claim=<id> in the route."
-                            .to_owned()
-                    } else {
-                        empty_or_gap(ctx, "research.claim_trace", "")
-                    }/>
+                if let Some(detail) = trace_error {
+                    view! {
+                        <div class="problem" role="alert" data-testid="research-trace-error">
+                            <p>{detail}</p>
+                        </div>
+                    }
+                    .into_any()
+                } else if let Some(detail) = trace_note {
+                    view! {
+                        <Empty message=format!("The selected claim's trace is unavailable: {detail}")/>
+                    }
+                    .into_any()
+                } else {
+                    view! {
+                        <Empty message=if ctx.has_action("research.claim_trace") {
+                            "No claim is selected: open a claim or pass ?claim=<id> in the route."
+                                .to_owned()
+                        } else {
+                            empty_or_gap(ctx, "research.claim_trace", "")
+                        }/>
+                    }
+                    .into_any()
                 }
-                .into_any()
             } else {
                 view! {
                     <div data-testid="research-trace-claim">
@@ -2580,6 +2614,55 @@ fn first_array_field(value: &Value, keys: &[&str]) -> Vec<Value> {
     Vec::new()
 }
 
+/// The non-empty string entries of a JSON array, or an empty list.
+fn string_list(value: Option<&Value>) -> Vec<String> {
+    value
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|item| item.trim())
+                .filter(|item| !item.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// A readable summary of a brand-fact document (`BrandFacts`: palette, typography, voice), or
+/// `—` when the document declares none of them. `StrategyBrandFactByResearchOut` carries
+/// `brand_facts`, not a `text`/`statement` field.
+fn brand_facts_summary(value: &Value) -> String {
+    let Some(object) = value.as_object() else {
+        return "—".to_owned();
+    };
+    let mut parts = Vec::new();
+    let palette = string_list(object.get("palette"));
+    if !palette.is_empty() {
+        parts.push(format!("palette: {}", palette.join(", ")));
+    }
+    let typography = string_list(object.get("typography"));
+    if !typography.is_empty() {
+        parts.push(format!("typography: {}", typography.join(", ")));
+    }
+    if let Some(voice) = object.get("voice").and_then(Value::as_object) {
+        let required = string_list(voice.get("required_terms"));
+        if !required.is_empty() {
+            parts.push(format!("required terms: {}", required.join(", ")));
+        }
+        let forbidden = string_list(voice.get("forbidden_terms"));
+        if !forbidden.is_empty() {
+            parts.push(format!("forbidden terms: {}", forbidden.join(", ")));
+        }
+    }
+    if parts.is_empty() {
+        "—".to_owned()
+    } else {
+        parts.join(" · ")
+    }
+}
+
 #[component]
 pub fn BusinessResearchScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
@@ -2989,7 +3072,8 @@ fn BusinessBody(
                                 <tr>
                                     <th>"Brand fact"</th>
                                     <th>"Research claim"</th>
-                                    <th>"Text"</th>
+                                    <th>"Set"</th>
+                                    <th>"Brand facts"</th>
                                     <th>"Status"</th>
                                     <th>"Relation"</th>
                                 </tr>
@@ -2998,6 +3082,10 @@ fn BusinessBody(
                                 {brand_by_rows
                                     .into_iter()
                                     .map(|row| {
+                                        let brand_facts = row
+                                            .get("brand_facts")
+                                            .map(brand_facts_summary)
+                                            .unwrap_or_else(|| "—".to_owned());
                                         view! {
                                             <tr data-testid="research-business-brand-by-research-row">
                                                 <td>
@@ -3005,9 +3093,9 @@ fn BusinessBody(
                                                         {first_text(
                                                             &row,
                                                             &[
+                                                                "id",
                                                                 "strategy_brand_fact_id",
                                                                 "brand_fact_id",
-                                                                "id",
                                                             ],
                                                         )}
                                                     </span>
@@ -3023,9 +3111,8 @@ fn BusinessBody(
                                                         )}
                                                     </span>
                                                 </td>
-                                                <td>
-                                                    {first_text(&row, &["text", "statement"])}
-                                                </td>
+                                                <td>{first_text(&row, &["set_title", "subject"])}</td>
+                                                <td>{brand_facts}</td>
                                                 <td>
                                                     <span class="pill">{text(&row, "status")}</span>
                                                 </td>

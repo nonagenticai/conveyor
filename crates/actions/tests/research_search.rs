@@ -23,22 +23,31 @@ fn output(body: &Value) -> &Value {
 }
 
 /// A discovery stub: answers the federated search with two works, or a 503 for a query that
-/// carries `fail`.
+/// carries `fail`. A query carrying `paged` reports a total larger than the returned works.
+struct StubState {
+    hits: AtomicUsize,
+    requests: std::sync::Mutex<Vec<Value>>,
+}
+
 struct Stub {
     base: String,
-    hits: Arc<AtomicUsize>,
+    state: Arc<StubState>,
 }
 
 async fn answer(
-    axum::extract::State(hits): axum::extract::State<Arc<AtomicUsize>>,
+    axum::extract::State(state): axum::extract::State<Arc<StubState>>,
     axum::Json(body): axum::Json<Value>,
 ) -> axum::response::Response {
-    hits.fetch_add(1, Ordering::SeqCst);
+    state.hits.fetch_add(1, Ordering::SeqCst);
     let query = body
         .get("query")
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
+    state.requests.lock().expect("requests lock").push(json!({
+        "query": query,
+        "sources": body.get("sources").cloned().unwrap_or(Value::Null),
+    }));
     if query.contains("fail") {
         return (
             axum::http::StatusCode::SERVICE_UNAVAILABLE,
@@ -46,6 +55,7 @@ async fn answer(
         )
             .into_response();
     }
+    let total = if query.contains("paged") { 17 } else { 2 };
     (
         axum::http::StatusCode::OK,
         axum::Json(json!({
@@ -67,7 +77,7 @@ async fn answer(
                     "sources": ["arxiv"]
                 }
             ],
-            "total": 2,
+            "total": total,
             "sources_queried": ["openalex", "arxiv"],
             "sources_failed": []
         })),
@@ -87,10 +97,13 @@ impl Fixture {
     async fn new() -> Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-        let hits = Arc::new(AtomicUsize::new(0));
+        let state = Arc::new(StubState {
+            hits: AtomicUsize::new(0),
+            requests: std::sync::Mutex::new(Vec::new()),
+        });
         let app = axum::Router::new()
             .route("/api/discovery/search", axum::routing::post(answer))
-            .with_state(hits.clone());
+            .with_state(state.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind the discovery stub");
@@ -100,7 +113,7 @@ impl Fixture {
         });
         let stub = Stub {
             base: format!("http://{addr}"),
-            hits,
+            state,
         };
         let programme: uuid::Uuid = sqlx::query_scalar(
             "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Research programme') RETURNING id",
@@ -226,7 +239,7 @@ async fn search_run_executes_the_strategy_and_registers_sources() {
     assert_eq!(candidates[0]["registered"], json!(true));
     assert_eq!(fixture.source_count().await, 2, "two sources registered");
     assert!(
-        fixture.stub.hits.load(Ordering::SeqCst) >= 2,
+        fixture.stub.state.hits.load(Ordering::SeqCst) >= 2,
         "both queries reached the discovery service"
     );
 
@@ -296,5 +309,95 @@ async fn search_run_reports_discovery_unavailable_and_writes_nothing() {
         "nothing is recorded when discovery cannot be asked"
     );
     assert_eq!(fixture.source_count().await, 0, "no source is registered");
+    let _ = (&fixture.pg, &fixture.seeded);
+}
+
+/// R13.2 — the run's top-level `hit_count` accumulates the discovery service's reported `total`
+/// (not the number of returned works), while each query's `hit_count` stays the returned count.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn search_run_totals_the_discovery_reported_total() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    let strategy_id = fixture
+        .seed_strategy("paged", json!([{"query": "paged results"}]))
+        .await;
+
+    let (status, body) = fixture
+        .invoke("research.search_run", json!({"strategy_id": strategy_id}))
+        .await;
+    assert_eq!(status, 201, "search_run: {body}");
+    let run = output(&body);
+    assert_eq!(
+        run["hit_count"],
+        json!(17),
+        "top-level hit_count is the discovery total, not the returned works: {body}"
+    );
+    let results = run["results"].as_array().expect("results array");
+    assert_eq!(
+        results[0]["hit_count"],
+        json!(2),
+        "per-query hit_count stays the returned works count"
+    );
+    assert_eq!(results[0]["total"], json!(17));
+    let _ = (&fixture.pg, &fixture.seeded);
+}
+
+/// R13.2 — an explicit `sources` restriction is honoured: it intersects a query's own sources,
+/// and a query whose sources do not overlap the restriction is refused without invoking
+/// discovery.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn search_run_honours_explicit_sources_over_query_sources() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    let strategy_id = fixture
+        .seed_strategy(
+            "scoped",
+            json!([{"query": "scoped query", "sources": ["arxiv", "openalex"]}]),
+        )
+        .await;
+
+    let (status, body) = fixture
+        .invoke(
+            "research.search_run",
+            json!({"strategy_id": strategy_id, "sources": ["openalex"]}),
+        )
+        .await;
+    assert_eq!(status, 201, "search_run: {body}");
+    let requests = fixture
+        .stub
+        .state
+        .requests
+        .lock()
+        .expect("requests lock")
+        .clone();
+    assert_eq!(requests.len(), 1, "one query reached discovery");
+    assert_eq!(
+        requests[0]["sources"],
+        json!(["openalex"]),
+        "explicit sources restricted the query's sources: {requests:?}"
+    );
+
+    let disjoint_strategy = fixture
+        .seed_strategy(
+            "disjoint",
+            json!([{"query": "other query", "sources": ["arxiv"]}]),
+        )
+        .await;
+    let (status, body) = fixture
+        .invoke(
+            "research.search_run",
+            json!({"strategy_id": disjoint_strategy, "sources": ["openalex"]}),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "a query outside the explicit restriction is refused: {body}"
+    );
+    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(
+        fixture.stub.state.hits.load(Ordering::SeqCst),
+        1,
+        "the disjoint query never reached discovery"
+    );
     let _ = (&fixture.pg, &fixture.seeded);
 }

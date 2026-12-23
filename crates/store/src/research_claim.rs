@@ -670,12 +670,69 @@ pub async fn approver_holds_interpretation_authority_tx(
     Ok(holds)
 }
 
+fn map_evidence_error(
+    error: crate::research_evidence::ResearchEvidenceStoreError,
+) -> ResearchClaimStoreError {
+    use crate::research_evidence::ResearchEvidenceStoreError as E;
+    match error {
+        E::Database(error) => ResearchClaimStoreError::Database(error),
+        E::NotFound(_) => ResearchClaimStoreError::UnresolvedEvidence(
+            "a linked evidence row no longer exists in this tenant",
+        ),
+        E::Invalid(detail) => ResearchClaimStoreError::Invalid(detail),
+        E::DocumentWithoutHash => ResearchClaimStoreError::UnresolvedEvidence(
+            "a linked evidence document has no content hash to pin",
+        ),
+    }
+}
+
+/// Verify an `evidence`-basis claim's links: at least one evidence row and every linked row
+/// still resolves to the content hash pinned at capture.
+async fn verify_claim_evidence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    claim: &ResearchClaimRow,
+) -> Result<(), ResearchClaimStoreError> {
+    if claim.assertion_basis != "evidence" {
+        return Ok(());
+    }
+    let evidence_ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT evidence_id FROM research_claim_evidence
+          WHERE tenant_id = $1 AND claim_id = $2
+          ORDER BY evidence_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(claim.id)
+    .fetch_all(&mut *conn)
+    .await?;
+    if evidence_ids.is_empty() {
+        return Err(ResearchClaimStoreError::WithoutEvidence);
+    }
+    for evidence_id in evidence_ids {
+        let evidence = crate::research_evidence::evidence_get_tx(&mut *conn, tenant, evidence_id)
+            .await
+            .map_err(map_evidence_error)?;
+        let resolution =
+            crate::research_evidence::evidence_resolution_tx(&mut *conn, tenant, &evidence)
+                .await
+                .map_err(map_evidence_error)?;
+        if !resolution.resolves {
+            return Err(ResearchClaimStoreError::UnresolvedEvidence(
+                "an evidence link no longer resolves to the hash pinned at capture",
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The acceptance pre-check: the claim exists, is `proposed`, names evidence (unless it is an
-/// expert assertion), and its interpretation state sits at or below the effective ceiling.
+/// expert assertion), every linked evidence row still resolves to its captured hash, and its
+/// interpretation state sits at or below the effective ceiling.
 ///
 /// Run before opening the acceptance gate and again inside the gate's effect, so a refusal
-/// names its own code (`claim_not_proposed`, `claim_without_evidence`, `interpretation_ceiling`)
-/// instead of opening a gate whose approval would fail.
+/// names its own code (`claim_not_proposed`, `claim_without_evidence`,
+/// `claim_unresolved_evidence`, `interpretation_ceiling`) instead of opening a gate whose
+/// approval would fail.
 pub async fn claim_accept_check_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -685,19 +742,7 @@ pub async fn claim_accept_check_tx(
     if claim.state != "proposed" {
         return Err(ResearchClaimStoreError::NotProposed(claim.state));
     }
-    if claim.assertion_basis == "evidence" {
-        let links: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM research_claim_evidence
-              WHERE tenant_id = $1 AND claim_id = $2",
-        )
-        .bind(tenant.as_uuid())
-        .bind(claim_id)
-        .fetch_one(&mut *conn)
-        .await?;
-        if links == 0 {
-            return Err(ResearchClaimStoreError::WithoutEvidence);
-        }
-    }
+    verify_claim_evidence_tx(&mut *conn, tenant, &claim).await?;
     let authority =
         interpretation_authority_tx(&mut *conn, tenant, claim.protocol_version_id).await?;
     if let Some(state) = claim.interpretation_state.as_deref() {
@@ -777,6 +822,9 @@ pub async fn apply_claim_accept_tx(
             "an acceptance names the accepting member",
         ));
     }
+    // Re-verify the evidence at the gate's effect: the target may have changed since the gate
+    // was opened.
+    verify_claim_evidence_tx(&mut *conn, tenant, &claim).await?;
     let sql = format!(
         "UPDATE research_claim
             SET state = 'accepted',

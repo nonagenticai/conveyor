@@ -302,11 +302,30 @@ test("@verify=R16.3 the business research screen exposes the strategy research c
       output({
         brand_facts: [
           {
-            strategy_brand_fact_id: brandFactId,
+            citation_id: "00000000-0000-4000-8000-000000000a15",
+            id: brandFactId,
+            strategy_set_id: "00000000-0000-4000-8000-000000000a14",
+            subject: "pricing",
+            set_title: "Pricing strategy",
+            brand_facts: {
+              palette: ["#0b3d2e", "#f4f1e8"],
+              typography: ["Inter"],
+              voice: { required_terms: ["traceable"], forbidden_terms: ["hype"] },
+            },
+            provenance: { source: "caller" },
+            recorded_by: null,
+            recorded_at: "2026-12-20T09:00:00Z",
+            identity_id: null,
+            status: "draft",
+            approval_id: null,
+            approved_by: null,
+            approved_version: null,
+            approved_at: null,
             research_claim_id: researchClaimId,
-            text: "Annual billing is the default term.",
-            status: "recorded",
+            research_claim_state: "accepted",
+            evidence_id: null,
             relation: "supports",
+            created_at: "2026-12-20T09:00:00Z",
           },
         ],
       }),
@@ -335,10 +354,92 @@ test("@verify=R16.3 the business research screen exposes the strategy research c
   await expect(page.getByTestId("research-business-claim-by-research-table")).toContainText(
     "Enterprise buyers prefer annual billing.",
   );
-  await expect(page.getByTestId("research-business-brand-by-research-table")).toContainText(
-    "Annual billing is the default term.",
+  const brandByResearch = page.getByTestId("research-business-brand-by-research-table");
+  await expect(brandByResearch).toContainText(brandFactId);
+  await expect(brandByResearch).toContainText("Pricing strategy");
+  await expect(brandByResearch).toContainText("palette: #0b3d2e, #f4f1e8");
+  await expect(brandByResearch).toContainText("typography: Inter");
+  await expect(brandByResearch).toContainText("required terms: traceable");
+  await expect(brandByResearch).toContainText("forbidden terms: hype");
+  await expect(brandByResearch).not.toContainText("Annual billing is the default term.");
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("an auto-selected claim with an unresolved trace leaves the evidence lists rendered", async ({
+  page,
+}) => {
+  await page.route("**/api/actions/research.claim_list/invocations", (route) =>
+    route.fulfill(output({ claims: [CLAIM] })),
+  );
+  await page.route("**/api/actions/research.evidence_list/invocations", (route) =>
+    route.fulfill(output({ evidence: [EVIDENCE] })),
+  );
+  await page.route("**/api/actions/research.observation_list/invocations", (route) =>
+    route.fulfill(output({ observations: [] })),
+  );
+  await page.route("**/api/actions/research.claim_trace/invocations", (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "claim_unresolved_evidence",
+        title: "Unprocessable Entity",
+        status: 422,
+        detail: "the claim links no evidence and is not an expert assertion",
+      }),
+    }),
+  );
+
+  await page.goto("/research/evidence");
+  await expect(page.getByRole("heading", { name: "Research evidence" })).toBeVisible();
+  await expect(page.getByTestId("research-claims-table")).toContainText(
+    "Adults presenting with chronic cough benefit from a structured review.",
+  );
+  await expect(page.getByTestId("research-evidence-table")).toContainText(EVIDENCE_HASH);
+  const trace = page.getByTestId("research-claim-trace");
+  await expect(trace).toContainText(
+    "The selected claim's trace is unavailable: the claim links no evidence and is not an expert assertion",
   );
   await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("an explicitly requested claim whose trace fails shows an inline error and keeps the lists", async ({
+  page,
+}) => {
+  await page.route("**/api/actions/research.claim_list/invocations", (route) =>
+    route.fulfill(output({ claims: [CLAIM] })),
+  );
+  await page.route("**/api/actions/research.evidence_list/invocations", (route) =>
+    route.fulfill(output({ evidence: [EVIDENCE] })),
+  );
+  await page.route("**/api/actions/research.observation_list/invocations", (route) =>
+    route.fulfill(output({ observations: [] })),
+  );
+  await page.route("**/api/actions/research.claim_trace/invocations", (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "claim_unresolved_evidence",
+        title: "Unprocessable Entity",
+        status: 422,
+        detail: "the claim links no evidence and is not an expert assertion",
+      }),
+    }),
+  );
+
+  await page.goto(`/research/evidence?claim=${CLAIM_ID}`);
+  await expect(page.getByRole("heading", { name: "Research evidence" })).toBeVisible();
+  await expect(page.getByTestId("research-trace-error")).toContainText(
+    "the claim links no evidence and is not an expert assertion",
+  );
+  await expect(page.getByTestId("research-claims-table")).toContainText(
+    "Adults presenting with chronic cough benefit from a structured review.",
+  );
+  await expect(page.getByTestId("research-evidence-table")).toContainText(EVIDENCE_HASH);
+  await expect(page.getByTestId("research-claim-trace")).toBeVisible();
+  await expect(page.getByTestId("research-evidence-table")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(1);
 });
 
 test("a refused research.protocol_list read renders the problem panel verbatim", async ({

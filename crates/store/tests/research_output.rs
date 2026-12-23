@@ -24,7 +24,7 @@ use conveyor_store::research_output::{
     build_output_manifest_with_context, built_in_template, compile_check_tx,
     create_publication_asset_tx, manifest_hash, mark_compiled_tx, output_approvals_tx,
     output_get_tx, output_list_tx, output_manifest_context_tx, prepare_tx, publish_check_tx,
-    render_csv, render_html, render_json, template_for_output_tx,
+    render_csv, render_html, render_json, template_for_output_tx, verify_output_tx,
 };
 use conveyor_store::research_profile::{
     NewResearchProfile, NewResearchProfilePin, NewResearchProfileVersion, profile_activate_tx,
@@ -64,6 +64,27 @@ async fn seed_pending_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -
     .fetch_one(&db.super_pool)
     .await
     .expect("seed pending approval")
+}
+
+/// One approved publication approval row with a chosen quorum, seeded as the superuser.
+async fn seed_publication_approval(
+    db: &support::TestDb,
+    tenant: Uuid,
+    target: &str,
+    required_decisions: i32,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'research.output.publish', 'publication', 'approved', $2,
+                 jsonb_build_object('target', $3))
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(required_decisions)
+    .bind(target)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed publication approval")
 }
 
 /// One locked protocol version anchored to a project, seeded as the superuser.
@@ -1518,4 +1539,407 @@ async fn output_signoff_roles_gate_publication_and_bilingual_fields_render() {
     .expect("missing signoffs");
     assert!(missing.is_empty(), "both roles signed: {missing:?}");
     let _ = tx.rollback().await;
+}
+
+/// The prepared snapshot pins only a locked protocol version; a draft is refused at prepare and
+/// a version that is no longer locked is refused at compile.
+#[tokio::test]
+async fn prepare_and_compile_refuse_an_unlocked_protocol_version() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-locked").await;
+    let tenant = tenant_of(&seeded);
+
+    let draft_protocol_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol (tenant_id, key, title, project_id)
+         VALUES ($1, 'draft-protocol', 'Draft protocol', $2) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed draft protocol");
+    let draft_definition = json!({"question": "Draft question"});
+    let draft_version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol_version
+             (tenant_id, protocol_id, version_no, definition, content_hash, status)
+         VALUES ($1, $2, 1, $3, $4, 'draft') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(draft_protocol_id)
+    .bind(&draft_definition)
+    .bind(content_hash(&draft_definition))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed draft version");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused_draft = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: draft_version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await;
+    assert!(
+        matches!(refused_draft, Err(ResearchOutputStoreError::Invalid(_))),
+        "a draft protocol version cannot be prepared: {refused_draft:?}"
+    );
+    tx.rollback().await.expect("rollback draft probe");
+
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "locked").await;
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Supported claim.",
+    )
+    .await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare from the locked version");
+    tx.commit().await.expect("commit");
+
+    // A version that loses its lock after prepare cannot compile.
+    sqlx::query(
+        "UPDATE research_protocol_version SET status = 'draft' WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("flip the version to draft");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 3");
+    let refused_compile = compile_check_tx(&mut tx, tenant, row.id).await;
+    assert!(
+        matches!(refused_compile, Err(ResearchOutputStoreError::Invalid(_))),
+        "a version that is no longer locked cannot compile: {refused_compile:?}"
+    );
+}
+
+/// The analysis result bytes copied into the artifact must still hash to the run's pinned
+/// `result_hash`; a tampered or missing body is refused by both compile check and artifact build.
+#[tokio::test]
+async fn compile_refuses_an_analysis_result_whose_body_does_not_match_its_hash() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-body-hash").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "body").await;
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Supported claim.",
+    )
+    .await;
+    let (run_id, _manifest_hash, _result_hash) = seed_analysis_run(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        json!({"pooled_effect": 0.2}),
+    )
+    .await;
+    let result_document_id: Uuid = sqlx::query_scalar(
+        "SELECT result_document_id FROM research_analysis_run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read result document id");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare");
+    tx.commit().await.expect("commit");
+
+    sqlx::query(
+        "UPDATE document SET body = '{\"pooled_effect\": 9.9}' WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(result_document_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("tamper the result body");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let refused_artifact = build_artifact_tx(&mut tx, tenant, &row).await;
+    assert!(
+        matches!(refused_artifact, Err(ResearchOutputStoreError::Invalid(_))),
+        "artifact build must refuse a result body that does not match its hash: {refused_artifact:?}"
+    );
+    let refused_compile = compile_check_tx(&mut tx, tenant, row.id).await;
+    assert!(
+        matches!(refused_compile, Err(ResearchOutputStoreError::Invalid(_))),
+        "compile check must refuse a result body that does not match its hash: {refused_compile:?}"
+    );
+}
+
+/// `verify_output_tx` re-hashes the stored snapshot and manifest, so a manifest edited after
+/// compilation is reported as a `manifest_hash` mismatch.
+#[tokio::test]
+async fn verify_output_reports_a_manifest_hash_mismatch() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-manifest-hash").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "manifest").await;
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Supported claim.",
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare");
+    compile_output(&mut tx, tenant, seeded.project, row.id).await;
+    let clean = verify_output_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("verify clean output");
+    assert!(clean.verified, "clean mismatches: {:?}", clean.mismatches);
+    tx.commit().await.expect("commit");
+
+    sqlx::query(
+        "UPDATE research_output
+            SET manifest = jsonb_set(manifest, '{artifact_hash}', to_jsonb('ff'::text))
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(row.id)
+    .execute(&db.super_pool)
+    .await
+    .expect("tamper the manifest");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let drifted = verify_output_tx(&mut tx, tenant, row.id)
+        .await
+        .expect("verify tampered output");
+    assert!(!drifted.verified);
+    assert!(
+        drifted
+            .mismatches
+            .iter()
+            .any(|mismatch| mismatch.contains("manifest_hash")),
+        "the manifest hash mismatch is reported: {:?}",
+        drifted.mismatches
+    );
+}
+
+/// Publication re-checks the declared sign-off roles and the pinned dual-control quorum at the
+/// apply point, so a direct approval row cannot publish a non-conforming output.
+#[tokio::test]
+async fn publication_rechecks_signoffs_and_dual_control_quorum() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-publish-checks").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, _hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "publish").await;
+    seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "Supported claim.",
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let profile = profile_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfile {
+            key: "r153-publish-profile".to_owned(),
+            name: "Publish profile".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("profile");
+    let definition = json!({
+        "publication": {"dual_control": true, "signoff": ["clinical"]}
+    });
+    let version = profile_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfileVersion {
+            profile_id: profile.id,
+            definition,
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("profile version");
+    let active = profile_activate_tx(&mut tx, tenant, version.id, Some(seeded.user))
+        .await
+        .expect("activate");
+    profile_pin_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfilePin {
+            project_id: seeded.project,
+            profile_version_id: active.id,
+            pinned_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("pin");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare");
+    let compiled = compile_output(&mut tx, tenant, seeded.project, row.id).await;
+    let artifact_hash = compiled.artifact_hash.clone().expect("artifact hash");
+    tx.commit().await.expect("commit");
+
+    let target = format!("research_output/{}", row.id);
+
+    // Quorum of 2 but no sign-off: refused.
+    let no_signoff = seed_publication_approval(&db, seeded.tenant, &target, 2).await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let refused =
+        apply_output_publish_tx(&mut tx, tenant, row.id, no_signoff, Some(seeded.user)).await;
+    assert!(
+        matches!(refused, Err(ResearchOutputStoreError::ApprovalNotPassed)),
+        "missing sign-off must refuse publication: {refused:?}"
+    );
+
+    // Sign-off present but a single-decision approval under dual control: refused.
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'research.output.signoff', 'signoff', 'approved',
+                 jsonb_build_object('target', $2, 'role', 'clinical', 'artifact_hash', $3))",
+    )
+    .bind(seeded.tenant)
+    .bind(&target)
+    .bind(&artifact_hash)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed sign-off");
+    let single_control = seed_publication_approval(&db, seeded.tenant, &target, 1).await;
+    let refused =
+        apply_output_publish_tx(&mut tx, tenant, row.id, single_control, Some(seeded.user)).await;
+    assert!(
+        matches!(refused, Err(ResearchOutputStoreError::ApprovalNotPassed)),
+        "dual control requires a two-decision approval: {refused:?}"
+    );
+
+    // Sign-off present and dual-control quorum met: publishes.
+    let dual_control = seed_publication_approval(&db, seeded.tenant, &target, 2).await;
+    let published =
+        apply_output_publish_tx(&mut tx, tenant, row.id, dual_control, Some(seeded.user))
+            .await
+            .expect("publish with sign-off and dual-control quorum");
+    assert_eq!(published.status, "published");
+}
+
+/// The seeded Polish HTA template renders its `zrodla` section with the Polish heading and the
+/// Polish claim/observation labels in the sources list.
+#[test]
+fn polish_hta_template_renders_sources_heading_and_labels() {
+    let hta = conveyor_store::seed_organisation::ahtapol_hta_profile_definition();
+    assert_eq!(
+        hta["templates"]["hta_report_pl"]["headings"]["sources"],
+        json!("Źródła")
+    );
+    let template = hta["templates"]["hta_report_pl"].clone();
+    let artifact = json!({
+        "snapshot_hash": "aa",
+        "protocol": {"content_hash": "bb"},
+        "claims": [
+            {"id": "c1", "kind": "finding", "statement": "S", "assertion_basis": "evidence",
+             "interpretation_state": null, "content_hash": "dd",
+             "evidence": [{"evidence_id": "e1"}]}
+        ],
+        "observations": [
+            {"id": "o1", "evidence_id": "e2", "subject": "s", "field": "f",
+             "content_hash": "cc"}
+        ],
+        "analysis_runs": []
+    });
+    let html = render_html(&artifact, &template);
+    assert!(html.contains("<section id=\"zrodla\">"), "{html}");
+    assert!(html.contains("<h2>Źródła</h2>"), "{html}");
+    assert!(
+        html.contains("<strong>Twierdzenie</strong>"),
+        "the sources list uses the template claim label: {html}"
+    );
+    assert!(
+        html.contains("<strong>Obserwacja</strong>"),
+        "the sources list uses the template observation label: {html}"
+    );
 }
