@@ -82,7 +82,15 @@ CREATE TABLE research_screening_policy (
         REFERENCES app_user (id),
     CONSTRAINT research_screening_policy_tenant_id_key UNIQUE (tenant_id, id),
     CONSTRAINT research_screening_policy_active_check CHECK (
-        status <> 'active' OR (activated_at IS NOT NULL AND reversible_audit)
+        status <> 'active'
+        OR (
+            activated_at IS NOT NULL
+            AND reversible_audit
+            AND validation_set <> '{}'::jsonb
+            AND error_thresholds <> '{}'::jsonb
+            AND monitoring <> '{}'::jsonb
+            AND verification_policy <> '{}'::jsonb
+        )
     ),
     CONSTRAINT research_screening_policy_revoked_check CHECK (
         status <> 'revoked' OR revoked_at IS NOT NULL
@@ -545,6 +553,39 @@ BEGIN
     END IF;
     IF OLD.status = 'adjudicated' AND NEW.status <> 'adjudicated' THEN
         RAISE EXCEPTION 'research screening conflict % is adjudicated and final', OLD.id
+            USING ERRCODE = '23514';
+    END IF;
+    -- The state machine: open -> unblinded | resolved_consensus; unblinded -> adjudicated |
+    -- resolved_consensus; resolved_consensus -> open (a fresh disagreement re-opens it).
+    IF OLD.status <> NEW.status AND NOT (
+        (OLD.status = 'open' AND NEW.status IN ('unblinded', 'resolved_consensus'))
+        OR (OLD.status = 'unblinded' AND NEW.status IN ('adjudicated', 'resolved_consensus'))
+        OR (OLD.status = 'resolved_consensus' AND NEW.status = 'open')
+    ) THEN
+        RAISE EXCEPTION 'research screening conflict % cannot move from % to %',
+            OLD.id, OLD.status, NEW.status
+            USING ERRCODE = '23514';
+    END IF;
+    -- Once disclosed, the unblinding record is frozen.
+    IF OLD.unblinded_at IS NOT NULL AND (
+        NEW.unblinded_at IS DISTINCT FROM OLD.unblinded_at
+        OR NEW.unblinded_by IS DISTINCT FROM OLD.unblinded_by
+        OR NEW.unblinded_by_position_id IS DISTINCT FROM OLD.unblinded_by_position_id
+        OR NEW.unblinding_reason IS DISTINCT FROM OLD.unblinding_reason
+    ) THEN
+        RAISE EXCEPTION 'research screening conflict % unblinding record is immutable', OLD.id
+            USING ERRCODE = '23514';
+    END IF;
+    IF OLD.closed_by_position_id IS NOT NULL
+       AND NEW.closed_by_position_id IS DISTINCT FROM OLD.closed_by_position_id THEN
+        RAISE EXCEPTION 'research screening conflict % adjudicator is immutable', OLD.id
+            USING ERRCODE = '23514';
+    END IF;
+    -- resolved_at is set on resolution and cleared only when resolved_consensus re-opens.
+    IF OLD.resolved_at IS NOT NULL
+       AND NEW.status <> 'open'
+       AND NEW.resolved_at IS DISTINCT FROM OLD.resolved_at THEN
+        RAISE EXCEPTION 'research screening conflict % resolved_at is immutable', OLD.id
             USING ERRCODE = '23514';
     END IF;
     RETURN NEW;

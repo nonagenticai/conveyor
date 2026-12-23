@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "generated": {
-    "date": "2026-12-16",
-    "git_sha": "53208e7ae1393dc2aaf411d8550e4bf106a76f94",
+    "date": "2026-12-23",
+    "git_sha": "f92442c79213b5c23a439b27b3c6eace26c1eb9b",
     "served": "served-spec.lock.json",
     "census": "docs/evidence/walk-census.json",
     "method": "destination hasAction/openAction rows mapped through the route that loads the module; the remainder grounded at the shell palette step"
@@ -2302,6 +2302,134 @@
         "site.plan",
         "site.publish",
         "site.verify"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/research.feature::/research/protocols mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/research/protocols\"",
+      "why": "the destinations/research-*.js module wires these research actions on this screen and the walk shell palette opens the remaining research actions from the screen's manifest rows",
+      "actions": [
+        "research.pack_get",
+        "research.pack_install",
+        "research.pack_list",
+        "research.profile_activate",
+        "research.profile_create",
+        "research.profile_get",
+        "research.profile_pin",
+        "research.profile_version",
+        "research.protocol_create",
+        "research.protocol_get",
+        "research.protocol_list",
+        "research.protocol_lock",
+        "research.protocol_version"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/research.feature::/research/corpus mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/research/corpus\"",
+      "why": "the destinations/research-*.js module wires these research actions on this screen and the walk shell palette opens the remaining research actions from the screen's manifest rows",
+      "actions": [
+        "research.appraise_draft",
+        "research.citation_verify",
+        "research.corpus_add",
+        "research.corpus_create",
+        "research.corpus_get",
+        "research.corpus_seal",
+        "research.dedupe_cluster",
+        "research.dedupe_list",
+        "research.dedupe_run",
+        "research.dedupe_runs",
+        "research.extract_propose",
+        "research.protocol_get",
+        "research.protocol_list",
+        "research.search_run",
+        "research.search_run_get",
+        "research.search_runs",
+        "research.search_strategy",
+        "research.source_capture",
+        "research.source_get",
+        "research.source_register",
+        "research.source_resolve"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/research.feature::/research/screening mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/research/screening\"",
+      "why": "the destinations/research-*.js module wires these research actions on this screen and the walk shell palette opens the remaining research actions from the screen's manifest rows",
+      "actions": [
+        "research.dedupe_resolve",
+        "research.flow",
+        "research.protocol_get",
+        "research.protocol_list",
+        "research.screen_adjudicate",
+        "research.screen_assign",
+        "research.screen_complete",
+        "research.screen_conflicts",
+        "research.screen_decide",
+        "research.screen_decisions",
+        "research.screen_policy_get",
+        "research.screen_policy_set",
+        "research.screen_queue",
+        "research.screen_score",
+        "research.screen_stages",
+        "research.screen_unblind"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/research.feature::/research/evidence mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/research/evidence\"",
+      "why": "the destinations/research-*.js module wires these research actions on this screen and the walk shell palette opens the remaining research actions from the screen's manifest rows",
+      "actions": [
+        "research.claim_accept",
+        "research.claim_link_evidence",
+        "research.claim_list",
+        "research.claim_propose",
+        "research.claim_reject",
+        "research.claim_supersede",
+        "research.claim_trace",
+        "research.evidence_capture",
+        "research.evidence_get",
+        "research.evidence_list",
+        "research.evidence_snapshot",
+        "research.evidence_snapshot_get",
+        "research.evidence_snapshot_list",
+        "research.mapping_accept",
+        "research.mapping_list",
+        "research.mapping_propose",
+        "research.object_revise",
+        "research.observation_accept",
+        "research.observation_list",
+        "research.observation_propose",
+        "research.observation_reject",
+        "research.observation_supersede"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/research.feature::/research/analysis mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/research/analysis\"",
+      "why": "the destinations/research-*.js module wires these research actions on this screen and the walk shell palette opens the remaining research actions from the screen's manifest rows",
+      "actions": [
+        "research.analysis_get",
+        "research.analysis_run",
+        "research.analysis_spec",
+        "research.manifest_build",
+        "research.snapshot_verify"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/research.feature::/research/outputs mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/research/outputs\"",
+      "why": "the destinations/research-*.js module wires these research actions on this screen and the walk shell palette opens the remaining research actions from the screen's manifest rows",
+      "actions": [
+        "research.export_verify",
+        "research.import_create",
+        "research.import_get",
+        "research.output_compile",
+        "research.output_export",
+        "research.output_get",
+        "research.output_prepare",
+        "research.output_publish",
+        "research.quarantine_list"
       ]
     }
   ]

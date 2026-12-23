@@ -920,6 +920,23 @@ pub async fn decision_decide_tx(
     {
         return Err(ResearchScreeningStoreError::RoundAdjudicated);
     }
+    // The protocol's exclusion-reason vocabulary applies to every decision — a human seat and a
+    // machine exclusion under an active policy alike.
+    if !reason_code.is_empty()
+        && let Some(reasons) = version
+            .definition
+            .get("screening")
+            .and_then(|screening| screening.get("exclusion_reasons"))
+            .and_then(Value::as_array)
+        && !reasons.is_empty()
+        && !reasons
+            .iter()
+            .any(|reason| reason.as_str() == Some(reason_code.as_str()))
+    {
+        return Err(ResearchScreeningStoreError::Invalid(
+            "reason_code is not in the protocol's exclusion_reasons vocabulary",
+        ));
+    }
     let screening_policy_id: Option<Uuid> = if input.decided_by_kind == "user" {
         let Some(actor) = input.decided_by_user_id else {
             return Err(ResearchScreeningStoreError::Invalid(
@@ -936,21 +953,6 @@ pub async fn decision_decide_tx(
         {
             return Err(ResearchScreeningStoreError::SeatNotHeld(
                 assignment.reviewer_position_id,
-            ));
-        }
-        if !reason_code.is_empty()
-            && let Some(reasons) = version
-                .definition
-                .get("screening")
-                .and_then(|screening| screening.get("exclusion_reasons"))
-                .and_then(Value::as_array)
-            && !reasons.is_empty()
-            && !reasons
-                .iter()
-                .any(|reason| reason.as_str() == Some(reason_code.as_str()))
-        {
-            return Err(ResearchScreeningStoreError::Invalid(
-                "reason_code is not in the protocol's exclusion_reasons vocabulary",
             ));
         }
         None

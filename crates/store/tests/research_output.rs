@@ -717,18 +717,21 @@ async fn publication_without_a_passing_approval_is_refused() {
     assert_eq!(after.status, "compiled");
 
     // A direct status flip without the publication approval fields is refused by the CHECK.
+    // The refused statement aborts its transaction, so it runs in its own scope.
+    let mut probe = begin_scoped(&db.runtime, tenant).await.expect("scope flip");
     let flip: Result<Uuid, sqlx::Error> = sqlx::query_scalar(
         "UPDATE research_output SET status = 'published' WHERE tenant_id = $1 AND id = $2
          RETURNING id",
     )
     .bind(seeded.tenant)
     .bind(row.id)
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut *probe)
     .await;
     assert!(
         flip.is_err(),
         "a published row needs its approval and stamp"
     );
+    probe.rollback().await.expect("rollback flip");
 
     // An approved publication gate publishes.
     let approved: Uuid = sqlx::query_scalar(
@@ -908,24 +911,33 @@ async fn dual_control_template_override_rls_and_immutability() {
     assert!(get_other.is_none());
 
     // The snapshot and template columns are frozen and the row cannot be deleted (runtime).
+    // Each refused statement aborts its transaction, so each probe opens its own scope.
+    let mut probe = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope frozen");
     let frozen = sqlx::query(
         "UPDATE research_output SET snapshot_hash = $3 WHERE tenant_id = $1 AND id = $2",
     )
     .bind(seeded.tenant)
     .bind(row.id)
     .bind("00".repeat(32))
-    .execute(&mut *tx)
+    .execute(&mut *probe)
     .await;
     assert!(
         frozen.is_err(),
         "the snapshot hash is not runtime-updatable"
     );
+    probe.rollback().await.expect("rollback frozen");
+    let mut probe = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope delete");
     let deleted = sqlx::query("DELETE FROM research_output WHERE tenant_id = $1 AND id = $2")
         .bind(seeded.tenant)
         .bind(row.id)
-        .execute(&mut *tx)
+        .execute(&mut *probe)
         .await;
     assert!(deleted.is_err(), "the output cannot be deleted");
+    probe.rollback().await.expect("rollback delete");
     tx.commit().await.expect("commit");
 
     // The guard trigger freezes the snapshot columns even for the superuser.

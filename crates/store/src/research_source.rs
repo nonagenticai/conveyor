@@ -112,6 +112,26 @@ pub fn source_content_hash(input: &NewResearchSource) -> String {
 ///
 /// The linked `source` and `document` rows must exist in the same tenant — a cross-tenant id
 /// is a `404`, never a silent link. The record is append-only: there is no update.
+/// The canonical identity hash of a knowledge `source` row, shared by the evidence spine and
+/// the corpus seal so one `source` row has one identity hash everywhere.
+pub fn source_identity_hash(
+    key: &str,
+    title: &str,
+    kind: &str,
+    origin: &Value,
+    licence: Option<&str>,
+    meta: &Value,
+) -> String {
+    content_hash(&json!({
+        "key": key,
+        "title": title,
+        "kind": kind,
+        "origin": origin,
+        "licence": licence,
+        "meta": meta,
+    }))
+}
+
 pub async fn source_register_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -235,9 +255,12 @@ pub async fn source_find_by_identifier_tx(
     identifier_key: &str,
     identifier_value: &str,
 ) -> Result<Option<ResearchSourceRow>, ResearchSourceStoreError> {
-    if !matches!(identifier_key, "doi" | "pmid" | "arxiv" | "url") {
+    if !matches!(
+        identifier_key,
+        "doi" | "pmid" | "arxiv" | "url" | "openalex" | "s2"
+    ) {
         return Err(ResearchSourceStoreError::Invalid(
-            "identifier_key is doi, pmid, arxiv or url",
+            "identifier_key is doi, pmid, arxiv, url, openalex or s2",
         ));
     }
     let value = identifier_value.trim();

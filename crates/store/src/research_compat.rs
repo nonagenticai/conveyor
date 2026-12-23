@@ -4,7 +4,7 @@
 //!
 //! The `apps/scientific` evidence-review surface stays the review-lifecycle owner (owner
 //! decision 2026-12-22); these store functions are the conveyor-kernel side of the compatibility
-//! map and speak only to migrations 0239–0249:
+//! map and speak only to migrations 0247–0257:
 //!
 //! * **Reviewer queue / stage projection** — [`screening_queue_tx`] projects the protocol
 //!   version's `research_screening_assignment` rows with per-stage pending/decided counts. It
@@ -41,7 +41,7 @@ use crate::research_source::{NewResearchSource, source_register_tx};
 /// The bundle manifest schema recorded by [`export_bundle_manifest`].
 pub const EXPORT_BUNDLE_SCHEMA: &str = "conveyor.research.export_bundle/1";
 
-/// The closed quarantine-reason vocabulary (the 0248 CHECK).
+/// The closed quarantine-reason vocabulary (the 0256 CHECK).
 pub const QUARANTINE_REASONS: [&str; 6] = [
     "missing_title",
     "missing_identifier",
@@ -1011,7 +1011,7 @@ pub async fn export_verify_tx(
     })
 }
 
-// ── R12: screening stages, evidence snapshot, dedupe run (0249) ─────────────────────────
+// ── R12: screening stages, evidence snapshot, dedupe run (0257) ─────────────────────────
 
 /// The evidence snapshot manifest schema recorded by [`evidence_snapshot_manifest_tx`].
 pub const EVIDENCE_SNAPSHOT_SCHEMA: &str = "conveyor.research.evidence_snapshot/1";

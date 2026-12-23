@@ -158,7 +158,7 @@ async fn the_research_governance_board_seeds_once_and_idempotently() {
                JOIN position p ON p.id = a.position_id AND p.tenant_id = a.tenant_id
                JOIN job_catalogue j ON j.id = p.job_id AND j.tenant_id = p.tenant_id
               WHERE a.tenant_id = $1 AND j.job_key = 'research_lead'
-                AND a.action = 'research.protocol.lock'
+                AND a.action = 'research.protocol_lock'
                 AND a.decision_class = 'approve' AND a.allowed)",
     )
     .bind(seeded.tenant)
@@ -167,7 +167,7 @@ async fn the_research_governance_board_seeds_once_and_idempotently() {
     .expect("read the research lead authority");
     assert!(
         lead_authority,
-        "the research lead holds research.protocol.lock"
+        "the research lead holds research.protocol_lock"
     );
     let legal_seat: (Option<Uuid>, String) = sqlx::query_as(
         "SELECT p.holder_user_id, p.status FROM position p

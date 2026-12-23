@@ -28,7 +28,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 /// The closed analysis-method vocabulary — the migration's CHECK.
-pub const ANALYSIS_METHODS: [&str; 7] = [
+pub const ANALYSIS_METHODS: [&str; 11] = [
     "meta_analysis",
     "confidence_interval",
     "trend",
@@ -36,6 +36,10 @@ pub const ANALYSIS_METHODS: [&str; 7] = [
     "formal_verify",
     "lean4_check",
     "lean4_prove",
+    "diagnostic_accuracy",
+    "decision_tree",
+    "markov_cohort",
+    "experiment",
 ];
 
 /// The closed executor-kind vocabulary — the migration's CHECK.
@@ -269,7 +273,13 @@ pub struct SnapshotCheck {
 /// exact for the formal / Lean 4 methods (which return structured verdicts, not floats).
 pub fn default_tolerance(method: &str) -> Tolerance {
     match method {
-        "meta_analysis" | "confidence_interval" | "trend" => Tolerance {
+        "meta_analysis"
+        | "confidence_interval"
+        | "trend"
+        | "diagnostic_accuracy"
+        | "decision_tree"
+        | "markov_cohort"
+        | "experiment" => Tolerance {
             relative: 1e-9,
             absolute: 1e-12,
         },
@@ -438,11 +448,17 @@ pub async fn spec_create_or_get_tx(
         return Err(ResearchAnalysisStoreError::NotFound("project"));
     }
     if let Some(version_id) = input.protocol_version_id {
+        // The version must belong to the project's own protocol (the same anchor the protocol
+        // and research tooling stores enforce): a spec cannot cite another project's version.
         let version_exists: Option<i32> = sqlx::query_scalar(
-            "SELECT 1 FROM research_protocol_version WHERE tenant_id = $1 AND id = $2",
+            "SELECT 1 FROM research_protocol_version v
+               JOIN research_protocol p
+                 ON p.tenant_id = v.tenant_id AND p.id = v.protocol_id
+              WHERE v.tenant_id = $1 AND v.id = $2 AND p.project_id = $3",
         )
         .bind(tenant.as_uuid())
         .bind(version_id)
+        .bind(input.project_id)
         .fetch_optional(&mut *conn)
         .await?;
         if version_exists.is_none() {

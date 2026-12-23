@@ -131,6 +131,31 @@ test("@verify=R10.1 the protocols screen lists protocols from research.protocol_
     ),
   );
 
+  await page.route("**/api/actions/research.protocol_get/invocations", (route) =>
+    route.fulfill(
+      output({
+        protocol: {
+          id: "00000000-0000-4000-8000-000000000f01",
+          key: "ahtapol-hta",
+          title: "AHTAPol HTA protocol",
+          description: "HTA review protocol",
+          project_id: null,
+          status: "draft",
+          meta: {},
+          version: 1,
+          created_at: "2026-12-20T09:00:00Z",
+          updated_at: "2026-12-20T09:00:00Z",
+        },
+        locked_version: null,
+        version: null,
+        versions: [],
+      }),
+    ),
+  );
+  await page.route("**/api/actions/research.pack_list/invocations", (route) =>
+    route.fulfill(output({ packs: [] })),
+  );
+
   await page.goto("/research/protocols");
   await expect(page.getByRole("heading", { name: "Research protocols" })).toBeVisible();
   const table = page.getByTestId("research-protocols-table");
@@ -147,6 +172,9 @@ test("@verify=R10.1 the six research routes mount with their headings and honest
 }) => {
   await page.route("**/api/actions/research.protocol_list/invocations", (route) =>
     route.fulfill(output({ protocols: [] })),
+  );
+  await page.route("**/api/actions/research.pack_list/invocations", (route) =>
+    route.fulfill(output({ packs: [] })),
   );
   await page.route("**/api/actions/research.screen_policy_get/invocations", (route) =>
     route.fulfill(output({ policy: null })),

@@ -107,7 +107,7 @@ retention/rights policy).
 | Decision ladder | rule → laya → generation → human; `decision`, `decision_option`, `decision_policy`; `inference_call` ledger | §7 |
 | Knowledge & memory | `source`, `source_passage`, `source_pack`, `source_pack_member`, `capability_knowledge` pins, `run_context_manifest`, memory records, lessons | `0205`, §7.6 |
 | Tools | `toolkit`/`tool`/`tool_binding`/`tool_call` broker; published toolkits: discovery, scientific, webscraper, media_discovery, retrieval (strata), lean4, coding, ops, … | §11, `seed/toolkits/` |
-| Research tools | `discovery.*` (sources/search/paper/references/citations/snowball), `research.*` (web_capture, papers_search, media_search, media_transcript, repo_read, repo_snapshot, artifact_lookup), `scientific_stats.*` (meta_analysis, confidence_interval, trend), `scientific_formal.*` (translate, verify) | `crates/actions/src/integrations/{discovery,research,research_evidence,scientific}.rs` |
+| Research tools | `discovery.*` (sources/search/paper/references/citations/snowball), `research.*` (web_capture, papers_search, media_search, media_transcript, repo_read, repo_snapshot, artifact_lookup, book_query retired), `scientific_stats.*` (meta_analysis, confidence_interval, trend), `scientific_formal.*` (translate, verify) | `crates/actions/src/integrations/{discovery,research,research_evidence,scientific}.rs` |
 | Research apps | `apps/research` (discovery service: sources, snowball, dedupe, trust; webscraper; media discovery), `apps/scientific` (evidence review family: reviews, protocol versions, corpus versions, dedupe clusters, screening assignments/decisions/conflicts/adjudications, flow, exports, research objects, observations, assertions, snapshots, durable jobs; stats; formal) | `apps/research`, `apps/scientific` |
 | Evidence-ledger precedent | `blog_claim`, `blog_artefact`, `blog_open_question`, `blog_article_evidence`, `blog_review` (typed ledger, content-addressed dossier, forced RLS); `strategy_claim` (approved claim citing a document) | `0167`, `0200` |
 | Documents | `document` + MinIO under tenant prefixes, revisions, content hash; `governed_asset` | §11.10, S09 |
@@ -271,7 +271,8 @@ FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append
 **Reuse (no rebuild):** `discovery.*` (sources/search/paper/references/citations/snowball),
 `research.web_capture`, `research.papers_search`, `research.media_search`,
 `research.media_transcript`, `research.repo_read`, `research.repo_snapshot`,
-`research.artifact_lookup`, `webscraper.*`, `media_discovery.*`, `scientific_stats.*`
+`research.artifact_lookup` (`research.book_query` is the retired stub), `webscraper.*`,
+`media_discovery.*`, `scientific_stats.*`
 (meta_analysis, confidence_interval, trend), `scientific_formal.*` (translate, verify), `lean4.*`,
 `knowledge.query` / `ingest.*` (strata), `documents.*`, `memory.*`, `sources.*`, inference
 (generation), broker / toolkit / tool_binding.
@@ -330,7 +331,7 @@ the manifest is a projection over them.
 
 - **Business** — strategy/marketing/sales research uses the same primitives; `strategy_claim` (0200)
   is a consumer of accepted `research_claim` + evidence through the append-only
-  `strategy_claim_research` link (0247; citing an unaccepted research claim is refused).
+  `strategy_claim_research` link (0255; citing an unaccepted research claim is refused).
 - **Blog** — **not** part of the research capability (owner decision 2026-12-22): blogs, videos
   and other artefacts are *outputs* of research; the blog evidence ledger (0167) stays the blog's
   own ledger and no unification with the research ledger is done.
@@ -346,7 +347,7 @@ the manifest is a projection over them.
   sign-off gates. The `apps/scientific` evidence-review contract is **kept and enhanced** (owner
   decision 2026-12-22, never retired) and mapped onto the research primitives in
   `SCIENTIFIC-COMPAT.md`; R12 closed the remaining four `partial` families (`stages`,
-  `research-objects`, `evidence-snapshots`, `deduplication-runs`) as `covered` (migration 0249,
+  `research-objects`, `evidence-snapshots`, `deduplication-runs`) as `covered` (migration 0257,
   seven actions: `research.screen_stages`, `research.evidence_snapshot`,
   `research.evidence_snapshot_get`, `research.evidence_snapshot_list`, `research.dedupe_run`,
   `research.dedupe_runs`, `research.object_revise`), so every route family is now `covered` or
@@ -369,6 +370,7 @@ the manifest is a projection over them.
 
 ## 5. Delivery plan
 
-`PLAN.md` orders the work into slices R1–R12. Each slice is a commit group on
+`PLAN.md` orders the work into slices R1–R13. R13 adds the capability-pack layer, the search
+run loop, four wider analysis engines and the complete profile schemas. Each slice is a commit group on
 `lane/research-capability`; PRs are opened only for major work items (one PR per work item), per
 the long-lift lane rule.

@@ -15,6 +15,7 @@
 //! when there is one, the caller's object otherwise. The table is tenant-scoped with forced
 //! RLS; every query also binds `tenant_id` explicitly.
 
+use crate::research_source::source_identity_hash;
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::compare::content_hash;
@@ -122,23 +123,6 @@ fn passage_content_hash(source_id: Uuid, ordinal: i32, locator: &str, content: &
     }))
 }
 
-/// The canonical hash of a knowledge `source` row's identity.
-fn source_identity_hash(
-    key: &str,
-    title: &str,
-    kind: &str,
-    origin: &Value,
-    licence: Option<&str>,
-) -> String {
-    content_hash(&json!({
-        "key": key,
-        "title": title,
-        "kind": kind,
-        "origin": origin,
-        "licence": licence,
-    }))
-}
-
 /// Capture one evidence location in the caller's tenant.
 ///
 /// The target must exist in this tenant (a cross-tenant id is `NotFound`, never a silent
@@ -237,9 +221,9 @@ pub async fn evidence_capture_tx(
 
     let mut identity_hash: Option<String> = None;
     if let Some(source_id) = input.source_id {
-        let row: Option<(String, String, String, Value, Option<String>)> = sqlx::query_as(
-            "SELECT key, title, kind, origin, licence FROM source
-              WHERE tenant_id = $1 AND id = $2",
+        let row: Option<(String, String, String, Value, Option<String>, Value)> = sqlx::query_as(
+            "SELECT key, title, kind, origin, licence, meta FROM source
+                  WHERE tenant_id = $1 AND id = $2",
         )
         .bind(tenant.as_uuid())
         .bind(source_id)
@@ -247,13 +231,14 @@ pub async fn evidence_capture_tx(
         .await?;
         match row {
             None => return Err(ResearchEvidenceStoreError::NotFound("source")),
-            Some((key, title, kind, origin, licence)) => {
+            Some((key, title, kind, origin, licence, meta)) => {
                 identity_hash = Some(source_identity_hash(
                     &key,
                     &title,
                     &kind,
                     &origin,
                     licence.as_deref(),
+                    &meta,
                 ));
             }
         }
@@ -384,21 +369,22 @@ pub async fn evidence_resolution_tx(
     }
     let mut identity_hash: Option<String> = None;
     if let Some(source_id) = evidence.source_id {
-        let row: Option<(String, String, String, Value, Option<String>)> = sqlx::query_as(
-            "SELECT key, title, kind, origin, licence FROM source
-              WHERE tenant_id = $1 AND id = $2",
+        let row: Option<(String, String, String, Value, Option<String>, Value)> = sqlx::query_as(
+            "SELECT key, title, kind, origin, licence, meta FROM source
+                  WHERE tenant_id = $1 AND id = $2",
         )
         .bind(tenant.as_uuid())
         .bind(source_id)
         .fetch_optional(&mut *conn)
         .await?;
-        if let Some((key, title, kind, origin, licence)) = row {
+        if let Some((key, title, kind, origin, licence, meta)) = row {
             identity_hash = Some(source_identity_hash(
                 &key,
                 &title,
                 &kind,
                 &origin,
                 licence.as_deref(),
+                &meta,
             ));
         }
     }

@@ -26,7 +26,7 @@
 //!   transaction when a person approves it (the gate is human-only, like the strategy gates);
 //! * `research.corpus_create`, `research.corpus_add`, `research.corpus_seal`,
 //!   `research.corpus_get` — the versioned corpus. A sealed version refuses member changes
-//!   (`409 corpus_version_sealed`; the 0240 trigger refuses the write at the database too) and
+//!   (`409 corpus_version_sealed`; the 0248 trigger refuses the write at the database too) and
 //!   returns its pinned member hash list; adding to a sealed corpus opens the next version.
 //!
 //! R3 — fifteen actions over `store::research_evidence`, `store::research_observation` and
@@ -441,6 +441,30 @@ fn pin_view(row: &ResearchProfilePinRow) -> ProfilePinOut {
         pinned_at: row.pinned_at,
         version: row.version,
     }
+}
+
+/// The definition of the profile version a project is pinned to (`None` when unpinned).
+///
+/// R13-D: `research.extract_propose` and `research.appraise_draft` check a pinned profile's
+/// declared extraction schemas and appraisal frameworks through this lookup. An unpinned project
+/// runs with the kernel's closed vocabularies only.
+async fn pinned_profile_definition_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    action: &str,
+) -> Result<Option<Value>, ActionError> {
+    let Some(pin) = store::research_profile::profile_pin_get_tx(&mut *conn, tenant, project_id)
+        .await
+        .map_err(|error| profile_error(error, action))?
+    else {
+        return Ok(None);
+    };
+    let version =
+        store::research_profile::profile_version_get_tx(&mut *conn, tenant, pin.profile_version_id)
+            .await
+            .map_err(|error| profile_error(error, action))?;
+    Ok(Some(version.definition))
 }
 
 /// Map every store refusal to its code.
@@ -5376,6 +5400,16 @@ async fn research_dedupe_resolve(
     input: DedupeResolveIn,
 ) -> Result<DedupeClusterOut, ActionError> {
     let action = "research.dedupe_resolve";
+    if ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "dedupe_resolve_requires_human",
+            format!(
+                "research.dedupe_resolve: duplicate-cluster survivorship is a person's decision, not a {} principal's",
+                ctx.actor_kind
+            ),
+        ));
+    }
     let view = store::research_dedupe::resolution_resolve_tx(
         &mut *tx,
         ctx.tenant,
@@ -5762,6 +5796,485 @@ fn bad_parameter(detail: impl Into<String>) -> ActionError {
     invalid("parameters", "invalid_value", detail)
 }
 
+// ── R13-C — the wider analysis engines ──────────────────────────────────────────────────
+
+/// `research.analysis_run` parameters for `diagnostic_accuracy`: a 2x2 confusion table.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DiagnosticAccuracyParams {
+    tp: i64,
+    fp: i64,
+    #[serde(rename = "fn")]
+    fn_count: i64,
+    tn: i64,
+}
+
+/// `research.analysis_run` parameters for `experiment`: one arm of a two-arm comparison.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExperimentArmParam {
+    n: i64,
+    mean: f64,
+    sd: f64,
+}
+
+/// `research.analysis_run` parameters for `experiment`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExperimentParams {
+    control: ExperimentArmParam,
+    treatment: ExperimentArmParam,
+    #[serde(default)]
+    confidence_level: Option<f64>,
+}
+
+/// One chance branch of a decision-tree strategy.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DecisionBranchParam {
+    probability: f64,
+    cost: f64,
+    qaly: f64,
+}
+
+/// One strategy of a decision tree.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DecisionStrategyParam {
+    name: String,
+    branches: Vec<DecisionBranchParam>,
+}
+
+/// `research.analysis_run` parameters for `decision_tree`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DecisionTreeParams {
+    strategies: Vec<DecisionStrategyParam>,
+}
+
+/// One Markov model: the transition matrix, state costs and utilities.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MarkovModelParam {
+    #[serde(default)]
+    initial: Option<std::collections::BTreeMap<String, f64>>,
+    transition: Vec<Vec<f64>>,
+    costs: std::collections::BTreeMap<String, f64>,
+    utilities: std::collections::BTreeMap<String, f64>,
+}
+
+/// `research.analysis_run` parameters for `markov_cohort`: a cohort model and, optionally,
+/// its comparator.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MarkovCohortParams {
+    states: Vec<String>,
+    cycles: i64,
+    initial: std::collections::BTreeMap<String, f64>,
+    transition: Vec<Vec<f64>>,
+    costs: std::collections::BTreeMap<String, f64>,
+    utilities: std::collections::BTreeMap<String, f64>,
+    #[serde(default)]
+    discount_rate: Option<f64>,
+    #[serde(default)]
+    cycle_length: Option<f64>,
+    #[serde(default)]
+    comparator: Option<MarkovModelParam>,
+}
+
+/// The two-sided p-value of a standard-normal statistic `z`: `erfc(|z| / √2)`.
+///
+/// Abramowitz & Stegun 7.1.26 rational approximation of the complementary error function (max
+/// absolute error 1.5e-7): deterministic, dependency-free, no wall-clock or RNG input.
+fn two_sided_normal_p(z: f64) -> f64 {
+    if !z.is_finite() {
+        return if z.is_nan() { f64::NAN } else { 0.0 };
+    }
+    let x = z.abs() / std::f64::consts::SQRT_2;
+    let t = 1.0 / (1.0 + 0.3275911 * x);
+    let poly = t
+        * (0.254829592
+            + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+    (poly * (-x * x).exp()).clamp(0.0, 1.0)
+}
+
+/// `diagnostic_accuracy` — the 2x2 counts to sensitivity, specificity, predictive values,
+/// likelihood ratios, accuracy and prevalence. A zero denominator answers `null` for the
+/// ratio it belongs to.
+fn run_diagnostic_accuracy(parameters: &Value) -> Result<Value, ActionError> {
+    let params: DiagnosticAccuracyParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("diagnostic_accuracy parameters: {error}")))?;
+    for (label, value) in [
+        ("tp", params.tp),
+        ("fp", params.fp),
+        ("fn", params.fn_count),
+        ("tn", params.tn),
+    ] {
+        if value < 0 {
+            return Err(bad_parameter(format!("{label} must not be negative")));
+        }
+    }
+    let tp = params.tp as f64;
+    let fp = params.fp as f64;
+    let fn_count = params.fn_count as f64;
+    let tn = params.tn as f64;
+    let total = tp + fp + fn_count + tn;
+    if total <= 0.0 {
+        return Err(bad_parameter(
+            "the 2x2 table must carry at least one subject",
+        ));
+    }
+    let ratio = |numerator: f64, denominator: f64| -> Option<f64> {
+        (denominator > 0.0).then(|| numerator / denominator)
+    };
+    let sensitivity = ratio(tp, tp + fn_count);
+    let specificity = ratio(tn, tn + fp);
+    let ppv = ratio(tp, tp + fp);
+    let npv = ratio(tn, tn + fn_count);
+    let positive_likelihood_ratio = match (sensitivity, specificity) {
+        (Some(sens), Some(spec)) if spec < 1.0 => Some(sens / (1.0 - spec)),
+        _ => None,
+    };
+    let negative_likelihood_ratio = match (sensitivity, specificity) {
+        (Some(sens), Some(spec)) if spec > 0.0 => Some((1.0 - sens) / spec),
+        _ => None,
+    };
+    Ok(json!({
+        "tp": params.tp,
+        "fp": params.fp,
+        "fn": params.fn_count,
+        "tn": params.tn,
+        "sensitivity": sensitivity,
+        "specificity": specificity,
+        "ppv": ppv,
+        "npv": npv,
+        "positive_likelihood_ratio": positive_likelihood_ratio,
+        "negative_likelihood_ratio": negative_likelihood_ratio,
+        "accuracy": (tp + tn) / total,
+        "prevalence": (tp + fn_count) / total,
+    }))
+}
+
+/// `experiment` — a two-arm comparison (n, mean, sd per arm) to the difference in means, its
+/// standard error, the z statistic, the two-sided p-value and the confidence interval.
+fn run_experiment(parameters: &Value) -> Result<Value, ActionError> {
+    let params: ExperimentParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("experiment parameters: {error}")))?;
+    for (label, arm) in [
+        ("control", &params.control),
+        ("treatment", &params.treatment),
+    ] {
+        if arm.n < 2 {
+            return Err(bad_parameter(format!("{label}.n must be at least 2")));
+        }
+        if !arm.mean.is_finite() || !arm.sd.is_finite() || arm.sd < 0.0 {
+            return Err(bad_parameter(format!(
+                "{label} needs a finite mean and a non-negative finite sd"
+            )));
+        }
+    }
+    let confidence_level = params.confidence_level.unwrap_or(0.95);
+    if !(confidence_level > 0.0 && confidence_level < 1.0) {
+        return Err(bad_parameter(
+            "confidence_level must be between 0 and 1 (exclusive)",
+        ));
+    }
+    let n_c = params.control.n as f64;
+    let n_t = params.treatment.n as f64;
+    let variance = params.treatment.sd * params.treatment.sd / n_t
+        + params.control.sd * params.control.sd / n_c;
+    let standard_error = variance.sqrt();
+    if !standard_error.is_finite() || standard_error <= 0.0 {
+        return Err(bad_parameter(
+            "the standard error is zero: the arms report no variance or sample",
+        ));
+    }
+    let difference = params.treatment.mean - params.control.mean;
+    let statistic = difference / standard_error;
+    let p_value = two_sided_normal_p(statistic);
+    let z = conveyor_scientific::stats::z_critical(confidence_level);
+    Ok(json!({
+        "difference_in_means": difference,
+        "standard_error": standard_error,
+        "statistic": statistic,
+        "p_value": p_value,
+        "confidence_level": confidence_level,
+        "ci_lower": difference - z * standard_error,
+        "ci_upper": difference + z * standard_error,
+        "control_n": params.control.n,
+        "treatment_n": params.treatment.n,
+    }))
+}
+
+/// `decision_tree` — expected cost, expected QALY and the ICER of every strategy against the
+/// first (comparator) strategy.
+fn run_decision_tree(parameters: &Value) -> Result<Value, ActionError> {
+    let params: DecisionTreeParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("decision_tree parameters: {error}")))?;
+    if params.strategies.is_empty() || params.strategies.len() > 20 {
+        return Err(bad_parameter(
+            "strategies must contain between 1 and 20 entries",
+        ));
+    }
+    let mut expected = Vec::with_capacity(params.strategies.len());
+    for strategy in &params.strategies {
+        if strategy.name.trim().is_empty() {
+            return Err(bad_parameter("every strategy carries a name"));
+        }
+        if strategy.branches.is_empty() || strategy.branches.len() > 200 {
+            return Err(bad_parameter(format!(
+                "strategy {:?} needs between 1 and 200 branches",
+                strategy.name
+            )));
+        }
+        let mut probability_sum = 0.0;
+        let mut cost = 0.0;
+        let mut qaly = 0.0;
+        for branch in &strategy.branches {
+            if !branch.probability.is_finite()
+                || branch.probability < 0.0
+                || branch.probability > 1.0
+            {
+                return Err(bad_parameter(format!(
+                    "strategy {:?} has a branch probability outside [0, 1]",
+                    strategy.name
+                )));
+            }
+            if !branch.cost.is_finite() || !branch.qaly.is_finite() {
+                return Err(bad_parameter(format!(
+                    "strategy {:?} has a non-finite cost or QALY",
+                    strategy.name
+                )));
+            }
+            probability_sum += branch.probability;
+            cost += branch.probability * branch.cost;
+            qaly += branch.probability * branch.qaly;
+        }
+        if (probability_sum - 1.0).abs() > 1e-6 {
+            return Err(bad_parameter(format!(
+                "strategy {:?} probabilities sum to {probability_sum}, not 1",
+                strategy.name
+            )));
+        }
+        if !cost.is_finite() || !qaly.is_finite() {
+            return Err(bad_parameter(format!(
+                "strategy {:?} expected cost or QALY is not finite",
+                strategy.name
+            )));
+        }
+        expected.push((strategy.name.trim().to_owned(), cost, qaly));
+    }
+    let (_, base_cost, base_qaly) = &expected[0];
+    let mut strategies = Vec::with_capacity(expected.len());
+    for (name, cost, qaly) in &expected {
+        let incremental_cost = cost - base_cost;
+        let incremental_qaly = qaly - base_qaly;
+        let icer = if incremental_qaly.abs() > 1e-12 {
+            let value = incremental_cost / incremental_qaly;
+            if !value.is_finite() {
+                return Err(bad_parameter(format!(
+                    "strategy {name:?} has a non-finite ICER"
+                )));
+            }
+            Some(value)
+        } else {
+            None
+        };
+        strategies.push(json!({
+            "name": name,
+            "expected_cost": cost,
+            "expected_qaly": qaly,
+            "incremental_cost": incremental_cost,
+            "incremental_qaly": incremental_qaly,
+            "icer": icer,
+        }));
+    }
+    Ok(json!({
+        "comparator": expected[0].0,
+        "strategies": strategies,
+    }))
+}
+
+/// The discounted total cost and QALYs of one cohort Markov model.
+fn markov_model_totals(
+    states: &[String],
+    cycles: i64,
+    initial: &std::collections::BTreeMap<String, f64>,
+    transition: &[Vec<f64>],
+    costs: &std::collections::BTreeMap<String, f64>,
+    utilities: &std::collections::BTreeMap<String, f64>,
+    discount_rate: f64,
+    cycle_length: f64,
+    label: &str,
+) -> Result<(f64, f64), ActionError> {
+    let n = states.len();
+    if transition.len() != n || transition.iter().any(|row| row.len() != n) {
+        return Err(bad_parameter(format!(
+            "{label}: transition must be a {n}x{n} matrix"
+        )));
+    }
+    for row in transition {
+        let mut sum = 0.0;
+        for value in row {
+            if !value.is_finite() || *value < 0.0 || *value > 1.0 {
+                return Err(bad_parameter(format!(
+                    "{label}: transition probabilities must be in [0, 1]"
+                )));
+            }
+            sum += value;
+        }
+        if (sum - 1.0).abs() > 1e-6 {
+            return Err(bad_parameter(format!(
+                "{label}: a transition row sums to {sum}, not 1"
+            )));
+        }
+    }
+    let mut initial_sum = 0.0;
+    let mut vector = Vec::with_capacity(n);
+    let mut state_costs = Vec::with_capacity(n);
+    let mut state_utilities = Vec::with_capacity(n);
+    for state in states {
+        let weight = initial.get(state).copied().unwrap_or(0.0);
+        if !weight.is_finite() || weight < 0.0 {
+            return Err(bad_parameter(format!(
+                "{label}: initial weight for {state:?} must be non-negative and finite"
+            )));
+        }
+        let cost = *costs
+            .get(state)
+            .ok_or_else(|| bad_parameter(format!("{label}: costs names no value for {state:?}")))?;
+        if !cost.is_finite() {
+            return Err(bad_parameter(format!(
+                "{label}: cost for {state:?} must be finite"
+            )));
+        }
+        let utility = *utilities.get(state).ok_or_else(|| {
+            bad_parameter(format!("{label}: utilities names no value for {state:?}"))
+        })?;
+        if !utility.is_finite() {
+            return Err(bad_parameter(format!(
+                "{label}: utility for {state:?} must be finite"
+            )));
+        }
+        initial_sum += weight;
+        vector.push(weight);
+        state_costs.push(cost);
+        state_utilities.push(utility);
+    }
+    if initial_sum <= 0.0 {
+        return Err(bad_parameter(format!(
+            "{label}: initial weights must sum to a positive cohort"
+        )));
+    }
+    if (initial_sum - 1.0).abs() > 1e-6 {
+        for weight in &mut vector {
+            *weight /= initial_sum;
+        }
+    }
+    let mut total_cost = 0.0;
+    let mut total_qaly = 0.0;
+    for cycle in 0..cycles {
+        let factor = 1.0 / (1.0 + discount_rate).powf(cycle as f64 * cycle_length);
+        let cycle_cost: f64 = (0..n).map(|i| vector[i] * state_costs[i]).sum();
+        let cycle_qaly: f64 = (0..n).map(|i| vector[i] * state_utilities[i]).sum();
+        total_cost += cycle_cost * cycle_length * factor;
+        total_qaly += cycle_qaly * cycle_length * factor;
+        let mut next = vec![0.0; n];
+        for (i, row) in transition.iter().enumerate() {
+            let mass = vector[i];
+            if mass == 0.0 {
+                continue;
+            }
+            for (j, probability) in row.iter().enumerate() {
+                next[j] += mass * probability;
+            }
+        }
+        vector = next;
+    }
+    if !total_cost.is_finite() || !total_qaly.is_finite() {
+        return Err(bad_parameter(format!(
+            "{label}: total cost or QALY is not finite"
+        )));
+    }
+    Ok((total_cost, total_qaly))
+}
+
+/// `markov_cohort` — a cohort Markov model (and, optionally, its comparator) to the discounted
+/// total cost and QALYs; with a comparator, the incremental figures and the ICER.
+fn run_markov_cohort(parameters: &Value) -> Result<Value, ActionError> {
+    let params: MarkovCohortParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("markov_cohort parameters: {error}")))?;
+    if params.states.is_empty() || params.states.len() > 50 {
+        return Err(bad_parameter(
+            "states must contain between 1 and 50 entries",
+        ));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for state in &params.states {
+        if state.trim().is_empty() || !seen.insert(state.as_str()) {
+            return Err(bad_parameter("states must be non-empty and distinct"));
+        }
+    }
+    if !(1..=200).contains(&params.cycles) {
+        return Err(bad_parameter("cycles must be between 1 and 200"));
+    }
+    let discount_rate = params.discount_rate.unwrap_or(0.0);
+    if !discount_rate.is_finite() || !(0.0..1.0).contains(&discount_rate) {
+        return Err(bad_parameter("discount_rate must be in [0, 1)"));
+    }
+    let cycle_length = params.cycle_length.unwrap_or(1.0);
+    if !cycle_length.is_finite() || cycle_length <= 0.0 || cycle_length > 1000.0 {
+        return Err(bad_parameter(
+            "cycle_length must be a positive finite number at most 1000",
+        ));
+    }
+    let (total_cost, total_qaly) = markov_model_totals(
+        &params.states,
+        params.cycles,
+        &params.initial,
+        &params.transition,
+        &params.costs,
+        &params.utilities,
+        discount_rate,
+        cycle_length,
+        "model",
+    )?;
+    let mut out = json!({
+        "total_cost": total_cost,
+        "total_qaly": total_qaly,
+        "cycles": params.cycles,
+        "discount_rate": discount_rate,
+        "cycle_length": cycle_length,
+    });
+    if let Some(comparator) = &params.comparator {
+        let initial = comparator.initial.as_ref().unwrap_or(&params.initial);
+        let (comparator_cost, comparator_qaly) = markov_model_totals(
+            &params.states,
+            params.cycles,
+            initial,
+            &comparator.transition,
+            &comparator.costs,
+            &comparator.utilities,
+            discount_rate,
+            cycle_length,
+            "comparator",
+        )?;
+        let incremental_cost = total_cost - comparator_cost;
+        let incremental_qaly = total_qaly - comparator_qaly;
+        let icer = if incremental_qaly.abs() > 1e-12 {
+            Some(incremental_cost / incremental_qaly)
+        } else {
+            None
+        };
+        out["comparator_total_cost"] = json!(comparator_cost);
+        out["comparator_total_qaly"] = json!(comparator_qaly);
+        out["incremental_cost"] = json!(incremental_cost);
+        out["incremental_qaly"] = json!(incremental_qaly);
+        out["icer"] = json!(icer);
+    }
+    Ok(out)
+}
+
 /// Run one statistics method in-process through the `conveyor_scientific::stats` library. The
 /// result is deterministic: it carries no timing or other wall-clock field.
 fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, ActionError> {
@@ -5894,6 +6407,10 @@ fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, Actio
                 "intercept": result.intercept,
             }))
         }
+        "diagnostic_accuracy" => run_diagnostic_accuracy(parameters),
+        "decision_tree" => run_decision_tree(parameters),
+        "markov_cohort" => run_markov_cohort(parameters),
+        "experiment" => run_experiment(parameters),
         _ => Err(ActionError::internal()),
     }
 }
@@ -5999,6 +6516,17 @@ async fn research_analysis_spec(
             "at most 500 inputs per spec",
         ));
     }
+    // A pinned profile's enabled_methods restrict the analysis methods: a project pinned to a
+    // profile that enables particular engines refuses a method outside that list.
+    if let Some(definition) =
+        pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?
+    {
+        if let Err(detail) =
+            store::research_profile::check_enabled_method(&definition, &input.method)
+        {
+            return Err(invalid("method", "invalid_value", detail));
+        }
+    }
     let default = store::research_analysis::default_tolerance(&input.method);
     let failure = input.tolerance.as_ref().and_then(|tolerance| {
         match (tolerance.relative, tolerance.absolute) {
@@ -6084,7 +6612,13 @@ async fn research_analysis_run(
     let parameters_hash = conveyor_domain::compare::content_hash(&spec.parameters);
     let (executor_kind, engine, engine_version, seed, tools, result, invocation_ids) =
         match spec.method.as_str() {
-            "meta_analysis" | "confidence_interval" | "trend" => {
+            "meta_analysis"
+            | "confidence_interval"
+            | "trend"
+            | "diagnostic_accuracy"
+            | "decision_tree"
+            | "markov_cohort"
+            | "experiment" => {
                 let result = run_in_process_stats(&spec.method, &spec.parameters)?;
                 let seed = (spec.method == "confidence_interval").then_some(42_i64);
                 (
@@ -6237,6 +6771,13 @@ async fn research_analysis_get(
         ));
     }
     let limit = input.limit.unwrap_or(20);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
     if let Some(run_id) = input.run_id {
         let run = store::research_analysis::run_get_tx(&mut *tx, ctx.tenant, run_id)
             .await
@@ -7064,6 +7605,22 @@ async fn research_output_get(
         });
     }
     let limit = input.limit.unwrap_or(20);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    if let Some(status) = input.status.as_deref() {
+        if !matches!(status, "prepared" | "compiled" | "published") {
+            return Err(invalid(
+                "status",
+                "invalid_value",
+                "status is prepared, compiled or published",
+            ));
+        }
+    }
     let rows = store::research_output::output_list_tx(
         &mut *tx,
         ctx.tenant,
@@ -7212,7 +7769,7 @@ pub struct MappingListOut {
     pub mappings: Vec<MappingOut>,
 }
 
-fn mapping_view(row: &store::research_mapping::ResearchMappingViewRow) -> MappingOut {
+fn mapping_view(row: &store::research_terminology_mapping::ResearchMappingViewRow) -> MappingOut {
     MappingOut {
         id: row.id,
         project_id: row.project_id,
@@ -7238,10 +7795,10 @@ fn mapping_view(row: &store::research_mapping::ResearchMappingViewRow) -> Mappin
 }
 
 fn mapping_error(
-    error: store::research_mapping::ResearchMappingStoreError,
+    error: store::research_terminology_mapping::ResearchMappingStoreError,
     action: &str,
 ) -> ActionError {
-    use store::research_mapping::ResearchMappingStoreError as E;
+    use store::research_terminology_mapping::ResearchMappingStoreError as E;
     match error {
         E::Database(error) => store_error(error, action),
         E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
@@ -7295,13 +7852,13 @@ async fn research_mapping_propose(
         ));
     }
     let relation = input.relation.trim();
-    if !store::research_mapping::MAPPING_RELATIONS.contains(&relation) {
+    if !store::research_terminology_mapping::MAPPING_RELATIONS.contains(&relation) {
         return Err(invalid(
             "relation",
             "invalid_value",
             format!(
                 "relation is one of {}",
-                store::research_mapping::MAPPING_RELATIONS.join(", ")
+                store::research_terminology_mapping::MAPPING_RELATIONS.join(", ")
             ),
         ));
     }
@@ -7320,10 +7877,10 @@ async fn research_mapping_propose(
         )
     })?;
     let meta = json_object_or_empty(input.meta, "meta")?;
-    let (claim, row) = store::research_mapping::mapping_propose_tx(
+    let (claim, row) = store::research_terminology_mapping::mapping_propose_tx(
         &mut *tx,
         ctx.tenant,
-        &store::research_mapping::NewResearchMapping {
+        &store::research_terminology_mapping::NewResearchMapping {
             project_id,
             protocol_version_id: input.protocol_version_id,
             statement: statement.to_owned(),
@@ -7347,7 +7904,7 @@ async fn research_mapping_propose(
     )
     .await
     .map_err(|error| mapping_error(error, action))?;
-    let view = store::research_mapping::ResearchMappingViewRow {
+    let view = store::research_terminology_mapping::ResearchMappingViewRow {
         id: row.id,
         project_id: row.project_id,
         claim_id: row.claim_id,
@@ -7394,10 +7951,13 @@ async fn research_mapping_accept(
     input: MappingAcceptIn,
 ) -> Result<GateOut, ActionError> {
     let action = "research.mapping_accept";
-    let claim_id =
-        store::research_mapping::mapping_claim_id_tx(&mut *tx, ctx.tenant, input.mapping_id)
-            .await
-            .map_err(|error| mapping_error(error, action))?;
+    let claim_id = store::research_terminology_mapping::mapping_claim_id_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.mapping_id,
+    )
+    .await
+    .map_err(|error| mapping_error(error, action))?;
     open_claim_accept_gate_tx(&mut *tx, &ctx, claim_id, action).await
 }
 
@@ -7427,7 +7987,7 @@ async fn research_mapping_list(
             "limit is between 1 and 200",
         ));
     }
-    let rows = store::research_mapping::mapping_list_tx(
+    let rows = store::research_terminology_mapping::mapping_list_tx(
         &mut *tx,
         ctx.tenant,
         input.project_id,
@@ -7474,8 +8034,8 @@ enum ToolInvoke {
     NotFound(String),
     /// The backend is unconfigured or unreachable (`503` / `unconfigured`).
     Unavailable(String),
-    /// The action refused for another reason.
-    Failed(String),
+    /// The action refused with a non-2xx status (`status` is the action error's HTTP status).
+    Failed { status: u16, reason: String },
 }
 
 /// Invoke one registered action through the engine on the serving pool (the R5 pattern).
@@ -7530,19 +8090,22 @@ async fn invoke_tool_action(
                     "{reason} found nothing ({code})"
                 )))
             } else {
-                Ok(ToolInvoke::Failed(format!(
-                    "{reason} refused the call with status {} ({code})",
-                    outcome.status
-                )))
+                Ok(ToolInvoke::Failed {
+                    status: outcome.status,
+                    reason: format!(
+                        "{reason} refused the call with status {} ({code})",
+                        outcome.status
+                    ),
+                })
             }
         }
         Err(error) if error.status == 503 || error.code == "unconfigured" => Ok(
             ToolInvoke::Unavailable(format!("{reason} is not configured ({})", error.code)),
         ),
-        Err(error) => Ok(ToolInvoke::Failed(format!(
-            "{reason} failed ({})",
-            error.code
-        ))),
+        Err(error) => Ok(ToolInvoke::Failed {
+            status: error.status,
+            reason: format!("{reason} failed ({})", error.code),
+        }),
     }
 }
 
@@ -7925,7 +8488,7 @@ async fn research_source_resolve(
                     identifier: input.identifier.trim().to_owned(),
                 });
             }
-            ToolInvoke::Failed(reason) => {
+            ToolInvoke::Failed { reason, .. } => {
                 return Ok(SourceResolveOut::Unavailable { reason });
             }
         };
@@ -8063,7 +8626,7 @@ async fn research_source_capture(
     .await?
     {
         ToolInvoke::Ok(output) => output,
-        ToolInvoke::Unavailable(reason) | ToolInvoke::Failed(reason) => {
+        ToolInvoke::Unavailable(reason) | ToolInvoke::Failed { reason, .. } => {
             return Ok(SourceCaptureOut::Unavailable { reason });
         }
         ToolInvoke::NotFound(reason) => {
@@ -8245,7 +8808,7 @@ async fn research_citation_verify(
                 reason,
             });
         }
-        ToolInvoke::Failed(reason) => {
+        ToolInvoke::Failed { reason, .. } => {
             return Ok(CitationVerifyOut::Unavailable { reason });
         }
     };
@@ -8560,7 +9123,7 @@ async fn inference_draft(
             ToolInvoke::Unavailable(reason) => {
                 return Err(ActionError::new(503, "inference_unavailable", reason));
             }
-            ToolInvoke::NotFound(reason) | ToolInvoke::Failed(reason) => {
+            ToolInvoke::NotFound(reason) | ToolInvoke::Failed { reason, .. } => {
                 return Err(ActionError::new(502, "inference_failed", reason));
             }
         };
@@ -8636,6 +9199,8 @@ async fn research_extract_propose(
         return Err(invalid("schema_key", "required", "must not be empty"));
     }
     let generated = input.generate.unwrap_or(false);
+    let pinned_definition =
+        pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?;
     let (fields, spans, method, model, prompt_version, input_hash) = if generated {
         let document = store::document::get_document_tx(&mut *tx, ctx.tenant, input.document_id)
             .await
@@ -8650,8 +9215,15 @@ async fn research_extract_propose(
                       with one JSON object: {\"fields\": { ... }, \"spans\": [ ... ]}. A span is \
                       an object naming where in the document a field was found. Never claim the \
                       proposal is accepted; it is a draft.";
+        let schema_line = pinned_definition
+            .as_ref()
+            .and_then(|definition| {
+                store::research_profile::extraction_schema_summary(definition, &schema_key)
+            })
+            .map(|summary| format!("extraction schema fields: {summary}\n"))
+            .unwrap_or_default();
         let user = format!(
-            "schema_key: {schema_key}\ndocument_id: {}\ndocument_title: {}\ndocument_sha256: {}\ninstruction: {}\n\ndocument:\n{}",
+            "schema_key: {schema_key}\n{schema_line}document_id: {}\ndocument_title: {}\ndocument_sha256: {}\ninstruction: {}\n\ndocument:\n{}",
             document.id,
             document.title,
             document.content_hash.as_deref().unwrap_or(""),
@@ -8731,6 +9303,13 @@ async fn research_extract_propose(
             canonical_sha256(&canonical),
         )
     };
+    if let Some(definition) = &pinned_definition {
+        if let Err(detail) =
+            store::research_profile::validate_extraction_fields(definition, &schema_key, &fields)
+        {
+            return Err(invalid("fields", "invalid_value", detail));
+        }
+    }
     let row = store::research_tooling::extraction_proposal_create_tx(
         &mut *tx,
         ctx.tenant,
@@ -8875,6 +9454,15 @@ async fn research_appraise_draft(
             "framework is rob, grade, agree or applicability",
         ));
     }
+    let pinned_definition =
+        pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?;
+    if let Some(definition) = &pinned_definition {
+        if let Err(detail) =
+            store::research_profile::check_appraisal_framework(definition, &framework)
+        {
+            return Err(invalid("framework", "invalid_value", detail));
+        }
+    }
     let generated = input.generate.unwrap_or(false);
     let (judgements, rationale, method, model, prompt_version) = if generated {
         let target_body = match target_kind.as_str() {
@@ -8924,8 +9512,15 @@ async fn research_appraise_draft(
         let system = "You draft a research appraisal for a human to review. Answer with one \
                       JSON object: {\"judgements\": { ... }, \"rationale\": \"...\"}. Never claim \
                       the appraisal is accepted; it is a draft.";
+        let schema_line = pinned_definition
+            .as_ref()
+            .and_then(|definition| {
+                store::research_profile::appraisal_schema_summary(definition, &framework)
+            })
+            .map(|summary| format!("appraisal schema fields: {summary}\n"))
+            .unwrap_or_default();
         let user = format!(
-            "framework: {framework}\ntarget_kind: {target_kind}\ntarget_id: {}\ninstruction: {}\n\ntarget:\n{}",
+            "framework: {framework}\n{schema_line}target_kind: {target_kind}\ntarget_id: {}\ninstruction: {}\n\ntarget:\n{}",
             input.target_id,
             instruction,
             truncate_for_prompt(&target_body, 12000),
@@ -8981,6 +9576,15 @@ async fn research_appraise_draft(
             String::new(),
         )
     };
+    if let Some(definition) = &pinned_definition {
+        if let Err(detail) = store::research_profile::validate_appraisal_judgements(
+            definition,
+            &framework,
+            &judgements,
+        ) {
+            return Err(invalid("judgements", "invalid_value", detail));
+        }
+    }
     let row = store::research_tooling::appraisal_draft_create_tx(
         &mut *tx,
         ctx.tenant,
@@ -9554,7 +10158,7 @@ async fn research_export_verify(
     })
 }
 
-// ── R12: evidence-review compat gaps (0249) — stages, snapshots, dedupe runs, object revise ─
+// ── R12: evidence-review compat gaps (0257) — stages, snapshots, dedupe runs, object revise ─
 
 /// `research.screen_stages` input — the screening stage resource of one protocol version.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -10246,10 +10850,13 @@ async fn research_pack_list(
 // R13-B — search execution loop
 // ═════════════════════════════════════════════════════════════════════════════════════════
 
-/// The most queries one search run executes.
-const SEARCH_RUN_MAX_QUERIES: usize = 50;
+/// The most queries one search run executes (kept small so a run stays within the handler's
+/// timeout budget when discovery is slow).
+const SEARCH_RUN_MAX_QUERIES: usize = 25;
 /// The most new `research_source` rows one search run registers.
 const SEARCH_RUN_MAX_REGISTRATIONS: usize = 100;
+/// The most candidates stored per query summary (a longer answer is truncated and flagged).
+const SEARCH_RUN_MAX_CANDIDATES: usize = 200;
 
 // ── R13-B views ───────────────────────────────────────────────────────────────────────────
 
@@ -10439,6 +11046,13 @@ fn parse_strategy_queries(value: &Value) -> Result<Vec<StrategyQuery>, ActionErr
                 };
                 let sources = match map.get("sources") {
                     Some(Value::Array(items)) => {
+                        if items.is_empty() || items.len() > 20 {
+                            return Err(invalid(
+                                "sources",
+                                "invalid_value",
+                                "a query sources field names between 1 and 20 adapters",
+                            ));
+                        }
                         let mut names = Vec::new();
                         for entry in items {
                             let Some(name) = entry
@@ -10484,18 +11098,27 @@ fn parse_strategy_queries(value: &Value) -> Result<Vec<StrategyQuery>, ActionErr
 
 /// One parsed identifier of a work returned by `discovery.search`.
 struct WorkIdentifier {
-    kind: &'static str,
+    /// The `research_source.meta` key (`doi | pmid | arxiv | openalex | s2`).
+    lookup_key: &'static str,
+    /// The normalised identifier value.
     value: String,
+    /// The canonical identifier spelling recorded as `meta.identifier`.
     lookup_id: String,
 }
 
-fn discovery_work_identifier(work: &Value) -> Option<WorkIdentifier> {
-    let external = work.get("external_ids");
-    if let Some(external) = external.and_then(Value::as_object) {
-        for (key, kind, prefix) in [
-            ("doi", "doi", "doi:"),
-            ("pmid", "pmid", "pmid:"),
-            ("arxiv", "arxiv", "arxiv:"),
+/// Every identifier of a `discovery.search` work, preferred first: the DOI, PMID, arXiv id,
+/// OpenAlex id and Semantic Scholar id from `external_ids`, else the canonical work id
+/// (`<scheme>:<value>`). A source-native id is not comparable across sources and is not
+/// returned.
+fn discovery_work_identifiers(work: &Value) -> Vec<WorkIdentifier> {
+    let mut out = Vec::new();
+    if let Some(external) = work.get("external_ids").and_then(Value::as_object) {
+        for (key, prefix) in [
+            ("doi", "doi:"),
+            ("pmid", "pmid:"),
+            ("arxiv", "arxiv:"),
+            ("openalex", "openalex:"),
+            ("s2", "s2:"),
         ] {
             if let Some(value) = external
                 .get(key)
@@ -10503,26 +11126,54 @@ fn discovery_work_identifier(work: &Value) -> Option<WorkIdentifier> {
                 .map(str::trim)
                 .filter(|value| !value.is_empty())
             {
-                return Some(WorkIdentifier {
-                    kind,
+                out.push(WorkIdentifier {
+                    lookup_key: key,
                     value: value.to_lowercase(),
                     lookup_id: format!("{prefix}{value}").to_lowercase(),
                 });
             }
         }
     }
-    if let Some(id) = work.get("id").and_then(Value::as_str).map(str::trim)
-        && !id.is_empty()
-        && let Some(parsed) = parse_research_identifier(id)
-        && parsed.kind != "url"
+    if out.is_empty()
+        && let Some(id) = work
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
     {
-        return Some(WorkIdentifier {
-            kind: parsed.kind,
-            value: parsed.value,
-            lookup_id: parsed.lookup_id,
-        });
+        let lower = id.to_lowercase();
+        for (prefix, lookup_key) in [
+            ("doi:", "doi"),
+            ("pmid:", "pmid"),
+            ("arxiv:", "arxiv"),
+            ("openalex:", "openalex"),
+            ("s2:", "s2"),
+        ] {
+            if let Some(value) = lower
+                .strip_prefix(prefix)
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+            {
+                out.push(WorkIdentifier {
+                    lookup_key,
+                    value: value.to_owned(),
+                    lookup_id: lower.clone(),
+                });
+                break;
+            }
+        }
+        if out.is_empty()
+            && let Some(parsed) = parse_research_identifier(id)
+            && parsed.kind != "url"
+        {
+            out.push(WorkIdentifier {
+                lookup_key: parsed.kind,
+                value: parsed.value,
+                lookup_id: parsed.lookup_id,
+            });
+        }
     }
-    None
+    out
 }
 
 fn discovery_work_authors(work: &Value) -> Value {
@@ -10555,10 +11206,10 @@ fn discovery_work_year(work: &Value) -> Option<i32> {
 }
 
 fn discovery_work_kind(identifier: &WorkIdentifier) -> &'static str {
-    match identifier.kind {
-        "arxiv" => "preprint",
-        "url" => "web_page",
-        _ => "journal_article",
+    if identifier.lookup_key == "arxiv" {
+        "preprint"
+    } else {
+        "journal_article"
     }
 }
 
@@ -10590,7 +11241,7 @@ async fn research_search_run(
             "limit is between 1 and 100",
         ));
     }
-    let global_sources = match input.sources {
+    let explicit_sources = match input.sources {
         Some(sources) => {
             if sources.is_empty() || sources.len() > 20 {
                 return Err(invalid(
@@ -10621,6 +11272,30 @@ async fn research_search_run(
         store::research_tooling::search_strategy_get_tx(&mut *tx, ctx.tenant, input.strategy_id)
             .await
             .map_err(|error| tooling_error(error, action))?;
+    // The strategy recorded is the strategy that runs: when the caller names no adapters, the
+    // recorded databases restrict the search (capped at the discovery adapter limit).
+    let global_sources = match explicit_sources {
+        Some(sources) => Some(sources),
+        None => {
+            let names: Vec<String> = strategy
+                .databases
+                .as_array()
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|item| {
+                            item.as_str()
+                                .map(str::trim)
+                                .filter(|name| !name.is_empty())
+                                .map(str::to_owned)
+                        })
+                        .take(20)
+                        .collect()
+                })
+                .unwrap_or_default();
+            (!names.is_empty()).then_some(names)
+        }
+    };
     let queries = parse_strategy_queries(&strategy.queries)?;
     let year_min = strategy
         .date_from
@@ -10658,11 +11333,16 @@ async fn research_search_run(
         .await?
         {
             ToolInvoke::Ok(output) => output,
+            // A 4xx refusal from discovery (an unknown adapter name, a bad year range) is the
+            // caller's input, not a backend outage.
+            ToolInvoke::Failed { status, reason } if (400..500).contains(&status) => {
+                return Err(ActionError::new(422, "discovery_refused", reason));
+            }
             // An unreachable, unconfigured or failing discovery backend is a typed
             // unavailable, never an empty success: nothing is recorded and no source registered.
             ToolInvoke::Unavailable(reason)
             | ToolInvoke::NotFound(reason)
-            | ToolInvoke::Failed(reason) => {
+            | ToolInvoke::Failed { reason, .. } => {
                 return Err(ActionError::new(503, "discovery_unavailable", reason));
             }
         };
@@ -10693,7 +11373,8 @@ async fn research_search_run(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .unwrap_or("");
-            let Some(identifier) = discovery_work_identifier(work) else {
+            let identifiers = discovery_work_identifiers(work);
+            let Some(identifier) = identifiers.first() else {
                 candidates.push(json!({
                     "identifier": work.get("id").cloned().unwrap_or(Value::Null),
                     "title": title,
@@ -10706,23 +11387,36 @@ async fn research_search_run(
             };
             let mut source_id: Option<Uuid> = None;
             let mut deduped = false;
-            if let Some(existing) = store::research_source::source_find_by_identifier_tx(
-                &mut *tx,
-                ctx.tenant,
-                identifier.kind,
-                &identifier.value,
-            )
-            .await
-            .map_err(|error| source_error(error, action))?
-            {
-                source_id = Some(existing.id);
-                deduped = true;
-            } else if register_sources
+            // Deduplicate against every identifier the work carries, not only the preferred one:
+            // a work first registered from a pmid-only result is still the same source when a
+            // later search returns it with a doi.
+            for candidate_identifier in &identifiers {
+                if let Some(existing) = store::research_source::source_find_by_identifier_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    candidate_identifier.lookup_key,
+                    &candidate_identifier.value,
+                )
+                .await
+                .map_err(|error| source_error(error, action))?
+                {
+                    source_id = Some(existing.id);
+                    deduped = true;
+                    break;
+                }
+            }
+            if source_id.is_none()
+                && register_sources
                 && !title.is_empty()
                 && new_registrations < SEARCH_RUN_MAX_REGISTRATIONS
             {
                 let mut meta = serde_json::Map::new();
-                meta.insert(identifier.kind.to_owned(), json!(identifier.value));
+                for candidate_identifier in &identifiers {
+                    meta.insert(
+                        candidate_identifier.lookup_key.to_owned(),
+                        json!(candidate_identifier.value),
+                    );
+                }
                 meta.insert("identifier".to_owned(), json!(identifier.lookup_id));
                 if let Some(identifiers) = work
                     .get("external_ids")
@@ -10741,7 +11435,7 @@ async fn research_search_run(
                     &mut *tx,
                     ctx.tenant,
                     &NewResearchSource {
-                        kind: discovery_work_kind(&identifier).to_owned(),
+                        kind: discovery_work_kind(identifier).to_owned(),
                         title: title.to_owned(),
                         authors: discovery_work_authors(work),
                         year: discovery_work_year(work),
@@ -10775,6 +11469,10 @@ async fn research_search_run(
             }));
         }
         total_hits += works.len() as i64;
+        let candidates_truncated = candidates.len() > SEARCH_RUN_MAX_CANDIDATES;
+        if candidates_truncated {
+            candidates.truncate(SEARCH_RUN_MAX_CANDIDATES);
+        }
         query_results.push(json!({
             "query": query.text,
             "hit_count": works.len(),
@@ -10782,6 +11480,7 @@ async fn research_search_run(
             "sources_queried": sources_queried,
             "sources_failed": sources_failed,
             "candidates": candidates,
+            "candidates_truncated": candidates_truncated,
             "source_ids": query_source_ids,
         }));
     }

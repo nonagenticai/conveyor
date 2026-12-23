@@ -1558,3 +1558,39 @@ async fn research_screening_tables_force_rls() {
         "a screening assignment is invisible across tenants: {hidden:?}"
     );
 }
+
+/// R13 audit — the database CHECK refuses an active auto-exclusion policy that carries an
+/// empty required field, even for a direct write that skips the store validation.
+#[tokio::test]
+async fn the_database_refuses_an_active_policy_with_an_empty_required_field() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-screening-policy-check").await;
+    let refused = sqlx::query(
+        "INSERT INTO research_screening_policy
+             (tenant_id, status, validation_set, error_thresholds, monitoring,
+              verification_policy, reversible_audit, activated_at)
+         VALUES ($1, 'active', '{}'::jsonb, '{\"max\": 0.1}'::jsonb, '{\"on\": true}'::jsonb,
+                 '{\"verify\": true}'::jsonb, true, now())",
+    )
+    .bind(seeded.tenant)
+    .execute(&db.super_pool)
+    .await;
+    assert!(
+        refused.is_err(),
+        "an active policy with an empty validation_set is refused by the CHECK: {refused:?}"
+    );
+    let complete = sqlx::query(
+        "INSERT INTO research_screening_policy
+             (tenant_id, status, validation_set, error_thresholds, monitoring,
+              verification_policy, reversible_audit, activated_at)
+         VALUES ($1, 'active', '{\"set_id\": \"v1\"}'::jsonb, '{\"max\": 0.1}'::jsonb,
+                 '{\"on\": true}'::jsonb, '{\"verify\": true}'::jsonb, true, now())",
+    )
+    .bind(seeded.tenant)
+    .execute(&db.super_pool)
+    .await;
+    assert!(
+        complete.is_ok(),
+        "a complete active policy is admitted: {complete:?}"
+    );
+}

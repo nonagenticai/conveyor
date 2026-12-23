@@ -267,3 +267,59 @@ async fn an_unknown_research_consumer_is_refused() {
         "no research project is created for an unknown consumer"
     );
 }
+
+/// R13.1/R13.4 — activating a consumer installs the capability packs its profile enables,
+/// once: a second activation installs nothing and the installed set equals `enabled_packs`.
+#[tokio::test]
+async fn activation_installs_the_enabled_packs_once() {
+    for key in RESEARCH_CONSUMERS {
+        let spec = research_consumer_spec(key).expect("consumer spec");
+        let slug = format!("research-activation-packs-{key}");
+        let db = support::TestDb::fresh().await;
+        let seeded = support::seed_tenant(&db.super_pool, &slug).await;
+        member(&db, seeded.tenant, seeded.user).await;
+        let tenant = tenant_of(&seeded);
+
+        let profile_spec =
+            conveyor_store::seed_organisation::research_profile_seed_spec(spec.profile_key)
+                .expect("profile seed spec");
+        let enabled = conveyor_store::research_pack::enabled_pack_keys(&profile_spec.definition);
+        assert!(
+            !enabled.is_empty(),
+            "{key}: the profile enables capability packs"
+        );
+
+        let first = seed_research_activation(&db.super_pool, &slug, key)
+            .await
+            .expect("first activation");
+        assert_eq!(
+            first.packs_installed as usize,
+            enabled.len(),
+            "{key}: every enabled pack is installed on the first activation"
+        );
+        let second = seed_research_activation(&db.super_pool, &slug, key)
+            .await
+            .expect("second activation");
+        assert_eq!(
+            second.packs_installed, 0,
+            "{key}: the second run installs nothing"
+        );
+
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let mut installed: Vec<String> =
+            conveyor_store::research_pack::pack_list_tx(&mut tx, tenant)
+                .await
+                .expect("list packs")
+                .into_iter()
+                .map(|row| row.key().to_owned())
+                .collect();
+        tx.commit().await.expect("commit");
+        installed.sort();
+        let mut want = enabled.clone();
+        want.sort();
+        assert_eq!(
+            installed, want,
+            "{key}: installed packs equal enabled_packs"
+        );
+    }
+}

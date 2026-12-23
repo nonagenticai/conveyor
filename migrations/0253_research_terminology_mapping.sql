@@ -1,4 +1,4 @@
--- 0253_research_mapping.sql — R7 of the research capability: the legal research profile's
+-- 0253_research_terminology_mapping.sql — R7 of the research capability: the legal research profile's
 -- terminology mapping (docs/plans/research-capability/README.md §4.3 item 10; PLAN.md § R7;
 -- tracking issue #3423).
 --

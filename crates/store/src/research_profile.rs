@@ -471,3 +471,220 @@ pub async fn profile_pin_get_tx(
     .await?;
     Ok(row)
 }
+
+// ── R13-D: the profile's declared schemas (extraction, appraisal) ─────────────────────────
+
+/// The closed profile field-type vocabulary of a schema field declaration.
+pub const PROFILE_FIELD_TYPES: [&str; 5] = ["string", "number", "boolean", "array", "object"];
+
+/// Validate one object of fields against a declared schema
+/// (`{"fields": {name: {"type": "...", "required": bool}}, "additional": bool}`).
+///
+/// Every declared field's type is validated even when the field is absent, a missing `fields`
+/// map is treated as declaring no fields (so `additional: false` refuses every field), and a
+/// malformed schema is refused rather than trusted.
+fn validate_schema_fields(schema: &Value, fields: &Value, context: &str) -> Result<(), String> {
+    let empty = serde_json::Map::new();
+    let field_map = match schema.get("fields") {
+        Some(Value::Object(map)) => map,
+        Some(_) => return Err(format!("{context}: schema fields is not an object")),
+        None => &empty,
+    };
+    let Some(fields) = fields.as_object() else {
+        return Err(format!("{context}: fields must be a JSON object"));
+    };
+    for (name, spec) in field_map {
+        let required = spec
+            .get("required")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let expected_type = match spec.get("type") {
+            Some(Value::String(expected_type)) => Some(expected_type.as_str()),
+            Some(_) => {
+                return Err(format!(
+                    "{context}: field {name:?} declares a non-string type"
+                ));
+            }
+            None => None,
+        };
+        if let Some(expected_type) = expected_type {
+            if !PROFILE_FIELD_TYPES.contains(&expected_type) {
+                return Err(format!(
+                    "{context}: field {name:?} declares unknown type {expected_type:?}"
+                ));
+            }
+        }
+        match fields.get(name) {
+            None | Some(Value::Null) => {
+                if required {
+                    return Err(format!("{context}: field {name:?} is required"));
+                }
+            }
+            Some(value) => {
+                if let Some(expected_type) = expected_type {
+                    let matches = match expected_type {
+                        "string" => value.is_string(),
+                        "number" => value.is_number(),
+                        "boolean" => value.is_boolean(),
+                        "array" => value.is_array(),
+                        "object" => value.is_object(),
+                        _ => false,
+                    };
+                    if !matches {
+                        return Err(format!(
+                            "{context}: field {name:?} must be a {expected_type}, got {value}"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    if schema.get("additional").and_then(Value::as_bool) == Some(false) {
+        for name in fields.keys() {
+            if !field_map.contains_key(name) {
+                return Err(format!("{context}: field {name:?} is not declared"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A short human/model-readable description of one declared schema (`name (type, required)`).
+fn schema_summary(schema: &Value) -> Option<String> {
+    let field_map = schema.get("fields").and_then(Value::as_object)?;
+    let mut parts = Vec::with_capacity(field_map.len());
+    for (name, spec) in field_map {
+        let expected_type = spec.get("type").and_then(Value::as_str).unwrap_or("any");
+        let required = spec
+            .get("required")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        parts.push(format!(
+            "{name} ({expected_type}, {})",
+            if required { "required" } else { "optional" }
+        ));
+    }
+    let mut summary = parts.join(", ");
+    if schema.get("additional").and_then(Value::as_bool) == Some(false) {
+        summary.push_str("; no other fields");
+    }
+    Some(summary)
+}
+
+/// The summary of the extraction schema a pinned profile declares for `schema_key`, when one
+/// exists (used to tell a drafting model the fields it must answer).
+pub fn extraction_schema_summary(definition: &Value, schema_key: &str) -> Option<String> {
+    let schema = definition
+        .get("extraction")?
+        .get("schemas")?
+        .get(schema_key)?;
+    schema_summary(schema)
+}
+
+/// The summary of the appraisal schema a pinned profile declares for `framework`, when one
+/// exists.
+pub fn appraisal_schema_summary(definition: &Value, framework: &str) -> Option<String> {
+    let schema = definition
+        .get("appraisal")?
+        .get("schemas")?
+        .get(framework)?;
+    schema_summary(schema)
+}
+
+/// Validate extracted fields against the extraction schema a pinned profile version declares.
+///
+/// A definition without `extraction.schemas` accepts every field set (unconstrained); a
+/// definition that declares schemas requires `schema_key` to be one of them and the fields to
+/// satisfy that schema. Returns the refusal message on failure.
+pub fn validate_extraction_fields(
+    definition: &Value,
+    schema_key: &str,
+    fields: &Value,
+) -> Result<(), String> {
+    let Some(schemas) = definition
+        .get("extraction")
+        .and_then(|extraction| extraction.get("schemas"))
+    else {
+        return Ok(());
+    };
+    let Some(schemas) = schemas.as_object() else {
+        return Err("the pinned research profile's extraction schemas is not an object".to_owned());
+    };
+    let Some(schema) = schemas.get(schema_key) else {
+        return Err(format!(
+            "the pinned research profile declares no extraction schema named {schema_key:?}"
+        ));
+    };
+    validate_schema_fields(schema, fields, &format!("extraction schema {schema_key:?}"))
+}
+
+/// Validate appraisal judgements against the appraisal schema a pinned profile version declares
+/// for `framework`. A definition that declares no appraisal schemas (or none for this framework)
+/// accepts every judgements object.
+pub fn validate_appraisal_judgements(
+    definition: &Value,
+    framework: &str,
+    judgements: &Value,
+) -> Result<(), String> {
+    let Some(schemas) = definition
+        .get("appraisal")
+        .and_then(|appraisal| appraisal.get("schemas"))
+    else {
+        return Ok(());
+    };
+    let Some(schemas) = schemas.as_object() else {
+        return Err("the pinned research profile's appraisal schemas is not an object".to_owned());
+    };
+    let Some(schema) = schemas.get(framework) else {
+        return Ok(());
+    };
+    validate_schema_fields(
+        schema,
+        judgements,
+        &format!("appraisal schema {framework:?}"),
+    )
+}
+
+/// Check an appraisal framework against the frameworks the pinned profile version declares.
+///
+/// A definition without `appraisal_frameworks` accepts every framework; a definition that
+/// declares the list refuses a framework outside it (an empty list refuses every framework).
+pub fn check_appraisal_framework(definition: &Value, framework: &str) -> Result<(), String> {
+    let frameworks = match definition.get("appraisal_frameworks") {
+        None | Some(Value::Null) => return Ok(()),
+        Some(Value::Array(frameworks)) => frameworks,
+        Some(_) => {
+            return Err(
+                "the pinned research profile's appraisal_frameworks is not a list".to_owned(),
+            );
+        }
+    };
+    let allowed: Vec<&str> = frameworks.iter().filter_map(Value::as_str).collect();
+    if allowed.contains(&framework) {
+        return Ok(());
+    }
+    Err(format!(
+        "the pinned research profile allows appraisal frameworks {allowed:?}, not {framework:?}"
+    ))
+}
+
+/// Check an analysis method against the methods the pinned profile version enables.
+///
+/// A definition without `enabled_methods` accepts every method; a declared list refuses a
+/// method outside it (an empty list refuses every method).
+pub fn check_enabled_method(definition: &Value, method: &str) -> Result<(), String> {
+    let methods = match definition.get("enabled_methods") {
+        None | Some(Value::Null) => return Ok(()),
+        Some(Value::Array(methods)) => methods,
+        Some(_) => {
+            return Err("the pinned research profile's enabled_methods is not a list".to_owned());
+        }
+    };
+    let allowed: Vec<&str> = methods.iter().filter_map(Value::as_str).collect();
+    if allowed.contains(&method) {
+        return Ok(());
+    }
+    Err(format!(
+        "the pinned research profile enables analysis methods {allowed:?}, not {method:?}"
+    ))
+}

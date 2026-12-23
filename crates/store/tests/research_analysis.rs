@@ -25,10 +25,10 @@ use conveyor_store::begin_scoped;
 use conveyor_store::document::{NewDocument, create_document_tx};
 use conveyor_store::record::record_page::sha256_hex;
 use conveyor_store::research_analysis::{
-    AnalysisInputRef, ManifestParts, NewAnalysisRun, NewAnalysisSpec, ResearchAnalysisStoreError,
-    Tolerance, build_manifest, default_tolerance, input_hash_tx, manifest_hash, run_get_tx,
-    run_insert_tx, run_list_tx, snapshot_verify_tx, spec_canonical_hash, spec_create_or_get_tx,
-    spec_get_tx, values_within_tolerance,
+    ANALYSIS_METHODS, AnalysisInputRef, ManifestParts, NewAnalysisRun, NewAnalysisSpec,
+    ResearchAnalysisStoreError, Tolerance, build_manifest, default_tolerance, input_hash_tx,
+    manifest_hash, run_get_tx, run_insert_tx, run_list_tx, snapshot_verify_tx, spec_canonical_hash,
+    spec_create_or_get_tx, spec_get_tx, values_within_tolerance,
 };
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -665,4 +665,28 @@ fn spec_and_manifest_hashes_are_canonical() {
         manifest_hash(&build_manifest(&spec, &changed_result)),
         "a changed result hash changes the manifest hash"
     );
+}
+
+/// R13.3 — the wider engine vocabulary: the four R13-C methods are registered with the numeric
+/// tolerance the stats engines carry; the formal / Lean 4 methods stay exact.
+#[test]
+fn analysis_methods_include_the_wider_engines_with_numeric_tolerance() {
+    for method in [
+        "diagnostic_accuracy",
+        "decision_tree",
+        "markov_cohort",
+        "experiment",
+    ] {
+        assert!(
+            ANALYSIS_METHODS.contains(&method),
+            "{method} is a registered analysis method"
+        );
+        let tolerance = default_tolerance(method);
+        assert!(
+            tolerance.relative > 0.0 && tolerance.absolute > 0.0,
+            "{method} has a numeric tolerance: {tolerance:?}"
+        );
+    }
+    assert_eq!(ANALYSIS_METHODS.len(), 11);
+    assert_eq!(default_tolerance("lean4_prove").relative, 0.0);
 }

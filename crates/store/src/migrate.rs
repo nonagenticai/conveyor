@@ -990,7 +990,7 @@ mod tests {
                 (245, "outbox idempotency".to_owned()),
                 // scaffold: 0246_release_withdraw.sql
                 (246, "release withdraw".to_owned()),
-                // Lane migrations renumbered 0247–0257 over main's 0239–0246 at the 2026-12-23 merge.
+                // Lane migrations renumbered 0247–0260 over main's 0239–0246 at the 2026-12-23 merge.
                 // R1 of the research capability (conveyor#3423): the tenant research profile,
                 // its immutable versioned definitions and the project pin
                 // (0247_research_profile.sql).
@@ -1018,8 +1018,8 @@ mod tests {
                 (252, "research output".to_owned()),
                 // R7 of the research capability (conveyor#3423): the terminology mapping of a
                 // mapping claim — the legal research profile's structured cross-vocabulary link
-                // (0253_research_mapping.sql).
-                (253, "research mapping".to_owned()),
+                // (0253_research_terminology_mapping.sql).
+                (253, "research terminology mapping".to_owned()),
                 // R8 of the research capability (conveyor#3423): the research tools'
                 // proposal-only stores — the search strategy, the extraction proposal and the
                 // appraisal draft (0254_research_tools.sql).
@@ -1044,6 +1044,10 @@ mod tests {
                 // record — one append-only run per executed search strategy
                 // (0259_research_search_run.sql).
                 (259, "research search run".to_owned()),
+                // R13-C of the research capability (conveyor#3423): the wider analysis method
+                // vocabulary — diagnostic accuracy, decision tree, Markov cohort and experiment
+                // engines (0260_research_analysis_methods.sql).
+                (260, "research analysis methods".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -720,6 +720,8 @@ mod release_layers;
 mod release_withdraw;
 #[path = "repository_scope.rs"]
 mod repository_scope;
+#[path = "research_analysis_engines.rs"]
+mod research_analysis_engines;
 #[path = "research_compat.rs"]
 mod research_compat;
 #[path = "research_evidence.rs"]
@@ -728,6 +730,8 @@ mod research_evidence;
 mod research_governance;
 #[path = "research_pack.rs"]
 mod research_pack;
+#[path = "research_profile_schema.rs"]
+mod research_profile_schema;
 #[path = "research_search.rs"]
 mod research_search;
 #[path = "research_tools.rs"]

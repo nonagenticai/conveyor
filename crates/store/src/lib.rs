@@ -268,9 +268,9 @@ pub mod research_analysis;
 pub mod research_output;
 
 // R7 of the research capability (conveyor#3423): the regulatory-model denylist and the
-// terminology mapping of a mapping claim (migrations/0253_research_mapping.sql).
+// terminology mapping of a mapping claim (migrations/0253_research_terminology_mapping.sql).
 pub mod research_denylist;
-pub mod research_mapping;
+pub mod research_terminology_mapping;
 // R8 of the research capability (conveyor#3423): the proposal-only stores of the research tools
 // — the search strategy, the extraction proposal and the appraisal draft
 // (migrations/0254_research_tools.sql).

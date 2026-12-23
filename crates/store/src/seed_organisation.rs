@@ -340,28 +340,31 @@ async fn apply_rows(
             .find(|(key, _)| key == &department.industry)
             .map(|(_, id)| id)
             .ok_or(SeedError::Missing("industry", "department placement"))?;
-        let id = match department_id_by_name(&mut tx, tenant_id, &department.name).await? {
-            Some(id) => {
-                counts.skipped += 1;
-                id
-            }
-            None => {
-                let row = department_create(
-                    &mut tx,
-                    tenant,
-                    &NewDepartment {
-                        name: &department.name,
-                        parent_id: None,
-                        industry_id: Some(industry_id),
-                        ordinal: Some(department.ordinal),
-                        is_primary: department.is_primary,
-                    },
-                )
-                .await?;
-                counts.created += 1;
-                row.id
-            }
-        };
+        let id =
+            match department_id_by_name(&mut tx, tenant_id, &department.name, &department.industry)
+                .await?
+            {
+                Some(id) => {
+                    counts.skipped += 1;
+                    id
+                }
+                None => {
+                    let row = department_create(
+                        &mut tx,
+                        tenant,
+                        &NewDepartment {
+                            name: &department.name,
+                            parent_id: None,
+                            industry_id: Some(industry_id),
+                            ordinal: Some(department.ordinal),
+                            is_primary: department.is_primary,
+                        },
+                    )
+                    .await?;
+                    counts.created += 1;
+                    row.id
+                }
+            };
         department_ids.push((department.name.clone(), id));
     }
 
@@ -668,16 +671,24 @@ async fn industry_id(
         .await
 }
 
+/// A department, scoped to its industry: two industries in one tenant may share a department
+/// name (`evidence`) or a job key, and a template must place its jobs in its own department.
 async fn department_id_by_name(
     conn: &mut PgConnection,
     tenant_id: Uuid,
     name: &str,
+    industry_key: &str,
 ) -> Result<Option<Uuid>, sqlx::Error> {
-    sqlx::query_scalar("SELECT id FROM department WHERE tenant_id = $1 AND name = $2")
-        .bind(tenant_id)
-        .bind(name)
-        .fetch_optional(&mut *conn)
-        .await
+    sqlx::query_scalar(
+        "SELECT d.id FROM department d
+           JOIN industry i ON i.tenant_id = d.tenant_id AND i.id = d.industry_id
+          WHERE d.tenant_id = $1 AND d.name = $2 AND i.key = $3",
+    )
+    .bind(tenant_id)
+    .bind(name)
+    .bind(industry_key)
+    .fetch_optional(&mut *conn)
+    .await
 }
 
 async fn job_id_by_key(
@@ -769,11 +780,65 @@ pub fn legal_research_profile_definition() -> Value {
         // machine_proposed until a seated legal-governance holder (research.interpretation_accept)
         // exists, and only that holder may decide an interpretation above machine_proposed.
         "interpretation_ceiling": "authoritative",
-        "mapping": {
+        "appraisal_frameworks": ["applicability"],
+        "allowed_transitions": {
+            "protocol": ["draft->locked"],
+            "corpus": ["open->sealed"],
+            "observation": ["proposed->accepted", "proposed->rejected", "accepted->superseded"],
+            "claim": ["proposed->accepted", "proposed->rejected", "accepted->superseded"],
+            "output": ["prepared->compiled", "compiled->published"]
+        },
+        "gates": [
+            "research.protocol.lock", "research.screening.complete",
+            "research.observation.accept", "research.claim.accept", "research.output.publish"
+        ],
+        "question": {
+            "normative_question": {"type": "string", "required": true},
+            "jurisdiction": {"type": "string", "required": true},
+            "as_of": {"type": "string", "required": false},
+            "sources": {"type": "array", "required": false}
+        },
+        "eligibility": {
+            "include": {"type": "array", "required": true},
+            "exclude": {"type": "array", "required": true}
+        },
+        "extraction": {
+            "schemas": {
+                "legal_source": {
+                    "additional": false,
+                    "fields": {
+                        "provision": {"type": "string", "required": true},
+                        "quote": {"type": "string", "required": true},
+                        "locator": {"type": "string", "required": true},
+                        "jurisdiction": {"type": "string", "required": false}
+                    }
+                }
+            }
+        },
+        "appraisal": {
+            "schemas": {
+                "applicability": {
+                    "additional": false,
+                    "fields": {
+                        "relevance": {"type": "string", "required": true},
+                        "authority": {"type": "string", "required": true}
+                    }
+                }
+            }
+        },
+        "outcome": {
+            "findings": {"type": "array", "required": true},
+            "interpretations": {"type": "array", "required": false},
+            "mappings": {"type": "array", "required": false}
+        },
+        "enabled_packs": ["appraisal", "terminology-mapping"],
+        "enabled_methods": [],
+        "terminology_bindings": {
             "relations": ["exact", "broader", "narrower", "related", "not_equivalent"],
             "methods": ["manual", "algorithmic", "dictionary", "embedding", "expert_panel"],
             "min_confidence": 0.0,
-            "max_confidence": 1.0
+            "max_confidence": 1.0,
+            "bilingual_review": false
         },
         "rights": {
             "default_display": "restricted",
@@ -813,6 +878,68 @@ pub fn business_research_profile_definition() -> Value {
         "interpretation_states": ["machine_proposed"],
         "interpretation_ceiling": "machine_proposed",
         "appraisal_frameworks": ["applicability"],
+        "allowed_transitions": {
+            "protocol": ["draft->locked"],
+            "corpus": ["open->sealed"],
+            "observation": ["proposed->accepted", "proposed->rejected", "accepted->superseded"],
+            "claim": ["proposed->accepted", "proposed->rejected", "accepted->superseded"],
+            "output": ["prepared->compiled", "compiled->published"]
+        },
+        "gates": [
+            "research.protocol.lock", "research.screening.complete",
+            "research.observation.accept", "research.claim.accept", "research.output.publish"
+        ],
+        "question": {
+            "decision": {"type": "string", "required": true},
+            "population": {"type": "string", "required": true},
+            "offering": {"type": "string", "required": false},
+            "comparator": {"type": "string", "required": false},
+            "outcomes": {"type": "array", "required": true},
+            "timeframe": {"type": "string", "required": false}
+        },
+        "eligibility": {
+            "include": {"type": "array", "required": true},
+            "exclude": {"type": "array", "required": true}
+        },
+        "extraction": {
+            "schemas": {
+                "market_evidence": {
+                    "additional": false,
+                    "fields": {
+                        "claim": {"type": "string", "required": true},
+                        "metric": {"type": "string", "required": false},
+                        "value": {"type": "number", "required": false},
+                        "period": {"type": "string", "required": false}
+                    }
+                },
+                "customer_evidence": {
+                    "additional": false,
+                    "fields": {
+                        "segment": {"type": "string", "required": true},
+                        "need": {"type": "string", "required": true},
+                        "evidence": {"type": "string", "required": false}
+                    }
+                }
+            }
+        },
+        "appraisal": {
+            "schemas": {
+                "applicability": {
+                    "additional": false,
+                    "fields": {
+                        "relevance": {"type": "string", "required": true},
+                        "confidence": {"type": "string", "required": true}
+                    }
+                }
+            }
+        },
+        "outcome": {
+            "findings": {"type": "array", "required": true},
+            "recommendations": {"type": "array", "required": false},
+            "risks": {"type": "array", "required": false}
+        },
+        "enabled_packs": ["systematic-review", "appraisal"],
+        "enabled_methods": ["meta_analysis", "confidence_interval", "experiment"],
         "rights": {
             "default_display": "internal",
             "store": true,
@@ -869,7 +996,102 @@ pub fn ahtapol_hta_profile_definition() -> Value {
             "uncertainty": ["deterministic", "probabilistic"]
         },
         "languages": ["pl", "en"],
-        "terminology": {
+        "allowed_transitions": {
+            "protocol": ["draft->locked"],
+            "corpus": ["open->sealed"],
+            "observation": ["proposed->accepted", "proposed->rejected", "accepted->superseded"],
+            "claim": ["proposed->accepted", "proposed->rejected", "accepted->superseded"],
+            "output": ["prepared->compiled", "compiled->published"]
+        },
+        "gates": [
+            "research.protocol.lock", "research.screening.complete",
+            "research.observation.accept", "research.claim.accept", "research.output.publish"
+        ],
+        "question": {
+            "population": {"type": "string", "required": true},
+            "intervention": {"type": "string", "required": true},
+            "comparator": {"type": "string", "required": false},
+            "outcomes": {"type": "array", "required": true},
+            "timing": {"type": "string", "required": false},
+            "setting": {"type": "string", "required": false},
+            "study_design": {"type": "array", "required": false}
+        },
+        "eligibility": {
+            "include": {"type": "array", "required": true},
+            "exclude": {"type": "array", "required": true}
+        },
+        "extraction": {
+            "schemas": {
+                "picots": {
+                    "additional": false,
+                    "fields": {
+                        "population": {"type": "string", "required": true},
+                        "intervention": {"type": "string", "required": true},
+                        "comparator": {"type": "string", "required": false},
+                        "outcomes": {"type": "array", "required": true},
+                        "study_design": {"type": "array", "required": false},
+                        "follow_up_months": {"type": "number", "required": false}
+                    }
+                },
+                "hta_outcomes": {
+                    "additional": false,
+                    "fields": {
+                        "outcome": {"type": "string", "required": true},
+                        "effect_measure": {"type": "string", "required": true},
+                        "value": {"type": "number", "required": true},
+                        "ci_lower": {"type": "number", "required": false},
+                        "ci_upper": {"type": "number", "required": false}
+                    }
+                }
+            }
+        },
+        "appraisal": {
+            "schemas": {
+                "rob": {
+                    "additional": false,
+                    "fields": {
+                        "domain": {"type": "string", "required": true},
+                        "judgement": {"type": "string", "required": true},
+                        "rationale": {"type": "string", "required": false}
+                    }
+                },
+                "grade": {
+                    "additional": false,
+                    "fields": {
+                        "certainty": {"type": "string", "required": true},
+                        "rationale": {"type": "string", "required": false}
+                    }
+                },
+                "agree": {
+                    "additional": false,
+                    "fields": {
+                        "domain": {"type": "string", "required": true},
+                        "score": {"type": "number", "required": true}
+                    }
+                },
+                "applicability": {
+                    "additional": false,
+                    "fields": {
+                        "relevance": {"type": "string", "required": true},
+                        "transferability": {"type": "string", "required": false}
+                    }
+                }
+            }
+        },
+        "outcome": {
+            "clinical_outcomes": {"type": "array", "required": true},
+            "economic_outcomes": {"type": "array", "required": false},
+            "recommendations": {"type": "array", "required": false}
+        },
+        "enabled_packs": [
+            "systematic-review", "evidence-synthesis", "appraisal", "decision-modelling",
+            "health-economics", "terminology-mapping"
+        ],
+        "enabled_methods": [
+            "meta_analysis", "confidence_interval", "trend", "diagnostic_accuracy",
+            "decision_tree", "markov_cohort", "experiment"
+        ],
+        "terminology_bindings": {
             "vocabularies": ["icd10", "icd11", "snomed", "atc"],
             "bilingual_review": true
         },
@@ -921,6 +1143,76 @@ pub fn cs_research_profile_definition() -> Value {
         "interpretation_ceiling": "machine_proposed",
         "appraisal_frameworks": ["applicability", "rob"],
         "analysis_engines": ["stats", "formal", "lean4", "experiment"],
+        "allowed_transitions": {
+            "protocol": ["draft->locked"],
+            "corpus": ["open->sealed"],
+            "observation": ["proposed->accepted", "proposed->rejected", "accepted->superseded"],
+            "claim": ["proposed->accepted", "proposed->rejected", "accepted->superseded"],
+            "output": ["prepared->compiled", "compiled->published"]
+        },
+        "gates": [
+            "research.protocol.lock", "research.screening.complete",
+            "research.observation.accept", "research.claim.accept", "research.output.publish"
+        ],
+        "question": {
+            "problem": {"type": "string", "required": true},
+            "hypothesis": {"type": "string", "required": true},
+            "baselines": {"type": "array", "required": false},
+            "datasets": {"type": "array", "required": false},
+            "metrics": {"type": "array", "required": false}
+        },
+        "eligibility": {
+            "include": {"type": "array", "required": true},
+            "exclude": {"type": "array", "required": true}
+        },
+        "extraction": {
+            "schemas": {
+                "benchmark_result": {
+                    "additional": false,
+                    "fields": {
+                        "dataset": {"type": "string", "required": true},
+                        "model": {"type": "string", "required": true},
+                        "metric": {"type": "string", "required": true},
+                        "value": {"type": "number", "required": true},
+                        "baseline": {"type": "number", "required": false}
+                    }
+                },
+                "paper_claim": {
+                    "additional": false,
+                    "fields": {
+                        "claim": {"type": "string", "required": true},
+                        "evidence": {"type": "string", "required": true}
+                    }
+                }
+            }
+        },
+        "appraisal": {
+            "schemas": {
+                "rob": {
+                    "additional": false,
+                    "fields": {
+                        "bias_risk": {"type": "string", "required": true},
+                        "rationale": {"type": "string", "required": false}
+                    }
+                },
+                "applicability": {
+                    "additional": false,
+                    "fields": {
+                        "relevance": {"type": "string", "required": true}
+                    }
+                }
+            }
+        },
+        "outcome": {
+            "findings": {"type": "array", "required": true},
+            "reproducibility": {"type": "object", "required": false},
+            "limitations": {"type": "array", "required": false}
+        },
+        "enabled_packs": ["systematic-review", "evidence-synthesis", "appraisal"],
+        "enabled_methods": [
+            "meta_analysis", "confidence_interval", "trend", "diagnostic_accuracy",
+            "experiment", "formal_translate", "formal_verify", "lean4_check", "lean4_prove"
+        ],
         "rights": {
             "default_display": "internal",
             "store": true,
@@ -1045,15 +1337,22 @@ pub async fn seed_research_profile(
         Err(error) => return Err(error.into()),
     };
 
-    if profile_active_version_tx(&mut tx, tenant, profile.id)
-        .await?
-        .is_some()
-    {
+    // R13-D: an active version whose definition matches the current seed spec is left alone;
+    // when the seed spec changed (a pre-R13 tenant keeps the old immutable version 1), a new
+    // version carrying the current definition is created and activated (forward-only).
+    let desired_hash = conveyor_domain::compare::content_hash(&spec.definition);
+    let active = profile_active_version_tx(&mut tx, tenant, profile.id).await?;
+    let active_matches = active
+        .as_ref()
+        .is_some_and(|version| version.content_hash == desired_hash);
+    if active_matches {
         counts.skipped = true;
     } else {
         let versions = profile_version_list_tx(&mut tx, tenant, profile.id).await?;
-        let draft = versions.iter().find(|version| version.status == "draft");
-        let version_id = match draft {
+        let matching_draft = versions
+            .iter()
+            .find(|version| version.status == "draft" && version.content_hash == desired_hash);
+        let version_id = match matching_draft {
             Some(draft) => draft.id,
             None => {
                 let row = profile_version_create_tx(
@@ -1499,8 +1798,13 @@ async fn seed_project_accountable(
     tenant_id: Uuid,
     project_id: Uuid,
 ) -> Result<bool, SeedError> {
-    let Some(department_id) =
-        department_id_by_name(&mut *conn, tenant_id, RESEARCH_GOVERNANCE_DEPARTMENT).await?
+    let Some(department_id) = department_id_by_name(
+        &mut *conn,
+        tenant_id,
+        RESEARCH_GOVERNANCE_DEPARTMENT,
+        RESEARCH_INDUSTRY,
+    )
+    .await?
     else {
         return Ok(false);
     };

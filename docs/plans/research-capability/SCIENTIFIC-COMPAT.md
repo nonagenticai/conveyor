@@ -2,7 +2,7 @@
 
 Owner direction (2026-12-22): the `apps/scientific` evidence-review family is **kept and
 enhanced**, never retired. The research capability (`crates/store/src/research_*.rs`,
-`crates/actions/src/research.rs`, migrations 0239–0249) is the tenant-scoped kernel for new
+`crates/actions/src/research.rs`, migrations 0247–0257) is the tenant-scoped kernel for new
 work; `apps/scientific` stays the scientific compute + evidence-review HTTP surface and must
 remain compatible with it.
 
@@ -17,8 +17,8 @@ This map is checked by `crates/store/tests/research_profiles.rs`
 - **app-only by design** — the owner decided the app owns this fact and the kernel does not.
 
 R9-B (2026-12-22) closed the earlier `partial`/`app-only` gap list: `research.screen_queue`
-(0248), `research.import_create|import_get|quarantine_list` (0248) and
-`research.output_export|export_verify` (0248). Owner decision for R9-B: `apps/scientific` owns
+(0256), `research.import_create|import_get|quarantine_list` (0256) and
+`research.output_export|export_verify` (0256). Owner decision for R9-B: `apps/scientific` owns
 the review lifecycle (`draft → configured → active → paused → closed → archived`) and review
 jobs; a kernel review is a research project + pinned profile. The two apps stay on their own
 Postgres databases; no HTTP client couples them.
@@ -27,7 +27,7 @@ R12 (2026-12-23) closed the remaining four `partial` rows: `stages` (`research.s
 a projection over the screening assignments/decisions), `research-objects`
 (`research.object_revise`, routing to the existing observation/claim supersession gates),
 `evidence-snapshots` (`research.evidence_snapshot|evidence_snapshot_get|evidence_snapshot_list`,
-0249) and `deduplication-runs` (`research.dedupe_run|dedupe_runs`, 0249). Every evidence-review
+0257) and `deduplication-runs` (`research.dedupe_run|dedupe_runs`, 0257). Every evidence-review
 route family is now `covered` or `app-only by design`.
 
 ## Evidence-review route families
@@ -59,7 +59,7 @@ route family is now `covered` or `app-only by design`.
 | `research-objects` | create/list/revise research objects | `research.evidence_capture`, `research.evidence_get`, `research.evidence_list`, `research.observation_propose`, `research.observation_supersede`, `research.object_revise` | covered | R12: `research.object_revise` supersedes an accepted observation or claim with an accepted successor through the existing human-only supersession gate (`research.observation.supersede` / `research.claim.supersede`) and writes nothing until the gate is decided; evidence rows stay append-only. |
 | `acceptances` | decide/list acceptance of evidence objects | `research.claim_accept`, `research.observation_accept`, `research.claim_reject`, `research.observation_reject` | covered | Human-only approval gates (`research.claim.accept`, `research.observation.accept`). |
 | `assertions` | record an assertion | `research.claim_propose` (evidence or `expert_assertion` with `basis_text`) | covered | Acceptance is the human-only claim gate. |
-| `evidence-snapshots` | create/list/get evidence snapshots | `research.evidence_snapshot`, `research.evidence_snapshot_get`, `research.evidence_snapshot_list`, `research.manifest_build`, `research.snapshot_verify`, `research.output_prepare` | covered | R12: `research.evidence_snapshot` pins a protocol version's accepted evidence spine (accepted observations, accepted claims and the evidence rows they rest on) in a canonical manifest with its content hash (0249, append-only, forced RLS); `evidence_snapshot_get` and `evidence_snapshot_list` read the pinned snapshots back. |
+| `evidence-snapshots` | create/list/get evidence snapshots | `research.evidence_snapshot`, `research.evidence_snapshot_get`, `research.evidence_snapshot_list`, `research.manifest_build`, `research.snapshot_verify`, `research.output_prepare` | covered | R12: `research.evidence_snapshot` pins a protocol version's accepted evidence spine (accepted observations, accepted claims and the evidence rows they rest on) in a canonical manifest with its content hash (0257, append-only, forced RLS); `evidence_snapshot_get` and `evidence_snapshot_list` read the pinned snapshots back. |
 | `review-jobs` | job status and cancel | — | app-only by design | `apps/scientific` owns review jobs (owner decision 2026-12-22); kernel orchestration is cards + runs. |
 | `stats` | meta-analysis, confidence interval, trend | `research.analysis_run` (engine `stats`, `conveyor_scientific::stats`) | covered | Deterministic result body is a hash-pinned document. |
 | `formal` | formal translation, verification, proofs | `research.analysis_run` (engines `formal`, `lean4`) | covered | Unconfigured backend is `503 analysis_executor_unavailable`. |

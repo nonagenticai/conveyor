@@ -6,7 +6,7 @@
 //! are added and `sealed` once [`corpus_seal_tx`] pins every member's content hash into
 //! `member_hashes` and the version's canonical `content_hash`. A sealed version refuses member
 //! changes — the store refuses an explicit add and the database trigger
-//! (`research_corpus_member_sealed_immutable`, 0240) refuses any write — so an amendment is a
+//! (`research_corpus_member_sealed_immutable`, 0248) refuses any write — so an amendment is a
 //! new version: adding to a corpus whose latest version is sealed opens the next version from
 //! the sealed member set and adds to it.
 //!
@@ -580,24 +580,25 @@ async fn member_pin_hash_tx(
             "a corpus member names at least one of research_source_id, document_id or source_id",
         ));
     };
-    let row: Option<(String, String, String, Value, Value)> = sqlx::query_as(
-        "SELECT key, title, kind, origin, meta FROM source
+    let row: Option<(String, String, String, Value, Option<String>, Value)> = sqlx::query_as(
+        "SELECT key, title, kind, origin, licence, meta FROM source
           WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(source_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((key, title, kind, origin, meta)) = row else {
+    let Some((key, title, kind, origin, licence, meta)) = row else {
         return Err(ResearchCorpusStoreError::NotFound("source"));
     };
-    Ok(content_hash(&json!({
-        "key": key,
-        "title": title,
-        "kind": kind,
-        "origin": origin,
-        "meta": meta,
-    })))
+    Ok(crate::research_source::source_identity_hash(
+        &key,
+        &title,
+        &kind,
+        &origin,
+        licence.as_deref(),
+        &meta,
+    ))
 }
 
 /// Seal a corpus version: pin every member's content hash, record the member hash list and
@@ -605,7 +606,7 @@ async fn member_pin_hash_tx(
 ///
 /// The version is the named `version_id`, or else the corpus's open version. Sealing an
 /// already-sealed version is a no-op that returns it with its members. The member hashes are
-/// written before the version flips to `sealed`, because the 0240 trigger refuses any member
+/// written before the version flips to `sealed`, because the 0248 trigger refuses any member
 /// write once the version is sealed.
 pub async fn corpus_seal_tx(
     conn: &mut PgConnection,

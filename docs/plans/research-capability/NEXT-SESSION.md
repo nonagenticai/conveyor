@@ -9,7 +9,10 @@
 One long-lived worktree shared across sessions and agents. **No push to GitHub** — slices are
 committed **locally** on `lane/research-capability`; validation is **static only** (`cargo fmt
 --check`, the offline scripts below, no Rust compile). After several sequential sessions the owner
-asks for deeper local validation, then for exactly **one** PR for the whole lane.
+asks for deeper local validation, then for exactly **one** PR for the whole lane. The R13 session
+(2026-12-23) was granted that deeper local validation (cargo via cargo-guard, Postgres tests via
+Docker testcontainers) and is recorded under "Where things stand"; the standing mode for the
+next slices reverts to static-only unless the owner says otherwise.
 
 Static gates after every slice (all offline, no compile):
 
@@ -35,11 +38,57 @@ needs a catalogue entry (table + every column: definition, glossary term, owner,
 retention class) and a `CONTEXT_RULES` match; `--write` regenerates the catalogue JSON, the
 Markdown section, the ERD and `docs/design/architecture.js` once the authored fields are set.
 
-## Where things stand (2026-12-23, after R12)
+## Where things stand (2026-12-23, after R13)
+
+- **`origin/main` merged into the lane (aaf9a6d84f); research migrations renumbered 0247–0257
+  over main's 0239–0246.** Derived counts re-baselined: registry 1339 actions after R13,
+  Scope::ALL 87 (`research:read|write` + `erp:write`), data architecture 356 tables, walk census
+  89 routes. Fresh-Postgres migration run fixes: 0249/0252/0256 automatic constraint-name
+  collisions; seeded `position_authority` action renamed `research.protocol_lock` (one dot).
+- **R13 implemented locally (owner decisions 2026-12-23: all four slices; local compile + tests
+  authorized; stop local, PR-ready):**
+  - R13-A capability packs — migration 0258 `research_pack` (append-only, forced RLS);
+    `crates/store/src/research_pack.rs` seven-pack catalogue; actions
+    `research.pack_install|pack_get|pack_list`; activation installs `enabled_packs`;
+    store/action tests @verify=R13.1.
+  - R13-B search execution — migration 0259 `research_search_run`; `research_search.rs`;
+    actions `research.search_run|search_run_get|search_runs` executing each strategy query via
+    `discovery.search`, registering deduplicated sources, typed 503 `discovery_unavailable`;
+    tests @verify=R13.2.
+  - R13-C wider analysis engines — migration 0260 widens the method CHECK; `ANALYSIS_METHODS`
+    7 → 11; in-process `diagnostic_accuracy`, `decision_tree`, `markov_cohort`, `experiment`;
+    tests @verify=R13.3.
+  - R13-D profile schema completeness — all four profiles declare question/eligibility/
+    extraction/appraisal/outcome schemas, transitions, gates, enabled packs/methods,
+    terminology bindings; `validate_extraction_fields` / `check_appraisal_framework` enforce
+    them on `research.extract_propose` / `research.appraise_draft` for pinned projects;
+    tests @verify=R13.4.
+  - Local validation so far: compile check via cargo-guard on conveyor-store + conveyor-actions
+    `--all-targets` clean; clippy -D warnings clean for both crates (pre-R13-D); Postgres tests
+    run green: store research_pack / research_search / research_profiles (8) /
+    research_activation (3) / research_analysis method vocabulary; actions research_pack /
+    research_search (2).
+  - Environment note: brew upgraded `betterleaks` to 2.0.3 mid-session, which breaks the
+    machine secret-scan hook (1.x CLI + `.betterleaks.toml` schema). The pinned 1.10.1 binary was
+    fetched to `~/.local/share/betterleaks-1.10.1/bin` and prepended to PATH for commits.
+  - **Post-implementation audit (2026-12-23):** three fresh read-only audits (R13 additions,
+    R1–R12 lane code, surfaces/docs); the confirmed defects were fixed (see PLAN.md § R13
+    "Post-implementation audit"): discovery 4xx vs unavailable status mapping, openalex/s2 work
+    identifiers + all-identifier dedupe, strategy databases default sources, executable query
+    vocabulary validated at strategy create, schema hints in generation prompts, appraisal
+    judgement validation, finiteness guards, profile seed version refresh, hardened profile
+    validators, human-only `research.dedupe_resolve` (removed from the process agent),
+    industry-scoped department lookups (+ cross-template test), analysis spec protocol-version
+    project anchor, shared `source_identity_hash`, hardened screening policy CHECK and conflict
+    trigger, read-ceiling seed grants, list/read input validation, aborted-tx test fixes,
+    `research_terminology_mapping` rename (migration 0253 + store module), data-architecture
+    replay honouring auto-named `DROP CONSTRAINT`, walk action-map grants for the 82 research
+    actions + 2 strategy exemptions, e2e mocks for `pack_list`/`protocol_get`, stale doc
+    migration numbers/counters.
 
 - **R7–R10 audit (owner decision 2026-12-22: audit before R11):** three read-only static audits
   of R7/R8, R9 and R10; the confirmed defects were fixed in the same commit set —
-  - R9: `research_import_record.ordinal` (migration 0248) for deterministic submission order;
+  - R9: `research_import_record.ordinal` (migration 0256) for deterministic submission order;
     a non-object submitted record is quarantined wrapped in `{"value": ...}` (never a CHECK
     500); a NULL `project_id` on the protocol version's protocol is a typed
     `invalid_value`; `meta.<key>: null` falls back to the nested identifier; export create is
@@ -240,18 +289,19 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 
 ## First steps
 
-**R0–R12 are all implemented on the lane** (R12 is the latest slice; local commits, static
-gates green). No slice is outstanding. The next step is the **deep-validation step**, only when
-the owner asks for it:
+**R0–R13 are all implemented on the lane** (R13 is the latest slice; local commits, static
+gates green; R13 compile + targeted Postgres tests run locally). No slice is outstanding. The
+next steps (when the owner asks) are the remaining pre-PR validation:
 
 1. Read `README.md`, `PLAN.md` and `SCIENTIFIC-COMPAT.md`; `git status` in the worktree (expect
-   the R12 state: R12-A/B committed, R12-C either committed at handoff or staged in the tree).
-2. Compile and run the deferred tests (list above), regenerate `served-spec.lock.json`, add the
-   research grants to `docs/evidence/walk-action-map.json`, run `walk-grounding-check.py --actions`
-   and `bash scripts/ci/gate-affected.sh`.
-3. Fix whatever the compile proves wrong (the whole lane's Rust has never been compiled), then
-   push the lane HEAD to `issue/<lead-n>-<slug>` and open exactly **one** non-draft PR
-   (`Closes #3423` is not a delivery unit; use the unit issue's `Closes` line).
+   the R13 state: merge commit, R13-A/B/C/D and docs committed; nothing staged).
+2. Finish local validation: run the remaining research action/store tests not yet executed in
+   this session (list above), regenerate `served-spec.lock.json` from a built conveyor binary,
+   add the research grants to `docs/evidence/walk-action-map.json`, run
+   `walk-grounding-check.py --actions` and `bash scripts/ci/gate-affected.sh`.
+3. Fix whatever remains, then push the lane HEAD to `issue/<lead-n>-<slug>` and open exactly
+   **one** non-draft PR (`Closes #3423` is not a delivery unit; use the unit issue's `Closes`
+   line).
 4. Do not create the canonical regulatory model: the ADR + seated legal-governance owner gate
    stays closed; the seat remains vacant unless the owner appoints a holder.
 5. After any change: the static gates above, then a local commit.

@@ -328,27 +328,73 @@ pub async fn search_strategy_create_tx(
     if name.is_empty() {
         return Err(ResearchToolingStoreError::Invalid("name must not be empty"));
     }
-    for (label, value) in [("databases", &input.databases), ("queries", &input.queries)] {
-        let Some(items) = value.as_array() else {
-            return Err(ResearchToolingStoreError::Invalid(match label {
-                "databases" => "databases must be a JSON array",
-                _ => "queries must be a JSON array",
-            }));
-        };
-        if items.is_empty() || items.len() > 200 {
-            return Err(ResearchToolingStoreError::Invalid(match label {
-                "databases" => "databases names between 1 and 200 entries",
-                _ => "queries names between 1 and 200 entries",
-            }));
+    let Some(databases) = input.databases.as_array() else {
+        return Err(ResearchToolingStoreError::Invalid(
+            "databases must be a JSON array",
+        ));
+    };
+    if databases.is_empty() || databases.len() > 200 {
+        return Err(ResearchToolingStoreError::Invalid(
+            "databases names between 1 and 200 entries",
+        ));
+    }
+    for item in databases {
+        let non_empty = item.as_str().is_some_and(|text| !text.trim().is_empty());
+        if !non_empty {
+            return Err(ResearchToolingStoreError::Invalid(
+                "a database entry must be a non-empty string",
+            ));
         }
-        for item in items {
-            let non_empty = match item {
-                Value::String(text) => !text.trim().is_empty(),
-                other => !other.is_null(),
-            };
-            if !non_empty {
+    }
+    // The query vocabulary is the executable one (R13-B): 1–25 queries, each a non-empty
+    // string or an object with a non-empty `query` string and optional non-empty `sources`
+    // (at most 20 adapter names). A strategy outside this vocabulary could never be executed.
+    let Some(queries) = input.queries.as_array() else {
+        return Err(ResearchToolingStoreError::Invalid(
+            "queries must be a JSON array",
+        ));
+    };
+    if queries.is_empty() || queries.len() > 25 {
+        return Err(ResearchToolingStoreError::Invalid(
+            "queries names between 1 and 25 entries",
+        ));
+    }
+    for item in queries {
+        match item {
+            Value::String(text) if !text.trim().is_empty() => {}
+            Value::Object(map) => {
+                let has_query = map
+                    .get("query")
+                    .and_then(Value::as_str)
+                    .is_some_and(|text| !text.trim().is_empty());
+                if !has_query {
+                    return Err(ResearchToolingStoreError::Invalid(
+                        "a query object names a non-empty query string",
+                    ));
+                }
+                if let Some(sources) = map.get("sources") {
+                    let Some(sources) = sources.as_array() else {
+                        return Err(ResearchToolingStoreError::Invalid(
+                            "a query sources field is a JSON array of adapter names",
+                        ));
+                    };
+                    if sources.is_empty() || sources.len() > 20 {
+                        return Err(ResearchToolingStoreError::Invalid(
+                            "a query sources field names between 1 and 20 adapters",
+                        ));
+                    }
+                    for source in sources {
+                        if !source.as_str().is_some_and(|name| !name.trim().is_empty()) {
+                            return Err(ResearchToolingStoreError::Invalid(
+                                "a query source is a non-empty adapter name",
+                            ));
+                        }
+                    }
+                }
+            }
+            _ => {
                 return Err(ResearchToolingStoreError::Invalid(
-                    "a database or query entry must not be empty",
+                    "a query is a non-empty string or an object with a query string",
                 ));
             }
         }

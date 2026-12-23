@@ -12336,7 +12336,6 @@
           "nullable": false,
           "default": "'human'",
           "constraints": [
-            "check: (decided_by_kind IN ('human', 'triage_agent', 'rule', 'agent'))",
             "check: (decided_by_kind IN ('human', 'triage_agent', 'rule', 'agent', 'service'))"
           ],
           "definition": "Text value Decided by kind recorded on the Approval decision row.",
@@ -15788,7 +15787,6 @@
           "constraints": [
             "check: (status <> 'published' OR published_at IS NOT NULL)",
             "check: (status <> 'published' OR published_target_table IS NOT NULL) NOT VALID",
-            "check: (status IN ('draft', 'reviewed', 'rejected', 'published'))",
             "check: (status IN ('draft', 'reviewed', 'rejected', 'published', 'archived'))"
           ],
           "definition": "Lifecycle status of the Authoring asset row.",
@@ -17217,8 +17215,7 @@
           "constraints": [
             "check: ( (subject_kind = 'suite' AND capability_agent_id IS NULL AND process_id IS NULL) OR (subject_kind = 'capability_agent' AND capability_agent_id IS NOT NULL) OR (subject_kind = 'process' AND process_id IS NOT NULL))",
             "check: (arm <> 'conveyor' OR subject_kind <> 'suite')",
-            "check: (subject_kind IN ('suite', 'capability_agent', 'process'))",
-            "check: (subject_kind IN ('suite','capability_agent','procedure'))"
+            "check: (subject_kind IN ('suite', 'capability_agent', 'process'))"
           ],
           "definition": "Text value Subject kind recorded on the Benchmark run row.",
           "glossary_term": "subject_kind",
@@ -18545,7 +18542,6 @@
           "nullable": false,
           "default": "'draft'",
           "constraints": [
-            "check: (status IN ('draft', 'active', 'realized', 'disbenefit', 'closed'))",
             "check: (status IN ('draft', 'active', 'realized', 'disbenefit', 'closed', 'retired'))"
           ],
           "definition": "Lifecycle status of the Benefit profile row.",
@@ -22192,7 +22188,6 @@
           "nullable": false,
           "default": "1",
           "constraints": [
-            "check: (max_iterations BETWEEN 1 AND 20)",
             "check: (max_iterations BETWEEN 1 AND 32)"
           ],
           "definition": "Numeric value Max iterations recorded on the Capability agent row.",
@@ -22207,8 +22202,7 @@
           "nullable": false,
           "default": "300",
           "constraints": [
-            "check: (timeout_secs BETWEEN 1 AND 1200)",
-            "check: (timeout_secs BETWEEN 1 AND 300)"
+            "check: (timeout_secs BETWEEN 1 AND 1200)"
           ],
           "definition": "Numeric value Timeout secs recorded on the Capability agent row.",
           "glossary_term": "timeout_secs",
@@ -23872,7 +23866,6 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (channel_kind IN ('web', 'telegram', 'mcp'))",
             "check: (channel_kind ~ '^[a-z][a-z0-9_]{1,31}$')",
             "unique (tenant_id, channel_kind, route_key)"
           ],
@@ -31641,7 +31634,6 @@
           "nullable": false,
           "default": "'document'",
           "constraints": [
-            "check: (kind IN ('document', 'report', 'export'))",
             "check: (kind IN ('document', 'report', 'export', 'attachment'))"
           ],
           "definition": "Kind that selects the variant of the Document row.",
@@ -33997,8 +33989,7 @@
           "default": null,
           "constraints": [
             "check: ( subject_kind <> 'prompt' OR (prompt_ref IS NOT NULL AND prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$') )",
-            "check: (subject_kind IN ('completions', 'copilot', 'process', 'external', 'agent_run', 'prompt'))",
-            "check: (subject_kind IN ('completions','copilot','procedure','external','agent_run'))"
+            "check: (subject_kind IN ('completions', 'copilot', 'process', 'external', 'agent_run', 'prompt'))"
           ],
           "definition": "Text value Subject kind recorded on the Eval row.",
           "glossary_term": "subject_kind",
@@ -38587,7 +38578,6 @@
           "default": null,
           "constraints": [
             "check: ( kind IN ('requirement', 'principle', 'adr', 'charter', 'closure', 'postmortem', 'sop_source', 'mandate', 'programme_brief', 'blueprint', 'business_case', 'refined_vision', 'benefits_strategy', 'benefits_realization_plan', 'projects_dossier', 'minutes', 'lesson_source', 'tool_draft', 'information_strategy', 'risk_strategy', 'issue_strategy', 'monitoring_strategy', 'communications_strategy', 'quality_strategy', 'resource_strategy', 'status_report', 'information_plan', 'communications_plan', 'quality_plan', 'resource_plan', 'programme_plan', 'preparation_plan', 'publication') )",
-            "check: (kind IN ('requirement', 'principle', 'adr'))",
             "unique (tenant_id, kind, key)"
           ],
           "definition": "Kind that selects the variant of the Governed asset row.",
@@ -39698,7 +39688,6 @@
           "constraints": [
             "check: ( caller_kind = 'other' OR run_id IS NOT NULL OR run_step_id IS NOT NULL OR conversation_turn_id IS NOT NULL OR eval_run_id IS NOT NULL)",
             "check: (caller_kind = 'eval' OR eval_run_id IS NULL)",
-            "check: (caller_kind IN ('copilot','procedure_step','workflow_step','agent_run','other'))",
             "check: (caller_kind IN ('copilot','process_step','workflow_step','agent_run','eval','other'))"
           ],
           "definition": "Text value Caller kind recorded on the Inference call row.",
@@ -41293,7 +41282,6 @@
           "default": "'published'",
           "constraints": [
             "check: (status <> 'withdrawn' OR withdrawn_at IS NOT NULL) NOT VALID",
-            "check: (status IN ('published', 'retired'))",
             "check: (status IN ('published', 'retired', 'withdrawn'))"
           ],
           "definition": "Lifecycle status of the Job release row.",
@@ -43251,8 +43239,7 @@
           "nullable": false,
           "default": "1500",
           "constraints": [
-            "check: (timeout_ms BETWEEN 1 AND 3000)",
-            "check: (timeout_ms BETWEEN 1 AND 600000)"
+            "check: (timeout_ms BETWEEN 1 AND 3000)"
           ],
           "definition": "Numeric measure Timeout ms recorded on the Laya inference config row.",
           "glossary_term": "timeout_ms",
@@ -44199,7 +44186,6 @@
           "default": "0",
           "constraints": [
             "check: (independent_count <> 1)",
-            "check: (independent_count >= 0)",
             "check: (state <> 'promoted' OR (promoted_asset_id IS NOT NULL AND promoted_at IS NOT NULL AND independent_count >= 2))"
           ],
           "definition": "Numeric measure Independent count recorded on the Lesson row.",
@@ -45997,8 +45983,7 @@
           "nullable": false,
           "default": "'member'",
           "constraints": [
-            "check: (role IN ('admin', 'member', 'viewer', 'kata_executor'))",
-            "check: (role IN ('owner', 'admin', 'member', 'viewer'))"
+            "check: (role IN ('admin', 'member', 'viewer', 'kata_executor'))"
           ],
           "definition": "Role recorded on the Membership row.",
           "glossary_term": "role",
@@ -50613,8 +50598,7 @@
           "default": null,
           "constraints": [
             "check: ( (scope_kind = 'tenant' AND portfolio_id IS NULL AND value_stream_id IS NULL AND department_id IS NULL AND programme_id IS NULL AND tranche_id IS NULL AND project_id IS NULL AND team_id IS NULL AND work_package_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'department' AND department_id IS NOT NULL AND portfolio_id IS NULL AND value_stream_id IS NULL AND programme_id IS NULL AND tranche_id IS NULL AND project_id IS NULL AND team_id IS NULL AND work_package_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'portfolio' AND portfolio_id IS NOT NULL AND value_stream_id IS NULL AND department_id IS NULL AND programme_id IS NULL AND tranche_id IS NULL AND project_id IS NULL AND team_id IS NULL AND work_package_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'value_stream' AND value_stream_id IS NOT NULL AND portfolio_id IS NULL AND department_id IS NULL AND programme_id IS NULL AND tranche_id IS NULL AND project_id IS NULL AND team_id IS NULL AND work_package_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'programme' AND programme_id IS NOT NULL AND portfolio_id IS NULL AND value_stream_id IS NULL AND department_id IS NULL AND tranche_id IS NULL AND project_id IS NULL AND team_id IS NULL AND work_package_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'tranche' AND tranche_id IS NOT NULL AND portfolio_id IS NULL AND value_stream_id IS NULL AND department_id IS NULL AND programme_id IS NULL AND project_id IS NULL AND team_id IS NULL AND work_package_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'project' AND project_id IS NOT NULL AND portfolio_id IS NULL AND value_stream_id IS NULL AND department_id IS NULL AND programme_id IS NULL AND tranche_id IS NULL AND team_id IS NULL AND work_package_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'team' AND team_id IS NOT NULL AND portfolio_id IS NULL AND value_stream_id IS NULL AND department_id IS NULL AND programme_id IS NULL AND tranche_id IS NULL AND project_id IS NULL AND work_package_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'work_package' AND work_package_id IS NOT NULL AND portfolio_id IS NULL AND value_stream_id IS NULL AND department_id IS NULL AND programme_id IS NULL AND tranche_id IS NULL AND project_id IS NULL AND team_id IS NULL AND capability_id IS NULL) OR (scope_kind = 'capability' AND capability_id IS NOT NULL AND portfolio_id IS NULL AND value_stream_id IS NULL AND department_id IS NULL AND programme_id IS NULL AND tranche_id IS NULL AND project_id IS NULL AND team_id IS NULL AND work_package_id IS NULL) )",
-            "check: ( scope_kind IN ('tenant', 'department', 'portfolio', 'value_stream', 'programme', 'tranche', 'project', 'team', 'work_package', 'capability') )",
-            "check: (scope_kind IN ('tenant', 'department', 'programme', 'project', 'work_package', 'capability'))"
+            "check: ( scope_kind IN ('tenant', 'department', 'portfolio', 'value_stream', 'programme', 'tranche', 'project', 'team', 'work_package', 'capability') )"
           ],
           "definition": "Text value Scope kind recorded on the Position row.",
           "glossary_term": "scope_kind",
@@ -52269,7 +52253,6 @@
           "nullable": false,
           "default": "'fail'",
           "constraints": [
-            "check: (on_error IN ('fail', 'continue', 'retry'))",
             "check: (on_result IN ('fail', 'continue', 'retry'))"
           ],
           "renamed_in": "0035_process_tree.sql",
@@ -52337,7 +52320,6 @@
           "nullable": false,
           "default": "'computed'",
           "constraints": [
-            "check: (kind IN ('agent', 'computed', 'gate', 'call'))",
             "check: (kind IN ('agent', 'computed', 'gate', 'call', 'wait'))"
           ],
           "definition": "Kind that selects the variant of the Process step row.",
@@ -52936,7 +52918,6 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (kind IN ('pi', 'sprint', 'demo', 'retro', 'refinement'))",
             "check: (kind IN ('pi', 'sprint', 'demo', 'retro', 'refinement', 'release'))"
           ],
           "definition": "Kind that selects the variant of the Programme cadence row.",
@@ -53468,7 +53449,6 @@
           "nullable": false,
           "default": "'planned'",
           "constraints": [
-            "check: (state IN ('planned', 'authorised', 'in_review', 'closed', 'paused', 'stopped'))",
             "check: (state IN ('planned', 'authorised', 'in_review', 'closed', 'paused', 'stopped', 'retired'))"
           ],
           "definition": "Text value State recorded on the Programme tranche row.",
@@ -56115,7 +56095,6 @@
           "nullable": false,
           "default": "'active'",
           "constraints": [
-            "check: (status IN ('active','retired'))",
             "check: (status IN ('draft', 'active', 'retired'))"
           ],
           "definition": "Lifecycle status of the Prompt row.",
@@ -56767,8 +56746,7 @@
           "default": null,
           "constraints": [
             "check: (source_kind <> 'system' OR btrim(template) <> '')",
-            "check: (source_kind IN ('system', 'process', 'capability', 'role', 'project_card', 'knowledge', 'memory'))",
-            "check: (source_kind IN ('system','procedure','capability','project_card','knowledge'))"
+            "check: (source_kind IN ('system', 'process', 'capability', 'role', 'project_card', 'knowledge', 'memory'))"
           ],
           "definition": "Text value Source kind recorded on the Prompt section row.",
           "glossary_term": "source_kind",
@@ -56900,7 +56878,6 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (subject_type IN ('card', 'run', 'wbs_node', 'release', 'programme', 'package'))",
             "check: (subject_type IN ('card', 'run', 'wbs_node', 'release', 'programme', 'package', 'unit_ledger', 'unit'))"
           ],
           "definition": "Text value Subject type recorded on the Proof row.",
@@ -58486,9 +58463,9 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (method IN ( 'meta_analysis', 'confidence_interval', 'trend', 'formal_translate', 'formal_verify', 'lean4_check', 'lean4_prove' ))"
+            "check: (method IN ( 'meta_analysis', 'confidence_interval', 'trend', 'formal_translate', 'formal_verify', 'lean4_check', 'lean4_prove', 'diagnostic_accuracy', 'decision_tree', 'markov_cohort', 'experiment' ))"
           ],
-          "definition": "The analysis method: meta_analysis, confidence_interval, trend, formal_translate, formal_verify, lean4_check or lean4_prove.",
+          "definition": "The analysis method: meta_analysis, confidence_interval, trend, formal_translate, formal_verify, lean4_check, lean4_prove, diagnostic_accuracy, decision_tree, markov_cohort or experiment (widened expand-only in 0260).",
           "glossary_term": "method",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
@@ -64776,7 +64753,7 @@
           "nullable": false,
           "default": "'draft'",
           "constraints": [
-            "check: ( status <> 'active' OR (activated_at IS NOT NULL AND reversible_audit) )",
+            "check: ( status <> 'active' OR ( activated_at IS NOT NULL AND reversible_audit AND validation_set <> '{}'::jsonb AND error_thresholds <> '{}'::jsonb AND monitoring <> '{}'::jsonb AND verification_policy <> '{}'::jsonb ) )",
             "check: ( status <> 'revoked' OR revoked_at IS NOT NULL )",
             "check: (status IN ('draft', 'active', 'revoked'))"
           ],
@@ -64792,6 +64769,7 @@
           "nullable": false,
           "default": "'{}'::jsonb",
           "constraints": [
+            "check: ( status <> 'active' OR ( activated_at IS NOT NULL AND reversible_audit AND validation_set <> '{}'::jsonb AND error_thresholds <> '{}'::jsonb AND monitoring <> '{}'::jsonb AND verification_policy <> '{}'::jsonb ) )",
             "check: (jsonb_typeof(validation_set) = 'object')"
           ],
           "definition": "The locked validation set the policy relies on.",
@@ -64806,6 +64784,7 @@
           "nullable": false,
           "default": "'{}'::jsonb",
           "constraints": [
+            "check: ( status <> 'active' OR ( activated_at IS NOT NULL AND reversible_audit AND validation_set <> '{}'::jsonb AND error_thresholds <> '{}'::jsonb AND monitoring <> '{}'::jsonb AND verification_policy <> '{}'::jsonb ) )",
             "check: (jsonb_typeof(error_thresholds) = 'object')"
           ],
           "definition": "The error thresholds that stop auto-exclusion.",
@@ -64820,6 +64799,7 @@
           "nullable": false,
           "default": "'{}'::jsonb",
           "constraints": [
+            "check: ( status <> 'active' OR ( activated_at IS NOT NULL AND reversible_audit AND validation_set <> '{}'::jsonb AND error_thresholds <> '{}'::jsonb AND monitoring <> '{}'::jsonb AND verification_policy <> '{}'::jsonb ) )",
             "check: (jsonb_typeof(monitoring) = 'object')"
           ],
           "definition": "The monitoring and stopping rule of the policy.",
@@ -64834,6 +64814,7 @@
           "nullable": false,
           "default": "'{}'::jsonb",
           "constraints": [
+            "check: ( status <> 'active' OR ( activated_at IS NOT NULL AND reversible_audit AND validation_set <> '{}'::jsonb AND error_thresholds <> '{}'::jsonb AND monitoring <> '{}'::jsonb AND verification_policy <> '{}'::jsonb ) )",
             "check: (jsonb_typeof(verification_policy) = 'object')"
           ],
           "definition": "The verification policy applied to auto-exclusions.",
@@ -64848,7 +64829,7 @@
           "nullable": false,
           "default": "false",
           "constraints": [
-            "check: ( status <> 'active' OR (activated_at IS NOT NULL AND reversible_audit) )"
+            "check: ( status <> 'active' OR ( activated_at IS NOT NULL AND reversible_audit AND validation_set <> '{}'::jsonb AND error_thresholds <> '{}'::jsonb AND monitoring <> '{}'::jsonb AND verification_policy <> '{}'::jsonb ) )"
           ],
           "definition": "Whether the reversible audit trail is accepted.",
           "glossary_term": "reversible_audit",
@@ -64890,7 +64871,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ( status <> 'active' OR (activated_at IS NOT NULL AND reversible_audit) )"
+            "check: ( status <> 'active' OR ( activated_at IS NOT NULL AND reversible_audit AND validation_set <> '{}'::jsonb AND error_thresholds <> '{}'::jsonb AND monitoring <> '{}'::jsonb AND verification_policy <> '{}'::jsonb ) )"
           ],
           "definition": "When the policy was last activated.",
           "glossary_term": "activated_at",
@@ -66027,7 +66008,7 @@
     {
       "table": "research_terminology_mapping",
       "context": "knowledge",
-      "created_in": "0253_research_mapping.sql",
+      "created_in": "0253_research_terminology_mapping.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The research_terminology_mapping table stores one structured cross-vocabulary terminology mapping of a legal research profile \u2014 the from and to terms with their vocabularies, the relation (exact, broader, narrower, related, not_equivalent), method and confidence \u2014 anchored 1:1 to a research_claim(kind='mapping') whose state and accepting reviewer are the mapping state; append-only, no canonical regulatory model (#3423).",
@@ -66736,7 +66717,6 @@
           "nullable": false,
           "default": "'queued'",
           "constraints": [
-            "check: (status IN ('queued', 'running', 'waiting_approval', 'succeeded', 'failed', 'cancelled'))",
             "check: (status IN ('queued', 'running', 'waiting_approval', 'succeeded', 'failed', 'cancelled', 'abandoned'))"
           ],
           "definition": "Lifecycle status of the Run row.",
@@ -75591,8 +75571,7 @@
           "nullable": false,
           "default": "30",
           "constraints": [
-            "check: (timeout_secs BETWEEN 1 AND 1200)",
-            "check: (timeout_secs BETWEEN 1 AND 300)"
+            "check: (timeout_secs BETWEEN 1 AND 1200)"
           ],
           "definition": "Numeric value Timeout secs recorded on the Tool row.",
           "glossary_term": "timeout_secs",
@@ -76183,7 +76162,6 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (status IN ('ok', 'precondition_failed', 'check_failed', 'pending', 'backend_error'))",
             "check: (status IN ('ok', 'precondition_failed', 'check_failed', 'pending', 'backend_error', 'refused'))"
           ],
           "definition": "Lifecycle status of the Tool call row.",
@@ -77995,7 +77973,6 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (kind IN ('tool_call', 'turn'))",
             "check: (kind IN ('tool_call', 'turn', 'email_send'))",
             "unique (tenant_id, kind, subject)"
           ],

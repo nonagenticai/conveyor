@@ -670,3 +670,265 @@ fn ahtapol_profile_screening_vocabulary_covers_the_evidence_review_contract() {
         );
     }
 }
+
+/// R13.4 — every one of the four seeded profiles declares the complete solution-profile
+/// surface: question, eligibility, extraction, appraisal and outcome schemas, allowed
+/// transitions, gates, enabled packs, enabled methods and (where relevant) terminology
+/// bindings; every enabled pack is in the capability-pack catalogue, every enabled method is a
+/// registered analysis method, and no definition names a denied regulatory identifier.
+#[test]
+fn profile_definitions_declare_the_complete_solution_profile_surface() {
+    use conveyor_store::research_analysis::ANALYSIS_METHODS;
+    use conveyor_store::research_pack::research_pack_spec;
+    use conveyor_store::seed_organisation::LEGAL_RESEARCH_PROFILE_KEY;
+
+    for key in [
+        LEGAL_RESEARCH_PROFILE_KEY,
+        BUSINESS_RESEARCH_PROFILE_KEY,
+        AHTAPOL_HTA_PROFILE_KEY,
+        CS_RESEARCH_PROFILE_KEY,
+    ] {
+        let spec = research_profile_seed_spec(key).expect("seeded profile spec");
+        let definition = &spec.definition;
+        assert!(
+            conveyor_store::research_denylist::find_denied_identifier(definition).is_none(),
+            "{key}: names no denied regulatory identifier"
+        );
+        for field in [
+            "question",
+            "eligibility",
+            "extraction",
+            "appraisal",
+            "outcome",
+            "allowed_transitions",
+            "gates",
+            "enabled_packs",
+            "enabled_methods",
+        ] {
+            assert!(definition.get(field).is_some(), "{key}: declares {field}");
+        }
+        assert!(
+            definition["extraction"]["schemas"].is_object(),
+            "{key}: declares extraction schemas"
+        );
+        assert!(
+            definition["appraisal"]["schemas"].is_object(),
+            "{key}: declares appraisal schemas"
+        );
+        let packs = definition["enabled_packs"]
+            .as_array()
+            .expect("enabled_packs array");
+        for pack in packs {
+            let pack = pack.as_str().expect("pack key string");
+            assert!(
+                research_pack_spec(pack).is_some(),
+                "{key}: enabled pack {pack} is in the capability-pack catalogue"
+            );
+        }
+        let methods = definition["enabled_methods"]
+            .as_array()
+            .expect("enabled_methods array");
+        for method in methods {
+            let method = method.as_str().expect("method string");
+            assert!(
+                ANALYSIS_METHODS.contains(&method),
+                "{key}: enabled method {method} is a registered analysis method"
+            );
+        }
+    }
+}
+
+/// R13.4 — the extraction-schema and appraisal-framework validators refuse a missing or
+/// mistyped required field, an undeclared field when `additional: false`, an unknown schema
+/// key, and a framework the pinned profile does not declare.
+#[test]
+fn extraction_schema_and_appraisal_validators_refuse_mismatches() {
+    use conveyor_store::research_profile::{check_appraisal_framework, validate_extraction_fields};
+
+    let hta = ahtapol_hta_profile_definition();
+    let valid = json!({
+        "population": "adults",
+        "intervention": "new treatment",
+        "outcomes": ["mortality"]
+    });
+    assert!(
+        validate_extraction_fields(&hta, "picots", &valid).is_ok(),
+        "a conforming extraction passes"
+    );
+    let missing_required = json!({"population": "adults", "intervention": "new treatment"});
+    let refused = validate_extraction_fields(&hta, "picots", &missing_required);
+    assert!(
+        refused
+            .as_ref()
+            .is_err_and(|detail| detail.contains("outcomes")),
+        "a missing required field is refused: {refused:?}"
+    );
+    let mistyped = json!({
+        "population": "adults",
+        "intervention": "new treatment",
+        "outcomes": "mortality"
+    });
+    assert!(
+        validate_extraction_fields(&hta, "picots", &mistyped).is_err(),
+        "a mistyped field is refused"
+    );
+    let undeclared = json!({
+        "population": "adults",
+        "intervention": "new treatment",
+        "outcomes": ["mortality"],
+        "unexpected": "value"
+    });
+    assert!(
+        validate_extraction_fields(&hta, "picots", &undeclared).is_err(),
+        "an undeclared field is refused when additional is false"
+    );
+    assert!(
+        validate_extraction_fields(&hta, "no_such_schema", &valid).is_err(),
+        "an unknown schema key is refused"
+    );
+    // A definition without extraction schemas accepts every field set.
+    assert!(
+        validate_extraction_fields(&json!({}), "anything", &json!({"x": 1})).is_ok(),
+        "an unconstrained definition accepts the fields"
+    );
+
+    assert!(check_appraisal_framework(&hta, "grade").is_ok());
+    assert!(check_appraisal_framework(&hta, "made_up").is_err());
+    let business = business_research_profile_definition();
+    assert!(check_appraisal_framework(&business, "applicability").is_ok());
+    assert!(
+        check_appraisal_framework(&business, "rob").is_err(),
+        "the business profile declares applicability only"
+    );
+    assert!(
+        check_appraisal_framework(&json!({}), "rob").is_ok(),
+        "an unconstrained definition accepts every framework"
+    );
+}
+
+/// R13.4 — the validators refuse an empty declared framework list, a malformed list, and a
+/// schema that declares no fields with `additional: false`; the legal profile now declares its
+/// applicability framework; the schema summaries name the declared fields.
+#[test]
+fn profile_validators_refuse_empty_lists_and_closed_empty_schemas() {
+    use conveyor_store::research_profile::{
+        appraisal_schema_summary, check_appraisal_framework, check_enabled_method,
+        extraction_schema_summary, validate_extraction_fields,
+    };
+    let business = business_research_profile_definition();
+    assert!(check_enabled_method(&business, "meta_analysis").is_ok());
+    assert!(check_enabled_method(&business, "diagnostic_accuracy").is_err());
+    assert!(check_enabled_method(&json!({"enabled_methods": []}), "meta_analysis").is_err());
+    assert!(
+        check_enabled_method(
+            &json!({"enabled_methods": "meta_analysis"}),
+            "meta_analysis"
+        )
+        .is_err()
+    );
+    assert!(check_enabled_method(&json!({}), "diagnostic_accuracy").is_ok());
+
+    assert!(
+        check_appraisal_framework(&json!({"appraisal_frameworks": []}), "rob").is_err(),
+        "an empty declared framework list refuses every framework"
+    );
+    assert!(
+        check_appraisal_framework(&json!({"appraisal_frameworks": "rob"}), "rob").is_err(),
+        "a malformed framework list is refused rather than trusted"
+    );
+    let closed = json!({"extraction": {"schemas": {"closed": {"additional": false}}}});
+    assert!(
+        validate_extraction_fields(&closed, "closed", &json!({"anything": 1})).is_err(),
+        "additional: false with no declared fields refuses every field"
+    );
+    let legal = legal_research_profile_definition();
+    assert!(check_appraisal_framework(&legal, "applicability").is_ok());
+    assert!(check_appraisal_framework(&legal, "rob").is_err());
+
+    let hta = ahtapol_hta_profile_definition();
+    let summary = extraction_schema_summary(&hta, "picots").expect("the picots schema summary");
+    assert!(
+        summary.contains("population (string, required)"),
+        "summary names the field, type and requirement: {summary}"
+    );
+    assert!(
+        summary.contains("no other fields"),
+        "summary names the closed schema: {summary}"
+    );
+    let appraisal =
+        appraisal_schema_summary(&hta, "grade").expect("the grade appraisal schema summary");
+    assert!(appraisal.contains("certainty (string, required)"));
+}
+
+/// R13.4 — a tenant whose active profile version predates the current seed definition is
+/// refreshed: the seed creates and activates a new version carrying the current definition,
+/// and a further run then skips.
+#[tokio::test]
+async fn a_stale_active_profile_version_is_refreshed_by_the_seed() {
+    use conveyor_store::research_profile::NewResearchProfile;
+
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-profile-refresh").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+
+    // An active version carrying an older, minimal definition.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let profile = conveyor_store::research_profile::profile_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfile {
+            key: BUSINESS_RESEARCH_PROFILE_KEY.to_owned(),
+            name: "Business research".to_owned(),
+            description: "Old definition".to_owned(),
+            meta: json!({"field": "business"}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("create stale profile");
+    let old = profile_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfileVersion {
+            profile_id: profile.id,
+            definition: json!({"field": "business", "version": 0}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("create old version");
+    profile_activate_tx(&mut tx, tenant, old.id, Some(seeded.user))
+        .await
+        .expect("activate old version");
+    tx.commit().await.expect("commit stale profile");
+
+    let refreshed = seed_research_profile(
+        &db.super_pool,
+        "research-profile-refresh",
+        BUSINESS_RESEARCH_PROFILE_KEY,
+    )
+    .await
+    .expect("seed refreshes the stale profile");
+    assert!(
+        refreshed.version_created,
+        "the seed writes a new version for a stale active definition"
+    );
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let active = profile_active_version_tx(&mut tx, tenant, profile.id)
+        .await
+        .expect("read active")
+        .expect("an active version");
+    assert!(active.definition.get("extraction").is_some());
+    assert!(active.definition.get("enabled_packs").is_some());
+    tx.commit().await.expect("commit");
+
+    let again = seed_research_profile(
+        &db.super_pool,
+        "research-profile-refresh",
+        BUSINESS_RESEARCH_PROFILE_KEY,
+    )
+    .await
+    .expect("re-seed");
+    assert!(again.skipped && !again.version_created);
+}

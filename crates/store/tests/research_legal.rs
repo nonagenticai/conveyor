@@ -28,10 +28,6 @@ use conveyor_store::research_denylist::{
     REGULATORY_DENYLIST, ensure_no_denied_identifier, find_denied_identifier,
 };
 use conveyor_store::research_evidence::{NewResearchEvidence, evidence_capture_tx};
-use conveyor_store::research_mapping::{
-    MAPPING_RELATIONS, NewResearchMapping, ResearchMappingStoreError, mapping_get_tx,
-    mapping_list_tx, mapping_propose_tx,
-};
 use conveyor_store::research_profile::{
     NewResearchProfilePin, profile_active_version_tx, profile_get_by_key_tx, profile_pin_tx,
 };
@@ -39,6 +35,10 @@ use conveyor_store::research_protocol::{
     NewResearchProtocol, NewResearchProtocolVersion, protocol_create_tx, protocol_version_create_tx,
 };
 use conveyor_store::research_source::{NewResearchSource, source_register_tx};
+use conveyor_store::research_terminology_mapping::{
+    MAPPING_RELATIONS, NewResearchMapping, ResearchMappingStoreError, mapping_get_tx,
+    mapping_list_tx, mapping_propose_tx,
+};
 use conveyor_store::seed_organisation::{
     LEGAL_RESEARCH_PROFILE_KEY, legal_research_profile_definition, seed_legal_research_profile,
     seed_research_organisation,
@@ -226,9 +226,9 @@ async fn legal_research_profile_seeds_idempotently() {
     assert_eq!(definition["field"], "legal");
     assert_eq!(definition["interpretation_ceiling"], "authoritative");
     assert_eq!(definition["publication"]["dual_control"], true);
-    let relations = definition["mapping"]["relations"]
+    let relations = definition["terminology_bindings"]["relations"]
         .as_array()
-        .expect("mapping relations");
+        .expect("terminology mapping relations");
     assert_eq!(relations.len(), MAPPING_RELATIONS.len());
     assert_eq!(definition, &legal_research_profile_definition());
 }
@@ -476,6 +476,14 @@ fn the_regulatory_denylist_refuses_identifiers_and_the_repository_is_clean() {
         if path.extension().and_then(|ext| ext.to_str()) != Some("sql") {
             continue;
         }
+        if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
+            let lowered = name.to_ascii_lowercase().replace('-', "_");
+            for token in REGULATORY_DENYLIST {
+                if lowered.contains(token) {
+                    offenders.push(format!("migration file {name} carries {token}"));
+                }
+            }
+        }
         let text = std::fs::read_to_string(&path).expect("read migration");
         let lowercase = text.to_ascii_lowercase();
         for token in REGULATORY_DENYLIST {
@@ -486,6 +494,21 @@ fn the_regulatory_denylist_refuses_identifiers_and_the_repository_is_clean() {
             ] {
                 if lowercase.contains(&needle) {
                     offenders.push(format!("{}: {needle}", path.display()));
+                }
+            }
+        }
+    }
+    // Source file names carry no denied identifier either (the migration and the store
+    // module were renamed to `research_terminology_mapping`).
+    for dir in ["crates/store/src", "crates/actions/src"] {
+        for entry in std::fs::read_dir(root.join(dir)).expect("source dir") {
+            let path = entry.expect("dir entry").path();
+            if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
+                let lowered = name.to_ascii_lowercase().replace('-', "_");
+                for token in REGULATORY_DENYLIST {
+                    if lowered.contains(token) {
+                        offenders.push(format!("source file {dir}/{name} carries {token}"));
+                    }
                 }
             }
         }

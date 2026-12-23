@@ -46,6 +46,9 @@ test("the research protocols destination lists the protocol register", async ({ 
       }),
     ),
   );
+  await page.route("**/api/actions/research.pack_list/invocations", (route) =>
+    route.fulfill(output({ packs: [] })),
+  );
   await page.goto("/research/protocols");
   await expect(page.getByRole("heading", { name: "Research protocols", level: 1 })).toBeVisible();
   await expect(page.getByTestId("walk-research-protocols-table")).toContainText("ahtapol-hta");
@@ -101,6 +104,9 @@ test("the research evidence destination renders the claim trace with the documen
 test("the remaining research destinations mount with honest empty tables", async ({ page }) => {
   await page.route("**/api/actions/research.protocol_list/invocations", (route) =>
     route.fulfill(output({ protocols: [] })),
+  );
+  await page.route("**/api/actions/research.pack_list/invocations", (route) =>
+    route.fulfill(output({ packs: [] })),
   );
   await page.route("**/api/actions/research.screen_policy_get/invocations", (route) =>
     route.fulfill(output({ policy: null })),

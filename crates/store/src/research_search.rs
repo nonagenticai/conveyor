@@ -15,9 +15,6 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-/// The closed run status vocabulary — the migration's CHECK.
-pub const SEARCH_RUN_STATUSES: [&str; 1] = ["completed"];
-
 /// One `research_search_run` row.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct ResearchSearchRunRow {

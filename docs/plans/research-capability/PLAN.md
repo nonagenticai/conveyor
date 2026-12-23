@@ -83,7 +83,7 @@ green; compile-time validation deferred (see `NEXT-SESSION.md`).** Re-scope take
   member can reference all three targets (`research_source` / `document` / `source`) as planned.
 - `research_corpus_version` was added beside `research_corpus` and `research_corpus_member`: a
   corpus is versioned (`open` → `sealed`), a sealed version refuses member changes (store
-  refusal + the 0240 trigger) and returns its pinned member hash list, and adding to a sealed
+  refusal + the 0248 trigger) and returns its pinned member hash list, and adding to a sealed
   corpus opens the next version from the sealed member set.
 - The dedicated scopes `research:read` (open read) and `research:write` (member) were introduced
   now; R1's five actions moved off `governance:*`. `Scope::ALL` is 86.
@@ -346,7 +346,7 @@ counts; automatic exclusion off by default.
 ## R7 — Legal research profile (gated)
 
 **Status (2026-12-22): implemented on `lane/research-capability` locally (migration
-`0253_research_mapping.sql`, store `research_mapping.rs` + `research_denylist.rs`, three
+`0253_research_terminology_mapping.sql`, store `research_terminology_mapping.rs` + `research_denylist.rs`, three
 actions in `crates/actions/src/research.rs`, `crates/store/tests/research_legal.rs`
 `@verify=R7.1`–`R7.3`); static gates green; compile-time validation deferred (see
 `NEXT-SESSION.md`).** Owner decisions (2026-12-22) and re-scope taken at pickup:
@@ -446,7 +446,7 @@ mapped onto the research primitives in `SCIENTIFIC-COMPAT.md` and the gap list t
 extension work.
 
 - Business: `strategy_claim` cites accepted `research_claim`/`research_evidence` through the
-  append-only `strategy_claim_research` link table (0247); a `business-research` profile for
+  append-only `strategy_claim_research` link table (0255); a `business-research` profile for
   strategy/marketing/sales.
 - AHTAPol: `ahtapol-hta` profile (PICOTS, PRISMA, RoB, GRADE, AGREE, economics, Polish report
   templates, terminology, bilingual review, sign-off gates); the `apps/scientific` evidence-review
@@ -536,7 +536,7 @@ acceptance — a vacant or unassigned accountable blocks with a typed error. `re
 were already added in R2 (`Scope::ResearchRead | ResearchWrite`), so no scope work remains.
 
 - `seed/organisation.json` — the research governance department gains the `research_lead` seat
-  (authority `research.protocol.lock`, decision class `approve`) and the
+  (authority `research.protocol_lock`, decision class `approve`) and the
   `research_governance_owner` seat; the legal-governance seat stays vacant.
 - `crates/store/src/seed_organisation.rs` — `seed_research_governance` (idempotent, runs when the
   research industry template is installed): standing `meeting_type` `research_governance_review`
@@ -558,7 +558,7 @@ were already added in R2 (`Scope::ResearchRead | ResearchWrite`), so no scope wo
 **Acceptance.**
 - `@verify=R11.1` seeding the research industry template installs the board (draft, bound forum
   type), the active standing meeting type and the RACI `A` over the research governance
-  department (the research lead seat, holding `research.protocol.lock`) idempotently; the legal
+  department (the research lead seat, holding the `research.protocol_lock` authority) idempotently; the legal
   seat stays vacant — `crates/store/tests/research_governance.rs`
   (`the_research_governance_board_seeds_once_and_idempotently`).
 - `@verify=R11.2` the accountable lookup reports `NotAnchored`, `Missing`, `Vacant` (vacant or
@@ -629,6 +629,90 @@ the object revise gate); consumer activation is one idempotent tenant command.
   an append-only pass over a protocol version, and `research.object_revise` supersedes an
   accepted observation or claim only through its human-only gate —
   `crates/store/tests/research_compat.rs` + `crates/actions/tests/research_compat.rs`.
+
+---
+
+## R13 — Capability packs, search execution, wider analysis engines, profile schemas
+
+**Status (2026-12-23): R13-A, R13-B, R13-C and R13-D implemented on `lane/research-capability`,
+committed locally; static gates green; compile and targeted Postgres tests run locally (see
+`NEXT-SESSION.md`).** Owner decisions at pickup: all four R13 slices; local compile + tests
+authorized; `origin/main` merged into the lane first (research migrations renumbered 0247–0260
+over main's 0239–0246).
+
+- **R13-A capability packs** — migration `0258_research_packs.sql` adds the append-only,
+  forced-RLS `research_pack` (tenant key unique, no edit/uninstall); `crates/store/src/research_pack.rs`
+  carries the seven built-in packs (`systematic-review`, `evidence-synthesis`, `appraisal`,
+  `decision-modelling`, `health-economics`, `guideline-intelligence`, `terminology-mapping`);
+  `research.pack_install|pack_get|pack_list` (registry 1333 → 1336);
+  `seed_research_activation` installs the consumer profile's `enabled_packs` idempotently.
+- **R13-B search execution loop** — migration `0259_research_search_run.sql` adds the
+  append-only, forced-RLS `research_search_run`; `crates/store/src/research_search.rs`;
+  `research.search_run|search_run_get|search_runs` (registry 1336 → 1339); `research.search_run`
+  executes every query of a recorded strategy through `discovery.search`
+  (in-process invoke), records per-query summaries (hits, totals, queried/failed adapters,
+  candidates, resolved source ids), registers deduplicated `research_source` rows (bounded 100)
+  with the discovery origin stamp, and reports a typed `503 discovery_unavailable` writing
+  nothing; `research.search_run_get|search_runs` read the runs back.
+- **R13-C wider analysis engines** — migration `0260_research_analysis_methods.sql` widens the
+  `research_analysis_spec.method` CHECK (expand-only) to eleven methods: + `diagnostic_accuracy`,
+  `decision_tree`, `markov_cohort`, `experiment`, all deterministic in-process engines of
+  `research.analysis_run` (`conveyor-scientific`).
+- **R13-D profile schema completeness** — all four seeded profiles declare `question`,
+  `eligibility`, `extraction.schemas`, `appraisal.schemas`, `outcome`, `allowed_transitions`,
+  `gates`, `enabled_packs`, `enabled_methods` and (where relevant) `terminology_bindings`;
+  `research_profile::validate_extraction_fields` / `check_appraisal_framework` hold
+  `research.extract_propose` and `research.appraise_draft` to the pinned profile's schema
+  (422 on a missing/mistyped/undeclared field, unknown schema key or undeclared framework;
+  unpinned projects keep the kernel vocabularies).
+
+Fresh-Postgres migration run fixes: three automatic constraint-name collisions in the lane's
+migrations (0249 `research_observation_state_check`, 0252 `research_output_documents_check`,
+0256 `research_import_record_quarantine_reason_check`) and the seeded `position_authority`
+action `research.protocol_lock` (the CHECK admits one dot).
+
+**Acceptance.**
+- `@verify=R13.1` a capability pack installs by key from the built-in catalogue idempotently
+  (a second install creates nothing), reads back by key and lists newest first; an unknown key
+  is refused; the row is tenant-RLS-scoped and append-only — `crates/store/tests/research_pack.rs`,
+  `crates/actions/tests/research_pack.rs`; activating a consumer installs its enabled packs once
+  — `crates/store/tests/research_activation.rs` (`activation_installs_the_enabled_packs_once`).
+- `@verify=R13.2` `research.search_run` executes a recorded strategy against the discovery
+  service, records an append-only run with per-query summaries, registers deduplicated
+  `research_source` rows and reports a typed `503 discovery_unavailable` writing nothing —
+  `crates/store/tests/research_search.rs`, `crates/actions/tests/research_search.rs`.
+- `@verify=R13.3` the four wider analysis engines run in-process deterministically: the result
+  document carries the expected figures and a re-run produces the same result hash and manifest
+  hash — `crates/store/tests/research_analysis.rs` (vocabulary),
+  `crates/actions/tests/research_analysis_engines.rs`.
+- `@verify=R13.4` the four seeded profiles declare the complete solution-profile surface
+  (question/eligibility/extraction/appraisal/outcome schemas, transitions, gates, packs,
+  methods), every enabled pack and method resolves, and the extraction-schema / appraisal
+  validators refuse mismatches — `crates/store/tests/research_profiles.rs`,
+  `crates/actions/tests/research_profile_schema.rs`.
+
+**Post-implementation audit (2026-12-23).** Three fresh read-only audits (R13 additions, the
+R1–R12 lane code, surfaces/docs) were run; the confirmed defects were fixed in the same slice:
+`ToolInvoke::Failed` carries the action error status so a discovery 4xx surfaces as `422
+discovery_refused` (503 only for a backend outage); `discovery.search` works are identified by
+doi/pmid/arxiv/openalex/s2 and every identifier is probed for dedupe, and the strategy's
+`databases` default the adapters searched; the search-strategy query vocabulary is validated at
+record time (1–50 executable queries) and per-query sources are capped; generation prompts carry
+the pinned profile's schema summary and appraisal judgements are validated against the pinned
+profile's appraisal schema; decision-tree/Markov outputs are guarded for finiteness and
+`cycle_length ≤ 1000`; profile seeding refreshes a stale active version; the validators refuse an
+empty/malformed framework list and a closed empty schema; `research.dedupe_resolve` is
+human-only (and removed from the corpus-curation process agent); department lookups are scoped
+by industry (a cross-template test installs research over HTA); an analysis spec's protocol
+version must belong to its project; one shared `source_identity_hash` serves the evidence spine
+and the corpus seal; the screening policy CHECK requires the four policy fields when active and
+the conflict trigger enforces the state machine and freezes the unblinding record; seed grants
+use the read ceiling for `manifest_build`/`snapshot_verify`; list/read input limits and status
+vocabularies are validated; the evidence/output tests open a fresh transaction per refused
+probe; the migration/module `research_mapping` was renamed
+`research_terminology_mapping` (the denied token) and `check-data-architecture.py` now honours
+auto-named inline `DROP CONSTRAINT`; the walk action map carries grants for the 82 research
+actions; the stale migration numbers and counters in docs were corrected.
 
 ---
 

@@ -142,19 +142,19 @@ BEGIN
         -- T6 (conveyor#3177): the GitHub channel's fact history is the record of every previous
         -- fact; it is append-only, so an application bug cannot rewrite or erase history.
         'github_fact_history',
-        -- R2 of the research capability (0240): a registered bibliographic source record is a
+        -- R2 of the research capability (0248): a registered bibliographic source record is a
         -- fact; a correction is a new record, never an edit.
         'research_source',
-        -- R3 of the research capability (0241): an evidence location and a claim->evidence link
+        -- R3 of the research capability (0249): an evidence location and a claim->evidence link
         -- are facts pinned by a content hash; a correction is a new row, never an edit.
         'research_evidence', 'research_claim_evidence',
-        -- R7 of the research capability (0245): a terminology mapping is immutable; a changed
+        -- R7 of the research capability (0253): a terminology mapping is immutable; a changed
         -- mapping is a new mapping claim.
         'research_terminology_mapping',
-        -- R8 of the research capability (0246): a search strategy, an extraction proposal and
+        -- R8 of the research capability (0254): a search strategy, an extraction proposal and
         -- an appraisal draft are append-only proposal records; a change is a new row.
         'research_search_strategy', 'research_extraction_proposal', 'research_appraisal_draft',
-        -- R9-A of the research capability (0247): a strategy claim's citation of an accepted
+        -- R9-A of the research capability (0255): a strategy claim's citation of an accepted
         -- research claim or evidence row is a fact; a change is a new citation.
         'strategy_claim_research'
     ] LOOP
@@ -167,12 +167,12 @@ BEGIN
     END LOOP;
 END $$;
 
--- R1 of the research capability (0239): a research profile version is an immutable definition.
+-- R1 of the research capability (0247): a research profile version is an immutable definition.
 -- The only in-place transition is the lifecycle columns (`status`, the activation stamps, the
 -- optimistic `version` and `updated_at`), so the runtime role keeps UPDATE on those columns only
 -- and no DELETE — an application bug cannot rewrite a definition a project pinned. Guarded by
 -- to_regclass because this file is re-applied after every migration, including partial
--- migrations that stop before 0239.
+-- migrations that stop before 0247.
 DO $$
 BEGIN
     IF to_regclass('public.research_profile_version') IS NOT NULL THEN
@@ -182,7 +182,7 @@ BEGIN
     END IF;
 END $$;
 
--- R2 of the research capability (0240): a protocol version is an immutable statement (the
+-- R2 of the research capability (0248): a protocol version is an immutable statement (the
 -- runtime keeps UPDATE on the lock lifecycle columns only); a corpus version's content is the
 -- seal (`status`, `member_hashes`, `content_hash`, the seal stamps), frozen by the
 -- `research_corpus_version_sealed_immutable` trigger once sealed; a corpus member cannot be
@@ -204,7 +204,7 @@ BEGIN
     END IF;
 END $$;
 
--- R3 of the research capability (0241): an observation and a claim have immutable content; the
+-- R3 of the research capability (0249): an observation and a claim have immutable content; the
 -- runtime keeps UPDATE on the lifecycle columns only (state, the acceptance/rejection/supersede
 -- stamps, the optimistic `version` and `updated_at`) and no DELETE — an application bug cannot
 -- rewrite an accepted row, and a correction is a superseding row. The `research_*_immutable`
@@ -228,7 +228,7 @@ BEGIN
     END IF;
 END $$;
 
--- R4 of the research capability (0242): screening decisions, adjudications, scores, the
+-- R4 of the research capability (0250): screening decisions, adjudications, scores, the
 -- completion result and the dedupe members/resolutions are append-only facts; the assignment,
 -- conflict and policy rows move only through their lifecycle columns (the migration's rewrite
 -- triggers refuse the rest), and neither they nor the dedupe clusters are deleted. Guarded by
@@ -260,7 +260,7 @@ BEGIN
     END IF;
 END $$;
 
--- R5 of the research capability (0243): an analysis specification is a content-addressed
+-- R5 of the research capability (0251): an analysis specification is a content-addressed
 -- immutable definition and an analysis run is an append-only execution record with its
 -- manifest; neither is edited, so the runtime role holds no UPDATE and no DELETE on either.
 -- Guarded by to_regclass for partial migrations.
@@ -274,7 +274,7 @@ BEGIN
     END IF;
 END $$;
 
--- R6 of the research capability (0244): a research output freezes its snapshot and template at
+-- R6 of the research capability (0252): a research output freezes its snapshot and template at
 -- insert; the runtime keeps UPDATE on the lifecycle columns only (the compile and publish
 -- stamps) and no DELETE, and the `research_output_guard` trigger refuses the rest. Guarded by
 -- to_regclass for partial migrations.
@@ -289,7 +289,7 @@ BEGIN
     END IF;
 END $$;
 
--- R9-B of the research capability (0248): an import batch, its records and an export bundle are
+-- R9-B of the research capability (0256): an import batch, its records and an export bundle are
 -- append-only; the runtime role holds no UPDATE and no DELETE on any of the three. Guarded by
 -- to_regclass for partial migrations.
 DO $$
@@ -305,7 +305,7 @@ BEGIN
     END IF;
 END $$;
 
--- R12 of the research capability (0249): an evidence snapshot and a dedupe run are append-only;
+-- R12 of the research capability (0257): an evidence snapshot and a dedupe run are append-only;
 -- the runtime role holds no UPDATE and no DELETE on either. Guarded by to_regclass for partial
 -- migrations.
 DO $$

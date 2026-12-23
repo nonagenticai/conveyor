@@ -989,41 +989,57 @@ async fn accepted_rows_are_append_only_and_a_correction_supersedes_through_its_g
     tx.commit().await.expect("commit");
 
     // The runtime role cannot rewrite accepted content, rewind a transition, or extend a
-    // settled claim's evidence set — the grants and the 0241 triggers refuse all three.
-    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    // settled claim's evidence set — the grants and the 0249 triggers refuse all four. Each
+    // refused statement aborts its transaction, so each probe opens its own scope.
+    let mut probe = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope rewrite");
     let rewrite = sqlx::query(
         "UPDATE research_claim SET statement = 'tampered' WHERE tenant_id = $1 AND id = $2",
     )
     .bind(seeded.tenant)
     .bind(claim_v2.id)
-    .execute(&mut *tx)
+    .execute(&mut *probe)
     .await;
     assert!(
         rewrite.is_err(),
         "accepted claim content is immutable: {rewrite:?}"
     );
+    probe.rollback().await.expect("rollback rewrite");
+
+    let mut probe = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope rewind");
     let rewind = sqlx::query(
         "UPDATE research_claim SET state = 'proposed' WHERE tenant_id = $1 AND id = $2",
     )
     .bind(seeded.tenant)
     .bind(claim_v2.id)
-    .execute(&mut *tx)
+    .execute(&mut *probe)
     .await;
     assert!(
         rewind.is_err(),
         "an accepted claim cannot move back to proposed: {rewind:?}"
     );
+    probe.rollback().await.expect("rollback rewind");
+
+    let mut probe = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope observation");
     let obs_rewrite = sqlx::query(
         "UPDATE research_observation SET value = '99'::jsonb WHERE tenant_id = $1 AND id = $2",
     )
     .bind(seeded.tenant)
     .bind(obs_v2.id)
-    .execute(&mut *tx)
+    .execute(&mut *probe)
     .await;
     assert!(
         obs_rewrite.is_err(),
         "accepted observation content is immutable: {obs_rewrite:?}"
     );
+    probe.rollback().await.expect("rollback observation");
+
+    let mut probe = begin_scoped(&db.runtime, tenant).await.expect("scope link");
     let frozen_link = sqlx::query(
         "INSERT INTO research_claim_evidence (tenant_id, claim_id, evidence_id, relation)
          VALUES ($1, $2, $3, 'context')",
@@ -1031,13 +1047,13 @@ async fn accepted_rows_are_append_only_and_a_correction_supersedes_through_its_g
     .bind(seeded.tenant)
     .bind(claim_v2.id)
     .bind(evidence.id)
-    .execute(&mut *tx)
+    .execute(&mut *probe)
     .await;
     assert!(
         frozen_link.is_err(),
         "a settled claim's evidence set is frozen at the database: {frozen_link:?}"
     );
-    let _ = tx.rollback().await;
+    probe.rollback().await.expect("rollback link");
 }
 
 /// R3 (schema) — the four evidence-spine tables carry ENABLE + FORCE RLS and the

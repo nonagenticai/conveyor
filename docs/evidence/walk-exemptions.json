@@ -3,7 +3,7 @@
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a79's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
+      "reason": "§9's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
       "signer": "conveyor#1452 delivery author",
       "surface": "actions.available"
     },
@@ -115,7 +115,7 @@
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
+      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
       "signer": "conveyor#1457 delivery author",
       "surface": "architecture.artifacts_entries"
     },
@@ -136,7 +136,7 @@
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
+      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
       "signer": "conveyor#1457 delivery author",
       "surface": "architecture.artifacts_links"
     },
@@ -164,14 +164,14 @@
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders the board read",
+      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders the board read",
       "signer": "conveyor#1457 delivery author",
       "surface": "architecture.board_get"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
+      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
       "signer": "conveyor#1457 delivery author",
       "surface": "architecture.repository_search"
     },
@@ -213,14 +213,14 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: \u00a710.4's name over benefits.measure's baseline leg (#2331); the /programme benefit surface invokes benefits.measure, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over benefits.measure's baseline leg (#2331); the /programme benefit surface invokes benefits.measure, so the alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "benefits.baseline"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: the profile's terminal close (\u00a710.4; #2331); the /programme benefit surface ends a profile through benefits.update, so the close verb has no separate surface",
+      "reason": "server-side: the profile's terminal close (§10.4; #2331); the /programme benefit surface ends a profile through benefits.update, so the close verb has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "benefits.close"
     },
@@ -276,7 +276,7 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: \u00a710.4's name over benefits.transition_upsert (#2331); the /programme benefit surface invokes the transition action, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over benefits.transition_upsert (#2331); the /programme benefit surface invokes the transition action, so the alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "benefits.transition"
     },
@@ -633,7 +633,7 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: \u00a710.4's design verb over create_capability_tx, the draft procedures.ingest_sop writes (#2331); the walk hosts no capability-design surface",
+      "reason": "server-side: §10.4's design verb over create_capability_tx, the draft procedures.ingest_sop writes (#2331); the walk hosts no capability-design surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "capabilities.design"
     },
@@ -647,7 +647,7 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: the \u00a75.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
+      "reason": "server-side: the §5.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "capabilities.publish"
     },
@@ -675,7 +675,7 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-04",
-      "reason": "web-only: commenting is the board's affordance; the walk hosts no board (\u00a713 out of scope)",
+      "reason": "web-only: commenting is the board's affordance; the walk hosts no board (§13 out of scope)",
       "signer": "conveyor#1457 delivery author",
       "surface": "cards.comment"
     },
@@ -955,14 +955,14 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-14",
-      "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
+      "reason": "server-side: the platform transcript store (#2568) — the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
       "signer": "conveyor#2568 delivery author",
       "surface": "conversations.import_turns"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-14",
-      "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
+      "reason": "server-side: the platform transcript store (#2568) — the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
       "signer": "conveyor#2568 delivery author",
       "surface": "conversations.upsert"
     },
@@ -1102,7 +1102,7 @@
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
+      "reason": "§4.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
       "signer": "conveyor#1457 delivery author",
       "surface": "decisions.list"
     },
@@ -1284,112 +1284,112 @@
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the audit detail lands with its tab",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the audit detail lands with its tab",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_audits.get"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_climbs.compare"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_climbs.get"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_climbs.list"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
+      "reason": "room-level plan: §4.2 names the /evals room; the climb write lands with the destination's climb list",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_climbs.round"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
+      "reason": "room-level plan: §4.2 names the /evals room; the climb write lands with the destination's climb list",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_climbs.stop"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room; the audit findings decision lands with its audit tab",
+      "reason": "room-level plan: §4.2 names the /evals room; the audit findings decision lands with its audit tab",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_findings.decide"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_metrics.create"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_metrics.delete"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_metrics.update"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result reads land with the run detail",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_results.get"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result labelling lands with the run detail",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result labelling lands with the run detail",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_results.label"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result reads land with the run detail",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_results.list"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the version reads land with the New version control",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_versions.get"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the version reads land with the New version control",
       "signer": "conveyor#1457 delivery author",
       "surface": "eval_versions.list"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /evals room; the eval update lands with the destination",
+      "reason": "room-level plan: §4.2 names the /evals room; the eval update lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "surface": "evals.update"
     },
@@ -1704,42 +1704,42 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-11",
-      "reason": "server-side: \u00a710.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "surface": "jobs.create"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
+      "reason": "§4.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
       "signer": "conveyor#1457 delivery author",
       "surface": "jobs.list"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-11",
-      "reason": "server-side: \u00a710.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "surface": "jobs.release"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-11",
-      "reason": "server-side: \u00a710.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "surface": "jobs.retire"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "room-level plan: \u00a74.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
+      "reason": "room-level plan: §4.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
       "signer": "conveyor#1457 delivery author",
       "surface": "jobs.retry"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-11",
-      "reason": "server-side: \u00a710.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "surface": "jobs.update"
     },
@@ -1879,28 +1879,28 @@
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the S6 meeting room controls (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5) call this action from apps/web; the walk's Meetings destination adopts the room controls when S6 is ported there",
+      "reason": "web-first: the S6 meeting room controls (conversation-surface, SPEC_V2 §6.9/§10.5) call this action from apps/web; the walk's Meetings destination adopts the room controls when S6 is ported there",
       "signer": "conversation-surface lane delivery author",
       "surface": "meetings.agenda_add"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the S6 meeting room controls (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5) call this action from apps/web; the walk's Meetings destination adopts the room controls when S6 is ported there",
+      "reason": "web-first: the S6 meeting room controls (conversation-surface, SPEC_V2 §6.9/§10.5) call this action from apps/web; the walk's Meetings destination adopts the room controls when S6 is ported there",
       "signer": "conversation-surface lane delivery author",
       "surface": "meetings.invite"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the S6 meeting room controls (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5) call this action from apps/web; the walk's Meetings destination adopts the room controls when S6 is ported there",
+      "reason": "web-first: the S6 meeting room controls (conversation-surface, SPEC_V2 §6.9/§10.5) call this action from apps/web; the walk's Meetings destination adopts the room controls when S6 is ported there",
       "signer": "conversation-surface lane delivery author",
       "surface": "meetings.minutes_publish"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the S6 meeting room controls (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5) call this action from apps/web; the walk's Meetings destination adopts the room controls when S6 is ported there",
+      "reason": "web-first: the S6 meeting room controls (conversation-surface, SPEC_V2 §6.9/§10.5) call this action from apps/web; the walk's Meetings destination adopts the room controls when S6 is ported there",
       "signer": "conversation-surface lane delivery author",
       "surface": "meetings.respond"
     },
@@ -2075,7 +2075,7 @@
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2's Operations measured state names the Basement \u22123 host reads (host_status, host_logs, host_restart_unit)",
+      "reason": "§4.2's Operations measured state names the Basement −3 host reads (host_status, host_logs, host_restart_unit)",
       "signer": "conveyor#1457 delivery author",
       "surface": "ops.host_logs"
     },
@@ -2089,21 +2089,21 @@
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Procedures & authoring names procedures.* as a read family",
+      "reason": "§4.2 Procedures & authoring names procedures.* as a read family",
       "signer": "conveyor#1457 delivery author",
       "surface": "procedures.get"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Procedures & authoring names procedures.* as a write family",
+      "reason": "§4.2 Procedures & authoring names procedures.* as a write family",
       "signer": "conveyor#1457 delivery author",
       "surface": "procedures.review_source"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: \u00a710.4's name over the asset-search transport (media_discovery.search POST /api/search; M5T's owner split of the assets phase, #2331); the walk hosts no production asset-search surface",
+      "reason": "server-side: §10.4's name over the asset-search transport (media_discovery.search POST /api/search; M5T's owner split of the assets phase, #2331); the walk hosts no production asset-search surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "produce.asset"
     },
@@ -2117,7 +2117,7 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: \u00a710.4's name over decks.render (#2331); the walk's deck surface invokes decks.render, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over decks.render (#2331); the walk's deck surface invokes decks.render, so the alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "produce.deck"
     },
@@ -2159,14 +2159,14 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: \u00a710.4's name over youtube.upload (#2331); the publish surface invokes youtube.upload, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over youtube.upload (#2331); the publish surface invokes youtube.upload, so the alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "produce.publish_youtube"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-12",
-      "reason": "server-side: \u00a710.4's name over media.compile_video's enqueue (#2331); the walk's media surfaces invoke the media.* kinds, so the render alias has no separate surface",
+      "reason": "server-side: §10.4's name over media.compile_video's enqueue (#2331); the walk's media surfaces invoke the media.* kinds, so the render alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "surface": "produce.render"
     },
@@ -2201,14 +2201,14 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-11",
-      "reason": "server-side: \u00a710.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "surface": "programme_config.get"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-11",
-      "reason": "server-side: \u00a710.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
+      "reason": "server-side: §10.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "surface": "programme_config.set"
     },
@@ -2222,42 +2222,42 @@
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the clarification question is raised from the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no intake destination yet",
+      "reason": "web-first: the clarification question is raised from the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 §6.9/§10.5); the walk has no intake destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "project_requests.clarify"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5) call this action from apps/web; the walk has no intake destination yet",
+      "reason": "web-first: the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 §6.9/§10.5) call this action from apps/web; the walk has no intake destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "project_requests.create"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the manager starts the definition meeting from the request rail (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no definition-meeting destination yet",
+      "reason": "web-first: the manager starts the definition meeting from the request rail (conversation-surface, SPEC_V2 §6.9/§10.5); the walk has no definition-meeting destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "project_requests.definition_start"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the manager drafts and revises the definition from the request rail (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no definition-meeting destination yet",
+      "reason": "web-first: the manager drafts and revises the definition from the request rail (conversation-surface, SPEC_V2 §6.9/§10.5); the walk has no definition-meeting destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "project_requests.definition_synthesize"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5) call this action from apps/web; the walk has no intake destination yet",
+      "reason": "web-first: the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 §6.9/§10.5) call this action from apps/web; the walk has no intake destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "project_requests.get"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5) call this action from apps/web; the walk has no intake destination yet",
+      "reason": "web-first: the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 §6.9/§10.5) call this action from apps/web; the walk has no intake destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "project_requests.reject"
     },
@@ -2278,14 +2278,14 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.children"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.clone"
     },
@@ -2299,49 +2299,49 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.deliverable_create"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.deliverable_delete"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.deliverable_get"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.deliverable_start"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.deliverable_update"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.draft"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.from_intent"
     },
@@ -2362,14 +2362,14 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.reorder_children"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "reason": "server-side: the project lifecycle actions (#2439) — clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
       "signer": "conveyor#2439 delivery author",
       "surface": "projects.set_parent"
     },
@@ -3034,21 +3034,21 @@
     {
       "disposition": "plan",
       "expires": "2027-03-18",
-      "reason": "web-first: the conversation agent selects a canvas surface (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no A2UI canvas destination yet",
+      "reason": "web-first: the conversation agent selects a canvas surface (conversation-surface, SPEC_V2 §6.9/§10.5); the walk has no A2UI canvas destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "surfaces.show"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Organisation names tool_bindings.* as a write family",
+      "reason": "§4.2 Organisation names tool_bindings.* as a write family",
       "signer": "conveyor#1457 delivery author",
       "surface": "tool_bindings.create"
     },
     {
       "disposition": "plan",
       "expires": "2027-03-04",
-      "reason": "\u00a74.2 Organisation names tools.* as a read family",
+      "reason": "§4.2 Organisation names tools.* as a read family",
       "signer": "conveyor#1457 delivery author",
       "surface": "tools.get"
     },
@@ -3520,6 +3520,20 @@
       "reason": "server-side run control action (#3356): the walk has no abandon control; the API/MCP surface owns it",
       "signer": "conveyor#3353-#3356 delivery author",
       "surface": "runs.abandon"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-23",
+      "reason": "web/API-only consumer link: the strategy-claim research citation (0247/0255 strategy_claim_research) has no walk destination yet; the research room exposes claims, not strategy claims",
+      "signer": "conveyor#3423 delivery author",
+      "surface": "strategy.claim_research"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-23",
+      "reason": "web/API-only consumer link: the strategy-claim research citation (0247/0255 strategy_claim_research) has no walk destination yet; the research room exposes claims, not strategy claims",
+      "signer": "conveyor#3423 delivery author",
+      "surface": "strategy.claim_cite_research"
     }
   ],
   "schema": 1
