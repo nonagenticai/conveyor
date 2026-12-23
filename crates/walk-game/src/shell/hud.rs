@@ -7,6 +7,7 @@ use bevy::ui_widgets::Activate;
 
 use crate::look::{CondensedFont, DisplayFont};
 use crate::model::building::Building;
+use crate::model::seating::SeatFamily;
 use crate::model::simulation::{Press, Presses, WallClock};
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
@@ -26,7 +27,9 @@ pub struct HudRoot;
 pub(crate) struct HudLayout;
 
 #[derive(Component)]
-pub(crate) struct InboxButton;
+pub(crate) struct InboxButton {
+    narrow: bool,
+}
 
 #[derive(Component)]
 pub(crate) struct ClockLine;
@@ -97,9 +100,11 @@ fn spawn(
                 max_width: Val::Percent(if narrow { 90.0 } else { 51.0 }),
                 flex_direction: FlexDirection::Column,
                 border: UiRect::all(Val::Px(1.0)),
+                border_radius: BorderRadius::all(Val::Px(tokens.radius)),
+                overflow: Overflow::clip(),
                 ..default()
             },
-            BackgroundColor(style::color(tokens.wood_dark)),
+            BackgroundColor(style::color(tokens.panel)),
             BorderColor::all(style::color(tokens.panel_border)),
         ))
         .id();
@@ -109,7 +114,7 @@ fn spawn(
         .spawn((
             Pickable::IGNORE,
             Node {
-                padding: UiRect::axes(Val::Px(14.0), Val::Px(8.0)),
+                padding: UiRect::axes(Val::Px(if narrow { 9. } else { 14. }), Val::Px(8.0)),
                 flex_direction: FlexDirection::Column,
                 row_gap: Val::Px(2.0),
                 ..default()
@@ -138,7 +143,7 @@ fn spawn(
         parent.spawn((
             Pickable::IGNORE,
             Text::new(title),
-            TextFont::from_font_size(if narrow { 25.0 } else { 35.0 }),
+            TextFont::from_font_size(if narrow { 21.0 } else { 30.0 }),
             TextColor(style::color(tokens.parchment)),
             DisplayFont,
         ));
@@ -147,7 +152,7 @@ fn spawn(
         commands,
         plate,
         format!("{code}  /  {name}"),
-        13.0,
+        if narrow { 13. } else { 15. },
         tokens.accent_secondary,
     )
     .insert(UiKey::new("hud.floor"));
@@ -157,7 +162,7 @@ fn spawn(
             Pickable::IGNORE,
             Node {
                 position_type: PositionType::Absolute,
-                top: Val::Px(if narrow { 110.0 } else { 16.0 }),
+                top: Val::Px(if narrow { 104.0 } else { 16.0 }),
                 left: if narrow { Val::Px(16.0) } else { Val::Auto },
                 right: Val::Px(16.0),
                 justify_content: if narrow {
@@ -180,7 +185,7 @@ fn spawn(
         tokens,
         &ButtonSpec {
             key: "hud.directory".into(),
-            label: "Directory  F3".into(),
+            label: if narrow { "Directory" } else { "Directory  F3" }.into(),
             kind: ButtonKind::Default,
         },
     );
@@ -208,19 +213,22 @@ fn spawn(
         tokens,
         &ButtonSpec {
             key: "hud.inbox".into(),
-            label: "Inbox  I".into(),
+            label: if narrow { "Inbox" } else { "Inbox  I" }.into(),
             kind: ButtonKind::Default,
         },
     );
-    commands.entity(inbox_button).insert(InboxButton).observe(
-        |_: On<Activate>,
-         mut commands: Commands,
-         theme: Res<Theme>,
-         mut stack: ResMut<ModalStack>,
-         mut panel: ResMut<inbox::InboxPanel>| {
-            inbox::toggle(&mut commands, &theme.tokens, &mut stack, &mut panel);
-        },
-    );
+    commands
+        .entity(inbox_button)
+        .insert(InboxButton { narrow })
+        .observe(
+            |_: On<Activate>,
+             mut commands: Commands,
+             theme: Res<Theme>,
+             mut stack: ResMut<ModalStack>,
+             mut panel: ResMut<inbox::InboxPanel>| {
+                inbox::toggle(&mut commands, &theme.tokens, &mut stack, &mut panel);
+            },
+        );
     let search = button::spawn_button(
         commands,
         controls,
@@ -253,7 +261,7 @@ fn spawn(
         tokens,
         &ButtonSpec {
             key: "hud.settings".into(),
-            label: "Controls  H".into(),
+            label: if narrow { "Controls" } else { "Controls  H" }.into(),
             kind: ButtonKind::Default,
         },
     );
@@ -266,6 +274,17 @@ fn spawn(
         },
     );
     if narrow {
+        for action in [directory, inbox_button, search, settings] {
+            commands
+                .entity(action)
+                .entry::<Node>()
+                .and_modify(|mut node| {
+                    node.min_height = Val::Px(44.);
+                    node.flex_grow = 1.;
+                    node.padding.left = Val::Px(8.);
+                    node.padding.right = Val::Px(8.);
+                });
+        }
         crate::world::touch::spawn(commands, root, tokens);
     }
     radar::spawn(commands, root, tokens, building, level, narrow);
@@ -294,40 +313,96 @@ fn label<'a>(
 #[derive(Component)]
 pub(crate) struct PromptHud;
 
+#[derive(Component)]
+pub(crate) struct RouteCue;
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sync_prompt(
     mut commands: Commands,
     theme: Res<Theme>,
     prompt: Res<WorldPrompt>,
+    selection: Res<crate::world::Selection>,
     capture: Res<KeyboardCapture>,
     stack: Res<ModalStack>,
     windows: Query<&Window>,
     scale: Res<UiScale>,
-    existing: Query<Entity, With<PromptHud>>,
+    walk: Res<crate::model::navigation::ClickWalk>,
+    active: Res<ActiveFloor>,
+    player: Query<&Transform, With<crate::world::Avatar>>,
+    mut cue_lines: Query<&mut Text, With<RouteCue>>,
+    mut existing: Query<(Entity, &mut Node), With<PromptHud>>,
+    seats: Query<(&Node, &ComputedNode), (With<SeatFamily>, Without<PromptHud>)>,
     mut last: Local<Option<(String, String, bool)>>,
 ) {
     let visible = !capture.blocked && stack.top().is_none();
     let (hint, dialogue) = if visible {
-        (prompt.hint.as_str(), prompt.dialogue.as_str())
+        (
+            if selection.room.is_none() {
+                prompt.hint.as_str()
+            } else {
+                ""
+            },
+            prompt.dialogue.as_str(),
+        )
     } else {
         ("", "")
     };
     let narrow = style::compact_viewport(&windows, &scale);
+    let walking = hint.ends_with("Esc  Cancel");
+    let cue = if walking {
+        player
+            .single()
+            .ok()
+            .and_then(|p| walk.directions(active.level, p.translation.xz()))
+            .map(|route| route.cue(walk.guiding()))
+    } else {
+        None
+    };
+    // The seat control grows with the role name. Reserve its measured height
+    // above the map, without tearing down the focused action as layout settles.
+    let bottom = if !narrow && walking {
+        80.
+    } else if narrow {
+        seats
+            .iter()
+            .filter_map(|(node, size)| {
+                let Val::Px(offset) = node.bottom else {
+                    return None;
+                };
+                Some(offset + size.size().y * size.inverse_scale_factor() + 6.)
+            })
+            .fold(239.0_f32, f32::max)
+    } else {
+        26.
+    };
     if last
         .as_ref()
         .is_some_and(|(h, d, n)| h == hint && d == dialogue && *n == narrow)
         && !theme.is_changed()
+        && cue_lines.is_empty() == cue.is_none()
     {
+        // Keep Cancel mounted and focused as the distance counts down.
+        if let (Some(next), Ok(mut line)) = (cue, cue_lines.single_mut())
+            && line.0 != next
+        {
+            line.0 = next;
+        }
+        for (_, mut node) in &mut existing {
+            if node.bottom != Val::Px(bottom) {
+                node.bottom = Val::Px(bottom);
+            }
+        }
         return;
     }
     *last = Some((hint.to_owned(), dialogue.to_owned(), narrow));
-    for entity in &existing {
+    for (entity, _) in &existing {
         commands.entity(entity).despawn();
     }
     if hint.is_empty() && dialogue.is_empty() {
         return;
     }
     let tokens = &theme.tokens;
+    let route = walking && !narrow;
     let overlay = commands
         .spawn((
             PromptHud,
@@ -335,9 +410,14 @@ pub(crate) fn sync_prompt(
             Pickable::IGNORE,
             Node {
                 position_type: PositionType::Absolute,
-                bottom: Val::Px(if narrow { 173.0 } else { 26.0 }),
+                bottom: Val::Px(bottom),
                 width: Val::Percent(100.0),
-                justify_content: JustifyContent::Center,
+                justify_content: if route {
+                    JustifyContent::FlexEnd
+                } else {
+                    JustifyContent::Center
+                },
+                padding: UiRect::right(Val::Px(if route { 16. } else { 0. })),
                 ..default()
             },
         ))
@@ -346,31 +426,126 @@ pub(crate) fn sync_prompt(
         .spawn((
             Pickable::IGNORE,
             Node {
+                // Keep Cancel stationary when a countdown loses a digit.
+                width: if walking {
+                    px(if narrow { 292. } else { 350. })
+                } else {
+                    Val::Auto
+                },
                 max_width: if narrow {
                     Val::Percent(90.0)
                 } else {
                     Val::Percent(62.0)
                 },
                 flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(6.0),
-                padding: UiRect::axes(Val::Px(14.0), Val::Px(9.0)),
+                row_gap: Val::Px(if narrow { 4. } else { 7. }),
+                border_radius: BorderRadius::all(Val::Px(tokens.radius)),
+                padding: if narrow {
+                    UiRect::axes(Val::Px(10.), Val::Px(7.))
+                } else {
+                    UiRect::axes(Val::Px(16.), Val::Px(11.))
+                },
                 border: UiRect::all(Val::Px(1.0)).with_left(Val::Px(3.0)),
                 ..default()
             },
             BackgroundColor(style::color(tokens.wood_dark)),
             BorderColor {
-                left: style::color(tokens.accent),
+                left: style::color(if dialogue.is_empty() {
+                    tokens.accent
+                } else {
+                    tokens.accent_secondary
+                }),
                 ..BorderColor::all(style::color(tokens.panel_border))
             },
         ))
         .id();
     commands.entity(overlay).add_child(card);
+    if let Some(next) = cue {
+        label(
+            &mut commands,
+            card,
+            next,
+            if narrow { 16. } else { 18. },
+            tokens.accent_secondary,
+        )
+        .insert((RouteCue, UiKey::new("hud.route.cue")));
+    }
+    // Keep the seat, task and actions visible. The optional round and job
+    // details can share a row, leaving more of the speaker in view on phones.
+    let mut details = None;
     for (index, line) in dialogue.lines().enumerate() {
-        let role = if index == 0 {
-            TextRole::Title
-        } else {
-            TextRole::Body
+        if index == 0
+            && let Some((name, role)) = line.split_once(" · ")
+        {
+            let header = commands
+                .spawn((
+                    Pickable::IGNORE,
+                    Node {
+                        align_items: AlignItems::Center,
+                        flex_wrap: FlexWrap::Wrap,
+                        column_gap: Val::Px(12.),
+                        row_gap: Val::Px(2.),
+                        ..default()
+                    },
+                ))
+                .id();
+            commands.entity(card).add_child(header);
+            label(
+                &mut commands,
+                header,
+                name,
+                if narrow { 21. } else { 26. },
+                tokens.parchment,
+            )
+            .remove::<CondensedFont>()
+            .insert(DisplayFont);
+            label(&mut commands, header, role, 16., tokens.accent_secondary);
+            continue;
+        }
+        if index >= 3 && prompt.speaking.is_some() {
+            let strip = *details.get_or_insert_with(|| {
+                let entity = commands
+                    .spawn((
+                        Pickable::IGNORE,
+                        Node {
+                            flex_wrap: FlexWrap::Wrap,
+                            align_items: AlignItems::Center,
+                            column_gap: Val::Px(12.),
+                            row_gap: Val::Px(2.),
+                            ..default()
+                        },
+                    ))
+                    .id();
+                commands.entity(card).add_child(entity);
+                entity
+            });
+            let (detail, tint, key) = if let Some(job) = line.strip_prefix("Latest job   /   ") {
+                let tint = match job.split("   /   ").next() {
+                    Some("failed") => tokens.danger,
+                    Some("waiting approval") => tokens.sunset,
+                    Some("succeeded") => tokens.success,
+                    _ => tokens.ink,
+                };
+                (format!("Job  /  {job}"), tint, "hud.prompt.job")
+            } else {
+                (line.to_owned(), tokens.accent_secondary, "hud.prompt.round")
+            };
+            label(
+                &mut commands,
+                strip,
+                style::ascii(&detail),
+                if narrow { 13. } else { 15. },
+                tint,
+            )
+            .insert(UiKey::new(key));
+            continue;
+        }
+        let role = match index {
+            0 => TextRole::Subtitle,
+            1 => TextRole::Body,
+            _ => TextRole::Hint,
         };
+        let line = line.strip_prefix("Assigned workstation · ").unwrap_or(line);
         let row = style::spawn_line(&mut commands, card, tokens, role, line);
         commands.entity(row).insert(Pickable::IGNORE);
     }
@@ -380,7 +555,7 @@ pub(crate) fn sync_prompt(
             Pickable::IGNORE,
             Node {
                 flex_wrap: FlexWrap::Wrap,
-                column_gap: Val::Px(12.0),
+                column_gap: Val::Px(if narrow { 5. } else { 8. }),
                 row_gap: Val::Px(5.0),
                 ..default()
             },
@@ -399,14 +574,27 @@ pub(crate) fn sync_prompt(
             ))
             .id();
         commands.entity(actions).add_child(group);
-        if let Some((key @ ("E" | "F"), text)) = action.split_once("  ") {
+        if let Some((key @ ("E" | "F" | "Q" | "T" | "O" | "J" | "N" | "Esc"), text)) =
+            action.split_once("  ")
+        {
             let activate = button::spawn_button(
                 &mut commands,
                 group,
                 tokens,
                 &ButtonSpec {
                     key: format!("hud.prompt.{key}"),
-                    label: format!("{key}  /  {text}"),
+                    label: if narrow {
+                        match key {
+                            "Q" => "Ask".into(),
+                            "Esc" if text != "Cancel" => "Leave".into(),
+                            "E" if prompt.speaking.is_some() => "Desk".into(),
+                            "J" => "Activity".into(),
+                            "N" => "Next".into(),
+                            _ => text.to_owned(),
+                        }
+                    } else {
+                        text.to_owned()
+                    },
                     kind: if key == "E" {
                         ButtonKind::Primary
                     } else {
@@ -414,10 +602,69 @@ pub(crate) fn sync_prompt(
                     },
                 },
             );
+            if narrow {
+                commands
+                    .entity(activate)
+                    .entry::<Node>()
+                    .and_modify(|mut n| {
+                        n.min_height = Val::Px(44.);
+                        n.min_width = Val::Px(44.);
+                        n.justify_content = JustifyContent::Center;
+                        n.padding = UiRect::axes(Val::Px(8.), Val::Px(5.));
+                    });
+            } else {
+                // Keep each keycap inside its button's hit area and tab stop.
+                commands
+                    .entity(activate)
+                    .entry::<Node>()
+                    .and_modify(|mut n| {
+                        n.flex_direction = FlexDirection::RowReverse;
+                        n.column_gap = Val::Px(7.);
+                        n.padding = UiRect::axes(Val::Px(9.), Val::Px(6.));
+                    });
+                label(&mut commands, activate, key, 13., tokens.parchment).insert((
+                    Node {
+                        padding: UiRect::axes(Val::Px(6.), Val::Px(2.)),
+                        border: UiRect::all(Val::Px(1.)),
+                        border_radius: BorderRadius::all(Val::Px(4.)),
+                        ..default()
+                    },
+                    BackgroundColor(style::color(tokens.wood_dark)),
+                    BorderColor::all(style::color(tokens.field_border)),
+                ));
+            }
             if key == "E" {
                 commands.entity(activate).observe(
                     |_: On<Activate>, mut presses: ResMut<Presses>| {
                         presses.0.push_back(Press::Interact);
+                    },
+                );
+            } else if key == "T" {
+                commands.entity(activate).observe(
+                    |_: On<Activate>, mut prompt: ResMut<WorldPrompt>| prompt.tools = true,
+                );
+            } else if key == "O" {
+                commands.entity(activate).observe(
+                    |_: On<Activate>, mut prompt: ResMut<WorldPrompt>| prompt.notebook = true,
+                );
+            } else if key == "J" {
+                commands.entity(activate).observe(
+                    |_: On<Activate>, mut prompt: ResMut<WorldPrompt>| prompt.inspect_job = true,
+                );
+            } else if key == "N" {
+                commands.entity(activate).observe(
+                    |_: On<Activate>, mut prompt: ResMut<WorldPrompt>| prompt.next_stop = true,
+                );
+            } else if key == "Q" || key == "Esc" {
+                let ask = key == "Q";
+                commands.entity(activate).observe(
+                    move |_: On<Activate>, mut prompt: ResMut<WorldPrompt>, mut walk: ResMut<crate::model::navigation::ClickWalk>| {
+                        if ask {
+                            prompt.ask = true;
+                        } else {
+                            walk.cancel();
+                            prompt.clear_dialogue();
+                        }
                     },
                 );
             } else {
@@ -427,8 +674,7 @@ pub(crate) fn sync_prompt(
                     },
                 );
             }
-        } else if let Some((key @ ("Q" | "Esc" | "Page Up / Down"), text)) = action.split_once("  ")
-        {
+        } else if let Some((key @ "Page Up / Down", text)) = action.split_once("  ") {
             let badge = label(&mut commands, group, key, 13.0, tokens.wood_dark).id();
             commands.entity(badge).insert((
                 Node {
@@ -445,17 +691,18 @@ pub(crate) fn sync_prompt(
 }
 
 pub(crate) fn sync_inbox_count(
-    buttons: Query<&Children, With<InboxButton>>,
+    buttons: Query<(&Children, &InboxButton)>,
     mut texts: Query<&mut Text>,
 ) {
     let count = inbox::pending_count() + inbox::unread_count();
-    for children in &buttons {
+    for (children, button) in &buttons {
         for &child in children {
             if let Ok(mut text) = texts.get_mut(child) {
-                let label = if count == 0 {
-                    "Inbox  I".into()
-                } else {
-                    format!("Inbox ({count})  I")
+                let label = match (button.narrow, count) {
+                    (true, 0) => "Inbox".into(),
+                    (true, _) => format!("Inbox ({count})"),
+                    (false, 0) => "Inbox  I".into(),
+                    (false, _) => format!("Inbox ({count})  I"),
                 };
                 if text.0 != label {
                     text.0 = label;

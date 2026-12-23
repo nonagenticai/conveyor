@@ -103,9 +103,11 @@ struct Snapshot<'a> {
     prompt: &'a str,
     dialogue: &'a str,
     speaking_room: Option<&'a str>,
+    greeting_room: Option<&'a str>,
     colleagues: BTreeMap<&'a str, [f32; 2]>,
     devices: BTreeMap<&'a str, [f32; 2]>,
     camera: [f32; 3],
+    vertical_fov: f32,
     /// The boom's orbit angle: the direction WASD's forward points.
     yaw: f32,
     selected: Option<&'a str>,
@@ -153,10 +155,14 @@ pub(super) fn publish(
     avatar: Query<&GlobalTransform, With<Avatar>>,
     roots: Query<&FloorRoot>,
     sheet: Query<(), With<SheetRoot>>,
-    camera: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
+    camera: Query<(&Camera, &GlobalTransform, &Projection), With<Camera3d>>,
     (rooms, figures, devices): (
         Query<(&RoomId, &GlobalTransform, &ChildOf)>,
-        Query<(&FigureMarker, &GlobalTransform)>,
+        Query<(
+            &FigureMarker,
+            &GlobalTransform,
+            &crate::model::routine::FloorRoutine,
+        )>,
         Query<(&WorkstationDevice, &GlobalTransform, &ChildOf)>,
     ),
     mut frame: Local<u64>,
@@ -165,7 +171,7 @@ pub(super) fn publish(
     let Some(floor) = building.0.level(active.level) else {
         return;
     };
-    let Ok((camera, camera_transform)) = camera.single() else {
+    let Ok((camera, camera_transform, projection)) = camera.single() else {
         return;
     };
     let avatar = avatar.single().ok();
@@ -217,8 +223,8 @@ pub(super) fn publish(
     };
     let colleagues = figures
         .iter()
-        .filter(|(figure, _)| figure.level == active.level)
-        .filter_map(|(figure, transform)| {
+        .filter(|(figure, _, _)| figure.level == active.level)
+        .filter_map(|(figure, transform, _)| {
             project(transform, Vec3::new(0.0, 1.2, 0.0)).map(|point| (figure.room.as_str(), point))
         })
         .collect();
@@ -258,10 +264,21 @@ pub(super) fn publish(
         speaking_room: prompt
             .speaking
             .and_then(|entity| figures.get(entity).ok())
-            .map(|(figure, _)| figure.room.as_str()),
+            .map(|(figure, _, _)| figure.room.as_str()),
+        greeting_room: figures.iter().find_map(|(figure, _, routine)| {
+            (figure.level == active.level
+                && prompt.speaking.is_none()
+                && routine.welcoming
+                && routine.greeting > 0.5)
+                .then_some(figure.room.as_str())
+        }),
         colleagues,
         devices,
         camera: [camera_position.x, camera_position.y, camera_position.z],
+        vertical_fov: match projection {
+            Projection::Perspective(lens) => lens.fov.to_degrees(),
+            _ => 0.,
+        },
         yaw: boom.yaw,
         selected: selection.room.as_deref(),
         sheet_open: !sheet.is_empty(),

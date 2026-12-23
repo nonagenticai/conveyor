@@ -231,3 +231,98 @@ fn outline_prompt_requires_evidence_rq_coherence() {
     assert!(system.contains("coherent with the brief rqs stances"));
     assert!(system.contains("do not set hypothesis"));
 }
+
+/// `@verify=B023RUN2.7` — the divergent writer and synthesiser prompts forbid capture-status and
+/// capture-metadata vocabulary in prose while requiring natural design attribution, and the seeded
+/// `blog.divergent_authoring` definition mirrors both prompts.
+#[test]
+fn writer_and_synthesizer_ban_capture_status_vocabulary() {
+    let markers = [
+        "capture status",
+        "captured as of",
+        "capture_status",
+        "capture_date",
+        "capture metadata",
+        "a design document dated 2026-12-02 proposes",
+        "the presence system is designed as",
+        "never write capture-status or capture-metadata vocabulary",
+    ];
+    for (label, prompt) in [
+        ("WRITER_SYSTEM", WRITER_SYSTEM),
+        ("SYNTHESISER_SYSTEM", SYNTHESISER_SYSTEM),
+    ] {
+        for marker in markers {
+            assert!(
+                prompt.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+    }
+
+    let seeded = seeded_definition(AUTHORING_KEY);
+    for (node, label) in [("core", "writer"), ("synthesise", "synthesizer")] {
+        let system = seeded
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][0]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded {node} system prompt"));
+        for marker in markers {
+            assert!(
+                system.contains(marker),
+                "seeded {label} system prompt misses {marker:?}"
+            );
+        }
+    }
+    assert_seed_matches_rust(AUTHORING_KEY, &divergent_authoring_definition());
+    assert_seed_matches_rust(REVIEW_KEY, &review_definition());
+}
+
+/// `@verify=B023RUN2.8` — the verifier, editor and fixer prompts state concretely that honest
+/// design attribution passes and present-tense unhedged claims fail `unbuilt_as_built`, and forbid
+/// capture-status vocabulary in prose.
+#[test]
+fn review_prompts_carry_design_attribution_guidance() {
+    let markers = [
+        "is designed as",
+        "designed as",
+        "a design document dated 2026-12-02 proposes",
+        "present-tense unhedged implementation claim",
+        "unbuilt_as_built",
+        "'capture status'",
+        "'captured as of'",
+    ];
+    for (label, prompt) in [
+        ("VERIFIER_SYSTEM", VERIFIER_SYSTEM),
+        ("VERIFIER_USER", VERIFIER_USER),
+        ("EDITOR_SYSTEM", EDITOR_SYSTEM),
+        ("FIXER_SYSTEM", FIXER_SYSTEM),
+    ] {
+        for marker in markers {
+            assert!(
+                prompt.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+    }
+
+    let seeded = seeded_definition(REVIEW_KEY);
+    for (node, message) in [
+        ("verify", 0),
+        ("editor", 0),
+        ("editor1", 0),
+        ("fix1", 0),
+        ("fix2", 0),
+        ("fix3", 0),
+    ] {
+        let content = seeded
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][message]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded {node} message {message}"));
+        assert!(
+            content.contains("is designed as")
+                && content.contains("a design document dated 2026-12-02 proposes"),
+            "seeded {node} system prompt misses design-attribution guidance"
+        );
+    }
+}

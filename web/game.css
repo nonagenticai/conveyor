@@ -28,7 +28,8 @@ body {
   position: fixed;
   inset: 0;
   display: grid;
-  align-items: end;
+  align-items: safe end;
+  overflow: auto;
   box-sizing: border-box;
   padding: clamp(24px, 7vw, 110px);
   color: #fff3e7;
@@ -73,7 +74,23 @@ body {
   animation: loading-line 2s ease-in-out infinite alternate;
 }
 
+/* boot.js removes this notice immediately. Leave a recovery path even when
+   the module itself is unreachable or the host serves an invalid MIME type. */
+#game-boot-fallback a {
+  color: #80e4df;
+}
+
+#game-boot-fallback {
+  visibility: hidden;
+  animation: offer-reload 0s 15s forwards;
+}
+
+@keyframes offer-reload {
+  to { visibility: visible; }
+}
+
 .game-loading button {
+  min-height: 44px;
   margin-top: 1rem;
   padding: 0.6em 1em;
   border: 1px solid #ffd1de;
@@ -96,5 +113,46 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .game-loading:not(.game-loading--failed) #game-loading-status {
     animation: none;
+  }
+}
+
+#game-characters:not([hidden]) {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding-left: 12px;
+  box-sizing: border-box;
+  background: #100e1af0;
+  color: #fff3e7;
+  border-left: 3px solid #80e4df;
+  border-radius: 6px;
+  font: 0.9375rem "Gemba UI", system-ui, sans-serif;
+  pointer-events: none;
+}
+
+#game-characters button {
+  pointer-events: auto;
+  min-height: 44px;
+  min-width: 44px;
+  color: #80e4df;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+#game-characters #game-characters-dismiss {
+  font-size: 1.5rem;
+}
+
+@media (max-width: 1100px) {
+  #game-characters:not([hidden]) {
+    top: 154px;
   }
 }

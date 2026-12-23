@@ -19,6 +19,7 @@ const ROLE_AGENTS: &str = include_str!("../../../seed/role-agents.json");
 const CAPABILITIES: &str = include_str!("../../../seed/capability.json");
 const ORGANISATION: &str = include_str!("../../../seed/organisation.json");
 const DISPOSITIONS: &str = include_str!("../../../seed/role-dispositions.json");
+const MODEL_ALIASES: &str = include_str!("../../../seed/model-aliases.json");
 
 const SIX_ROLES: [&str; 6] = [
     "project_manager",
@@ -65,16 +66,20 @@ fn six_role_agents_are_declared_with_role_text_capability_model_and_actions() {
         "the capability seed names codes"
     );
 
-    // The served aliases are the job model refs the organisation already uses, plus the
-    // role-agent alias `local-llm`. `#1704` proved the router does not serve `claude-sonnet-5-5`;
-    // the wiring check also refuses `router/medium`.
-    let served_models: BTreeSet<&str> = organisation["jobs"]
+    // The served aliases come from the repository data policy `seed/model-aliases.json`; the
+    // wiring check and the test-tenant loader read the same document, so no model alias is
+    // hardcoded here.
+    let alias_policy = parse(MODEL_ALIASES, "seed/model-aliases.json");
+    let served_models: BTreeSet<&str> = alias_policy["served"]
         .as_array()
-        .expect("jobs is an array")
+        .expect("served model aliases are an array")
         .iter()
-        .filter_map(|job| job["definition"]["model_ref"].as_str())
-        .chain(std::iter::once("local-llm"))
+        .filter_map(Value::as_str)
         .collect();
+    assert!(
+        !served_models.is_empty(),
+        "the served alias policy names models"
+    );
 
     let declared = role_agents["agents"]
         .as_array()
@@ -107,11 +112,9 @@ fn six_role_agents_are_declared_with_role_text_capability_model_and_actions() {
             .as_str()
             .unwrap_or_else(|| panic!("{role} names a model_ref"));
         assert!(!model.trim().is_empty(), "{role} model_ref is not blank");
-        assert_ne!(model, "claude-sonnet-5-5", "{role} model is served");
-        assert_ne!(model, "router/medium", "{role} model is served");
         assert!(
             served_models.contains(model),
-            "{role} model_ref {model:?} reuses a served job model ref"
+            "{role} model_ref {model:?} is a served alias in seed/model-aliases.json"
         );
 
         assert_eq!(agent["prompt_ref"], "agent@1", "{role} prompt_ref");
@@ -299,5 +302,67 @@ fn work_package_pm_is_distinct_from_proc_pm() {
     assert!(
         !declared.iter().any(|agent| agent["key"] == "pm"),
         "the work-package role agent does not shadow the pm job key"
+    );
+}
+
+/// `@verify=PLANDEL.4.1` — served model checks are data-driven from `seed/model-aliases.json`
+/// and the retired model alias literal is gone from the role-agent test and README.
+#[test]
+fn served_models_are_read_from_the_model_alias_policy() {
+    let policy = parse(MODEL_ALIASES, "seed/model-aliases.json");
+    let served: BTreeSet<&str> = policy["served"]
+        .as_array()
+        .expect("served model aliases are an array")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(!served.is_empty(), "the served alias policy names models");
+
+    let role_agents = parse(ROLE_AGENTS, "seed/role-agents.json");
+    let organisation = parse(ORGANISATION, "seed/organisation.json");
+    for agent in role_agents["agents"]
+        .as_array()
+        .expect("role-agents agents is an array")
+    {
+        let model = agent["model_ref"]
+            .as_str()
+            .unwrap_or_else(|| panic!("role agent {} names a model_ref", agent["key"]));
+        assert!(
+            served.contains(model),
+            "role agent {} model_ref {model:?} is a served alias",
+            agent["key"]
+        );
+    }
+    for role in SIX_ROLES {
+        let job = software_job(&organisation, role);
+        let model = job["definition"]["model_ref"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{role} job names a model_ref"));
+        assert!(
+            served.contains(model),
+            "{role} job model_ref {model:?} is a served alias"
+        );
+    }
+
+    // The retired alias literal must not reappear in the test source or the README. Build the
+    // string so this assertion itself carries no literal occurrence.
+    let retired = ["claude", "sonnet", "5", "5"].join("-");
+    let own = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/work_package_roles.rs"
+    ))
+    .expect("read this test source");
+    let readme = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../seed/processes/README.md"
+    ))
+    .expect("read seed/processes/README.md");
+    assert!(
+        !own.contains(&retired),
+        "the role-agent test carries no retired model alias literal"
+    );
+    assert!(
+        !readme.contains(&retired),
+        "seed/processes/README.md carries no retired model alias literal"
     );
 }
