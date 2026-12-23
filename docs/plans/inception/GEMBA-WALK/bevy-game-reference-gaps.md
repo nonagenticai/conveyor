@@ -2,6 +2,22 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Clickable notices modal · 2026-12-23
+
+Open **Controls** and activate **Notices**. A nested modal lists the look asset manifest, the
+character and demo model licences and the OFL font files, each with a button to open its served
+path in the tab; closing returns to Controls.
+
+- The [Controls modal](../../../../crates/walk-game/src/shell/settings.rs) opens a nested
+  `notices` layer on the [modal stack](../../../../crates/walk-game/src/ui/render/widgets/modal.rs),
+  and the [platform runtime](../../../../crates/walk-game/src/platform/runtime.rs) opens only
+  served `assets/` notice paths — no mock archive is imported.
+- The compact checks in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) assert the
+  notices button, the five entries, the closing focus return to Controls and the nested close.
+
+**Still open** Physical phone readability and the 390 CSS pixel read-through remain open. The
+local API returned 502, so authenticated tenant workflows remain unverified.
+
 ## Authored hair silhouettes and tied-hair motion depth · 2026-12-23
 
 Each character model now carries six authored hair cuts alongside the original, and the tied
@@ -110,9 +126,9 @@ guide section under the control table.
 - The compact HUD checks in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) assert the
   guide heading renders in the Controls modal.
 
-**Still open** A clickable notices modal, the 390 CSS pixel and 200 percent zoom read-through, and
-physical phone readability remain open. The local API returned 502, so authenticated tenant
-workflows remain unverified.
+**Still open** The clickable notices modal landed in the 2026-12-23 notice slice; physical phone
+readability remains open. The local API returned 502, so authenticated tenant workflows remain
+unverified.
 
 ## Clean camera view, hair motion and colleague exchanges · 2026-12-21
 

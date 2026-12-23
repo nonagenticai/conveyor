@@ -15,6 +15,7 @@ use crate::world::Boom;
 use super::lab;
 
 const KEY: &str = "controls";
+const NOTICES_KEY: &str = "notices";
 
 #[derive(Component)]
 pub(super) struct StatusLine;
@@ -178,6 +179,7 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
     let contrast = add("hud.contrast", "Contrast  F4");
     let zoom_out = add("hud.zoom-out", "Zoom out  [");
     let zoom_in = add("hud.zoom-in", "Zoom in  ]");
+    let notices = add("controls.notices", "Notices");
     let clean = add("hud.clean", "Hide controls  C");
     let lab = add("hud.lab", "UI lab  F2");
 
@@ -204,6 +206,16 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
         .observe(|_: On<Activate>, mut scale: ResMut<UiScale>| {
             scale.0 = (scale.0 + 0.1).clamp(0.7, 2.0);
         });
+    commands.entity(notices).observe(
+        |_: On<Activate>,
+         mut commands: Commands,
+         theme: Res<Theme>,
+         mut stack: ResMut<ModalStack>| {
+            if stack.top() == Some(KEY) {
+                open_notices(&mut commands, &theme.tokens, &mut stack);
+            }
+        },
+    );
     commands.entity(clean).observe(
         |_: On<Activate>,
          mut commands: Commands,
@@ -234,7 +246,9 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
             kind: ButtonKind::Primary,
         },
     );
-    for action in [view, reset, contrast, zoom_out, zoom_in, clean, lab, close] {
+    for action in [
+        view, reset, contrast, zoom_out, zoom_in, notices, clean, lab, close,
+    ] {
         commands
             .entity(action)
             .entry::<Node>()
@@ -247,6 +261,129 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
             modal::close_modal(&mut commands, &mut stack, KEY);
         },
     );
+}
+
+/// Opens the nested notices modal over Controls (#3527 BGG.5). Each entry names its served
+/// path and can open that file in the browser tab; closing returns to Controls.
+fn open_notices(commands: &mut Commands, tokens: &Tokens, stack: &mut ModalStack) {
+    let dialog = modal::open_modal(
+        commands,
+        tokens,
+        stack,
+        ModalSpec {
+            key: NOTICES_KEY,
+            title: "Notices".into(),
+            width: 540.0,
+        },
+    );
+    let body = commands
+        .spawn((
+            ScrollArea,
+            Node {
+                min_height: Val::Px(0.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(tokens.space[1]),
+                overflow: Overflow::scroll_y(),
+                ..default()
+            },
+        ))
+        .id();
+    commands.entity(dialog).add_child(body);
+    let intro = style::spawn_line(
+        commands,
+        body,
+        tokens,
+        TextRole::Hint,
+        "Third-party material shipped with the game. The repository NOTICE and LICENSE files carry the full terms; fonts are SIL OFL 1.1.",
+    );
+    commands.entity(intro).insert(UiKey::new("notices.intro"));
+    for (slug, name, path, detail) in [
+        (
+            "manifest",
+            "Look assets",
+            "assets/look/manifest.json",
+            "Manifest of the look textures, fonts, sky and palm model; see assets/look/LICENSES.md.",
+        ),
+        (
+            "cesium",
+            "Character model licence",
+            "assets/models/cesium_man.LICENSE.md",
+            "CC0 character source terms, repacking notes and the face-rig controls.",
+        ),
+        (
+            "demo",
+            "Demo model licence",
+            "assets/models/demo.LICENSE.md",
+            "CC0 Innerscene and MakeHuman/MPFB source terms for the three demo models.",
+        ),
+        (
+            "barlow",
+            "Barlow fonts",
+            "assets/look/fonts/OFL.txt",
+            "Barlow Regular and Barlow Condensed SemiBold under SIL OFL 1.1.",
+        ),
+        (
+            "dmserif",
+            "DM Serif Display font",
+            "assets/look/fonts/OFL-DMSerifDisplay.txt",
+            "DM Serif Display under SIL OFL 1.1.",
+        ),
+    ] {
+        let row = commands
+            .spawn((
+                Node {
+                    flex_shrink: 0.,
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(2.),
+                    padding: UiRect::axes(Val::Px(9.), Val::Px(5.)),
+                    border: UiRect::left(Val::Px(2.)),
+                    ..default()
+                },
+                BackgroundColor(style::color(tokens.field)),
+                BorderColor::all(style::color(tokens.panel_border)),
+            ))
+            .id();
+        style::spawn_line(commands, row, tokens, TextRole::Label, name);
+        style::spawn_line(commands, row, tokens, TextRole::Body, detail);
+        let open = button::spawn_button(
+            commands,
+            row,
+            tokens,
+            &ButtonSpec {
+                key: format!("notices.open.{slug}"),
+                label: format!("Open {path}"),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands
+            .entity(open)
+            .entry::<Node>()
+            .and_modify(|node| node.min_height = Val::Px(44.));
+        commands.entity(open).observe(move |_: On<Activate>| {
+            crate::platform::runtime::open_notice(path);
+        });
+        commands.entity(body).add_child(row);
+    }
+    let close = button::spawn_button(
+        commands,
+        dialog,
+        tokens,
+        &ButtonSpec {
+            key: "notices.close".into(),
+            label: "Back to controls  Esc".into(),
+            kind: ButtonKind::Primary,
+        },
+    );
+    commands
+        .entity(close)
+        .entry::<Node>()
+        .and_modify(|node| node.min_height = Val::Px(44.))
+        .insert(AutoFocus)
+        .observe(
+            |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
+                modal::close_modal(&mut commands, &mut stack, NOTICES_KEY);
+            },
+        );
 }
 
 /// Static menu surfaces use the active contrast palette as soon as it changes.

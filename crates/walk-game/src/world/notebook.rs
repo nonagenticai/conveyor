@@ -510,10 +510,6 @@ pub(super) fn open(
             );
         }
     }
-    let status = style::spawn_line(commands, panel, t, TextRole::Hint, status_text);
-    commands
-        .entity(status)
-        .insert(UiKey::new("world.notebook.status"));
     let mut initial = BTreeMap::new();
     let (editing, round_stops, status_text) = match &seed {
         Seed::None => (
@@ -546,6 +542,10 @@ pub(super) fn open(
             )
         }
     };
+    let status = style::spawn_line(commands, panel, t, TextRole::Hint, status_text);
+    commands
+        .entity(status)
+        .insert(UiKey::new("world.notebook.status"));
     let editor = write.then(|| {
         form::spawn_form(
             commands,

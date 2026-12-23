@@ -351,6 +351,32 @@ test("@verify=BGG.2 the zoomed narrow viewport keeps dialogs reachable and retur
   await expect.poll(async () => (await snapshot(page)).focus).toBe("hud.inbox");
 });
 
+// @verify=BGG.5 (#3527): Controls opens a notices modal listing the served notice paths and
+// closes back to Controls with focus restored.
+test("@verify=BGG.5 the notices button opens the notices modal and returns to Controls", async ({ page }) => {
+  test.setTimeout(t(90_000));
+  await openGame(page);
+  await clickNode(page, "hud.settings");
+  await waitUi(page, { modal: "controls", focus: "controls.close" });
+  await clickNode(page, "controls.notices");
+  await waitUi(page, { modal: "notices", focus: "notices.close" });
+  for (const key of [
+    "notices.open.manifest",
+    "notices.open.cesium",
+    "notices.open.demo",
+    "notices.open.barlow",
+    "notices.open.dmserif",
+  ]) {
+    await waitNode(page, key);
+  }
+  await expect.poll(async () => (await snapshot(page)).texts["notices.intro"]).toContain("SIL OFL");
+  await tap(page, "Escape");
+  await waitUi(page, { modal: "controls" });
+  await expect.poll(async () => (await snapshot(page)).focus).toBe("controls.notices");
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
+});
+
 test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   test.setTimeout(t(180_000));
   await openGame(page);

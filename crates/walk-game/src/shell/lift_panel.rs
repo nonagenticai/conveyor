@@ -129,7 +129,7 @@ fn open(
         commands
             .entity(button)
             .entry::<Node>()
-            .and_modify(|node| node.min_height = Val::Px(44.0));
+            .and_modify(|mut node| node.min_height = Val::Px(44.0));
         if here {
             commands.entity(button).insert(InteractionDisabled);
             continue;
