@@ -1,0 +1,337 @@
+#!/usr/bin/env bash
+# offline self-test for scripts/ci/gate-nextest-split.sh (issue #3332).
+#
+# Uses a fake `nextest` executable (python3 stub in a temp dir) — no cargo, no compile, no
+# network. Covers:
+#   (a)/(b) NDJSON list with one 400-test binary and one 50-test binary: the heavy binary is run
+#           as 4 count partitions and the light binary runs once; helper exits 0.
+#   (c) one partition exits 1 (stub exit 100, nextest's test-failure code) -> helper exits 1.
+#   (d) stub sleeps 5 s, --timeout 1 -> helper exits 124 and prints the TIMEOUT line.
+#   (e) `nextest list` fails -> helper prints the list output and exits 1.
+#   (f) cargo-nextest 0.9.x single-document kebab-case list JSON (rust-suites / binary-id /
+#       testcases) drives the same partitioning.
+#
+# @verify=GATEFIX.2.1 — heavy nextest binaries are partitioned into bounded parallel shards
+# @verify=GATEFIX.2.2 — a per-attempt timeout is reported as TIMEOUT, not a test failure
+# @verify=GATEFIX.2.3 — a real test failure stays a test failure
+#
+# Usage: bash scripts/ci/tests/gate_nextest_split.sh [GATEFIX.2.1|GATEFIX.2.2|GATEFIX.2.3]
+set -eo pipefail
+
+WANT="${1:-}"
+case "$WANT" in
+  ""|GATEFIX.2.1|GATEFIX.2.2|GATEFIX.2.3) ;;
+  *) echo "gate_nextest_split: unknown argument: $WANT" >&2; exit 2 ;;
+esac
+want() { [ -z "$WANT" ] || [ "$WANT" = "$1" ]; }
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+helper="$root/scripts/ci/gate-nextest-split.sh"
+[ -f "$helper" ] || { echo "FAIL: missing helper $helper"; exit 1; }
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/gate-nextest-split-test.XXXXXX")"
+cleanup() { rm -rf "$tmp"; }
+trap cleanup EXIT
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+stub="$tmp/fake-nextest"
+cat >"$stub" <<'PY'
+#!/usr/bin/env python3
+import json
+import os
+import sys
+import time
+
+log = os.environ.get("FAKE_NEXTEST_LOG", "")
+mode = os.environ.get("FAKE_NEXTEST_MODE", "ok")
+args = sys.argv[1:]
+
+if log:
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(" ".join(args) + "\n")
+
+if len(args) < 2 or args[0] != "nextest":
+    sys.stderr.write("fake-nextest: expected 'nextest <cmd>', got %r\n" % (args,))
+    sys.exit(2)
+
+cmd = args[1]
+
+if cmd == "list":
+    if mode == "list-fail":
+        sys.stderr.write("error: fake nextest list failed (synthetic)\n")
+        sys.exit(101)
+    if mode == "doc":
+        def cases(n):
+            return {
+                ("test_%03d" % i): {
+                    "kind": "test",
+                    "ignored": False,
+                    "filter-match": {"status": "matches"},
+                }
+                for i in range(n)
+            }
+        doc = {
+            "rust-build-meta": {
+                "target-directory": "/tmp/fake-target",
+                "base-output-directories": ["debug"],
+            },
+            "test-count": 450,
+            "rust-suites": {
+                "fake::heavy": {
+                    "package-name": "fake",
+                    "binary-id": "fake::heavy",
+                    "binary-name": "heavy",
+                    "package-id": "path+file:///tmp/fake#0.1.0",
+                    "kind": "test",
+                    "binary-path": "/tmp/fake-target/debug/heavy",
+                    "build-platform": "target",
+                    "cwd": "/tmp/fake",
+                    "status": "listed",
+                    "testcases": cases(400),
+                },
+                "fake::light": {
+                    "package-name": "fake",
+                    "binary-id": "fake::light",
+                    "binary-name": "light",
+                    "package-id": "path+file:///tmp/fake#0.1.0",
+                    "kind": "test",
+                    "binary-path": "/tmp/fake-target/debug/light",
+                    "build-platform": "target",
+                    "cwd": "/tmp/fake",
+                    "status": "listed",
+                    "testcases": cases(50),
+                },
+            },
+        }
+        sys.stdout.write(json.dumps(doc, separators=(",", ":")) + "\n")
+        sys.exit(0)
+
+    # NDJSON listing with binary_id/test_count (the shape named in #3332).
+    heavy = {
+        "type": "suite",
+        "package_id": "path+file:///tmp/fake#0.1.0",
+        "binary_id": "fake::heavy",
+        "kind": "test",
+        "binary": "heavy",
+        "test_count": 400,
+        "tests": [],
+    }
+    light = {
+        "type": "suite",
+        "package_id": "path+file:///tmp/fake#0.1.0",
+        "binary_id": "fake::light",
+        "kind": "test",
+        "binary": "light",
+        "test_count": 50,
+        "tests": [],
+    }
+    sys.stdout.write(json.dumps(heavy) + "\n" + json.dumps(light) + "\n")
+    sys.exit(0)
+
+if cmd == "run":
+    partition = ""
+    expr = ""
+    i = 2
+    while i < len(args):
+        a = args[i]
+        if a == "--partition" and i + 1 < len(args):
+            partition = args[i + 1]
+            i += 2
+            continue
+        if a.startswith("--partition="):
+            partition = a.split("=", 1)[1]
+            i += 1
+            continue
+        if a in ("-E", "--filterset") and i + 1 < len(args):
+            expr = args[i + 1]
+            i += 2
+            continue
+        if a.startswith("--filterset="):
+            expr = a.split("=", 1)[1]
+            i += 1
+            continue
+        i += 1
+
+    if mode == "sleep":
+        time.sleep(5)
+        sys.exit(0)
+    if mode == "fail-partition":
+        if partition == "count:2/4":
+            sys.stdout.write("FAIL [0.01s] fake::heavy test_that_fails\n")
+            sys.exit(100)
+        # The sibling partitions block; the helper must kill them instead of waiting them out.
+        time.sleep(5)
+        sys.exit(0)
+    sys.stdout.write("PASS [0.01s] %s %s\n" % (expr, partition if partition else "no-partition"))
+    sys.exit(0)
+
+sys.stderr.write("fake-nextest: unsupported command %r\n" % cmd)
+sys.exit(2)
+PY
+chmod +x "$stub"
+
+assert_split() {
+  local name="$1" log="$2" out="$3"
+  local list_line heavy=0 light=0 k line
+  list_line="$(grep -m1 '^nextest list ' "$log" || true)"
+  [ -n "$list_line" ] || fail "$name: no nextest list invocation recorded"
+  case "$list_line" in
+    *"--message-format json"*) ;;
+    *) fail "$name: list missing --message-format json: $list_line" ;;
+  esac
+  case "$list_line" in
+    *--no-tests*) fail "$name: run-only flag leaked into list: $list_line" ;;
+  esac
+  for k in 1 2 3 4; do
+    grep -F -q -- "-E binary_id(=fake::heavy) --partition count:$k/4" "$log" \
+      || fail "$name: heavy binary partition $k/4 was not invoked"
+  done
+  while IFS= read -r line; do
+    case "$line" in
+      "nextest run "*) ;;
+      *) continue ;;
+    esac
+    case "$line" in
+      *"-E binary_id(=fake::heavy)"*) heavy=$((heavy + 1)) ;;
+    esac
+    case "$line" in
+      *"-E binary_id(=fake::light)"*) light=$((light + 1)) ;;
+    esac
+  done < "$log"
+  [ "$heavy" -eq 4 ] || fail "$name: heavy binary ran $heavy times, expected 4"
+  [ "$light" -eq 1 ] || fail "$name: light binary ran $light times, expected 1"
+  grep -F -q "[partition 1/4] PASS" "$out" || fail "$name: missing [partition 1/4] prefixed output"
+  grep -F -q "[partition light] PASS" "$out" || fail "$name: missing [partition light] prefixed output"
+}
+
+if want GATEFIX.2.1; then
+# ── (a)/(b) happy path: heavy binary partitioned 4 ways, light binary once ───────────────────
+log1="$tmp/case1.log"; : > "$log1"
+out1="$tmp/case1.out"
+rc=0
+FAKE_NEXTEST_LOG="$log1" FAKE_NEXTEST_MODE=ok \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 2 --timeout 30 -- \
+  -p fake --no-tests=fail --color never --locked >"$out1" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then
+  cat "$out1"
+  fail "case1 (ok): expected exit 0, got $rc"
+fi
+assert_split "case1 (NDJSON list)" "$log1" "$out1"
+echo "ok: NDJSON list splits the heavy binary 4 ways and runs the light binary once"
+
+# ── (f) real nextest 0.9.x single-document kebab-case list format ───────────────────────────
+log5="$tmp/case5.log"; : > "$log5"
+out5="$tmp/case5.out"
+rc=0
+FAKE_NEXTEST_LOG="$log5" FAKE_NEXTEST_MODE=doc \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 2 --timeout 30 -- \
+  -p fake --no-tests=fail --color never --locked >"$out5" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then
+  cat "$out5"
+  fail "case5 (doc list): expected exit 0, got $rc"
+fi
+assert_split "case5 (document list)" "$log5" "$out5"
+echo "ok: single-document list JSON (rust-suites/binary-id/testcases) splits the same way"
+echo "ok: GATEFIX.2.1 heavy nextest binaries are partitioned into bounded parallel shards; every selected test runs in one shard and the run exits 0"
+fi
+
+if want GATEFIX.2.3; then
+# ── (c) one partition exits non-zero -> helper kills the rest and exits 1 ───────────────────
+log2="$tmp/case2.log"; : > "$log2"
+out2="$tmp/case2.out"
+start=$(date +%s)
+rc=0
+FAKE_NEXTEST_LOG="$log2" FAKE_NEXTEST_MODE=fail-partition \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 2 --timeout 30 -- \
+  -p fake --no-tests=fail >"$out2" 2>&1 || rc=$?
+end=$(date +%s)
+elapsed=$((end - start))
+if [ "$rc" -ne 1 ]; then
+  cat "$out2"
+  fail "case2 (fail-partition): expected exit 1, got $rc"
+fi
+grep -F -q "[partition 2/4] FAIL" "$out2" || fail "case2: failing partition output/tail prefix missing"
+grep -F -q "gate-nextest-split: FAILED on fake::heavy partition 2/4" "$out2" \
+  || fail "case2: FAILED line for partition 2/4 missing"
+if grep -F -q "TIMEOUT" "$out2"; then
+  fail "case2: a real test failure must not print a TIMEOUT line"
+fi
+[ "$elapsed" -lt 4 ] || fail "case2: helper waited for the sleeping sibling partition (elapsed ${elapsed}s)"
+echo "ok: a failing partition makes the helper kill the rest and exit 1"
+echo "ok: GATEFIX.2.3 a real test failure stays a test failure: exit 1 with the failing output and no TIMEOUT line"
+fi
+
+if want GATEFIX.2.2; then
+# ── (d) timeout: stub sleeps 5s, --timeout 1 -> exit 124 + TIMEOUT line ─────────────────────
+log3="$tmp/case3.log"; : > "$log3"
+out3="$tmp/case3.out"
+start=$(date +%s)
+rc=0
+FAKE_NEXTEST_LOG="$log3" FAKE_NEXTEST_MODE=sleep \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 2 --timeout 1 -- \
+  -p fake --no-tests=fail >"$out3" 2>&1 || rc=$?
+end=$(date +%s)
+elapsed=$((end - start))
+if [ "$rc" -ne 124 ]; then
+  cat "$out3"
+  fail "case3 (timeout): expected exit 124, got $rc"
+fi
+grep -F -q "gate-nextest-split: TIMEOUT after 1s on " "$out3" || fail "case3: TIMEOUT line missing"
+grep -F -q "(not a test verdict)" "$out3" || fail "case3: timeout not labelled as a non-verdict"
+[ "$elapsed" -lt 4 ] || fail "case3: timeout did not cut the 5s stub short (elapsed ${elapsed}s)"
+echo "ok: --timeout returns 124 and prints TIMEOUT"
+
+# gate-affected.sh check 2b: the split helper's 124 is reported as TIMEOUT (not a test verdict)
+# and propagated as 124; the extracted function is the edited script's own code.
+ga="$root/scripts/ci/gate-affected.sh"
+fn="$tmp/run_package_tests.sh"
+sed -n '/^run_package_tests() {/,/^}/p' "$ga" > "$fn"
+[ -s "$fn" ] || fail "case6: could not extract run_package_tests from gate-affected.sh"
+log6="$tmp/case6.log"; : > "$log6"
+out6="$tmp/case6.out"
+start=$(date +%s)
+rc=0
+env -u MERGE_GATE_NEXTEST ROOT="$root" NEXTEST_BIN="$stub" GATE_LOCAL_NEXTEST=1 \
+  GATE_2B_PARTITIONS=4 GATE_2B_JOBS=2 GATE_2B_TIMEOUT=1 \
+  FAKE_NEXTEST_MODE=sleep FAKE_NEXTEST_LOG="$log6" \
+  bash -c '. "$1"; run_package_tests fake' _ "$fn" >"$out6" 2>&1 || rc=$?
+end=$(date +%s)
+elapsed=$((end - start))
+if [ "$rc" -ne 124 ]; then
+  cat "$out6"
+  fail "case6 (gate-affected check 2b timeout): expected exit 124, got $rc"
+fi
+grep -F -q "gate-affected: check 2b TIMEOUT (not a test verdict) after 1s" "$out6" \
+  || fail "case6: gate-affected did not print its TIMEOUT (not a test verdict) line"
+grep -F -q "(not a test verdict)" "$out6" || fail "case6: output not labelled as a non-verdict"
+if grep -F -q "gate-nextest-split: FAILED on" "$out6"; then
+  fail "case6: gate-affected classified a timeout as a test failure"
+fi
+[ "$elapsed" -lt 4 ] || fail "case6: gate-affected check 2b did not cut the 5s stub short (elapsed ${elapsed}s)"
+echo "ok: gate-affected check 2b reports a split timeout as TIMEOUT and returns 124"
+echo "ok: GATEFIX.2.2 a per-attempt timeout exits 124 and reports TIMEOUT (not a test verdict) with the timeout value; gate-affected.sh does not classify it as a test failure"
+fi
+
+if [ -z "$WANT" ]; then
+# ── (e) list failure -> print list output and exit 1 ────────────────────────────────────────
+log4="$tmp/case4.log"; : > "$log4"
+out4="$tmp/case4.out"
+rc=0
+FAKE_NEXTEST_LOG="$log4" FAKE_NEXTEST_MODE=list-fail \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 2 --timeout 30 -- \
+  -p fake --no-tests=fail >"$out4" 2>&1 || rc=$?
+if [ "$rc" -ne 1 ]; then
+  cat "$out4"
+  fail "case4 (list-fail): expected exit 1, got $rc"
+fi
+grep -F -q "error: fake nextest list failed (synthetic)" "$out4" || fail "case4: list output not printed"
+runs4="$(grep -c '^nextest run ' "$log4" || true)"
+[ "$runs4" -eq 0 ] || fail "case4: nextest run was invoked despite list failure ($runs4)"
+echo "ok: nextest list failure prints its output and exits 1"
+fi
+
+echo "gate_nextest_split: OK"

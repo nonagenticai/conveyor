@@ -50,6 +50,10 @@ cd "$ROOT"
 
 BASE="${BASE:-origin/main}"
 HEAD="${HEAD:-HEAD}"
+# CI debug-profile parity: ci-public.yml and gate-evidence.yml build with full debug info off.
+# Without this the local shared target bloats past the disk and the link step fails with errno=28.
+export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 FETCH=1
 MODE=""
 CARGO_RUN=()
@@ -819,6 +823,9 @@ fi
 # fine when merging the base tip into HEAD is clean (#3464): `git merge-tree --write-tree` proves
 # it without touching the worktree; a real conflict still refuses and names the conflicted paths.
 BASE_TIP="$(git rev-parse --verify --quiet "$BASE" || echo "")"
+# Remember origin/main's tip at the start of the gate: the end-of-gate re-check refuses a stamp
+# when origin/main advanced while the checks ran and now conflicts with HEAD.
+GATE_1A_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
 STACKED=0
 if [ "$BASE" != "origin/main" ] && [ -n "$BASE_TIP" ]; then
   STACKED=1
@@ -922,6 +929,45 @@ CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
   grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/|acceptance/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
+
+# ── local services (gate-services.sh) before the checks that need the test Postgres ──────────
+# A Rust-surface diff runs checks 2/2b, which need the test Postgres. With no TEST_DATABASE_URL
+# supplied, start the local Postgres/Redis/S3 services once and stop them on exit (chaining the
+# EXIT trap already installed for CHECK_TMP). With no usable runtime the gate refuses here,
+# naming the missing runtime and TEST_DATABASE_URL, before any compile or test starts.
+if [ -n "$RUST_SURFACE" ] && [ -z "${TEST_DATABASE_URL:-}" ] \
+   && [ "${GATE_SKIP_LOCAL_SERVICES:-0}" != "1" ] \
+   && [ -f "$ROOT/scripts/ci/gate-services.sh" ]; then
+  serv_err="$(mktemp "${TMPDIR:-/tmp}/gate-services-err.XXXXXX")"
+  serv_ok=1
+  if ! source "$ROOT/scripts/ci/gate-services.sh" 2>"$serv_err"; then
+    serv_ok=0
+  elif ! gate_services_start 2>>"$serv_err"; then
+    serv_ok=0
+  fi
+  if [ "$serv_ok" = 1 ]; then
+    prev_exit="$(trap -p EXIT || true)"
+    prev_cmd=""
+    if [ -n "$prev_exit" ]; then
+      prev_cmd="${prev_exit#trap -- \'}"
+      prev_cmd="${prev_cmd%\' EXIT}"
+    fi
+    if [ -n "$prev_cmd" ]; then
+      trap "gate_services_stop || true; ${prev_cmd}" EXIT
+    else
+      trap 'gate_services_stop || true' EXIT
+    fi
+  else
+    serv_reason="$(tail -n 1 "$serv_err" 2>/dev/null || true)"
+    echo "gate-affected: local services unavailable: ${serv_reason:-gate_services_start failed}"
+    echo "REFUSED check 2b: the affected tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one) — local service runtime unavailable: ${serv_reason:-gate_services_start failed}"
+    rm -f "$serv_err"
+    failed=1
+    record_failure "check 2b: affected tests (no test services)"
+    refuse_now
+  fi
+  rm -f "$serv_err"
+fi
 
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
 if [ -x "$GUARD" ] && TARGET="$("$GUARD" --print-target 2>/dev/null)"; then
@@ -1266,6 +1312,20 @@ run_package_tests() {
   if [ "${GATE_LOCAL_NEXTEST:-0}" = "1" ] && [ -n "${NEXTEST_BIN:-}" ] && [ -x "${NEXTEST_BIN}" ]; then
     args=(); for p in $pkgs; do args+=(-p "$p"); done
     echo "route: nextest run -p $pkgs --no-tests=fail --color never --locked"
+    # Split the local nextest run into bounded parallel partitions when the helper exists (exit 0
+    # all pass, 1 test failure, 124 timeout). Missing helper keeps the single run_guarded call.
+    split_helper="${ROOT:-}/scripts/ci/gate-nextest-split.sh"
+    if [ -f "$split_helper" ]; then
+      split_rc=0
+      bash "$split_helper" --nextest "$NEXTEST_BIN" \
+        --partitions "${GATE_2B_PARTITIONS:-4}" --jobs "${GATE_2B_JOBS:-2}" \
+        --timeout "${GATE_2B_TIMEOUT:-2400}" -- \
+        "${args[@]}" --no-tests=fail --color never --locked || split_rc=$?
+      if [ "$split_rc" -eq 124 ]; then
+        echo "gate-affected: check 2b TIMEOUT (not a test verdict) after ${GATE_2B_TIMEOUT:-2400}s — rerun or raise GATE_2B_TIMEOUT"
+      fi
+      return "$split_rc"
+    fi
     run_guarded nextest run "${args[@]}" --no-tests=fail --color never --locked
     return $?
   fi
@@ -1428,6 +1488,27 @@ fi
 
 # Check 2b is the last check; fail fast named refusal (migrations ran first, check 1c before clippy).
 refuse_now
+
+# ── 1a (end). origin/main may have advanced while the gate ran ────────────────────────────────
+# A long gate (clippy + tests) can outlive a merge to main. Re-check the merge against the CURRENT
+# origin/main tip before stamping; a conflict or an untestable merge refuses without writing the
+# stamp. A missing origin/main (synthetic/fixture repositories) is not a failure.
+END_MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
+if [ -n "$END_MAIN_TIP" ] && [ "$END_MAIN_TIP" != "${GATE_1A_TIP:-}" ]; then
+  end_conflict_rc=0
+  END_CONFLICTS="$(merge_conflict_paths "$END_MAIN_TIP")" || end_conflict_rc=$?
+  if [ "$end_conflict_rc" -eq 1 ]; then
+    echo "REFUSED check 1a (end): origin/main advanced to $END_MAIN_TIP and now conflicts with HEAD: $(printf '%s\n' "$END_CONFLICTS" | sed '/^$/d' | tr '\n' ' ' | sed 's/ *$//')"
+    exit 1
+  elif [ "$end_conflict_rc" -ne 0 ]; then
+    echo "REFUSED check 1a (end): git merge-tree could not test merging origin/main ($END_MAIN_TIP) into $HEAD"
+    exit 1
+  fi
+fi
+if [ -n "$END_MAIN_TIP" ]; then
+  echo "check 1a (end): origin/main $END_MAIN_TIP still merge-clean"
+fi
+
 rm -rf "$CHECK_TMP"
 bash scripts/ci/gate-stamp.sh
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"

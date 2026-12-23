@@ -12,10 +12,14 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 # --docs-only runs the bounded case alone (P1.2's Verify line); the default runs all three.
+# GATEFIX.3.1/3.2 delegate to the dedicated check-1a end-of-gate harness (gate_1a_end.sh).
 MODE=all
 for arg in "$@"; do
   case "$arg" in
     --docs-only) MODE=docs-only ;;
+    GATEFIX.3.1|GATEFIX.3.2)
+      exec bash scripts/ci/tests/gate_1a_end.sh "$arg"
+      ;;
     *) echo "gate_affected_scope: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done

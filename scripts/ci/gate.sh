@@ -14,6 +14,12 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# CI debug-profile parity: ci-public.yml and gate-evidence.yml build with full debug info off.
+# Without this the local shared target bloats past the disk and the link step fails with errno=28.
+# A caller-supplied non-zero value is preserved (${VAR:-0} only defaults when unset/empty).
+export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
+
 PRINT_ROUTE=0
 NATIVE_SERVICES=0
 NO_FETCH=0

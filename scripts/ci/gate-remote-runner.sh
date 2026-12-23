@@ -10,7 +10,37 @@ BASE_SHA="$3"
 MAIN_SHA="$4"
 WAIT="$5"
 
-export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# Gate host PATH/PYTHON3: m4's /opt/homebrew/bin/ffmpeg (9.1) has no libass `subtitles`/`drawtext`
+# so gate check 2b needs /opt/homebrew/opt/ffmpeg-full/bin first; /opt/homebrew/bin/python3 can be
+# a dangling symlink, so resolve an interpreter that actually runs.
+gate_init_env() {
+  local _gate_path="" _gate_dir _gate_py _gate_py_path
+  for _gate_dir in "$HOME/.cargo/bin" \
+                   /opt/homebrew/opt/ffmpeg-full/bin \
+                   /opt/homebrew/bin \
+                   /usr/local/bin /usr/bin /bin /usr/sbin /sbin; do
+    [ -x "$_gate_dir" ] || continue
+    case "$_gate_dir" in
+      /opt/homebrew/opt/ffmpeg-full/bin) [ -x "$_gate_dir/ffmpeg" ] || continue ;;
+    esac
+    _gate_path="${_gate_path:+$_gate_path:}$_gate_dir"
+  done
+  export PATH="$_gate_path"
+
+  PYTHON3=""
+  _gate_py_path="$(command -v python3 2>/dev/null || true)"
+  for _gate_py in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$_gate_py_path"; do
+    [ -n "$_gate_py" ] || continue
+    if [ -x "$_gate_py" ] && "$_gate_py" -c 'import sys' >/dev/null 2>&1; then
+      PYTHON3="$_gate_py"
+      break
+    fi
+  done
+  if [ -n "$PYTHON3" ]; then
+    export PYTHON3
+  fi
+}
+gate_init_env
 unset GATE_AFFECTED_REMOTE
 export GATE_REMOTE_INNER=1
 
@@ -74,9 +104,13 @@ done
 PGDIR=""
 RLOG=""
 MON=""
+GATE_S3_CONTAINER=""
 cleanup() {
   rc=$?
   [ -n "$MON" ] && kill "$MON" 2>/dev/null || true
+  if [ -n "${GATE_S3_CONTAINER:-}" ]; then
+    docker rm -f "$GATE_S3_CONTAINER" >/dev/null 2>&1 || true
+  fi
   if [ -n "$PGDIR" ]; then
     "$PGBIN/pg_ctl" -D "$PGDIR" -m immediate stop >/dev/null 2>&1 || true
     rm -rf "$PGDIR"
@@ -142,6 +176,63 @@ export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 # use it for check 2b when the host has cargo-nextest on its PATH.
 export NEXTEST_BIN="${NEXTEST_BIN:-$(command -v cargo-nextest || true)}"
 export GATE_LOCAL_NEXTEST="${GATE_LOCAL_NEXTEST:-1}"
+
+# Optional S3 (RustFS) for gate S3 wire tests, mirroring .github/workflows/ci-public.yml.
+# Best effort: any failure prints a message and the gate continues without S3.
+if [ -z "${CONVEYOR_S3_ENDPOINT:-}" ] && command -v docker >/dev/null 2>&1 \
+   && ! (exec 3<>/dev/tcp/127.0.0.1/9000) 2>/dev/null; then
+  s3_endpoint="http://127.0.0.1:9000"
+  s3_sse_key=""
+  if [ -n "${PYTHON3:-}" ]; then
+    s3_sse_key="$("$PYTHON3" -I -c 'import base64; print(base64.b64encode(b"0123456789abcdef0123456789abcdef").decode())' 2>/dev/null || true)"
+  fi
+  if [ -z "$s3_sse_key" ] || ! command -v curl >/dev/null 2>&1; then
+    echo "gate-remote: S3 unavailable: working python3 or curl missing; continuing without S3" >&2
+  else
+    s3_cid="$(docker run -d --rm --name ci-rustfs \
+      -e RUSTFS_ACCESS_KEY=conveyor \
+      -e RUSTFS_SECRET_KEY=conveyor-dev-secret \
+      -e "RUSTFS_SSE_S3_MASTER_KEY=$s3_sse_key" \
+      -p 127.0.0.1:9000:9000 mirror.gcr.io/rustfs/rustfs:1.1.0 2>/dev/null || true)"
+    if [ -z "$s3_cid" ]; then
+      echo "gate-remote: S3 unavailable: could not start RustFS container; continuing without S3" >&2
+    else
+      GATE_S3_CONTAINER="$s3_cid"
+      s3_healthy=0
+      n=0
+      while [ "$n" -lt 120 ]; do
+        if curl -fsS -o /dev/null --max-time 2 "$s3_endpoint/health"; then s3_healthy=1; break; fi
+        n=$((n + 1))
+        sleep 0.5
+      done
+      s3_aliased=0
+      if [ "$s3_healthy" = 1 ]; then
+        n=0
+        while [ "$n" -lt 120 ]; do
+          if docker exec "$GATE_S3_CONTAINER" rc alias set ci-proof "$s3_endpoint" \
+               conveyor conveyor-dev-secret >/dev/null 2>&1; then
+            s3_aliased=1
+            break
+          fi
+          n=$((n + 1))
+          sleep 0.5
+        done
+      fi
+      if [ "$s3_healthy" = 1 ] && [ "$s3_aliased" = 1 ] \
+         && docker exec "$GATE_S3_CONTAINER" rc bucket create ci-proof/conveyor-documents >/dev/null 2>&1; then
+        export CONVEYOR_S3_ENDPOINT="http://127.0.0.1:9000"
+        export CONVEYOR_S3_ACCESS_KEY=conveyor
+        export CONVEYOR_S3_SECRET_KEY=conveyor-dev-secret
+        export CONVEYOR_S3_BUCKET=conveyor-documents
+        echo "gate-remote: S3 ready at $s3_endpoint (RustFS $GATE_S3_CONTAINER)"
+      else
+        echo "gate-remote: S3 unavailable: RustFS health/alias/bucket failed; continuing without S3" >&2
+        docker rm -f "$GATE_S3_CONTAINER" >/dev/null 2>&1 || true
+        GATE_S3_CONTAINER=""
+      fi
+    fi
+  fi
+fi
 
 LOG="$LOG_DIR/${REPO_NAME}-${HEAD_SHA:0:12}-$(date +%s).log"
 echo "gate-remote: host=$(hostname) head=${HEAD_SHA:0:12} base=${BASE_SHA:0:12} log=$LOG"
