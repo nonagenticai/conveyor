@@ -1502,13 +1502,13 @@
       "items": [
         {
           "text": "The rollback exercise receipt does not record the command run and the production rollback exercise through the deployment repository and GitOps remains GATED — carried by #3136.",
-          "carrier": "issue:3136",
-          "evidence": "the item text cites issue #3136"
+          "carrier": "issue:3069",
+          "evidence": "re-homed to the open catch-all #3069 after #3136 closed on merging #3266"
         },
         {
           "text": "The T12 benefit clause: the B-LOOP baseline is withdrawn (post 34.51 h against the 15 h target, benefit row draft) and the T12/BCM owners' acceptance verdict on the live benefit delta is not recorded — carried by #3134.",
-          "carrier": "issue:3134",
-          "evidence": "the item text cites issue #3134"
+          "carrier": "issue:3069",
+          "evidence": "re-homed to the open catch-all #3069 after #3134 closed on merging #3266"
         }
       ]
     },
