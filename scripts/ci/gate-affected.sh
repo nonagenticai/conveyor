@@ -132,6 +132,12 @@ changed_consts() {
       if (name == "") next
       if (file ~ /(^|\/)tests\// || file ~ /(^|\/)tests\.rs$/) next
       rest = const_value(line)
+      trimmed = rest
+      sub(/^[[:space:]]+/, "", trimmed)
+      # A string constant (a SHA pin, a message) carries digits inside quotes; they are not
+      # numeric constants and matching them selected unrelated tests (measured 2026-12-23:
+      # SPEC_V2_SHA256 &str value digits matched keybind_gap_coding_toolkit.rs).
+      if (trimmed ~ /^[bcr]?#*"/) next
       while (match(rest, /[0-9]+/)) {
         num = substr(rest, RSTART, RLENGTH)
         rest = substr(rest, RSTART + RLENGTH)
@@ -150,7 +156,11 @@ changed_consts() {
       line = substr($0, 2)
       name = const_name(line)
       if (name == "") next
-      collect_values(const_value(line), name, new_seen)
+      pv = const_value(line)
+      pt = pv
+      sub(/^[[:space:]]+/, "", pt)
+      if (pt ~ /^[bcr]?#*"/) next
+      collect_values(pv, name, new_seen)
       next
     }
     END {
@@ -547,6 +557,12 @@ if [ "$MODE" = "self-test" ]; then
     '-const RESERVED_GAPS: [i64; 3] = [6, 84, 87];' \
     '+const RESERVED_GAPS: [i64; 4] = [6, 84, 87, 234];' | changed_consts)"
   check "array literal growth keeps old numbers" "$array_grow" ""
+  str_const="$(printf '%s\n' \
+    '--- a/crates/x/src/a.rs' \
+    '+++ b/crates/x/src/a.rs' \
+    '-pub const SPEC_SHA: &str = "bd4c9b54acbff8f54dcffaf66dc777c4572789";' \
+    '+pub const SPEC_SHA: &str = "b9a72f197eceb9b40c0fd3a63732ff15ecec929";' | changed_consts)"
+  check "string constant digits are not numeric constants" "$str_const" ""
   array_remove="$(printf '%s\n' \
     '--- a/crates/store/src/lib.rs' \
     '+++ b/crates/store/src/lib.rs' \
