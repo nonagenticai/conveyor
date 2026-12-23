@@ -2,6 +2,8 @@
 
 #[path = "acceptance.rs"]
 mod acceptance;
+#[path = "b023_fidelity_coverage.rs"]
+mod b023_fidelity_coverage;
 #[path = "b023_integrity.rs"]
 mod b023_integrity;
 #[path = "b023_pilot_defects.rs"]

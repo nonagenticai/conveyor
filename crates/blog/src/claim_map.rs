@@ -126,6 +126,11 @@ pub struct ClaimMapInput {
     pub body: String,
     /// The dossier TOML.
     pub dossier_toml: String,
+    /// The authored article sections, when the caller has them (the review workflow does), so
+    /// the deterministic citation check can require every external/classical assertion sentence
+    /// to carry a citation marker naming a dossier source claim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sections: Option<crate::review::ArticleSections>,
 }
 
 /// The error a claim map returns when its dossier does not parse.
@@ -155,21 +160,40 @@ pub fn claim_map(input: &ClaimMapInput) -> Result<ClaimMapResult, ClaimMapError>
     let dossier = Dossier::parse_toml(&input.dossier_toml).map_err(|error| ClaimMapError {
         detail: error.to_string(),
     })?;
-    Ok(claim_map_dossier(&input.slug, &input.body, &dossier))
+    Ok(claim_map_dossier_with_sections(
+        &input.slug,
+        &input.body,
+        &dossier,
+        input.sections.as_ref(),
+    ))
 }
 
 /// The pure join over an already-parsed dossier.
 pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapResult {
+    claim_map_dossier_with_sections(slug, body, dossier, None)
+}
+
+/// The pure join over an already-parsed dossier, with optional beat sections for citation
+/// coverage.
+pub fn claim_map_dossier_with_sections(
+    slug: &str,
+    body: &str,
+    dossier: &Dossier,
+    sections: Option<&crate::review::ArticleSections>,
+) -> ClaimMapResult {
     let artefacts = artefact_rows(dossier);
     let questions = question_rows(dossier);
+    let external_claims = external_source_claims(dossier);
+    let external_vocab = external_vocabulary(dossier, &external_claims);
     let mut artefact_by_claim: BTreeMap<&str, usize> = BTreeMap::new();
     for (index, row) in artefacts.iter().enumerate() {
         artefact_by_claim.entry(row.id.as_str()).or_insert(index);
     }
 
+    let items = sentence_items(body, sections);
     let mut sentences = Vec::new();
     let mut slice_ids: BTreeSet<String> = BTreeSet::new();
-    for sentence in split_sentences(body) {
+    for (sentence, beat) in items {
         let markers = claim_marker_ids(&sentence);
         let visible = strip_markers(&sentence);
         let norm = normalize(&visible);
@@ -191,6 +215,27 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
             });
             continue;
         }
+        // 0b. A citation marker on the sentence must name a source that carries a dossier source
+        // claim. A citation to a source with no claim (or a dangling capture) does not cover the
+        // sentence.
+        let cited_sources = citation_source_ids(&sentence);
+        if let Some(missing) = cited_sources
+            .iter()
+            .find(|sid| !external_claims.contains_key(*sid))
+        {
+            sentences.push(SentenceMapping {
+                text: sentence,
+                state: ClaimState::Failed,
+                claim_id: None,
+                artefact: None,
+                candidates: Vec::new(),
+                reason: Some(format!(
+                    "uncited_external: citation names source '{missing}', which has no dossier source claim"
+                )),
+            });
+            continue;
+        }
+        let cited = !cited_sources.is_empty();
         // 1. A valid {{claim:<stable-id>}} marker naming a dossier artefact claim resolves the
         // sentence deterministically. A marker that names no claim, or a claim without a dated
         // artefact, does not resolve: it falls through to the claim-text/open-question joins.
@@ -242,6 +287,24 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
             });
             continue;
         }
+        // 3b. Citation coverage: every external/classical assertion sentence outside the claim
+        // beat and outside design-attributed conveyor claims must carry a citation marker naming
+        // a dossier source claim. The classical beat requires coverage sentence by sentence; in
+        // other beats a sentence with an external cue or shared external-source vocabulary needs
+        // a citation.
+        if !cited && requires_citation(&visible, beat.as_deref(), &external_vocab) {
+            sentences.push(SentenceMapping {
+                text: sentence,
+                state: ClaimState::Failed,
+                claim_id: None,
+                artefact: None,
+                candidates: Vec::new(),
+                reason: Some(
+                    "uncited_external: external/classical assertion has no citation marker naming a dossier source claim".to_string(),
+                ),
+            });
+            continue;
+        }
         // 4. No artefact supports it: rank the candidates and escalate.
         let candidates = rank_candidates(&norm, &artefacts);
         if let Some(reason) = candidate_guard(&visible, &norm, &artefacts) {
@@ -275,6 +338,286 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
         sentences,
         slice_claim_ids: slice_ids.into_iter().collect(),
     }
+}
+
+/// Split the article into (sentence, beat) items. When the caller supplies the authored
+/// sections, each beat is split separately so its id travels with every sentence; otherwise the
+/// body is split with no beat context.
+fn sentence_items(
+    body: &str,
+    sections: Option<&crate::review::ArticleSections>,
+) -> Vec<(String, Option<String>)> {
+    if let Some(sections) = sections {
+        let mut items = Vec::new();
+        for beat in &sections.order {
+            let Some(text) = sections.beats.get(beat) else {
+                continue;
+            };
+            for sentence in split_sentences(text) {
+                items.push((sentence, Some(beat.clone())));
+            }
+        }
+        if !items.is_empty() {
+            return items;
+        }
+    }
+    split_sentences(body)
+        .into_iter()
+        .map(|sentence| (sentence, None))
+        .collect()
+}
+
+/// Source ids named by `{{cite:<id>, <locator>}}` markers or rendered
+/// `<span class="cite">(<id>, <locator>)</span>` spans in a sentence.
+pub fn citation_source_ids(text: &str) -> Vec<String> {
+    let mut ids = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("{{cite:") {
+        let after = &rest[start + "{{cite:".len()..];
+        match closed_marker_end(after) {
+            Some(end) => {
+                let body = &after[..end];
+                if let Some(sid) = body.split(',').next().map(str::trim)
+                    && !sid.is_empty()
+                {
+                    ids.push(sid.to_owned());
+                }
+                rest = &after[end + 2..];
+            }
+            None => match after.find("{{") {
+                Some(next) => rest = &after[next..],
+                None => break,
+            },
+        }
+    }
+    use std::sync::OnceLock;
+    static SPAN: OnceLock<regex::Regex> = OnceLock::new();
+    let span = SPAN.get_or_init(|| {
+        regex::Regex::new(r#"(?s)<span\s+class="cite">\(([^)]*)\)</span>"#)
+            .expect("citation span regex")
+    });
+    for caps in span.captures_iter(text) {
+        let inner = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+        if let Some(sid) = inner.split(',').next().map(str::trim)
+            && !sid.is_empty()
+        {
+            ids.push(sid.to_owned());
+        }
+    }
+    ids
+}
+
+/// External source claims in a dossier: for each source id, the non-repository claim texts.
+pub(crate) fn external_source_claims(dossier: &Dossier) -> BTreeMap<String, Vec<String>> {
+    let mut map: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for source in &dossier.source {
+        let mut claims = Vec::new();
+        for claim in &source.claim {
+            if claim.text.trim().is_empty() {
+                continue;
+            }
+            let sections = claim.sections.as_deref().unwrap_or("");
+            let url = claim.url.as_deref().or(source.url.as_deref()).unwrap_or("");
+            if crate::is_repository_locator(sections)
+                || crate::is_repository_document_reference(url)
+            {
+                continue;
+            }
+            claims.push(claim.text.clone());
+        }
+        if !claims.is_empty() {
+            map.insert(source.id.clone(), claims);
+        }
+    }
+    map
+}
+
+/// Distinctive external vocabulary from the dossier's source claims, ids and capture URLs.
+pub(crate) fn external_vocabulary(
+    dossier: &Dossier,
+    external_claims: &BTreeMap<String, Vec<String>>,
+) -> Vec<String> {
+    let mut terms: Vec<String> = Vec::new();
+    let mut push = |text: &str| {
+        for term in crate::evidence::distinctive_terms(text) {
+            if term.chars().count() >= 4
+                && !is_generic_vocabulary_term(&term)
+                && !terms.contains(&term)
+            {
+                terms.push(term);
+            }
+        }
+    };
+    for (sid, claims) in external_claims {
+        push(sid);
+        for claim in claims {
+            push(claim);
+        }
+        if let Some(source) = dossier.source.iter().find(|source| &source.id == sid)
+            && let Some(url) = source.url.as_deref()
+        {
+            for segment in url.split(|ch: char| !ch.is_alphanumeric()) {
+                if segment.chars().count() >= 4 {
+                    push(segment);
+                }
+            }
+        }
+    }
+    terms
+}
+
+/// Generic words that appear in many source claims and must not by themselves mark an arbitrary
+/// article sentence as an external assertion.
+fn is_generic_vocabulary_term(term: &str) -> bool {
+    matches!(
+        term,
+        "work"
+            | "works"
+            | "worked"
+            | "working"
+            | "line"
+            | "lines"
+            | "board"
+            | "boards"
+            | "status"
+            | "state"
+            | "states"
+            | "system"
+            | "systems"
+            | "data"
+            | "time"
+            | "times"
+            | "make"
+            | "makes"
+            | "support"
+            | "supports"
+            | "form"
+            | "forms"
+            | "part"
+            | "parts"
+            | "tool"
+            | "tools"
+            | "plan"
+            | "plans"
+            | "case"
+            | "cases"
+            | "value"
+            | "values"
+            | "level"
+            | "levels"
+            | "point"
+            | "points"
+            | "order"
+            | "step"
+            | "steps"
+            | "process"
+            | "processes"
+            | "result"
+            | "results"
+            | "number"
+            | "numbers"
+            | "type"
+            | "types"
+            | "name"
+            | "names"
+            | "rule"
+            | "rules"
+            | "role"
+            | "roles"
+            | "team"
+            | "teams"
+            | "cost"
+            | "costs"
+            | "rate"
+            | "rates"
+            | "change"
+            | "changes"
+            | "read"
+            | "reads"
+            | "live"
+            | "run"
+            | "runs"
+            | "running"
+            | "used"
+            | "use"
+            | "uses"
+            | "call"
+            | "calls"
+            | "claim"
+            | "claims"
+            | "show"
+            | "shows"
+            | "give"
+            | "gives"
+            | "help"
+            | "helps"
+            | "mean"
+            | "means"
+            | "require"
+            | "requires"
+            | "include"
+            | "includes"
+    )
+}
+
+/// Whether a sentence makes an external/classical assertion requiring a citation.
+pub(crate) fn requires_citation(
+    visible: &str,
+    beat: Option<&str>,
+    external_vocab: &[String],
+) -> bool {
+    let norm = normalize(visible);
+    if norm.is_empty() {
+        return false;
+    }
+    if beat == Some("claim") {
+        return false;
+    }
+    if beat == Some("classical") {
+        // A question is not an assertion; every other classical sentence must be cited.
+        return !visible.trim_end().ends_with('?');
+    }
+    if has_external_cue(&norm) {
+        return true;
+    }
+    crate::evidence::distinctive_terms(visible)
+        .iter()
+        .filter(|term| term.chars().count() >= 4)
+        .any(|term| {
+            external_vocab
+                .iter()
+                .any(|vocab| crate::evidence::terms_match(term, vocab))
+        })
+}
+
+/// External-domain cue words that mark a sentence as an external/literature assertion.
+pub fn has_external_cue(normalized: &str) -> bool {
+    const CUES: &[&str] = &[
+        "classical",
+        "lean",
+        "kaizen",
+        "gemba",
+        "kanban",
+        "andon",
+        "toyota",
+        "manufacturing",
+        "factory",
+        "literature",
+        "framework",
+        "tradition",
+        "theorist",
+        "theoretical",
+        "scholar",
+        "scholarly",
+        "practitioner",
+        "standardized",
+        "standardised",
+    ];
+    normalized
+        .split_whitespace()
+        .map(|word| word.trim_matches(|ch: char| !ch.is_alphanumeric()))
+        .filter(|word| !word.is_empty())
+        .any(|word| CUES.contains(&word))
 }
 
 struct ArtefactRow<'a> {
@@ -761,7 +1104,7 @@ fn claim_marker_ids(text: &str) -> Vec<&str> {
 /// Remove closed `{{claim:…}}` and `{{cite:…}}` markers from a sentence before matching, so the
 /// marker body never pollutes claim-text or candidate matching. An unclosed marker is left to the
 /// renderer's refusal and never swallows text after it.
-fn strip_markers(text: &str) -> String {
+pub(crate) fn strip_markers(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find("{{") {
@@ -854,7 +1197,7 @@ fn is_abbreviation_before_period(chars: &[char], index: usize) -> bool {
 /// marker whole (a `ch. 2` inside a citation marker is not a sentence boundary), keeping dotted
 /// identifiers whole (`run.queued`, `SPEC_V2.md §4.7`), and attaching a marker that follows a
 /// sentence terminator to the sentence it cites.
-fn split_sentences(body: &str) -> Vec<String> {
+pub(crate) fn split_sentences(body: &str) -> Vec<String> {
     let visible = visible_text(body);
     let chars: Vec<char> = visible.chars().collect();
     let mut sentences = Vec::new();

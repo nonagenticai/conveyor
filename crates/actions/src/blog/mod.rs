@@ -1586,7 +1586,15 @@ async fn blog_dossier_merge(
             ));
         }
 
-        let mut claims = Vec::with_capacity(reference.claims.len());
+        let had_any_claims = !reference.claims.is_empty() || !reference.conveyor_claims.is_empty();
+        let mut effective_claims: Vec<ClaimIn> = reference.claims.clone();
+        if !had_any_claims
+            && let Some(text) = conveyor_blog::evidence::capture_claim_text(&capture_body)
+        {
+            let locator = url.clone().unwrap_or_else(|| "captured source".to_owned());
+            effective_claims.push(ClaimIn { text, locator });
+        }
+        let mut claims = Vec::with_capacity(effective_claims.len());
         let mut reference_conveyor: Vec<ConveyorClaim> = reference
             .conveyor_claims
             .iter()
@@ -1596,7 +1604,7 @@ async fn blog_dossier_merge(
                 stable_id: None,
             })
             .collect();
-        for claim in &reference.claims {
+        for claim in &effective_claims {
             if claim.locator.trim().is_empty() {
                 return Err(bad(
                     "locator_missing",
@@ -1632,6 +1640,19 @@ async fn blog_dossier_merge(
                     format!(
                         "research source '{}' has a claim asserting conveyor implementation or design that its {words}-word capture does not contain; keep the source claim within the captured source and attribute conveyor detail to the repository design record (a conveyor claim with a repo_path artefact): {:?}",
                         reference.source_id, claim.text
+                    ),
+                ));
+            }
+            let unsupported =
+                conveyor_blog::evidence::claim_unsupported_terms(&claim.text, &capture_body);
+            if !unsupported.is_empty() {
+                return Err(bad(
+                    "claim_not_grounded_in_capture",
+                    format!(
+                        "research source '{}' claim asserts content its capture does not contain; unsupported terms: {}; rewrite the claim as a faithful paraphrase within the captured source text: {:?}",
+                        reference.source_id,
+                        unsupported.join(", "),
+                        claim.text
                     ),
                 ));
             }
@@ -3514,10 +3535,11 @@ async fn blog_claim_map(
         document_id: None,
     };
     let dossier = read_merged_dossier(&mut *tx, &ctx, &reference).await?;
-    Ok(conveyor_blog::claim_map_dossier(
+    Ok(conveyor_blog::claim_map_dossier_with_sections(
         &input.slug,
         &input.body,
         &dossier,
+        input.sections.as_ref(),
     ))
 }
 
@@ -5626,6 +5648,32 @@ async fn normalize_research_captures_tx(
                     final_url.as_deref().or(stored_url.as_deref()).unwrap_or("")
                 ),
             ));
+        }
+        // Deterministic fallback for a capture that arrived with no claims at all: extract one
+        // verbatim claim sentence from the stored capture body so every typed capture handed to
+        // merge carries a source claim. A reference with only repository-path claims still refuses
+        // `source_misattributed` (its claims list is non-empty).
+        let claims_empty = object
+            .get("claims")
+            .and_then(Value::as_array)
+            .is_none_or(Vec::is_empty);
+        let conveyor_empty = object
+            .get("conveyor_claims")
+            .and_then(Value::as_array)
+            .is_none_or(Vec::is_empty);
+        if claims_empty
+            && conveyor_empty
+            && let Some(text) =
+                conveyor_blog::evidence::capture_claim_text(document.body.as_deref().unwrap_or(""))
+        {
+            let locator = final_url
+                .clone()
+                .or_else(|| stored_url.clone())
+                .unwrap_or_else(|| "captured source".to_owned());
+            object.insert(
+                "claims".to_owned(),
+                json!([{"text": text, "locator": locator}]),
+            );
         }
     }
     Ok(research)

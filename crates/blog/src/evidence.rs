@@ -141,3 +141,433 @@ pub fn claim_exceeds_capture(claim: &str, capture_body: &str) -> bool {
         .any(|word| word == "conveyor" || word == "conveyor's");
     mentions_conveyor && !body_lower.contains("conveyor")
 }
+
+/// Distinctive content terms in `claim` that do not appear in `capture_body`.
+///
+/// The check is deliberately deterministic and conservative: it ignores stopwords and a bounded
+/// source-attribution vocabulary (`defines`, `describes`, `published`, `lexicon`, ...), strips
+/// common English inflection and compares stems with a short prefix match so faithful paraphrase
+/// (`places` / `placement`, `tools` / `tool`) passes. A content word absent from the capture —
+/// for example `technique`, `problems`, `workplace`, `information` or `visible` added to the LEI
+/// definition — is reported in claim order, case-folded and de-duplicated.
+pub fn claim_unsupported_terms(claim: &str, capture_body: &str) -> Vec<String> {
+    let capture_tokens: Vec<String> = content_tokens(capture_body).collect();
+    let mut missing = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for token in content_tokens(claim) {
+        if seen.contains(&token) {
+            continue;
+        }
+        seen.insert(token.clone());
+        if is_attribution_word(&token) {
+            continue;
+        }
+        if capture_tokens
+            .iter()
+            .any(|have| token_matches(&token, have))
+        {
+            continue;
+        }
+        missing.push(token);
+    }
+    missing
+}
+
+/// Whether the claim's distinctive content terms are all supported by the capture body.
+pub fn claim_grounded_in_capture(claim: &str, capture_body: &str) -> bool {
+    claim_unsupported_terms(claim, capture_body).is_empty()
+}
+
+/// A deterministic verbatim claim sentence extracted from a captured document body, for a
+/// capture that arrived without any researcher-authored claim. Skips Markdown headings and a
+/// stray short uppercase artifact; prefers the first substantive line, otherwise the first
+/// non-empty line.
+pub fn capture_claim_text(capture_body: &str) -> Option<String> {
+    let mut line_fallback: Option<String> = None;
+    let mut any_fallback: Option<String> = None;
+    for line in capture_body.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') || is_stray_capture_line(trimmed) {
+            continue;
+        }
+        let words = trimmed.split_whitespace().count();
+        let looks_sentence =
+            trimmed.contains('.') || trimmed.contains('!') || trimmed.contains('?');
+        if words >= 6 && looks_sentence {
+            return Some(trimmed.to_owned());
+        }
+        if words >= 6 && line_fallback.is_none() {
+            line_fallback = Some(trimmed.to_owned());
+        }
+        if any_fallback.is_none() {
+            any_fallback = Some(trimmed.to_owned());
+        }
+    }
+    line_fallback.or(any_fallback)
+}
+
+/// Lowercase alphanumeric tokens with length >= 3, excluding stopwords.
+fn content_tokens(text: &str) -> impl Iterator<Item = String> + '_ {
+    text.split(|ch: char| !ch.is_alphanumeric() && ch != '\'')
+        .filter_map(|raw| {
+            let token = raw
+                .trim_matches('\'')
+                .to_ascii_lowercase()
+                .trim_end_matches("'s")
+                .to_string();
+            let core: String = token
+                .chars()
+                .filter(|ch| ch.is_alphanumeric())
+                .collect::<String>();
+            if core.chars().count() < 3
+                || core.chars().all(|ch| ch.is_ascii_digit())
+                || is_stopword(&core)
+            {
+                None
+            } else {
+                Some(core)
+            }
+        })
+}
+
+fn is_stopword(token: &str) -> bool {
+    matches!(
+        token,
+        "the"
+            | "and"
+            | "for"
+            | "with"
+            | "that"
+            | "this"
+            | "from"
+            | "into"
+            | "onto"
+            | "over"
+            | "under"
+            | "about"
+            | "above"
+            | "below"
+            | "between"
+            | "among"
+            | "through"
+            | "within"
+            | "without"
+            | "against"
+            | "during"
+            | "before"
+            | "after"
+            | "while"
+            | "because"
+            | "although"
+            | "though"
+            | "unless"
+            | "until"
+            | "since"
+            | "where"
+            | "when"
+            | "which"
+            | "who"
+            | "whom"
+            | "whose"
+            | "what"
+            | "why"
+            | "how"
+            | "there"
+            | "here"
+            | "then"
+            | "than"
+            | "also"
+            | "only"
+            | "just"
+            | "very"
+            | "more"
+            | "most"
+            | "some"
+            | "such"
+            | "many"
+            | "much"
+            | "each"
+            | "every"
+            | "both"
+            | "either"
+            | "neither"
+            | "other"
+            | "another"
+            | "same"
+            | "own"
+            | "all"
+            | "any"
+            | "one"
+            | "two"
+            | "three"
+            | "are"
+            | "was"
+            | "were"
+            | "been"
+            | "being"
+            | "is"
+            | "be"
+            | "am"
+            | "has"
+            | "have"
+            | "had"
+            | "does"
+            | "did"
+            | "done"
+            | "doing"
+            | "will"
+            | "would"
+            | "should"
+            | "could"
+            | "may"
+            | "might"
+            | "must"
+            | "shall"
+            | "can"
+            | "not"
+            | "but"
+            | "its"
+            | "it's"
+            | "their"
+            | "they"
+            | "them"
+            | "these"
+            | "those"
+            | "you"
+            | "your"
+            | "yours"
+            | "we"
+            | "our"
+            | "ours"
+            | "he"
+            | "she"
+            | "him"
+            | "her"
+            | "his"
+            | "hers"
+            | "i"
+            | "my"
+            | "mine"
+            | "me"
+            | "us"
+            | "anyone"
+            | "everyone"
+            | "someone"
+            | "nobody"
+            | "everything"
+            | "anything"
+            | "something"
+            | "nothing"
+    )
+}
+
+/// Source-attribution and reporting vocabulary a faithful paraphrase may use even when the
+/// capture wording does not repeat it.
+fn is_attribution_word(token: &str) -> bool {
+    matches!(
+        token,
+        "define"
+            | "defines"
+            | "defined"
+            | "defining"
+            | "definition"
+            | "describe"
+            | "describes"
+            | "described"
+            | "describing"
+            | "description"
+            | "state"
+            | "states"
+            | "stated"
+            | "stating"
+            | "say"
+            | "says"
+            | "said"
+            | "saying"
+            | "write"
+            | "writes"
+            | "wrote"
+            | "written"
+            | "writing"
+            | "argue"
+            | "argues"
+            | "argued"
+            | "arguing"
+            | "suggest"
+            | "suggests"
+            | "suggested"
+            | "note"
+            | "notes"
+            | "noted"
+            | "publish"
+            | "publishes"
+            | "publish"
+            | "published"
+            | "publisher"
+            | "lexicon"
+            | "entry"
+            | "term"
+            | "glossary"
+            | "article"
+            | "post"
+            | "page"
+            | "site"
+            | "source"
+            | "report"
+            | "reports"
+            | "reported"
+            | "author"
+            | "authors"
+            | "according"
+            | "framework"
+            | "guide"
+            | "review"
+            | "summary"
+            | "edition"
+            | "title"
+            | "named"
+            | "call"
+            | "calls"
+            | "called"
+            | "give"
+            | "gives"
+            | "given"
+            | "provide"
+            | "provides"
+            | "provided"
+            | "allow"
+            | "allows"
+            | "allowed"
+            | "enable"
+            | "enables"
+            | "enabled"
+            | "help"
+            | "helps"
+            | "helped"
+            | "show"
+            | "shows"
+            | "shown"
+            | "mean"
+            | "means"
+            | "meant"
+            | "use"
+            | "uses"
+            | "used"
+            | "require"
+            | "requires"
+            | "required"
+            | "involve"
+            | "involves"
+            | "involved"
+            | "include"
+            | "includes"
+            | "included"
+            | "represent"
+            | "represents"
+            | "consider"
+            | "considered"
+            | "regard"
+            | "regarded"
+            | "see"
+            | "sees"
+            | "seen"
+            | "seek"
+            | "seeks"
+            | "sought"
+            | "cite"
+            | "cites"
+            | "cited"
+            | "citing"
+            | "citation"
+            | "quote"
+            | "quotes"
+            | "quoted"
+            | "quote"
+    )
+}
+
+/// Distinctive content terms of a text (stopwords and source-attribution words removed).
+pub fn distinctive_terms(text: &str) -> Vec<String> {
+    content_tokens(text)
+        .filter(|token| !is_attribution_word(token))
+        .collect()
+}
+
+/// Whether two terms name the same concept under the light stem/prefix match.
+pub fn terms_match(left: &str, right: &str) -> bool {
+    token_matches(left, right)
+}
+
+/// A light English stem for matching inflected forms without a dictionary dependency.
+fn stem(token: &str) -> String {
+    let mut stem = token.to_ascii_lowercase();
+    if stem.len() > 5 && stem.ends_with("ment") {
+        stem.truncate(stem.len() - 4);
+    } else if stem.len() > 4 && stem.ends_with("ing") {
+        stem.truncate(stem.len() - 3);
+    } else if stem.len() > 4 && stem.ends_with("ies") {
+        stem.truncate(stem.len() - 3);
+        stem.push('y');
+    } else if stem.len() > 4 && stem.ends_with("ied") {
+        stem.truncate(stem.len() - 3);
+        stem.push('y');
+    } else if stem.len() > 4 && stem.ends_with("ed") {
+        stem.truncate(stem.len() - 2);
+    } else if stem.len() > 4 && stem.ends_with("es") {
+        stem.truncate(stem.len() - 2);
+    } else if stem.len() > 3 && stem.ends_with('s') {
+        stem.truncate(stem.len() - 1);
+    }
+    stem
+}
+
+fn token_matches(claim_token: &str, capture_token: &str) -> bool {
+    if claim_token == capture_token {
+        return true;
+    }
+    let left = stem(claim_token);
+    let right = stem(capture_token);
+    if left == right {
+        return true;
+    }
+    let common = left
+        .chars()
+        .zip(right.chars())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let shorter = left.chars().count().min(right.chars().count());
+    common >= 5 && (common == shorter || common >= 6)
+}
+
+/// Whether a short all-uppercase line is a stray scraper artifact rather than page content.
+pub fn is_stray_capture_line(line: &str) -> bool {
+    let trimmed = line.trim();
+    if trimmed.is_empty() || trimmed.len() > 3 {
+        return false;
+    }
+    trimmed.chars().all(|ch| ch.is_ascii_uppercase())
+}
+
+/// Remove a stray leading short all-uppercase artifact line (such as `MU`) from captured text
+/// while preserving the rest of the Markdown byte-for-byte. A clean capture is returned unchanged.
+pub fn clean_capture_text(text: &str) -> String {
+    let mut lines: Vec<&str> = text.lines().collect();
+    while let Some(first) = lines.first() {
+        let trimmed = first.trim();
+        if trimmed.is_empty() {
+            lines.remove(0);
+            continue;
+        }
+        if is_stray_capture_line(trimmed) {
+            lines.remove(0);
+            continue;
+        }
+        break;
+    }
+    // Preserve a trailing newline style only when the original had one; join with \n.
+    let mut out = lines.join("\n");
+    if text.ends_with('\n') && !out.ends_with('\n') && !out.is_empty() {
+        out.push('\n');
+    }
+    out
+}

@@ -145,15 +145,24 @@ pub fn check(input: &CheckInput, vocabulary: &Vocabulary) -> CheckReport {
     // with the live actions so they canonicalise only the bytes the pure checker will consult.
     if let Some(research) = dossier_ledger_path(&input.slug, &input.source, input.dossier_present) {
         match input.dossier_toml.as_deref() {
-            Some(toml) => push_dossier_ledger(
-                &mut findings,
-                &input.slug,
-                &input.source,
-                &research,
-                toml,
-                input.sources_toml.as_deref(),
-                vocabulary,
-            ),
+            Some(toml) => {
+                push_dossier_ledger(
+                    &mut findings,
+                    &input.slug,
+                    &input.source,
+                    &research,
+                    toml,
+                    input.sources_toml.as_deref(),
+                    vocabulary,
+                );
+                push_external_citation_findings(
+                    &mut findings,
+                    &input.slug,
+                    &input.source,
+                    toml,
+                    &pinned.claim,
+                );
+            }
             None => findings.push(Finding {
                 rule: rules::RESEARCH_DOSSIER.to_string(),
                 level: Severity::Error,
@@ -575,4 +584,98 @@ fn transfer_regex() -> &'static Regex {
 fn tag_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"<[^>]+>").expect("tag regex"))
+}
+
+/// Emit `sources.external_uncited` for an external/classical assertion sentence in the rendered
+/// article that carries no citation span to a dossier source claim. The classical account is the
+/// primary target; other beat sections are checked when their sentence carries an external cue
+/// or shares distinctive vocabulary with the dossier's external source claims.
+fn push_external_citation_findings(
+    findings: &mut Vec<Finding>,
+    slug: &str,
+    article_source: &str,
+    dossier_toml: &str,
+    manifest_claim: &str,
+) {
+    let Ok(dossier) = crate::model::Dossier::parse_toml(dossier_toml) else {
+        return;
+    };
+    let external_claims = crate::claim_map::external_source_claims(&dossier);
+    let external_vocab = crate::claim_map::external_vocabulary(&dossier, &external_claims);
+    let claim_norm = crate::normalize(manifest_claim);
+    for captures in section_regex().captures_iter(article_source) {
+        let id = captures.get(1).map(|m| m.as_str()).unwrap_or("");
+        if id.is_empty() || matches!(id, "claim" | "questions" | "hero") {
+            continue;
+        }
+        let inner = captures.get(2).map(|m| m.as_str()).unwrap_or("");
+        let paragraphs: Vec<&str> = if paragraph_regex().is_match(inner) {
+            paragraph_regex()
+                .captures_iter(inner)
+                .filter_map(|caps| caps.get(1).map(|m| m.as_str()))
+                .collect()
+        } else {
+            vec![inner]
+        };
+        for paragraph in paragraphs {
+            let marked = cite_span_regex()
+                .replace_all(paragraph, |caps: &regex::Captures<'_>| {
+                    let text = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+                    let sid = text.split(',').next().unwrap_or("").trim();
+                    format!("{{{{cite:{sid}, span}}}}")
+                })
+                .to_string();
+            let text = tag_regex()
+                .replace_all(&marked, " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            for sentence in crate::claim_map::split_sentences(&text) {
+                if !crate::claim_map::citation_source_ids(&sentence).is_empty() {
+                    continue;
+                }
+                let visible = crate::claim_map::strip_markers(&sentence);
+                let norm = crate::normalize(&visible);
+                if !claim_norm.is_empty()
+                    && claim_norm.chars().count() >= 20
+                    && norm.contains(&claim_norm)
+                {
+                    continue;
+                }
+                if !crate::claim_map::requires_citation(&visible, None, &external_vocab) {
+                    continue;
+                }
+                findings.push(Finding {
+                    rule: rules::SOURCES_EXTERNAL_UNCITED.to_string(),
+                    level: Severity::Error,
+                    slug: slug.to_string(),
+                    message: format!(
+                        "blog/{slug}.html: section '{id}' makes an external assertion without a \
+                         citation to a dossier source claim: {}",
+                        visible.trim()
+                    ),
+                });
+            }
+        }
+    }
+}
+
+fn section_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"(?s)<section[^>]*\bid="([^"]+)"[^>]*>(.*?)</section>"#)
+            .expect("section regex")
+    })
+}
+
+fn paragraph_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"(?s)<p[^>]*>(.*?)</p>").expect("paragraph regex"))
+}
+
+fn cite_span_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"(?s)<span\s+class="cite">\(([^)]*)\)</span>"#).expect("cite span regex")
+    })
 }

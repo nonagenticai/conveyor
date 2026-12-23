@@ -9,11 +9,12 @@ use conveyor_workflow::blog::{
     divergent_authoring_definition,
 };
 use conveyor_workflow::blog_research::{
-    OUTLINE_SYSTEM, WORKFLOW_KEY as RESEARCH_KEY, definition as research_definition,
+    OUTLINE_SYSTEM, RESEARCHER_SYSTEM, RESEARCHER_USER, WORKFLOW_KEY as RESEARCH_KEY,
+    definition as research_definition,
 };
 use conveyor_workflow::blog_review::{
-    EDITOR_SYSTEM, FIXER_SYSTEM, VERIFIER_SYSTEM, VERIFIER_USER, WORKFLOW_KEY as REVIEW_KEY,
-    review_definition,
+    EDITOR_SYSTEM, FIXER_SYSTEM, FIXER_USER, VERIFIER_SYSTEM, VERIFIER_USER,
+    WORKFLOW_KEY as REVIEW_KEY, review_definition,
 };
 use conveyor_workflow::definition::Definition;
 
@@ -324,5 +325,136 @@ fn review_prompts_carry_design_attribution_guidance() {
                 && content.contains("a design document dated 2026-12-02 proposes"),
             "seeded {node} system prompt misses design-attribution guidance"
         );
+    }
+}
+
+/// `@verify=B023COV.3` — research, outline, authoring and review prompts require faithful
+/// paraphrase against the capture and sentence-level citation coverage; the seeded catalogue
+/// mirrors the Rust prompt builders.
+#[test]
+fn prompts_and_seed_require_fidelity_and_citation_coverage() {
+    for marker in [
+        "Source-claim fidelity",
+        "distinctive content words appear in the captured source text",
+        "technique",
+        "problems",
+        "workplace",
+        "makes information visible",
+        "at least one claim with a locator",
+    ] {
+        assert!(
+            RESEARCHER_SYSTEM.contains(marker),
+            "RESEARCHER_SYSTEM misses {marker:?}"
+        );
+    }
+    for marker in ["faithful paraphrase", "workplace", "capture URL locator"] {
+        assert!(
+            RESEARCHER_USER.contains(marker),
+            "RESEARCHER_USER misses {marker:?}"
+        );
+    }
+    assert!(OUTLINE_SYSTEM.contains("captured external source claims"));
+    for marker in ["CITATION COVERAGE RULE", "FAITHFUL PARAPHRASE RULE"] {
+        assert!(
+            WRITER_SYSTEM.contains(marker),
+            "WRITER_SYSTEM misses {marker:?}"
+        );
+        assert!(
+            SYNTHESISER_SYSTEM.contains(marker),
+            "SYNTHESISER_SYSTEM misses {marker:?}"
+        );
+    }
+    for marker in [
+        "standardized work, kaizen cycles, gemba walks",
+        "one citation at the start of a paragraph does not cover later uncited sentences",
+        "technique, problems, workplace or makes information visible",
+    ] {
+        assert!(
+            SYNTHESISER_SYSTEM.contains(marker),
+            "SYNTHESISER_SYSTEM misses {marker:?}"
+        );
+    }
+    assert!(JUDGE_SYSTEM.contains("uncited external assertion"));
+    for marker in [
+        "Citation coverage rule: every sentence in the classical beat",
+        "one citation at the start of a paragraph does not cover later uncited sentences",
+        "Source-fidelity rule",
+        "technique, problems, workplace or makes information visible",
+    ] {
+        assert!(
+            EDITOR_SYSTEM.contains(marker),
+            "EDITOR_SYSTEM misses {marker:?}"
+        );
+    }
+    for marker in [
+        "Citation coverage override",
+        "uncited_external",
+        "claim_not_grounded",
+    ] {
+        assert!(
+            VERIFIER_SYSTEM.contains(marker),
+            "VERIFIER_SYSTEM misses {marker:?}"
+        );
+        assert!(
+            VERIFIER_USER.contains(marker),
+            "VERIFIER_USER misses {marker:?}"
+        );
+    }
+    for marker in [
+        "CITATION COVERAGE FIX RULE",
+        "uncited_external",
+        "sources.external_uncited",
+        "not one per paragraph",
+    ] {
+        assert!(
+            FIXER_SYSTEM.contains(marker),
+            "FIXER_SYSTEM misses {marker:?}"
+        );
+        assert!(FIXER_USER.contains(marker), "FIXER_USER misses {marker:?}");
+    }
+    assert!(
+        FIXER_SYSTEM.contains(r"\{{cite:<source-id>, § <heading>}}"),
+        "FIXER_SYSTEM keeps the escaped citation marker"
+    );
+
+    assert_seed_matches_rust(AUTHORING_KEY, &divergent_authoring_definition());
+    assert_seed_matches_rust(RESEARCH_KEY, &research_definition());
+    assert_seed_matches_rust(REVIEW_KEY, &review_definition());
+
+    let research_seed = seeded_definition(RESEARCH_KEY);
+    let researcher_system = research_seed
+        .node("researcher")
+        .and_then(|node| node.input_template.as_ref())
+        .and_then(|template| template["messages"][0]["content"].as_str())
+        .expect("seeded researcher system");
+    assert!(researcher_system.contains("Source-claim fidelity"));
+    let authoring_seed = seeded_definition(AUTHORING_KEY);
+    for node in ["core", "synthesise"] {
+        let system = authoring_seed
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][0]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded {node} system"));
+        assert!(
+            system.contains("CITATION COVERAGE RULE"),
+            "{node}: {system}"
+        );
+        assert!(
+            system.contains("FAITHFUL PARAPHRASE RULE"),
+            "{node}: {system}"
+        );
+    }
+    let review_seed = seeded_definition(REVIEW_KEY);
+    for (node, marker) in [
+        ("editor", "Citation coverage rule"),
+        ("verify", "Citation coverage override"),
+        ("fix1", "CITATION COVERAGE FIX RULE"),
+    ] {
+        let system = review_seed
+            .node(node)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|template| template["messages"][0]["content"].as_str())
+            .unwrap_or_else(|| panic!("seeded {node} system"));
+        assert!(system.contains(marker), "seeded {node} misses {marker:?}");
     }
 }

@@ -36,6 +36,7 @@ fn map(body: &str) -> conveyor_blog::ClaimMapResult {
         slug: "claim-marker".to_owned(),
         body: body.to_owned(),
         dossier_toml: DOSSIER.to_owned(),
+        sections: None,
     })
     .expect("the dossier parses")
 }

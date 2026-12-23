@@ -464,6 +464,17 @@ struct CaptureIndexRow {
     text_sha256: String,
 }
 
+/// Remove one planned document file and return its bytes, if present.
+fn remove_planned_document(planned: &mut Vec<PlannedFile>, repo_path: &str) -> Option<Vec<u8>> {
+    let index = planned
+        .iter()
+        .position(|file| file.repo_path == repo_path)?;
+    match planned.remove(index).source {
+        PlannedSource::Document { bytes, .. } => Some(bytes),
+        _ => None,
+    }
+}
+
 /// The article manifest's required `published: YYYY-MM-DD` date.
 ///
 /// The date lives in the `<!--build ... -->` manifest at byte 0, never in arbitrary HTML lines.
@@ -1712,6 +1723,7 @@ async fn blog_publish(
     let mut seen_paths: BTreeSet<String> =
         planned.iter().map(|file| file.repo_path.clone()).collect();
     let mut index_rows: Vec<CaptureIndexRow> = Vec::new();
+    let mut capture_bodies: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     for (index, capture) in input.captures.iter().enumerate() {
         let url = capture.url.trim().to_owned();
         if url.is_empty() {
@@ -1795,6 +1807,7 @@ async fn blog_publish(
             ));
         }
         let text_sha256 = digest(&bytes);
+        capture_bodies.insert(url.clone(), bytes.clone());
         if let Some(expected) = capture
             .text_sha256
             .as_deref()
@@ -1903,6 +1916,50 @@ async fn blog_publish(
             title,
             text_sha256,
         });
+    }
+    // Source-claim fidelity against the capture bytes the plan actually ships: a dossier claim
+    // that adds distinctive content absent from its capture is refused before any transport or
+    // ledger write, naming the unsupported terms.
+    for source in &dossier.source {
+        for claim in &source.claim {
+            let url = claim
+                .url
+                .as_deref()
+                .or(source.url.as_deref())
+                .unwrap_or("")
+                .trim();
+            if url.is_empty() || conveyor_blog::is_repository_document_reference(url) {
+                continue;
+            }
+            let Some(body) = capture_bodies.get(url) else {
+                continue;
+            };
+            let body_text = String::from_utf8_lossy(body);
+            if conveyor_blog::evidence::claim_exceeds_capture(&claim.text, &body_text) {
+                return Err(invalid(
+                    "captures",
+                    "claim_exceeds_capture",
+                    format!(
+                        "dossier claim under source '{}' asserts conveyor implementation or design that its capture does not contain: {:?}",
+                        source.id, claim.text
+                    ),
+                ));
+            }
+            let unsupported =
+                conveyor_blog::evidence::claim_unsupported_terms(&claim.text, &body_text);
+            if !unsupported.is_empty() {
+                return Err(invalid(
+                    "captures",
+                    "claim_not_grounded_in_capture",
+                    format!(
+                        "dossier claim under source '{}' asserts content its capture does not contain; unsupported terms: {}; keep the claim a faithful paraphrase of the captured source: {:?}",
+                        source.id,
+                        unsupported.join(", "),
+                        claim.text
+                    ),
+                ));
+            }
+        }
     }
     if input.captures.is_empty() {
         let index_path = format!("{web_dir}index.json");
@@ -2180,13 +2237,109 @@ async fn blog_publish(
                 merged_index_rows.push(Value::Object(object.clone()));
             }
         }
-        let new_urls: BTreeSet<String> = index_rows.iter().map(|row| row.url.clone()).collect();
-        merged_index_rows.retain(|row| {
-            !row.get("url")
-                .and_then(Value::as_str)
-                .is_some_and(|url| new_urls.contains(url.trim()))
-        });
-        for row in &index_rows {
+        // Keep every base row — including a prior capture of the same URL — and append the new
+        // captures. A recapture with changed bytes never overwrites the reviewed base file: when
+        // the deterministic stem path collides, the new capture gets a sha-suffixed path. An
+        // identical recapture keeps the base row/file and drops the duplicate new files.
+        let base_by_url: BTreeMap<String, String> = merged_index_rows
+            .iter()
+            .filter_map(|row| {
+                let url = row.get("url").and_then(Value::as_str)?.trim().to_owned();
+                let sha = row
+                    .get("text_sha256")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_owned();
+                Some((url, sha))
+            })
+            .collect();
+        let base_paths: BTreeSet<String> = base_capture_files.keys().cloned().collect();
+        let mut merged_new_rows: Vec<CaptureIndexRow> = Vec::new();
+        for mut row in index_rows.drain(..) {
+            if base_by_url
+                .get(row.url.trim())
+                .is_some_and(|sha| sha == row.text_sha256.trim())
+            {
+                let old_md = row.text_path.clone();
+                let old_json = old_md
+                    .strip_suffix(".md")
+                    .map(|stem| format!("{stem}.json"))
+                    .unwrap_or_default();
+                remove_planned_document(&mut planned, &old_md);
+                if !old_json.is_empty() {
+                    remove_planned_document(&mut planned, &old_json);
+                }
+                continue;
+            }
+            let path_collides = base_paths.contains(&row.text_path)
+                || merged_new_rows
+                    .iter()
+                    .any(|existing| existing.text_path == row.text_path);
+            if path_collides {
+                let old_md = row.text_path.clone();
+                let old_json = old_md
+                    .strip_suffix(".md")
+                    .map(|stem| format!("{stem}.json"))
+                    .unwrap_or_default();
+                let stem = old_md
+                    .strip_prefix(&web_dir)
+                    .and_then(|rest| rest.strip_suffix(".md"))
+                    .unwrap_or("capture");
+                let sha8: String = row.text_sha256.trim().chars().take(8).collect();
+                let mut candidate = format!("{web_dir}{stem}-{sha8}.md");
+                let mut counter = 2usize;
+                while base_paths.contains(&candidate)
+                    || merged_new_rows
+                        .iter()
+                        .any(|existing| existing.text_path == candidate)
+                    || planned.iter().any(|file| file.repo_path == candidate)
+                {
+                    candidate = format!("{web_dir}{stem}-{sha8}-{counter}.md");
+                    counter += 1;
+                }
+                let md_bytes = remove_planned_document(&mut planned, &old_md);
+                let json_bytes = remove_planned_document(&mut planned, &old_json);
+                if let Some(bytes) = md_bytes {
+                    let md_digest = digest(&bytes);
+                    planned.push(PlannedFile {
+                        repo_path: candidate.clone(),
+                        source: PlannedSource::Document {
+                            bytes,
+                            digest: md_digest,
+                        },
+                    });
+                }
+                let new_json = candidate
+                    .strip_suffix(".md")
+                    .map(|stem| format!("{stem}.json"))
+                    .unwrap_or_default();
+                if let Some(bytes) = json_bytes {
+                    let mut object = serde_json::from_slice::<Value>(&bytes)
+                        .ok()
+                        .and_then(|value| value.as_object().cloned())
+                        .unwrap_or_default();
+                    object.insert("text_path".to_owned(), Value::String(candidate.clone()));
+                    let updated = format!(
+                        "{}\n",
+                        serde_json::to_string_pretty(&Value::Object(object))
+                            .expect("capture sidecar serialises")
+                    )
+                    .into_bytes();
+                    let json_digest = digest(&updated);
+                    planned.push(PlannedFile {
+                        repo_path: new_json,
+                        source: PlannedSource::Document {
+                            bytes: updated,
+                            digest: json_digest,
+                        },
+                    });
+                }
+                row.text_path = candidate;
+            }
+            merged_new_rows.push(row);
+        }
+        for row in &merged_new_rows {
             merged_index_rows
                 .push(serde_json::to_value(row).expect("a capture index row serialises to JSON"));
         }

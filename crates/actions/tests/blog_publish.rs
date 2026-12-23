@@ -2456,3 +2456,257 @@ async fn publish_refuses_capture_after_stale_manifest_date() {
         github.calls()
     );
 }
+
+/// `@verify=B023FID.3` — publish refuses a dossier claim that adds content absent from the
+/// shipped capture bytes, naming the unsupported terms, before any transport write.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_refuses_dossier_claim_unsupported_by_capture() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-pub-fidelity", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let url = "https://www.lean.org/lexicon-terms/visual-management/";
+    let capture_body = "Visual Management - Lean Enterprise Institute\nVisual Management\nThe placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved.\nSee:\nAndon\n;\nJidoka";
+    let bad_claim = "Visual management is defined by the Lean Enterprise Institute as a technique that makes information visible so that problems and status can be understood at a glance by anyone in the workplace.";
+    let dossier = format!(
+        r#"
+[meta]
+slug = "{SLUG}"
+title = "Lineage article"
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+url = "{url}"
+
+[[source.claim]]
+text = "{bad_claim}"
+kind = "secondary"
+sections = "Visual Management definition"
+url = "{url}"
+"#
+    );
+    let capture = capture_document(
+        &pg,
+        &seeded,
+        "Visual Management - Lean Enterprise Institute",
+        url,
+        "2026-12-20T00:00:00Z",
+        capture_body,
+    )
+    .await;
+    let (input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        &dossier,
+        json!([{
+            "document_id": capture,
+            "url": url,
+            "fetched_at": "2026-12-20T00:00:00Z",
+            "title": "Visual Management - Lean Enterprise Institute",
+        }]),
+    )
+    .await;
+    let refused = publish_with(&pg, &seeded, &github, input)
+        .await
+        .expect_err("an ungrounded dossier claim refuses publish");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "claim_not_grounded_in_capture", "{refused:?}");
+    for term in [
+        "technique",
+        "problems",
+        "workplace",
+        "information",
+        "visible",
+    ] {
+        assert!(
+            refused.detail.contains(term),
+            "the refusal names unsupported term {term:?}: {}",
+            refused.detail
+        );
+    }
+    assert!(
+        github.calls().is_empty(),
+        "no branch, commit or PR is created after the refusal: {:?}",
+        github.calls()
+    );
+}
+
+/// `@verify=B023CAP.1` — a recapture of the same URL with changed bytes preserves the prior base
+/// index row and capture file and adds the new capture under a distinct deterministic path; an
+/// identical-byte recapture keeps the base row only.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_recapture_preserves_prior_capture_and_adds_distinct_file() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-recapture", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let web_dir = format!("docs/blog/research/{SLUG}/web/");
+    let url = "https://www.lean.org/lexicon-terms/visual-management/";
+    let old_md_path = format!(
+        "{web_dir}{}.md",
+        conveyor_actions::blog::publish::capture_stem(url)
+    );
+    let old_body =
+        "Visual Management - Lean Enterprise Institute\n\nThe old reviewed capture text.\n";
+    let old_sha = conveyor_blog::sha256_hex(old_body.as_bytes());
+    let base_index = json!([{
+        "url": url,
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "text_path": old_md_path,
+        "title": "Visual Management - Lean Enterprise Institute",
+        "text_sha256": old_sha,
+    }]);
+    github.add_base_file(
+        &format!("{web_dir}index.json"),
+        format!("{}\n", serde_json::to_string_pretty(&base_index).unwrap()).as_bytes(),
+    );
+    github.add_base_file(&old_md_path, old_body.as_bytes());
+
+    let new_body = "Visual Management - Lean Enterprise Institute\nVisual Management\nThe placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved.\n";
+    let new_sha = conveyor_blog::sha256_hex(new_body.as_bytes());
+    let new_doc = capture_document(
+        &pg,
+        &seeded,
+        "Visual Management - Lean Enterprise Institute",
+        url,
+        "2026-12-20T00:00:00Z",
+        new_body,
+    )
+    .await;
+    let captures = json!([{
+        "document_id": new_doc,
+        "url": url,
+        "fetched_at": "2026-12-20T00:00:00Z",
+        "title": "Visual Management - Lean Enterprise Institute",
+    }]);
+    let (input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        captures.clone(),
+    )
+    .await;
+    let outcome = publish_with(&pg, &seeded, &github, input)
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "recapture publish refused: {} — {}",
+                error.code, error.detail
+            )
+        });
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+
+    let index_bytes = github
+        .created_file_bytes(&format!("{web_dir}index.json"))
+        .expect("the created index.json");
+    let rows: Value = serde_json::from_slice(&index_bytes).expect("valid index JSON");
+    let rows = rows.as_array().expect("index array");
+    assert_eq!(
+        rows.len(),
+        2,
+        "the prior and new rows both remain: {rows:?}"
+    );
+    let old_row = rows
+        .iter()
+        .find(|row| row["url"] == url && row["text_sha256"] == old_sha)
+        .unwrap_or_else(|| panic!("the reviewed base capture row is preserved: {rows:?}"));
+    assert_eq!(old_row["text_path"], json!(old_md_path));
+    let new_row = rows
+        .iter()
+        .find(|row| row["url"] == url && row["text_sha256"] == new_sha)
+        .unwrap_or_else(|| panic!("the new capture row is present: {rows:?}"));
+    let new_md_path = new_row["text_path"].as_str().expect("new text_path");
+    assert_ne!(
+        new_md_path, old_md_path,
+        "the recapture does not overwrite the reviewed base file path"
+    );
+    assert!(new_md_path.ends_with(".md") && new_md_path.starts_with(&web_dir));
+    assert_eq!(
+        github.created_file_bytes(new_md_path).as_deref(),
+        Some(new_body.as_bytes()),
+        "the new capture file carries the new bytes"
+    );
+    let sidecar: Value = serde_json::from_slice(
+        &github
+            .created_file_bytes(&new_md_path.replace(".md", ".json"))
+            .expect("new capture sidecar"),
+    )
+    .expect("sidecar parses");
+    assert_eq!(sidecar["text_path"], json!(new_md_path));
+    assert_eq!(sidecar["text_sha256"], json!(new_sha));
+
+    // Identical-byte recapture: the base row/file stays and no duplicate row is added.
+    let pg2 = support::Pg::fresh().await;
+    let seeded2 = support::seed(&pg2, "dev-b023-recapture-same", "alice", "Alice").await;
+    let repository_id2 = repository(&pg2, &seeded2).await;
+    let github2 = blog_support::GitHubStub::start().await;
+    let same_body = "Visual Management - Lean Enterprise Institute\n\nSame capture text.\n";
+    let same_sha = conveyor_blog::sha256_hex(same_body.as_bytes());
+    let base_path = format!(
+        "{web_dir}{}.md",
+        conveyor_actions::blog::publish::capture_stem(url)
+    );
+    let base_same = json!([{
+        "url": url,
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "text_path": base_path,
+        "title": "Visual Management - Lean Enterprise Institute",
+        "text_sha256": same_sha,
+    }]);
+    github2.add_base_file(
+        &format!("{web_dir}index.json"),
+        format!("{}\n", serde_json::to_string_pretty(&base_same).unwrap()).as_bytes(),
+    );
+    github2.add_base_file(&base_path, same_body.as_bytes());
+    let same_doc = capture_document(
+        &pg2,
+        &seeded2,
+        "Visual Management - Lean Enterprise Institute",
+        url,
+        "2026-12-20T00:00:00Z",
+        same_body,
+    )
+    .await;
+    let (input2, _) = plan_with(
+        &pg2,
+        &seeded2,
+        repository_id2,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": same_doc,
+            "url": url,
+            "fetched_at": "2026-12-20T00:00:00Z",
+            "title": "Visual Management - Lean Enterprise Institute",
+        }]),
+    )
+    .await;
+    let outcome2 = publish_with(&pg2, &seeded2, &github2, input2)
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "same capture publish refused: {} — {}",
+                error.code, error.detail
+            )
+        });
+    assert_eq!(outcome2.status, 201, "{}", outcome2.body);
+    let rows2: Value = serde_json::from_slice(
+        &github2
+            .created_file_bytes(&format!("{web_dir}index.json"))
+            .expect("index"),
+    )
+    .expect("index parses");
+    let rows2 = rows2.as_array().expect("array");
+    assert_eq!(
+        rows2.len(),
+        1,
+        "an identical recapture adds no duplicate row: {rows2:?}"
+    );
+    assert_eq!(rows2[0]["text_path"], json!(base_path));
+    assert_eq!(rows2[0]["text_sha256"], json!(same_sha));
+}
