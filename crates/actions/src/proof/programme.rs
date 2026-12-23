@@ -94,7 +94,7 @@ use super::render;
 /// `code_duplication_analysis` process's redundancy dispatch; and §7.7/§9.4 now carry the three
 /// prompt knowledge parts, the preparation stage (laya + agent compaction) and the closed prompt
 /// improvement loop (ADR 0041). The model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "ce0c40171d5fe0784615cb799d5320ac2cf11602cf0a6b1e51ca3d540357acef";
+pub const SPEC_V2_SHA256: &str = "8cef14abb0cb4915643ed7ec27f49e03b00db0fe56d23c70f5314e51c9296ea8";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

@@ -450,6 +450,9 @@ jobs:
       - name: affected workspace selection fixtures (#2805)
         run: bash scripts/ci/tests/affected.sh
 
+      - name: merge-queue latency fixtures (#3374)
+        run: bash scripts/ci/tests/merge_queue_latency.sh all
+
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
   # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
   # runs the same compile-once archive, eight shards and doctest job the merge queue runs, so a
@@ -478,6 +481,8 @@ jobs:
         with:
           # The verify-key gap harnesses (#3411-#3422) assert historical receipts and
           # commits, so this job needs full history (the policy and design jobs already fetch it).
+          # #3442: the claimed-branch reconciliation harness also resolves recorded
+          # commit SHAs with git cat-file/rev-list; a shallow checkout hides them.
           fetch-depth: 0
           persist-credentials: false
 
@@ -522,6 +527,27 @@ jobs:
       # Workspace doctests run in their own `checks-doc` job (which starts Postgres/Redis).
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
+
+      - name: local lane truth fixtures
+        run: bash scripts/ci/tests/lane_truth.sh
+
+      - name: programme structure rules
+        run: bash scripts/ci/tests/programme_structure_rules.sh
+
+      - name: programme governance decisions (static record)
+        run: bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.1
+
+      - name: migration number reservations (#3441)
+        run: bash scripts/ci/tests/migration_reservation.sh all
+
+      - name: claimed-branch reconciliation register (#3442)
+        run: bash scripts/ci/tests/branch_reconciliation.sh all
+
+      - name: evidence and harness honesty
+        run: bash scripts/ci/tests/evidence_honesty.sh
+
+      - name: ignored tests honesty
+        run: bash scripts/ci/tests/ignored_tests_honesty.sh
 
       # The CI package's own cases, types and lint (conveyor#2468). One runner replaces the
       # per-script invocation pattern. The package targets Python 3.14.6+ (PEP 758
@@ -714,6 +740,14 @@ jobs:
       # #3042: every open closure-review item has an OPEN owner in the issue registry.
       - name: closure-review item owner
         run: bash scripts/ci/tests/closure_item_owner.sh
+
+      # #3064/#3065/#3066: the T10, T2 and T4 closure P1 findings are carried by their OPEN
+      # owner units and the delivered code/test witnesses exist in the tree.
+      - name: closure owner units T10/T2/T4
+        run: |
+          bash scripts/ci/tests/closure_t10_governance_gates.sh
+          bash scripts/ci/tests/closure_t2_decision_ladder.sh
+          bash scripts/ci/tests/closure_t4_systemic_kata.sh
 
       # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt, so
       # the cleaned closure reviews cannot outlive their proof.
@@ -1469,8 +1503,9 @@ jobs:
           echo "design-pack: data groups and surfaces passed"
 
   # THE COMPILE + ARCHIVE (#1893). Compile the workspace once and archive its test binaries.
-  # The eight `checks-shard` legs below consume that one archive with `--partition count:N/8`,
-  # so a code PR pays one compile instead of four (or eight) whole-workspace recompiles. The
+  # The eight `checks-shard` legs below consume that one archive with the runtime-balanced
+  # partition from `scripts/ci/shard_plan.py` (measured nextest JUnit weights), so a code PR
+  # pays one compile instead of four (or eight) whole-workspace recompiles. The
   # archive is the compiled test set, not a test run: no services start here. Gate selection
   # matches `checks-shard`: code PR / merge_group / workflow_dispatch, never push main, and
   # skipped on the docs-only / generated-only fast paths. `CARGO_PROFILE_TEST_STRIP=symbols`
@@ -1544,14 +1579,21 @@ jobs:
           env-vars: |
             CARGO_PROFILE_DEV_DEBUG
             CARGO_PROFILE_TEST_DEBUG
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # GitHub Actions caches are scoped to the ref that wrote them. A merge_group ref
+      # (`gh-readonly-queue/...`) can restore the default branch's (main's) cache, but what it
+      # saves is readable only by that one queue entry and evicts main's entries under the repo
+      # quota. This step therefore restores on merge_group and saves on main only; the
+      # push-main `checks-build-cache` job below writes the matching `checks` entry (same
+      # prefix-key, shared-key and env-vars) so consecutive merge_group entries restore a warm
+      # compile cache.
+      - name: rust-cache checks (main scope; merge_group restores only)
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
           shared-key: checks
           cache-all-crates: "false"
           cache-on-failure: "false"
-          # Let the queue save its cache: a merge_group ref never matched refs/heads/main.
-          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           env-vars: |
             CARGO_PROFILE_DEV_DEBUG
             CARGO_PROFILE_TEST_DEBUG
@@ -1567,6 +1609,17 @@ jobs:
           "$RUNNER_TEMP/cargo-nextest" nextest archive --locked --profile ci \
             --archive-file nextest-archive.tar.zst
 
+      - name: plan the runtime-balanced eight shards
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/cargo-nextest" nextest list \
+            --archive-file nextest-archive.tar.zst --message-format json \
+            > "$RUNNER_TEMP/nextest-list.json"
+          python3 scripts/ci/shard_plan.py \
+            --tests "$RUNNER_TEMP/nextest-list.json" \
+            --weights scripts/ci/shard_runtimes.json \
+            --of 8 --out shard-plan.json
+
       - name: upload the nextest archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1574,6 +1627,86 @@ jobs:
           path: nextest-archive.tar.zst
           if-no-files-found: error
           retention-days: 1
+
+      - name: upload the runtime-balanced shard plan
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shard-plan
+          path: shard-plan.json
+          if-no-files-found: error
+          retention-days: 1
+
+  # THE MAIN-BRANCH CACHE SEED (#3374). GitHub Actions cache is scoped to the ref that wrote
+  # it: a merge_group run restores from main but what it saves on its gh-readonly-queue/... ref
+  # is write-only (no other queue entry or main can read it) and evicts main's entries under the
+  # repo quota. `checks-build` therefore never saves on merge_group; this push-main job writes
+  # the exact same `checks` cache (prefix-key, shared-key and env-vars) on main so consecutive
+  # merge_group entries restore a warm compile cache. A warm exact key skips the archive
+  # compile, so an unchanged dependency graph costs seconds; a lockfile/toolchain change
+  # compiles once to refresh the dependency cache.
+  checks-build-cache:
+    needs: classify
+    if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.result == 'success' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: "symbols"
+      CARGO_INCREMENTAL: "0"
+      CARGO_BUILD_JOBS: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
+      - name: reclaim the runner disk (toolchains this job does not use)
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
+            /usr/local/lib/node_modules /usr/share/az_* /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL
+          docker image prune -af || true
+          df -h /
+
+      - name: rust-cache checks (main scope; seeds the merge_group restore cache)
+        id: checks-cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
+
+      - name: cargo nextest archive --locked (cold cache only; refreshes the main dependency cache)
+        if: ${{ steps.checks-cache.outputs.cache-hit != 'true' }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
+            "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
+          echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
+          "$RUNNER_TEMP/cargo-nextest" nextest archive --locked --profile ci \
+            --archive-file nextest-archive.tar.zst
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings,
@@ -1634,9 +1767,10 @@ jobs:
     # were at most 50 s.
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    # EIGHT SHARDS CONSUMING ONE ARCHIVE (#1893). `checks-build` compiled the workspace once;
-    # every leg downloads that archive and runs a test-case partition (`--partition count:N/8`)
-    # without compiling anything. `--profile ci` writes the JUnit file the scenario attestation
+    # EIGHT SHARDS CONSUMING ONE ARCHIVE (#1893). `checks-build` compiled the workspace once
+    # and generated the runtime-balanced shard plan (#3374); every leg downloads that archive
+    # and plan and runs its assigned filter list (`-E "$filter_expr"`) without compiling
+    # anything. `--profile ci` writes the JUnit file the scenario attestation
     # reads (#2472) and inherits `default`, so the serial test groups apply unchanged. The
     # required `checks` context is the aggregator below, deliberately independent of the shard
     # count. The static checks (fmt, clippy, the audit, the contract fixtures) live in
@@ -1695,6 +1829,21 @@ jobs:
         with:
           persist-credentials: false
 
+      # The shards compile nothing, but some integration tests (keybind_gap_ci) run
+      # `cargo metadata --no-deps`; install the pinned toolchain once before the suite so
+      # concurrent test processes never race rustup's auto-install. Same step as checks-build.
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
       # The ubuntu-latest image ships ~10 GB of toolchains this job never uses. On a large PR the
       # remaining disk is not enough to LINK the test binaries (measured 2026-12-08 on #1868:
       # "couldn't create a temp dir: No space left on device", "ld terminated with signal 7").
@@ -1737,6 +1886,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: nextest-archive
+          path: ${{ runner.temp }}
+
+      - name: download the runtime-balanced shard plan
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shard-plan
           path: ${{ runner.temp }}
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
@@ -1790,9 +1945,9 @@ jobs:
 
       # T13 P1: the un-ignored S3 wire tests (`s3_wire`, `tool_job_storage`) run against a real
       # S3-compatible endpoint (RustFS) that accepts SSE-S3 AES256, never the in-memory backend.
-      # #1893: every leg consumes a test-case partition (`count:N/8`) of the one nextest archive,
+      # #3374: every leg consumes a runtime-balanced filter list of the one nextest archive,
       # not a package subset, so any shard can carry the wire tests; `shard_s3_profile.py`
-      # answers the archive-partition question and every shard starts the endpoint. Shards keep
+      # answers the archive-shard question and every shard starts the endpoint. Shards keep
       # the real endpoint available; none can accidentally run a wire test against memory.
       - name: does this shard run the S3 wire proof?
         id: s3-proof
@@ -1801,7 +1956,7 @@ jobs:
           SHARD_OF: ${{ needs.classify.outputs.shard_of }}
         run: |
           set -euo pipefail
-          if python3 -I scripts/ci/shard_s3_profile.py --partition "${SHARD}/${SHARD_OF}"; then
+          if python3 -I scripts/ci/shard_s3_profile.py --archive; then
             echo "needs_s3=true" >> "$GITHUB_OUTPUT"
           else
             echo "needs_s3=false" >> "$GITHUB_OUTPUT"
@@ -1860,12 +2015,12 @@ jobs:
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
-          # #1893: run this shard's test-case partition of the archive built once by checks-build.
-          # Nothing here compiles the workspace; `--no-tests=fail` keeps an empty partition red,
-          # `--workspace-remap` points the archived tests at this checkout, and `--extract-to`
-          # keeps the extracted binaries under RUNNER_TEMP. `--profile ci` adds the JUnit file
-          # the scenario attestation reads (#2472); it inherits `default`, so the serial test
-          # groups apply unchanged.
+          # #1893 / #3374: run this shard's runtime-balanced test list from the archive and
+          # plan built once by checks-build. Nothing here compiles the workspace;
+          # `--no-tests=fail` keeps an empty partition red, `--workspace-remap` points the
+          # archived tests at this checkout, and `--extract-to` keeps the extracted binaries
+          # under RUNNER_TEMP. `--profile ci` adds the JUnit file the scenario attestation
+          # reads (#2472); it inherits `default`, so the serial test groups apply unchanged.
           #
           # `--extract-to` requires the destination directory to exist (nextest canonicalises it
           # before unpacking). The checked-out tests also bake compile-time target paths from
@@ -1878,12 +2033,15 @@ jobs:
             exit 1
           fi
           ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"
+          python3 scripts/ci/shard_plan.py --plan "$RUNNER_TEMP/shard-plan.json" \
+            --shard "$SHARD" --filterset-out "$RUNNER_TEMP/shard-filter.expr"
+          filter_expr="$(cat "$RUNNER_TEMP/shard-filter.expr")"
           rc=0
           "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-tests=fail --color never \
+            -E "$filter_expr" \
             --archive-file "$RUNNER_TEMP/nextest-archive.tar.zst" \
             --workspace-remap "$GITHUB_WORKSPACE" \
-            --extract-to "$RUNNER_TEMP/nextest-archive-extract" \
-            --partition "count:${SHARD}/8" || rc=$?
+            --extract-to "$RUNNER_TEMP/nextest-archive-extract" || rc=$?
           # Remove the link before collecting JUnit: the uploaded report must be a real file
           # under the workspace target, never a symlink target.
           if [ -L "$GITHUB_WORKSPACE/target" ]; then rm -f "$GITHUB_WORKSPACE/target"; fi
@@ -1926,6 +2084,7 @@ jobs:
         run: |
           if [ -L "$GITHUB_WORKSPACE/target" ]; then rm -f "$GITHUB_WORKSPACE/target"; fi
           rm -rf "$RUNNER_TEMP/nextest-archive-extract" "$RUNNER_TEMP/nextest-archive.tar.zst"
+          rm -f "$RUNNER_TEMP/shard-plan.json" "$RUNNER_TEMP/shard-filter.expr"
 
   # THE DOCTESTS (#1893 shard8.2). Doctests are invisible to nextest and cannot be partitioned
   # from the archive, so they run in their own job against the same Postgres 19 and Redis
@@ -1990,13 +2149,16 @@ jobs:
           env-vars: |
             CARGO_PROFILE_DEV_DEBUG
             CARGO_PROFILE_TEST_DEBUG
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Restore-only on merge_group: a cache saved on a gh-readonly-queue/... ref is write-only
+      # and evicts main's entries under the repo quota (#3374); main's push saves the shared key.
+      - name: rust-cache checks (main scope; merge_group restores only)
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
           shared-key: checks
           cache-all-crates: "false"
           cache-on-failure: "false"
-          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           env-vars: |
             CARGO_PROFILE_DEV_DEBUG
             CARGO_PROFILE_TEST_DEBUG
@@ -2428,8 +2590,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 1
+          # #3463: the pin resolver walks the base commit's first-parent history to its
+          # design-pack-data-at/<sha> tag.
+          fetch-depth: 0
           persist-credentials: false
+      - name: Materialise the programme snapshot
+        # The DoR gate resolves a numeric Programme Tranche against the rendered snapshot's
+        # tranche rows (conveyor#3328); a failed install fails the run rather than letting the
+        # check read no tranche source. #3463: install the base-pinned snapshot, never the
+        # shared staging branch (DPPIN.3).
+        env:
+          PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
       - name: the PR carries the issue's story, scenarios, INVEST and per-scenario evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -2490,7 +2665,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-early, checks-fast, checks-build, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-early, checks-fast, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -2527,6 +2702,7 @@ jobs:
           EARLY_RESULT: ${{ needs.checks-early.result }}
           FAST_RESULT: ${{ needs.checks-fast.result }}
           BUILD_RESULT: ${{ needs.checks-build.result }}
+          BUILD_CACHE_RESULT: ${{ needs.checks-build-cache.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           DOC_RESULT: ${{ needs.checks-doc.result }}
           SHARD_PLAN_RESULT: ${{ needs.shard-plan.result }}
@@ -2604,6 +2780,13 @@ jobs:
           # legitimate; a failure reds `checks` and names itself rather than a bare skipped shard.
           if [ "${DESIGN_PRECHECK_RESULT}" != "success" ] && [ "${DESIGN_PRECHECK_RESULT}" != "skipped" ] && [ "${DESIGN_PRECHECK_RESULT}" != "cancelled" ]; then
             echo "::error::design-precheck finished '${DESIGN_PRECHECK_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The push-main cache-seeding job runs on non-docs, non-generated pushes to main only, so
+          # `skipped` is the expected value on PRs, the queue and docs-only pushes; a failure reds
+          # `checks` instead of silently leaving the merge queue cold (#3374).
+          if [ "${BUILD_CACHE_RESULT}" != "success" ] && [ "${BUILD_CACHE_RESULT}" != "skipped" ] && [ "${BUILD_CACHE_RESULT}" != "cancelled" ]; then
+            echo "::error::checks-build-cache finished '${BUILD_CACHE_RESULT}', not 'success'"
             exit 1
           fi
           # The game touch JUnit job is path-gated on game changes and skipped elsewhere, but a

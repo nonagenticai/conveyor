@@ -9177,6 +9177,30 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "auto_merge",
+      "definition": "Whether the tenant explicitly arms auto-merge for the repository.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "dev_gate_set",
+      "definition": "The repository development gate set: protected paths, required checks and auto-merge flag stored per tenant repository.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "protected_paths",
+      "definition": "Repository paths a development change may not touch without its own gate_set_change approval.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "required_checks",
+      "definition": "CI checks a development pull request must carry green.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "authoring_artifact",
       "definition": "A source file uploaded to an authoring intake and its ingest state, ingest job and extracted passages.",
       "owner": "conveyor-knowledge-data-owner",
@@ -29798,6 +29822,159 @@
           "definition": "Timestamp of the last update to the Dependency registry row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "dev_gate_set",
+      "context": "delivery",
+      "created_in": "0268_dev_gate_set.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `dev_gate_set` table stores, one row per tenant repository, the protected paths, required checks and auto-merge flag that arm the repository's development review, merge and deploy gate set (conveyor#3326, SPEC_V2 \u00a79.3).",
+      "glossary_term": "dev_gate_set",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Development gate set row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "unique (tenant_id, repository_id)"
+          ],
+          "definition": "Tenant that owns the Development gate set row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "repository_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references repository(id)",
+            "unique (tenant_id, repository_id)"
+          ],
+          "definition": "Identifier of the referenced `repository` row associated with the Development gate set row.",
+          "glossary_term": "repository_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protected_paths",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(protected_paths) = 'array')"
+          ],
+          "definition": "Structured JSON array of repository paths a development change may not touch without its own gate_set_change approval.",
+          "glossary_term": "protected_paths",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "required_checks",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(required_checks) = 'array')"
+          ],
+          "definition": "Structured JSON array of CI check names a development pull request must carry green.",
+          "glossary_term": "required_checks",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "auto_merge",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "Whether the tenant explicitly arms auto-merge for this repository; an absent row is not a default.",
+          "glossary_term": "auto_merge",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Identifier of the principal that last updated the Development gate set row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Development gate set row.",
+          "glossary_term": "version",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Development gate set row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Development gate set row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }

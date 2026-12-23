@@ -992,18 +992,24 @@ mod tests {
                 (246, "release withdraw".to_owned()),
                 // Prompt-management follow-up: active `project_tranche_membership` rows
                 // backfilled from pre-existing `project.tranche_id` assignments
-                // (0247_project_tranche_membership_backfill.sql; renumbered from 0239 at the
-                // 2026-12-23 merge over main's 0239-0246 set).
-                (247, "project tranche membership backfill".to_owned()),
-                // Prompt preparation policy (0248_prompt_prepare_policy.sql; renumbered from
-                // 0240 at the 2026-12-23 merge).
-                (248, "prompt prepare policy".to_owned()),
-                // Prompt compaction inference-call role (0249_prompt_compaction_call_role.sql;
-                // renumbered from 0241 at the 2026-12-23 merge).
-                (249, "prompt compaction call role".to_owned()),
+                // (0247_project_tranche_membership_backfill.sql).
+                (269, "project tranche membership backfill".to_owned()),
+                // Prompt preparation policy (0248_prompt_prepare_policy.sql).
+                (270, "prompt prepare policy".to_owned()),
+                // Prompt compaction inference-call role (0249_prompt_compaction_call_role.sql).
+                (271, "prompt compaction call role".to_owned()),
                 // Signup removal lifecycle SECURITY DEFINER delete helpers
-                // (0250_tenant_removal.sql; renumbered from 0242 at the 2026-12-23 merge).
-                (250, "tenant removal".to_owned()),
+                // (0250_tenant_removal.sql).
+                (272, "tenant removal".to_owned()),
+                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
+                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
+                // the canonical `llm_medium`/`decision_model` rows and secrets
+                // (0267_tenant_service_endpoint_contract_drop.sql).
+                (267, "tenant service endpoint contract drop".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (0268_dev_gate_set.sql).
+                (268, "dev gate set".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

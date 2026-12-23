@@ -1,0 +1,68 @@
+{
+  "converter_version": "",
+  "created_at": "2026-12-23T13:39:39.197567Z",
+  "description": "Build the demo package manifest, delivery manifest and ZIP export.",
+  "id": "01a2a322-4b5e-7863-85d5-c4c15f6f27d2",
+  "key": "merqi.demo_package.assemble.process",
+  "knowledge_pack_ref": "",
+  "lock_version": 2,
+  "outputs": [
+    "manifest_document_id",
+    "manifest_content_hash",
+    "index_document_id",
+    "index_content_hash",
+    "zip_document_id",
+    "zip_content_hash",
+    "delivery_manifest_document_id",
+    "delivery_source_hash"
+  ],
+  "status": "published",
+  "steps": [
+    {
+      "action": "produce.package",
+      "actor": "tool_agent",
+      "input_template": {
+        "consumer_order": "{{run.inputs.consumer_order}}",
+        "date": "{{run.inputs.date}}",
+        "deployed_sha": "{{run.inputs.deployed_sha}}",
+        "e2e": "{{run.inputs.e2e}}",
+        "file_map": "{{run.inputs.file_map}}",
+        "films": "{{run.inputs.films}}",
+        "gaps": "{{run.inputs.gaps}}",
+        "live_url": "{{run.inputs.live_url}}",
+        "name": "{{run.inputs.name}}",
+        "next_version": "{{run.inputs.next_version}}",
+        "owner_actions": "{{run.inputs.owner_actions}}",
+        "readiness": "{{run.inputs.readiness}}",
+        "selector_corpus_document": "{{run.inputs.selector_corpus_document}}",
+        "selector_totals": "{{run.inputs.selector_totals}}",
+        "shared_files": "{{run.inputs.shared_files}}",
+        "target_duration_seconds": "{{run.inputs.target_duration_seconds}}",
+        "version": "{{run.inputs.version}}"
+      },
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "outputs": [
+        "manifest_document_id",
+        "manifest_content_hash",
+        "index_document_id",
+        "index_content_hash",
+        "zip_document_id",
+        "zip_content_hash",
+        "delivery_manifest_document_id",
+        "delivery_source_hash"
+      ],
+      "pddl_effects": {
+        "add": [],
+        "delete": []
+      },
+      "pddl_preconditions": [],
+      "position": 1,
+      "procedure_id": "01a2a322-4a91-7e56-8f52-2e8d13a9573d"
+    }
+  ],
+  "title": "Demo package assembly",
+  "updated_at": "2026-12-23T13:39:39.197567Z",
+  "version": 1
+}

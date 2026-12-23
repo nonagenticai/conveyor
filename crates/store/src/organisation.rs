@@ -791,6 +791,26 @@ pub async fn job_get_tx(
         .ok_or(OrganisationStoreError::NotFound("job"))
 }
 
+/// Whether the tenant's job catalogue carries a job with this `job_key`.
+///
+/// Used by the role resolver to distinguish an unknown role name from a known role that has
+/// no active binding.
+pub async fn job_key_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    job_key: &str,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM job_catalogue WHERE tenant_id = $1 AND job_key = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(job_key)
+    .fetch_one(&mut *conn)
+    .await
+}
+
 /// The filters and keyset one catalogue page names (v1-p46-1, SPEC_V2 §4.6).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct JobListQuery<'a> {

@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **135 closure reviews / 160 open items** (155 carried by issue, 5 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,651 rows**: 3,092 PROVEN · 556 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Claims ledger | **3,670 rows**: 3,092 PROVEN · 575 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 66 · closed 10 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 582 runs · 1,408 approvals · 1,033 approval decisions · 683 cards · 770 comments | `work.json` |
 | Governed assets | 313 (119 ADR-kind rows) | `artefacts.json` |
@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-23 live snapshot publishes all 75 shared rows plus 6 snapshot-only row(s) (81 rows in all), and the live work record records 719 register items, 141 project baselines, 177 WBS nodes, 60 cadences and 59 lessons.
 
-**In short:** 81 live snapshot projects (75 seed rows plus 6 snapshot-only), 18 tranches, 2,215 published outputs, 2,805 standards artefacts (2,421 evidenced / 144 partial / 240 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 135 closure reviews / 160 open items, and a 3,651-row claims ledger.
+**In short:** 81 live snapshot projects (75 seed rows plus 6 snapshot-only), 18 tranches, 2,215 published outputs, 2,805 standards artefacts (2,421 evidenced / 144 partial / 240 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 135 closure reviews / 160 open items, and a 3,670-row claims ledger.
 
 ## 2. Definition set map (P0)
 
@@ -387,26 +387,26 @@ All **81 live snapshot projects** from `programme.json`, with status, phase/tran
 
 **ADR register: 119 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 107 approved, 7 archived, 4 draft, 1 superseded.
 
-**Architecture record (`docs/design/data/architecture.json`).** 936 artefacts (430 catalog, 380 diagram, 118 matrix, 8 principles_catalog); 767 links (417 derivation, 170 realization, 150 dependency, 30 reuse); 319 contracts (168 delivery_contract, 105 statement_of_architecture_work, 41 statement_of_intent, 5 request_for_architecture); 174 compliance reviews; 77 phase-progress rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile(s). The action census (`docs/design/data/actions.json`) holds **1256 actions across 207 families**; the largest families are architecture 44, blog 38, erp 38, github 37, compliance 29, media 29, projects 24, storyboards 24, studio 24, benefits 22, ops 22, produce 22.
+**Architecture record (`docs/design/data/architecture.json`).** 936 artefacts (430 catalog, 380 diagram, 118 matrix, 8 principles_catalog); 767 links (417 derivation, 170 realization, 150 dependency, 30 reuse); 319 contracts (168 delivery_contract, 105 statement_of_architecture_work, 41 statement_of_intent, 5 request_for_architecture); 174 compliance reviews; 77 phase-progress rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile(s). The action census (`docs/design/data/actions.json`) holds **1275 actions across 207 families**; the largest families are architecture 44, blog 38, erp 38, github 37, media 30, compliance 29, projects 24, storyboards 24, studio 24, benefits 22, ops 22, produce 22.
 
 Architecture and plateau documents: [`current-state.md`](architecture/current-state.md) (as-is), [`future-state.md`](architecture/future-state.md) (target and gap closure), [`capability-model.md`](architecture/capability-model.md), [`plateau-plan.md`](architecture/plateau-plan.md), [`service-catalogue.md`](architecture/service-catalogue.md), [`resource-gap-analysis.md`](architecture/resource-gap-analysis.md), [`programme-architecture.md`](architecture/programme-architecture.md) and [`state-by-tranche.md`](architecture/state-by-tranche.md).
 
 ## 7. Evidence, claims and provenance
 
-**Claims verdict table (`docs/evidence/claims.json`, 3,651 rows).**
+**Claims verdict table (`docs/evidence/claims.json`, 3,670 rows).**
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 3,092 | 84.69% |
-| UNPROVEN | 556 | 15.23% |
+| PROVEN | 3,092 | 84.25% |
+| UNPROVEN | 575 | 15.67% |
 | HONEST-EMPTY | 2 | 0.05% |
 | MISSING | 1 | 0.03% |
 | FALSE | 0 | 0.00% |
-| **Total** | **3,651** | 100.00% |
+| **Total** | **3,670** | 100.00% |
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING | FALSE |
 |---|---|---|---|---|---|---|
-| action | 1,252 | 799 | 450 | 2 | 1 | 0 |
+| action | 1,271 | 799 | 469 | 2 | 1 | 0 |
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
 | output | 2,215 | 2,167 | 48 | 0 | 0 | 0 |
 | output-category | 72 | 72 | 0 | 0 | 0 | 0 |

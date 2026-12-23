@@ -12,6 +12,7 @@
 pub mod cdp;
 pub mod gherkin;
 pub mod inspect;
+pub mod mermaid;
 pub mod poll;
 pub mod produce;
 pub mod record;
@@ -36,6 +37,7 @@ pub const SERVICE: &str = "conveyor-media-browser";
 pub const KINDS: &[&str] = &[
     gherkin::KIND,
     inspect::KIND,
+    mermaid::KIND,
     produce::KIND,
     record::KIND,
     render::KIND,
@@ -46,7 +48,7 @@ pub const KINDS: &[&str] = &[
 ///
 /// A conveyor-native kind is not coverage of a captured service, so it is declared here and
 /// checked separately, never added to a `capabilities.txt`.
-pub const NATIVE_KINDS: &[&str] = &[inspect::KIND, selector_probe::KIND];
+pub const NATIVE_KINDS: &[&str] = &[inspect::KIND, mermaid::KIND, selector_probe::KIND];
 
 /// The captured contracts whose kinds this image owns.
 pub const CAPTURES: &[Capture] = &[
@@ -200,6 +202,7 @@ pub fn dispatch(
         match kind.as_str() {
             gherkin::KIND => gherkin::run(&params, &config).await,
             inspect::KIND => inspect::inspect(&params, &config).await,
+            mermaid::KIND => mermaid::render(&params, &config).await,
             produce::KIND => produce::produce(&params, &config).await,
             record::KIND => record::record(&params, &config).await,
             render::KIND => render::render(&params, &config).await,

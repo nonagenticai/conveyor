@@ -1220,12 +1220,12 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
             # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
             # 28 spend, one send.
-            # Re-measured at the 2026-12-23 merge of the agent-platform adoption lane
-            # (#3353-#3356: ERP payment spend, authoring/ERP/release/run writes) with the lane's
-            # #3382 effect classes (blog.publish is the publish class; prompt_recipes.discard
-            # destructive; prompt_recipes.update write): 653 writes, one publish, 46 destructive,
-            # 32 spend, one send.
-            {"write": 653, "publish": 1, "destructive": 46, "spend": 32, "send": 1},
+            # Re-measured at the 2026-12-23 merge of CONTENT WP4/WP2, the T6 development
+            # gate-set (#3326/#3327), the agent-platform adoption lane (#3353-#3356) and this
+            # lane's #3382 effect classes (blog.publish is the publish class;
+            # prompt_recipes.discard destructive; prompt_recipes.update write):
+            # 665 writes, one publish, 46 destructive, 32 spend, two send.
+            {"write": 665, "publish": 1, "destructive": 46, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1354,17 +1354,16 @@ class WriteProofs(unittest.TestCase):
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
         # media.jeveration_text_to_image (spend):
         # 566 bindings and 130 residuals reproduce.
-        # Re-measured 2026-12-22 after the agent-platform adoption lane (#3353-#3356) adds its
-        # new authoring, ERP, release and run write bindings and residuals, then at the
-        # 2026-12-23 merge with the lane's #3382 classifications (decks.slide_preview bound,
-        # blog.publish publish class, benefits.realization_plan and
+        # Re-measured after merging CONTENT WP4/WP2 and the T6 development gate-set with the
+        # agent-platform adoption lane (#3353-#3356) and this lane's #3382 classifications
+        # (decks.slide_preview bound, blog.publish publish class, benefits.realization_plan and
         # development_projects.deploy/live_verify bound to their executed tests):
-        # 589 bindings and 146 residuals reproduce.
+        # 602 bindings and 146 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("589 bindings and 146 residuals reproduce", generated.stdout)
+        self.assertIn("602 bindings and 146 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

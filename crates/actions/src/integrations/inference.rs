@@ -32,10 +32,11 @@ pub const SERVICE: &str = "inference";
 /// The per-tenant sealed secret carrying this tenant's inference-router token (BYO).
 ///
 /// There is no platform token. A tenant registers its own with `secrets.create`/`secrets.rotate`
-/// under this name — or an operator fills it from the licences API — and the engine sends it as
-/// the bearer. `auth_optional` keeps a tenant without one runnable: the router decides, and a
-/// refusal is its own 401, recorded as a failed call, never a silent anonymous success.
-pub const INFERENCE_TOKEN_SECRET: &str = "inference.token";
+/// under the canonical `llm_medium.token` name — or an operator fills it from the licences API —
+/// and the engine sends it as the bearer. `auth_optional` keeps a tenant without one runnable:
+/// the router decides, and a refusal is its own 401, recorded as a failed call, never a silent
+/// anonymous success.
+pub const INFERENCE_TOKEN_SECRET: &str = "llm_medium.token";
 
 /// One message in the prompt or in the model's answer.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

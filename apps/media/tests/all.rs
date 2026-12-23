@@ -30,6 +30,8 @@ mod film_robustness;
 mod gherkin_refusals;
 #[path = "inspect.rs"]
 mod inspect;
+#[path = "keybind_gap_media.rs"]
+mod keybind_gap_media;
 #[path = "keybind_gap_media_mux.rs"]
 mod keybind_gap_media_mux;
 #[path = "keybind_gap_media_record.rs"]

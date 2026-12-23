@@ -262,12 +262,28 @@ mod compliance_findings;
 mod compliance_register;
 #[path = "content_benchmarks.rs"]
 mod content_benchmarks;
+#[path = "content_checks.rs"]
+mod content_checks;
+#[path = "content_delivery.rs"]
+mod content_delivery;
 #[path = "content_evidence.rs"]
 mod content_evidence;
 #[path = "content_family_reachability.rs"]
 mod content_family_reachability;
+#[path = "content_figures.rs"]
+mod content_figures;
+#[path = "content_multimedia_assets.rs"]
+mod content_multimedia_assets;
+#[path = "content_newsletter.rs"]
+mod content_newsletter;
+#[path = "content_public_links.rs"]
+mod content_public_links;
 #[path = "content_spec.rs"]
 mod content_spec;
+#[path = "content_video_inputs.rs"]
+mod content_video_inputs;
+#[path = "content_website_adapter.rs"]
+mod content_website_adapter;
 #[path = "conversations.rs"]
 mod conversations;
 #[path = "copilot_coverage.rs"]
@@ -308,12 +324,16 @@ mod demo_film;
 mod demo_film_ffmpeg;
 #[path = "demo_film_live_evidence.rs"]
 mod demo_film_live_evidence;
+#[path = "demo_film_package_live_evidence.rs"]
+mod demo_film_package_live_evidence;
 #[path = "design_tokens.rs"]
 mod design_tokens;
 #[path = "destructive_gate.rs"]
 mod destructive_gate;
 #[path = "dev_family.rs"]
 mod dev_family;
+#[path = "dev_gate_set.rs"]
+mod dev_gate_set;
 #[path = "development_closure_receipt.rs"]
 mod development_closure_receipt;
 #[path = "development_project.rs"]
@@ -490,6 +510,28 @@ mod kata_tenant;
 mod kata_topic;
 #[path = "kata_union.rs"]
 mod kata_union;
+#[path = "keybind_gap_c2_signup.rs"]
+mod keybind_gap_c2_signup;
+#[path = "keybind_gap_ci.rs"]
+mod keybind_gap_ci;
+#[path = "keybind_gap_coding_toolkit.rs"]
+mod keybind_gap_coding_toolkit;
+#[path = "keybind_gap_connections.rs"]
+mod keybind_gap_connections;
+#[path = "keybind_gap_content_estate.rs"]
+mod keybind_gap_content_estate;
+#[path = "keybind_gap_governance_claims.rs"]
+mod keybind_gap_governance_claims;
+#[path = "keybind_gap_media.rs"]
+mod keybind_gap_media;
+#[path = "keybind_gap_produce_decks.rs"]
+mod keybind_gap_produce_decks;
+#[path = "keybind_gap_provisioning_lsr.rs"]
+mod keybind_gap_provisioning_lsr;
+#[path = "keybind_gap_spec_evidence.rs"]
+mod keybind_gap_spec_evidence;
+#[path = "keybind_gap_superseded_fixes.rs"]
+mod keybind_gap_superseded_fixes;
 #[path = "kill_switch.rs"]
 mod kill_switch;
 #[path = "knowledge_binding.rs"]
@@ -498,6 +540,8 @@ mod knowledge_binding;
 mod knowledge_read_models;
 #[path = "ladder_human_gate.rs"]
 mod ladder_human_gate;
+#[path = "ladder_laya.rs"]
+mod ladder_laya;
 #[path = "lead_capture.rs"]
 mod lead_capture;
 #[path = "lead_qualification_handover.rs"]
@@ -518,6 +562,8 @@ mod m4;
 mod m6;
 #[path = "m7.rs"]
 mod m7;
+#[path = "machine_channel_refusal.rs"]
+mod machine_channel_refusal;
 #[path = "mcp_meta.rs"]
 mod mcp_meta;
 #[path = "mcp_tasks_contract.rs"]
@@ -526,6 +572,8 @@ mod mcp_tasks_contract;
 mod media_captions;
 #[path = "media_compile_family.rs"]
 mod media_compile_family;
+#[path = "media_content_render.rs"]
+mod media_content_render;
 #[path = "media_discovery_tools.rs"]
 mod media_discovery_tools;
 #[path = "media_inspect.rs"]
@@ -744,6 +792,8 @@ mod rework_reading;
 mod risk_dashboard;
 #[path = "risk_register.rs"]
 mod risk_register;
+#[path = "role_resolution.rs"]
+mod role_resolution;
 #[path = "run_capability.rs"]
 mod run_capability;
 #[path = "run_overdue.rs"]

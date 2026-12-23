@@ -824,3 +824,7 @@ service = "frontend_test_runner_service"
 operation = "GET /readyz"
 disposition = "drop"
 reason = "an executor is a batch pod; its liveness is the Job's activeDeadlineSeconds (ADR 0007 §3)"
+
+[[new]]
+kind = "media.render_mermaid"
+reason = "CONTENT WP2 (conveyor#2943): static Mermaid SVG rendered through a pinned @mermaid-js/mermaid-cli in the browser image (AD6); no captured reference operation evidences it"

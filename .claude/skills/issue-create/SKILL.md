@@ -86,10 +86,14 @@ live register, not a plan's status label, decides whether the project is propose
    One paraphrased sentence per part; the plan and audit are linked, never pasted.
 
    Every body also carries the `## Programme` table exactly as
-   `.github/ISSUE_TEMPLATE/unit.md`: `Tranche`, `Brief`, `ADM phase/plateau`, `Benefits`. Each
-   value names a live row/document or `pending #N`; a bare `—` is empty (the template's ready
-   placeholder), and so is a `—` carrying a trailing annotation for units created on/after
-   2026-12-22 — where a field genuinely has no value, declare `none (reason)` (conveyor#3285).
+   `.github/ISSUE_TEMPLATE/unit.md`: `Tranche`, `Brief`, `ADM phase/plateau`, `Benefits`, and
+   `Package`. Each value names a live row/document or `pending #N`; a bare `—` is empty (the
+   template's ready placeholder), and so is a `—` carrying a trailing annotation for units created
+   on/after 2026-12-22 — where a field genuinely has no value, declare `none (reason)`
+   (conveyor#3285). For units created on/after 2026-12-23 the `Package` row is required:
+   `Package: #<n>` names the open unit/work package this issue joins, or `Package: none — <reason>`
+   when none fits; `board.py --contract` refuses a `none` whose referenced paths match an open
+   unit and names the package to join.
 
    **Hierarchy binding** (`.github/workflows/issue-integrity.yml`; units created on/after
    2026-12-22): carry exactly one known project-key label, a `## Programme` Tranche equal to
@@ -100,8 +104,9 @@ live register, not a plan's status label, decides whether the project is propose
 6. **Self-check before create** — all must pass; fix the body, do not create yet:
    - every required heading is present, including exactly one `## User story`;
    - the story's three clauses (`As a …`, `I want …`, `so that …`) are all non-blank;
-   - the four `## Programme` rows are present and non-empty, each naming a live row/document or
-     `pending #N`;
+   - the `## Programme` rows are present and non-empty, each naming a live row/document or
+     `pending #N`; a new unit (created on/after 2026-12-23) also declares `Package: #<n>` or
+     `Package: none — <reason>`;
    - every cited path resolves at its ref (`git cat-file -e`), every `#N` resolves;
    - every `### P` part has ≥1 `Scenario:` with `Given`/`When`/`Then` and a `@verify=<id>` (no
      space in the id) plus a `Verify:` command or test target; every id is unique;

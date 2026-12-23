@@ -342,9 +342,9 @@ def wire_script_problems(root: Path = ROOT) -> list[str]:
 def ci_proof_problems(root: Path = ROOT) -> list[str]:
     """CI runs a real S3-compatible endpoint (RustFS + SSE-S3) for the un-ignored wire tests.
 
-    #1893: the checks-shard legs consume test-case partitions of the compile-once nextest
-    archive, not package subsets, so any leg can carry the two wire tests. The workflow asks
-    `scripts/ci/shard_s3_profile.py --partition S/N` before the RustFS step; every shard gets
+    #1893/#3374: the checks-shard legs consume balanced filter lists of the compile-once
+    nextest archive, not package subsets, so any leg can carry the two wire tests. The workflow
+    asks `scripts/ci/shard_s3_profile.py --archive` before the RustFS step; every shard gets
     `needs_s3=true`, and the real endpoint is exported on every leg, never the memory backend.
     """
     problems: list[str] = []
@@ -364,22 +364,21 @@ def ci_proof_problems(root: Path = ROOT) -> list[str]:
         )
     if "needs_s3 == 'true'" not in text:
         problems.append(f"{CI_PUBLIC} does not gate the RustFS step on the shard's wire selection")
-    if "--partition" not in text:
-        problems.append(f"{CI_PUBLIC} does not pass the archive partition to shard_s3_profile.py")
+    if "scripts/ci/shard_s3_profile.py --archive" not in text:
+        problems.append(f"{CI_PUBLIC} does not pass the archive shard flag to shard_s3_profile.py")
     helper = root / "scripts/ci/shard_s3_profile.py"
     if not helper.is_file():
         problems.append("scripts/ci/shard_s3_profile.py is missing")
         return problems
-    for shard in range(1, 9):
-        selected = subprocess.run(
-            [sys.executable, "-I", str(helper), "--partition", f"{shard}/8"],
-            cwd=root, capture_output=True, text=True, timeout=30, check=False,
+    selected = subprocess.run(
+        [sys.executable, "-I", str(helper), "--archive"],
+        cwd=root, capture_output=True, text=True, timeout=30, check=False,
+    )
+    if selected.returncode != 0:
+        problems.append(
+            f"scripts/ci/shard_s3_profile.py --archive exited "
+            f"{selected.returncode} (every archive leg must get RustFS)"
         )
-        if selected.returncode != 0:
-            problems.append(
-                f"scripts/ci/shard_s3_profile.py --partition {shard}/8 exited "
-                f"{selected.returncode} (every archive partition leg must get RustFS)"
-            )
     return problems
 
 

@@ -213,7 +213,7 @@ from pathlib import Path
 route = Path("crates/api/src/routes/signup.rs").read_text(encoding="utf-8")
 platform = Path("crates/store/src/platform.rs").read_text(encoding="utf-8")
 secret = Path("crates/store/src/secret.rs").read_text(encoding="utf-8")
-migration = Path("migrations/0250_tenant_removal.sql").read_text(encoding="utf-8")
+migration = Path("migrations/0272_tenant_removal.sql").read_text(encoding="utf-8")
 lib = Path("crates/api/src/lib.rs").read_text(encoding="utf-8")
 test = Path("crates/api/tests/platform_provisioning.rs").read_text(encoding="utf-8")
 assert 'path = "/api/signup-approvals/{id}/removal"' in route

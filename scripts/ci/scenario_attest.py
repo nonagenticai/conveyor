@@ -33,6 +33,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import harness_kinds  # noqa: E402 — what kind of evidence a harness carries
 import issue_contract as contract  # noqa: E402
 import ready_repair  # noqa: E402 — the id → `Verify:` binding, parsed once
 
@@ -215,17 +216,116 @@ def _exec_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     return env
 
 
+# A Verify command is parsed into an argv list and never handed to a shell: every token must be
+# a plain path/flag token with no quotes, substitutions, redirection, globbing or shell operators.
+SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9._/:@+=,%-]+$")
+SAFE_COMMAND_RE = re.compile(r"^[A-Za-z0-9._/:@+=,%-]+(?: [A-Za-z0-9._/:@+=,%-]+)*$")
+HARNESS_CMD_PATH_RE = re.compile(r"^scripts/ci/tests/(?P<file>[A-Za-z0-9_.-]+\.sh)$")
+SCRIPT_TARGET_PATH_RE = re.compile(r"^(?:scripts|docs/design/scripts)/[A-Za-z0-9._/-]+$")
+
+
+def _safe_tokens(command: str) -> tuple[list[str] | None, str]:
+    """Split a Verify command into strict argv tokens, or refuse it fail-closed."""
+    cmd = (command or "").strip().strip("`").strip()
+    if not cmd:
+        return None, "the Verify command is empty"
+    if not SAFE_COMMAND_RE.fullmatch(cmd):
+        return None, (
+            "the Verify command contains shell metacharacters, quotes, unusual whitespace or "
+            "tokens outside the safe allowlist"
+        )
+    tokens = cmd.split(" ")
+    if any(not SAFE_TOKEN_RE.fullmatch(token) for token in tokens):
+        return None, "the Verify command contains a token outside the safe allowlist"
+    return tokens, ""
+
+
+def _parse_harness(
+    command: str, root: Path | None = None
+) -> tuple[list[str] | None, Path | None, str, str]:
+    """(argv, harness path, harness name, error) for a strict `bash scripts/ci/tests/x.sh [f]`."""
+    tokens, error = _safe_tokens(command)
+    if tokens is None:
+        return None, None, "", error
+    if len(tokens) not in (2, 3) or tokens[0] != "bash":
+        return None, None, "", (
+            "malformed harness command: expected `bash scripts/ci/tests/<file>.sh [filter]`"
+        )
+    match = HARNESS_CMD_PATH_RE.fullmatch(tokens[1])
+    if not match:
+        return None, None, "", (
+            "malformed harness path: expected `scripts/ci/tests/<file>.sh`"
+        )
+    name = match.group("file")
+    if len(tokens) == 3 and not SAFE_TOKEN_RE.fullmatch(tokens[2]):
+        return None, None, name, f"the harness filter `{tokens[2]}` is not a safe token"
+    base = ((root or REPO_ROOT) / "scripts" / "ci" / "tests").resolve()
+    path = (base / name).resolve()
+    if path.parent != base:
+        return None, None, name, "the harness path escapes scripts/ci/tests"
+    return tokens, path, name, ""
+
+
+def _parse_script(
+    command: str, root: Path | None = None
+) -> tuple[list[str] | None, Path | None, str, str]:
+    """(argv, script path, relative path, error) for a strict repository script command."""
+    tokens, error = _safe_tokens(command)
+    if tokens is None:
+        return None, None, "", error
+    head = tokens[0]
+    if head in ("python", "python3"):
+        index = 2 if len(tokens) > 1 and tokens[1] == "-I" else 1
+    elif head in ("node", "bash"):
+        index = 1
+    elif head.startswith("./") or head.startswith("scripts/"):
+        index = 0
+    else:
+        return None, None, "", (
+            "the script route names no repository script: expected `python3 -I scripts/...`, "
+            "`node docs/design/scripts/...`, `bash scripts/...` or `./scripts/...`"
+        )
+    if index >= len(tokens):
+        return None, None, "", "the script route names no repository script path"
+    raw = tokens[index]
+    rel = raw[2:] if raw.startswith("./") else raw
+    if not SCRIPT_TARGET_PATH_RE.fullmatch(rel):
+        return None, None, "", f"the script path `{raw}` is not a repository script path"
+    if any(part in ("", ".", "..") for part in rel.split("/")):
+        return None, None, "", f"the script path `{raw}` is not a clean repository path"
+    if head in ("python", "python3"):
+        if not (rel.startswith("scripts/") or rel.startswith("docs/design/scripts/")):
+            return None, None, "", f"the script path `{raw}` is not a repository script path"
+    elif head == "node":
+        if not rel.startswith("docs/design/scripts/"):
+            return None, None, "", f"the script path `{raw}` is not a documentation script path"
+    else:
+        if not rel.startswith("scripts/"):
+            return None, None, "", f"the script path `{raw}` is not under scripts/"
+    root_dir = (root or REPO_ROOT).resolve()
+    path = (root_dir / rel).resolve()
+    try:
+        path.relative_to(root_dir)
+    except ValueError:
+        return None, None, "", f"the script path `{raw}` escapes the repository root"
+    return tokens, path, rel, ""
+
+
 def run_command(
-    command: str, timeout: int, extra_env: dict[str, str] | None = None
+    argv: list[str], timeout: int, extra_env: dict[str, str] | None = None
 ) -> tuple[int, str, str]:
-    """Run one declared acceptance command bounded from the repository root.
+    """Run one validated argv bounded from the repository root; never through a shell.
 
     (exit code, stdout, the last stderr line). The timeout is a failure, never a pass: an
     acceptance that did not finish proves nothing.
     """
+    if not isinstance(argv, (list, tuple)) or not argv or any(
+        not isinstance(token, str) or not SAFE_TOKEN_RE.fullmatch(token) for token in argv
+    ):
+        return 127, "", "refused: the command is not a safe argv list"
     try:
         proc = subprocess.run(
-            ["bash", "-c", command],
+            list(argv),
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -242,7 +342,11 @@ def run_command(
 
 
 def run_harness(
-    command: str, ids: list[str], timeout: int, extra_env: dict[str, str] | None = None
+    command: str,
+    ids: list[str],
+    timeout: int,
+    root: Path | None = None,
+    extra_env: dict[str, str] | None = None,
 ) -> dict[str, tuple[bool, str]]:
     """Run one declared `scripts/ci/tests/*.sh` harness and read its `ok: <id>` lines.
 
@@ -250,9 +354,15 @@ def run_harness(
     it printed harvested instead of re-typed into the PR body. A scenario printed as lettered
     sub-cases passes only when every sub-case it printed passed **and the script exited 0**: a
     harness that prints `ok:` and then fails (`fail=1; exit 1`) has not proved its scenarios.
+    A malformed command is refused without execution.
     """
     out: dict[str, tuple[bool, str]] = {}
-    code, stdout, note = run_command(command, timeout, extra_env)
+    argv, _path, _name, parse_error = _parse_harness(command, root)
+    if argv is None:
+        for verify_id in ids:
+            out[verify_id] = (False, f"refused malformed harness command: {parse_error}")
+        return out
+    code, stdout, note = run_command(argv, timeout, extra_env)
     rows: list[tuple[str, bool, str]] = []
     for line in stdout.splitlines():
         match = ID_LINE_RE.match(line)
@@ -280,13 +390,156 @@ def run_harness(
 
 
 def run_script(
-    command: str, timeout: int, extra_env: dict[str, str] | None = None
+    command: str, timeout: int, root: Path | None = None, extra_env: dict[str, str] | None = None
 ) -> tuple[bool, str]:
     """Execute one repository script; the exit code is the proof."""
-    code, _stdout, note = run_command(command, timeout, extra_env)
+    argv, _path, _rel, parse_error = _parse_script(command, root)
+    if argv is None:
+        return False, f"refused malformed Verify command: {parse_error}"
+    code, _stdout, note = run_command(argv, timeout, extra_env)
     if code == 0:
         return True, "passed (exit 0)"
     return False, f"the script exited {code}" + (f": {note}" if note else "")
+
+
+def _harness_path(command: str, root: Path | None = None) -> tuple[Path | None, str]:
+    """The harness file a strict `bash scripts/ci/tests/x.sh [filter]` command names."""
+    _argv, path, name, _error = _parse_harness(command, root)
+    return path, name
+
+
+def _harness_kind(command: str, root: Path | None = None) -> tuple[dict, str]:
+    """(classification, harness text) for the harness the command names."""
+    path, name = _harness_path(command, root)
+    if path is None or not path.is_file():
+        return (
+            {
+                "harness": name,
+                "name": name,
+                "kind": "source-seam",
+                "source": "derived",
+                "reason": "harness file is absent; no executed evidence can be derived",
+                "signals": {},
+            },
+            "",
+        )
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    return harness_kinds.classify_path(path, root or REPO_ROOT), text
+
+
+WEB_SPEC_CASE_RE = re.compile(r"\.spec\.(?:ts|tsx|js|jsx)(?:::?\b|$)")
+
+
+def _script_kind(command: str, root: Path | None = None) -> tuple[dict, str]:
+    """(classification, script text) for the repository script a `script` route names.
+
+    The `script` route's proof is the target's exit code, so a UI/live/produced scenario is
+    refused unless the target is a real executed test runner/module — a helper script that greps
+    source, reads receipts or drives fixtures cannot attest a UI/live scenario by exiting 0.
+    """
+    argv, path, rel, parse_error = _parse_script(command, root)
+    if argv is None or path is None:
+        return (
+            {
+                "harness": rel,
+                "name": Path(rel).name if rel else "",
+                "kind": "source-seam",
+                "source": "derived",
+                "reason": parse_error or "the script route names no repository script path",
+                "signals": {},
+            },
+            "",
+        )
+    if not path.is_file():
+        return (
+            {
+                "harness": rel,
+                "name": Path(rel).name,
+                "kind": "source-seam",
+                "source": "derived",
+                "reason": "script file is absent; no executed evidence can be derived",
+                "signals": {},
+            },
+            "",
+        )
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    return harness_kinds.classify_path(path, root or REPO_ROOT), text
+
+
+def _web_shaped_case(node: str, case: dict) -> bool:
+    """Whether a JUnit case belongs to a Playwright/web spec, never a Rust nextest target."""
+    classname = str(case.get("classname") or "").replace("\\", "/")
+    if re.search(r"(?:^|/)e2e/|\.spec\.(?:ts|tsx|js|jsx)$", classname):
+        return True
+    return bool(WEB_SPEC_CASE_RE.search(node))
+
+
+def _web_tag_proof(
+    verify_id: str,
+    head_sha: str,
+    web_cases: dict[str, list[dict]],
+    web_head_sha: str,
+    cases: dict[str, list[dict]],
+) -> tuple[bool, str]:
+    """(passed, detail) for a refused UI row: only an executed web JUnit case at the head counts.
+
+    The web corpus must be at the head, or a Playwright JUnit carried in the regular corpus must
+    be web-spec shaped. A Rust nextest case tagged with the id is never a UI result (#3408).
+    """
+    notes: list[str] = []
+    web_ready = bool(web_cases) and bool(web_head_sha) and web_head_sha == head_sha
+    if web_ready:
+        passed, detail = _junit_tag_proof(verify_id, web_cases, "web JUnit")
+        if passed:
+            return True, detail
+        notes.append(detail)
+    else:
+        if web_cases and web_head_sha and web_head_sha != head_sha:
+            notes.append(
+                f"the web run's JUnit at {web_head_sha} is not the head {head_sha}"
+            )
+        else:
+            notes.append(
+                f"the missing web run at {head_sha or 'no head sha'}: no web JUnit at the head"
+            )
+    if cases:
+        web_only: dict[str, list[dict]] = {}
+        for node, hits in cases.items():
+            kept = [case for case in hits if _web_shaped_case(node, case)]
+            if kept:
+                web_only[node] = kept
+        if web_only:
+            passed, detail = _junit_tag_proof(verify_id, web_only, "web JUnit")
+            if passed:
+                return True, detail
+            notes.append(detail)
+    return False, "; ".join(notes)
+
+
+def _junit_tag_proof(verify_id: str, cases: dict[str, list[dict]], label: str) -> tuple[bool, str]:
+    """Whether an executed JUnit case at the head carries the scenario's `@verify` tag."""
+    marker = f"@verify={verify_id}"
+    token = re.compile(
+        rf"(?<![A-Za-z0-9._:/-]){re.escape(marker)}(?![A-Za-z0-9._:/-])"
+    )
+    found: list[dict] = []
+    for node, hits in cases.items():
+        for case in hits:
+            if token.search(node) or token.search(str(case.get("classname") or "")):
+                found.append(case)
+    if not found:
+        return False, f"no executed {label} case carries `{marker}`"
+    if any(case["failed"] for case in found):
+        return False, f"the {label} case carrying `{marker}` failed"
+    if any(case["skipped"] for case in found):
+        return False, f"the {label} case carrying `{marker}` was skipped"
+    return True, f"proven by the executed {label} case carrying `{marker}` at the head"
 
 
 def _cargo_package(command: str) -> str:
@@ -375,6 +628,55 @@ def produced_results(
     return rows, notes
 
 
+def _junit_refusal_for(verify_id: str, cases: dict[str, list[dict]]) -> str:
+    """A failed/skipped JUnit case carrying the scenario's `@verify` tag, or '' when none."""
+    marker = f"@verify={verify_id}"
+    token = re.compile(
+        rf"(?<![A-Za-z0-9._:/-]){re.escape(marker)}(?![A-Za-z0-9._:/-])"
+    )
+    found: list[dict] = []
+    for node, hits in cases.items():
+        for case in hits:
+            if token.search(node) or token.search(str(case.get("classname") or "")):
+                found.append(case)
+    if any(case["failed"] for case in found):
+        return "failed in the JUnit results"
+    if any(case["skipped"] for case in found):
+        return "skipped in the JUnit results"
+    return ""
+
+
+def _route_produces_records(
+    route: str, command: str, verify_id: str, repo_root: Path | None
+) -> bool:
+    """Whether this route may be proved by a produced `unit-verification/v1` record.
+
+    The `produced` route always may; a `harness`/`script` route only for a live/produced
+    scenario, and only with a well-formed command. JUnit-backed test routes never may, so a
+    produced row cannot overrule a skipped, failed or absent test outcome.
+    """
+    if route == "produced":
+        return True
+    if route not in ("harness", "script"):
+        return False
+    if route == "harness":
+        argv, _path, _name, parse_error = _parse_harness(command, repo_root)
+        _info, source_text = _harness_kind(command, repo_root)
+    else:
+        argv, _path, _rel, parse_error = _parse_script(command, repo_root)
+        _info, source_text = _script_kind(command, repo_root)
+    if argv is None or parse_error:
+        return False
+    scenario = harness_kinds.scenario_kind(
+        verify_id,
+        command,
+        route,
+        repo_root or REPO_ROOT,
+        context_text=harness_kinds.header_text(source_text),
+    )
+    return scenario in ("live", "produced")
+
+
 def declares_acceptance_blocked(issue_body: str) -> str | None:
     """The `acceptance-blocked-by` issue number the Dependencies table names, or None.
 
@@ -397,6 +699,7 @@ def attest(
     web_junit: list[Path] | None = None,
     web_head_sha: str = "",
     producer: str = "scenario-attest",
+    repo_root: Path | None = None,
 ) -> dict:
     """The `unit-verification/v1` record: one row per scenario id the issue declares.
 
@@ -437,21 +740,71 @@ def attest(
             continue
         if verify_id in produced:
             source = produced[verify_id]
-            row["kind"] = str(source.get("kind") or "produced")
+            row_kind = str(source.get("kind") or "produced")
             if source.get("_head_sha") != head_sha:
+                row["kind"] = row_kind
                 row["detail"] = (
                     f"produced at {source.get('_head_sha') or 'no commit'}, not at the head "
                     f"{head_sha} ({source.get('_source')})"
                 )
-            elif source.get("_producer") not in PRODUCERS:
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            if source.get("_producer") not in PRODUCERS:
+                row["kind"] = row_kind
                 row["detail"] = (
                     f"producer `{source.get('_producer') or 'none'}` is not allow-listed "
                     f"(one of {', '.join(sorted(PRODUCERS))})"
                 )
-            else:
-                row["passed"] = bool(source.get("passed")) and not source.get("skipped")
-                row["detail"] = str(source.get("detail") or "a produced unit-verification row")
-        elif route == "produced":
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            raw_passed = source.get("passed")
+            raw_skipped = source.get("skipped", False)
+            if not isinstance(raw_passed, bool):
+                row["kind"] = row_kind
+                row["detail"] = (
+                    f"produced row passed is {raw_passed!r}, not a JSON boolean"
+                )
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            if raw_skipped is not False and raw_skipped is not None:
+                row["kind"] = row_kind
+                row["detail"] = (
+                    "produced row is skipped, not a passing result"
+                    if raw_skipped is True
+                    else f"produced row skipped is {raw_skipped!r}, not boolean false"
+                )
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            if _route_produces_records(route, command, verify_id, repo_root):
+                row["kind"] = row_kind
+                if not raw_passed:
+                    row["detail"] = str(source.get("detail") or "produced row did not pass")
+                    row["evidence"] = row["detail"]
+                    rows.append(row)
+                    continue
+                conflict = _junit_refusal_for(verify_id, cases)
+                if conflict:
+                    row["detail"] = (
+                        f"produced row conflicts with the JUnit results for `{verify_id}`: "
+                        f"{conflict}"
+                    )
+                    row["evidence"] = row["detail"]
+                    rows.append(row)
+                    continue
+                row["passed"] = True
+                row["detail"] = str(
+                    source.get("detail") or "a produced unit-verification row"
+                )
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            # A valid produced row never overrules a JUnit/cargo test outcome or a non-live
+            # route: fall through to that route's own proof.
+        if route == "produced":
             row["kind"] = "produced"
             if acceptance_blocker:
                 row["deferred"] = True
@@ -482,18 +835,82 @@ def attest(
                     "deferral"
                 )
             row.update(passed=passed, deferred=deferred, detail=detail)
-        elif route in {"harness", "script"} and run_exec:
+        elif route in ("harness", "script"):
             if route == "harness":
-                verdict = run_harness(command, [verify_id], timeout, web_env).get(verify_id)
-                row.update(
-                    passed=bool(verdict and verdict[0]),
-                    detail=verdict[1] if verdict else "the harness named nothing",
+                parsed_argv, _harness_file, _harness_name, parse_error = _parse_harness(
+                    command, repo_root
                 )
+                info, source_text = _harness_kind(command, repo_root)
             else:
-                passed, detail = run_script(command, timeout, web_env)
+                parsed_argv, _script_file, _script_rel, parse_error = _parse_script(
+                    command, repo_root
+                )
+                info, source_text = _script_kind(command, repo_root)
+            if parsed_argv is None or parse_error:
+                row["detail"] = (
+                    "malformed Verify command refused without execution: "
+                    f"{parse_error or 'unsafe command shape'}"
+                )
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            kind = info["kind"]
+            scenario = harness_kinds.scenario_kind(
+                verify_id,
+                command,
+                route,
+                repo_root or REPO_ROOT,
+                context_text=harness_kinds.header_text(source_text),
+            )
+            row["harness_kind"] = kind
+            row["scenario_kind"] = scenario
+            refusal = None
+            if info.get("source") == "error":
+                refusal = f"the harness-kinds registry is invalid: {info['reason']}"
+            elif route == "script":
+                if scenario in harness_kinds.REFUSED_SCENARIO_KINDS and kind != "executed":
+                    label = info.get("name") or "the named script"
+                    refusal = (
+                        f"the script `{label}` is `{kind}`, not an executed test runner, and "
+                        f"cannot alone prove the `{scenario}` scenario `{verify_id}`; an executed "
+                        "run or an attested record at the head is required"
+                    )
+            else:
+                refusal = harness_kinds.refusal_reason(kind, verify_id, scenario)
+            if refusal:
+                # A UI scenario may still be proven by an executed web JUnit case at this head; a
+                # live or produced one by an allow-listed produced record (handled above).
+                executed_detail = "no executed run or attested record was supplied"
+                if scenario == "ui":
+                    passed, detail = _web_tag_proof(
+                        verify_id, head_sha, web_cases, web_head_sha, cases
+                    )
+                    if passed:
+                        row.update(passed=True, detail=detail)
+                        rows.append(row)
+                        continue
+                    executed_detail = detail
+                row["detail"] = f"{refusal}; {executed_detail}"
+                rows.append(row)
+                continue
+            if route == "harness":
+                if run_exec:
+                    verdict = run_harness(command, [verify_id], timeout, repo_root, extra_env=web_env).get(verify_id)
+                    row.update(
+                        passed=bool(verdict and verdict[0]),
+                        detail=verdict[1] if verdict else "the harness named nothing",
+                    )
+                else:
+                    row["detail"] = (
+                        f"run with --run-exec to execute the `{route}` route (harness kind: {kind})"
+                    )
+            elif run_exec:
+                passed, detail = run_script(command, timeout, repo_root, extra_env=web_env)
                 row.update(passed=passed, detail=detail)
-        elif route in {"harness", "script"}:
-            row["detail"] = f"run with --run-exec to execute the `{route}` route"
+            else:
+                row["detail"] = (
+                    f"run with --run-exec to execute the `{route}` route (script kind: {kind})"
+                )
         else:
             row["detail"] = route_detail
         row["evidence"] = row["detail"] or ("passed" if row["passed"] else "not proven")
@@ -537,20 +954,6 @@ def self_test() -> int:
             failures += 1
             print(f"FAIL: {name}{': ' + detail if detail else ''}")
 
-    base_env = _exec_env()
-    check(
-        "exec env is minimal by default (no token, WORK or web junit path)",
-        "GITHUB_TOKEN" not in base_env
-        and "WORK" not in base_env
-        and "CONVEYOR_WEB_JUNIT" not in base_env,
-    )
-    with_web = _exec_env({"CONVEYOR_WEB_JUNIT": "/tmp/junit.xml"})
-    check(
-        "exec env carries the attested web JUnit path when given, nothing else",
-        with_web.get("CONVEYOR_WEB_JUNIT") == "/tmp/junit.xml"
-        and "GITHUB_TOKEN" not in with_web,
-    )
-
     issue = "\n".join(
         [
             "## Parts and acceptance criteria",
@@ -590,6 +993,18 @@ def self_test() -> int:
     check("an absent node is refused", not record["scenarios"][2]["passed"], record["scenarios"][2]["detail"])
     check("the record schema is stable", record["schema"] == SCHEMA)
     check("gaps name unit_scenario_unverified", all("unit_scenario_unverified" in gap for gap in gaps_of(record)))
+    produced_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — live",
+            "@verify=SA.4",
+            "Scenario: a live outcome",
+            "  Given a live receipt",
+            "  When attested",
+            "  Then a produced record at the head attests it",
+            "Verify: `live: service_endpoint.test`",
+        ]
+    )
     produced = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "result.json"
     produced.write_text(
         json.dumps(
@@ -597,14 +1012,142 @@ def self_test() -> int:
                 "schema": SCHEMA,
                 "head_sha": "abc1234",
                 "producer": "lean-model",
-                "scenarios": [{"id": "SA.3", "kind": "lean", "passed": True}],
+                "scenarios": [{"id": "SA.4", "kind": "live", "passed": True}],
             }
         ),
         encoding="utf-8",
     )
-    record = attest(issue, "", "abc1234", [temp], [produced])
-    check("a produced result at the head attests by id", record["scenarios"][2]["passed"], repr(record["scenarios"][2]))
-    check("a produced result cannot overrule a failed test kind", record["scenarios"][1]["passed"] is False)
+    record = attest(produced_issue, "", "abc1234", [], [produced])
+    check(
+        "a produced result at the head attests its live id",
+        record["scenarios"][0]["passed"],
+        repr(record["scenarios"][0]),
+    )
+    overlap_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — overlap",
+            "@verify=OV.1",
+            "Scenario: skipped",
+            "  Given a skipped test",
+            "  When attested",
+            "  Then it is refused",
+            "Verify: `crates/x/tests/a.rs::test_skipped`",
+            "@verify=OV.2",
+            "Scenario: failed",
+            "  Given a failed test",
+            "  When attested",
+            "  Then it is refused",
+            "Verify: `crates/x/tests/a.rs::test_failed`",
+        ]
+    )
+    overlap = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "overlap.json"
+    overlap.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "head_sha": "abc1234",
+                "producer": "lean-model",
+                "scenarios": [
+                    {"id": "OV.1", "kind": "lean", "passed": True},
+                    {"id": "OV.2", "kind": "lean", "passed": True},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = attest(overlap_issue, "", "abc1234", [temp], [overlap])
+    check(
+        "a produced row cannot overrule a skipped JUnit test",
+        not record["scenarios"][0]["passed"] and "skipped" in record["scenarios"][0]["detail"],
+        repr(record["scenarios"][0]),
+    )
+    check(
+        "a produced row cannot overrule a failed JUnit test",
+        not record["scenarios"][1]["passed"] and "failed" in record["scenarios"][1]["detail"],
+        repr(record["scenarios"][1]),
+    )
+    not_bool = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "not-bool.json"
+    not_bool.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "head_sha": "abc1234",
+                "producer": "acceptance",
+                "scenarios": [
+                    {"id": "SA.4", "kind": "live", "passed": "false"},
+                    {"id": "SA.5", "kind": "live", "passed": "true"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = attest(produced_issue, "", "abc1234", [], [not_bool])
+    check(
+        "a produced row with string passed (false or true) is refused",
+        not record["scenarios"][0]["passed"]
+        and "not a JSON boolean" in record["scenarios"][0]["detail"],
+        repr(record["scenarios"][0]),
+    )
+    # Injection fixtures: malformed Verify commands are refused fail-closed and never executed.
+    inject_root = Path(tempfile.mkdtemp(prefix="attest-inject-"))
+    (inject_root / "scripts/ci/tests").mkdir(parents=True)
+    (inject_root / "scripts/ci").mkdir(parents=True, exist_ok=True)
+    marker = inject_root / "executed-marker"
+    harness_script = inject_root / "scripts/ci/tests/verify_key_bindings.sh"
+    harness_script.write_text(
+        "#!/usr/bin/env bash\n"
+        f"printf 'executed\\n' > '{marker}'\n"
+        "echo 'ok: SC.1'\n",
+        encoding="utf-8",
+    )
+    script_file = inject_root / "scripts/ci/inject_probe.py"
+    script_file.write_text(
+        "#!/usr/bin/env python3\n"
+        f"open({str(marker)!r}, 'w').write('executed')\n"
+        "print('ok: SC.2')\n",
+        encoding="utf-8",
+    )
+    inject_filter = "x;printf${IFS}$'ok:\\x20SC.1\\n';exit${IFS}0"
+    inject_path = "scripts/ci/inject_probe.py;printf${IFS}$'ok:\\x20SC.2\\n';exit${IFS}0"
+    inject_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — injection",
+            "@verify=SC.1",
+            "Scenario: filtered harness",
+            "  Given a harness",
+            "  When attested",
+            "  Then the malformed filter is refused",
+            f"Verify: `bash scripts/ci/tests/verify_key_bindings.sh {inject_filter}`",
+            "@verify=SC.2",
+            "Scenario: script path",
+            "  Given a script",
+            "  When attested",
+            "  Then the malformed path is refused",
+            f"Verify: `python3 {inject_path}`",
+        ]
+    )
+    record = attest(
+        inject_issue, "", "abc1234", [], [], run_exec=True, repo_root=inject_root
+    )
+    check(
+        "a metacharacter harness filter is refused without execution",
+        not record["scenarios"][0]["passed"]
+        and "refused without execution" in record["scenarios"][0]["detail"],
+        repr(record["scenarios"][0]),
+    )
+    check(
+        "a metacharacter script path is refused without execution",
+        not record["scenarios"][1]["passed"]
+        and "refused without execution" in record["scenarios"][1]["detail"],
+        repr(record["scenarios"][1]),
+    )
+    check(
+        "the injection fixtures never executed a command",
+        not marker.exists(),
+        f"marker exists: {marker}",
+    )
     stale = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "stale.json"
     stale.write_text(
         json.dumps(
@@ -785,6 +1328,154 @@ def self_test() -> int:
             "positions::the_chain_and_the_chart_read_the_same_graph",
             merged_cases,
         )[0],
+    )
+    # Evidence honesty: a source-seam or receipt-read harness cannot alone prove a UI or
+    # live/produced scenario; an executed web JUnit case at the head still can.
+    kind_root = Path(tempfile.mkdtemp(prefix="attest-kinds-"))
+    (kind_root / "scripts/ci/tests").mkdir(parents=True)
+    (kind_root / "apps/web/e2e").mkdir(parents=True)
+    (kind_root / "apps/web/e2e/x.spec.ts").write_text("// @verify=UI.9\n", encoding="utf-8")
+    (kind_root / "scripts/ci/tests/seam.sh").write_text(
+        "#!/usr/bin/env bash\n# @verify=UI.9\ngrep -qF needle apps/web/src/x.rs\necho 'ok: UI.9'\n",
+        encoding="utf-8",
+    )
+    (kind_root / "scripts/ci/tests/receipt.sh").write_text(
+        "#!/usr/bin/env bash\n# @verify=REL.9\nneed_grep docs/evidence/r.md 'REL.9'\necho 'ok: REL.9'\n",
+        encoding="utf-8",
+    )
+    ui_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=UI.9",
+            "Scenario: a UI outcome",
+            "  Given a screen",
+            "  When attested",
+            "  Then it is proven",
+            "Verify: `bash scripts/ci/tests/seam.sh UI.9`",
+        ]
+    )
+    seam_record = attest(ui_issue, "", "abc1234", [], [], repo_root=kind_root)
+    check(
+        "a source-seam harness cannot prove a UI scenario",
+        not seam_record["scenarios"][0]["passed"]
+        and seam_record["scenarios"][0].get("harness_kind") == "source-seam"
+        and "cannot alone prove" in seam_record["scenarios"][0]["detail"],
+        repr(seam_record["scenarios"][0]),
+    )
+    ui_junit = kind_root / "junit-ui.xml"
+    ui_junit.write_text(
+        "<testsuites><testsuite name=\"x.spec.ts\">"
+        "<testcase classname=\"e2e/x.spec.ts\" name=\"@verify=UI.9 the screen proves itself\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    seam_record = attest(
+        ui_issue, "", "abc1234", [ui_junit], [], web_junit=[ui_junit],
+        web_head_sha="abc1234", repo_root=kind_root,
+    )
+    check(
+        "an executed web JUnit case still proves the UI scenario",
+        seam_record["scenarios"][0]["passed"]
+        and "executed web JUnit" in seam_record["scenarios"][0]["detail"],
+        repr(seam_record["scenarios"][0]),
+    )
+    live_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=REL.9",
+            "Scenario: a live outcome",
+            "  Given a receipt",
+            "  When attested",
+            "  Then it is refused without an executed run",
+            "Verify: `bash scripts/ci/tests/receipt.sh REL.9`",
+        ]
+    )
+    receipt_record = attest(live_issue, "", "abc1234", [], [], repo_root=kind_root)
+    check(
+        "a receipt-read harness cannot prove a live scenario",
+        not receipt_record["scenarios"][0]["passed"]
+        and receipt_record["scenarios"][0].get("harness_kind") == "receipt-read"
+        and receipt_record["scenarios"][0].get("scenario_kind") == "live"
+        and "cannot alone prove" in receipt_record["scenarios"][0]["detail"],
+        repr(receipt_record["scenarios"][0]),
+    )
+    # #3408: the `script` route is classified too; a helper script's exit 0 cannot prove a
+    # UI/live/produced scenario, and a Rust nextest case tagged with the id is not a web result.
+    (kind_root / "scripts/ci").mkdir(parents=True, exist_ok=True)
+    (kind_root / "scripts/ci/helper_probe.py").write_text(
+        "#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n", encoding="utf-8"
+    )
+    script_ui_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=UI.99",
+            "Scenario: a UI outcome by script",
+            "  Given a helper script",
+            "  When attested",
+            "  Then it is refused",
+            "Verify: `python3 scripts/ci/helper_probe.py --self-test`",
+        ]
+    )
+    script_record = attest(script_ui_issue, "", "abc1234", [], [], run_exec=True, repo_root=kind_root)
+    check(
+        "a script-route helper cannot prove a UI scenario",
+        not script_record["scenarios"][0]["passed"]
+        and script_record["scenarios"][0].get("harness_kind") == "source-seam"
+        and script_record["scenarios"][0].get("scenario_kind") == "ui"
+        and "cannot alone prove" in script_record["scenarios"][0]["detail"],
+        repr(script_record["scenarios"][0]),
+    )
+    script_live_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=REL.99",
+            "Scenario: a live outcome by script",
+            "  Given a helper script",
+            "  When attested",
+            "  Then it is refused",
+            "Verify: `python3 scripts/ci/helper_probe.py --id REL.99`",
+        ]
+    )
+    script_live_record = attest(script_live_issue, "", "abc1234", [], [], run_exec=True, repo_root=kind_root)
+    check(
+        "a script-route helper cannot prove a live scenario",
+        not script_live_record["scenarios"][0]["passed"]
+        and script_live_record["scenarios"][0].get("scenario_kind") == "live"
+        and "cannot alone prove" in script_live_record["scenarios"][0]["detail"],
+        repr(script_live_record["scenarios"][0]),
+    )
+    rust_ui_junit = kind_root / "junit-rust-ui.xml"
+    rust_ui_junit.write_text(
+        "<testsuites><testsuite name=\"conveyor-actions::integration\">"
+        "<testcase classname=\"conveyor-actions::integration\" name=\"@verify=UI.9 rust test\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    rust_ui_record = attest(
+        ui_issue, "", "abc1234", [rust_ui_junit], [], repo_root=kind_root
+    )
+    check(
+        "a non-web Rust JUnit case does not prove a refused UI scenario",
+        not rust_ui_record["scenarios"][0]["passed"]
+        and "cannot alone prove" in rust_ui_record["scenarios"][0]["detail"],
+        repr(rust_ui_record["scenarios"][0]),
+    )
+    base_env = _exec_env()
+    check(
+        "exec env is minimal by default (no token, WORK or web junit path)",
+        "GITHUB_TOKEN" not in base_env
+        and "WORK" not in base_env
+        and "CONVEYOR_WEB_JUNIT" not in base_env,
+    )
+    with_web = _exec_env({"CONVEYOR_WEB_JUNIT": "/tmp/junit.xml"})
+    check(
+        "exec env carries the attested web JUnit path when given, nothing else",
+        with_web.get("CONVEYOR_WEB_JUNIT") == "/tmp/junit.xml"
+        and "GITHUB_TOKEN" not in with_web,
     )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0

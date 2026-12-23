@@ -1,0 +1,238 @@
+{
+  "schema": "conveyor.design-family-disposition/1",
+  "issue": 2120,
+  "title": "design family: web_design and web_design_v2 prove redesign → document end to end",
+  "measured_at": "2026-12-22",
+  "baseline": {
+    "main": "1275d1cc2fb6d979cd2287ddc4cbd677c305a28c",
+    "worktree_head": "9d36c38d31c39c433f780b7524c721f2eb2ec409",
+    "note": "DSN.P1.1–DSN.P3.4 are not tagged in code (grep finds them only in docs/design/data/issues.json and programme.json); crates/actions/tests/design_family.rs does not exist in the tree or history."
+  },
+  "key_binding_ruling": {
+    "issue": 3410,
+    "rule": "No legacy @verify tagging of predecessor keys onto successor tests; record a per-scenario disposition instead."
+  },
+  "supersession": {
+    "recorded_on_issue": "https://github.com/nonagenticai/conveyor/issues/2120#issuecomment-7796463872",
+    "recorded_at": "2026-12-17T05:42:02Z",
+    "superseded_by": 2935,
+    "carried_as": "P3 of the studio chunk #2935 (branch issue/2935-demo-film-integration, merged through PR #2968)",
+    "merged_by": {
+      "pr": 2968,
+      "merge_commit": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "merged_at": "2026-12-17T12:53:09Z"
+    },
+    "reality_check": "The merged #2935 body's P3 is selector verification (DI-3.1); the RUP-MEDIA.5/RUP-MEDIA.6 design-family tests added in crates/actions/tests/webdesign.rs only re-run the existing WD.1/WD.2/WD.3/WDN.1/WDN.2 action cases. The DSN variation vocabulary (redesign_styles, redesign_motion, design_refine, interactivity, component_set, embeds, goals) does not occur anywhere in crates/, seed/, apps/ or web/ at baseline."
+  },
+  "summary": {
+    "scenarios": 9,
+    "proof_path": 0,
+    "gap": 9
+  },
+  "scenarios": [
+    {
+      "id": "DSN.P1.1",
+      "title": "a captured site becomes a redesign specification and mockup",
+      "disposition": "gap",
+      "missing": [
+        "No executed test runs the web_design blueprint end to end (capture → redesign → screenshot → deliver) or creates crates/actions/tests/design_family.rs::web_design_delivers_a_document.",
+        "produce.redesign returns a typed spec only (RedesignOut: title/summary/changes) and stores no document; the web_design blueprint has no output threading from capture/redesign into screenshot/deliver and its phase params are empty.",
+        "produce.redesign and webdesign.redesign take only document_id, brief, constraints and model — no description/page type/audience/style/reference-URL brief fields.",
+        "media.render_html is proven only at enqueue-payload level, not executed for the web_design screenshot phase."
+      ],
+      "existing_proof_paths": [
+        {
+          "path": "crates/actions/tests/webdesign.rs",
+          "function": "web_design_family_end_to_end",
+          "keys": ["RUP-MEDIA.5"],
+          "proves": "the design family completes to a stored document: runs redesign_stores_html_case, redesign_refuses_unusable_case and refine_new_document_case"
+        },
+        {
+          "path": "crates/actions/tests/webdesign.rs",
+          "function": "redesign_stores_html",
+          "keys": ["WD.1", "RUP-MEDIA.5"],
+          "proves": "webdesign.redesign turns a stored text/html page into a NEW stored text/html document and leaves the source untouched (no live website written)"
+        },
+        {
+          "path": "crates/actions/tests/analyse_actions.rs",
+          "function": "the_site_family_executes_and_binds_the_model",
+          "keys": [],
+          "proves": "produce.redesign returns its typed spec through the inference stub; analyse.site runs on stored evidence (bound as action probes in docs/evidence/claims.json)"
+        },
+        {
+          "path": "crates/actions/tests/analyse_actions.rs",
+          "function": "every_page_reading_analyse_action_runs_on_stored_evidence",
+          "keys": ["ANA.P1.1"],
+          "proves": "analyse.site returns its typed Report over a stored page and writes no row"
+        },
+        {
+          "path": "crates/actions/tests/produce_phases.rs",
+          "function": "the_asset_qc_and_delivery_phases_execute",
+          "keys": ["P6.3.1"],
+          "proves": "produce.deliver stores the delivery manifest document with its first revision; web_design/web_design_v2 phase mapping redesign→produce.redesign and deliver→produce.deliver"
+        },
+        {
+          "path": "crates/actions/tests/produce_blueprints.rs",
+          "function": "the_sixteen_blueprints_are_served",
+          "keys": ["PRB.1.1"],
+          "proves": "the sixteen blueprints including web_design and web_design_v2 are served with every phase naming a registered action"
+        },
+        {
+          "path": "crates/actions/tests/media_runner_payload.rs",
+          "function": "render_html_declares_its_closed_output_set",
+          "keys": [],
+          "proves": "media.render_html enqueue payload declares its closed output set (render.pdf); the renderer is not executed and no web_design screenshot document is stored"
+        }
+      ]
+    },
+    {
+      "id": "DSN.P1.2",
+      "title": "hero motion renders its own asset",
+      "disposition": "gap",
+      "missing": [
+        "No hero-motion input/flag on webdesign.redesign or produce.redesign (no hero_motion/hero-motion token in crates/, seed/, apps/).",
+        "No test asserts the redesign specification carries a hero-motion brief or references an exported motion asset from the stored document.",
+        "crates/actions/tests/design_family.rs::web_design_hero_motion does not exist."
+      ],
+      "existing_proof_paths": [
+        {
+          "path": "crates/actions/tests/deck_animate_stage.rs",
+          "function": "an_animated_slide_stage_uses_the_animation_action",
+          "keys": ["M5A-DK-4.1"],
+          "proves": "the web_design/web_design_v2 animate phase binds decks.animate (deck slide animation), not a hero-motion redesign asset"
+        }
+      ]
+    },
+    {
+      "id": "DSN.P2.1",
+      "title": "a brand-driven redesign is verified and assembled",
+      "disposition": "gap",
+      "missing": [
+        "No executed test runs brand_extract → design → verify → assemble together (crates/actions/tests/design_family.rs::web_design_v2_brand_to_assembly does not exist).",
+        "produce.redesign accepts no brand-facts input, so no design document is shown to carry the extracted brand facts.",
+        "No test asserts the assembled document carries the brand facts and the verify findings; the verify and assemble procedures exist individually in seed/content-produce-procedures.json but no design procedure composes the four v2 stages."
+      ],
+      "existing_proof_paths": [
+        {
+          "path": "crates/actions/tests/brand_extract.rs",
+          "function": "a_url_yields_brand_facts_with_provenance",
+          "keys": ["BRD.P1.1"],
+          "proves": "analyse.brand_extract stores brand facts with provenance for a URL"
+        },
+        {
+          "path": "crates/actions/tests/brand_extract.rs",
+          "function": "the_web_design_v2_brand_stage_runs_from_a_url",
+          "keys": ["BRD.P3.1"],
+          "proves": "the seeded web_design_v2 brand_extract stage names analyse.brand_extract and stores the brand-facts document with provenance"
+        },
+        {
+          "path": "crates/analysis/tests/brand.rs",
+          "function": "extraction_is_a_pure_function_of_the_supplied_facts",
+          "keys": [],
+          "proves": "pure brand extraction over supplied facts (cited by issue #2120 Verify line)"
+        },
+        {
+          "path": "crates/produce/tests/content_flows_critique.rs",
+          "function": "every_critique_row_carries_authored_criteria_and_params",
+          "keys": ["U5.P1.1"],
+          "proves": "the web_design_v2 verify stage row (PR-P144) carries authored criteria/lens/thresholds/findings_shape/gate_code and binds produce.qc"
+        },
+        {
+          "path": "crates/actions/tests/produce_phases.rs",
+          "function": "the_asset_qc_and_delivery_phases_execute",
+          "keys": ["P6.3.1"],
+          "proves": "produce.qc judges the probe job and produce.deliver stores the manifest document with its first revision"
+        }
+      ]
+    },
+    {
+      "id": "DSN.P2.2",
+      "title": "the interactive variant stays a document",
+      "disposition": "gap",
+      "missing": [
+        "No interactivity selector (static|interactive) exists in web_design_v2 blueprint params, seed stage rows or produce.redesign/webdesign.redesign inputs.",
+        "No interactive document variant or interaction notes are produced or stored; crates/actions/tests/design_family.rs::web_design_v2_interactive does not exist."
+      ],
+      "existing_proof_paths": []
+    },
+    {
+      "id": "DSN.P2.3",
+      "title": "the v2 output selectors reach the declared phase params",
+      "disposition": "gap",
+      "missing": [
+        "No interactivity, component_set, embeds or goals fields exist in crates/produce/blueprints/web_design_v2.json, seed/content-stages.json (PR-P142..PR-P145) or the actions they bind.",
+        "The web_design_v2 blueprint carries empty params for capture/redesign/screenshot/animate; the declared phase params cannot carry these selectors and no stored document records them.",
+        "crates/actions/tests/design_family.rs::v2_output_selectors_reach_the_phase_params does not exist."
+      ],
+      "existing_proof_paths": [
+        {
+          "path": "crates/actions/tests/produce_phases.rs",
+          "function": "the_asset_qc_and_delivery_phases_execute",
+          "keys": ["P6.3.1"],
+          "proves": "web_design_v2 blueprint phases resolve to registered actions (redesign→produce.redesign, deliver→produce.deliver); no selector params are carried"
+        }
+      ]
+    },
+    {
+      "id": "DSN.P3.1",
+      "title": "the design refine job and per-style variant HTML reach the design phase",
+      "disposition": "gap",
+      "missing": [
+        "No design refine job parameter or requested-style list exists on the web_design_v2 design phase (blueprint params empty; produce.redesign takes only brief/constraints/model).",
+        "No per-style variant HTML document is stored for requested styles; crates/actions/tests/design_family.rs::design_refine_job_and_per_style_variant_html does not exist."
+      ],
+      "existing_proof_paths": [
+        {
+          "path": "crates/actions/tests/webdesign.rs",
+          "function": "refine_new_document",
+          "keys": ["WD.3", "RUP-MEDIA.5"],
+          "proves": "webdesign.refine produces a NEW stored text/html document from a stored page and leaves the source untouched (a single refine, no per-style variants)"
+        }
+      ]
+    },
+    {
+      "id": "DSN.P3.2",
+      "title": "multiple redesign styles reach the redesign phase",
+      "disposition": "gap",
+      "missing": [
+        "No redesign_styles[] input anywhere in the tree; produce.redesign accepts only document_id, brief, constraints and model.",
+        "No styled variant document is produced per style; crates/actions/tests/design_family.rs::redesign_styles_reach_the_redesign_phase does not exist."
+      ],
+      "existing_proof_paths": []
+    },
+    {
+      "id": "DSN.P3.3",
+      "title": "the hero animation reaches the design phase",
+      "disposition": "gap",
+      "missing": [
+        "No redesign_motion input or hero-animation choice on the design phase params; the produced specification cannot reference a selected motion asset.",
+        "crates/actions/tests/design_family.rs::redesign_motion_reaches_the_design_phase does not exist."
+      ],
+      "existing_proof_paths": [
+        {
+          "path": "crates/actions/tests/deck_animate_stage.rs",
+          "function": "an_animated_slide_stage_uses_the_animation_action",
+          "keys": ["M5A-DK-4.1"],
+          "proves": "decks.animate is registered and bound as the animate phase of web_design and web_design_v2 (deck animation, not a redesign_motion hero choice)"
+        }
+      ]
+    },
+    {
+      "id": "DSN.P3.4",
+      "title": "static, interactive, styled and hero-motion variants stay distinct",
+      "disposition": "gap",
+      "missing": [
+        "None of the static/interactive, redesign_styles or hero-motion selectors exist, so no variant documents are produced or kept distinct.",
+        "crates/actions/tests/design_family.rs::static_interactive_and_hero_motion does not exist."
+      ],
+      "existing_proof_paths": [
+        {
+          "path": "crates/actions/tests/media_runner_payload.rs",
+          "function": "render_html_declares_its_closed_output_set",
+          "keys": [],
+          "proves": "media.render_html's job payload declares its closed output set (render.pdf) — payload shape only, no variant execution (cited by issue #2120 Verify line)"
+        }
+      ]
+    }
+  ]
+}
