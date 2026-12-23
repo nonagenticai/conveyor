@@ -29,14 +29,26 @@ chk "the surfaces job is path-gated on surfaces_needed" \
 chk "the workflow calls the surfaces list" "$(grep -cF 'scripts/ci/design-pack.sh --surfaces' "$wf" 2>/dev/null || true)" "1"
 chk "no design-pack job reads the shared mutable staging branch (#3463)" \
   "$(grep -cF 'PACK_DATA_REF: refs/heads/design-pack-data' "$wf" 2>/dev/null || true)" "0"
-chk "design-precheck, design-data and design-surfaces run in pin mode (#3463)" \
-  "$(grep -cF 'PACK_DATA_PIN: "1"' "$wf" 2>/dev/null || true)" "3"
-# #3463: the PR/merge-queue data check validates the ledger against the database-derived bundle
+chk "design-precheck and design-pack-build run in pin mode (#3463)" \
+  "$(grep -cF 'PACK_DATA_PIN: "1"' "$wf" 2>/dev/null || true)" "2"
+# #3463: the PR/merge-queue check validates the ledger against the database-derived bundle
 # pinned to the PR base's immutable design-pack-data-at/<sha> tag (superseding #2414's shared
-# refs/heads/design-pack-data read).
+# refs/heads/design-pack-data read). Since #3332 the materialisation runs once in
+# design-pack-build; the data groups and surfaces consume its artifact with DESIGN_PACK_PREBUILT.
+build_job="$(awk '/^  design-pack-build:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
+chk "the build job exists and pins the database-derived bundle to the PR base (#3463)" \
+  "$(printf '%s\n' "$build_job" | grep -cF 'PACK_DATA_PIN: "1"' || true)" "1"
+chk "the build job builds the pack once via design-pack.sh's build_pack" \
+  "$(printf '%s\n' "$build_job" | grep -cF 'source scripts/ci/design-pack.sh; build_pack' || true)" "1"
+chk "the build job carries the same design_needed/merge_proven skip gate as design-data" \
+  "$( [ "$(printf '%s\n' "$build_job" | grep -cF 'needs.classify.outputs.design_needed' || true)" -eq 1 ] && [ "$(printf '%s\n' "$build_job" | grep -cF 'needs.classify.outputs.merge_proven' || true)" -eq 1 ] && echo yes || echo no)" "yes"
+chk "the build job uploads the design-pack artifact once" \
+  "$(printf '%s\n' "$build_job" | grep -cF 'name: design-pack' || true)" "1"
+chk "design-data and design-surfaces consume the prebuilt pack (#3332)" \
+  "$( [ "$(grep -cF 'needs: [classify, design-pack-build]' "$wf" || true)" -eq 2 ] && [ "$(grep -cF 'DESIGN_PACK_PREBUILT: "1"' "$wf" || true)" -eq 2 ] && [ "$(grep -cF 'name: design-pack' "$wf" || true)" -eq 3 ] && echo yes || echo no)" "yes"
 data_step="$(awk '/- name: the pack.s data and claims/{f=1} f{print} /run: bash scripts\/ci\/design-pack.sh --data/{f=0}' "$wf")"
-chk "the data step pins the database-derived bundle to the PR base (#3463)" \
-  "$(printf '%s\n' "$data_step" | grep -cF 'PACK_DATA_PIN: "1"' || true)" "1"
+chk "the data step consumes the prebuilt pack instead of the pin-mode rebuild" \
+  "$(printf '%s\n' "$data_step" | grep -cF 'DESIGN_PACK_PREBUILT: "1"' || true)" "1"
 # The one-source rule: a command literal in an executed step is the drift that reds the queue.
 # Comment lines are exempt — the workflow's own notes may name a check without running it.
 chk "no data command is copied into the workflow" \

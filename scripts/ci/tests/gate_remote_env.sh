@@ -238,27 +238,24 @@ fi
 if want GATEFIX.4.3; then
 pre43="$fail"
 # ── 5. the gate-remote-runner.sh RustFS S3 block, driven with fake docker/curl ───────────────
-# The block is extracted from the edited runner so the test exercises the real code; because the
-# test host may already have a service on 127.0.0.1:9000 (Docker Desktop does), the block's
-# port literal 9000 is mapped to a free loopback port in the extracted copy only.
+# The block is extracted from the edited runner so the test exercises the real code. It selects
+# a free loopback port and a unique container name (gate-rustfs-$$) instead of assuming the
+# fixed 127.0.0.1:9000, so the test reads the chosen port back from the exported endpoint.
 s3block="$SB/s3block.sh"
 awk '/^# Optional S3 \(RustFS\)/{f=1} f && /^LOG="\$LOG_DIR/{exit} f{print}' \
   "$TOP/scripts/ci/gate-remote-runner.sh" > "$s3block"
-if [ ! -s "$s3block" ] || ! grep -Fq 'docker run -d --rm --name ci-rustfs' "$s3block"; then
+if [ ! -s "$s3block" ] || ! grep -Fq 'docker run -d --rm --name "$s3_name"' "$s3block"; then
   bad "S3 block not found in scripts/ci/gate-remote-runner.sh"
 else
   PY3=""
   for c in "$(command -v python3 2>/dev/null || true)" \
            /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
     [ -n "$c" ] || continue
-    if "$c" -c 'import base64' >/dev/null 2>&1; then PY3="$c"; break; fi
+    if "$c" -c 'import socket' >/dev/null 2>&1; then PY3="$c"; break; fi
   done
   if [ -z "$PY3" ]; then
     bad "no working python3 to drive the S3 block"
   else
-    S3PORT="$("$PY3" -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
-    [ -n "$S3PORT" ] && [ "$S3PORT" -ne 8000 ] || bad "could not pick a free S3 test port"
-    sed "s/9000/$S3PORT/g" "$s3block" > "$SB/s3block-port.sh"
     S3BIN="$SB/s3bin"
     mkdir -p "$S3BIN"
     cat > "$S3BIN/docker" <<EOF
@@ -290,53 +287,75 @@ printf 'BUCKET=%s\n' "${CONVEYOR_S3_BUCKET:-}"
 printf 'CONTAINER=%s\n' "${GATE_S3_CONTAINER:-}"
 EOF
 
-    # 5a. Docker present: RustFS starts on http://127.0.0.1:<port>, bucket is created, env exported.
+    # 5a. Docker present: RustFS starts on a free loopback port, bucket is created, env exported.
     : > "$SB/s3-docker.log"; : > "$SB/s3-curl.log"
     rc=0
-    out="$(env PATH="$S3BIN:$PATH" PYTHON3="$PY3" bash "$SB/s3probe.sh" "$SB/s3block-port.sh" 2>&1)" || rc=$?
+    out="$(env -u GATE_DIR -u CONVEYOR_S3_ENDPOINT PATH="$S3BIN:$PATH" PYTHON3="$PY3" \
+      bash "$SB/s3probe.sh" "$s3block" 2>&1)" || rc=$?
+    endpoint="$(field ENDPOINT "$out")"
+    s3port="${endpoint##*:}"
+    container="$(field CONTAINER "$out")"
+    case "$endpoint" in
+      http://127.0.0.1:[0-9]*) ;;
+      *) bad "CONVEYOR_S3_ENDPOINT is not a loopback endpoint: '$endpoint'" ;;
+    esac
+    case "$s3port" in
+      ''|*[!0-9]*) bad "S3 endpoint has no numeric port: '$endpoint'" ;;
+      *)
+        if [ "$s3port" -ne 9000 ] && [ "$s3port" -ne 8000 ]; then
+          ok "the S3 block selects a free loopback port (not 9000): $s3port"
+        else
+          bad "the S3 block must not use fixed port $s3port"
+        fi
+        ;;
+    esac
+    case "$container" in
+      gate-rustfs-*) ok "the RustFS container uses the unique name $container" ;;
+      *) bad "GATE_S3_CONTAINER is not gate-rustfs-*: '$container'" ;;
+    esac
     if [ "$rc" -eq 0 ] \
-       && printf '%s\n' "$out" | grep -qF "gate-remote: S3 ready at http://127.0.0.1:$S3PORT (RustFS rustfs-fixture)"; then
+       && printf '%s\n' "$out" | grep -qF "gate-remote: S3 ready at $endpoint (RustFS $container)"; then
       ok "the S3 block starts RustFS and prints the S3 ready line"
     else
       bad "S3 block success path rc=$rc out=$(printf '%s' "$out" | tr '\n' ' ')"
     fi
-    expect_eq "CONVEYOR_S3_ENDPOINT exported" "$(field ENDPOINT "$out")" "http://127.0.0.1:$S3PORT"
+    expect_eq "CONVEYOR_S3_ENDPOINT exported" "$endpoint" "http://127.0.0.1:$s3port"
     expect_eq "CONVEYOR_S3_ACCESS_KEY exported" "$(field AK "$out")" "conveyor"
     expect_eq "CONVEYOR_S3_SECRET_KEY exported" "$(field SK "$out")" "conveyor-dev-secret"
     expect_eq "CONVEYOR_S3_BUCKET exported" "$(field BUCKET "$out")" "conveyor-documents"
-    expect_eq "GATE_S3_CONTAINER recorded for cleanup" "$(field CONTAINER "$out")" "rustfs-fixture"
     dock="$(cat "$SB/s3-docker.log" 2>/dev/null || true)"
-    if printf '%s\n' "$dock" | grep -F -- "run -d --rm --name ci-rustfs" | head -1 \
-         | grep -qF "RUSTFS_ACCESS_KEY=conveyor" \
-       && printf '%s\n' "$dock" | grep -F -- "run -d --rm --name ci-rustfs" | head -1 \
-         | grep -qF "RUSTFS_SECRET_KEY=conveyor-dev-secret" \
-       && printf '%s\n' "$dock" | grep -F -- "run -d --rm --name ci-rustfs" | head -1 \
-         | grep -qF "RUSTFS_SSE_S3_MASTER_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" \
-       && printf '%s\n' "$dock" | grep -F -- "run -d --rm --name ci-rustfs" | head -1 \
-         | grep -qF -- "-p 127.0.0.1:$S3PORT:$S3PORT" \
-       && printf '%s\n' "$dock" | grep -F -- "run -d --rm --name ci-rustfs" | head -1 \
-         | grep -qF "mirror.gcr.io/rustfs/rustfs:1.1.0"; then
-      ok "docker run carries the RustFS image, SSE key, credentials and loopback port bind"
+    RUNLINE="$(printf '%s\n' "$dock" | grep -F -- "run -d --rm --name $container" | head -1)"
+    if [ -n "$container" ] && printf '%s\n' "$RUNLINE" | grep -qF "RUSTFS_ACCESS_KEY=conveyor" \
+       && printf '%s\n' "$RUNLINE" | grep -qF "RUSTFS_SECRET_KEY=conveyor-dev-secret" \
+       && printf '%s\n' "$RUNLINE" | grep -qF "RUSTFS_SSE_S3_MASTER_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" \
+       && printf '%s\n' "$RUNLINE" | grep -qF -- "-p 127.0.0.1:$s3port:9000" \
+       && printf '%s\n' "$RUNLINE" | grep -qF "mirror.gcr.io/rustfs/rustfs:1.1.0"; then
+      ok "docker run carries the RustFS image, SSE key, credentials and free-port loopback bind"
     else
-      bad "docker run args wrong: $dock"
+      bad "docker run args wrong: $RUNLINE"
     fi
     printf '%s\n' "$dock" \
-      | grep -qF "exec rustfs-fixture rc alias set ci-proof http://127.0.0.1:$S3PORT conveyor conveyor-dev-secret" \
-      && ok "rc alias ci-proof points at the S3 endpoint" \
+      | grep -qF "exec $container rc alias set ci-proof http://127.0.0.1:9000 conveyor conveyor-dev-secret" \
+      && ok "rc alias ci-proof points at the container's internal S3 endpoint" \
       || bad "rc alias setup was not invoked: $dock"
     printf '%s\n' "$dock" \
-      | grep -qF "exec rustfs-fixture rc bucket create ci-proof/conveyor-documents" \
+      | grep -qF "exec $container rc bucket create ci-proof/conveyor-documents" \
       && ok "bucket conveyor-documents is created" \
       || bad "bucket creation was not invoked: $dock"
-    grep -qF "http://127.0.0.1:$S3PORT/health" "$SB/s3-curl.log" \
+    grep -qF "http://127.0.0.1:$s3port/health" "$SB/s3-curl.log" \
       && ok "curl probes the RustFS health endpoint" \
       || bad "curl health probe missing: $(cat "$SB/s3-curl.log" 2>/dev/null || true)"
+    if grep -Fq '/dev/tcp/127.0.0.1/9000' "$s3block" || grep -Fq -- '--name ci-rustfs' "$s3block"; then
+      bad "S3 block still uses the fixed 127.0.0.1:9000 / ci-rustfs probe"
+    else
+      ok "S3 block carries neither the fixed 9000 probe nor the fixed ci-rustfs name"
+    fi
 
     # 5b. A failure to start RustFS prints a message and the gate continues without S3.
     : > "$SB/s3-docker.log"; : > "$SB/s3-curl.log"
     rc=0
-    out="$(env PATH="$S3BIN:$PATH" PYTHON3="$PY3" FAKE_DOCKER_FAIL=1 \
-      bash "$SB/s3probe.sh" "$SB/s3block-port.sh" 2>&1)" || rc=$?
+    out="$(env -u GATE_DIR -u CONVEYOR_S3_ENDPOINT PATH="$S3BIN:$PATH" PYTHON3="$PY3" FAKE_DOCKER_FAIL=1 \
+      bash "$SB/s3probe.sh" "$s3block" 2>&1)" || rc=$?
     if [ "$rc" -eq 0 ] \
        && printf '%s\n' "$out" | grep -qF "gate-remote: S3 unavailable: could not start RustFS container; continuing without S3"; then
       ok "a failed RustFS start prints the unavailable message and continues"
@@ -351,7 +370,7 @@ EOF
   fi
 fi
 if [ "$fail" = "$pre43" ] && [ "$shared_fail" = 0 ]; then
-  echo "ok: GATEFIX.4.3 a remote gate provisions RustFS S3 for the S3 wire tests: it starts RustFS on 127.0.0.1:9000, creates bucket conveyor-documents and exports CONVEYOR_S3_*; a failure to start prints a message and the gate continues without S3"
+  echo "ok: GATEFIX.4.3 a remote gate provisions RustFS S3 for the S3 wire tests: it starts RustFS on a free loopback port with a unique gate-rustfs-* container, creates bucket conveyor-documents and exports CONVEYOR_S3_*; a failure to start prints a message and the gate continues without S3"
 else
   echo "FAIL: GATEFIX.4.3 the gate-remote-runner.sh RustFS S3 block does not match the scenario"
 fi

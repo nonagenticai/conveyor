@@ -21,6 +21,11 @@ Usage:
 
 `--check` is the CI gate: pandoc is not needed there, the committed pages and the index
 are compared against the sources.
+
+Pandoc runs for independent documents in parallel (`BUILD_DOCS_JOBS` overrides the worker
+count; default `min(8, cpu_count)`). Pages are still assembled, link-rewritten, asset-copied
+and written serially in source order, so output bytes and the first raised error are
+identical to a serial render.
 """
 
 from __future__ import annotations
@@ -28,12 +33,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import posixpath
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from collections import deque
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -182,48 +190,94 @@ def rewrite_links(
     return HREF.sub(replace, html)
 
 
+def worker_count() -> int:
+    """Parallel pandoc workers: `BUILD_DOCS_JOBS` if set, else min(8, cpu_count) (4 fallback)."""
+    configured = os.environ.get("BUILD_DOCS_JOBS", "").strip()
+    if not configured:
+        return min(8, os.cpu_count() or 4)
+    try:
+        workers = int(configured)
+    except ValueError:
+        workers = 0
+    if workers < 1:
+        raise SystemExit(
+            f"build-docs: BUILD_DOCS_JOBS must be a positive integer (got {configured!r})"
+        )
+    return workers
+
+
+def render_fragment(pandoc: str, source: str) -> bytes:
+    """Render one document's fragment with pandoc. Touches no shared state, so it is thread-safe."""
+    # Pandoc renders the fragment only: the page chrome is the template, so link
+    # rewriting can never touch the pack's own asset/studio links.
+    return subprocess.run(
+        [
+            pandoc,
+            "--from=gfm",
+            "--to=html5",
+            "--wrap=none",
+            # `--syntax-highlighting` exists only after pandoc 3.7 (`--no-highlight` is the
+            # legacy spelling, byte-identical on 3.14 and accepted by the 3.7.0.2 that
+            # ubuntu-24.04 ships — measured in the #1215 CI run, exit 6).
+            "--no-highlight",
+            str(ROOT / source),
+        ],
+        check=True,
+        cwd=ROOT,
+        capture_output=True,
+    ).stdout
+
+
 def render(sources: list[str], published: dict[str, str], out: Path) -> list[str]:
     pandoc = shutil.which("pandoc")
     if not pandoc:
         raise SystemExit("build-docs: pandoc is not installed (needed to regenerate)")
     template = TEMPLATE.read_text(encoding="utf-8")
     errors: list[str] = []
-    for source in sources:
-        out_rel = published[source]
-        target = out / out_rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        depth = len(Path(out_rel).parts) - 1
-        # OUT is PACK/docs, so reaching the pack root always costs one extra level.
-        prefix = "../" * (depth + 1)
-        # Pandoc renders the fragment only: the page chrome is the template, so link
-        # rewriting can never touch the pack's own asset/studio links.
-        fragment = subprocess.run(
-            [
-                pandoc,
-                "--from=gfm",
-                "--to=html5",
-                "--wrap=none",
-                # `--syntax-highlighting` exists only after pandoc 3.7 (`--no-highlight` is the
-                # legacy spelling, byte-identical on 3.14 and accepted by the 3.7.0.2 that
-                # ubuntu-24.04 ships — measured in the #1215 CI run, exit 6).
-                "--no-highlight",
-                str(ROOT / source),
-            ],
-            check=True,
-            cwd=ROOT,
-            capture_output=True,
-        ).stdout.decode("utf-8")
-        fragment = rewrite_links(fragment, source, out_rel, published, errors, out)
-        fragment = redact(fragment)
-        page = (
-            template.replace("$title$", redact(title_of(source)))
-            .replace("$root$", prefix)
-            .replace("$source_url$", source_url_for(source))
-            .replace("$source$", source)
-            .replace("$body$", fragment)
-        )
-        target.write_text(page, encoding="utf-8")
-        print(f"  {source} -> docs/{out_rel}")
+    workers = worker_count()
+    # Bound the in-flight window so a slow first document cannot make every remaining
+    # fragment buffer in memory; results are consumed in source order below.
+    window = workers * 2
+    pending: deque[tuple[str, Future[bytes]]] = deque()
+    remaining = iter(sources)
+    pool = ThreadPoolExecutor(max_workers=workers)
+
+    def fill() -> None:
+        while len(pending) < window:
+            source = next(remaining, None)
+            if source is None:
+                return
+            pending.append((source, pool.submit(render_fragment, pandoc, source)))
+
+    try:
+        fill()
+        while pending:
+            source, future = pending.popleft()
+            # `.result()` re-raises the worker's exception (e.g. CalledProcessError) here, in
+            # source order, so the first failure is the same one a serial render would raise.
+            fragment = future.result().decode("utf-8")
+            out_rel = published[source]
+            target = out / out_rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            depth = len(Path(out_rel).parts) - 1
+            # OUT is PACK/docs, so reaching the pack root always costs one extra level.
+            prefix = "../" * (depth + 1)
+            # rewrite_links records unresolved links in `errors` and copies referenced assets;
+            # both are shared state, so they run on this thread in source order, never in workers.
+            fragment = rewrite_links(fragment, source, out_rel, published, errors, out)
+            fragment = redact(fragment)
+            page = (
+                template.replace("$title$", redact(title_of(source)))
+                .replace("$root$", prefix)
+                .replace("$source_url$", source_url_for(source))
+                .replace("$source$", source)
+                .replace("$body$", fragment)
+            )
+            target.write_text(page, encoding="utf-8")
+            print(f"  {source} -> docs/{out_rel}")
+            fill()
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
     return errors
 
 

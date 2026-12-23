@@ -562,6 +562,15 @@ jobs:
       - name: CI wiring fixtures
         run: bash scripts/ci/tests/ci_wiring.sh
 
+      # #3332: the design-pack build-once, nextest artifact and proof rust-cache wiring.
+      - name: CI public efficiency wiring fixtures
+        run: bash scripts/ci/tests/ci_public_efficiency_wiring.sh
+
+      # #3332: the measured CI waste fixes (preflight lint-only, parallel disk reclaim, head
+      # freshness and registry exemptions, walk path scope, nextest slow-timeout).
+      - name: CI waste guard fixtures
+        run: bash scripts/ci/tests/ci_waste_guards.sh
+
       # The aggregate that names every failing gate from the per-gate ci-report.json (#2470 P3).
       # Offline and seconds; it gates the reader, the producer wiring lands once the package is on
       # main, and `checks` runs the same reader over the declared artifacts.
@@ -1194,14 +1203,89 @@ jobs:
           PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
         run: bash scripts/ci/design-pack.sh --precheck
 
+  # THE PACK BUILD (#3332). A code PR used to rebuild the source-derived design pack four
+  # times: the 3 `design-data` matrix groups each called `design-pack.sh --data-part` ->
+  # `build_pack`, and `design-surfaces` called `build_pack` again, with pandoc installed in
+  # every job. Build the pack ONCE here and hand the materialised tree to the four consumers as
+  # an artifact; they unpack it and run with DESIGN_PACK_PREBUILT=1 so `build_pack` returns
+  # immediately (design-pack.sh's documented prebuilt path).
+  #
+  # Cost call (measured 2026-12-23 on main): the materialised pack is ~373 MB uncompressed
+  # (`du`: docs/design/data 110 MB + docs/design/docs 263 MB). `tar -czf` (gzip default level 6)
+  # compresses the JSON/HTML heavily; assumed compressed artifact ~50-100 MB. Cost after this
+  # change: 1 upload + 4 downloads (3 design-data groups + design-surfaces) against 4
+  # independent fetches + source-derived rebuilds (~2m15s each) + 4 pandoc installs, and the
+  # rebuild is paid once. Assumption: the compressed transfer is cheaper than the 3 avoided
+  # rebuilds; if a measured transfer proves slower, raise the gzip level or narrow the archived
+  # paths before reverting to per-job builds.
+  design-pack-build:
+    needs: classify
+    # Identical skip/classify gate to design-data: a design input changed, or a push to main
+    # (the image bakes the pack), and never on a merge-proven push. surfaces_needed is a subset
+    # of design_needed (classify_paths.py), so a skipped build skips every consumer.
+    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # #3463: the pin resolver walks the base commit's first-parent history to its
+          # design-pack-data-at/<sha> tag; a depth-1 clone has neither the base commit nor its
+          # ancestors.
+          fetch-depth: 0
+      - name: pandoc (the pages are rendered from source)
+        run: bash scripts/ci/install-tool.sh pandoc
+      - name: build the design pack once (pinned snapshot + source-derived half)
+        env:
+          # #3463: pin the database-derived bundle to the PR base's immutable tag, the same
+          # materialisation the consumers used to repeat.
+          PACK_DATA_PIN: "1"
+          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          # ONE SOURCE: build_pack() is design-pack.sh's own materialisation (fetch + pin
+          # install + build-design-pack); library-only sourcing defines it without a mode.
+          DESIGN_PACK_LIB_ONLY=1 bash -c 'source scripts/ci/design-pack.sh; build_pack'
+      - name: archive the built pack for the parallel consumers
+        run: |
+          set -euo pipefail
+          paths=(docs/design/data docs/design/docs)
+          for f in \
+            docs/plans/asset-authoring.md \
+            docs/design/output-retrofit-analysis.html \
+            docs/evidence/conformance-gap-register.json \
+            docs/evidence/conformance-gap-register.md \
+            docs/evidence/rework-register.json \
+            docs/evidence/standards-findings.json \
+            docs/evidence/v2-coverage.json \
+            docs/evidence/v2-coverage.md; do
+            if [ -e "$f" ]; then paths+=("$f"); fi
+          done
+          tar -czf "$RUNNER_TEMP/design-pack.tar.gz" "${paths[@]}"
+          du -h "$RUNNER_TEMP/design-pack.tar.gz"
+      - name: upload the prebuilt design pack
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: design-pack
+          path: ${{ runner.temp }}/design-pack.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
   # PARALLEL DESIGN PACK (#latency). The required context is still the single `design-pack`
-  # job below, but it now aggregates three sub-jobs: `design-data` (the DATA list partitioned
-  # into three balanced matrix groups, each with its own checkout and RUNNER_TEMP), and
-  # `design-surfaces` (the browser SURFACES list, path-gated independently to docs/design docs
-  # and surface sources). Every DATA check and every SURFACES check still runs where it ran
+  # job below, but it aggregates the sub-jobs: `design-pack-build` materialises the pack once
+  # (uploaded as the `design-pack` artifact), `design-data` runs the DATA list partitioned into
+  # three balanced matrix groups, each with its own checkout and RUNNER_TEMP, and
+  # `design-surfaces` runs the browser SURFACES list, path-gated independently to docs/design
+  # docs and surface sources. Every DATA check and every SURFACES check still runs where it ran
   # before; `design-precheck` still gates the shards on the fast subset.
   design-data:
-    needs: classify
+    needs: [classify, design-pack-build]
     if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -1220,13 +1304,18 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # The pack is a build output (#1215): the pages are rendered from source, so pandoc is a
-      # gate dependency. It is a pinned, sha256-verified upstream release asset (conveyor#2101),
-      # not a distro package: on 2026-12-10 a mirror without pandoc turned the merge queue's only
-      # test job red (run 48557610691, `E: Unable to locate package pandoc`). The installer is
-      # idempotent, so the old `command -v` guard is now its own first branch.
-      - name: pandoc (the pages are rendered from source)
-        run: bash scripts/ci/install-tool.sh pandoc
+      # #3332: the pack is built once in design-pack-build (which owns the pinned pandoc and
+      # the #3463 base-pinned snapshot materialisation) and handed over as the `design-pack`
+      # artifact. DESIGN_PACK_PREBUILT=1 stops design-pack.sh's build_pack from rebuilding it.
+      - name: download the prebuilt design pack (built once by design-pack-build)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: design-pack
+          path: ${{ runner.temp }}
+      - name: unpack the prebuilt design pack
+        run: |
+          set -euo pipefail
+          tar -xzf "$RUNNER_TEMP/design-pack.tar.gz" -C "$GITHUB_WORKSPACE"
       # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
       # scripts/ci/gate.sh and scripts/ci/gate-affected.sh run, so a check added there runs
       # locally and in CI; a check typed into a workflow is drift (measured 2026-11-30:
@@ -1234,11 +1323,15 @@ jobs:
       - name: the pack's data and claims (group ${{ matrix.group }})
         env:
           GROUP: ${{ matrix.group }}
-          # #3463: validate against the database-derived bundle pinned at the PR base's
-          # immutable design-pack-data-at/<sha> tag (superseding the #2414 shared refs/heads
-          # read), so another session's publish cannot change what this group sees.
-          PACK_DATA_PIN: "1"
-          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
+          # #3332: closure checks exempt the automated issue-registry refresh PR by its head
+          # ref prefix (automation/issue-registry-*); on merge_group the synthetic ref carries
+          # only pr-<n>, so the helper asks the read-only pulls API with this token.
+          GH_TOKEN: ${{ github.token }}
+          MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          # #3332: the materialised pack (database-derived bundle pinned at the PR base plus the
+          # source-derived half) was built once by design-pack-build and unpacked above; the
+          # prebuilt flag makes build_pack a no-op (no fetch, no pin install, no rebuild).
+          DESIGN_PACK_PREBUILT: "1"
           # #1675: report every failing gate, not only the first, so one PR-time run names all
           # of them. The publish and local gates keep the fail-fast default.
           DESIGN_PACK_REPORT_ALL: "1"
@@ -1264,7 +1357,7 @@ jobs:
           echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
 
   design-surfaces:
-    needs: classify
+    needs: [classify, design-pack-build]
     # Path-gated independently to docs/design docs and surface sources (`surfaces_needed`):
     # a data-only/claims/decisions/seed change runs the data groups and skips the browser
     # surfaces. On main it still runs when surfaces are touched; a proven push skips it.
@@ -1309,8 +1402,17 @@ jobs:
           mkdir -p "$HOME/apt-archives/partial"
           npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
-      - name: pandoc (the pages are rendered from source)
-        run: bash scripts/ci/install-tool.sh pandoc
+      # #3332: the pack is built once in design-pack-build (pinned pandoc and the #3463
+      # base-pinned snapshot live there); this job unpacks the same artifact the data groups use.
+      - name: download the prebuilt design pack (built once by design-pack-build)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: design-pack
+          path: ${{ runner.temp }}
+      - name: unpack the prebuilt design pack
+        run: |
+          set -euo pipefail
+          tar -xzf "$RUNNER_TEMP/design-pack.tar.gz" -C "$GITHUB_WORKSPACE"
       - name: the pack's surfaces
         # #2344's process-group trap reaps a leaked child, but cannot fire while the worker is
         # blocked: on run 48936495079 this step never returned (28m35s, completed_at null, no
@@ -1318,11 +1420,10 @@ jobs:
         # the inner `timeout` fails visibly at 13 min and this cap is the backstop above it.
         timeout-minutes: 25
         env:
-          # The surfaces job materialises the pack itself (its own workspace): fetch + the
-          # base-pinned bundle install + build, then the browser checkers run against the pack.
-          # #3463: pinned to the PR base's immutable tag, never the shared staging branch.
-          PACK_DATA_PIN: "1"
-          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
+          # #3332: the materialised pack (base-pinned database-derived bundle + source-derived
+          # half) was built once by design-pack-build and unpacked above; the prebuilt flag makes
+          # build_pack a no-op (no fetch, no pin install, no rebuild, no pandoc).
+          DESIGN_PACK_PREBUILT: "1"
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
           # #2378: Playwright creates its browser profile under os.tmpdir(), so pointing TMPDIR at
@@ -1441,12 +1542,47 @@ jobs:
         run: |
           set -euo pipefail
           df -h /
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+          # #3332: this step ran serially on every job (~173 s x 542 jobs/day). Skip when
+          # the runner already has enough free space, skip paths that are already absent,
+          # and remove the independent paths in parallel instead of one long rm + docker prune.
+          # The cargo cache (~/.cargo / $CARGO_HOME) is never in this list: the build depends on it.
+          free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+          min_free_kb=$((40 * 1024 * 1024))
+          if [ "${free_kb:-0}" -ge "$min_free_kb" ]; then
+            echo "reclaim: ${free_kb} KiB free on / >= ${min_free_kb} KiB; skipping toolchain removal"
+            df -h /
+            exit 0
+          fi
+          paths=(/usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
             /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
             /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
             /usr/local/lib/node_modules /usr/share/az_* /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL
-          docker image prune -af || true
+            /opt/hostedtoolcache/CodeQL)
+          present=()
+          for path in "${paths[@]}"; do
+            if compgen -G "$path" >/dev/null; then
+              while IFS= read -r hit; do present+=("$hit"); done < <(compgen -G "$path")
+            fi
+          done
+          if [ "${#present[@]}" -eq 0 ]; then
+            echo "reclaim: toolchain paths are already absent; nothing to remove"
+            df -h /
+            exit 0
+          fi
+          pids=()
+          for path in "${present[@]}"; do
+            sudo rm -rf -- "$path" &
+            pids+=("$!")
+          done
+          docker image prune -af >/dev/null 2>&1 &
+          pids+=("$!")
+          rc=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || rc=1
+          done
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::reclaim: one or more cleanups failed (best effort)"
+          fi
           df -h /
 
       # Same-repo pull requests may save their own rust-cache under a PR-scoped key
@@ -1480,10 +1616,11 @@ jobs:
       - name: cargo nextest archive --locked (0.9.150 pinned, sha256-verified)
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
+          nextest_tgz="$RUNNER_TEMP/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$nextest_tgz" \
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
-          echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
+          echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $nextest_tgz" | sha256sum -c -
+          tar -xzf "$nextest_tgz" -C "$RUNNER_TEMP" cargo-nextest
           # One workspace compile; the archive is the only build artifact handed to the shards.
           "$RUNNER_TEMP/cargo-nextest" nextest archive --locked --profile ci \
             --archive-file nextest-archive.tar.zst
@@ -1493,6 +1630,17 @@ jobs:
         with:
           name: nextest-archive
           path: nextest-archive.tar.zst
+          if-no-files-found: error
+          retention-days: 1
+
+      # #3332: the pinned cargo-nextest tarball is downloaded and sha256-verified ONCE here; the
+      # eight shards download this artifact instead of fetching the upstream release again (was
+      # 9 external downloads per run). The shards re-verify the same sha256 before extracting.
+      - name: upload the pinned cargo-nextest tarball for the shards
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nextest-bin
+          path: ${{ runner.temp }}/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz
           if-no-files-found: error
           retention-days: 1
 
@@ -1630,12 +1778,47 @@ jobs:
         run: |
           set -euo pipefail
           df -h /
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+          # #3332: this step ran serially on every job (~173 s x 542 jobs/day). Skip when
+          # the runner already has enough free space, skip paths that are already absent,
+          # and remove the independent paths in parallel instead of one long rm + docker prune.
+          # The cargo cache (~/.cargo / $CARGO_HOME) is never in this list: the build depends on it.
+          free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+          min_free_kb=$((40 * 1024 * 1024))
+          if [ "${free_kb:-0}" -ge "$min_free_kb" ]; then
+            echo "reclaim: ${free_kb} KiB free on / >= ${min_free_kb} KiB; skipping toolchain removal"
+            df -h /
+            exit 0
+          fi
+          paths=(/usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
             /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
             /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
             /usr/local/lib/node_modules /usr/share/az_* /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL
-          docker image prune -af || true
+            /opt/hostedtoolcache/CodeQL)
+          present=()
+          for path in "${paths[@]}"; do
+            if compgen -G "$path" >/dev/null; then
+              while IFS= read -r hit; do present+=("$hit"); done < <(compgen -G "$path")
+            fi
+          done
+          if [ "${#present[@]}" -eq 0 ]; then
+            echo "reclaim: toolchain paths are already absent; nothing to remove"
+            df -h /
+            exit 0
+          fi
+          pids=()
+          for path in "${present[@]}"; do
+            sudo rm -rf -- "$path" &
+            pids+=("$!")
+          done
+          docker image prune -af >/dev/null 2>&1 &
+          pids+=("$!")
+          rc=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || rc=1
+          done
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::reclaim: one or more cleanups failed (best effort)"
+          fi
           df -h /
 
       # #2935 DI-4.2 / #2961 RUP-SHORTCUT.8: the real media fixtures compose through
@@ -1658,6 +1841,14 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: nextest-archive
+          path: ${{ runner.temp }}
+
+      # #3332: the pinned cargo-nextest tarball was fetched and sha256-verified once by
+      # checks-build; every shard downloads that artifact instead of the upstream release.
+      - name: download the pinned cargo-nextest tarball (verified once in checks-build)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nextest-bin
           path: ${{ runner.temp }}
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
@@ -1777,10 +1968,11 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
-            "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
-          echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
+          # #3332: the tarball arrives from checks-build's `nextest-bin` artifact; verify the
+          # pinned sha256 before extracting (the same checksum the archive build verified).
+          nextest_tgz="$RUNNER_TEMP/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
+          echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $nextest_tgz" | sha256sum -c -
+          tar -xzf "$nextest_tgz" -C "$RUNNER_TEMP" cargo-nextest
           # #1893: run this shard's test-case partition of the archive built once by checks-build.
           # Nothing here compiles the workspace; `--no-tests=fail` keeps an empty partition red,
           # `--workspace-remap` points the archived tests at this checkout, and `--extract-to`
@@ -1889,12 +2081,49 @@ jobs:
       - name: reclaim the runner disk (toolchains this job does not use)
         run: |
           set -euo pipefail
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+          df -h /
+          # #3332: this step ran serially on every job (~173 s x 542 jobs/day). Skip when
+          # the runner already has enough free space, skip paths that are already absent,
+          # and remove the independent paths in parallel instead of one long rm + docker prune.
+          # The cargo cache (~/.cargo / $CARGO_HOME) is never in this list: the build depends on it.
+          free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+          min_free_kb=$((40 * 1024 * 1024))
+          if [ "${free_kb:-0}" -ge "$min_free_kb" ]; then
+            echo "reclaim: ${free_kb} KiB free on / >= ${min_free_kb} KiB; skipping toolchain removal"
+            df -h /
+            exit 0
+          fi
+          paths=(/usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
             /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
             /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
             /usr/local/lib/node_modules /opt/google /usr/share/az_* /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL
-          docker image prune -af || true
+            /opt/hostedtoolcache/CodeQL)
+          present=()
+          for path in "${paths[@]}"; do
+            if compgen -G "$path" >/dev/null; then
+              while IFS= read -r hit; do present+=("$hit"); done < <(compgen -G "$path")
+            fi
+          done
+          if [ "${#present[@]}" -eq 0 ]; then
+            echo "reclaim: toolchain paths are already absent; nothing to remove"
+            df -h /
+            exit 0
+          fi
+          pids=()
+          for path in "${present[@]}"; do
+            sudo rm -rf -- "$path" &
+            pids+=("$!")
+          done
+          docker image prune -af >/dev/null 2>&1 &
+          pids+=("$!")
+          rc=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || rc=1
+          done
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::reclaim: one or more cleanups failed (best effort)"
+          fi
+          df -h /
       # Same-repo pull requests may save their own rust-cache under a PR-scoped key
       # (`shared-key: checks-pr-<n>`). Forks never save (a fork head cannot write the base
       # repository cache), and the main/merge-group entry written by the `shared-key: checks`
@@ -1954,13 +2183,19 @@ jobs:
       - name: cargo test --doc
         run: cargo test --doc --locked
 
-  # THE WALK-GAME TOUCH JUNIT (`GEMBA-TOUCH.*`). The game's Playwright interaction specs are
-  # `test:web` scenarios, and scenario-attest reads the Playwright JUnit at this PR head. The
-  # service image builds the same release wasm (CR-WALK-005 flags); the full game suite stays in
-  # bevy.yml (dispatch/issue pushes), while this path-gated job runs only the tagged touch specs
+  # THE WALK-GAME TOUCH JUNIT (`GEMBA-TOUCH.*` and the building-map shell specs). The game's
+  # Playwright interaction specs are `test:web` scenarios, and scenario-attest reads the
+  # Playwright JUnit at this PR head. The service image builds the same release wasm
+  # (CR-WALK-005 flags); the full game suite stays in bevy.yml (dispatch/issue pushes), while
+  # this path-gated job runs only the tagged touch specs and the building-map shell tests
   # against the static game host and uploads `junit-touch` for the attestation. A non-game PR
   # skips it; a game PR that fails the build or a spec uploads no passing cases, so the
   # attestation refuses rather than skipping the scenarios.
+  # #3488/#3495: the map-landmark walk test ("the building map walks to the lift and the andon
+  # cord from its landmarks") carries no @verify tag, so `E2E_GREP: GEMBA-TOUCH` alone never ran
+  # it pre-merge; the grep also matches "the building map" (the map previews spec and the new
+  # landmark walk). The Campus guide heading is asserted inside `@verify=GEMBA-TOUCH.3`, which
+  # the GEMBA-TOUCH alternative already selects.
   walk-game-touch:
     needs: classify
     if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.outputs.game_touch == 'true' }}
@@ -2017,7 +2252,10 @@ jobs:
           PLAYWRIGHT_CHANNEL: chromium
           E2E_PROFILE: full
           E2E_PROJECT: interaction
-          E2E_GREP: GEMBA-TOUCH
+          # #3488/#3495: GEMBA-TOUCH covers the tagged touch/HUD specs (including the Campus
+          # guide heading assertion in GEMBA-TOUCH.3); the building-map alternative runs the
+          # untagged map shell specs (landmark walk and floor preview).
+          E2E_GREP: "GEMBA-TOUCH|the building map"
           E2E_TIMEOUT_SCALE: "20"
         run: |
           set -euo pipefail

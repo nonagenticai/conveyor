@@ -10,6 +10,10 @@
 #   (e) `nextest list` fails -> helper prints the list output and exits 1.
 #   (f) cargo-nextest 0.9.x single-document kebab-case list JSON (rust-suites / binary-id /
 #       testcases) drives the same partitioning.
+#   (g) several light binaries are split into K=4 weighted groups and heavy binaries get
+#       size-weighted partition counts (3/2/1).
+#   (h) measured runtime weights from shard_packages.py drive the heavy partition count and
+#       the greedy light-group balance.
 #
 # @verify=GATEFIX.2.1 — heavy nextest binaries are partitioned into bounded parallel shards
 # @verify=GATEFIX.2.2 — a per-attempt timeout is reported as TIMEOUT, not a test failure
@@ -108,6 +112,34 @@ if cmd == "list":
             },
         }
         sys.stdout.write(json.dumps(doc, separators=(",", ":")) + "\n")
+        sys.exit(0)
+    if mode in ("weighted", "measured"):
+        rows = []
+        if mode == "weighted":
+            rows += [
+                ("fake::heavy_big", 800),
+                ("fake::heavy_mid", 300),
+                ("fake::heavy_small", 201),
+            ]
+            for i in range(367):
+                rows.append(("fake::light_%03d" % (i + 1), 2 if i == 366 else 3))
+        else:
+            rows += [
+                ("conveyor-actions::agent_run_resolved", 600),
+                ("conveyor-inference-router::router", 1),
+                ("conveyor-media::media", 3),
+                ("conveyor-domain::dom", 2),
+                ("conveyor-actions::agent_run", 1),
+            ]
+        for bid, n in rows:
+            sys.stdout.write(json.dumps({
+                "type": "suite",
+                "binary_id": bid,
+                "kind": "test",
+                "binary": bid.split("::")[-1],
+                "test_count": n,
+                "tests": [],
+            }) + "\n")
         sys.exit(0)
 
     # NDJSON listing with binary_id/test_count (the shape named in #3332).
@@ -236,6 +268,86 @@ if [ "$rc" -ne 0 ]; then
 fi
 assert_split "case5 (document list)" "$log5" "$out5"
 echo "ok: single-document list JSON (rust-suites/binary-id/testcases) splits the same way"
+
+# ── (g) several light binaries split into 4 weighted groups; heavy partitions size-weighted ──
+log7="$tmp/case7.log"; : > "$log7"
+out7="$tmp/case7.out"
+rc=0
+FAKE_NEXTEST_LOG="$log7" FAKE_NEXTEST_MODE=weighted \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 2 --timeout 30 -- \
+  -p fake --no-tests=fail >"$out7" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then
+  cat "$out7"
+  fail "case7 (weighted): expected exit 0, got $rc"
+fi
+for k in 1 2 3; do
+  grep -F -q -- "-E binary_id(=fake::heavy_big) --partition count:$k/3" "$log7" \
+    || fail "case7: heavy_big partition $k/3 missing"
+done
+if grep -F -q -- "-E binary_id(=fake::heavy_big) --partition count:1/4" "$log7"; then
+  fail "case7: heavy_big was split 4 ways; expected 3 weighted partitions"
+fi
+for k in 1 2; do
+  grep -F -q -- "-E binary_id(=fake::heavy_mid) --partition count:$k/2" "$log7" \
+    || fail "case7: heavy_mid partition $k/2 missing"
+done
+grep -F -q -- "-E binary_id(=fake::heavy_small) --partition count:1/1" "$log7" \
+  || fail "case7: heavy_small should get one weighted partition (count:1/1)"
+light_lines="$(grep -c '^nextest run .*binary_id(=fake::light_' "$log7" || true)"
+[ "$light_lines" -eq 4 ] || fail "case7: expected 4 light group attempts, got $light_lines"
+light_ids="$(grep -o 'binary_id(=fake::light_[0-9]*' "$log7" || true)"
+light_total="$(printf '%s\n' "$light_ids" | grep -c 'binary_id' || true)"
+light_unique="$(printf '%s\n' "$light_ids" | sort -u | wc -l | tr -d ' ')"
+[ "$light_total" -eq 367 ] || fail "case7: light binaries appeared $light_total times across groups, expected 367 (each once)"
+[ "$light_unique" -eq 367 ] || fail "case7: expected 367 distinct light binaries, got $light_unique"
+while IFS= read -r ln; do
+  n="$(printf '%s' "$ln" | grep -o 'binary_id(=fake::light_[0-9]*' | wc -l | tr -d ' ')"
+  [ "$n" -ge 90 ] && [ "$n" -le 93 ] || fail "case7: light group unbalanced ($n binaries)"
+done < <(grep '^nextest run .*binary_id(=fake::light_' "$log7")
+for k in 1 2 3 4; do
+  grep -F -q "[partition light $k/4] PASS" "$out7" || fail "case7: missing [partition light $k/4] prefixed output"
+done
+echo "ok: several light binaries are split into 4 weighted groups and heavy partitions are size-weighted (3/2/1)"
+
+# ── (h) measured runtime weights from shard_packages.py drive partitions and light groups ────
+log8="$tmp/case8.log"; : > "$log8"
+out8="$tmp/case8.out"
+rc=0
+FAKE_NEXTEST_LOG="$log8" FAKE_NEXTEST_MODE=measured \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 1 --timeout 30 -- \
+  -p fake --no-tests=fail >"$out8" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then
+  cat "$out8"
+  fail "case8 (measured): expected exit 0, got $rc"
+fi
+grep -F -q -- "-E binary_id(=conveyor-actions::agent_run_resolved) --partition count:1/1" "$log8" \
+  || fail "case8: measured weight 72s vs light target 282.5s should give count:1/1 (test-count weighting gives 4)"
+if grep -F -q -- "-E binary_id(=conveyor-actions::agent_run_resolved) --partition count:1/4" "$log8"; then
+  fail "case8: test-count weighting was used instead of measured weights"
+fi
+router_line="$(grep -F -- 'binary_id(=conveyor-inference-router::router)' "$log8" || true)"
+[ -n "$router_line" ] || fail "case8: router light group missing"
+case "$router_line" in
+  *"binary_id(=conveyor-media::media)"*|*"binary_id(=conveyor-domain::dom)"*|*"binary_id(=conveyor-actions::agent_run)"*)
+    fail "case8: measured-weight greedy put router (339s) in a group with another binary" ;;
+esac
+other_line="$(grep -F -- 'binary_id(=conveyor-media::media)' "$log8" || true)"
+[ -n "$other_line" ] || fail "case8: media light group missing"
+case "$other_line" in
+  *"binary_id(=conveyor-inference-router::router)"*)
+    fail "case8: router shared a group with media" ;;
+esac
+for id in conveyor-media::media conveyor-domain::dom conveyor-actions::agent_run; do
+  case "$other_line" in
+    *"binary_id(=$id)"*) ;;
+    *) fail "case8: $id missing from the balanced light group" ;;
+  esac
+done
+grep -F -q "[partition light 1/2] PASS" "$out8" || fail "case8: missing [partition light 1/2] output"
+grep -F -q "[partition light 2/2] PASS" "$out8" || fail "case8: missing [partition light 2/2] output"
+grep -F -q "[partition 1/1] PASS" "$out8" || fail "case8: missing [partition 1/1] output"
+echo "ok: measured weights from shard_packages.py drive size-weighted heavy partitions and balanced light groups"
+
 echo "ok: GATEFIX.2.1 heavy nextest binaries are partitioned into bounded parallel shards; every selected test runs in one shard and the run exits 0"
 fi
 

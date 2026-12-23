@@ -55,6 +55,10 @@ printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/check-migration-ledger.py"
 printf 'process.exit(0);\n' > "$REPO/docs/design/scripts/check-docs.cjs"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/proof/collect_units.py"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/check-release-fetch.py"
+# check 1d (walk coverage) runs for crates/actions/ diffs; stub its two offline commands so a
+# test-only crates/actions/tests/ fixture reaches check 1c instead of failing on the stub tree.
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/build-walk-coverage.py"
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/walk-grounding-check.py"
 # check 5's DCO check (#2017): its own fixtures are `scripts/ci/tests/signoff.sh`, and the commits
 # below are synthetic. Stub both — this fixture proves the SELECTION, not the signature.
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/check-signoff.sh"
@@ -439,6 +443,31 @@ if grep -q 'check 2b:' "$SB/out.log"; then
   bad "gate-fail-fast a stale lock must not reach check 2b"
 else
   ok "gate-fail-fast a stale lock never reaches check 2b"
+fi
+
+# 3d2. a test-only diff inside a served-spec crate does not trigger check 1c (#3332): the
+# served-spec lock writer is never invoked (it fails in this fixture) and the skip line is
+# printed; real src changes above still run it.
+# @verify=gate-spec-test-only
+git -C "$REPO" checkout -q -b spec-test-only origin/main
+mkdir -p "$REPO/crates/actions/tests" "$REPO/crates/api/tests" "$REPO/crates/api/src/tests"
+printf '#[test] fn fixture() {}\n' > "$REPO/crates/actions/tests/fixture.rs"
+printf '#[test] fn fixture() {}\n' > "$REPO/crates/api/tests/fixture.rs"
+printf 'pub fn helper() {}\n' > "$REPO/crates/api/src/tests/helpers.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m spec-test-only
+if run_gate "demo-pkg"; then
+  ok "gate-spec-test-only a test-only served-spec diff passes the gate"
+else
+  bad "gate-spec-test-only a test-only served-spec diff must pass (see $SB/out.log)"; cat "$SB/out.log"
+fi
+grep -Fxq 'check 1c: skipped — the diff changes no served-spec source' "$SB/out.log" \
+  && ok "gate-spec-test-only check 1c skips a test-only served-spec diff" \
+  || bad "gate-spec-test-only check 1c must print the skip line for test-only files"
+if grep -q 'served-spec lock is STALE: fixture' "$SB/out.log"; then
+  bad "gate-spec-test-only the served-spec lock writer must not run for test-only files"
+else
+  ok "gate-spec-test-only the served-spec lock writer did not run for test-only files"
 fi
 
 # 3e. check 2 narrows a changed constant to the matched test target, not the closure: the

@@ -8,12 +8,18 @@
 #
 #   1. lists the selected tests once with `nextest list --message-format json` (run-only flags
 #      such as --no-tests are stripped: `nextest list` rejects them);
-#   2. splits every heavy binary — more than 200 tests, or any binary with >= N tests when the
-#      total exceeds 500 — into N `--partition count:k/N` attempts filtered by
-#      `-E 'binary_id(=...)'`; all light binaries run once together in one filtered attempt;
+#   2. classifies every heavy binary — more than 200 tests, or any binary with >= N tests when
+#      the total exceeds 500 — and splits it into p `--partition count:k/p` attempts (1 <= p <= N)
+#      filtered by `-E 'binary_id(=...)'`. p is weighted by the binary's measured runtime (or its
+#      test count when no measured weight exists) relative to the one-light-group target weight;
+#      all light binaries are assigned greedily to K groups (K = min(N, light binaries, jobs*2))
+#      balanced by the same weight, and each group runs as one `-E 'binary_id(=a) | ...'` attempt;
 #   3. runs at most --jobs attempts at a time, each under a per-attempt --timeout; on any test
 #      failure the remaining attempts are killed and the helper exits 1; on a timeout the child
 #      process group is killed and the helper exits 124 (not a test verdict).
+#
+# Weights: `shard_runtimes.json` beside this script when present, else MEASURED_PACKAGE_SECONDS
+# and CONVEYOR_ACTIONS_TARGET_SECONDS from `shard_packages.py` (read-only), else test counts.
 #
 # When the list is cheap (no binary is split) the original `nextest run <args>` is run unchanged.
 # Nothing is compiled here; nextest reuses the existing build.
@@ -94,6 +100,8 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/gate-nextest-split.XXXXXX")" || {
 if [ "$WORK" = "${WORK%/gate-nextest-split.*}" ] || [ -z "$WORK" ]; then
   echo "gate-nextest-split: mktemp returned an unexpected path: $WORK" >&2; exit 2
 fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Per-attempt timeout implementation: GNU coreutils timeout (Linux `timeout`, macOS `gtimeout`)
 # runs the command in its own process group and sends the configured signal to that group, so a
@@ -492,55 +500,270 @@ if [ "${#BIN_IDS[@]}" -eq 0 ] || [ "$TOTAL" -eq 0 ]; then
   exit $?
 fi
 
-# Decide split vs light. Heavy: > 200 tests, or when the total exceeds 500 any binary with at
-# least N tests (fewer than N tests would leave empty --no-tests=fail partitions).
-HEAVY_COUNT=0
-LIGHT_IDS=()
-LIGHT_PARTS=()
+# Decide split vs light and build the attempt plan in one Python pass (bash 3.2 has no
+# associative arrays or float arithmetic). Heavy: > 200 tests, or when the total exceeds 500
+# any binary with at least N tests (fewer than N tests would leave empty --no-tests=fail
+# partitions). Output is tab-separated lines:
+#   M  <heavy_count> <light_bin_count> <light_K> <light_groups>
+#   H  <binary_id> <partitions> <k> <filterset>
+#   L  <light_K> <k> <binary_ids space-separated> <filterset>
+: > "$WORK/bins.tsv"
 i=0
 while [ "$i" -lt "${#BIN_IDS[@]}" ]; do
-  c="${BIN_COUNTS[$i]}"
-  bid="${BIN_IDS[$i]}"
+  printf '%s\t%s\n' "${BIN_COUNTS[$i]}" "${BIN_IDS[$i]}" >> "$WORK/bins.tsv"
   i=$((i + 1))
-  [ "$c" -gt 0 ] || continue
-  split=0
-  if [ "$c" -gt 200 ] || [ "$TOTAL" -gt 500 ]; then
-    if [ "$c" -ge "$PARTITIONS" ]; then
-      split=1
-    fi
-  fi
-  if [ "$split" -eq 1 ]; then
-    HEAVY_COUNT=$((HEAVY_COUNT + 1))
-    bf="$(filterset_binary_id "$bid")"
-    combined="$(combine_filter "$bf")"
-    k=1
-    while [ "$k" -le "$PARTITIONS" ]; do
-      TASK_LABEL+=("$bid partition $k/$PARTITIONS")
-      TASK_PREFIX+=("[partition $k/$PARTITIONS]")
-      TASK_FILTER+=("$combined")
-      TASK_PARTITION+=("count:$k/$PARTITIONS")
-      k=$((k + 1))
-    done
-  else
-    LIGHT_IDS+=("$bid")
-    LIGHT_PARTS+=("$(filterset_binary_id "$bid")")
-  fi
 done
 
-if [ "${#LIGHT_PARTS[@]}" -gt 0 ]; then
-  light_filter=""
-  for p in "${LIGHT_PARTS[@]}"; do
-    if [ -z "$light_filter" ]; then
-      light_filter="$p"
-    else
-      light_filter="$light_filter + $p"
-    fi
-  done
-  TASK_LABEL+=("light binaries: ${LIGHT_IDS[*]}")
-  TASK_PREFIX+=("[partition light]")
-  TASK_FILTER+=("$(combine_filter "$light_filter")")
-  TASK_PARTITION+=("")
+cat > "$WORK/plan.py" <<'PY'
+import ast
+import json
+import os
+import re
+import sys
+
+partitions = int(sys.argv[1])
+jobs = int(sys.argv[2])
+script_dir = sys.argv[3]
+
+bins = []
+for line in sys.stdin.read().splitlines():
+    if not line:
+        continue
+    parts = line.split("\t", 1)
+    if len(parts) != 2:
+        continue
+    try:
+        count = int(parts[0])
+    except ValueError:
+        continue
+    if count > 0:
+        bins.append((parts[1], count))
+
+
+def nummap(obj):
+    return {
+        str(k): int(v)
+        for k, v in obj.items()
+        if isinstance(v, (int, float)) and not isinstance(v, bool)
+    }
+
+
+def load_weights():
+    packages = {}
+    targets = {}
+    json_path = os.path.join(script_dir, "shard_runtimes.json")
+    py_path = os.path.join(script_dir, "shard_packages.py")
+    if os.path.isfile(json_path):
+        try:
+            with open(json_path, "r", encoding="utf-8", errors="replace") as fh:
+                obj = json.load(fh)
+            if isinstance(obj, dict):
+                for key in ("packages", "package_seconds", "package_weights", "package_runtimes", "weights"):
+                    if isinstance(obj.get(key), dict):
+                        packages.update(nummap(obj[key]))
+                for key in ("targets", "target_seconds", "target_weights", "target_runtimes"):
+                    if isinstance(obj.get(key), dict):
+                        targets.update(nummap(obj[key]))
+                packages.update(nummap(obj))
+                if not packages and not targets:
+                    for val in obj.values():
+                        if isinstance(val, dict):
+                            packages.update(nummap(val))
+                            if packages:
+                                break
+        except Exception:
+            packages, targets = {}, {}
+    if not packages and not targets and os.path.isfile(py_path):
+        try:
+            with open(py_path, "r", encoding="utf-8", errors="replace") as fh:
+                tree = ast.parse(fh.read())
+            for node in tree.body:
+                if not isinstance(node, ast.Assign):
+                    continue
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id in (
+                        "MEASURED_PACKAGE_SECONDS",
+                        "CONVEYOR_ACTIONS_TARGET_SECONDS",
+                    ):
+                        try:
+                            val = ast.literal_eval(node.value)
+                        except Exception:
+                            continue
+                        if not isinstance(val, dict):
+                            continue
+                        d = {
+                            str(k): int(v)
+                            for k, v in val.items()
+                            if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+                        }
+                        if target.id == "MEASURED_PACKAGE_SECONDS":
+                            packages.update(d)
+                        else:
+                            targets.update(d)
+        except Exception:
+            packages, targets = {}, {}
+    return packages, targets
+
+
+packages, targets = load_weights()
+package_names = sorted(packages.keys(), key=lambda name: (-len(name), name))
+
+
+def resolve(bid):
+    """Return (kind, weight, package_name) where kind is 'target', 'package' or None."""
+    if bid in targets:
+        return ("target", targets[bid], None)
+    if bid in packages:
+        return ("package", packages[bid], bid)
+    tail = bid.split("::")[-1]
+    matched = None
+    for name in package_names:
+        if re.search(r"(?<![A-Za-z0-9_-])" + re.escape(name) + r"(?![A-Za-z0-9_-])", bid):
+            matched = name
+            break
+    if matched is not None:
+        if matched == "conveyor-actions" and tail in targets:
+            return ("target", targets[tail], None)
+        return ("package", packages[matched], matched)
+    if tail in targets:
+        return ("target", targets[tail], None)
+    return (None, 0, None)
+
+
+resolved = [resolve(bid) for bid, _ in bins]
+package_binaries = {}
+for kind, _, pkg_name in resolved:
+    if kind == "package" and pkg_name is not None:
+        package_binaries[pkg_name] = package_binaries.get(pkg_name, 0) + 1
+
+weights = []
+for idx, (bid, count) in enumerate(bins):
+    kind, val, pkg_name = resolved[idx]
+    if kind == "target" and val > 0:
+        weight = val
+    elif kind == "package" and val > 0 and pkg_name is not None:
+        # Split a package's measured seconds across the binaries of that package in this list.
+        n = package_binaries.get(pkg_name, 1)
+        weight = max(1, (val + n - 1) // n)
+    else:
+        weight = count
+    weights.append(max(1, weight))
+
+total_tests = sum(c for _, c in bins)
+
+heavy = []
+light = []
+for idx, (bid, count) in enumerate(bins):
+    is_heavy = False
+    if count > 200 or total_tests > 500:
+        if count >= partitions:
+            is_heavy = True
+    item = (bid, count, weights[idx], idx)
+    if is_heavy:
+        heavy.append(item)
+    else:
+        light.append(item)
+
+n_light = len(light)
+if n_light > 0:
+    light_k = min(partitions, n_light, jobs * 2)
+    if light_k < 1:
+        light_k = 1
+else:
+    light_k = 0
+
+groups = [[] for _ in range(light_k)]
+loads = [0] * light_k
+for item in sorted(light, key=lambda x: (-x[2], x[3])):
+    gi = min(range(light_k), key=lambda j: (loads[j], j))
+    groups[gi].append(item)
+    loads[gi] += item[2]
+
+light_total_weight = sum(x[2] for x in light)
+heavy_total_weight = sum(x[2] for x in heavy)
+
+
+def escape_bid(bid):
+    return (
+        bid.replace("\\", "\\\\")
+        .replace(")", "\\)")
+        .replace(",", "\\,")
+        .replace("/", "\\/")
+    )
+
+
+def bid_filter(bid):
+    return "binary_id(=%s)" % escape_bid(bid)
+
+
+out = ["M\t%d\t%d\t%d\t%d" % (len(heavy), n_light, light_k, len(groups))]
+
+for bid, count, weight, _ in heavy:
+    if light_k > 0 and light_total_weight > 0:
+        # ceil(weight * light_k / light_total_weight), relative to one light-group target.
+        p = (weight * light_k + light_total_weight - 1) // light_total_weight
+    elif heavy_total_weight > 0:
+        p = (weight * partitions + heavy_total_weight - 1) // heavy_total_weight
+    else:
+        p = partitions
+    if p < 1:
+        p = 1
+    if p > partitions:
+        p = partitions
+    if p > count:
+        p = count
+    bf = bid_filter(bid)
+    for k in range(1, p + 1):
+        out.append("H\t%s\t%d\t%d\t%s" % (bid, p, k, bf))
+
+for gi, group in enumerate(groups):
+    ids = " ".join(item[0] for item in group)
+    filt = " | ".join(bid_filter(item[0]) for item in group)
+    out.append("L\t%d\t%d\t%s\t%s" % (light_k, gi + 1, ids, filt))
+
+sys.stdout.write("\n".join(out) + "\n")
+PY
+
+PLAN="$(python3 "$WORK/plan.py" "$PARTITIONS" "$JOBS" "$SCRIPT_DIR" < "$WORK/bins.tsv")"
+prc=$?
+if [ "$prc" -ne 0 ]; then
+  echo "gate-nextest-split: failed to plan attempts (python3 exit $prc)" >&2
+  exit 1
 fi
+
+HEAVY_COUNT=0
+LIGHT_BIN_COUNT=0
+LIGHT_K=0
+LIGHT_GROUPS=0
+while IFS=$'\t' read -r kind f1 f2 f3 f4; do
+  case "$kind" in
+    M)
+      HEAVY_COUNT="$f1"
+      LIGHT_BIN_COUNT="$f2"
+      LIGHT_K="$f3"
+      LIGHT_GROUPS="$f4"
+      ;;
+    H)
+      TASK_LABEL+=("$f1 partition $f3/$f2")
+      TASK_PREFIX+=("[partition $f3/$f2]")
+      TASK_FILTER+=("$(combine_filter "$f4")")
+      TASK_PARTITION+=("count:$f3/$f2")
+      ;;
+    L)
+      if [ "$f1" -eq 1 ]; then
+        TASK_LABEL+=("light binaries: $f3")
+        TASK_PREFIX+=("[partition light]")
+      else
+        TASK_LABEL+=("light binaries group $f2/$f1: $f3")
+        TASK_PREFIX+=("[partition light $f2/$f1]")
+      fi
+      TASK_FILTER+=("$(combine_filter "$f4")")
+      TASK_PARTITION+=("")
+      ;;
+  esac
+done <<EOF
+$PLAN
+EOF
 
 NUM_TASKS=${#TASK_LABEL[@]}
 if [ "$NUM_TASKS" -eq 0 ]; then
@@ -554,7 +777,7 @@ if [ "$HEAVY_COUNT" -eq 0 ]; then
   exit $?
 fi
 
-echo "gate-nextest-split: ${#BIN_IDS[@]} binaries, ${TOTAL} tests; $NUM_TASKS attempt(s) (${HEAVY_COUNT} heavy bin(s) x ${PARTITIONS} partitions, ${#LIGHT_IDS[@]} light bin(s)), jobs=${JOBS}, timeout=${TIMEOUT}s"
+echo "gate-nextest-split: ${#BIN_IDS[@]} binaries, ${TOTAL} tests; $NUM_TASKS attempt(s) (${HEAVY_COUNT} heavy bin(s), ${LIGHT_BIN_COUNT} light bin(s) in ${LIGHT_GROUPS} group(s)), jobs=${JOBS}, timeout=${TIMEOUT}s"
 
 # ── task pool: launch at most JOBS attempts, record each one's exit code via a status file ──
 launch_task() {

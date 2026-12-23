@@ -171,6 +171,15 @@ select_const_tests() {
   done || true
 }
 
+# The served-spec surface (check 1c): the crates whose build emits served-spec.lock.json, the
+# server binary and the lock itself. Test-only paths (anything under a tests/ directory, or a
+# tests.rs module, matching changed_consts/select_const_tests) cannot change the emitted
+# document, so they must not trigger a conveyor-server build + lock check (#3332).
+spec_surface_of() {
+  grep -E '^(crates/(actions|api)/|apps/server/|served-spec\.lock\.json$)' | \
+    grep -Ev '(^|/)tests/|(^|/)tests\.rs$' || true
+}
+
 # Map matched test files to the cargo test targets that own them, instead of `affected.sh`'s
 # reverse-dependency closure: a changed constant in `crates/store` selected every dependent
 # package's tests (33 packages, ~3.5 h on 2026-12-20). Each output line is
@@ -549,6 +558,19 @@ if [ "$MODE" = "self-test" ]; then
     '-const FIXTURE_CAP: usize = 12;' \
     '+const FIXTURE_CAP: usize = 24;' | changed_consts)"
   check "const defined in a test file is not a changed production constant" "$test_file_const" ""
+  # #3332: test-only files under a served-spec crate are not part of the served-spec surface.
+  spec_got="$(printf '%s\n' \
+    'crates/actions/tests/a.rs' \
+    'crates/api/tests/b.rs' \
+    'crates/api/src/tests/helpers.rs' \
+    'crates/api/tests.rs' \
+    'crates/api/src/lib.rs' \
+    'crates/actions/src/lib.rs' \
+    'apps/server/tests/x.rs' \
+    'apps/server/src/main.rs' \
+    'served-spec.lock.json' | spec_surface_of | tr '\n' ' ')"
+  check "spec surface excludes test-only paths" "$spec_got" \
+    "crates/api/src/lib.rs crates/actions/src/lib.rs apps/server/src/main.rs served-spec.lock.json "
   # #1079: the old value alone is not evidence. A common number selects nothing unless the test
   # also names the constant; a test naming it with the new value is not a stale expectation.
   sel="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-consts.XXXXXX")"
@@ -987,35 +1009,148 @@ fi
 # Bound the machine-wide slot wait and make an exhausted queue an outcome, not a red gate (#2032).
 # `cargo-guard` waits CARGO_GUARD_TIMEOUT seconds (default 3600) and dies with exit 1, the same
 # code a compile failure can use -- so the log line, not the status, is the discriminator.
+# The local build slots themselves are owned by the out-of-repo cargo-guard.py
+# (~/.claude/scripts/cargo-guard.py on m4): its slot acquisition/wait loop is not in this
+# repository, so the FIFO queue (scripts/ci/gate-queue.sh) is integrated into the remote host
+# lock in gate-remote-runner.sh rather than here; moving the local slots onto gate-queue.sh
+# requires changing cargo-guard.py (#3332).
 export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
+
+# #3332: run independent check-5 subcommands with bounded parallelism (GATE_CHECK5_JOBS, default
+# 4). Each command's output is captured to its own file and replayed in list order after the
+# batch drains, so the log stays deterministic and every command still runs when one fails.
+# Failure semantics match the serial form: any non-zero status sets `failed=1` and the refusal
+# is unchanged. Commands are self-contained (no shared checkout/TMPDIR writes).
+run_check5_parallel() {
+  local -a specs=("$@")
+  local n=${#specs[@]} i=0 active=0 jobs="${GATE_CHECK5_JOBS:-4}"
+  case "$jobs" in ''|*[!0-9]*) jobs=4 ;; esac
+  [ "$jobs" -ge 1 ] 2>/dev/null || jobs=4
+  local tmpd
+  tmpd="$(mktemp -d "${TMPDIR:-/tmp}/gate-check5.XXXXXX")" || return 1
+  local -a pids=()
+  local spec name cmd rc c_rc
+  while [ "$i" -lt "$n" ]; do
+    spec="${specs[$i]}"
+    name="${spec%%|*}"
+    cmd="${spec#*|}"
+    (
+      c_rc=0
+      bash -c "$cmd" >"$tmpd/out.$i" 2>&1 || c_rc=$?
+      printf '%s\n' "$c_rc" > "$tmpd/rc.$i"
+    ) &
+    pids+=("$!")
+    active=$((active + 1))
+    if [ "$active" -ge "$jobs" ]; then
+      wait "${pids[@]}" 2>/dev/null || true
+      pids=()
+      active=0
+    fi
+    i=$((i + 1))
+  done
+  if [ "$active" -gt 0 ]; then
+    wait "${pids[@]}" 2>/dev/null || true
+  fi
+  i=0
+  while [ "$i" -lt "$n" ]; do
+    spec="${specs[$i]}"
+    name="${spec%%|*}"
+    echo "check 5: $name"
+    if [ -f "$tmpd/out.$i" ]; then cat "$tmpd/out.$i"; fi
+    rc="$(cat "$tmpd/rc.$i" 2>/dev/null || echo 1)"
+    case "$rc" in ''|*[!0-9]*) rc=1 ;; esac
+    if [ "$rc" -ne 0 ]; then failed=1; fi
+    i=$((i + 1))
+  done
+  rm -rf "$tmpd"
+  return 0
+}
 
 # ── 5. the cheap invariants — FIRST, so a static failure refuses before the compile ─────────
 echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
 echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
 echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
+
+# #3332: the self-contained static checks run as one bounded-parallel batch (run_check5_parallel
+# above); output is replayed in list order after the batch drains. Checks that touch the checkout
+# or share a TMPDIR (skills, guard fixtures, the evidence ratchet, claims/reauthor, queue
+# mechanism tests) stay serial below.
+check5_specs=()
 # The CI speed budgets and platform evidence (#2097): the same ledger and gate-text check the
 # full gate runs, so a stale or unmeasured row cannot ride into a PR. Skipped in a fixture or
 # sandbox tree that does not carry the checker (`--self-test`, the selection fixtures).
 if [ -f scripts/ci/perf-budgets.py ]; then
-  echo "check 5: perf budgets + platform evidence"; python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json || failed=1
-  echo "check 5: gate text"; bash scripts/ci/tests/gate_text.sh || failed=1
+  check5_specs+=("perf budgets + platform evidence|python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json")
+  check5_specs+=("gate text|bash scripts/ci/tests/gate_text.sh")
 else
   echo "check 5: perf budgets + gate text — skipped (no scripts/ci/perf-budgets.py)"
 fi
+# The instrument and the CI wiring are fixtures too (#2032); skipped in a sandbox without them.
+if [ -f scripts/ci/tests/session_review.sh ]; then
+  check5_specs+=("review instrument|bash scripts/ci/tests/session_review.sh")
+fi
+if [ -f scripts/ci/tests/ci_wiring.sh ]; then
+  check5_specs+=("CI wiring|bash scripts/ci/tests/ci_wiring.sh")
+fi
+if [ -f scripts/ci/tests/ci_aggregate.sh ]; then
+  check5_specs+=("CI aggregate|bash scripts/ci/tests/ci_aggregate.sh")
+fi
+if [ -f scripts/ci/tests/ci_report.sh ]; then
+  check5_specs+=("CI report producer|bash scripts/ci/tests/ci_report.sh")
+fi
+check5_specs+=("signoff|bash scripts/ci/check-signoff.sh $(printf '%q' "$BASE") $(printf '%q' "$HEAD")")
+check5_specs+=("signoff (fixtures)|bash scripts/ci/tests/signoff.sh")
+check5_specs+=("git diff --check|git diff --check $(printf '%q' "$BASE...$HEAD")")
+check5_specs+=("check-docs|node docs/design/scripts/check-docs.cjs")
+# Offline parity with the full gate / host PR gate: private-reference scan and the static
+# registry invariants. Both are offline; neither touches GitHub. Guarded for the sandbox
+# fixtures that do not carry them.
+if [ -f scripts/ci/no-private-refs.sh ]; then
+  check5_specs+=("no private references|bash scripts/ci/no-private-refs.sh")
+fi
+if [ -f scripts/check-registry-invariants.py ]; then
+  check5_specs+=("registry invariants|python3 scripts/check-registry-invariants.py --repo . --quiet")
+fi
+check5_specs+=("collect_units|python3 scripts/proof/collect_units.py --self-test")
+check5_specs+=("release-fetch retry|python3 scripts/ci/check-release-fetch.py --self-test")
+if [ -f scripts/ci/check-release-fetch.py ]; then
+  check5_specs+=("release-fetch scan|python3 scripts/ci/check-release-fetch.py")
+fi
+check5_specs+=("release-fetch retry (618)|bash scripts/ci/tests/release_fetch_retry.sh")
+# A workflow that runs on a merge to main must queue, never cancel: the fixed-group record
+# publish was cut off mid-flight by the next merge (run 48971497084).
+if [ -f scripts/ci/tests/workflow_cancel_guard.sh ]; then
+  check5_specs+=("workflow cancel guard|bash scripts/ci/tests/workflow_cancel_guard.sh")
+fi
+# The queue's own mechanisms (#2101): the pinned toolchain and the retrying apt install. Each
+# is offline and sub-second, and each fails on the code path it guards.
+if [ -f scripts/ci/tests/install-tool.sh ]; then
+  check5_specs+=("pinned toolchain|bash scripts/ci/tests/install-tool.sh >/dev/null 2>&1")
+fi
+if [ -f scripts/ci/tests/apt-install.sh ]; then
+  check5_specs+=("retrying apt install|bash scripts/ci/tests/apt-install.sh >/dev/null 2>&1")
+fi
+run_check5_parallel "${check5_specs[@]}"
+
 # The skill/agent set is source (#2017): a diff under `.claude/skills|agents` must pass the skill
 # contract check, or a skill could drift silently — the checker used to be wired to nothing, and
 # its first wired run found an installed skill with no Roles row.
+skill_diff_changed=0
 if bash scripts/ci/skill_diff.sh "$BASE" "$HEAD"; then
   echo "check 5: check-skills"
   python3 scripts/check-skills.py --check || failed=1
+  skill_diff_changed=1
 else
   echo "check 5: check-skills — skipped (no .claude/skills|agents change)"
 fi
 # The skill contract lines the full gate runs (#2017): the checker's own self-test and the
 # check itself also run on a non-skill diff, so a routed remote gate sees the same verdict as
-# scripts/ci/gate.sh. Guarded for the sandbox fixtures that do not carry the checker.
+# scripts/ci/gate.sh. The `--check` above is the identical invocation, so it is not run a
+# second time on a skill diff (#3332). Guarded for the sandbox fixtures without the checker.
 if [ -f scripts/check-skills.py ]; then
-  echo "check 5: check-skills (all)"; python3 scripts/check-skills.py --check || failed=1
+  if [ "$skill_diff_changed" = 0 ]; then
+    echo "check 5: check-skills (all)"; python3 scripts/check-skills.py --check || failed=1
+  fi
   echo "check 5: check-skills self-test"; python3 scripts/check-skills.py --self-test || failed=1
 fi
 # DCO 1.1, locally, over the same range and flag as ci-public.yml's `dco` job — a required
@@ -1033,29 +1168,9 @@ if [ -f .claude/hooks/tests/test-guards.py ]; then
 else
   echo "check 5: guard fixtures — skipped (no .claude/hooks)"
 fi
-# The instrument and the CI wiring are fixtures too (#2032); skipped in a sandbox without them.
-if [ -f scripts/ci/tests/session_review.sh ]; then
-  echo "check 5: review instrument"; bash scripts/ci/tests/session_review.sh || failed=1
-fi
-if [ -f scripts/ci/tests/ci_wiring.sh ]; then
-  echo "check 5: CI wiring"; bash scripts/ci/tests/ci_wiring.sh || failed=1
-fi
-if [ -f scripts/ci/tests/ci_aggregate.sh ]; then
-  echo "check 5: CI aggregate"; bash scripts/ci/tests/ci_aggregate.sh || failed=1
-fi
-if [ -f scripts/ci/tests/ci_report.sh ]; then
-  echo "check 5: CI report producer"; bash scripts/ci/tests/ci_report.sh || failed=1
-fi
-echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || failed=1
-echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
-echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
-echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
-# Offline parity with the full gate / host PR gate: private-reference scan, evidence ratchet
-# against BASE where the refs carry the record, and the static registry invariants. All are
-# offline; none touches GitHub. Guarded for the sandbox fixtures that do not carry them.
-if [ -f scripts/ci/no-private-refs.sh ]; then
-  echo "check 5: no private references"; bash scripts/ci/no-private-refs.sh || failed=1
-fi
+# Offline parity with the full gate / host PR gate: the evidence ratchet against BASE where the
+# refs carry the record. Offline; never touches GitHub. Guarded for the sandbox fixtures that
+# do not carry it.
 if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.js ]; then
   RATCHET_BASE="$BASE"
   if ! git cat-file -e "$BASE:docs/design/data/standards.js" 2>/dev/null \
@@ -1111,9 +1226,6 @@ if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.j
 elif [ -f scripts/check-evidence-ratchet.py ]; then
   echo "check 5: evidence ratchet — skipped (no built docs/design/data/standards.js)"
 fi
-if [ -f scripts/check-registry-invariants.py ]; then
-  echo "check 5: registry invariants"; python3 scripts/check-registry-invariants.py --repo . --quiet || failed=1
-fi
 # The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
 if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
@@ -1141,28 +1253,10 @@ if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/reauthor-outputs\.py|scripts/d
 else
   echo "check 5: reauthor outputs (no reauthor source in the diff)"
 fi
-echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
-echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
-if [ -f scripts/ci/check-release-fetch.py ]; then
-  echo "check 5: release-fetch scan"; python3 scripts/ci/check-release-fetch.py || failed=1
-fi
-echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1
-# A workflow that runs on a merge to main must queue, never cancel: the fixed-group record
-# publish was cut off mid-flight by the next merge (run 48971497084).
-if [ -f scripts/ci/tests/workflow_cancel_guard.sh ]; then
-  echo "check 5: workflow cancel guard"; bash scripts/ci/tests/workflow_cancel_guard.sh || failed=1
-fi
-
-# The queue's own mechanisms (#2101): the pinned toolchain, the retrying distribution install, the
-# failure classifier, the healer's closed table and the served-spec lock. Each is offline and
-# sub-second, and each fails on the code path it guards, so a regression in the queue's repair
-# machinery is caught by the same gate that guards everything else rather than by a live merge.
-if [ -f scripts/ci/tests/install-tool.sh ]; then
-  echo "check 5: pinned toolchain"; bash scripts/ci/tests/install-tool.sh >/dev/null 2>&1 || failed=1
-fi
-if [ -f scripts/ci/tests/apt-install.sh ]; then
-  echo "check 5: retrying apt install"; bash scripts/ci/tests/apt-install.sh >/dev/null 2>&1 || failed=1
-fi
+# The queue's own mechanisms (#2101): the failure classifier, the healer's closed table and the
+# served-spec lock. Each is offline and sub-second, and each fails on the code path it guards,
+# so a regression in the queue's repair machinery is caught by the same gate that guards
+# everything else rather than by a live merge.
 # ⛔ A failure here must name itself. These ran with their output discarded, and on run 48587050396
 # the gate refused with `check 5: served-spec-lock` as its last line and nothing to say which of the
 # three failed or why — the three pass in the identical tree locally, so the difference is the
@@ -1341,8 +1435,7 @@ run_package_tests() {
 # flags run on both sides — scripts/ci/served-spec-lock.sh is the one source.
 # Runs BEFORE clippy: a stale lock on 2026-12-20 (#3149) was found after a 15m clippy sweep and
 # then the script went on to run the 3h45m test suite; failing here refuses in minutes.
-SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
-  grep -E '^(crates/(actions|api)/|apps/server/|served-spec\.lock\.json$)' || true)"
+SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | spec_surface_of)"
 if [ -n "$SPEC_SURFACE" ]; then
   echo "check 1c: served-spec lock — $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' ')"
   if [ "${CARGO_RUN[0]}" != "$GUARD" ]; then
@@ -1365,8 +1458,9 @@ refuse_now
 # ── 1. clippy on the crates the diff affects ─────────────────────────────────────────────────
 # A diff with no Rust surface compiles nothing (#2032): measured 2026-12-10, a `.claude/`-only
 # lane selected 31 packages and spent 11+ minutes in clippy while holding one of the two slots.
-# `scripts/ci/` stays a GLOBAL_PREFIX inside affected.py for *selection*; it just no longer
-# drags a compile when the diff changes no Rust, manifest or build input.
+# `scripts/ci/` is IGNORED for *selection* inside affected.py (#3332): a harness-only change
+# no longer widens the closure to every package; it also never drags a compile when the diff
+# changes no Rust, manifest or build input.
 if [ -n "$RUST_SURFACE" ]; then
   if ! PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD")"; then
     echo "REFUSED check 1: scripts/ci/affected.sh failed to compute the diff closure"
