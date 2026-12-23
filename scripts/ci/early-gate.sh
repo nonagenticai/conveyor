@@ -64,7 +64,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
+    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail

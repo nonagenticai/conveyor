@@ -5013,6 +5013,15 @@ def main() -> int:
         ),
     )
     parser.add_argument(
+        "--issue-number",
+        type=int,
+        metavar="N",
+        help=(
+            "with --contract-body: the issue number being previewed; a `Package: #N` linking "
+            "the issue to itself is refused"
+        ),
+    )
+    parser.add_argument(
         "--tranche-table",
         metavar="PATH",
         help=(
@@ -5135,6 +5144,7 @@ def main() -> int:
                     strict_programme_values=True,
                     require_package=open_issues is not None,
                     open_issues=open_issues,
+                    current=args.issue_number,
                     tranche_table=tranche_kwargs.get("tranche_table"),
                     tranche_source=tranche_kwargs.get("tranche_source"),
                     tranche_error=tranche_kwargs.get("tranche_error"),

@@ -15,8 +15,9 @@ USAGE
     python3 scripts/ci/lane_truth.py --self-test
 
 `--reconcile` is a read-only report: for each contradiction it prints the one deterministic
-repair (a `status:ready` → `status:claimed` edit) and the decisions a person must make. It never
-runs `gh` and never changes any file or label.
+repair (a `status:ready` → `status:claimed` edit, naming the worktree path, branch and commit
+SHA) and the decisions a person must make (including a pushed-only claim as its own category).
+It never runs `gh` and never changes any file or label.
 
 EXIT CODES
     0  no contradiction (or --self-test passed)
@@ -43,6 +44,7 @@ CONTRADICTIONS = frozenset(
     {
         "ready_with_local_work",
         "claimed_without_work",
+        "pushed_only_claim",
         "duplicate_local_work",
         "duplicate_package_candidate",
         "lane_without_issue",
@@ -95,6 +97,18 @@ def analyze(
     findings: list[dict] = []
     for wt in worktrees:
         wt_refs: dict[int, set[str]] = {}
+        wt_commit_refs: dict[int, set[str]] = {}
+        raw_commits = wt.get("commits")
+        if raw_commits is None:
+            raw_commits = [
+                {"sha": "", "subject": subject}
+                for subject in (wt.get("subjects") or [])
+            ]
+        wt_commits = [
+            (str(item.get("sha") or ""), str(item.get("subject") or ""))
+            for item in raw_commits
+        ]
+        head_sha = wt_commits[0][0] if wt_commits else ""
         branch = wt.get("branch") or ""
         match = ISSUE_BRANCH_RE.match(branch)
         if match:
@@ -102,13 +116,18 @@ def analyze(
         for number, claimed_branch in claims.items():
             if claimed_branch and claimed_branch == branch:
                 wt_refs.setdefault(number, set()).add("claim")
-        for subject in wt.get("subjects") or []:
+        for sha, subject in wt_commits:
             for number in issue_refs_in_text(subject):
                 if number in open_numbers or number in by_number:
                     wt_refs.setdefault(number, set()).add("commit")
+                    if sha:
+                        wt_commit_refs.setdefault(number, set()).add(sha)
             claim = CLAIM_COMMIT_RE.match(subject)
             if claim:
-                wt_refs.setdefault(int(claim.group(1)), set()).add("claim")
+                claimed_number = int(claim.group(1))
+                wt_refs.setdefault(claimed_number, set()).add("claim")
+                if sha:
+                    wt_commit_refs.setdefault(claimed_number, set()).add(sha)
         wt["issue_refs"] = {str(n): sorted(s) for n, s in sorted(wt_refs.items())}
         if (wt.get("ahead") or 0) > 0 and not wt_refs:
             findings.append(
@@ -120,9 +139,20 @@ def analyze(
                 }
             )
         for number, sources in wt_refs.items():
-            local_work.setdefault(number, []).append(
-                {"path": wt.get("path"), "branch": branch or "(detached)", "sources": sorted(sources)}
-            )
+            matched = sorted(wt_commit_refs.get(number) or [])
+            commit = matched[0] if matched else head_sha
+            entry = {
+                "path": wt.get("path"),
+                "branch": branch or "(detached)",
+                "sources": sorted(sources),
+            }
+            if head_sha:
+                entry["head"] = head_sha
+            if matched:
+                entry["commits"] = matched
+            if commit:
+                entry["commit"] = commit
+            local_work.setdefault(number, []).append(entry)
 
     for number, entries in sorted(local_work.items()):
         distinct = {(e["path"], e["branch"]) for e in entries}
@@ -159,13 +189,29 @@ def analyze(
                 for b in branches
             )
             if not named:
-                findings.append(
-                    {
-                        "kind": "claimed_without_work",
-                        "issue": number,
-                        "detail": f"#{number} is status:claimed with no local branch or worktree",
-                    }
+                pushed = sorted(
+                    b
+                    for b in branches
+                    if re.match(rf"^origin/(?:issue/{number}-|lane/issue-{number}-)", b)
                 )
+                if pushed:
+                    findings.append(
+                        {
+                            "kind": "pushed_only_claim",
+                            "issue": number,
+                            "branches": pushed,
+                            "detail": f"#{number} is status:claimed with no local work "
+                            f"(pushed-only claim): pushed branch(es) {', '.join(pushed)}",
+                        }
+                    )
+                else:
+                    findings.append(
+                        {
+                            "kind": "claimed_without_work",
+                            "issue": number,
+                            "detail": f"#{number} is status:claimed with no local branch or worktree",
+                        }
+                    )
         body = bodies.get(number) or issue.get("body") or ""
         if number not in local_work and "package" in str(issue.get("title", "")).lower():
             refs = issue_refs_in_text(body) - {number}
@@ -256,10 +302,13 @@ def collect(repo: str) -> tuple[list[dict], set[str]]:
                 continue
             dirty.append(name)
         wt["dirty"] = dirty
+        commits: list[dict] = []
         if wt["ahead"]:
-            wt["subjects"] = _git(path, "log", "--format=%s", "origin/main..HEAD").splitlines()
-        else:
-            wt["subjects"] = []
+            for line in _git(path, "log", "--format=%H%x1f%s", "origin/main..HEAD").splitlines():
+                sha, _, subject = line.partition("\x1f")
+                commits.append({"sha": sha.strip(), "subject": subject})
+        wt["commits"] = commits
+        wt["subjects"] = [item["subject"] for item in commits]
         wt.pop("head", None)
     return worktrees, branches
 
@@ -302,12 +351,16 @@ def reconcile(report: dict, gh_repo: str = "nonagenticai/conveyor") -> dict:
     """Read-only repair plan over the report's findings. Never executes `gh`.
 
     A `status:ready` issue with proven local work has one deterministic repair: move it to
-    `status:claimed`. Every other contradiction needs a person's decision and is listed as manual.
+    `status:claimed`, naming the worktree path, branch and commit SHA carrying the work. Every
+    other contradiction needs a person's decision and is listed as manual; a pushed-only claim
+    (a claimed issue with only a pushed branch and no local work) is its own manual category.
     """
     auto: list[dict] = []
     manual: list[dict] = []
     decisions = {
         "claimed_without_work": "confirm or release the claim; no local branch, worktree or commit carries it",
+        "pushed_only_claim": "pushed-only claim: no local work carries it; reconcile the pushed branch/PR "
+        "and confirm or release the claim — not auto-fixable",
         "duplicate_local_work": "one issue carries commits in more than one worktree; consolidate first",
         "duplicate_package_candidate": "package duplicates commits already carried locally; needs-human decision",
         "lane_without_issue": "lane commits name no issue; attach to a claimed unit or stop the lane",
@@ -317,11 +370,14 @@ def reconcile(report: dict, gh_repo: str = "nonagenticai/conveyor") -> dict:
         if kind == "ready_with_local_work":
             number = finding["issue"]
             worktrees = finding.get("worktrees") or []
+            entry = worktrees[0] if worktrees else {}
             auto.append(
                 {
                     "issue": number,
                     "kind": kind,
-                    "branch": worktrees[0]["branch"] if worktrees else "",
+                    "branch": entry.get("branch", ""),
+                    "path": entry.get("path", ""),
+                    "commit": entry.get("commit", ""),
                     "command": (
                         f"gh issue edit {number} --repo {gh_repo} "
                         "--remove-label status:ready --add-label status:claimed"
@@ -343,32 +399,61 @@ def self_test() -> int:
         {"number": 10, "title": "ready", "state": "OPEN", "labels": [{"name": "unit"}, {"name": "status:ready"}]},
         {"number": 11, "title": "claimed", "state": "OPEN", "labels": [{"name": "unit"}, {"name": "status:claimed"}]},
         {"number": 12, "title": "package: dup", "state": "OPEN", "labels": [{"name": "unit"}]},
+        {"number": 13, "title": "pushed only", "state": "OPEN", "labels": [{"name": "unit"}, {"name": "status:claimed"}]},
     ]
     bodies = {
         10: "## Claim\n| Branch | `lane/a` |\n",
         12: "absorbs #20 and #21",
     }
     worktrees = [
-        {"path": "/tmp/a", "branch": "lane/a", "ahead": 3, "dirty": [], "subjects": ["work (#20)", "work (#21)"]},
-        {"path": "/tmp/b", "branch": "lane/orphan", "ahead": 1, "dirty": [], "subjects": ["no issue"]},
+        {
+            "path": "/tmp/a", "branch": "lane/a", "ahead": 3, "dirty": [],
+            "subjects": ["work (#21)", "work (#20)"],
+            "commits": [
+                {"sha": "aaa111", "subject": "work (#21)"},
+                {"sha": "bbb222", "subject": "work (#20)"},
+            ],
+        },
+        {
+            "path": "/tmp/b", "branch": "lane/orphan", "ahead": 1, "dirty": [],
+            "subjects": ["no issue"],
+            "commits": [{"sha": "ccc333", "subject": "no issue"}],
+        },
     ]
     all_issues = issues + [
         {"number": 20, "title": "done", "state": "OPEN", "labels": [{"name": "unit"}]},
         {"number": 21, "title": "done", "state": "OPEN", "labels": [{"name": "unit"}]},
     ]
-    report = analyze(worktrees, all_issues, branches={"lane/a", "lane/orphan"}, bodies={**bodies, 20: "", 21: ""})
+    report = analyze(
+        worktrees,
+        all_issues,
+        branches={"lane/a", "lane/orphan", "origin/issue/13-pushed"},
+        bodies={**bodies, 20: "", 21: ""},
+    )
     kinds = {f["kind"] for f in report["findings"]}
-    wanted = {"ready_with_local_work", "claimed_without_work", "duplicate_package_candidate", "lane_without_issue"}
+    wanted = {
+        "ready_with_local_work",
+        "claimed_without_work",
+        "pushed_only_claim",
+        "duplicate_package_candidate",
+        "lane_without_issue",
+    }
     if not wanted.issubset(kinds):
         print(f"FAIL: lane_truth self-test missing {sorted(wanted - kinds)} in {sorted(kinds)}")
         return 1
     plan = reconcile(report, "owner/repo")
     issue10 = [item for item in plan["auto"] if item["issue"] == 10]
+    manual13 = [item for item in plan["manual"] if item.get("issue") == 13]
     if (
         not plan["reads_only"]
         or len(issue10) != 1
         or "--remove-label status:ready --add-label status:claimed" not in issue10[0]["command"]
+        or issue10[0].get("path") != "/tmp/a"
+        or issue10[0].get("commit") != "aaa111"
         or not any(item.get("issue") == 11 for item in plan["manual"])
+        or len(manual13) != 1
+        or manual13[0].get("kind") != "pushed_only_claim"
+        or "pushed-only" not in manual13[0].get("decision", "")
         or any(item.get("issue") == 10 for item in plan["manual"])
     ):
         print(f"FAIL: lane_truth reconcile self-test: {plan!r}")
@@ -430,7 +515,15 @@ def main() -> int:
         if plan is not None:
             print("# reconcile (read-only; nothing was executed)")
             for item in plan["auto"]:
-                print(f"  [apply] #{item['issue']} ({item['branch']}): {item['command']}")
+                where = []
+                if item.get("branch"):
+                    where.append(item["branch"])
+                if item.get("path"):
+                    where.append(item["path"])
+                if item.get("commit"):
+                    where.append(f"commit {item['commit']}")
+                locus = f" ({', '.join(where)})" if where else ""
+                print(f"  [apply] #{item['issue']}{locus}: {item['command']}")
             for item in plan["manual"]:
                 label = f"#{item['issue']} " if "issue" in item else ""
                 print(f"  [manual] {label}[{item['kind']}] {item['decision']}")

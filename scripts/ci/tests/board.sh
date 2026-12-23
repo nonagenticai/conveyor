@@ -75,6 +75,10 @@ esac
 # QG.1 through the offline contract CLI: a new unit must name an open package or say why none
 # fits, and a `none` that duplicates an open unit's referenced repository path is refused naming
 # that unit. The prose-only case proves slashes in words and dates are not scope.
+# The CLI form is `--contract-body <file> --open-issues <json> --json --tranche-table <path>`.
+# `docs/design/data/msp.json` is gitignored design-pack output (`/docs/design/data/*`) and is not
+# installed in the early-gate/CI checkout, so the committed fixture is the tranche table here;
+# `--json` is still passed as the plan's CLI form requires.
 if wants QG.1; then
   qg_tmp="$(mktemp -d)"
   cat >"$qg_tmp/template.md" <<'EOF'
@@ -143,6 +147,7 @@ template = (tmp / "template.md").read_text()
 ]))
 for name, package in {
     "linked": "#3409",
+    "self": "#3409",
     "none-dup": "none — no other open unit covers this record field",
     "not-open": "#9999",
     "bare-none": "none",
@@ -152,8 +157,13 @@ for name, package in {
 PY
   qg_run() {
     qg_rc=0
-    qg_out=$($B --contract-body "$qg_tmp/$1.md" --open-issues "$qg_tmp/open.json" \
-      --tranche-table "$tranche_fixture" 2>&1) || qg_rc=$?
+    if [ -n "${2:-}" ]; then
+      qg_out=$($B --contract-body "$qg_tmp/$1.md" --open-issues "$qg_tmp/open.json" \
+        --tranche-table "$tranche_fixture" --issue-number "$2" --json 2>&1) || qg_rc=$?
+    else
+      qg_out=$($B --contract-body "$qg_tmp/$1.md" --open-issues "$qg_tmp/open.json" \
+        --tranche-table "$tranche_fixture" --json 2>&1) || qg_rc=$?
+    fi
   }
   qg_run missing
   if [ "$qg_rc" -eq 1 ] && [[ "$qg_out" == *"Package"* ]]; then
@@ -172,6 +182,12 @@ PY
     ok "QG.1 Package: #<open> is accepted"
   else
     bad "QG.1 Package link to an open unit exited $qg_rc: $qg_out"
+  fi
+  qg_run self 3409
+  if [ "$qg_rc" -eq 1 ] && [[ "$qg_out" == *"itself"* ]] && [[ "$qg_out" == *"#3409"* ]]; then
+    ok "QG.1 a Package linking the issue to itself is refused"
+  else
+    bad "QG.1 self-reference package exited $qg_rc: $qg_out"
   fi
   qg_run not-open
   if [ "$qg_rc" -eq 1 ] && [[ "$qg_out" == *"not an open unit/work package"* ]]; then

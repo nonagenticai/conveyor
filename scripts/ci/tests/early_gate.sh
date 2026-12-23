@@ -84,7 +84,7 @@ SH
   cat >"$dir/scripts/ci/ok.py" <<'PY'
 print("ok")
 PY
-  for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
+  for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
     cat >"$dir/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -186,6 +186,10 @@ printf '%s\n' "$*" > "$PWD/shared-push-ran"
 exit 0
 SH
 chmod +x "$prepush_repo/.git/hooks/pre-push"
+# A machine-installed shared pre-push requires its secret-scan library; the installer refuses
+# an incomplete install, so the fixture supplies the library alongside the shared hook.
+printf '#!/usr/bin/env bash\nexit 0\n' > "$prepush_repo/.git/hooks/lib-secret-scan.sh"
+chmod +x "$prepush_repo/.git/hooks/lib-secret-scan.sh"
 pre_rc=0
 ( cd "$prepush_repo" && bash scripts/install-hooks.sh ) >"$tmp/prepush-install.out" 2>&1 || pre_rc=$?
 push_rc=0
