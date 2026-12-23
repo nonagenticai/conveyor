@@ -724,7 +724,7 @@ async fn seed_blog_article_publishes_through_processes_publish() {
     let published = call(
         &fixture,
         "processes.publish",
-        json!({"process_id": draft_id}),
+        json!({"process_id": &draft_id}),
     )
     .await
     .expect("the seed definition passes processes.publish plan validation");

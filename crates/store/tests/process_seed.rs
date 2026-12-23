@@ -1782,7 +1782,7 @@ fn blog_article_expanded_templates_resolve_to_the_whole_outputs() {
         "updated": "2026-12-23"
     });
     let resolve_at =
-        |template: &serde_json::Value, position: usize, outputs: Vec<serde_json::Value>| {
+        |template: &serde_json::Value, position: i32, outputs: Vec<serde_json::Value>| {
             let ctx = TemplateCtx {
                 run: serde_json::json!({}),
                 steps: outputs
@@ -1794,7 +1794,7 @@ fn blog_article_expanded_templates_resolve_to_the_whole_outputs() {
                 process: serde_json::json!({}),
                 loops: serde_json::json!({}),
                 nodes: serde_json::json!({}),
-                position,
+                position: usize::try_from(position).expect("a positive step position"),
             };
             resolve(template, &ctx).expect("the seed template resolves")
         };
