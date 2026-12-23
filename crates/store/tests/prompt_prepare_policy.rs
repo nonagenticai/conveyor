@@ -128,6 +128,7 @@ async fn seeded_recipes_default_to_auto_and_prompt_compact_compiles() {
     assert_eq!(compiled.sha256.len(), 64);
 }
 
+/// @verify=PMP.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn create_prompt_round_trips_an_explicit_prepare_policy() {
     let db = support::TestDb::fresh().await;

@@ -353,6 +353,7 @@ async fn recipe_create_and_get_echo_the_prepare_policy() {
     assert_eq!(rows, 0);
 }
 
+/// @verify=PMP.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_deterministic_recipe_records_parts_preparation_and_prunes_knowledge() {
     let _guard = ENV_LOCK.lock().await;

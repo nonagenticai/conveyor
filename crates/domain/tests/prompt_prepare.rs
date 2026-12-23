@@ -147,6 +147,7 @@ fn part_chars_of(definition: &PromptDefinition, facts: &PromptFacts, part: Promp
         .expect("every part is listed by part_chars")
 }
 
+/// @verify=PMP.1
 #[test]
 fn every_source_maps_to_exactly_one_part() {
     let mappings = [

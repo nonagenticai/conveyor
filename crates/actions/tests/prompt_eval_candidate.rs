@@ -259,6 +259,7 @@ fn prompt_facts_from_eval_input_parses_supplied_fields_and_defaults() {
     );
 }
 
+/// @verify=PMP.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn evals_create_accepts_a_draft_prompt_ref_and_refuses_a_retired_one() {
     let pg = support::Pg::fresh().await;

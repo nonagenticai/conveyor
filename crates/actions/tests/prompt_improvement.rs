@@ -182,6 +182,7 @@ async fn seed_signoff(
 
 // ── prompt_recipes.update ─────────────────────────────────────────────────────────────────
 
+/// @verify=PMP.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn update_creates_the_next_draft_from_an_active_source_and_copies_absent_fields() {
     let (_pg, running, _seeded) = fixture().await;
@@ -358,6 +359,7 @@ async fn update_copies_a_retired_source_and_refuses_an_existing_draft_and_stale_
 
 // ── activation eval-evidence gate ─────────────────────────────────────────────────────────
 
+/// @verify=PMP.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn activation_requires_evidence_when_the_tenant_setting_is_on_and_validates_it() {
     let (pg, running, seeded) = fixture().await;
