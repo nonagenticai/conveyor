@@ -143,6 +143,9 @@ pub enum SeedError {
     /// The project store refused a seeded starter research project (R12, conveyor#3423).
     #[error(transparent)]
     Project(#[from] crate::project::ProjectStoreError),
+    /// The research consumer activation refused the consumer or its profile (R12, conveyor#3423).
+    #[error("research activation: {0}")]
+    ResearchConsumer(String),
     /// A seeded department's industry or parent did not resolve.
     #[error(transparent)]
     ActionParent(#[from] crate::actions::ActionParentError),

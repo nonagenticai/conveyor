@@ -572,11 +572,12 @@ were already added in R2 (`Scope::ResearchRead | ResearchWrite`), so no scope wo
 
 ## R12 — Orchestration, consumer activation and evidence-review compat
 
-**Status (2026-12-23): implemented on `lane/research-capability` (R12-A and R12-B committed
-locally, R12-C in the worktree); static gates green; compile-time validation deferred (see
+**Status (2026-12-23): implemented on `lane/research-capability` (R12-A, R12-B, R12-C and the
+docs committed locally); static gates green; compile-time validation deferred (see
 `NEXT-SESSION.md`).** Owner decisions at pickup: ship all three parts in one slice; the four
 remaining `partial` evidence-review families close on the kernel side with two new append-only
-tables and two projection/gate actions; consumer activation is one idempotent tenant command.
+tables and seven kernel actions (stage projection, snapshot create/get/list, dedupe run/list and
+the object revise gate); consumer activation is one idempotent tenant command.
 
 - **R12-A orchestration.** `seed/catalogue.json` gains eight research phase card types
   (`research_protocol`, `research_corpus_curation`, `research_screening`, `research_extraction`,

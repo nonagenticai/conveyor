@@ -1345,7 +1345,7 @@ pub async fn seed_research_activation(
     };
 
     let spec = research_consumer_spec(consumer_key).ok_or_else(|| {
-        SeedError::OrganisationDocument(format!("unknown research consumer {consumer_key:?}"))
+        SeedError::ResearchConsumer(format!("unknown research consumer {consumer_key:?}"))
     })?;
     let organisation = seed_research_organisation(pool, tenant_slug).await?;
     let profile = seed_research_profile(pool, tenant_slug, spec.profile_key).await?;
@@ -1380,7 +1380,7 @@ pub async fn seed_research_activation(
     let profile_row = match profile_get_by_key_tx(&mut tx, tenant, spec.profile_key).await {
         Ok(row) => row,
         Err(ResearchProfileStoreError::NotFound(_)) => {
-            return Err(SeedError::OrganisationDocument(format!(
+            return Err(SeedError::ResearchConsumer(format!(
                 "the {} profile is missing after its seed in tenant {tenant_slug:?}",
                 spec.profile_key
             )));
@@ -1390,7 +1390,7 @@ pub async fn seed_research_activation(
     let active = profile_active_version_tx(&mut tx, tenant, profile_row.id)
         .await?
         .ok_or_else(|| {
-            SeedError::OrganisationDocument(format!(
+            SeedError::ResearchConsumer(format!(
                 "the {} profile has no active version in tenant {tenant_slug:?}; \
                  seat a tenant member so the seed can activate it",
                 spec.profile_key

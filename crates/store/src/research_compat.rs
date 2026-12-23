@@ -4,7 +4,7 @@
 //!
 //! The `apps/scientific` evidence-review surface stays the review-lifecycle owner (owner
 //! decision 2026-12-22); these store functions are the conveyor-kernel side of the compatibility
-//! map and speak only to migrations 0239–0248:
+//! map and speak only to migrations 0239–0249:
 //!
 //! * **Reviewer queue / stage projection** — [`screening_queue_tx`] projects the protocol
 //!   version's `research_screening_assignment` rows with per-stage pending/decided counts. It
@@ -1227,8 +1227,8 @@ pub async fn evidence_snapshot_manifest_tx(
               OR EXISTS ( \
                     SELECT 1 FROM research_claim_evidence ce \
                       JOIN research_claim c \
-                        ON c.tenant_id = ce.tenant_id AND c.id = ce.research_claim_id \
-                     WHERE ce.tenant_id = e.tenant_id AND ce.research_evidence_id = e.id \
+                        ON c.tenant_id = ce.tenant_id AND c.id = ce.claim_id \
+                     WHERE ce.tenant_id = e.tenant_id AND ce.evidence_id = e.id \
                        AND c.protocol_version_id = $2 AND c.state = 'accepted')) \
           ORDER BY e.id",
     )

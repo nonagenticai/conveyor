@@ -981,13 +981,33 @@ async fn an_evidence_snapshot_pins_the_accepted_spine_and_is_append_only_and_ten
         .expect("accept the claim");
     assert_eq!(claim.state, "accepted");
 
+    // A proposed (not accepted) observation of the same protocol version is NOT part of the
+    // pinned accepted spine: the manifest and member count below stay at the three accepted rows.
+    let _proposed = observation_propose_tx(
+        &mut tx,
+        tenant,
+        &NewResearchObservation {
+            protocol_version_id: Some(version_id),
+            evidence_id: evidence.id,
+            subject: "intervention:telemonitoring".to_owned(),
+            field: "mean_dbp_change_mmhg".to_owned(),
+            value: json!(-2.1),
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: Some(user),
+            proposed_by_kind: "agent".to_owned(),
+        },
+    )
+    .await
+    .expect("propose a second observation that is never accepted");
+
     let (manifest, member_count) =
         evidence_snapshot_manifest_tx(&mut tx, tenant, version_id, Some("submission"))
             .await
             .expect("manifest");
     assert_eq!(
         member_count, 3,
-        "one observation, one claim, one evidence row"
+        "one accepted observation, one accepted claim, one evidence row (the proposed row is excluded)"
     );
     assert_eq!(manifest["schema"], json!(EVIDENCE_SNAPSHOT_SCHEMA));
     assert_eq!(manifest["protocol_version_id"], json!(version_id));
@@ -1219,4 +1239,31 @@ async fn dedupe_runs_validate_hash_count_and_list_newest_first() {
     assert_eq!(runs[0].id, second_run.id, "newest run first");
     assert_eq!(runs[1].id, first_run.id);
     let _ = tx.commit().await;
+
+    // Append-only: a dedupe run cannot be UPDATEd or DELETEd (each probe in its own transaction
+    // because a refused statement aborts the transaction).
+    let mut update_tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let update = sqlx::query(
+        "UPDATE research_dedupe_run SET candidate_count = 0 WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(first_run.id)
+    .execute(&mut *update_tx)
+    .await;
+    assert!(
+        update.is_err(),
+        "a dedupe run is append-only: UPDATE refused"
+    );
+    drop(update_tx);
+    let mut delete_tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let delete = sqlx::query("DELETE FROM research_dedupe_run WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant)
+        .bind(first_run.id)
+        .execute(&mut *delete_tx)
+        .await;
+    assert!(
+        delete.is_err(),
+        "a dedupe run is append-only: DELETE refused"
+    );
+    drop(delete_tx);
 }

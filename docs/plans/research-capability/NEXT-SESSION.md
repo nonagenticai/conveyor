@@ -70,9 +70,9 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
   `research_accountable_required`). No migration. Tests
   `crates/store/tests/research_governance.rs` (`@verify=R11.1`, `R11.2`) and
   `crates/actions/tests/research_governance.rs` (`@verify=R11.3`).
-- **R12 orchestration, consumer activation and evidence-review compat implemented (2026-12-23;
-  R12-A and R12-B committed locally, R12-C in the worktree; static gates green; compile-time
-  validation deferred):**
+- **R12 orchestration, consumer activation and evidence-review compat implemented and committed
+  locally (2026-12-23: R12-A `c308c56e1f`, R12-B `6f22739575`, R12-C `d20b5d5946`, docs
+  `888a17abb1`; static gates green; compile-time validation deferred):**
   - **R12-A orchestration** — `seed/catalogue.json` gains eight research phase card types
     (`research_protocol`, `research_corpus_curation`, `research_screening`,
     `research_extraction`, `research_appraisal`, `research_synthesis`, `research_analysis_run`,

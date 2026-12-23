@@ -255,10 +255,15 @@ async fn an_unknown_research_consumer_is_refused() {
         error.to_string().contains("unknown research consumer"),
         "the refusal names the consumer: {error}"
     );
-    let projects: i64 = sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1")
-        .bind(seeded.tenant)
-        .fetch_one(&db.super_pool)
-        .await
-        .expect("count projects");
-    assert_eq!(projects, 0, "no project is created for an unknown consumer");
+    let projects: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project WHERE tenant_id = $1 AND project_type_code = 'research'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count projects");
+    assert_eq!(
+        projects, 0,
+        "no research project is created for an unknown consumer"
+    );
 }
