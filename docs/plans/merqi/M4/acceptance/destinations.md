@@ -52,8 +52,10 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   `gtm.run_list` and `lead.handover_list`/`lead.qualification_get`/`lead.handover_get` with four
   states and honest absence panels (no served GTM measurement read exists; no fixture data). The
   walk census was re-frozen at 87 routes / 1273 actions (`d3a44baca4`, including the marketing
-  walk destination); the browser e2e verdict remains pending (preflight); no live destination is
-  claimed.
+  walk destination); the local Playwright suite was run in session 27 (full suite pre-merge 640
+  passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio
+  60 passed / 0 failed); the browser e2e verdict against a deployed build remains live-pending
+  and no live destination is claimed.
 
 ## Sources
 
@@ -80,8 +82,10 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
 
 ## Evidence status
 
-The routes, screens, e2e specs and design decisions exist in the repository. The browser e2e
-runtime verdict needs the browser lease and a served studio and is not claimed here; no live
+The routes, screens, e2e specs and design decisions exist in the repository, and the local
+Playwright suite ran under the browser lease in session 27 (full suite pre-merge 640 passed /
+2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed
+/ 0 failed). The browser e2e verdict against a deployed build remains live-pending; no live
 deployment was inspected.
 
 ## Live clauses

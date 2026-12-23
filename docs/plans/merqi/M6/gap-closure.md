@@ -93,8 +93,8 @@ store; WP-M6M2 adds no duplicate read. Any residual growth fact remains owner-pe
 unmeasured here.
 
 **Integration.** Module registration in `crates/store/src/lib.rs`, `crates/actions/src/lib.rs`,
-`crates/actions/tests/all.rs` and `docs/design/data/actions.json` is main-thread wiring
-(pending); migration 0262 is not needed and not created.
+`crates/actions/tests/all.rs` and `docs/design/data/actions.json` is landed (main-thread wiring
+completed); migration 0262 is not needed and not created.
 
 ## Prepared design and verification rules
 

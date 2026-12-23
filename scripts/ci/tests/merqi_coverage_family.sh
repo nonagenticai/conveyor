@@ -18,7 +18,7 @@
 #                 over tenant-bound reads in `crates/store/src/coverage.rs`, the compiled action
 #                 registry and compile-time `include_str!` snapshots (no runtime filesystem read,
 #                 no new table, migration 0262 absent, no raw write, closed input); integration
-#                 wiring expectations are recorded for main thread; negative fixtures are refused.
+#                 wiring is recorded as landed; negative fixtures are refused.
 # @verify=COVR.2 `coverage.read` reads one tenant project beside the embedded coverage record,
 #                 architecture counts and latest tranche review, names every absent source in
 #                 `unmeasured`, refuses unknown/foreign projects 404 and closed input 422; tests
@@ -178,12 +178,12 @@ def common_errors(act, store, tests, doc):
     require(errors, "std::fs" not in act and "File::open" not in act and "read_to_string" not in act, f"{ACT} must not read repository files at runtime")
     require(errors, "crate::registry::registry()" in act, f"{ACT} must census actions from the compiled registry")
     require(errors, "@verify=COVR.1" in tests and "coverage.census" in tests, f"{TESTS} must bind @verify=COVR.1 and exercise coverage.census")
-    # Integration wiring expectations recorded for the main thread.
+    # Integration wiring expectations recorded as landed.
     for needle in (
         "pub mod coverage;",
         "mod coverage_family;",
         "docs/design/data/actions.json",
-        "main-thread wiring pending",
+        "main-thread wiring landed",
     ):
         require(errors, needle in doc, f"{DOC} must record wiring expectation {needle}")
     return errors

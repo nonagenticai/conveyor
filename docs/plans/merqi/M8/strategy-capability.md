@@ -172,8 +172,9 @@ strategic-artefact surfaces locally and records the G8 read gap honestly.
 - **Store** `crates/store/src/icp.rs` (profile/persona/segment/claim-link CRUD, typed
   `IcpStoreError`, latest `analyse.icp` evidence query) and
   `crates/store/src/strategy_artefact.rs` (`STRATEGIC_ARTEFACT_CATEGORIES`, artefact CRUD, claim
-  links, typed `StrategyArtefactStoreError`). Wiring `pub mod icp;`, `pub mod strategy_artefact;`
-  and the migration ledger entry for 0259 is main-thread integration work.
+  links, typed `StrategyArtefactStoreError`). `pub mod icp;` and `pub mod strategy_artefact;`
+  are registered in `crates/store/src/lib.rs`, and the 0259 migration ledger entry is in
+  `crates/store/src/migrate.rs`.
 - **Actions** (`crates/actions/src/strategy.rs`, all `kind = "internal"`,
   `tenancy = "tenant"`):
   - `strategy.icp_set`, `strategy.icp_get`, `strategy.icp_list` — evidence-backed, versioned ICP
@@ -243,7 +244,7 @@ Feature: ICP/profiling and GTM strategy artefacts are evidence-backed, governed 
 
 | Criterion | Evidence |
 |---|---|
-| Independent | Lands as migration 0259, `crates/store/src/icp.rs`, `crates/store/src/strategy_artefact.rs`, the `strategy.rs` action additions, `crates/actions/tests/icp_gtm.rs` and the harness; wiring of the store modules, migration ledger and registry mirrors is named main-thread work. |
+| Independent | Lands as migration 0259, `crates/store/src/icp.rs`, `crates/store/src/strategy_artefact.rs`, the `strategy.rs` action additions, `crates/actions/tests/icp_gtm.rs` and the harness; the store modules are registered in `crates/store/src/lib.rs`, the 0259 migration ledger entry is in `crates/store/src/migrate.rs`, and the strategy actions are registered in `docs/design/data/actions.json`. |
 | Negotiable | The outcomes are fixed by ICPGTM.1–ICPGTM.3; the action names (`strategy.icp_*`, `strategy.persona_set`, `strategy.segment_set`, `strategy.icp_match`, `strategy.artefact_*`) and table shape are settled in this design and may be revisited at review. |
 | Valuable | Closes the G8 strategy read gap in source and gives M8 real, evidence-backed, versioned ICP/persona/segment and strategic-artefact records without a second document store or invented metrics. |
 | Estimable | One migration (six tables + one additive key), two store modules, nine actions in `strategy.rs`, one test module and one offline harness; bounded by the existing strategy claim and document primitives. |

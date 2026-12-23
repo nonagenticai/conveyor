@@ -99,10 +99,10 @@ else
 fi
 '''
 
-# M5T.5 — the brief's Verify line names crates/actions/tests/service_endpoint.rs (to create);
-# the repository carries the split targets service_endpoint_{registration,probe,engine,registry_v2}.rs.
-# M5T.5 uses service_endpoint_engine.rs: a tool's call goes to the tenant's registered URL with
-# the tenant's sealed token, the tenant row wins over the deployment default (which is ignored
+# M5T.5 — the brief's Verify line names crates/actions/tests/service_endpoint.rs; the repository
+# carries the split targets service_endpoint_{registration,probe,engine,registry_v2}.rs and
+# M5T.5 retargets to the existing service_endpoint_engine.rs: a tool's call goes to the tenant's
+# registered URL with the tenant's sealed token, the tenant row wins over the deployment default (which is ignored
 # when no tenant row exists), and a run credential_alias wins over the canonical token.
 # service_endpoint_registration.rs carries the registration/write-only no-secret-exposure
 # assertions and service_endpoint_probe.rs the probe-side credential echo check.

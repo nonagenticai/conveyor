@@ -14,7 +14,8 @@ review_date: 2027-01-15
 Status: **draft — prepared acceptance verify record** authored from existing repository evidence.
 This document is the local verify target for M3.4 (`acceptance/programme/M3.toml`). Its presence
 satisfies the M3.4 presence check only; it does not prove the deployed clients render sales work.
-No deployed UI or browser run is claimed; every live clause is live-pending. No new walk room,
+No deployed UI is claimed; the local Playwright suite ran in session 27 (see Evidence status);
+every live clause is live-pending. No new walk room,
 department, job or position is proposed (D5); no owner or approval row is written here.
 
 ## Scenario (M3.4)
@@ -61,8 +62,11 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   `deal.get`, `sdr.policy_get` and `lead.handover_list` actions with four states and no fixture
   data. **Walk census:** re-frozen at 87 routes / 1273 actions (`d3a44baca4`; the sales and
   strategy-rooms walk destinations are registered there). **What is still not claimed:** the
-  browser e2e verdict and deployed rendering are not measured here (preflight pending), and the
-  "run is visible in the manifest and both clients" clause of M3.1 remains live-pending.
+  browser e2e verdict against a deployed build and deployed rendering are live-pending, and the
+  "run is visible in the manifest and both clients" clause of M3.1 remains live-pending for both
+  deployed clients (the local run ledger, `/runs/:id` and walk runs destination exist; the local
+  Playwright suite ran in session 27: full suite pre-merge 640 passed / 2 failed, both portfolio
+  specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed).
 
 ## Sources
 
@@ -94,8 +98,10 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 ## Evidence status
 
 The routes, screens, walk destination, e2e specs and design decisions exist in the repository,
-including the local `/sales` screen; the browser e2e runtime verdict needs the browser lease
-and a served studio and is not claimed here; no live deployment was inspected and no live
+including the local `/sales` screen; the local Playwright suite ran under the browser lease in
+session 27 (full suite pre-merge 640 passed / 2 failed, both portfolio specs hardened;
+merged-bundle targeted board+tools+portfolio 60 passed / 0 failed); the browser e2e specs
+against a deployed build remain live-pending; no live deployment was inspected and no live
 sales-specific screen is claimed.
 
 ## Live clauses

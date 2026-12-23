@@ -10,9 +10,11 @@ live_status: live-pending
 ## Status
 
 Local source only — **local source wired** in the shared worktree; **preflight/build pending**
-(no local compile verdict); **Playwright execution pending** (specs authored, not yet run in a
-browser); **live-pending** (no deployed rendering, no live reads, no live writes). No approval
-row, owner row or live state is claimed by this note.
+(no local compile verdict); **Playwright execution pending** against a deployed build (the local
+Playwright suite was run in session 27: full suite pre-merge 640 passed / 2 failed, both
+portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed);
+**live-pending** (no deployed rendering, no live reads, no live writes). No approval row, owner
+row or live state is claimed by this note.
 
 ## Scope wired (apps/web)
 
@@ -67,11 +69,11 @@ Feature: Web console wiring for strategy artefacts, ICP profiling and campaign m
     And a write refusal renders the server sentence via refusal_text
 
   @verify=WEBREAD.3
-  Scenario: the Playwright specs and honest web note cover the wired reads and state that execution is pending
+  Scenario: the Playwright specs and honest web note cover the wired reads and state the local run result and deployed execution pending
     Given the three Playwright specs and docs/plans/merqi/wave-e/web-console-wiring.md
     When the offline harness inspects them
     Then each spec keeps its four-state titles, its @verify tag and route visits, and every testid it names exists in its screen
-    And the note states local source wired, preflight/build pending, Playwright execution pending and live-pending
+    And the note states local source wired, preflight/build pending, the local Playwright run result, Playwright execution pending against a deployed build and live-pending
     And no approval or owner row is claimed
 ```
 
@@ -92,12 +94,12 @@ Feature: Web console wiring for strategy artefacts, ICP profiling and campaign m
 |---|---|---|
 | WEBREAD.1 | `bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.1` | local static pass (see harness run); **preflight/build pending** |
 | WEBREAD.2 | `bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.2` | local static pass; **preflight/build pending** |
-| WEBREAD.3 | `bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.3` | local static pass; **Playwright execution pending**; **live-pending** |
+| WEBREAD.3 | `bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.3` | local static pass; local Playwright suite run in session 27 (full suite pre-merge 640 passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed); **Playwright execution pending** against a deployed build; **live-pending** |
 
 ## Pending (not yet validated)
 
 | Item | State |
 |---|---|
 | Web bundle build / preflight compile verdict for the touched Rust screens | preflight/build pending |
-| Playwright execution of `strategy-rooms.spec.ts`, `marketing.spec.ts`, `sales.spec.ts` | Playwright execution pending |
+| Playwright execution of `strategy-rooms.spec.ts`, `marketing.spec.ts`, `sales.spec.ts` against a deployed build | local run complete in session 27 (full suite pre-merge 640 passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed); deployed-build execution pending |
 | Deployed console reads and writes against a live tenant | live-pending |

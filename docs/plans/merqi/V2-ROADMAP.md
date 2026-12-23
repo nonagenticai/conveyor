@@ -75,10 +75,10 @@ handover** is carried as its own row (ruling 26).
 | **Reconnaissance** — dossier from public signals; robots.txt; no scraping/bought lists | `research.*` (`web_capture`, `media_search`/transcript, `papers_search`, `repo_read`/snapshot, `book_query`), `webscraper.*`, `analyse.site`/`analyse.content` | partial | M5B |
 | **Creative & content plan** — text, stills, audio; editorial/placement plan; policy-checked | `produce.*` (brief, script, storyboard, still, qc, render, run, blueprints, deliver, deck), `decks.*`, `media.*` (20), `storyboards.*`, `narration.*`, `music.*`, `captions.*`, `blog.*` (33) | delivered: M5T #1725 CLOSED, M5V #1749 CLOSED; flow units #2477–#2484 CLOSED; blog phase 4 #2574 CLOSED (acceptance receipts pending) | M5A, BLOG-PROGRAMME, M5T/M5V |
 | **Placement** — adapt to surface, time to cadence, place where they pay attention | `site.plan`/`site.publish`/`site.verify` (main's #2383/#2577 family, adopted by #2377 at `2104926af8`), `blog.publish` pipeline, `youtube.*` (credential-gated), `channels.*` | converging; the `site.*` collision was resolved on the lane | W1, BLOG-PROGRAMME |
-| **Demand generation** — owned content, newsletter, lead magnets, nurture, landing pages; consent, caps, unsubscribe | `site.plan`/`site.publish` (landing), `lead.capture`, `email.send` + `email_suppression`, `conversations.*` (#2572 merged) | capture + email on the #2377 branch; landing pages via W1; newsletter/nurture procedures absent | W1, M4, BLOG-PROGRAMME |
-| **Lead qualification + handover** (ruling 26) | `lead.capture` card + scoring procedure + handover record | absent — V1 build | M4 |
-| **Conversational SDR** | agent site channel/webchat (agent #128/#131/#132 merged — website actions, conversation export, CSP-safe widget), `conversations.*` (#2572 merged) | **deferred (ruling 26)** | — (deferred) |
-| **Sales** — discovery→close, proposals, pricing, contracts | M3 lead cards (#2453 CLOSED); #2719 sales surfaces CLOSED | **deferred (ruling 26); closure deferred to tranche 15** | M3 (seed row, deferred) |
+| **Demand generation** — owned content, newsletter, lead magnets, nurture, landing pages; consent, caps, unsubscribe | `site.plan`/`site.publish` (landing), `lead.capture`, `email.send` + `email_suppression`, `conversations.*` (#2572 merged), `content.newsletter_preview`/`content.newsletter_send`, `sequence.*` (migration 0254) | capture, email, landing, newsletter and demand-sequence actions registered or built locally (WP-M4 sequences; preflight pending, live-pending); landing pages via W1 | W1, M4, BLOG-PROGRAMME |
+| **Lead qualification + handover** (ruling 26) | `lead.capture` card + `lead.qualify`/`lead.qualification_get` and `lead.handover`/`lead.handover_get`/`lead.handover_list` (`crates/actions/src/lead_handover.rs`, migration 0212) | built locally — tests `crates/actions/tests/lead_qualification_handover.rs`; live-pending | M4 |
+| **Conversational SDR** | agent site channel/webchat (agent #128/#131/#132 merged — website actions, conversation export, CSP-safe widget), `conversations.*` (#2572 merged), `sdr.*` (5 actions, migration 0248) | local build-out — `sdr.*` built locally (tests/harness; live-pending); **deferred (ruling 26)** for live delivery | M4 (deferred, ruling 26) |
+| **Sales** — discovery→close, proposals, pricing, contracts | M3 lead cards (#2453 CLOSED); #2719 sales surfaces CLOSED; local M3 sales pipeline (`opportunity.*`/`pipeline.*`/`company.*`/`contact.*`/`deal.*`, migration 0247), proposals/pricing/contracts (migration 0253) and pricing acceptance (migration 0260) | local build-out — sales pipeline and proposals/pricing/contracts tested locally (live-pending); **deferred (ruling 26); closure deferred to tranche 15** | M3 (seed row, deferred) |
 | **Diagnostics & optimization** — grade own surfaces, name the highest-ROI fix | `analyse.site`/`analyse.content`/`analyse.app`/`analyse.assess`/`analyse.report`/`analyse.brand`, `media.analyze_video`/`media.analyze_audio`, `media.ocr`; M5C review; C1 #2458 | partial | M5B, M5C, C1 |
 
 **Row ownership (rulings 25, 31):** the strategy capability is its own new row **M8**; no umbrella
@@ -116,10 +116,16 @@ rerendered in the studio's Plan & WBS tab from `wbs_nodes`.
   newsletter/email with consent/suppression + qualification + handover record + diagnostics
   measurement. Owning rows: **M8** (the strategy + brand set it runs from), **M4**, **W1**,
   **BLOG-PROGRAMME**, **M5A**, **M5T**, **M5V**, **C1**, **M5B**.
-- **Wave E — Deferred (later):** conversational SDR, the sales pipeline (**M3**),
-  proposals/pricing/contracts, client-tenant (B/C) campaigns, the remaining seven locales,
-  `merqi-site` retirement (U7), w2v retirement (**M7**), the GTM engine (U8), and the book
-  product's own separate plan and GTM (ruling 29).
+- **Wave E — local definitions and local source build-out (ruling 26 lifted 2026-12-22 for
+  local work only; live-pending):** conversational SDR (`sdr.*`, migration 0248), the sales
+  pipeline (**M3**, `migrations/0247_sales_pipeline.sql`, `opportunity.*`/`pipeline.*`/
+  `company.*`/`contact.*`/`deal.*`), proposals/pricing/contracts
+  (`migrations/0253_proposals_pricing_contracts.sql`, `pricing.*`/`proposal.*`/`contract.*`),
+  client-tenant (B/C) campaign packages, the remaining seven locales (`i18n.*`, migration 0257),
+  `merqi-site` retirement (U7 parity checklist and guard only), w2v retirement (**M7**), the GTM
+  engine (U8, `gtm.*`, migration 0249), and the book product's own separate plan and GTM
+  (ruling 29). These are local definitions and local source only; every live clause stays
+  live-pending. Owning rows: **M3**, **M4**, **M7**, **W1**, **M8**.
 
 ## The split definition of "usable for strategy and marketing"
 

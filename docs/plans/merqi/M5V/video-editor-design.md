@@ -839,9 +839,9 @@ never a store error leak. Render plans carry only tenant-owned document ids and 
 ## 10. Acceptance
 
 The unit is issue #1749. Its ten scenarios are the Definition of Done; this table names the
-observable outcome and the test to create. The issue body remains the wording of record.
+observable outcome and the verifying test. The issue body remains the wording of record.
 
-| ID | Observable outcome | Test to create |
+| ID | Observable outcome | Verifying test |
 |---|---|---|
 | `@verify=M5V.1` | A project opens from a `video_project` card with one revision-1 timeline and two media documents (stored document + web URL); a second tenant reads neither. | `crates/actions/tests/studio_media.rs` |
 | `@verify=M5V.2` | Trim, split, cross-track move and transition each write a revision with its operation record; undo restores the exact prior body and redo restores the edited body. | `crates/actions/tests/studio_timeline.rs` |

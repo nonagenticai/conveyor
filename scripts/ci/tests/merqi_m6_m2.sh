@@ -432,7 +432,7 @@ def check_m6r3():
         "preflight pending",
         "live-pending",
         "never inventing a figure",
-        "main-thread wiring pending",
+        "main-thread wiring landed",
         "to create",
     ):
         require(errors, needle in note, f"{COV_NOTE} must record {needle}")

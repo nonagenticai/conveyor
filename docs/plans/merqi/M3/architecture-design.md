@@ -85,10 +85,13 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   `crm_lead` procedure rows, `sales.advance` and `sales.approve`, the tests above, and the
   typed CRM link relations — `contact_company_link` (migration 0247, `contact.link_company` /
   `contact.links`) and the local `lead_link` relation (migration 0256, `contact.link_lead` /
-  `contact.lead_links`). Designed and not built or not measured here: the "run visible in the
-  manifest and both clients" clause (the run ledger and `/runs/:id` exist, and the local `/sales`
-  screen exists at `apps/web/src/screens/sales.rs` — see
-  `docs/plans/merqi/M3/acceptance/destinations.md`); a live tenant end-to-end run. The earlier statement that no typed contact/company link relation existed is
+  `contact.lead_links`), the run ledger and `/runs/:id` (`apps/web/src/app.rs`), the walk runs
+  destination (`apps/walk/src/destinations/runs.js`), and the local `/sales` screen
+  (`apps/web/src/screens/sales.rs`) — see `docs/plans/merqi/M3/acceptance/destinations.md`.
+  The local Playwright full suite was run in session 27: full suite pre-merge 640 passed / 2
+  failed / 1 skipped (both failed portfolio specs hardened) and the merged-bundle targeted
+  board+tools+portfolio run passed 60 / 0. Not measured here: a live tenant end-to-end run and
+  deployed rendering of the sales run in both deployed clients (live-pending). The earlier statement that no typed contact/company link relation existed is
   corrected: the typed relation is built locally and registered in
   `docs/design/data/actions.json` (migrations 0247 and 0256), runtime/preflight verdict
   pending.
