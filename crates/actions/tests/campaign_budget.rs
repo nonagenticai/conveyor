@@ -878,6 +878,165 @@ async fn a_budget_crossing_routes_to_a_persons_approval_and_the_requester_cannot
     assert_eq!(reuse.code, "budget_approval_already_applied", "{reuse:?}");
 }
 
+/// @verify=CBUDGET.2 — each campaign-budget approval refusal names its reason: an increase
+/// request for a campaign with no budget, a request at or below the effective ceiling, an
+/// unlinked approval, an approval for another ceiling, a pending approval and an approval
+/// opened for another gate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn campaign_budget_approval_refusals_name_the_reason() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    // A campaign with no budget refuses an increase request with the actionable reason.
+    let other_campaign: Uuid = sqlx::query_scalar(
+        "INSERT INTO campaign (tenant_id, name, accountable_seat, programme_id, project_id)
+         VALUES ($1, 'Unbudgeted campaign', $2, $3, $4) RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .bind(fixture.user_id)
+    .bind(fixture.programme_id)
+    .bind(fixture.project_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("insert the unbudgeted campaign");
+    let missing = fixture
+        .call_as_user(
+            "campaign.budget_approval_request",
+            json!({"campaign_id": other_campaign, "proposed_ceiling_usd": 5.0}),
+        )
+        .await
+        .expect_err("a campaign without a budget cannot request an increase");
+    assert_eq!(missing.status, 409, "{missing:?}");
+    assert_eq!(missing.code, "campaign_budget_missing", "{missing:?}");
+
+    let set = fixture.set_budget(10.0, None).await;
+    assert_eq!(set.status, 201, "{}", set.body);
+
+    let not_needed = fixture
+        .call_as_user(
+            "campaign.budget_approval_request",
+            json!({"campaign_id": fixture.campaign_id, "proposed_ceiling_usd": 10.0}),
+        )
+        .await
+        .expect_err("a request at or below the effective ceiling is refused");
+    assert_eq!(not_needed.status, 422, "{not_needed:?}");
+    assert_eq!(
+        not_needed.code, "budget_increase_not_needed",
+        "{not_needed:?}"
+    );
+
+    let unlinked = fixture
+        .call_as_user(
+            "campaign.budget_set",
+            json!({
+                "campaign_id": fixture.campaign_id,
+                "ceiling_usd": 20.0,
+                "approval_id": Uuid::now_v7()
+            }),
+        )
+        .await
+        .expect_err("a random approval id is not a linked crossing approval");
+    assert_eq!(unlinked.status, 403, "{unlinked:?}");
+    assert_eq!(unlinked.code, "budget_approval_unlinked", "{unlinked:?}");
+
+    let requested = fixture
+        .call_as_user(
+            "campaign.budget_approval_request",
+            json!({"campaign_id": fixture.campaign_id, "proposed_ceiling_usd": 20.0}),
+        )
+        .await
+        .expect("campaign.budget_approval_request");
+    assert_eq!(requested.status, 201, "{}", requested.body);
+    let pending_id = text(output(&requested.body), "approval_id");
+
+    let wrong_target = fixture
+        .call_as_user(
+            "campaign.budget_set",
+            json!({
+                "campaign_id": fixture.campaign_id,
+                "ceiling_usd": 21.0,
+                "approval_id": pending_id
+            }),
+        )
+        .await
+        .expect_err("an approval for another ceiling does not authorise this raise");
+    assert_eq!(wrong_target.status, 403, "{wrong_target:?}");
+    assert_eq!(
+        wrong_target.code, "budget_approval_wrong_target",
+        "{wrong_target:?}"
+    );
+
+    let not_approved = fixture
+        .call_as_user(
+            "campaign.budget_set",
+            json!({
+                "campaign_id": fixture.campaign_id,
+                "ceiling_usd": 20.0,
+                "approval_id": pending_id
+            }),
+        )
+        .await
+        .expect_err("a pending approval authorises no raise");
+    assert_eq!(not_approved.status, 403, "{not_approved:?}");
+    assert_eq!(
+        not_approved.code, "budget_approval_not_approved",
+        "{not_approved:?}"
+    );
+
+    // A linked approval opened under another gate is refused as the wrong gate.
+    let budget_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM campaign_budget WHERE tenant_id = $1 AND campaign_id = $2",
+    )
+    .bind(fixture.tenant_id)
+    .bind(fixture.campaign_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("read the budget id");
+    let target = format!("campaign_budget/{}/ceiling/25", fixture.campaign_id);
+    let foreign_approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, 'other.gate', 'gate', 'pending', $2, jsonb_build_object('target', $3::text))
+         RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .bind(fixture.user_id)
+    .bind(&target)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("insert a foreign-gate approval");
+    sqlx::query(
+        "INSERT INTO campaign_budget_approval
+             (tenant_id, budget_id, campaign_id, approval_id, trigger_kind,
+              proposed_ceiling_usd, observed_spent_usd, target, requested_by)
+         VALUES ($1, $2, $3, $4, 'ceiling', 25.0, 0, $5, $6)",
+    )
+    .bind(fixture.tenant_id)
+    .bind(budget_id)
+    .bind(fixture.campaign_id)
+    .bind(foreign_approval)
+    .bind(&target)
+    .bind(fixture.user_id)
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("link the foreign-gate approval to the budget");
+    let wrong_gate = fixture
+        .call_as_user(
+            "campaign.budget_set",
+            json!({
+                "campaign_id": fixture.campaign_id,
+                "ceiling_usd": 25.0,
+                "approval_id": foreign_approval
+            }),
+        )
+        .await
+        .expect_err("an approval opened for another gate authorises nothing");
+    assert_eq!(wrong_gate.status, 403, "{wrong_gate:?}");
+    assert_eq!(
+        wrong_gate.code, "budget_approval_wrong_gate",
+        "{wrong_gate:?}"
+    );
+}
+
 /// @verify=CBUDGET.2 — an earlier threshold requires approval before the ceiling is reached.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_threshold_crossing_requires_approval_before_the_ceiling() {
