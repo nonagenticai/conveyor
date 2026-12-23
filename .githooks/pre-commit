@@ -79,4 +79,16 @@ EOF
   if [ "$rc" -ne 0 ]; then
     exit "$rc"
   fi
+
+  # The shared hook passed. If it ran the local Rust gate on this staged set, record that
+  # verdict keyed on the staged tree (git write-tree — the commit does not exist yet) so the
+  # chained pre-push hook does not pay for the identical `cargo fmt`/`cargo metadata` run on
+  # the same tree (measured 10.6–25.3 s under load on m4, twice per commit+push).
+  # Best-effort: a missing helper or an unstamped tree never blocks the commit; pre-push then
+  # runs the full gate as before. See .githooks/rust-gate-stamp.sh.
+  if [ -f "$hook_dir/rust-gate-stamp.sh" ]; then
+    # shellcheck source=rust-gate-stamp.sh
+    . "$hook_dir/rust-gate-stamp.sh"
+    rgs_record_pre_commit || true
+  fi
 fi
