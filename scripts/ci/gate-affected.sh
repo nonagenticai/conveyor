@@ -541,6 +541,10 @@ final_decision() {
 refuse_now() { if ! final_decision; then exit 1; fi; }
 
 if [ "$MODE" = "self-test" ]; then
+  # Self-test runs from inside a gate's own check (keybind_gap_content_estate runs it) and must
+  # never share the caller's $PWD/.gate-tmp: the EXIT trap removes CHECK_TMP, which deleted the
+  # enclosing gate's check log mid-run. Use a private temp dir for the self-test.
+  CHECK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-selftest.XXXXXX")"
   pass=0; failed=0
   check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
   got="$(printf '%s\n' \
