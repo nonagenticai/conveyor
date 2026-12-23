@@ -197,12 +197,12 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
     commands
         .entity(zoom_out)
         .observe(|_: On<Activate>, mut scale: ResMut<UiScale>| {
-            scale.0 = (scale.0 - 0.1).clamp(0.7, 1.6);
+            scale.0 = (scale.0 - 0.1).clamp(0.7, 2.0);
         });
     commands
         .entity(zoom_in)
         .observe(|_: On<Activate>, mut scale: ResMut<UiScale>| {
-            scale.0 = (scale.0 + 0.1).clamp(0.7, 1.6);
+            scale.0 = (scale.0 + 0.1).clamp(0.7, 2.0);
         });
     commands.entity(clean).observe(
         |_: On<Activate>,

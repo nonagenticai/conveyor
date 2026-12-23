@@ -2,6 +2,27 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Narrow screens, 200 percent zoom and focus return · 2026-12-23
+
+Measure the game at 390 CSS pixels and raise the game zoom to 200 percent. Dialogs scroll
+instead of clipping, the map stacks its floor list above the plan, the lift selector uses two
+columns, and closing a dialog returns focus to the control that opened it.
+
+- The [UI zoom clamp](../../../../crates/walk-game/src/ui/render/mod.rs) now tops out at 200
+  percent in the keyboard shortcuts, the [Controls buttons](../../../../crates/walk-game/src/shell/settings.rs)
+  and the palette.
+- [Modal dialogs](../../../../crates/walk-game/src/ui/render/widgets/modal.rs) scroll, the
+  [map](../../../../crates/walk-game/src/shell/map.rs) stacks in its compact layout, the
+  [lift selector](../../../../crates/walk-game/src/shell/lift_panel.rs) uses two columns and the
+  [inbox](../../../../crates/walk-game/src/shell/inbox.rs) tabs wrap.
+- [Focus return](../../../../crates/walk-game/src/ui/render/focus.rs) restores the opening
+  control when a dialog closes. The compact checks in
+  [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) cover 390 × 844 at 200 percent zoom.
+
+**Still open** Physical iOS and Android devices, browser zoom, orientation changes and switching
+apps mid-gesture remain open. The local API returned 502, so authenticated tenant workflows
+remain unverified.
+
 ## Ranked targeting for colleagues and stations · 2026-12-23
 
 Walk up to a colleague or a desk on any floor and press **E**, or click the same subject with the
@@ -303,7 +324,7 @@ The [Chrome scenarios](../../../../crates/walk-game/e2e/navigation.world.spec.ts
 | Gap | Current Bevy behavior | Acceptance for a later implementation |
 | --- | --- | --- |
 | Touch walking and camera | Implemented on the compact Bevy HUD in this worktree. Steer continuously with the thumbstick and drag with another finger to turn. Tap Use for the nearby E action, or tap a target through Bevy picking. A drag cancels the click. Cancellation, focus loss and hiding the page release held input. | Check physical iOS and Android devices, landscape and larger touch screens. Test changes in orientation, browser zoom and switching apps mid-gesture. The pad follows the compact layout, so a wide tablet has no pad. |
-| Narrow screens and accessibility | The mock reflows sidebars into touch controls and manages modal focus in the DOM. Bevy has keyboard focus, contrast and compact layouts, and the explicit game zoom control tops out at 160 percent. The canvas is distinct from the accessible Leptos UI. | Measure the game at 390 CSS pixels and at 200 percent browser zoom. Check reachable controls, full content and focus return, including in the lift selector, map, inbox and long work sheets. The stick is 112 px across and Use is 48 px at default scale. Check the remaining HUD buttons and overlap at other zoom levels. |
+| Narrow screens and accessibility | The mock reflows sidebars into touch controls and manages modal focus in the DOM. Bevy has keyboard focus, contrast and compact layouts, and the explicit game zoom control reaches 200 percent. Dialogs scroll, the compact map stacks its floor list above the plan, the lift selector uses two columns, inbox tabs wrap, and closing a dialog returns focus to the opening control. The canvas is distinct from the accessible Leptos UI. | Check physical touch devices, browser zoom, orientation changes and HUD overlap at other zoom levels; the 390 CSS pixel and 200 percent game-zoom checks sit in `ui.spec.ts`. |
 | First-person reticle and camera reset | Bevy has first and third person, camera orbit, wheel zoom and obstruction avoidance. The mock puts a crosshair in first person and provides a recenter/reset in its overview. Reset view in Controls or R restores default yaw, pitch and distance while retaining the current camera mode and player position. The first-person reticle follows the E target on colleagues and devices, returning to a centre dot when no target projects. Entering first person while seated faces the monitor. | Check targeting near overlapping desks and lift doors. Verify the reset on touch devices and at different zoom levels. |
 | Visible colleague cues and targeting | The mock highlights one visible colleague and shows their name and role. Bevy scores nearby colleagues and stations through one shared [targeting ranker](../../../../crates/walk-game/src/model/targeting.rs) by range, facing and static visibility (`clear_reach`) with a stable key tie-break; the keyboard prompt and pointer pick call the same resolver. First person excludes colleagues behind the walker and hides the player label. The nearby conversation target gets a name and role. Inspection isolates a station. Outside interaction range overlapping plates give priority to nearer colleagues. A closer shoulder camera frames the pair during conversation. Nameplates check static clearance to the camera, including lift door positions. Colleague labels hide on stairs and while riding. The active speaker has priority over the player marker. Nameplates and the reticle compensate for interface zoom. | Check partial obstructions on physical devices and keep the prompt and pointer action consistent; the shared resolver and its native tests cover the static sightline. |
 | Transit wayfinding | Bevy has physical stairs, a working passenger lift and an in-car stop selector. Its HUD can call the lift and open the selector. Physical signs identify the stair destinations and the lift floor. Guided visits show the destination during the ride. The mock also names both stair landings and shows the destination during a ride and on arrival. Its minimap depicts stairs, cabin footprints and Andon. Bevy's minimap shows stairs and lift symbols, with a live heading, route pin, colleague markers and an Andon marker where available. The north-up map names both stair endpoints and the lift target, shows camera direction and estimates remaining distance for the active leg. On the current floor the floor plan's Lift and Andon markers are buttons that walk there, and a legend line names the landmarks. | Verify the landmark actions on physical touch devices and at 200 percent zoom. |
