@@ -1940,7 +1940,7 @@ def main() -> int:
             for label, want in (("context_table_counts", C_CONTEXT_COUNTS), ("lifecycle", C_LIFECYCLE),
                                 ("classification_counts", C_CLASSIFICATION), ("retention_counts", C_RETENTION)):
                 if catalogue.get(label) != want:
-                    errors.append(f"{DATA_ENTITIES_REL}: measured {label} is {catalogue.get(label)!r}, expected pinned {want!r}")
+                    errors.append(f"{DATA_ENTITIES_REL}: measured {label} mismatch against pinned value")
     if "71a57e4380" in json.dumps(phase_c):
         errors.append("phase_c: stale HEAD 71a57e4380 remains in the Phase C payload")
     for art in phase_c.get("artefacts") or []:
@@ -2060,7 +2060,7 @@ def main() -> int:
                         want = {"lifecycle": catalogue["lifecycle"], "retention_counts": catalogue["retention_counts"],
                                 "classifications": catalogue["classification_counts"]}
                         if counts != want:
-                            errors.append(f"phase_c logical_data LD-06: counts {counts!r} != measured catalogue {want!r}")
+                            errors.append("phase_c logical_data LD-06: counts mismatch against measured catalogue")
                         lc = catalogue["lifecycle"]
                         needle = f"mutable {lc['mutable']}, append-only {lc['append_only']}, configuration {lc['configuration']}"
                         if needle not in description:
@@ -2089,17 +2089,18 @@ def main() -> int:
                             "retention_counts": catalogue["retention_counts"]}
                     got = {k: counts.get(k) for k in ("classification_counts", "retention_counts")}
                     if got != want or set(counts) - {"classification_counts", "retention_counts", "rule"}:
-                        errors.append(f"phase_c data_dissemination DD-09: counts {counts!r} != measured catalogue {want!r}")
+                        errors.append("phase_c data_dissemination DD-09: counts mismatch against measured catalogue")
                     cl = catalogue["classification_counts"]
                     rt = catalogue["retention_counts"]
                     rule_text = str(counts.get("rule", ""))
-                    for needle in (
-                        f"public {cl['public']}, internal {cl['internal']}, confidential {cl['confidential']}, restricted {cl['restricted']}",
-                        f"tenant-lifetime {rt['tenant_lifetime']}, permanent {rt['permanent']}, operational {rt['operational']}, snapshot-window {rt['snapshot_window']}",
-                        "committed HEAD f316a34613",
-                    ):
+                    rule_checks = (
+                        ("classification counts", f"public {cl['public']}, internal {cl['internal']}, confidential {cl['confidential']}, restricted {cl['restricted']}"),
+                        ("retention counts", f"tenant-lifetime {rt['tenant_lifetime']}, permanent {rt['permanent']}, operational {rt['operational']}, snapshot-window {rt['snapshot_window']}"),
+                        ("committed HEAD f316a34613", "committed HEAD f316a34613"),
+                    )
+                    for check_name, needle in rule_checks:
                         if needle not in rule_text:
-                            errors.append(f"phase_c data_dissemination DD-09: rule text lacks measured '{needle}'")
+                            errors.append(f"phase_c data_dissemination DD-09: rule text lacks measured {check_name}")
                     if "71a57e4380" in rule_text:
                         errors.append("phase_c data_dissemination DD-09: rule text cites stale HEAD 71a57e4380")
     cat_art = by_c.get(C_MANDATORY_KEY)
