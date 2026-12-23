@@ -46,6 +46,7 @@ struct Preview {
     floors: Entity,
     paging: Entity,
     shown: Option<(u32, usize, bool, Tab)>,
+    jobs_order: Vec<String>,
 }
 
 #[derive(Component)]
@@ -207,6 +208,7 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                         floor: active.level,
                         page: 0,
                         shown: None,
+                        jobs_order: Vec::new(),
                     },
                     Node {
                         flex_direction: FlexDirection::Column,
@@ -274,6 +276,15 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
     );
 }
 
+fn job_rank(status: Option<&str>) -> u8 {
+    match status {
+        Some("waiting_approval") => 0,
+        Some("failed") => 1,
+        Some("running") => 2,
+        _ => 3,
+    }
+}
+
 fn station_label(label: &str, room: &str, pulse: &Pulse) -> String {
     match pulse.status(room) {
         Some(status) => format!("{label}  /  Job {}", status.replace('_', " ")),
@@ -294,10 +305,20 @@ impl Roster<'_, '_> {
             Tab::People => view.page,
         };
         let layout = (view.floor, page, can_visit, view.tab);
-        if view.shown == Some(layout)
-            && !self.round.is_changed()
-            && !(view.tab == Tab::Jobs && self.pulse.is_changed())
-        {
+        // A pulse tick marks the resource changed even when no status moved. Rebuild the job
+        // list only when the urgency order actually changed, so a click is never lost to a
+        // rebuild that replaces the button between its press and release.
+        let pulse_reordered = view.tab == Tab::Jobs && self.pulse.is_changed() && {
+            let mut rooms: Vec<_> = building
+                .rooms
+                .iter()
+                .filter(|r| self.pulse.status(&r.id).is_some())
+                .collect();
+            rooms.sort_by_key(|r| (job_rank(self.pulse.status(&r.id)), &r.agent));
+            let ids: Vec<String> = rooms.iter().map(|r| r.id.clone()).collect();
+            ids != view.jobs_order
+        };
+        if view.shown == Some(layout) && !self.round.is_changed() && !pulse_reordered {
             for (job, mut text) in &mut self.jobs {
                 let line = station_label(&job.label, &job.room, &self.pulse);
                 if line != text.0 {
@@ -412,7 +433,16 @@ impl Roster<'_, '_> {
         }
         if view.tab == Tab::Round {
             view.round_page = page;
-            round_view(commands, body, t, building, can_visit, &self.round, page);
+            round_view(
+                commands,
+                body,
+                t,
+                building,
+                can_visit,
+                &self.round,
+                page,
+                &self.pulse,
+            );
             return;
         }
         if selected.is_some() {
@@ -422,6 +452,7 @@ impl Roster<'_, '_> {
             view.job_pages = pages;
             view.job_page = page;
             if rooms.is_empty() {
+                view.jobs_order.clear();
                 let message = style::spawn_line(
                     commands,
                     body,
@@ -434,17 +465,8 @@ impl Roster<'_, '_> {
                     .insert(UiKey::new("directory.jobs.empty"));
                 return;
             }
-            rooms.sort_by_key(|r| {
-                (
-                    match self.pulse.status(&r.id) {
-                        Some("waiting_approval") => 0,
-                        Some("failed") => 1,
-                        Some("running") => 2,
-                        _ => 3,
-                    },
-                    &r.agent,
-                )
-            });
+            rooms.sort_by_key(|r| (job_rank(self.pulse.status(&r.id)), &r.agent));
+            view.jobs_order = rooms.iter().map(|r| r.id.clone()).collect();
         } else {
             rooms.sort_by_key(|r| &r.agent);
         }
@@ -663,6 +685,7 @@ fn round_view(
     can_visit: bool,
     round: &Round,
     page: usize,
+    pulse: &Pulse,
 ) {
     if round.pending.is_empty() {
         if round.met > 0 {
@@ -857,7 +880,13 @@ fn round_view(
             .entity(remove)
             .observe(move |_: On<Activate>, mut round: ResMut<Round>| round.toggle(&id));
         let label = style::ascii(&room.label);
-        let line = style::spawn_line(commands, details, t, TextRole::Body, &label);
+        let line = style::spawn_line(
+            commands,
+            details,
+            t,
+            TextRole::Body,
+            station_label(&label, &room.id, pulse),
+        );
         commands.entity(line).insert((
             Job {
                 room: room.id.clone(),
