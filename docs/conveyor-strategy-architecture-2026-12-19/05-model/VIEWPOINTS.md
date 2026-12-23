@@ -1,13 +1,13 @@
 # DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture)
 
 **Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). Sections (a)–(f)
-mirror the relationships in `conveyor-target.archimate.json` (143 elements, 263 relationships) and
+mirror the relationships in `conveyor-target.archimate.json` (143 elements, 270 relationships) and
 the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
 `STRATEGY-ARTEFACTS.md` and is a non-model template; section (h) mirrors the Goal/Objective/Service
-view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model is 143 elements, 263
+view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model is 143 elements, 270
 
 **Update 2026-12-22 (session 19):** authored edges were added to `conveyor-target.archimate.json` (24 COA realization, 11 stakeholder `influence`, 8 constraint `influence`, 3 requirement edges; `GO-09` now has edges). The GAP annotations in the diagrams below record the 2026-12-21 state of the #3116/#3121/#3119 passes and are kept as history; `TRACEABILITY.md` carries the session-19 resolution.
-relationships, 4 views after the 2026-12-22 session-19 edge pass). Mermaid node ids drop the hyphen from the canonical id
+relationships, 4 views after the 2026-12-22 session-19 edge pass and the RES-03/RES-07 assignment completion). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
 
@@ -16,7 +16,7 @@ relationships, 4 views after the 2026-12-22 session-19 edge pass). Mermaid node 
 - `-->|influence|` = Motivation influence in the model direction `source -> target` (driver/assessment/principle -> goal).
 - `-->|realization|` = Motivation/Strategy realization in the model direction `source -> target` (requirement -> principle, outcome -> goal, capability -> requirement, capability -> course_of_action, course_of_action -> goal, value_stream -> outcome).
 - `-->|serving|` = Strategy serving in the model direction `capability -> value_stream`.
-- `-->|assignment|` = Strategy resource assignment in the model direction `resource -> capability` (71 edges from `capability-model.md` §4 via `01-prior/02` §3.8; not drawn in the diagrams below).
+- `-->|assignment|` = Strategy resource assignment in the model direction `resource -> capability` (78 edges from `capability-model.md` §4 via `01-prior/02` §3.8; not drawn in the diagrams below).
 - `-->|composition|` = Strategy composition in the model direction `value_stream -> stage` (a stage is a `value_stream` element with `meta.key='st-xx'`).
 - `-->|flow|` = Strategy flow between stages in the documented sequence.
 - In (h), `-->|via C-NN|` = the derived Goal/Objective/Service view link `business_service -> goal` through the stated `business_service -[realization]-> capability` (`BUSINESS-ARCHITECTURE.md` §6; 21 realization edges) and capability `meta.goals` (`00-decisions/02` §3b); no new ArchiMate relationship is added.
@@ -178,7 +178,7 @@ flowchart TB
 
 **Source:** `conveyor-target.archimate.json` capabilities `c-01..c-10, c-12..c-22` with `meta.domain` from `00-decisions/02-capability-catalogue-decision.md` §3 (L1 -> L2 map, §3a, §3b); serving edges from §3b and `01-prior/02-strategy-motivation-analysis.md` §4 chains.
 
-**Legend:** each subgraph is one of the 7 L1 default domains (`capability_domain` codes; tenant-editable defaults). `serving` arrows point capability -> value_stream in the model direction. C-11 (Sales, `market_content`) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as `meta` on each capability (not drawn as edges here); capability -> course_of_action edges are shown in diagram (d). Resource -> capability `assignment` edges (71, RES-01..RES-10 and RES-14) are in the model; sources `docs/plans/architecture/capability-model.md` §4 via `01-prior/02` §3.8, not drawn here.
+**Legend:** each subgraph is one of the 7 L1 default domains (`capability_domain` codes; tenant-editable defaults). `serving` arrows point capability -> value_stream in the model direction. C-11 (Sales, `market_content`) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as `meta` on each capability (not drawn as edges here); capability -> course_of_action edges are shown in diagram (d). Resource -> capability `assignment` edges (78, RES-01..RES-10 and RES-14) are in the model; sources `docs/plans/architecture/capability-model.md` §4 via `01-prior/02` §3.8, not drawn here.
 
 ```mermaid
 flowchart LR
@@ -542,7 +542,7 @@ flowchart LR
 
 ## (g) Table C strategy artefacts — horizons, canvas, workshop sequence, continuum
 
-**Source:** `STRATEGY-ARTEFACTS.md` §1–§4 (owner decision 2026-12-19, Table C: `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C; deck 1/2 slides 52–56; articles §3–§7). **Not a model view:** no ArchiMate element or relationship is added to `conveyor-target.archimate.json` (143 elements at authoring; 143 elements, 263 relationships, 4 views after the 2026-12-22 session-19 edge pass). Dashed red nodes are GAP annotations, not elements or edges. Canvas cells, SWOT/BSC slots and unsourced fields stay GAP (`TC-GAP-01…TC-GAP-09`).
+**Source:** `STRATEGY-ARTEFACTS.md` §1–§4 (owner decision 2026-12-19, Table C: `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C; deck 1/2 slides 52–56; articles §3–§7). **Not a model view:** no ArchiMate element or relationship is added to `conveyor-target.archimate.json` (143 elements at authoring; 143 elements, 270 relationships, 4 views after the 2026-12-22 edge passes). Dashed red nodes are GAP annotations, not elements or edges. Canvas cells, SWOT/BSC slots and unsourced fields stay GAP (`TC-GAP-01…TC-GAP-09`).
 
 ```mermaid
 flowchart LR
@@ -584,7 +584,7 @@ flowchart LR
 business services `BS-01…BS-22` and 21 `business_service -[realization]-> capability` edges
 (`BUSINESS-ARCHITECTURE.md` §6); deck 1/2 slide 49 objective. **Not a model view:** no
 ArchiMate element, relationship or view is added to either model (the Motivation/Strategy
-model stays 143 elements, 263 relationships, 4 views; the Phase B model stays at least 164 elements,
+model stays 143 elements, 270 relationships, 4 views; the Phase B model stays at least 164 elements,
 318 relationships, 5 views). Arrows are the derived view link `service -> goal` through the
 stated `business_service -[realization]-> capability` and capability `meta.goals` trace — the
 view states no direct `business_service -> goal` edge in any source, and none is invented.

@@ -2184,19 +2184,19 @@
     "actions": [
       {
         "action": "architecture.reviews_record",
-        "exists_in": "crates/actions/src/architecture.rs:2487",
+        "exists_in": "crates/actions/src/architecture.rs:2501",
         "effect": "write",
         "purpose": "record one compliance level and evidence for a contract; reviewed_by = acting actor; refuses requester_is_reviewer"
       },
       {
         "action": "architecture.reviews_waive",
-        "exists_in": "crates/actions/src/architecture.rs:2906",
+        "exists_in": "crates/actions/src/architecture.rs:2920",
         "effect": "write",
         "purpose": "record an owned waiver on a compliance review; requires accepting owner, reason, cost/risk and reassessment date; refuses requester_is_waiver_owner and reviewer_is_waiver_owner"
       },
       {
         "action": "architecture.contracts_supersede",
-        "exists_in": "crates/actions/src/architecture.rs:2269",
+        "exists_in": "crates/actions/src/architecture.rs:2283",
         "effect": "write",
         "purpose": "move a live or draft contract to superseded; a closed/superseded disposition requires a recorded reason"
       }
@@ -4021,19 +4021,19 @@
     "actions": [
       {
         "action": "architecture.contracts_request",
-        "exists_in": "crates/actions/src/architecture.rs:2018",
+        "exists_in": "crates/actions/src/architecture.rs:2032",
         "effect": "write",
         "purpose": "request a draft contract (kind, phase_code, title, purpose, scope, review_date, body, optional supersedes_id); requested_by = acting actor"
       },
       {
         "action": "architecture.contracts_approve",
-        "exists_in": "crates/actions/src/architecture.rs:2146",
+        "exists_in": "crates/actions/src/architecture.rs:2160",
         "effect": "write",
         "purpose": "approve a draft contract live by an actor other than its requester, against a delegation_ref and (for a delivery contract or legacy row) an approved architecture_board decision"
       },
       {
         "action": "architecture.board_decide",
-        "exists_in": "crates/actions/src/architecture.rs:3265",
+        "exists_in": "crates/actions/src/architecture.rs:3279",
         "effect": "write",
         "purpose": "record the Architecture Board decision on subject_kind='contract' (required for a delivery contract approval)"
       },

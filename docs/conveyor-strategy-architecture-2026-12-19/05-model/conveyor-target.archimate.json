@@ -4489,6 +4489,69 @@
       "meta": {
         "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §4.3 (requirement chain edges authored 2026-12-22 session 19); docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6 — publication is a decision (AP-14)"
       }
+    },
+    {
+      "key": "rel-264",
+      "kind": "assignment",
+      "source": "res-03",
+      "target": "c-13",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §4 (resources R-T01 serving -> C-13); 01-prior/02-strategy-motivation-analysis.md §3.8 (RES-03 = R-T01); 00-decisions/03-data-architecture-evolution.md §3.1 (resource -[assignment]-> capability)"
+      }
+    },
+    {
+      "key": "rel-265",
+      "kind": "assignment",
+      "source": "res-03",
+      "target": "c-14",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §4 (resources R-T01 serving -> C-14); 01-prior/02-strategy-motivation-analysis.md §3.8 (RES-03 = R-T01); 00-decisions/03-data-architecture-evolution.md §3.1 (resource -[assignment]-> capability)"
+      }
+    },
+    {
+      "key": "rel-266",
+      "kind": "assignment",
+      "source": "res-03",
+      "target": "c-15",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §4 (resources R-T01 serving -> C-15); 01-prior/02-strategy-motivation-analysis.md §3.8 (RES-03 = R-T01); 00-decisions/03-data-architecture-evolution.md §3.1 (resource -[assignment]-> capability)"
+      }
+    },
+    {
+      "key": "rel-267",
+      "kind": "assignment",
+      "source": "res-07",
+      "target": "c-10",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §4 (resources R-T08 serving -> C-10); 01-prior/02-strategy-motivation-analysis.md §3.8 (RES-07 = R-E03/R-T08); 00-decisions/03-data-architecture-evolution.md §3.1 (resource -[assignment]-> capability)"
+      }
+    },
+    {
+      "key": "rel-268",
+      "kind": "assignment",
+      "source": "res-07",
+      "target": "c-12",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §4 (resources R-T08 serving -> C-12); 01-prior/02-strategy-motivation-analysis.md §3.8 (RES-07 = R-E03/R-T08); 00-decisions/03-data-architecture-evolution.md §3.1 (resource -[assignment]-> capability)"
+      }
+    },
+    {
+      "key": "rel-269",
+      "kind": "assignment",
+      "source": "res-07",
+      "target": "c-13",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §4 (resources R-T08 serving -> C-13); 01-prior/02-strategy-motivation-analysis.md §3.8 (RES-07 = R-E03/R-T08); 00-decisions/03-data-architecture-evolution.md §3.1 (resource -[assignment]-> capability)"
+      }
+    },
+    {
+      "key": "rel-270",
+      "kind": "assignment",
+      "source": "res-07",
+      "target": "c-14",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §4 (resources R-T08 serving -> C-14); 01-prior/02-strategy-motivation-analysis.md §3.8 (RES-07 = R-E03/R-T08); 00-decisions/03-data-architecture-evolution.md §3.1 (resource -[assignment]-> capability)"
+      }
     }
   ],
   "views": [
@@ -6138,7 +6201,14 @@
         "rel-214",
         "rel-215",
         "rel-216",
-        "rel-217"
+        "rel-217",
+        "rel-264",
+        "rel-265",
+        "rel-266",
+        "rel-267",
+        "rel-268",
+        "rel-269",
+        "rel-270"
       ]
     },
     {

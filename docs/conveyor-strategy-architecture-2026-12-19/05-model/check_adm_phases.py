@@ -79,7 +79,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     ADM-<phase letter>-GAP-NN gap row naming the key as a backticked token or `key` field
     (fail closed naming the key).
   * every `source` value resolves to an existing repository/package path token; the DRAFT
-    Motivation/Strategy model is at 143 elements / 263 relationships / 4 views (checked in the
+    Motivation/Strategy model is at 143 elements / 270 relationships / 4 views (checked in the
     file and in every prose count string in the JSON and markdown, so stale 267/217 counts are
     refused); the markdown page has the ten required sections, the scenario ids and every authored id; valid
     AP-01..AP-33 principle citations are allowed, while retired P1..P11 / DP-n / PR-nn ids and
@@ -174,7 +174,7 @@ B_MODEL_REL = "docs/architecture/conveyor-strategy/models/business_hld.archimate
 P_ARTEFACT_KEYS = ["principles_catalog", "principle_derivation", "principle_realization"]
 P_PRINCIPLES_SNAPSHOT_REL = "docs/architecture/principles/catalogue.v5.json"
 P_P0_MODEL_REL = "docs/architecture/p0/models/preliminary_psa.archimate.json"
-MODEL_COUNT_ALLOWED = {(143, 263, 4), (37, 17, 3), (164, 318, 5)}
+MODEL_COUNT_ALLOWED = {(143, 270, 4), (37, 17, 3), (164, 318, 5)}
 MODEL_COUNT_PROSE_RE = re.compile(
     r"(\d+)\s+elements\s*[/,]\s*(\d+)\s+relationships\s*[/,]\s*(\d+)\s+views"
 )
@@ -670,14 +670,14 @@ def main() -> int:
         errors.append(f"header: issue is {data.get('issue')!r}")
     if "prepared" not in str(data.get("status", "")).lower() or "not live" not in str(data.get("status", "")).lower():
         errors.append("header: status must state draft/prepared package content, not live")
-    if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 263 or len(model.get("views", [])) != 4:
+    if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 270 or len(model.get("views", [])) != 4:
         errors.append(
-            "model changed: expected 143 elements / 263 relationships / 4 views, got "
+            "model changed: expected 143 elements / 270 relationships / 4 views, got "
             f"{len(model.get('elements', []))}/{len(model.get('relationships', []))}/{len(model.get('views', []))}"
         )
-    if "143 elements / 263 relationships / 4 views" not in str(data.get("model_unchanged", "")):
+    if "143 elements / 270 relationships / 4 views" not in str(data.get("model_unchanged", "")):
         errors.append(
-            "header model_unchanged must state 143 elements / 263 relationships / 4 views for conveyor-target.archimate.json"
+            "header model_unchanged must state 143 elements / 270 relationships / 4 views for conveyor-target.archimate.json"
         )
 
     def check_model_count_prose(text: str, label: str) -> None:
@@ -686,7 +686,7 @@ def main() -> int:
             if triple not in MODEL_COUNT_ALLOWED:
                 errors.append(
                     f"{label}: stale model count {triple[0]} elements / {triple[1]} relationships / "
-                    f"{triple[2]} views (expected 143 elements / 263 relationships / 4 views for conveyor-target.archimate.json)"
+                    f"{triple[2]} views (expected 143 elements / 270 relationships / 4 views for conveyor-target.archimate.json)"
                 )
 
     check_model_count_prose(json.dumps(data, ensure_ascii=False), "ADM-PHASE-ARTEFACTS.json")
@@ -2346,7 +2346,7 @@ def main() -> int:
             "P-tranche-16",
             "plan | do | check | act",
             "100 of 153",
-            "143 elements / 263 relationships / 4 views",
+            "143 elements / 270 relationships / 4 views",
             "Preliminary — establishment",
             "Phase C — Data Architecture",
             "conveyor-software-delivery",
@@ -2471,7 +2471,7 @@ def main() -> int:
         "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries plus data_entity_catalog "
         "13 entries (368 tables measured, 7 gaps); Phase B business_capability_map 21 entries + 3 optional views "
         "+ 2 notation keys (4 gaps); 53 gap rows (33 closed, 20 live-pending); all 18 mandatory seeded keys covered; "
-        "model 143/263/4; prepared/live-pending, no approval claimed"
+        "model 143/270/4; prepared/live-pending, no approval claimed"
     )
     return 0
 

@@ -1519,7 +1519,7 @@ elif TAG == "PRICING.2":
         (
             "seed_catalogue template install removed",
             "seed_catalogue must install the default templates",
-            replace_in(SEED_RS, "seed_sales_templates_tx(&mut *tx, tenant)", "// removed"),
+            replace_in(SEED_RS, "seed_sales_templates_tx(&mut tx, tenant)", "// removed"),
         ),
         (
             "step_document template lookup removed",

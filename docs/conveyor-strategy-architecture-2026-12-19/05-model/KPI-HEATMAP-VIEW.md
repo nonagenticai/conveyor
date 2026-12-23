@@ -8,7 +8,7 @@ date 2026-12-19; `03-sources/06-framework-application.md` Table B #8/#9;
 `content_hash`, no `model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row,
 no new table, no new migration, no new `artifact_type` row and no live `models.*` /
 `architecture.artifacts_*` call. The schema and the profile are unchanged, and neither ArchiMate
-model changes: `05-model/conveyor-target.archimate.json` stays 143 elements / 263 relationships /
+model changes: `05-model/conveyor-target.archimate.json` stays 143 elements / 270 relationships /
 4 views and `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` stays 164
 elements / 318 relationships / 5 views.
 

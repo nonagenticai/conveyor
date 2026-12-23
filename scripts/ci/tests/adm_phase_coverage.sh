@@ -45,7 +45,7 @@
 #                 optional notation keys business_use_case and process_flow as GAP/not authored,
 #                 and has closed/live-pending gaps; every seeded mandatory artifact_type key has
 #                 prepared content or a named gap row (fail closed); the model counts are
-#                 consistent at 143 elements / 263 relationships / 4 views; tampered copies
+#                 consistent at 143 elements / 270 relationships / 4 views; tampered copies
 #                 (missing phase_b, uncovered mandatory key, stale model count) are refused
 set -euo pipefail
 
@@ -265,8 +265,8 @@ for needle in (
     "Authored (#3157)",
 ):
     must_contain(vision, needle, "ARCHITECTURE-VISION.md §8")
-if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 263 or len(model.get("views", [])) != 4:
-    error("the DRAFT Motivation/Strategy model is not 143 elements / 263 relationships / 4 views")
+if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 270 or len(model.get("views", [])) != 4:
+    error("the DRAFT Motivation/Strategy model is not 143 elements / 270 relationships / 4 views")
 
 if tag == "ADMC.1":
     code, out = run([sys.executable, "-I", MODEL_CHECK])
@@ -369,7 +369,7 @@ if tag == "ADMC.1":
         "Technology baseline (as-is)", "Technology target (to-be)",
         "`technology_standards`",
         "prepared — live-pending",
-        "143 elements / 263 relationships / 4 views",
+        "143 elements / 270 relationships / 4 views",
         "not a published",
     ):
         must_contain(doc, needle, "ADM-PHASES.md")
@@ -1633,14 +1633,14 @@ elif tag == "ADMC.6":
     if (dec.get("artifact_kind"), dec.get("phase_code"), dec.get("plateau")) != ("catalog", "c", "hld"):
         error(f"data_entity_catalog binding is {(dec.get('artifact_kind'), dec.get('phase_code'), dec.get('plateau'))}, expected catalog/c/hld")
     mu = str(payload.get("model_unchanged", ""))
-    if "143 elements / 263 relationships / 4 views" not in mu:
-        error("model_unchanged must state 143 elements / 263 relationships / 4 views")
+    if "143 elements / 270 relationships / 4 views" not in mu:
+        error("model_unchanged must state 143 elements / 270 relationships / 4 views")
     blob = json.dumps(payload, ensure_ascii=False)
     for bad in ("143 elements / 267 relationships / 4 views", "143 elements, 217 relationships, 4 views"):
         if bad in blob:
             error(f"ADM-PHASE-ARTEFACTS.json carries stale model count {bad!r}")
-    if "143 elements / 263 relationships / 4 views" not in doc:
-        error("ADM-PHASES.md lacks the 143/263/4 model counts")
+    if "143 elements / 270 relationships / 4 views" not in doc:
+        error("ADM-PHASES.md lacks the 143/270/4 model counts")
     if "267 relationships" in doc or "217 relationships" in doc:
         error("ADM-PHASES.md carries a stale model count (267/217)")
     for needle in ("## 10. Phase B — Business Architecture", "ADMC.6", "Phase B — Business Architecture",
@@ -1762,7 +1762,7 @@ else:
         "functional_decomposition, value_stream_stages), the optional notation keys "
         "business_use_case and process_flow recorded GAP/not authored, and closed/live-pending "
         "gaps; all 18 mandatory seeded artifact_type keys have prepared content or a named gap "
-        "row; model counts are consistent at 143 elements / 263 relationships / 4 views and "
+        "row; model counts are consistent at 143 elements / 270 relationships / 4 views and "
         "tampered copies (missing phase_b, uncovered mandatory key, stale model count) are refused"
     )
 PY
