@@ -285,25 +285,24 @@ def check(
                 problems.append(f"{name}: source file is empty")
             if source.get("available") == "live" and not str(source.get("reason") or "").strip():
                 problems.append(f"{name}: a live-only source must state its reason")
-            if skip_snapshot:
-                continue
-            document = None
-            target = snapshot / file
-            if not file or not target.is_file():
-                problems.append(f"{name}: snapshot file {file!r} does not exist")
-            else:
-                try:
-                    document = pointer(read_json(target), path)
-                except (ValueError, json.JSONDecodeError) as error:
-                    problems.append(f"{name}: source {file}#{path} is unreadable: {error}")
-            if source.get("available") == "live":
-                if document is not None:
-                    problems.append(
-                        f"{name}: {file}#{path} is marked live-only but resolves in the "
-                        "committed pack; remove the flag"
-                    )
-            elif document is None:
-                problems.append(f"{name}: source {file}#{path} does not resolve in the snapshot")
+            if not skip_snapshot:
+                document = None
+                target = snapshot / file
+                if not file or not target.is_file():
+                    problems.append(f"{name}: snapshot file {file!r} does not exist")
+                else:
+                    try:
+                        document = pointer(read_json(target), path)
+                    except (ValueError, json.JSONDecodeError) as error:
+                        problems.append(f"{name}: source {file}#{path} is unreadable: {error}")
+                if source.get("available") == "live":
+                    if document is not None:
+                        problems.append(
+                            f"{name}: {file}#{path} is marked live-only but resolves in the "
+                            "committed pack; remove the flag"
+                        )
+                elif document is None:
+                    problems.append(f"{name}: source {file}#{path} does not resolve in the snapshot")
         else:
             problems.append(f"{name}: source names neither a file+pointer nor an action")
         verifier = entry.get("verifier")
@@ -487,6 +486,21 @@ def self_test() -> int:
     )
     assert not problems, f"self-test: static-only on tracked inputs must pass: {problems}"
     print("standards-coverage: self-test case static-only passes on tracked inputs OK")
+
+    broken_verifier = copy.deepcopy(coverage)
+    for entry in broken_verifier["entries"].values():
+        verifier = entry.get("verifier")
+        if isinstance(verifier, dict) and verifier.get("kind") == "registry":
+            verifier["name"] = "NO_SUCH_CHECK"
+            break
+    problems = check(
+        broken_verifier, standard, output_standard, absent, actions, registry, clauses,
+        runner=refuse_runner, static_only=True,
+    )
+    assert any("unknown registry check" in problem for problem in problems), (
+        f"self-test: static-only skipped verifier-name validation: {problems}"
+    )
+    print("standards-coverage: self-test case static-only still validates verifier names OK")
 
     tampered = write_fixture_snapshot(Path(fixture.name) / "tampered", coverage)
     msp = read_json(tampered / "msp.json")
