@@ -555,7 +555,7 @@ fn design_overclaim(text: &str) -> bool {
             r"(?i)\b(?:the\s+)?mechanism\s+is\s+sound\b",
         ]
         .iter()
-        .map(|pattern| regex::Regex::new(*pattern).expect("design-overclaim regex"))
+        .map(|pattern| regex::Regex::new(pattern).expect("design-overclaim regex"))
         .collect()
     });
     patterns.iter().any(|pattern| pattern.is_match(text))
@@ -673,7 +673,7 @@ fn candidate_guard(
         if all_unbuilt {
             let metadata = artefacts
                 .iter()
-                .map(|row| note_metadata(row))
+                .map(note_metadata)
                 .find(|metadata| metadata.status.is_some())
                 .unwrap_or_default();
             return Some(unbuilt_as_built_reason(&metadata));
@@ -689,7 +689,7 @@ fn candidate_guard(
         {
             let metadata = related
                 .iter()
-                .map(|row| note_metadata(row))
+                .map(note_metadata)
                 .find(|metadata| metadata.status.is_some())
                 .unwrap_or_default();
             return Some(unbuilt_as_built_reason(&metadata));
