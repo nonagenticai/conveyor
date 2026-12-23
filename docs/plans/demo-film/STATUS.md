@@ -56,6 +56,11 @@ Documented deviations / out of scope:
   chain; `merqi.demo_package.assemble` is seeded as a procedure and process binding; the selector
   corpus, browser pass and screenshots are stored tenant documents.
 - #3286 (2026-12-21): `seed/toolkits/media_production.json` is `published` with the dated
-  serve-route receipt `docs/evidence/t14/live/2026-12-21/14-call-media_production.json`; the
-  `media_producer` grant keeps `pending_live` only until its live binding is recorded.
+  serve-route receipt `docs/evidence/t14/live/2026-12-21/14-call-media_production.json`.
+- #3436 (2026-12-23): the `media_producer` grant is armed with its live binding enabled to the
+  published `media_production` toolkit v3 (all 91 tools), recorded in
+  `docs/evidence/agent-wiring/role-text.json` and `docs/evidence/t14/live/2026-12-23/`; the
+  deployed verifier re-ran `media.verify_recording` without supplied probe evidence and stored
+  `probe_source: ffprobe` in `docs/evidence/demo-film/2026-12-23/live-proof.json`. The demo-film
+  deviation is closed.
 - Six external-handler production actions stay in external toolkits.

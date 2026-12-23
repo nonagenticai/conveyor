@@ -1,0 +1,14 @@
+{
+  "dry_run": true,
+  "toolkits": [
+    {
+      "bindings_disabled": 0,
+      "bindings_restored": 0,
+      "detail": "internal toolkit: the engine dispatches it, so there is no destination to probe",
+      "key": "media_production",
+      "probe": "live",
+      "service": "media_production",
+      "toolkit_version": 3
+    }
+  ]
+}

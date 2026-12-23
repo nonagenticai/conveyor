@@ -1,18 +1,21 @@
-//! #3286 (DFLIVE-2.1 / DFLIVE-2.2 / DFLIVE-2.3) — the committed live demo-film evidence bundle
-//! recorded on the deployed conveyor (`scripts/ci/tests/demo_film_live_proof.py`).
+//! #3286 (DFLIVE-2.1 / DFLIVE-2.2 / DFLIVE-2.3) and #3436 (DFGRANT-2.1) — the committed live
+//! demo-film evidence bundle recorded on the deployed conveyor
+//! (`scripts/ci/tests/demo_film_live_proof.py`).
 //!
 //! The live run executed the operator action path: `produce.vo_pack` (supplied narration WAVs)
 //! -> `produce.film_timeline` (`voice_over_document`) -> `produce.demo_film` (1920x1080 30 fps,
 //! soft captions) -> `media.verify_recording` -> `decks.render`. These tests assert the committed
 //! record carries the stored documents, the verification shape and the chapter narration, marks
-//! and captions — no live transport.
+//! and captions — no live transport. The 2026-12-23 post-deploy re-run (#3436) calls
+//! `media.verify_recording` without `probe_evidence`, so the stored report records the deployed
+//! pod's own `probe_source: ffprobe`.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use uuid::Uuid;
 
-const EVIDENCE: &str = "docs/evidence/demo-film/2026-12-21/live-proof.json";
+const EVIDENCE: &str = "docs/evidence/demo-film/2026-12-23/live-proof.json";
 
 fn evidence_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -52,6 +55,7 @@ fn chapter<'a>(doc: &'a Value, key: &str) -> &'a Value {
 }
 
 /// @verify=DFLIVE-2.1
+/// @verify=DFGRANT-2.1
 #[test]
 fn live_demo_film_evidence_records_a_verified_film() {
     let doc = load();
@@ -103,12 +107,10 @@ fn live_demo_film_evidence_records_a_verified_film() {
     assert_eq!(report["verdict"], "pass", "{report}");
     assert_eq!(report["findings"], serde_json::json!([]), "{report}");
     assert_eq!(report["scan_findings"], 0, "{report}");
-    assert!(
-        matches!(
-            report["probe_source"].as_str(),
-            Some("ffprobe" | "supplied")
-        ),
-        "the report names its probe source: {report}"
+    assert_eq!(
+        report["probe_source"],
+        serde_json::json!("ffprobe"),
+        "the deployed verifier probed the stored film with its own ffprobe (no supplied probe): {report}"
     );
     let shape = &report["shape"];
     assert_eq!(shape["width"], 1920, "{shape}");
@@ -138,6 +140,38 @@ fn live_demo_film_evidence_records_a_verified_film() {
         doc["steps"]["media_verify_recording"]["output"]["report_document_id"],
         report["document_id"],
         "the evidence report is the verifier's stored document"
+    );
+
+    // #3436: the post-deploy bundle closes the pending grant deviation and the stale T14
+    // draft-state claims in the two documents the live gate points at.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let status = std::fs::read_to_string(root.join("docs/plans/demo-film/STATUS.md"))
+        .expect("read docs/plans/demo-film/STATUS.md");
+    assert!(
+        !status.contains("pending_live"),
+        "the demo-film STATUS no longer records the pending_live deviation: {status}"
+    );
+    assert!(
+        status.contains("2026-12-23"),
+        "the demo-film STATUS records the armed grant and post-deploy proof: {status}"
+    );
+    let gate = std::fs::read_to_string(root.join("docs/evidence/t14/live-gate.md"))
+        .expect("read docs/evidence/t14/live-gate.md");
+    assert!(
+        !gate.contains("remains open; `lean4` is a draft"),
+        "the T14 live-gate no longer records the stale Issue 561 / lean4 draft claim"
+    );
+    assert!(
+        !gate.contains("(`github`, `media_production`, `youtube`)"),
+        "the T14 live-gate no longer names the stale draft set"
+    );
+    assert!(
+        gate.contains("`erp`, `jeveration`, `youtube`"),
+        "the T14 live-gate records the current seed draft set"
+    );
+    assert!(
+        !gate.contains("pending_live"),
+        "the T14 live-gate no longer records a pending_live deviation"
     );
 }
 

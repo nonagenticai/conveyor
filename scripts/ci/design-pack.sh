@@ -358,6 +358,10 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #3438: the v2.js toolkit fixture, ribbon and STUDIO-SPEC Tool estate counts follow
+  # seed/toolkits without a stale hard-coded count pair; the same check runs here so CI refuses
+  # fixture drift when a toolkit manifest is added or published.
+  "bash scripts/ci/tests/design_pack_readiness_truth.sh DPT3.1"
   # conveyor#2783: the end-to-end lineage read model — the data.lineage_query scenarios and
   # the committed gap register, the served operation mirrors and the read-model source bindings.
   "bash scripts/ci/tests/data_lineage.sh"
