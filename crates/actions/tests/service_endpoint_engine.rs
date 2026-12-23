@@ -464,7 +464,7 @@ async fn the_canonical_fresh_token_wins_over_a_stale_legacy_alias() {
 /// read, and a legacy alias alone never supplies a bearer.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn legacy_alias_secrets_are_not_a_runtime_fallback() {
-    let _serial = SERIAL.lock().await;
+    let _serial = support::PROBE_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let provider = Marker::start(completion("hello", "provider-served")).await;
