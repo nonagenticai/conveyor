@@ -284,7 +284,7 @@ async fn finalize_ask_tx(
         position_id,
     )
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut tx,
         tenant,
         &copilot::conversation_turn_event(&turn, Some(card_id), Some(run_id)),

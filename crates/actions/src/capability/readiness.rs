@@ -25,12 +25,18 @@
 //!   `Ok(vec![])` for a published-but-empty pack (strata's own comment says the caller decides),
 //!   and CONTRACT §17 says "no resolvable leaves" is not ready.
 //!
+//! The result also carries a [`ReadinessStatus`](conveyor_domain::capability::ReadinessStatus),
+//! check counts and a detail. A capability with zero required checks — active, no executor
+//! requirement (`meta.executor_required = false`) and no required knowledge bindings — reports
+//! `not_applicable` with zero counts, never a failing or todo check; `is_ready()` still says it
+//! may start because nothing blocks it.
+//!
 //! ⚠️ Do **not** reuse `knowledge/query.rs`'s pack-leaves cache here. A cached leaf set can say
 //! "ready" after the pack was pruned, which is exactly what this guard exists to catch. Readiness
 //! pays the same live call the start path already paid before step 12.
 
 use conveyor_domain::TenantId;
-use conveyor_domain::capability::{PromptRef, Readiness, ReadinessBlocker};
+use conveyor_domain::capability::{PromptRef, Readiness, ReadinessBlocker, ReadinessCounts};
 use conveyor_store as store;
 use conveyor_store::capability::CapabilityStoreError;
 use sqlx::PgConnection;
@@ -44,6 +50,44 @@ use crate::invoke::ActionError;
 use crate::registry::registry;
 use crate::spec::FieldError;
 
+use super::{ReadinessCountsOut, ReadinessOut};
+
+/// Tally of the required checks the computation evaluated, beside the blockers it collected.
+///
+/// Every `pass`/`fail` is one required check; `fail` also pushes the blocking reason. Together
+/// they give `required = passed + blocking`, `todo = 0` (readiness is synchronous). An active
+/// capability with zero requirements — no executor requirement (`meta.executor_required =
+/// false`) and no `required = true` knowledge bindings — therefore tallies zero checks and
+/// reports `not_applicable`.
+#[derive(Default)]
+struct CheckTally {
+    required: u32,
+    passed: u32,
+    blocking: u32,
+}
+
+impl CheckTally {
+    fn pass(&mut self) {
+        self.required += 1;
+        self.passed += 1;
+    }
+
+    fn fail(&mut self, blocking: &mut Vec<ReadinessBlocker>, blocker: ReadinessBlocker) {
+        self.required += 1;
+        self.blocking += 1;
+        blocking.push(blocker);
+    }
+
+    fn counts(self) -> ReadinessCounts {
+        ReadinessCounts {
+            required: self.required,
+            passed: self.passed,
+            blocking: self.blocking,
+            todo: 0,
+        }
+    }
+}
+
 /// Compute every blocking reason for one capability. Fail-soft: a readiness answer, never a
 /// refusal — the caller decides whether to report it (`capabilities.get`) or refuse with it
 /// (`process_runs.start`). An infrastructure failure (a database read, the tenant secret read)
@@ -53,6 +97,16 @@ use crate::spec::FieldError;
 /// D29). When it is non-empty, EACH of those agents is checked directly and the capability's
 /// "exactly one active executor" rule does not apply — the rule is about unbound capability runs,
 /// not a process whose steps already say who runs them. Empty keeps the capability rule.
+///
+/// **What "no required checks" means.** The admission fact (the capability exists and is
+/// `active`) is a precondition: when it fails it is reported as one failed required check, and
+/// when it holds it is not itself a requirement item. The requirements are then (1) the executor
+/// checks — the v1 unique-active-executor rule and the executor's prompt/action checks, unless
+/// the capability opts out with `meta.executor_required = false` (a capability that is not
+/// executor-backed), and (2) one check per knowledge binding with `required = true`. A capability
+/// that is active, declares no executor requirement and has no required knowledge bindings has
+/// zero required checks; the result is [`ReadinessStatus::NotApplicable`] with zero counts and a
+/// detail naming that nothing is required — never a failing or todo check.
 pub(crate) async fn capability_readiness_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -60,42 +114,61 @@ pub(crate) async fn capability_readiness_tx(
     bound_agents: &[Uuid],
 ) -> Result<Readiness, ActionError> {
     let mut blocking: Vec<ReadinessBlocker> = Vec::new();
+    let mut tally = CheckTally::default();
 
-    match store::capability::get_capability_tx(&mut *conn, tenant, capability_id)
+    let record = match store::capability::get_capability_tx(&mut *conn, tenant, capability_id)
         .await
         .map_err(capability_error)?
     {
         None => {
             // Every other check would be noise against a row that does not exist.
-            return Ok(Readiness {
-                blocking: vec![ReadinessBlocker::CapabilityMissing],
-            });
+            tally.fail(&mut blocking, ReadinessBlocker::CapabilityMissing);
+            return Ok(Readiness::from_checks(blocking, tally.counts()));
         }
-        Some(record) if record.status != "active" => {
-            blocking.push(ReadinessBlocker::CapabilityNotActive {
-                status: record.status.clone(),
-            })
+        Some(record) => {
+            if record.status != "active" {
+                tally.fail(
+                    &mut blocking,
+                    ReadinessBlocker::CapabilityNotActive {
+                        status: record.status.clone(),
+                    },
+                );
+            }
+            record
         }
-        Some(_) => {}
-    }
+    };
+
+    // A capability that is not executor-backed declares it in `meta.executor_required = false`
+    // (absent means the v1 rule applies). Bound process agents are still checked: the process
+    // named those executors directly, whatever the capability defaults to.
+    let executor_required = record
+        .meta
+        .get("executor_required")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(true);
 
     // One executor, two ways to name it (D29). A process step binds `process_agent_id`, so every
     // bound agent is checked directly; a capability run with no bound process agent keeps the v1
     // rule — exactly one active executor, ambiguity reported, never guessed. A process that binds
     // a DIFFERENT agent per step passes several ids and is still coherent: each is checked.
     if bound_agents.is_empty() {
-        let agents =
-            store::capability::list_agents_tx(&mut *conn, tenant, Some(capability_id), 100)
-                .await
-                .map_err(capability_error)?;
-        let active: Vec<_> = agents
-            .into_iter()
-            .filter(|agent| agent.status == "active")
-            .collect();
-        match active.as_slice() {
-            [] => blocking.push(ReadinessBlocker::AgentMissing),
-            [agent] => check_executor(&mut *conn, tenant, agent, &mut blocking).await?,
-            _ => blocking.push(ReadinessBlocker::AgentAmbiguous),
+        if executor_required {
+            let agents =
+                store::capability::list_agents_tx(&mut *conn, tenant, Some(capability_id), 100)
+                    .await
+                    .map_err(capability_error)?;
+            let active: Vec<_> = agents
+                .into_iter()
+                .filter(|agent| agent.status == "active")
+                .collect();
+            match active.as_slice() {
+                [] => tally.fail(&mut blocking, ReadinessBlocker::AgentMissing),
+                [agent] => {
+                    tally.pass();
+                    check_executor(&mut *conn, tenant, agent, &mut blocking, &mut tally).await?;
+                }
+                _ => tally.fail(&mut blocking, ReadinessBlocker::AgentAmbiguous),
+            }
         }
     } else {
         for agent_id in bound_agents {
@@ -103,13 +176,17 @@ pub(crate) async fn capability_readiness_tx(
                 .await
                 .map_err(capability_error)?;
             match record {
-                None => blocking.push(ReadinessBlocker::AgentMissing),
-                Some(agent) if agent.status != "active" => {
-                    blocking.push(ReadinessBlocker::AgentNotActive {
+                None => tally.fail(&mut blocking, ReadinessBlocker::AgentMissing),
+                Some(agent) if agent.status != "active" => tally.fail(
+                    &mut blocking,
+                    ReadinessBlocker::AgentNotActive {
                         status: agent.status.clone(),
-                    })
+                    },
+                ),
+                Some(agent) => {
+                    tally.pass();
+                    check_executor(&mut *conn, tenant, &agent, &mut blocking, &mut tally).await?;
                 }
-                Some(agent) => check_executor(&mut *conn, tenant, &agent, &mut blocking).await?,
             }
         }
     }
@@ -144,23 +221,27 @@ pub(crate) async fn capability_readiness_tx(
                             );
                         }
                         match pack_state(&result) {
-                            None => {}
-                            Some(PackFault::NotPublished) => {
-                                blocking.push(ReadinessBlocker::PackNotPublished {
+                            None => tally.pass(),
+                            Some(PackFault::NotPublished) => tally.fail(
+                                &mut blocking,
+                                ReadinessBlocker::PackNotPublished {
                                     pack_key: binding.pack_key.clone(),
                                     pack_version: binding.pack_version,
-                                })
-                            }
-                            Some(PackFault::Unavailable) => {
-                                blocking.push(ReadinessBlocker::PackUnavailable {
+                                },
+                            ),
+                            Some(PackFault::Unavailable) => tally.fail(
+                                &mut blocking,
+                                ReadinessBlocker::PackUnavailable {
                                     pack_key: binding.pack_key.clone(),
                                     pack_version: binding.pack_version,
-                                })
-                            }
+                                },
+                            ),
                         }
                     }
                 }
-                None => blocking.push(ReadinessBlocker::KnowledgeNotConfigured),
+                // One configuration check covers the knowledge requirement: no base URL means no
+                // pack can be resolved, reported once as `knowledge_not_configured`.
+                None => tally.fail(&mut blocking, ReadinessBlocker::KnowledgeNotConfigured),
             },
             Err(StrataDependencyError::Database { detail, .. }) => {
                 tracing::error!(%detail, "capability readiness: read the strata dependency");
@@ -168,12 +249,12 @@ pub(crate) async fn capability_readiness_tx(
             }
             Err(error) => {
                 tracing::warn!(%error, "capability readiness: strata_rag dependency unavailable");
-                blocking.push(ReadinessBlocker::KnowledgeNotConfigured);
+                tally.fail(&mut blocking, ReadinessBlocker::KnowledgeNotConfigured);
             }
         }
     }
 
-    Ok(Readiness { blocking })
+    Ok(Readiness::from_checks(blocking, tally.counts()))
 }
 
 /// The ONE pre-run readiness guard every run-start seam calls **before** its run row.
@@ -201,10 +282,22 @@ pub(crate) async fn ensure_run_start_ready_tx(
     if readiness.is_ready() {
         Ok(())
     } else {
+        // The readiness summary rides in the RFC 9457 `detail`; `errors[]` stays exactly the
+        // blocking FieldErrors, so `capabilities.get`'s `blocking[]` and this 409's `errors[]`
+        // remain the same array.
         Err(ActionError::new(
             409,
             "capability_not_ready",
-            format!("{action}: the capability is not ready to run"),
+            format!(
+                "{action}: the capability is not ready to run (status={}, required={}, passed={}, \
+                 blocking={}, todo={}): {}",
+                readiness.status.as_str(),
+                readiness.counts.required,
+                readiness.counts.passed,
+                readiness.counts.blocking,
+                readiness.counts.todo,
+                readiness.detail,
+            ),
         )
         .with_errors(readiness_fields(&readiness)))
     }
@@ -217,23 +310,34 @@ async fn check_executor(
     tenant: TenantId,
     agent: &store::capability::AgentRecord,
     blocking: &mut Vec<ReadinessBlocker>,
+    tally: &mut CheckTally,
 ) -> Result<(), ActionError> {
     match agent.prompt_ref.as_deref() {
         Some(reference) => {
-            if !prompt_is_active(&mut *conn, tenant, reference).await? {
-                blocking.push(ReadinessBlocker::PromptMissing {
-                    prompt_ref: reference.to_owned(),
-                });
+            if prompt_is_active(&mut *conn, tenant, reference).await? {
+                tally.pass();
+            } else {
+                tally.fail(
+                    blocking,
+                    ReadinessBlocker::PromptMissing {
+                        prompt_ref: reference.to_owned(),
+                    },
+                );
             }
         }
         // An active agent with no prompt has no compiled text to call a model over (§7.7).
-        None => blocking.push(ReadinessBlocker::PromptNotConfigured),
+        None => tally.fail(blocking, ReadinessBlocker::PromptNotConfigured),
     }
     for action in &agent.allowed_actions {
         if registry().get(action).is_none() {
-            blocking.push(ReadinessBlocker::ActionNotRegistered {
-                action: action.clone(),
-            });
+            tally.fail(
+                blocking,
+                ReadinessBlocker::ActionNotRegistered {
+                    action: action.clone(),
+                },
+            );
+        } else {
+            tally.pass();
         }
     }
     Ok(())
@@ -243,6 +347,20 @@ async fn check_executor(
 /// `blocking[]` and `process_runs.start` returns as `errors[]`.
 pub(crate) fn readiness_fields(readiness: &Readiness) -> Vec<FieldError> {
     readiness.blocking.iter().map(blocker_field).collect()
+}
+
+/// The additive readiness summary `capabilities.get` returns beside `ready`/`blocking[]`.
+pub(crate) fn readiness_out(readiness: &Readiness) -> ReadinessOut {
+    ReadinessOut {
+        status: readiness.status.as_str().to_owned(),
+        counts: ReadinessCountsOut {
+            required: readiness.counts.required,
+            passed: readiness.counts.passed,
+            blocking: readiness.counts.blocking,
+            todo: readiness.counts.todo,
+        },
+        detail: readiness.detail.clone(),
+    }
 }
 
 fn blocker_field(blocker: &ReadinessBlocker) -> FieldError {

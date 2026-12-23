@@ -902,7 +902,9 @@ impl Host<'_> {
         };
         match run.status {
             RunStatus::Succeeded => Ok(HostResult::succeeded(json!({"child_run_id": child}))),
-            RunStatus::Failed | RunStatus::Cancelled => Ok(HostResult::failed("procedure_failed")),
+            RunStatus::Failed | RunStatus::Cancelled | RunStatus::Abandoned => {
+                Ok(HostResult::failed("procedure_failed"))
+            }
             _ => Ok(HostResult::deferred()),
         }
     }

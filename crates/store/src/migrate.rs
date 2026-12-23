@@ -974,10 +974,26 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
+                // scaffold: 0239_authoring_sources.sql
+                (239, "authoring sources".to_owned()),
+                // scaffold: 0240_authoring_questions.sql
+                (240, "authoring questions".to_owned()),
+                // scaffold: 0241_authoring_classify.sql
+                (241, "authoring classify".to_owned()),
+                // scaffold: 0242_portfolio_recommendations.sql
+                (242, "portfolio recommendations".to_owned()),
+                // scaffold: 0243_erp_register.sql
+                (243, "erp register".to_owned()),
+                // scaffold: 0244_retire_in_use.sql
+                (244, "retire in use".to_owned()),
+                // scaffold: 0245_outbox_idempotency.sql
+                (245, "outbox idempotency".to_owned()),
+                // scaffold: 0246_release_withdraw.sql
+                (246, "release withdraw".to_owned()),
                 // Owner decision 2026-12-22: price the Jeveration image surface at $0.04 per
                 // image, mirroring the `image_gen` gpt-image-1 unit rate in 0047
-                // (0269_jeveration_price.sql; numbered above the active lanes' reserved blocks
-                // 0239–0268).
+                // (0269_jeveration_price.sql; numbered above main's 0239–0246 and the
+                // remaining reserved blocks 0247–0268).
                 (269, "jeveration price".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \

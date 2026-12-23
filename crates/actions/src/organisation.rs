@@ -216,12 +216,18 @@ pub struct ReleaseOut {
     pub release_hash: String,
     /// The frozen snapshot.
     pub release_snapshot: Value,
-    /// `published | retired`.
+    /// `published | retired | withdrawn`.
     pub status: String,
     /// The bookkeeping version (the snapshot never changes).
     pub version: i64,
     /// When the release was compiled.
     pub created_at: chrono::DateTime<chrono::Utc>,
+    /// Why the release was withdrawn, when it was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub withdrawn_reason: Option<String>,
+    /// When the release was withdrawn, when it was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub withdrawn_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
 /// `job_releases.publish`.
@@ -231,11 +237,58 @@ pub struct ReleasePublishIn {
     pub job_id: Uuid,
 }
 
+// ── P4: withdraw + read-only conflict preview ────────────────────────────────────────────
+
 /// `job_releases.retire`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ReleaseRetireIn {
     /// The release id.
     pub id: Uuid,
+}
+
+/// `job_releases.withdraw`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReleaseWithdrawIn {
+    /// The release id.
+    pub id: Uuid,
+    /// The version the caller last saw (the optimistic-concurrency guard).
+    pub version: i64,
+    /// Why the release is withdrawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// `job_releases.preview_conflicts`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReleasePreviewConflictsIn {
+    /// The release whose pin set is checked against the apply detector.
+    pub release_id: Uuid,
+}
+
+/// One pin conflict on the wire.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PinConflictOut {
+    /// Stable slug (`pin_mismatch`, `required_pin_missing`, `invalid_pins`, `anatomy_invalid`).
+    pub kind: String,
+    /// The pin kind/field.
+    pub pin: String,
+    /// What conflicts.
+    pub detail: String,
+}
+
+/// `job_releases.preview_conflicts` output: the read-only conflict preview.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReleasePreviewConflictsOut {
+    /// The release checked.
+    pub release_id: String,
+    /// The release row's version at preview time.
+    pub version: i64,
+    /// The release's status at preview time.
+    pub status: String,
+    /// The deterministic conflicts, identical to what the apply/cut path would report.
+    pub conflicts: Vec<PinConflictOut>,
+    /// Whether the preview transaction was read-only (measured by Postgres).
+    pub read_only: bool,
 }
 
 /// `job_releases.list`.
@@ -377,6 +430,8 @@ fn release_view(row: &store::organisation::ReleaseRow) -> ReleaseOut {
         status: row.status.clone(),
         version: row.version,
         created_at: row.created_at,
+        withdrawn_reason: row.withdrawn_reason.clone(),
+        withdrawn_at: row.withdrawn_at,
     }
 }
 
@@ -525,6 +580,45 @@ fn organisation_error(error: OrganisationStoreError, action: &str) -> ActionErro
             "invalid_layer",
             format!("{level:?} is not a knowledge-layer level"),
         ),
+        OrganisationStoreError::InUse {
+            target,
+            id,
+            referrer,
+        } => ActionError::new(
+            409,
+            "in_use",
+            format!(
+                "in_use: the {target} {id} is still referenced by {referrer}; retirement is refused"
+            ),
+        ),
+        OrganisationStoreError::Terminal { target, id, status } => ActionError::new(
+            409,
+            "invalid_state",
+            format!("invalid_state: the {target} {id} is {status}; retirement is terminal"),
+        ),
+        OrganisationStoreError::ReleaseWithdrawn { id } => ActionError::new(
+            409,
+            "release_withdrawn",
+            format!("release_withdrawn: release {id} is withdrawn; it cannot be applied"),
+        ),
+        OrganisationStoreError::PinConflict {
+            release_id,
+            conflicts,
+        } => {
+            let detail = match release_id {
+                Some(id) => format!("release_pin_conflict: release {id} has conflicting pins"),
+                None => "release_pin_conflict: the release pins conflict".to_owned(),
+            };
+            let errors = conflicts
+                .into_iter()
+                .map(|conflict| FieldError {
+                    field: conflict.pin,
+                    code: conflict.kind,
+                    detail: conflict.detail,
+                })
+                .collect();
+            ActionError::new(409, "release_pin_conflict", detail).with_errors(errors)
+        }
         OrganisationStoreError::Database(error) => store_error(error, action),
     }
 }
@@ -1017,6 +1111,91 @@ async fn job_releases_retire(
     Ok(release_view(&row))
 }
 
+/// Withdraw a published release. It leaves the active lists and can no longer be applied.
+#[crate::action(
+    name = "job_releases.withdraw",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn job_releases_withdraw(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReleaseWithdrawIn,
+) -> Result<ReleaseOut, ActionError> {
+    let row = store::organisation::job_release_withdraw_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        input.version,
+        input.reason.as_deref(),
+    )
+    .await
+    .map_err(|error| organisation_error(error, "job_releases.withdraw"))?;
+    Ok(release_view(&row))
+}
+
+/// Preview the pin conflicts a release would report when applied (read-only, no writes).
+///
+/// The detector runs inside a `SET TRANSACTION READ ONLY` transaction opened on the pool; the
+/// handler's own invocation transaction is untouched until the engine writes its bookkeeping
+/// rows. The conflicts are the identical list the publish/bind/run-apply path reports.
+#[crate::action(
+    name = "job_releases.preview_conflicts",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn job_releases_preview_conflicts(
+    _tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReleasePreviewConflictsIn,
+) -> Result<ReleasePreviewConflictsOut, ActionError> {
+    let pool = ctx.pool.clone().ok_or_else(ActionError::internal)?;
+    let mut tx = store::begin_scoped_read_only(&pool, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "preview_conflicts: begin the read-only transaction");
+            ActionError::internal()
+        })?;
+    let preview = store::organisation::job_releases_preview_conflicts_tx(
+        &mut tx,
+        ctx.tenant,
+        input.release_id,
+    )
+    .await
+    .map_err(|error| organisation_error(error, "job_releases.preview_conflicts"))?;
+    tx.commit().await.map_err(|error| {
+        tracing::error!(%error, "preview_conflicts: commit the read-only transaction");
+        ActionError::internal()
+    })?;
+    Ok(ReleasePreviewConflictsOut {
+        release_id: preview.release_id.to_string(),
+        version: preview.version,
+        status: preview.status,
+        conflicts: preview
+            .conflicts
+            .into_iter()
+            .map(|conflict| PinConflictOut {
+                kind: conflict.kind,
+                pin: conflict.pin,
+                detail: conflict.detail,
+            })
+            .collect(),
+        read_only: preview.read_only,
+    })
+}
+
 /// A job's releases, newest first.
 #[crate::action(
     name = "job_releases.list",
@@ -1359,6 +1538,10 @@ async fn job_bindings_get(
     let row = store::organisation::job_binding_get_tx(&mut *tx, ctx.tenant, input.id)
         .await
         .map_err(|error| organisation_error(error, "job_bindings.get"))?;
+    // P2: a retired row reads as 404 on get; history stays in the database.
+    if row.status == "retired" {
+        return Err(ActionError::resource_not_found("such binding"));
+    }
     Ok(binding_view(&row))
 }
 

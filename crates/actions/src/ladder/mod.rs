@@ -85,7 +85,7 @@ async fn emit_decision_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             tracing::error!(%error, entity, op, action = ctx.action, "append the decision.changed event");

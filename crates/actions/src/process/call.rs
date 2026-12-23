@@ -407,7 +407,7 @@ async fn poll_child(
             )
             .await
         }
-        RunStatus::Failed | RunStatus::Cancelled => {
+        RunStatus::Failed | RunStatus::Cancelled | RunStatus::Abandoned => {
             // The child's step carries the typed refusal code (`needs_split`, `shape_invalid`,
             // `convergence_failed`, …); the failed run row carries only a generic message. Prefer
             // the last failed step's error so the typed code propagates to the parent step and
