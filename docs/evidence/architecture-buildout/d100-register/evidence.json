@@ -175,10 +175,10 @@
     "command_local_bin": "python3 -I scripts/seed-adr-register.py --apply --local-bin \"$PROGRAMME_RECORD_LOCAL_BIN\" --actor-id <uuid> --tenant nonagentic",
     "expected_first_apply": {
       "created": 3,
-      "updated": 0,
-      "unchanged": 108,
+      "updated": 7,
+      "unchanged": 101,
       "transitions": 6,
-      "note": "against the recorded 118-row 2026-12-21 pack baseline (no adr-0041, adr-0042 or spec-d100), the 111-row seed (42 adr + 69 spec) creates adr-0041, adr-0042 and spec-d100; each created row is advanced draft -> in_review -> approved (2 transitions each), and the other 108 seed rows stay content-unchanged. If adr-0041 is already present live (prompt lane), adr-0042 and spec-d100 create: created=2 updated=0 unchanged=109 transitions=4. Actual live read-back remains live-pending."
+      "note": "against the recorded 118-row 2026-12-21 pack baseline (no adr-0041, adr-0042 or spec-d100), the 111-row seed (42 adr + 69 spec) creates adr-0041, adr-0042 and spec-d100 (each advanced draft -> in_review -> approved, 2 transitions each), updates the 7 seed rows whose live meta.content_sha256 predates SPEC_V2 edits (spec-d24, spec-d26, spec-d27, spec-d50, spec-d68, spec-d79, spec-d85 — measured against the 118-row snapshot), and the remaining 101 seed rows stay content-unchanged; the 10 extra live rows are not in the seed and are never touched. On the measured 119-row bundle bf709b61bf (adr-0041 already staged), the expected apply is created=2 updated=7 unchanged=102 transitions=4. Actual live read-back remains live-pending."
     },
     "expected_read_back": {
       "key": "spec-d100",

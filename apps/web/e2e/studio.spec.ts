@@ -265,8 +265,9 @@ test("@verify=studio-decks-1 [four-state][happy] the decks pane renders the pref
   page,
   request,
 }) => {
-  // D3 (migration 0256) declares an `approval_target` on `decks.render`, so the pane's call is
-  // gated by the tenant's approval policy: without an earned auto waiver (or an approval named
+  // The D3 approval-policy gate declares an `approval_target` on `decks.render`
+  // (crates/actions/src/deck.rs), so the pane's call is gated by the tenant's approval policy:
+  // without an earned auto waiver (or an approval named
   // in `approval_id`, which the pane does not send) the server answers 403 `approval_required`
   // and the pane shows the refusal notice instead of a result. Record the earned waiver through
   // the real gated policy path, as the `destructive.spec.ts` waiver fixture does, and restore

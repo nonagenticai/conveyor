@@ -62,19 +62,21 @@ status, superseded_by, amended_by)` digest over the SPEC source, not a file dige
 
 1. **Seed the live row** — `scripts/seed-adr-register.py --apply` through `decisions.list`,
    `decisions.create`, `decisions.transition` (advance to `approved`; `decisions.update` is the
-   idempotent-update path for a changed row). With the 111-row seed (42 adr + 69 spec, ADR 0042
-   included) the expected first apply on the 118-row register is `created=2 updated=0
-   unchanged=108 transitions=4` (spec-d100 and adr-0042, each advanced draft → in_review →
-   approved); for spec-d100 alone with adr-0042 already applied it is `created=1 updated=0
-   unchanged=109 transitions=2`. A second apply writes nothing: `created=0 updated=0
-   unchanged=111 transitions=0`. Exact commands: [`prepared-live-act.md`](prepared-live-act.md).
+   idempotent-update path for a changed row). The 111-row seed (42 adr + 69 spec, ADR 0041/0042
+   and spec-d100 included) against the measured 118-row snapshot creates 3 (adr-0041, adr-0042,
+   spec-d100), updates the 7 content-mismatched spec rows (spec-d24, 26, 27, 50, 68, 79, 85) and
+   leaves 101 unchanged: `created=3 updated=7 unchanged=101 transitions=6`. Against the measured
+   119-row bundle `bf709b61bf` (adr-0041 staged) it is `created=2 updated=7 unchanged=102
+   transitions=4`. A second apply writes nothing: `created=0 updated=0 unchanged=111
+   transitions=0`. Exact commands: [`prepared-live-act.md`](prepared-live-act.md).
 2. **Refresh and read back the published pack** — after the live rows exist, regenerate the
    data-only bundle from the live record into the leased design-pack publisher, then read back
    `spec-d100` (and `adr-0042`) in `governed_assets` and a clean `check-registers --only adr`.
    Expected `adr` rows 118 -> 119 once `adr-0041` is carried (measured on
    `refs/heads/design-pack-data` at `bf709b61bf`) and 119 -> 121 once `adr-0042` and
-   `spec-d100` are seeded (plus the 7 updated spec rows). Until
-   then the published 118-row pack reports `adr_missing_row adr-0042` (live-pending).
+   `spec-d100` are seeded (plus the 7 updated spec rows). Until then the published 118-row pack
+   reports 2 P1 findings (`adr_missing_row adr-0041` and `adr_missing_row adr-0042`); the
+   current 119-row bundle reports 1 (`adr_missing_row adr-0042`) — live-pending.
 
 ## 4. Harness
 

@@ -189,7 +189,7 @@ fn run_campaign_write(
 /// also reads would otherwise re-queue itself forever.
 fn set_if_changed<T>(signal: RwSignal<T>, value: T)
 where
-    T: Clone + PartialEq + 'static,
+    T: Clone + PartialEq + Send + Sync + 'static,
 {
     if signal.get_untracked() != value {
         signal.set(value);

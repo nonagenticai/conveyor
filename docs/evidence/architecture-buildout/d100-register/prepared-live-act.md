@@ -38,17 +38,19 @@ python3 -I scripts/seed-adr-register.py --apply \
 
 The seed script speaks `decisions.list`, then for the absent keys `decisions.create` and
 `decisions.transition` (`draft` -> `in_review` -> `approved`); `decisions.update` is the path
-for an unchanged-key row whose content hash differs. Expected first apply on the 118-row
-register with the 111-row seed (42 adr + 69 spec, ADR 0042 included):
+for an unchanged-key row whose content hash differs. Expected first apply on the measured
+118-row register with the 111-row seed (42 adr + 69 spec, ADR 0041/0042 and spec-d100 included):
 
 ```
-apply: created=3 updated=0 unchanged=108 transitions=6
+apply: created=3 updated=7 unchanged=101 transitions=6
 ```
 
-(One created `spec-d100` and one created `adr-0042`, each with two transitions to `approved`;
-the other 108 seed rows are content-unchanged and never updated. No pre-existing row is
-altered. For `spec-d100` alone with `adr-0042` already applied: `created=1 updated=0
-unchanged=109 transitions=2`.)
+(Three created: `adr-0041`, `adr-0042` and `spec-d100`, each with two transitions to
+`approved`; seven seed rows whose live `meta.content_sha256` predates SPEC_V2 edits —
+`spec-d24`, `spec-d26`, `spec-d27`, `spec-d50`, `spec-d68`, `spec-d79`, `spec-d85` — are
+updated through `decisions.update` with `If-Match`; the other 101 seed rows are content-unchanged
+and the 10 extra live rows are never touched. On the measured 119-row bundle `bf709b61bf`
+(`adr-0041` already staged) the apply is `created=2 updated=7 unchanged=102 transitions=4`.)
 
 ## 2. Read-back — LIVE-PENDING
 
@@ -60,8 +62,8 @@ Read `decisions.list` back and assert:
 - `adr-0042` exists, kind `adr`, status `approved`, version 3, title
   `C1-D1: improvement baseline decision record`, `meta.content_sha256`
   `77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811`;
-- the register has 121 rows (118 baseline + adr-0041 + adr-0042 + spec-d100); every pre-existing row keeps
-  its id and `meta.content_sha256`.
+- the register has 121 rows (118 baseline + adr-0041 + adr-0042 + spec-d100); every pre-existing
+  row keeps its id, and every row outside the seven updated spec rows keeps its `meta.content_sha256`.
 
 ## 3. Idempotent re-run — LIVE-PENDING
 
