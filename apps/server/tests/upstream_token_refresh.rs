@@ -806,6 +806,7 @@ async fn fresh_new_service_envelopes_are_kept_until_near_expiry() {
     );
 }
 
+/// @verify=TOKEN-CANONICAL.P2.1 — the refresh rotates only the canonical llm_medium.token row
 /// The refresh rotates only the canonical llm_medium.token row from one bundle-token mint; a
 /// stale legacy inference.token row is left untouched.
 #[tokio::test]
@@ -855,6 +856,7 @@ async fn refresh_rotates_only_the_canonical_inference_row_from_one_mint() {
     );
 }
 
+/// @verify=TOKEN-CANONICAL.P2.2 — the refresh rotates only the canonical decision_model.token row
 /// The refresh rotates only the canonical decision_model.token row from one laya bundle-token
 /// mint; a stale legacy laya.token row is left untouched.
 #[tokio::test]
@@ -904,6 +906,7 @@ async fn refresh_rotates_only_the_canonical_decision_model_row_from_one_mint() {
     );
 }
 
+/// @verify=TOKEN-CANONICAL.P2.3 — a raw canonical row is never overwritten; the legacy alias is left alone
 /// A raw canonical BYO row is never overwritten and the stale minted legacy alias is left alone;
 /// the raw row is reported skipped and stays byte-identical.
 #[tokio::test]
@@ -946,6 +949,7 @@ async fn refresh_skips_a_raw_canonical_token_and_leaves_the_legacy_alias_alone()
     );
 }
 
+/// @verify=TOKEN-CANONICAL.P2.4 — a minted canonical row refreshes; the dropped legacy alias is never created
 /// A minted canonical row refreshes to the fresh envelope and the dropped legacy alias is never
 /// created.
 #[tokio::test]

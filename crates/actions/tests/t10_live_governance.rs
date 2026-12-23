@@ -177,7 +177,7 @@ fn complete_benefit(programme: &str, reference: &str, owner: Uuid) -> Value {
     })
 }
 
-/// T10P1.1 — a PI cadence carries its timebox, tranche and board/card-type metadata, passes
+/// @verify=T10P1.1 — a PI cadence carries its timebox, tranche and board/card-type metadata, passes
 /// `cadences.approve_plan` and materialises through `cadences.plan`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn t10p1_1_pi_cadences_are_approved_timeboxed_and_materialised() {
@@ -301,7 +301,7 @@ async fn t10p1_1_pi_cadences_are_approved_timeboxed_and_materialised() {
     running.shutdown().await;
 }
 
-/// T10P1.2 — the ten SAFe concepts record as typed rows linked to their PI, tranche, portfolio
+/// @verify=T10P1.2 — the ten SAFe concepts record as typed rows linked to their PI, tranche, portfolio
 /// or enabler feature.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn t10p1_2_safe_artefacts_are_typed_linked_rows() {
@@ -552,7 +552,7 @@ async fn t10p1_2_safe_artefacts_are_typed_linked_rows() {
     running.shutdown().await;
 }
 
-/// T10P1.3 — the demo credit is the one `cadences.demo` approval row: the snapshot and
+/// @verify=T10P1.3 — the demo credit is the one `cadences.demo` approval row: the snapshot and
 /// `cadences.credit_list` agree; an unaccepted or untyped deliverable is refused; the legacy
 /// `programme_demo_credit` table receives no row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -673,7 +673,7 @@ async fn t10p1_3_demo_credits_share_the_approval_record() {
     running.shutdown().await;
 }
 
-/// T10P1.4 — a retro records its findings, closes with its lessons attached, and an unlinked
+/// @verify=T10P1.4 — a retro records its findings, closes with its lessons attached, and an unlinked
 /// lesson is attached through `programme_lessons.propose`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn t10p1_4_retros_close_and_lessons_belong_to_closed_retros() {
@@ -796,7 +796,7 @@ async fn t10p1_4_retros_close_and_lessons_belong_to_closed_retros() {
     running.shutdown().await;
 }
 
-/// T10P1.5 — `cadences.refine` runs the one shared implementation: it re-scores the programme
+/// @verify=T10P1.5 — `cadences.refine` runs the one shared implementation: it re-scores the programme
 /// backlog with WSJF history, flags stale rows and materialises the refinement cadence.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn t10p1_5_cadences_refine_shares_one_implementation() {
@@ -898,7 +898,7 @@ async fn t10p1_5_cadences_refine_shares_one_implementation() {
     running.shutdown().await;
 }
 
-/// T10P2.1 — every tranche review requires four-class UUID evidence, its pinned snapshot and an
+/// @verify=T10P2.1 — every tranche review requires four-class UUID evidence, its pinned snapshot and an
 /// active published review document under an approved `tranches.review` gate; a legacy
 /// incomplete review is repaired in place.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1068,7 +1068,7 @@ async fn t10p2_1_tranche_reviews_carry_evidence_and_document() {
     running.shutdown().await;
 }
 
-/// T10P2.2 — the six field groups are mandatory, status `active` needs its approved gate, and a
+/// @verify=T10P2.2 — the six field groups are mandatory, status `active` needs its approved gate, and a
 /// profile links only to a `kind='benefit'` register row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn t10p2_2_benefit_profiles_are_six_group_gated_and_register_linked() {
@@ -1211,7 +1211,7 @@ async fn t10p2_2_benefit_profiles_are_six_group_gated_and_register_linked() {
     running.shutdown().await;
 }
 
-/// T10P2.3 — a missing transition baseline is measured and the realization plan names its
+/// @verify=T10P2.3 — a missing transition baseline is measured and the realization plan names its
 /// post-closure owner, so the programme close gate passes.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn t10p2_3_transition_baselines_are_measured_and_plan_names_owner() {
@@ -1370,7 +1370,7 @@ async fn t10p2_3_transition_baselines_are_measured_and_plan_names_owner() {
     running.shutdown().await;
 }
 
-/// T10P2.4 — a profile's status agrees with its derived realisation row; the snapshot and
+/// @verify=T10P2.4 — a profile's status agrees with its derived realisation row; the snapshot and
 /// metrics report any disagreement and none once reconciled.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn t10p2_4_benefit_status_agrees_with_realisation() {
@@ -1544,7 +1544,7 @@ async fn t10p2_4_benefit_status_agrees_with_realisation() {
     running.shutdown().await;
 }
 
-/// T10P2.5 — the programme health report consumes `never_refused`: gates with decided
+/// @verify=T10P2.5 — the programme health report consumes `never_refused`: gates with decided
 /// approvals and no rejection/refusal are broken; a refusal or rejection clears the flag.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn t10p2_5_never_refused_gate_flag_has_a_governance_consumer() {

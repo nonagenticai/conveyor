@@ -206,8 +206,12 @@ def body_only_failures(record, closed, bound, expected):
         except (TypeError, ValueError):
             failures.append(f"body-only issue key {raw_number!r} is not an issue number")
             continue
-        if number not in closed:
-            failures.append(f"body-only issue #{number} is not CLOSED in {ISSUES_REL}")
+        reopened = any(
+            row.get("issue") == number and row.get("disposition") == "reopen"
+            for row in (record.get("issues") or [])
+        )
+        if number not in closed and not reopened:
+            failures.append(f"body-only issue #{number} is not CLOSED in {ISSUES_REL} and is not reopened in the record")
         if not isinstance(keys, list) or not keys:
             failures.append(f"body-only entry for #{number} lists no keys")
             continue

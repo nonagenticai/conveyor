@@ -218,6 +218,7 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
     );
 }
 
+/// @verify=TOKEN-CANONICAL.P1.2 — an explicit fill writes the canonical llm_medium.token row only
 /// An explicit fill writes the minted envelope to the canonical llm_medium.token row only and
 /// reports it without the token. The legacy alias rows (inference.token / llm.token) are dropped
 /// by migration 0267 and are never created.
@@ -581,6 +582,7 @@ async fn an_unknown_tenant_is_refused_and_writes_nothing() {
     assert!(error.contains("no tenant"), "{error}");
 }
 
+/// @verify=TOKEN-CANONICAL.P1.1 — inference and laya manage only their canonical v2 credential row
 /// Inference and laya manage only their canonical v2 credential row; the legacy alias names are
 /// dropped by migration 0267 and every service manages one row.
 #[test]

@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# @verify=OPSP1.1 — T14 scale-down/up/restore receipts record deployment, replicas before/after, command
+# @verify=OPSP3.1 — T7 pod-failure live-proof receipt content-verified; hollow/label-only refused
+# @verify=OPSP4.1 — programme deliveries are development_projects rows or covered by a recorded exemption
+# @verify=OPSP4.2 — an exemption names class/list, reason and deciding approver; uncovered is reported
 # conveyor#3136 — T6/T7/T14 live delivery and operations proofs (OPSP1.1–OPSP4.2).
 #
 # Offline/evidence verifier: every scenario asserts its proving test targets, gate clauses,

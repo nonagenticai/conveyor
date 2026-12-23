@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# @verify=T20P1.1 — executed Playwright web proof
+# @verify=T20P1.2 — live Postgres forward-only read-back
+# @verify=T20P1.3 — executed acceptance suites and U2 HTTP refusal
+# @verify=T20P2.1 — the 17 expected outputs read back live
+# @verify=T20P2.2 — declared closure output published and supporting determination
+# @verify=T20P3.1 — live Phase-G compliance review recorded
+# @verify=T20P3.2 — closure review completed from recorded evidence
 # T20 closure evidence — issue #3142, scenarios T20P1.1–T20P3.2.
 #
 # Offline verifier: reads the committed receipts/read-backs under docs/evidence/t20/closure/ and
