@@ -26,6 +26,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use tokio::sync::Mutex as AsyncMutex;
+
 use crate::provider::BoxFuture;
 
 /// The fixed decimal the reference sends (`0.00000000`), never a float.
@@ -168,22 +170,16 @@ impl CostEvent {
     }
 }
 
-/// Bounded wall-clock time one cost event may spend on the Redis round trip, connect retries
-/// included. Beyond this the event is dropped and the caller's failed-write counter records it, so
-/// a hung Redis socket cannot stall the telemetry writer or a streaming finaliser.
+/// Bounded wall-clock time one cost event may spend on the Redis round trip, connect included.
+/// Beyond this the event is dropped and the caller's failed-write counter records it, so a hung
+/// Redis socket cannot stall the telemetry writer or a streaming finaliser.
 pub const COST_WRITE_TIMEOUT: Duration = Duration::from_secs(1);
-
-const CONNECTION_RETRY_MIN_DELAY: Duration = Duration::from_millis(100);
-const CONNECTION_RETRY_MAX_DELAY: Duration = Duration::from_secs(2);
-const CONNECTION_RETRIES: usize = 3;
-const CONNECTION_TIMEOUT: Duration = Duration::from_secs(1);
-const RESPONSE_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// One `XADD` attempt against a cost stream.
 ///
 /// A seam so the sink's reconnect, timeout and log-transition behaviour is testable without a live
-/// Redis; production uses [`RedisWriter`] over a `ConnectionManager`. Exposed only so the
-/// integration tests in `tests/cost_sink.rs` can drive the sink with a scripted writer.
+/// Redis; production uses [`RedisWriter`]. Exposed only so the integration tests in
+/// `tests/cost_sink.rs` can drive the sink with a scripted writer.
 #[doc(hidden)]
 pub trait CostWriter: Send + Sync {
     fn write<'a>(
@@ -194,7 +190,9 @@ pub trait CostWriter: Send + Sync {
 }
 
 struct RedisWriter {
-    manager: redis::aio::ConnectionManager,
+    client: redis::Client,
+    connection: AsyncMutex<Option<redis::aio::MultiplexedConnection>>,
+    write_timeout: Duration,
 }
 
 impl CostWriter for RedisWriter {
@@ -204,6 +202,22 @@ impl CostWriter for RedisWriter {
         fields: &'a [(&'static str, String)],
     ) -> BoxFuture<'a, Result<(), redis::RedisError>> {
         Box::pin(async move {
+            // One emit at a time on this sink; a broken or timed-out connection is dropped from
+            // the cache so the next emit dials a fresh one instead of reusing a dead socket.
+            let mut guard = self.connection.lock().await;
+            if guard.is_none() {
+                let connecting = self.client.get_multiplexed_async_connection();
+                let connection = match tokio::time::timeout(self.write_timeout, connecting).await {
+                    Ok(result) => result?,
+                    Err(_) => {
+                        return Err(redis::RedisError::from((
+                            redis::ErrorKind::Io,
+                            "redis connect timed out",
+                        )));
+                    }
+                };
+                *guard = Some(connection);
+            }
             // Raw command, not `xadd_maxlen`: the argument order is the reference's and does not
             // move when the client crate changes its helper signature.
             let mut command = redis::cmd("XADD");
@@ -216,9 +230,27 @@ impl CostWriter for RedisWriter {
             for (field, value) in fields {
                 command.arg(*field).arg(value);
             }
-            let mut manager = self.manager.clone();
-            let result: Result<String, redis::RedisError> = command.query_async(&mut manager).await;
-            result.map(|_| ())
+            let connection = guard.as_mut().expect("connection was just ensured");
+            let result: Result<String, redis::RedisError> =
+                match tokio::time::timeout(self.write_timeout, command.query_async(connection))
+                    .await
+                {
+                    Ok(result) => result,
+                    Err(_) => {
+                        *guard = None;
+                        return Err(redis::RedisError::from((
+                            redis::ErrorKind::Io,
+                            "redis cost write timed out",
+                        )));
+                    }
+                };
+            match result {
+                Ok(_) => Ok(()),
+                Err(error) => {
+                    *guard = None;
+                    Err(error)
+                }
+            }
         })
     }
 }
@@ -227,10 +259,11 @@ impl CostWriter for RedisWriter {
 ///
 /// Fire-and-forget by contract — the reference never fails a request because metering failed, and
 /// neither does this. A write error is logged once on the healthy → failed transition and dropped;
-/// the connection manager re-establishes the socket in the background and the next emit after
-/// Redis is reachable is delivered, so one connection drop no longer disables cost writes until the
-/// pod restarts. `connect` is lazy: a Redis outage at boot leaves the real sink installed and
-/// recoverable instead of permanently replacing it with `NoopCostSink`.
+/// a failed or timed-out connection is discarded so the next emit dials a fresh one, and the next
+/// emit after Redis is reachable is delivered, so one connection drop no longer disables cost
+/// writes until the pod restarts. `connect` only parses the URL and caches no socket: a Redis
+/// outage at boot leaves the real sink installed and recoverable instead of permanently replacing
+/// it with `NoopCostSink`.
 pub struct RedisCostSink {
     writer: Arc<dyn CostWriter>,
     stream: String,
@@ -241,17 +274,13 @@ pub struct RedisCostSink {
 impl RedisCostSink {
     pub async fn connect(url: &str, stream: String) -> Result<Self, redis::RedisError> {
         let client = redis::Client::open(url)?;
-        let config = redis::aio::ConnectionManagerConfig::new()
-            .set_min_delay(CONNECTION_RETRY_MIN_DELAY)
-            .set_max_delay(CONNECTION_RETRY_MAX_DELAY)
-            .set_number_of_retries(CONNECTION_RETRIES)
-            .set_connection_timeout(Some(CONNECTION_TIMEOUT))
-            .set_response_timeout(Some(RESPONSE_TIMEOUT));
-        // Lazy: the first emit triggers the connection, so a malformed URL is the only error here
-        // and a momentarily unreachable Redis is not.
-        let manager = redis::aio::ConnectionManager::new_lazy_with_config(client, config)?;
+        let writer = RedisWriter {
+            client,
+            connection: AsyncMutex::new(None),
+            write_timeout: COST_WRITE_TIMEOUT,
+        };
         Ok(Self::with_writer(
-            Arc::new(RedisWriter { manager }),
+            Arc::new(writer),
             stream,
             COST_WRITE_TIMEOUT,
         ))
