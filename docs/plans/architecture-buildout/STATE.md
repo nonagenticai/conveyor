@@ -2291,3 +2291,55 @@ refresh; then PR #3449 merge. **NOT THIS LANE:** 26 deferred service-BDD docs, #
   rebuild + check was running at handoff (rerun it if the tree was edited meanwhile; CI design-pack
   rebuilds pages). `cargo-guard` benefits_trace passed 10/10. Preflight/web-gate after push are the
   verdicts.
+
+### Session 26 (2026-12-23) — `make-architecture-lane-merge-ready`: architecture hardening, 44-service BDD corpus, GTM pricing binding, local truth
+
+Owner decisions (AskUserQuestion 2026-12-23): build-out scope = all in parallel (hardening + truth
+fixes, 26 deferred service BDD docs, C2 H2/H3 verification, full local runtime validation); append
+to `lane/architecture-buildout`; take the closed marketing/GTM session's local leftovers; no push,
+GitHub or live writes.
+
+- **WP-A `architecture.artifacts_approve` dual control** (`crates/actions/src/architecture.rs`):
+  refuses self-approval with `409 requester_is_approver` (author cannot approve own artefact; legacy
+  NULL-author rows allowed), mirroring `contracts_approve`; new test module
+  `crates/actions/tests/architecture_artifact_approval.rs`; all self-approving fixtures fixed
+  (actions/api/server tests, parity sample, `scripts/model-artefacts.py`,
+  `scripts/repair/architecture_record_invariants.py`); new harness `t9_adm_phase_gate.sh ADMP2.4`;
+  the two docs' enforcement-gap wording updated. Grant note: no seeded agent allowlist holds
+  `architecture.artifacts_approve`; distinct approval is via tenant-admin/delegate principals.
+- **WP-B service BDD truth**: AS-31/AS-33 `to create` lines replaced by real
+  `cargo test -p conveyor-actions --test integration campaign_lead|sales_lead_order` commands; AS-40
+  `a_harness_failure_is_reported_not_half_published` test added in `crates/api/tests/publish_action.rs`;
+  AS-40 commands corrected to real integration targets; all 44 service docs' legacy `--test <module>`
+  commands normalised to `--test integration <module>` where the module exists (15 docs).
+- **WP-C 26 deferred service BDD documents authored** (AS-02,03,09,11,12,13,17,18,19,21,22,23,24,
+  26,27,28,30,32,34,35,36,37,38,39,42,44; 4 scenarios each, svc-XX.1–4; 44 docs / 177 scenarios
+  total); `service-catalogue.md` 44 delivered / 0 deferred; `arch_service_bdd.sh` pins updated to
+  44/177 while keeping negative fixtures; `proof/audit/corpus.json` regenerated (44 sources / 177
+  scenarios). **Still pending:** proof contracts/Scenarios.lean regeneration (`conveyor-spec-ir
+  contracts`), `proof/audit/verdicts.json` 104 new verdicts, `bridge-report.py`/test count pins,
+  `proof/audit/conformance.json`.
+- **WP-D/E C2 truth + doc reconciliation**: verified C2 H0–H3 built (0206/0210/0211/0252; 19
+  `data.*` actions + `metrics.data_maturity`; harnesses all exit 0); `data-maturity-roadmap.md`
+  §3–§5/§10 updated from "proposed/not built" to measured built state (honest gaps:
+  `data.crosswalk_set` not served; `data.maturity_read` realised as `metrics.data_maturity`);
+  `data_governance.rs` planned copy corrected; C2 docs/inception model stale `crosswalk_set` claims
+  fixed; `rcda-practice.md` PR-ARCH-09/10 test truth fixed; P2-09/P2-10 applied to
+  `capability-model.md` / `programme-architecture.md`; PR-ARCH-08/13 verified already aligned.
+- **WP-F GTM leftover**: `seed/sales-templates.json` (`proposal.default` / `contract.default`),
+  idempotent `seed_sales_templates_tx` in `crates/store/src/pricing.rs` + `seed_catalogue` hook;
+  M3 step descriptor template binding; `opportunity.step_document` optional `template_key` /
+  `template_version` resolving `pricing.template_get` store lookup with typed refusals and composed
+  body, metadata `document.meta.template`; tests + `merqi_pricing_acceptance.sh` extended; pricing
+  docs updated; `studio_roadmap.sh REM.2` passes 8/8 (ARCH-*/BLOG-* delta is live-snapshot-only).
+  `seed/processes/types/crm_lead.yaml` unchanged (its YAML schema has no template field).
+- **Commits (local, signed):** `230e4cbfe0`, `1e84e7afad`, `f55117bd73`, `6173409710`,
+  `WP-A/F/integration commit` (see git log), plus generated-docs rebuild.
+- **Verified:** `arch_service_bdd.sh all` 0 (44/177); `check-p0-notation` 0; migration ledger 270 0;
+  registry invariants 1382 0; data architecture 368/4590 0; WP-D harnesses all 0; WP-A/F offline
+  harnesses 0; `early-gate.sh` 0 via commit hook.
+- **Pending / honest reds:** proof contracts/verdicts/classification stale at 177 scenarios (CI
+  proof job; not required); cargo-guard runtime test run waited on saturated build slots and did
+  not complete; Playwright not run locally (no cargo-leptos/web bundle build; node_modules and
+  Chromium installed); fresh PG19/Redis started but migration run not executed; build-docs rebuilt
+  in follow-up commit. No push/PR/GitHub/live writes.
