@@ -6,7 +6,7 @@ use conveyor_workflow::blog_research::{
     ResearchItem, ResearchPlanIn, ResearchPlanResult, compose_research_with_plan,
     normalize_research_entry, research_plan,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 
 /// `@verify=BR.1`
 #[test]
