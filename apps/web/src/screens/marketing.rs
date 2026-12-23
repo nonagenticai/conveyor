@@ -184,6 +184,18 @@ fn run_campaign_write(
     });
 }
 
+/// Writes `value` only when it differs from the current value. `RwSignal::set` notifies its
+/// subscribers on every call (even for an equal value), so an effect that writes a signal it
+/// also reads would otherwise re-queue itself forever.
+fn set_if_changed<T>(signal: RwSignal<T>, value: T)
+where
+    T: Clone + PartialEq + 'static,
+{
+    if signal.get_untracked() != value {
+        signal.set(value);
+    }
+}
+
 fn unmeasured_sources(items: &[Value]) -> AnyView {
     if items.is_empty() {
         return view! { <span></span> }.into_any();
@@ -379,40 +391,42 @@ fn CampaignManagementPanel() -> impl IntoView {
     Effect::new(move |_| {
         let id = selected_id.get().trim().to_owned();
         if id.is_empty() {
-            schedule_seeded_for.set(None);
-            schedule_start.set(String::new());
-            schedule_end.set(String::new());
+            set_if_changed(schedule_seeded_for, None);
+            set_if_changed(schedule_start, String::new());
+            set_if_changed(schedule_end, String::new());
             return;
         }
-        if schedule_seeded_for.get().as_deref() == Some(id.as_str()) {
+        if schedule_seeded_for.get_untracked().as_deref() == Some(id.as_str()) {
             return;
         }
         match lifecycle.get() {
             Some(Ok(Some(output)))
                 if output.get("id").and_then(Value::as_str) == Some(id.as_str()) =>
             {
-                schedule_start.set(
+                set_if_changed(
+                    schedule_start,
                     output
                         .get("schedule_start_at")
                         .and_then(Value::as_str)
                         .unwrap_or_default()
                         .to_owned(),
                 );
-                schedule_end.set(
+                set_if_changed(
+                    schedule_end,
                     output
                         .get("schedule_end_at")
                         .and_then(Value::as_str)
                         .unwrap_or_default()
                         .to_owned(),
                 );
-                schedule_seeded_for.set(Some(id));
+                set_if_changed(schedule_seeded_for, Some(id));
             }
             // Loading, the previous campaign's row, a refusal and a non-permitted read all
             // clear the fields until the selected campaign's own row arrives.
             _ => {
-                schedule_seeded_for.set(None);
-                schedule_start.set(String::new());
-                schedule_end.set(String::new());
+                set_if_changed(schedule_seeded_for, None);
+                set_if_changed(schedule_start, String::new());
+                set_if_changed(schedule_end, String::new());
             }
         }
     });
