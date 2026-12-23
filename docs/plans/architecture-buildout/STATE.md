@@ -2220,9 +2220,10 @@ CI at HEAD `2497565cb1` (runs 51285316799/51285308570/51285316693/51285307950/51
   failures); behaviour unchanged.
 - `41cfc15b90` — `crates/actions/tests/benefits_trace.rs`: fixture sends the complete six-group
   benefit profile (category, objectives, observable_outcome, kpis, cost, preconditions, risks,
-  owner_job_id) + measured_at; action validation unchanged. Cargo-guard verification queued
-  (shared-target stale rlibs required lane-unique config for actions/store/domain/actions-derive);
-  preflight after peer push is the verdict.
+  owner_job_id) + measured_at; action validation unchanged. Verified with
+  `cargo-guard.py test --locked -p conveyor-actions --test benefits_trace` using lane-unique
+  `--config` for actions/store/domain/actions-derive (shared-target stale rlibs): 10 passed,
+  0 failed, exit 0; preflight after peer push is the gate verdict.
 
 **Verified at this session (exit 0 unless noted):** early-gate (multiple); `PU3.5`; `design_pack.sh`
 (45/45; one transient precheck failure under peer teardown, rerun green); `design-pack.sh
@@ -2282,9 +2283,11 @@ refresh; then PR #3449 merge. **NOT THIS LANE:** 26 deferred service-BDD docs, #
   `docs/evidence/rework/GEMBA-WALK-gate.json`, `scripts/check-agent-wiring.py`,
   `scripts/ci/design-pack.sh`). Merge `origin/main` into the lane on the same branch, keep the
   session-25 DATA counts (516 commands, 172/172/172 plus origin's additions), then push.
-- Local HEAD `da2ab7cbb8` (+ this ledger commit); 11+ commits on top of `2497565cb1`; tree clean
-  after this commit. `design-pack.sh --data` REPORT-ALL sweep was still running with only the
-  expected ADR `register_review` failure at the last look; background `cargo-guard` benefits_trace
-  test was still queued on the shared-target build lock; preflight/web-gate after push are the
-  verdicts. `build-docs.py --check` needs a rebuild after these doc edits (CI design-pack rebuilds
-  pages).
+- Local HEAD `426ef87d67` (+ this ledger edit commit); 13 commits on top of `2497565cb1`; tree
+  clean after commit. `design-pack.sh --data` REPORT-ALL sweep (stopped near the end after
+  collecting reds) showed only the expected ADR findings (`register_review`, `seed_adr_register`,
+  `record_hygiene`) plus the stale-docs checks (`build-docs.py --check`, `check-docs.cjs`,
+  `programme_progress_docs.sh` PROGDOC.7) caused by the doc edits — a full `build-docs.py`
+  rebuild + check was running at handoff (rerun it if the tree was edited meanwhile; CI design-pack
+  rebuilds pages). `cargo-guard` benefits_trace passed 10/10. Preflight/web-gate after push are the
+  verdicts.
