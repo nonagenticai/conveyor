@@ -2,6 +2,24 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Authored hair silhouettes and tied-hair motion depth · 2026-12-23
+
+Each character model now carries six authored hair cuts alongside the original, and the tied
+ponytail adds a lateral counter-sway and a walk-locked tip harmonic.
+
+- The [hair cuts](../../../../crates/walk-game/src/world/character/hair.rs) reshape the existing
+  textured hair cards in bind space for two more silhouettes per model (a swept undercut and a
+  centre-parted wave for Sam; a mid-length sweep and a low full tail for Maya), without new
+  models or rigs.
+- The [tied-hair motion](../../../../crates/walk-game/src/model/character_motion/hair.rs) keeps
+  the two damped bends, adds a lateral counter-sway while walking and turning, and feeds a bounded
+  tip harmonic; the native tests keep the seam, hitch, clamp and settle guarantees.
+
+**Still open** Hair motion still uses two weighted bends with no strand collision, cloth
+simulation, voice synchronisation or cross-floor pedestrian travel. The cast still shares two
+base rigs. The local API returned 502. Authenticated tenant workflows and physical phones
+remain unverified.
+
 ## Notebook editing, follow-up threads and round summaries · 2026-12-23
 
 Open a station notebook and use **Edit** to change a saved observation, read a follow-up chain
@@ -107,7 +125,7 @@ On Operations 1, start a walk to **Pia Field** and press **C**. Watch her turn, 
 
 The production build served 9,071,113 gzip-compressed Wasm bytes. All 318 native tests, 21 full-quality Chrome scenarios and four additional gameplay captures passed. Checks included restoring the HUD by touch, dragging across hidden controls, map access, animation loading, visits and seating. Formatting, native and Wasm Clippy, targeted TypeScript and diff checks passed.
 
-**Still open** Hair motion uses two weighted bends. There is no strand collision, cloth simulation, voice synchronization or cross-floor pedestrian travel. The cast still shares two base rigs. The local API returned 502. Authenticated tenant workflows and physical phones remain unverified.
+**Still open** Hair motion uses two weighted bends (extended with lateral counter-sway and a tip harmonic in the 2026-12-23 slice). There is no strand collision, cloth simulation, voice synchronization or cross-floor pedestrian travel. The cast still shares two base rigs. The local API returned 502. Authenticated tenant workflows and physical phones remain unverified.
 
 ## Conversation portraits and two-stop walks · 2026-12-21
 
