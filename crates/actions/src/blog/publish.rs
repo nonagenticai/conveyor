@@ -947,9 +947,9 @@ fn publish_pr_body(data: &PublishPrBody<'_>) -> String {
         data.evidence_rows
     ));
     out.push_str(
-        "- Homepage CI runs `make verify` (`scripts/blog_check.py --check`, \
-         `scripts/blog_index.py --check`, dist drift) on this PR; the `blog-dist` job rebuilds and \
-         commits `dist/`.\n",
+        "- Homepage CI runs `make verify` (homepage unit tests, `scripts/blog_check.py --check`, \
+         `scripts/blog_index.py --check`, link/perf checks, dist drift) on this PR; the \
+         `blog-dist` job rebuilds and commits `dist/`.\n",
     );
 
     out.push_str("\n### What the human is approving\n\n");

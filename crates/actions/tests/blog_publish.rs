@@ -1673,6 +1673,7 @@ async fn publish_pr_body_summarises_claim_sources_and_validation() {
         body.contains("Article-to-claim evidence ledger updated ("),
         "{body}"
     );
+    assert!(body.contains("homepage unit tests"), "{body}");
     assert!(body.contains("scripts/blog_check.py --check"), "{body}");
     assert!(
         body.contains("This PR is the human gate. Conveyor never merges it"),
