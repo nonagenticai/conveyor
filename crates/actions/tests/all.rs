@@ -334,6 +334,8 @@ mod draft_apply;
 mod email_send;
 #[path = "erp.rs"]
 mod erp;
+#[path = "erp_toolkit.rs"]
+mod erp_toolkit;
 #[path = "estate_toolkit_drafts.rs"]
 mod estate_toolkit_drafts;
 #[path = "estate_toolkits.rs"]

@@ -297,3 +297,21 @@ The T14 catalogue and gate truth reconciliation ran against the deployed conveyo
 - **P4 outage call.** `2026-12-21/33-call-outage-2.json` records the structured 409 `tools.call`
   refusal for `scientific.meta_analysis` (`refusal_class: tool_not_ready`, `field_code:
   invalid_value`), tied to the outage probe `32-probe-outage-2.json` toolkit `scientific`.
+
+## 2026-12-23 execution — the `erp` toolkit (#3355 / #3461)
+
+`erp` moves from draft to published in the seed. It is an internal toolkit (38 in-process
+`erp.*` tools), so its T14 receipt is the served router's own `tools.call` answer for one read
+tool through a run-scoped binding (`tools.call erp.party_list`). The receipt pair is written by
+the evidence test `crates/actions/tests/erp_toolkit.rs::published_erp_toolkit_serves_the_tools_call_route`
+with `CONVEYOR_T14_RECEIPT_DIR` (the same pattern as `media_production`, #3286). The zero-use
+report now covers the 38 `erp` tools (owner `programme`, version 2 — the publish after the live
+draft v1), matching the readiness-batch convention for newly published toolkits.
+
+| Clause | Result | Receipt |
+|---|---|---|
+| one serve-route call for `erp` | **PASS** — `tools.call` `erp.party_list` returned the empty-party list `{"items":[]}`, engine request `01a2a1a9-00b9-7379-b540-64571559b033`, 3 ms | `2026-12-23/14-call-erp.json` (input beside it) |
+
+The live `toolkits.publish` runs after this merge deploys (the embedded manifest carries
+`published`; the live tenant row is draft v1 at `2026-12-23`), followed by the post-merge probe;
+the deployed publish is the row's proof.
