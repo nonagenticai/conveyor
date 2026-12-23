@@ -294,15 +294,28 @@ if mode == "scoped":
         elif found[key] != expected[key]:
             errors.append(f"{key} is {found[key]!r}, expected {expected[key]!r}")
 elif mode == "app-pr":
-    if "${{ steps.app-token.outputs.token }}" not in text:
+    # Only the step that pushes the branch, opens the PR and arms its merge needs the App token.
+    # A read-only helper step (e.g. the #3332 burst throttle listing open refresh PRs) may carry
+    # `github.token`; that is checked nowhere here, so scope the parked-run rule to this step.
+    refresh = re.search(
+        r"(?ms)^\s*- name: regenerate the registry.*?(?=^\s*- name:|\Z)", text
+    )
+    refresh_text = refresh.group(0) if refresh else ""
+    if not refresh_text:
+        errors.append("the registry refresh step is missing")
+    elif "${{ steps.app-token.outputs.token }}" not in refresh_text:
         errors.append("the App token output is not wired into the refresh step")
-    if re.search(r"GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}", text):
-        errors.append("GH_TOKEN uses github.token; a workflow-token PR is parked at action_required")
-    if "x-access-token:${GITHUB_TOKEN}" not in text:
+    if re.search(
+        r"\b(?:GH_TOKEN|GITHUB_TOKEN):\s*\$\{\{\s*github\.token\s*\}\}", refresh_text
+    ):
+        errors.append(
+            "the refresh step's token uses github.token; a workflow-token PR is parked at action_required"
+        )
+    if "x-access-token:${GITHUB_TOKEN}" not in refresh_text:
         errors.append("branch push does not use the App token URL form")
-    if "gh pr create" not in text:
+    if "gh pr create" not in refresh_text:
         errors.append("the refresh does not open its pull request")
-    if "gh run approve" in text or "actions: write" in text:
+    if "gh run approve" in text or re.search(r"(?m)^\s*actions:\s*write\s*$", text):
         errors.append("the App path should not require run-approval polling")
 else:
     errors.append(f"unknown mode {mode!r}")
