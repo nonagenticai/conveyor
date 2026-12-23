@@ -41,6 +41,13 @@ if [ "$fetch" = 1 ]; then
   bash scripts/ci/fetch-design-pack.sh
 fi
 
+# 0. Self-heal the output claim set (#3523): an output published in the installed database bundle
+#    can reach docs/design/docs/outputs.js before its claim row is merged on main (measured
+#    2026-12-23: six closure-review outputs, 2,215 published against 2,209 rows, reding
+#    design-pack-publish). Record the derived UNPROVEN row for any output the ledger lacks before
+#    the coverage fixpoint reads docs/evidence/claims.json; existing rows are never rewritten.
+python3 -I scripts/verify-claims.py --intake-missing-outputs
+
 # 1. The measured coverage, to a fixpoint (the loop publish-data.sh uses: the registry refresh and
 #    the coverage derivation read each other).
 for _ in 1 2 3; do

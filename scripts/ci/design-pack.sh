@@ -947,6 +947,9 @@ case "$MODE" in
     # half of build_pack), no playwright. DESIGN_PACK_PREBUILT=1 means the caller already holds
     # the materialised snapshot (the local fixtures), never that it may skip a check.
     [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] || materialise_snapshot
+    # #3523: record the derived UNPROVEN row for any published output the ledger lacks before
+    # the precheck runs verify-claims --check against the installed outputs index.
+    python3 -I scripts/verify-claims.py --intake-missing-outputs
     run_list precheck "${PRECHECK[@]}"
     echo "design-pack: precheck OK"
     ;;

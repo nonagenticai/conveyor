@@ -56,6 +56,7 @@ a probe on the project's behalf or calls a plan's prose an acceptance.
 
     python3 -I scripts/verify-claims.py --build
     python3 -I scripts/verify-claims.py --check
+    python3 -I scripts/verify-claims.py --intake-missing-outputs
     python3 -I scripts/verify-claims.py --record screen:portfolio --verdict UNPROVEN \
         --reason "the probe did not reach the surface" --verified-by browser-tester
     python3 -I scripts/verify-claims.py --actions --live --token-file /tmp/t.token
@@ -867,6 +868,41 @@ def missing_published_outputs(ledger: dict, index: dict) -> list[str]:
     published = {claim["id"] for claim in output_claims(index)}
     recorded = {row.get("id") for row in ledger.get("rows", [])}
     return sorted(published - recorded - reauth_source_ids(ledger))
+
+
+def intake_missing_outputs(ledger: dict, index: dict) -> list[dict]:
+    """Derive and append the ledger row for every published output the ledger does not carry.
+
+    The published index is the output claim set (#2549). A fresh database bundle can publish a
+    new output before its row is merged on main, which reded `design-pack-publish` on every main
+    commit (measured 2026-12-23: six closure-review outputs, 2,215 published against 2,209
+    rows). The build path (`scripts/ci/build-design-pack.sh`, `design-pack.sh --precheck`) calls
+    this before a ledger consumer reads `docs/evidence/claims.json`, so the row exists when
+    `--check` runs. It only adds: an existing row is never rewritten, and a derived row is
+    always UNPROVEN with its reason and open owner (#2997), never PROVEN. A ledger that carries
+    no output rows while the index publishes outputs is a whole-ledger prune (#2533) and is
+    refused for `--build` review instead of being silently refilled.
+    """
+    missing = set(missing_published_outputs(ledger, index))
+    if not missing:
+        return []
+    if index.get("outputs") and not any(
+        row.get("kind") == "output" for row in ledger.get("rows", [])
+    ):
+        raise ClaimError(
+            f"the ledger carries no output rows while the published index names "
+            f"{len(index.get('outputs', []))}; refusing to refill a pruned ledger — run --build"
+        )
+    added: list[dict] = []
+    for claim in output_claims(index):
+        if claim["id"] not in missing:
+            continue
+        row = blank_row(claim, "unrecorded")
+        if claim["kind"] in ("output", "output-category") and row["verdict"] != "PROVEN":
+            row["remediation_issue"] = PROJECT_REMEDIATION
+        added.append(row)
+    ledger.setdefault("rows", []).extend(added)
+    return added
 
 
 def owner_problem(registry: dict[int, dict], value: object) -> str | None:
@@ -4781,6 +4817,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--build", action="store_true", help="enumerate the claims into the ledger")
     parser.add_argument("--check", action="store_true", help="refuse a broken or unproven ledger")
+    parser.add_argument(
+        "--intake-missing-outputs",
+        action="store_true",
+        help="append the derived UNPROVEN row for each published output the ledger lacks "
+        "(build-time self-heal; never rewrites an existing row)",
+    )
     parser.add_argument("--staleness", action="store_true", help="with --check: refuse an old proof")
     parser.add_argument("--summary", action="store_true", help="print the truth table")
     parser.add_argument("--record", metavar="ID", help="write one agent observation")
@@ -4944,6 +4986,26 @@ def main() -> None:
         return
 
     ledger = load_ledger()
+
+    if args.intake_missing_outputs:
+        index = None
+        if args.outputs_file and args.outputs_file.exists():
+            index = parse_outputs(read(args.outputs_file))
+        elif OUTPUTS_INDEX.exists():
+            index = parse_outputs(read(OUTPUTS_INDEX))
+        if not index:
+            print("claims: intake — no published outputs index; nothing recorded")
+            return
+        added = intake_missing_outputs(ledger, index)
+        if added:
+            write_ledger(ledger)
+        named_ids = ", ".join(row["id"] for row in added[:5]) + (" …" if len(added) > 5 else "")
+        print(
+            f"claims: intake recorded {len(added)} derived UNPROVEN row(s) for published "
+            "outputs absent from the ledger"
+            + (f": {named_ids}" if added else "")
+        )
+        return
 
     if args.receipts:
         receipted = record_receipts(ledger, args.run_id, args.revision)
@@ -5252,8 +5314,8 @@ def main() -> None:
             if missing:
                 named = ", ".join(missing[:5]) + (" …" if len(missing) > 5 else "")
                 failures.append(
-                    f"{len(missing)} published output(s) have no claim row: {named}; run --build "
-                    "with the published index"
+                    f"{len(missing)} published output(s) have no claim row: {named}; run "
+                    "--intake-missing-outputs (or --build) with the published index"
                 )
         # The observation file is not the claim set. The set is enumerated from the sources at
         # read time, so a pull request that adds an action cannot red this one by adding a source
