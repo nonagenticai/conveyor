@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "capability_agent_id": "01a28474-9e66-78f9-bc6f-d2f08381a433",
+      "effect_ceiling": "spend",
+      "enabled": true,
+      "id": "01a2a181-de75-74be-ae79-8824c969ae86",
+      "toolkit_id": "01a2a17a-d897-79b9-b26c-4a0499ff95cb",
+      "toolkit_key": "media_production",
+      "toolkit_version": 3,
+      "version": 1
+    }
+  ]
+}
