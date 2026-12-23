@@ -14,7 +14,7 @@
 #                 outputs, failure branches and unique Gherkin @verify tags, catalogue and totals
 #                 consistent and action names resolving; the publication evidence names the
 #                 governed route and stays pending; the governance_integration GOV phrases remain.
-# @verify=GOVP.2 END_TYPES holds 19 unique ends including architecture_contract with its end_table
+# @verify=GOVP.2 END_TYPES holds 21 unique ends including architecture_contract with its end_table
 #                 arm and updated unit test (arch_trace_ends.sh consistent); contract approval
 #                 writes the contract-to-contract trace link and a source test asserts the
 #                 delivery_contract -> statement_of_intent edge reads back through trace_links.list;
@@ -559,7 +559,7 @@ spec = read(SPEC)
 baseline = read(BASELINE)
 evidence = read(EVIDENCE)
 
-# 1. END_TYPES holds 19 unique ends including architecture_contract, with its end_table arm and
+# 1. END_TYPES holds 21 unique ends including architecture_contract, with its end_table arm and
 #    the updated store unit test.
 end_match = re.search(
     r"pub\s+const\s+END_TYPES:\s*\[&str;\s*(\d+)\]\s*=\s*\[(.*?)\];",
@@ -571,8 +571,8 @@ if not end_match:
 else:
     declared = int(end_match.group(1))
     end_types = re.findall(r'"([^"]+)"', end_match.group(2))
-    require(declared == 19, f"END_TYPES declares [&str; 19], got {declared}")
-    require(len(end_types) == 19, f"END_TYPES lists 19 values, got {len(end_types)}")
+    require(declared == 21, f"END_TYPES declares [&str; 21], got {declared}")
+    require(len(end_types) == 21, f"END_TYPES lists 21 values, got {len(end_types)}")
     require(len(set(end_types)) == len(end_types), "END_TYPES has no duplicates")
     require(
         "architecture_contract" in end_types,
@@ -592,32 +592,32 @@ else:
         "end_table maps architecture_contract -> architecture_contract",
     )
 require(
-    "fn end_types_and_end_table_admit_the_nineteen_ends()" in trace,
-    "the store unit test for END_TYPES/end_table is updated to the nineteen ends",
+    "fn end_types_and_end_table_admit_the_twenty_one_ends()" in trace,
+    "the store unit test for END_TYPES/end_table is updated to the twenty-one ends",
 )
 require(
-    "END_TYPES holds 19 ends" in trace,
-    "the store unit test asserts END_TYPES holds 19 ends",
+    "END_TYPES holds 21 ends" in trace,
+    "the store unit test asserts END_TYPES holds 21 ends",
 )
 require(
-    "fn end_types_admit_the_nineteen_ends_with_their_tables()" in trace_test,
-    "the CU2.2 integration test is updated to the nineteen ends",
+    "fn end_types_admit_the_twenty_one_ends_with_their_tables()" in trace_test,
+    "the CU2.2 integration test is updated to the twenty-one ends",
 )
 
-# 2. arch_trace_ends.sh stays consistent with the 19-end list.
+# 2. arch_trace_ends.sh stays consistent with the 21-end list.
 for needle, message in (
-    ("declared_len == 19", "arch_trace_ends.sh checks END_TYPES declares 19"),
-    ("len(end_types) == 19", "arch_trace_ends.sh checks END_TYPES lists 19"),
+    ("declared_len == 21", "arch_trace_ends.sh checks END_TYPES declares 21"),
+    ("len(end_types) == 21", "arch_trace_ends.sh checks END_TYPES lists 21"),
     (
         '"architecture_contract": "architecture_contract"',
         "arch_trace_ends.sh expects the architecture_contract end table",
     ),
     (
-        "fn end_types_and_end_table_admit_the_nineteen_ends()",
+        "fn end_types_and_end_table_admit_the_twenty_one_ends()",
         "arch_trace_ends.sh checks the updated store unit test",
     ),
     (
-        "async fn end_types_admit_the_nineteen_ends_with_their_tables()",
+        "async fn end_types_admit_the_twenty_one_ends_with_their_tables()",
         "arch_trace_ends.sh checks the updated CU2.2 integration test",
     ),
 ):
@@ -969,7 +969,7 @@ if errors:
         print("FAIL:", error)
     sys.exit(1)
 print(
-    "ok: GOVP.2 contract chain trace link (19 ends, architecture_contract), Phase-G "
+    "ok: GOVP.2 contract chain trace link (21 ends, architecture_contract), Phase-G "
     "statement_of_intent gate (architecture_soi_missing) and Phase-G alignment recorded; "
     "live proof pending with no invented receipt"
 )

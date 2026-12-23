@@ -147,7 +147,7 @@ def migration_file_errors(text):
 
 def ledger_errors(text):
     errs = []
-    if not re.search(r'\(245,\s*"drop business capability"\.to_owned\(\)\)', text):
+    if not re.search(r'\(273,\s*"drop business capability"\.to_owned\(\)\)', text):
         errs.append('crates/store/src/migrate.rs ledger is missing (273, "drop business capability")')
     return errs
 
