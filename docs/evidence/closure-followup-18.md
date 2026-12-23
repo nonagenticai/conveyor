@@ -82,3 +82,8 @@ Reconciled docs checked: `docs/evidence/2026-11-10-plan-audit.md`, `docs/plans/0
 | CF-18.1 | `bash scripts/ci/tests/closure_followup_18.sh CF-18.1` | exit 0 |
 | CF-18.2 | `bash scripts/ci/tests/closure_followup_18.sh CF-18.2` | exit 0 |
 | CF-18.3 | `bash scripts/ci/tests/closure_followup_18.sh CF-18.3` | exit 0 |
+
+Re-verified 2026-12-23 at local commit `396563e065` on `origin/main` `f118b11c87`: the migration
+count was reconciled from 244/`0268_dev_gate_set.sql` to 245/`0269_tool_timeout_bound_1500.sql`
+and `bash scripts/ci/tests/closure_followup_18.sh` exits 0 with 245/245 base and head `.sql`
+files preserved.
