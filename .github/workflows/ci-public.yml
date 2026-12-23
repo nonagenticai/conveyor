@@ -1853,9 +1853,9 @@ jobs:
 
       # T13 P1: the un-ignored S3 wire tests (`s3_wire`, `tool_job_storage`) run against a real
       # S3-compatible endpoint (RustFS) that accepts SSE-S3 AES256, never the in-memory backend.
-      # #1893: every leg consumes a test-case partition (`count:N/8`) of the one nextest archive,
+      # #3374: every leg consumes a runtime-balanced filter list of the one nextest archive,
       # not a package subset, so any shard can carry the wire tests; `shard_s3_profile.py`
-      # answers the archive-partition question and every shard starts the endpoint. Shards keep
+      # answers the archive-shard question and every shard starts the endpoint. Shards keep
       # the real endpoint available; none can accidentally run a wire test against memory.
       - name: does this shard run the S3 wire proof?
         id: s3-proof
@@ -1864,7 +1864,7 @@ jobs:
           SHARD_OF: ${{ needs.classify.outputs.shard_of }}
         run: |
           set -euo pipefail
-          if python3 -I scripts/ci/shard_s3_profile.py --partition "${SHARD}/${SHARD_OF}"; then
+          if python3 -I scripts/ci/shard_s3_profile.py --archive; then
             echo "needs_s3=true" >> "$GITHUB_OUTPUT"
           else
             echo "needs_s3=false" >> "$GITHUB_OUTPUT"
