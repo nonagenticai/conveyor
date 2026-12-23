@@ -223,7 +223,7 @@ fn article_with_classical(classical_html: &str) -> String {
     format!("{}{}{}", &base[..start], replacement, &base[end..])
 }
 
-fn check_article(source: &str, dossier: &str) -> conveyor_blog::CheckReport {
+fn run_check(source: &str, dossier: &str) -> conveyor_blog::CheckReport {
     check(
         &CheckInput {
             slug: "fields-clean".to_owned(),
@@ -246,7 +246,7 @@ fn check_reports_uncited_classical_assertions() {
             "{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}",
             r#"<span class="cite">(imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/)</span>"#,
         );
-    let report = check_article(&article_with_classical(&uncited_html), &dossier);
+    let report = run_check(&article_with_classical(&uncited_html), &dossier);
     let finding = report
         .findings
         .iter()
@@ -278,7 +278,7 @@ fn check_reports_uncited_classical_assertions() {
         })
         .collect::<Vec<_>>()
         .join(". ");
-    let cited = check_article(&article_with_classical(&cited_html), &dossier);
+    let cited = run_check(&article_with_classical(&cited_html), &dossier);
     assert!(
         cited
             .findings
@@ -294,7 +294,7 @@ fn check_reports_uncited_classical_assertions() {
         "sources: msp-5\nresearch: research/fields-clean.toml\n",
         1,
     );
-    let report = check_article(&clean, common::CLEAN_DOSSIER);
+    let report = run_check(&clean, common::CLEAN_DOSSIER);
     assert!(
         report
             .findings

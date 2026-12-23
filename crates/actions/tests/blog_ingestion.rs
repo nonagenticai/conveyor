@@ -562,7 +562,7 @@ async fn capture_document_with_meta_url(
                 "title": "captured source",
                 "content_type": "text/plain",
                 "content_base64": base64::engine::general_purpose::STANDARD
-                    .encode("Chapter 4. A bounded queue sets the pace of the whole line.\nA claim about the throughput result.\nA claim about the queue.\nA claim drawn from a book.\nA claim drawn from a primary source.\nThe doctrine of local efficiencies hides the constraint.\nVisual management is a lean term defined by the Lean Enterprise Institute.\nThe Lean Enterprise Institute lexicon defines visual management as the placement in plain view of tools, parts, production activities and indicators of production performance.\n"),
+                    .encode("Chapter 4. A bounded queue sets the pace of the whole line.\nA claim about the throughput result.\nA claim about the queue.\nA claim drawn from a book.\nA claim drawn from a primary source.\nThe doctrine of local efficiencies hides the constraint.\nVisual management is a lean term defined by the Lean Enterprise Institute.\nThe Lean Enterprise Institute lexicon defines visual management as the placement in plain view of tools, parts, production activities and indicators of production performance.\nA published study reports the effect.\n"),
                 "meta": {"url": url},
             }),
         ),
@@ -605,9 +605,9 @@ async fn capture_document_with_external_ref(
             status: "active".to_owned(),
             object_key: None,
             content_hash: Some(conveyor_blog::sha256_hex(
-                b"Chapter 4. A bounded queue sets the pace of the whole line.\nA claim about the throughput result.\nA claim about the queue.\nA claim drawn from a book.\nA claim drawn from a primary source.\nThe doctrine of local efficiencies hides the constraint.\nVisual management is a lean term defined by the Lean Enterprise Institute.\nThe Lean Enterprise Institute lexicon defines visual management as the placement in plain view of tools, parts, production activities and indicators of production performance.\n",
+                b"Chapter 4. A bounded queue sets the pace of the whole line.\nA claim about the throughput result.\nA claim about the queue.\nA claim drawn from a book.\nA claim drawn from a primary source.\nThe doctrine of local efficiencies hides the constraint.\nVisual management is a lean term defined by the Lean Enterprise Institute.\nThe Lean Enterprise Institute lexicon defines visual management as the placement in plain view of tools, parts, production activities and indicators of production performance.\nA published study reports the effect.\n",
             )),
-            body: Some("Chapter 4. A bounded queue sets the pace of the whole line.\nA claim about the throughput result.\nA claim about the queue.\nA claim drawn from a book.\nA claim drawn from a primary source.\nThe doctrine of local efficiencies hides the constraint.\nVisual management is a lean term defined by the Lean Enterprise Institute.\nThe Lean Enterprise Institute lexicon defines visual management as the placement in plain view of tools, parts, production activities and indicators of production performance.\n".to_owned()),
+            body: Some("Chapter 4. A bounded queue sets the pace of the whole line.\nA claim about the throughput result.\nA claim about the queue.\nA claim drawn from a book.\nA claim drawn from a primary source.\nThe doctrine of local efficiencies hides the constraint.\nVisual management is a lean term defined by the Lean Enterprise Institute.\nThe Lean Enterprise Institute lexicon defines visual management as the placement in plain view of tools, parts, production activities and indicators of production performance.\nA published study reports the effect.\n".to_owned()),
             external_ref: Some(url.to_owned()),
             meta: json!({}),
             publishable: false,

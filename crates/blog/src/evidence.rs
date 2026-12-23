@@ -401,7 +401,6 @@ fn is_attribution_word(token: &str) -> bool {
             | "noted"
             | "publish"
             | "publishes"
-            | "publish"
             | "published"
             | "publisher"
             | "lexicon"
@@ -482,7 +481,6 @@ fn is_attribution_word(token: &str) -> bool {
             | "quote"
             | "quotes"
             | "quoted"
-            | "quote"
     )
 }
 
@@ -505,15 +503,10 @@ fn stem(token: &str) -> String {
         stem.truncate(stem.len() - 4);
     } else if stem.len() > 4 && stem.ends_with("ing") {
         stem.truncate(stem.len() - 3);
-    } else if stem.len() > 4 && stem.ends_with("ies") {
+    } else if stem.len() > 4 && (stem.ends_with("ies") || stem.ends_with("ied")) {
         stem.truncate(stem.len() - 3);
         stem.push('y');
-    } else if stem.len() > 4 && stem.ends_with("ied") {
-        stem.truncate(stem.len() - 3);
-        stem.push('y');
-    } else if stem.len() > 4 && stem.ends_with("ed") {
-        stem.truncate(stem.len() - 2);
-    } else if stem.len() > 4 && stem.ends_with("es") {
+    } else if stem.len() > 4 && (stem.ends_with("ed") || stem.ends_with("es")) {
         stem.truncate(stem.len() - 2);
     } else if stem.len() > 3 && stem.ends_with('s') {
         stem.truncate(stem.len() - 1);

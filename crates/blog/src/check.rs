@@ -617,6 +617,7 @@ fn push_external_citation_findings(
         } else {
             vec![inner]
         };
+        let mut sentences: Vec<(String, String)> = Vec::new();
         for paragraph in paragraphs {
             let marked = cite_span_regex()
                 .replace_all(paragraph, |caps: &regex::Captures<'_>| {
@@ -631,35 +632,48 @@ fn push_external_citation_findings(
                 .collect::<Vec<_>>()
                 .join(" ");
             for sentence in crate::claim_map::split_sentences(&text) {
-                if !crate::claim_map::citation_source_ids(&sentence).is_empty() {
-                    continue;
-                }
                 let visible = crate::claim_map::strip_markers(&sentence);
-                let norm = crate::normalize(&visible);
-                if !claim_norm.is_empty()
-                    && claim_norm.chars().count() >= 20
-                    && norm.contains(&claim_norm)
-                {
-                    continue;
-                }
-                if !crate::claim_map::requires_citation(&visible, None, &external_vocab) {
-                    continue;
-                }
-                findings.push(Finding {
-                    rule: rules::SOURCES_EXTERNAL_UNCITED.to_string(),
-                    level: Severity::Error,
-                    slug: slug.to_string(),
-                    message: format!(
-                        "blog/{slug}.html: section '{id}' makes an external assertion without a \
-                         citation to a dossier source claim: {}",
-                        visible.trim()
-                    ),
-                });
+                sentences.push((sentence, visible));
             }
+        }
+        // A classical section that carries any external cue/source vocabulary is an external
+        // account as a whole: every non-question assertion sentence needs its own citation, not
+        // just the opening sentence. A section with no external signal (for example a synthetic
+        // contract fixture) is judged sentence by sentence.
+        let classical_external = id == "classical"
+            && sentences.iter().any(|(_, visible)| {
+                !visible.trim_end().ends_with('?')
+                    && crate::claim_map::requires_citation(visible, None, &external_vocab)
+            });
+        for (sentence, visible) in sentences {
+            if !crate::claim_map::citation_source_ids(&sentence).is_empty() {
+                continue;
+            }
+            let norm = crate::normalize(&visible);
+            if !claim_norm.is_empty()
+                && claim_norm.chars().count() >= 20
+                && norm.contains(&claim_norm)
+            {
+                continue;
+            }
+            let requires = crate::claim_map::requires_citation(&visible, None, &external_vocab)
+                || (classical_external && !visible.trim_end().ends_with('?'));
+            if !requires {
+                continue;
+            }
+            findings.push(Finding {
+                rule: rules::SOURCES_EXTERNAL_UNCITED.to_string(),
+                level: Severity::Error,
+                slug: slug.to_string(),
+                message: format!(
+                    "blog/{slug}.html: section '{id}' makes an external assertion without a \
+                     citation to a dossier source claim: {}",
+                    visible.trim()
+                ),
+            });
         }
     }
 }
-
 fn section_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
