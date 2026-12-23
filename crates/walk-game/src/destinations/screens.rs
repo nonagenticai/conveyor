@@ -737,6 +737,21 @@ mod tests {
     }
 
     #[test]
+    fn run_detail_columns_read_the_nested_run_record() {
+        let catalog = load();
+        let (screen, _) = match_path(&catalog, "/runs/run-1").unwrap();
+        let response = json!({"run": {"status":"running", "attempt":2, "version":4,
+            "created_at":"today", "card_id":"card-1"}, "steps":[]});
+        let reads = screen.read_specs();
+        let values: Vec<_> = reads[0]
+            .columns
+            .iter()
+            .map(|column| cell(&response, &column.key))
+            .collect();
+        assert_eq!(values, ["running", "2", "4", "today", "card-1"]);
+    }
+
+    #[test]
     fn the_input_placeholders_resolve() {
         let params: BTreeMap<String, String> = [
             ("id".to_string(), "run-9".to_string()),

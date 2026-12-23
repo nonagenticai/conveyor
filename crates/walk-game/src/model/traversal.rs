@@ -84,6 +84,23 @@ impl StairLinks {
         self.0.get(upper as usize)?.then_some(StairFlight { upper })
     }
 
+    /// The rail's inside face matches the shared crossing bounds. A rail
+    /// centred on that face would block the last six centimetres on each side.
+    pub fn landing_solids(&self, floor: u32) -> impl Iterator<Item = Aabb2> {
+        let left = Aabb2::from_bounds(STAIR_LEFT - 0.12, STAIR_BOTTOM, STAIR_LEFT, STAIR_TOP);
+        let right = Aabb2::from_bounds(STAIR_RIGHT, STAIR_BOTTOM, STAIR_RIGHT + 0.12, STAIR_TOP);
+        [left, right].into_iter().chain(
+            self.closed_landings(floor)
+                .map(|z| Aabb2::from_bounds(STAIR_LEFT, z - 0.06, STAIR_RIGHT, z + 0.06)),
+        )
+    }
+
+    pub fn closed_landings(&self, floor: u32) -> impl Iterator<Item = f32> {
+        [(Mouth::Lower, STAIR_BOTTOM), (Mouth::Upper, STAIR_TOP)]
+            .into_iter()
+            .filter_map(move |(mouth, z)| self.flight(floor, mouth).is_none().then_some(z))
+    }
+
     pub fn entering(&self, floor: u32, from: [f32; 2], to: [f32; 2]) -> Option<StairFlight> {
         self.flight(floor, walk_stairs::entry_mouth(from, to, AVATAR_RADIUS)?)
     }

@@ -344,6 +344,25 @@ async fn invoke_with(
     }
 }
 
+/// Keep one key for retries of the same draft within an open notebook.
+#[derive(Clone)]
+pub(crate) struct DocumentDraft {
+    pub input: Value,
+    key: Option<String>,
+}
+
+impl DocumentDraft {
+    pub fn new(input: Value) -> Self {
+        let key = with(|rt| manifest::needs_idempotency_key(&rt.manifest, "documents.compose"))
+            .then(|| random_string(16));
+        Self { input, key }
+    }
+
+    pub async fn save(self) -> Result<Value, problem::Problem> {
+        invoke("documents.compose", self.input, None, self.key.as_deref()).await
+    }
+}
+
 /// The generic action call (P6, `platform/API.md`): any action the manifest grants. The
 /// idempotency rule is the manifest's own, `if_match` is the caller's held version, and
 /// `approval_id` is sent only when the caller holds one (a destructive action's gate).
@@ -1144,20 +1163,20 @@ fn install_pop() {
     POP_CALLBACK.with(|slot| *slot.borrow_mut() = Some(callback));
 }
 
-fn session_get(key: &str) -> String {
+pub(crate) fn session_get(key: &str) -> String {
     call("sessionGet", &[JsValue::from_str(key)])
         .ok()
         .and_then(|value| value.as_string())
         .unwrap_or_default()
 }
 
-fn session_set(key: &str, value: &str) {
+pub(crate) fn session_set(key: &str, value: &str) {
     let _ = call(
         "sessionSet",
         &[JsValue::from_str(key), JsValue::from_str(value)],
     );
 }
 
-fn session_remove(key: &str) {
+pub(crate) fn session_remove(key: &str) {
     let _ = call("sessionRemove", &[JsValue::from_str(key)]);
 }

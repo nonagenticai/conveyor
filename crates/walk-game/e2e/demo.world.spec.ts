@@ -25,6 +25,7 @@ type Game = {
   ui: () => {
     nodes: Record<string, [number, number, number, number]>;
     texts: Record<string, string>;
+    zoom: number;
   };
   platform: () => { status: string; manifestCount: number };
 };
@@ -50,8 +51,8 @@ async function clickNode(page: Page, key: string) {
   await page.mouse.up();
 }
 
-async function openGame(page: Page) {
-  await page.goto("/");
+async function openGame(page: Page, url = "/") {
+  await page.goto(url);
   await expect.poll(async () => {
     try {
       const current = await state(page);
@@ -78,6 +79,48 @@ async function walkUntil(page: Page, key: string, reached: (state: WalkState) =>
   }
 }
 
+test("map stair directions guide the walker to the open landing", async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await openGame(page);
+  await page.keyboard.press("KeyM");
+  await expect.poll(async () => (await ui(page)).nodes["map.stairs.up"]).toBeDefined();
+  await page.screenshot({ path: testInfo.outputPath("stair-map.png") });
+  await clickNode(page, "map.stairs.down");
+  await expect.poll(async () => (await state(page)).prompt, { timeout: 25_000 }).toContain("Walk down to");
+  const landing = await state(page);
+  expect(landing.floor).toBe(5);
+  expect(landing.onStairs).toBe(false);
+  expect(landing.avatar[1]).toBeGreaterThan(7.25);
+});
+
+test("the top floor guard leaves the lower landing clear for a round trip", async ({ page }, testInfo) => {
+  test.setTimeout(75_000);
+  await openGame(page, "/#/floor/0");
+  await expect.poll(async () => (await state(page)).floor).toBe(0);
+  await walkUntil(page, "KeyS", ({ avatar }) => avatar[1] > 7.72);
+  await walkUntil(page, "KeyD", ({ avatar }) => avatar[0] > 10.25, 20_000);
+  await walkUntil(page, "KeyW", current => current.onStairs);
+  await walkUntil(page, "KeyW", current => current.floor === 1 && current.avatar[1] < 1.29, 12_000);
+  await expect(page).toHaveURL(/#\/floor\/1$/);
+  await page.screenshot({ path: testInfo.outputPath("lower-landing.png") });
+  await walkUntil(page, "KeyS", current => current.floor === 0 && current.avatar[1] > 7.72, 12_000);
+  await expect(page).toHaveURL(/#\/floor\/0$/);
+});
+
+test("walk beside the customer chair to the edge of the desk", async ({ page }, testInfo) => {
+  await openGame(page);
+  await walkUntil(page, "KeyA", ({ avatar }) => avatar[0] < -6.25);
+  await walkUntil(page, "KeyW", ({ avatar, speed }) => avatar[1] < 1.2 && speed < 0.06);
+  const contact = await state(page);
+  expect(contact.avatar[1]).toBeCloseTo(1.113, 2);
+  await page.screenshot({ path: testInfo.outputPath("desk-edge.png") });
+  await clickNode(page, "world.seat.take");
+  await clickNode(page, "world.seat.stand");
+  await expect.poll(async () => (await ui(page)).nodes["world.seat.take"]).toBeDefined();
+  await page.locator("#walk-game-canvas").focus();
+  await walkUntil(page, "KeyS", ({ avatar }) => avatar[1] > 3);
+});
+
 // @verify=BEVY-TICK.3 Both signed-out scenarios below exercise the packaged controller.
 // @verify=WALK-STAIR-ADAPTER.2
 test("@verify=WALK-DEMO.2 the published game walks down the stairwell and physically rides the lift back", async ({ page }, testInfo) => {
@@ -97,6 +140,8 @@ test("@verify=WALK-DEMO.2 the published game walks down the stairwell and physic
   expect(onStairs.floor).toBe(5);
   expect(onStairs.loadedLevels).toContain(6);
   expect(onStairs.avatarY).toBeGreaterThan(start.floorBase - 3.6);
+  await expect.poll(async () => Object.keys((await ui(page)).nodes)
+    .filter(key => key.startsWith("world.label.") && key !== "world.label.you")).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("stairs.png") });
 
   // The shared rail band pins an on-flight lateral push: for the 0.32 body radius the flight
@@ -143,6 +188,9 @@ test("@verify=WALK-DEMO.2 the published game walks down the stairwell and physic
     const current = await state(page);
     return current.liftPhase === "riding" && current.avatarY > board.floorBase + 0.3;
   }).toBe(true);
+  await expect.poll(async () => Object.keys((await ui(page)).nodes)
+    .filter(key => key.startsWith("world.label.") && key !== "world.label.you")).toEqual([]);
+  await page.screenshot({path:testInfo.outputPath("riding.png")});
   await expect.poll(async () => (await state(page)).floor).toBe(5);
   await expect.poll(async () => (await state(page)).liftPhase).toBe("open");
   await page.screenshot({ path: testInfo.outputPath("lift.png") });
@@ -173,19 +221,19 @@ test("@verify=WALK-DEMO.1 a colleague stops the avatar, opens their workstation 
   expect(person).toBeDefined();
   await walkUntil(page, person.x < -3 ? "KeyA" : "KeyD", ({ avatar }) =>
     Math.abs(avatar[0] - person.x) < 0.23);
-  await walkUntil(page, "KeyW", ({ prompt }) => prompt.includes("Talk to"));
+  // Staff now walk between the desk and the aisle. Measure contact
+  // against the same colleague's live body on the same frame as the player.
   const approach = await state(page);
   await page.keyboard.down("KeyW");
   try {
-    await expect.poll(async () => {
-      const { avatar, speed } = await state(page);
-      return speed < 0.06
-        && approach.avatar[1] - avatar[1] > 0.2
-        && Math.hypot(person.x - avatar[0], person.z - avatar[1]) < 0.68;
-    }).toBe(true);
-    const stopped = await state(page);
-    expect(Math.hypot(person.x - stopped.avatar[0], person.z - stopped.avatar[1]))
-      .toBeGreaterThanOrEqual(person.radius + 0.30);
+    await expect.poll(() => page.evaluate(({ room, start }) => {
+      const game = (window as unknown as { __walkGame: Game }).__walkGame;
+      const { avatar, speed, prompt } = game.state();
+      const current = game.inventory().people.find(other => other.room === room)!;
+      const distance = Math.hypot(current.x - avatar[0], current.z - avatar[1]);
+      return prompt.includes("Talk to " + current.name) && speed < 0.06
+        && start - avatar[1] > 0.2 && distance < 0.68 && distance >= current.radius + 0.30;
+    }, { room: person.room, start: approach.avatar[1] })).toBe(true);
   } finally {
     await page.keyboard.up("KeyW");
   }
@@ -341,4 +389,34 @@ test("@verify=W1970.P3.2 a colleague is named in world space and the player is m
     ([key, value]) => key.startsWith("world.label.") && key !== "world.label.you" && value.length > 0,
   );
   expect(named.length, "the floor's colleagues are named in world space").toBeGreaterThan(0);
+});
+
+test("world labels avoid overlap and the first-person reticle stays centred at UI zoom", async ({ page }, testInfo) => {
+  await openGame(page);
+  const labels = async () => Object.entries((await ui(page)).nodes).filter(([key]) => key.startsWith("world.label."));
+  await expect.poll(async () => (await labels()).length).toBeGreaterThan(1);
+  const plates = await labels();
+  for (const [i, [key, [x, y, w, h]]] of plates.entries()) {
+    for (const [other, [a, b, u, v]] of plates.slice(i + 1)) {
+      expect(x + w <= a || a + u <= x || y + h <= b || b + v <= y, key + " overlaps " + other).toBe(true);
+    }
+  }
+  await page.keyboard.press("KeyV");
+  await expect.poll(async () => (await ui(page)).nodes["world.reticle"]).toBeDefined();
+  const centre = async () => {
+    const {nodes, zoom} = await ui(page);
+    const [x,y,w,h] = nodes["world.reticle"];
+    return [(x + w / 2) * zoom, (y + h / 2) * zoom];
+  };
+  const [x, y] = await centre();
+  await page.keyboard.press("BracketRight");
+  await expect.poll(async () => (await ui(page)).zoom).toBeGreaterThan(1.05);
+  await page.keyboard.press("BracketRight");
+  await expect.poll(async () => (await ui(page)).zoom).toBeGreaterThan(1.15);
+  await expect.poll(async () => {
+    const [a,b] = await centre();
+    return Math.hypot(a-x, b-y);
+  }).toBeLessThan(2);
+  expect((await ui(page)).nodes["world.label.you"]).toBeUndefined();
+  await page.screenshot({path:testInfo.outputPath("zoomed-first-person.png")});
 });

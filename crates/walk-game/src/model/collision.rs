@@ -217,10 +217,14 @@ impl CollisionMap {
             };
             let face_min = min - reach;
             let face_max = max + reach;
-            if delta > 0.0 && pos <= face_min && target > face_min {
-                target = target.min(face_min);
-            } else if delta < 0.0 && pos >= face_max && target < face_max {
-                target = target.max(face_max);
+            // The centre may already be a fraction inside the contact band
+            // after rounding a corner. Block further penetration without
+            // pushing it backwards. Along a flat face the parallel axis
+            // remains free because its centre is within the solid's span.
+            if delta > 0.0 && (pos < min || pos <= face_min) {
+                target = target.min(face_min.max(pos));
+            } else if delta < 0.0 && (pos > max || pos >= face_max) {
+                target = target.max(face_max.min(pos));
             }
         }
         for body in characters {
@@ -407,6 +411,46 @@ mod tests {
         assert!(past_z > 0.5 + AVATAR_RADIUS);
         let (clear_x, _) = map.resolve(past_x, past_z, -0.5, 0.0, AVATAR_RADIUS);
         assert!((clear_x - (past_x - 0.5)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn shallow_face_overlap_allows_sliding_and_retreat_on_both_axes() {
+        let mut map = CollisionMap::default();
+        map.add(Aabb2::from_bounds(0., 0., 1., 1.));
+        for sign in [-1., 1.] {
+            let contact = 0.5 + sign * (0.5 + AVATAR_RADIUS - 0.001);
+            let inward = -sign * 0.03;
+            assert_eq!(
+                map.resolve(contact, 0.25, inward, 0.1, AVATAR_RADIUS),
+                (contact, 0.35)
+            );
+            assert_eq!(
+                map.resolve(0.25, contact, 0.1, inward, AVATAR_RADIUS),
+                (0.35, contact)
+            );
+            assert_eq!(
+                map.resolve(contact, 0.25, -inward, 0., AVATAR_RADIUS).0,
+                contact - inward
+            );
+            assert_eq!(
+                map.resolve(0.25, contact, 0., -inward, AVATAR_RADIUS).1,
+                contact - inward
+            );
+        }
+    }
+
+    #[test]
+    fn shallow_corner_overlap_slides_out_along_the_tangent() {
+        let mut map = CollisionMap::default();
+        map.add(Aabb2::from_bounds(0., 0., 1., 1.));
+        let edge = -AVATAR_RADIUS + 0.001;
+        assert_eq!(map.resolve(0., edge, 0.02, 0., AVATAR_RADIUS), (0.02, edge));
+        let p = -(AVATAR_RADIUS - 0.001) * std::f32::consts::FRAC_1_SQRT_2;
+        assert_eq!(map.resolve(p, p, 0.02, 0.02, AVATAR_RADIUS), (p, p));
+        let (x, z) = map.resolve(p, p, 0.02, -0.02, AVATAR_RADIUS);
+        assert_eq!(x, p);
+        assert!(z < p && x.hypot(z) >= AVATAR_RADIUS);
+        assert!(map.resolve(x, z, 0.02, 0., AVATAR_RADIUS).0 > x);
     }
 
     #[test]
