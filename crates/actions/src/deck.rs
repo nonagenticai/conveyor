@@ -1234,7 +1234,7 @@ async fn slide_from(
             {
                 return Err(extra(
                     "subtitle",
-                    format!(
+                    &format!(
                         "the subtitle must be at most {} characters",
                         conveyor_deck::MAX_TEXT_CHARS
                     ),
