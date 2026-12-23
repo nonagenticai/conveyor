@@ -8,29 +8,33 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-23 (measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` is `5c9fc1d2ae`; the lane has **11 local session-25 commits** on
-> `lane/architecture-buildout` on top of session-24 HEAD `2497565cb1`
-> (`d89de67a79..da2ab7cbb8`, HEAD `da2ab7cbb8`), not yet pushed. PR #3449
-> (`issue/3151-architecture-model-chain`) is still at `2497565cb1`, open non-draft, auto-merge
-> armed, **CONFLICTING/DIRTY** against `origin/main` `5c9fc1d2ae`; merge `origin/main` into the
-> lane on this branch (conflicts measured with merge-tree: `docs/evidence/rework/{T16-sop-gate,T2-gate,T4-coach-gate}.json`,
-> `scripts/ci/tests/design_pack.sh`; auto-merge touches `crates/actions/tests/support/mod.rs`,
-> `docs/design/{STUDIO-SPEC.md,v2.js}`, `docs/evidence/agent-wiring/role-text.json`,
-> `docs/evidence/rework/GEMBA-WALK-gate.json`, `scripts/check-agent-wiring.py`,
-> `scripts/ci/design-pack.sh`), then push. **WP-1…WP-15 (T17 chain) are built and audited**
-> through sessions 22–24; session 25 fixed the merge-readiness reds locally (PU3.5 counts,
-> design_pack partition, stale pins, host-Lean proof refresh to 73 scenarios, ADR-0042 operator
-> runbook, D100 transition harness, merqi_m0 wiring, standards-coverage static check,
-> crm_write_path test pin, the Rust `benefits_trace` fixture, the 15 Playwright e2e repairs incl.
-> the marketing.rs reactive-loop fix, and the validator-deep findings: 69/73 proof pins,
-> static-only verifier validation, marketing Send+Sync bound, measured D100 counts). **Next:**
-> operator runs the live ADR-0042 seed + 121-row `design-pack-data` refresh (runbook in
-> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`), the PR session merges
-> `origin/main` on the lane, pushes the session-25 commits and runs preflight/web-gate, then the
-> single lane PR merges. The wave-1 "in flight" rows below are historical: PR #3123 was
-> **MERGED** 2026-12-20T08:45:43Z, wave 1 (#3146–#3149) merged into the lane on 2026-12-21, and
-> PR #3449 carries the whole T17 architecture buildout.
+> **State 2026-12-23 (session 27, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> `origin/main` is `2c86bfbc41`; the lane `lane/architecture-buildout` is at local HEAD
+> `9b7b0cc1c2` + the session-27 ledger/docs commits (387 commits ahead of origin/main, 0 behind,
+> not yet pushed). PR #3449 (`issue/3151-architecture-model-chain`) is still at its old remote head
+> `2497565cb1`, open non-draft, auto-merge armed, CONFLICTING/DIRTY — pushing this lane HEAD to it
+> resolves the conflict. Session 27 (no push / GitHub / live writes): proof pipeline refreshed to
+> **44 sources / 177 scenarios** (45 binding files; contracts 176 / 1 gap; verdicts 2 proven,
+> 174 extraction-wall, 1 spec-mismatch, 0 contradicted; `svc-12.4` the one named gap; `svc-31.2`
+> re-measured and its stale contradicted witness retired); `origin/main` merged four times
+> (`0fdb51c32f`, `04748a1b3e`, `7015218a71`, `2c86bfbc41`) with migration renumbering per repo
+> convention (main's 0267/0268 kept; lane's to 0276 `skill_assessment_links` / 0277
+> `capability_domain_vocabulary`; 272 migrations, next free 0278); merged runtime counts **1401
+> actions** (1296 internal / 105 external), data architecture 369 tables / 4600 columns, walk census
+> 88 routes / 1401 actions, claims 3,790 rows (3090 PROVEN), served-spec.lock 1458 operations;
+> workspace clippy 0; fresh PG19 + Redis with 272 migrations + both seeds; Playwright full suite
+> pre-merge 640 passed / 2 failed (both portfolio flake specs subsequently hardened in `1e9f7ad9cf`)
+> and merged-bundle targeted board+tools+portfolio **60 passed / 0 failed**; static checkers, proof
+> checks, claims/coverage checks, ADM/package checkers and `served-spec-lock --check` green;
+> T16/T2/T4 gate-evidence `--run` and GEMBA-WALK gate evidence pending (local refresh / post-push
+> workflow). **Next:** owner-authorized single FF push of this lane HEAD to
+> `origin/issue/3151-architecture-model-chain`, update the PR #3449 body (Resume HEAD, 177-scenario
+> proof counts, ADR-0042 wording, DoD rows), then preflight/web-gate CI verdicts and the PR merge.
+> **External blocker:** the operator live act — seed `adr-0042` + `spec-d100` and refresh
+> `refs/heads/design-pack-data` to 121 rows + publish (runbook
+> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`) — is required before
+> required contexts `design-pack` / `checks` (plus `policy`, `design-data`) can be green. The wave-1
+> rows below are historical; PR #3449 carries the whole T17 architecture buildout.
 
 ## Scope boundary — the standard's own evolution
 

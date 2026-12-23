@@ -2343,3 +2343,105 @@ GitHub or live writes.
   not complete; Playwright not run locally (no cargo-leptos/web bundle build; node_modules and
   Chromium installed); fresh PG19/Redis started but migration run not executed; build-docs rebuilt
   in follow-up commit. No push/PR/GitHub/live writes.
+
+### Session 27 (2026-12-23, evening) — merge-readiness: proof 177, merged main twice, local runtime + web-gate
+
+Owner decisions (AskUserQuestion 2026-12-23): proof bindings for the 104 new service-BDD scenarios =
+bind all 104 with full step-level bindings and refresh the whole proof pipeline; local runtime
+validation depth = full backend + web-gate. Constraint: **no GitHub publish / push / live writes**
+this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap; it did not push).
+
+- **WP-1 proof pipeline to 177 scenarios:** 26 new `proof/bindings/as-*.toml` (AS-02,03,09,11,12,13,
+  17,18,19,21,22,23,24,26,27,28,30,32,34,35,36,37,38,39,42,44; 45 binding files total; 104 new
+  scenarios bound; svc-12.4 is the one named gap because its When step names no action id).
+  `conveyor-spec-ir contracts` regenerated `proof/contracts/contracts.json` (44 sources / 176
+  contracts / 1 gap) and `proof/lean/Conveyor/Scenarios.lean`; host-Lean verifier records refreshed
+  for `svc_10_2_holds`, `svc_08_2_holds`, `verify_route_holds`; `proof/audit/{corpus,verdicts,
+  conformance}.json` re-authored (177 verdicts: 2 proven, 174 extraction-wall, 1 spec-mismatch,
+  0 contradicted; svc-31.2 re-measured from "contradicted" to extraction-wall on
+  `crates/actions/src/campaign.rs:891-970` + `crates/actions/tests/campaign_lead.rs:317-380` and its
+  stale witness retired in `9ba9fe967d`); `proof/classification.json` counts proved 2,
+  extraction-wall 173, unformalised 1, spec-mismatch 1, contradicted 0; pins updated in
+  `scripts/proof/bridge-report.py`, `scripts/proof/tests/*`, `crates/spec-ir/tests/contracts.rs`,
+  `scripts/ci/tests/proof_bridge.sh`, `docs/plans/proof-bridge.md`, `proof/README.md`,
+  `proof/audit/README.md`.
+- **WP-2 docs truth + static sweep:** AS-32/34/35/36/37/38/39 "Deferred service id" lines corrected
+  to delivered state; `merqi/coverage-family.md`, `merqi/M5V/video-editor-design.md`,
+  `merqi/M5T/inception-analysis.md` stale "(to create)"/`coverage.*` lines fixed (`V2-ROADMAP.md` left
+  untouched — pinned by `studio_roadmap.sh ROADMAP-DOC`); local-source design-pack sweep reds fixed
+  (`e9900c9f98`: PT2GOV.2/3 evidence line pins, OUTG.3 7 missing assignment edges rel-264..270,
+  counts 143/270/4, PRICING.2 fixture `&mut tx`). Snapshot-only reds recorded, not fabricated:
+  ADR-0041/0042 `register_review.sh` / `seed_adr_register.sh` / `record_hygiene.sh` (local snapshot
+  is 118 rows vs required adr-0042 + spec-d100) and `check-standards-coverage.py --check` full mode.
+- **WP-3 backend runtime:** workspace clippy `--all-targets -D warnings` 0 (after fixing shared-target
+  stale-rlib wipe by touching `crates/{actions-derive,render,domain}/src/lib.rs`); debug server binary
+  built and copied to `/tmp/s27-conveyor-final` (1401 actions; 1296 internal / 105 external;
+  `content.newsletter_send` and `architecture.artifacts_approve` verified in `--print-openapi`);
+  fresh Docker PG19 `s27-pg` (127.0.0.1:55601) + Redis `s27-redis` (127.0.0.1:56601): 272 migrations
+  through `0277_capability_domain_vocabulary.sql`, `--dev-seed`, `--test-tenant fixtures/conveyor-test.json`,
+  `--process-catalogue --tenant dev-a`, `--seed --tenant kata` all exit 0; affected integration tests
+  passed after fixture fixes (`e84500ea90`): store seed `&mut tx`, sales_pipeline meta arg,
+  organisation_loop token arg, pr-arch-09 distinct approver, pr-arch-14 + meetings_console convener
+  membership, model_render unknown-XMI construct handling, organisation system_architect active,
+  21 seed organisation limits, spec-ir contract verification commands, `served-spec.lock.json`
+  refreshed from the merged binary (`4fb73f39c0`, 1458 operations; `--check` exit 0).
+- **WP-4 web-gate:** cargo-leptos wasm rebuilt after the merge (fresh 22,425,605-byte bundle; the
+  first build reused a stale shared-target wasm); fresh `conveyor_web` DB with 272 migrations + both
+  seeds; full Playwright suite under the machine browser lease: run 1 (stale wasm) 613 passed/29
+  failed; run 2 after fresh wasm 641 passed/1 failed (cockpit queued-run race, fixed in
+  `258a60e4bf`); run 3 640 passed/2 failed/1 skipped (portfolio load/toggle flakes, hardened in
+  `1e9f7ad9cf`; note another session force-took the lease mid-run); merged-bundle targeted
+  board + tools + portfolio run **60 passed, 0 failed, rc 0** (`/tmp/s27-merged.log`); `adm.spec.ts`
+  dual-control approve as distinct reviewer committed `9305b8d855`. A full-suite rerun on the final
+  merged bundle was not executed; the pre-merge full-suite failures were the two portfolio specs
+  re-verified green in the merged targeted run.
+- **Merges of origin/main into the lane:** `38a27a709f` (0fdb51c32f, clean), `ec07fe9384`
+  (04748a1b3e, 28 conflicts resolved: policies.rs merge, SPEC_V2_SHA256 32bfe53c…, EXPECTED
+  [&str;1401], s07_schema IN_FLIGHT_GAPS empty, early-gate fixture union, keybind scene ids
+  SC-01/SC-02, walk-exemptions union 647, data-architecture --write dedupe glossary 1750, walk
+  census 88/1401, PROGRAMME-PROGRESS regenerated, T18/M5T kept), `ef5e26a9e8` (7015218a71, claims
+  ledger kept at 3,790 rows and refreshed with `verify-claims.py --projects` after an earlier
+  `--build` on a conflicted file damaged verdicts — restored from git refs), `9b7b0cc1c2`
+  (2c86bfbc41, clean; coverage.js regenerated locally). Migration numbering corrected in `cf5e7f9e5f`
+  per repo convention: main's `0267_tenant_service_endpoint_contract_drop.sql` and
+  `0268_dev_gate_set.sql` kept; lane's old 0267/0268 renumbered to `0276_skill_assessment_links.sql`
+  and `0277_capability_domain_vocabulary.sql`; migrations README Reserved blocks updated (self-dev
+  0267–0268, architecture-buildout 0269–0277), next free 0278, ledger 272; `migrate.rs`, 29 files,
+  harness pins, ADM Phase C/F measurements (369 tables / 4600 columns / 1750 glossary / 909 FK /
+  331 entities / 356 force-RLS / 251 mutable / 244 internal / 258 tenant_lifetime / delivery 57),
+  data-architecture review/diagram captions and architecture package rebuilt (`192b5b2ec9`).
+- **Commits (local, signed; `6a8c430d49..9b7b0cc1c2`):** `38a27a709f`, `5a05871c4a`, `e01e165097`,
+  `af60ea687d`, `e84500ea90`, `e9900c9f98`, `9ba9fe967d`, `9305b8d855`, `258a60e4bf`, `ec07fe9384`,
+  `192b5b2ec9`, `cf5e7f9e5f`, `ef5e26a9e8`, `4fb73f39c0`, `1e9f7ad9cf`, `9b7b0cc1c2` (plus this
+  ledger and generated-docs commits). 387 commits ahead of origin/main 2c86bfbc41, 0 behind.
+- **Independent audit (`validator-deep`, read-only, over `6a8c430d49..9b7b0cc1c2`):** verdict NO with
+  1 HIGH + 1 MEDIUM + lows; HIGH fixed — `docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md`
+  still stated next free migration id 0276 (`db_not_seed_refactor.sh DBT.2` exit 1); now states 0277
+  highest / next free 0278 and DBT.2 exits 0. MEDIUM fixed — `docs/plans/architecture/current-state.md`
+  coverage counts 54 unproven / 15 planned (was 55/14). LOW fixed — stale 0268/0275 migration comments
+  in `crates/store/tests/{capability_domain_vocabulary,s07_schema}.rs`. Left as pre-existing LOW:
+  two `proof/audit/verdicts.json` line ranges exceed current file length (`architecture_supersede_entries.rs:84-151`
+  vs 148 lines; `meetings_policy.rs:1-166` vs 163) and the cockpit lease-lost branch asserts the running
+  row rather than a queued Start button.
+- **Verified at HEAD (exit 0 unless noted):** `early-gate.sh`; proof `conformance-corpus.py --check`,
+  `bridge-report.py --check`, `ingest.py --check`, `certificate.py --all --check`,
+  `conformance-result.py --check`, `extraction-index.py --check`; `action-residuals.py --check`;
+  `served-spec-lock.sh --binary /tmp/s27-conveyor-final --check`; `check-registry-invariants.py
+  --check`; `check-migration-ledger.py --check`; `check-data-architecture.py --root . --check`;
+  `check-principles.py --root .`; `check-skills.py --check`; `check-modelling-skills.py --all`;
+  `migration_reservation.sh`; `arch_service_bdd.sh all` (44/177); `test_verify_claims.py`;
+  `check-claims-feed.py`; `verify-claims.py --check` (3790 rows, 3090 PROVEN); `build-coverage.py
+  --check`; `build-v2-coverage.py --check`; `design-pack.sh --self-test`; `check_package.py`;
+  `check_adm_phases.py`; `data_architecture_review.sh`; `PU3.5`, `ADMC.1–6`, `MSH.1–2`, `WFK.1–2`,
+  `MATR.1`, `OUTG.3`, `PT2GOV`, `PRICING`; `git diff --check`.
+- **Pending / local reds:** T16/T2/T4 gate-evidence `--run` (cargo-guard queued; result recorded
+  below when it returns) and GEMBA-WALK gate evidence (local `--run` failed against occupied
+  8930/8932 servers of another session; reverted to HEAD, refresh via the post-push
+  `gate-evidence.yml` workflow or a fresh walk env); `gate-affected.sh` final run; independent
+  `validator-deep` audit of the session diff; generated docs rebuild after ledger edits.
+  **External blocker (not fixable in this session):** required contexts `design-pack` / `checks`
+  (and `policy`, `design-data`) stay red until the operator runs the live ADR-0042 seed + spec-d100
+  and refreshes `refs/heads/design-pack-data` to 121 rows + publishes (runbook
+  `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`); 20 ADM live-pending
+  rows, model/procedure publication, approvals and post-push preflight/web-gate CI verdicts remain
+  outside this session. No push, PR edit, workflow dispatch or live DB write was performed.
