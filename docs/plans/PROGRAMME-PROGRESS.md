@@ -13,8 +13,8 @@ review_date: 2027-01-15
 # Programme progress — the live record at 2026-12-21
 
 **Dated 2026-12-21.** This dossier states the conveyor programme record measured from the
-installed design-pack-data snapshot generated **2026-12-21T20:41:58.858628+00:00** (snapshot `git_sha` `9f38514dae2516c9ba2775143f66f22aeb95dd2f`, tenant
-`nonagentic`, `payload_sha256` `ff43e55b7d34625a2a473790499bf47f4ed1520b5b1a0040c24e2b7cb3feb27f`). Sources:
+installed design-pack-data snapshot generated **2026-12-21T20:41:58.858628+00:00** (snapshot `git_sha` `19aaf470b5dbe14bbde83f5e5e6b199114e37332`, tenant
+`nonagentic`, `payload_sha256` `911a1fa64bc5f2af938cba61291c680c900de6ae0e5dd8f364d2f51276338ce1`). Sources:
 `docs/design/data/programme.json`, `msp.json`, `artefacts.json`, `work.json`,
 `architecture.json`, `docs/design/docs/outputs.js`, `docs/evidence/claims.json` and
 `docs/evidence/closure-open-items.json`; the standards counts come from the standards record
@@ -27,7 +27,7 @@ from an older baseline.
 
 | Measure | Live value | Source |
 |---|---|---|
-| Live snapshot stamp | `2026-12-21T20:41:58.858628+00:00` · `git_sha` `9f38514dae2516c9ba2775143f66f22aeb95dd2f` · tenant `nonagentic` · `payload_sha256` `ff43e55b7d34625a2a473790499bf47f4ed1520b5b1a0040c24e2b7cb3feb27f` | `programme.json`, `snapshot.js` |
+| Live snapshot stamp | `2026-12-21T20:41:58.858628+00:00` · `git_sha` `19aaf470b5dbe14bbde83f5e5e6b199114e37332` · tenant `nonagentic` · `payload_sha256` `911a1fa64bc5f2af938cba61291c680c900de6ae0e5dd8f364d2f51276338ce1` | `programme.json`, `snapshot.js` |
 | Projects | **81 published snapshot projects of 75 seed rows** (75 seed rows + 6 snapshot-only key(s) ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES, BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING; 0 seed/coverage-only key(s)) | `programme.json`, `seed/programme.json` |
 | Tranches | **18** (0–17): 2 `authorised` · 16 `closed` | `msp.json` |
 | Published outputs | **2,209** (`outputs.js`; 2,209 rendered `output-<id>.html` pages in the pack) | `outputs.js` |
@@ -38,7 +38,7 @@ from an older baseline.
 | Claims ledger | **3,644 rows**: 3,090 PROVEN · 551 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 66 · closed 10 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 576 runs · 1,395 approvals · 1,022 approval decisions · 682 cards · 768 comments | `work.json` |
-| Governed assets | 312 (119 ADR-kind rows) | `artefacts.json` |
+| Governed assets | 311 (118 ADR-kind rows) | `artefacts.json` |
 | Provenance | **2,209 of 2,209 outputs** carry `provenance.commit` (`programme_health.provenance`: 2,209 unrecorded, with_source_commit 0) | `outputs.js`, `programme_health.provenance` |
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-21 live snapshot publishes all 75 shared rows plus 6 snapshot-only row(s) (81 rows in all), and the live work record records 719 register items, 141 project baselines, 177 WBS nodes, 60 cadences and 57 lessons.
@@ -385,7 +385,7 @@ All **81 live snapshot projects** from `programme.json`, with status, phase/tran
 
 **Absent classes (240):** SAFe `epic` 29; Delivery `work-package-spec` 28; PMP `change-control` 20; PMP `closure-review` 20; PMP `project-baseline` 20; TOGAF `delivery-contract` 18; PMP `inception-analysis` 17; PMP `project-brief` 17; TOGAF `architecture-analysis` 17; TOGAF `architecture-design` 17; PMP `project-registers` 16; TOGAF `statement-of-intent` 12; PMP `project-wbs` 6; TOGAF `waiver` 2; Delivery `tranche-summary` 1.
 
-**ADR register: 119 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 107 approved, 7 archived, 4 draft, 1 superseded.
+**ADR register: 118 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 106 approved, 7 archived, 4 draft, 1 superseded.
 
 **Architecture record (`docs/design/data/architecture.json`).** 936 artefacts (430 catalog, 380 diagram, 118 matrix, 8 principles_catalog); 767 links (417 derivation, 170 realization, 150 dependency, 30 reuse); 319 contracts (168 delivery_contract, 105 statement_of_architecture_work, 41 statement_of_intent, 5 request_for_architecture); 174 compliance reviews; 77 phase-progress rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile(s). The action census (`docs/design/data/actions.json`) holds **1255 actions across 207 families**; the largest families are architecture 44, blog 38, erp 38, github 37, compliance 29, media 29, projects 24, storyboards 24, studio 24, benefits 22, ops 22, produce 22.
 

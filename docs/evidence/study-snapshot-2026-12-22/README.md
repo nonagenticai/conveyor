@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-22 (design-pack-data bundle bf709b61bf)
+# Study snapshot — 2026-12-22 (design-pack-data bundle ba0a0ec5a5)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,15 +13,15 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-22** installed design-pack-data bundle
-**bf709b61bf** (`generated_at` **2026-12-21T20:41:58.858628+00:00**, `git_sha`
-**9f38514dae2516c9ba2775143f66f22aeb95dd2f**; bundle manifest `generated_at`
-2026-12-21T20:41:58.858628+00:00 / `git_sha` 9f38514dae2516c9ba2775143f66f22aeb95dd2f, migration
+**ba0a0ec5a5** (`generated_at` **2026-12-21T20:41:58Z**, `git_sha`
+**19aaf470b5dbe14bbde83f5e5e6b199114e37332**; bundle manifest `generated_at`
+2026-12-21T20:41:58.858628+00:00 / `git_sha` 19aaf470b5dbe14bbde83f5e5e6b199114e37332, migration
 **238** `context manifest anchors`, tenant `nonagentic`). No database URL, host name or secret is
 recorded here, and there were no supplementary live reads (`supplementary_live_reads: null`).
 
 The record now carries:
 
-- **2,209 documents** (all published: 2,209 of 2,209); **312 governed assets**.
+- **2,209 documents** (all published: 2,209 of 2,209); **311 governed assets**.
 - **18 live tranches (numbers 0–17): 16 closed / 2 authorised**,
   **18 reviews (15 continue, 1 pause, 1 stop, 1 close)** — tranche 15 was authorised at
   2026-12-15T10:53:46Z and tranche 17 (Architecture buildout) at 2026-12-21T20:42:25Z; the
@@ -46,13 +46,12 @@ The record now carries:
   `closure-review` closure outputs. **5 streams, 90 cells, 18 tranches and 20 unassigned projects**.
 
 Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-21/`, bundle 4d317d19c9,
-2,208 documents, 15 closed / 1 authorised / 2 planned tranches, 17 reviews — 14 continue, 1 pause,
-1 stop, 1 close; 61 active / 7 draft projects; realisation 5 baselined / 8 realised): documents
-2,208→2,209, projects active 61→66 and draft 7→2, tranches 15 closed / 1 authorised / 2 planned →
-16 closed / 2 authorised, reviews 17→18 (continue 14→15), and realisation 8 realised → 4 realised
-with 4 transitioned (5 baselined unchanged) and governed assets 311→**312** (the live ADR 0041
-governed_asset row; contracts, benefits, registers, streams, iterations, dependencies and plan
-bindings unchanged).
+2,208 documents, 311 governed assets, 174 compliance reviews, 35 measurements): documents
+2,208→2,209, projects active 61→66 and draft 7→2 (the five `ARCH-*` projects moved out of draft),
+tranches 15 closed / 1 authorised / 2 planned → 16 closed / 2 authorised (tranche 17 authorised),
+tranche reviews 17→18 with continue 14→15, and realisation rows moved from 5 baselined / 8 realised
+to 5 baselined / 4 realised / 4 transitioned. Governed assets, contracts, benefit profiles,
+measurements, streams, iterations, dependencies and plan bindings are unchanged.
 
 ## Derivation
 
