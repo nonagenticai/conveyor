@@ -16,13 +16,15 @@
 # `readiness-endpoints-live` (#1917 P2) executes the issue's read-only Verify probe (deployment
 # readyReplicas/replicas = 2/2 and the public /health = 200) and never reports ok without running
 # it; KEYBIND_WITNESS=<path> writes the executed probe receipt. `readiness-cause-recorded`
-# (#1917 P3) reads the live incident card and its linked postmortem governed asset back
-# (cards.get / governed_assets.get), requires the no-action mitigation record and a postmortem
-# naming the mechanism, evidence line, timeline and detection gap, and refuses a record whose
-# checker accepts a mutated postmortem. `KBR.SUPERSEDED.1917` is the offline aggregation over the
-# committed executed receipts docs/evidence/readiness/2026-12-22-endpoints-live.json and
-# docs/evidence/readiness/2026-12-23-cause-recorded.json (read-back fixtures
-# 2026-12-23-incident-card-readback.json and 2026-12-23-postmortem-readback.json).
+# (#1917 P3) reads the live incident card, its linked postmortem governed asset and the approval
+# gate back (cards.get / governed_assets.get / approvals.list), requires the approved human
+# no-action mitigation record and a postmortem naming the mechanism, evidence line, timeline and
+# detection gap, and refuses a record whose checker accepts a mutated postmortem.
+# `KBR.SUPERSEDED.1917` is the offline aggregation over the committed executed receipts
+# docs/evidence/readiness/2026-12-22-endpoints-live.json and
+# docs/evidence/readiness/2026-12-23-cause-recorded.json, and it invokes the cause-recorded
+# checker over the committed read-back fixtures 2026-12-23-incident-card-readback.json,
+# 2026-12-23-postmortem-readback.json and 2026-12-23-approval-readback.json.
 #
 # @verify=KBR.SUPERSEDED.1914
 # @verify=KBR.SUPERSEDED.1917
@@ -264,25 +266,35 @@ PY
       bad "readiness-cause-recorded" "live read-back at $cause_at: incident card $cause_id has no postmortem asset to read (or the card could not be read back)"
     else
       printf '{"input":{"id":"%s"}}' "$cause_asset" | ssh -o ConnectTimeout=6 -o BatchMode=yes -i "$cause_key" -o IdentitiesOnly=yes "$cause_ssh" "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke --tenant nonagentic --name governed_assets.get --input /dev/stdin" > "$cause_dir/asset.json" 2>/dev/null || true
-      if python3 -I scripts/ci/tests/keybind_gap_readiness_cause.py "$cause_dir/card.json" "$cause_dir/asset.json" >/dev/null 2>&1; then
+      printf '{"input":{"card_id":"%s","limit":20}}' "$cause_id" | ssh -o ConnectTimeout=6 -o BatchMode=yes -i "$cause_key" -o IdentitiesOnly=yes "$cause_ssh" "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke --tenant nonagentic --name approvals.list --input /dev/stdin" > "$cause_dir/approvals.json" 2>/dev/null || true
+      if python3 -I scripts/ci/tests/keybind_gap_readiness_cause.py "$cause_dir/card.json" "$cause_dir/asset.json" "$cause_dir/approvals.json" >/dev/null 2>&1; then
         cause_ok=1
-        ok "readiness-cause-recorded" "live read-back at $cause_at: incident card $cause_id (type incident, service conveyor, triaged, mitigated with action=none no_action_required=true, resolved) and postmortem governed asset $cause_asset name the mechanism, evidence line, timeline and detection gap; no cluster write performed"
+        ok "readiness-cause-recorded" "live read-back at $cause_at: incident card $cause_id (type incident, service conveyor, triaged, mitigated with action=none no_action_required=true, resolved) with approved human gate, and postmortem governed asset $cause_asset name the mechanism, evidence line, timeline and detection gap; no cluster write performed"
       else
-        bad "readiness-cause-recorded" "live read-back at $cause_at: incident card $cause_id or postmortem asset '${cause_asset:-none}' does not name the mechanism, evidence line and detection gap (or the card is not resolved with a no-action mitigation)"
+        bad "readiness-cause-recorded" "live read-back at $cause_at: incident card $cause_id, postmortem asset '${cause_asset:-none}' or the approved ops.mitigate read-back does not name the mechanism, evidence line and detection gap (or the card is not resolved with an approved no-action mitigation)"
       fi
     fi
     if [ -n "${KEYBIND_WITNESS:-}" ]; then
-      python3 -I - "$KEYBIND_WITNESS" "$cause_at" "$cause_id" "$cause_asset" "$cause_ok" <<'PY'
+      python3 -I - "$KEYBIND_WITNESS" "$cause_at" "$cause_id" "$cause_asset" "$cause_ok" "$cause_dir/card.json" <<'PY'
 import json
 import sys
 from pathlib import Path
 
-path, at, incident, asset, ok = sys.argv[1:6]
+path, at, incident, asset, ok, card_path = sys.argv[1:7]
+approval_id = None
+try:
+    card_doc = json.load(open(card_path, encoding="utf-8"))
+    meta = ((card_doc.get("card") or card_doc).get("meta") or {})
+    value = (meta.get("mitigation") or {}).get("approval_id")
+    approval_id = value if isinstance(value, str) else None
+except (OSError, ValueError, AttributeError):
+    pass
 doc = {
     "scenario": "readiness-cause-recorded",
     "issue": 1917,
     "checked_at": at,
     "incident_card_id": incident,
+    "approval_id": approval_id,
     "postmortem_asset_id": asset or None,
     "result": "ok" if ok == "1" else "FAIL",
 }
@@ -306,8 +318,9 @@ fi
 
 # ── #1917 — the closed-unit aggregation over the recorded executed evidence ─────────────────
 # Offline: validates the committed receipts from the executed live probes (2026-12-22 endpoints
-# probe; 2026-12-23 incident card + postmortem read-back) and the committed read-back fixtures
-# through the cause-recorded checker, and proves the checker refuses a mutated postmortem.
+# probe; 2026-12-23 incident card + postmortem + approval read-backs), invokes the cause-recorded
+# checker over the committed read-back fixtures, and proves the checker refuses a mutated
+# postmortem, a wrong or missing approval and an unlinked asset.
 if [ "$only" = "KBR.SUPERSEDED.1917" ]; then
   p=0
   if ! python3 -I - "$ROOT" <<'PY'
@@ -331,17 +344,21 @@ if obs.get("state") != "resolved" or obs.get("cluster_write_performed") is not F
 mit = obs.get("mitigation") or {}
 if mit.get("action") != "none" or mit.get("no_action_required") is not True or not mit.get("approval_id"):
     raise SystemExit("FAIL: readiness-cause-recorded receipt lacks the no-action mitigation approval record")
-checks = (obs.get("postmortem") or {}).get("checks") or {}
-for name in ("names_mechanism", "names_evidence_line", "names_detection_gap", "names_timeline"):
-    if checks.get(name) is not True:
-        raise SystemExit(f"FAIL: readiness-cause-recorded receipt lacks {name}")
 asset = json.loads((root / "docs/evidence/readiness/2026-12-23-postmortem-readback.json").read_text(encoding="utf-8"))
 body_sha = hashlib.sha256((asset.get("body") or "").encode()).hexdigest()
 if body_sha != (obs.get("postmortem") or {}).get("body_sha256"):
     raise SystemExit("FAIL: the postmortem read-back body sha256 does not match the receipt")
-print("ok: the recorded readiness live probes and cause record hold")
+print("ok: the recorded readiness live probes and cause receipt hold")
 PY
   then
+    p=1
+  fi
+  # The checks are derived from the committed read-backs by the checker, not from the receipt's
+  # self-declared booleans: a mutated postmortem or a wrong/missing approval must fail here.
+  if ! python3 -I scripts/ci/tests/keybind_gap_readiness_cause.py \
+      docs/evidence/readiness/2026-12-23-incident-card-readback.json \
+      docs/evidence/readiness/2026-12-23-postmortem-readback.json \
+      docs/evidence/readiness/2026-12-23-approval-readback.json >/dev/null 2>&1; then
     p=1
   fi
   fx=0
