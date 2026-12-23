@@ -108,7 +108,11 @@ The runway practice is modelled on the existing SAFe runway surface (`SPEC_V2 §
   pending; the procedures doc states its drafts are "none published").
 - BDD acceptance is authored in the procedure drafts and checked by the harness
   `scripts/ci/tests/rcda_procedure_publication.sh` (RCDAP.1–RCDAP.2); the procedure `Verify:`
-  lines remain `to create` because no procedure test exists yet.
+  lines name the existing acceptance tests `crates/actions/tests/pr-arch-09.rs` and
+  `crates/actions/tests/pr-arch-10.rs` (wired in `crates/actions/tests/all.rs`, checked by
+  `scripts/ci/tests/arch_procedure_acceptance.sh` PRARCH.1–3). Publication remains
+  **live-pending** as recorded above: no procedure row is published and no `procedures.publish`
+  call has occurred.
 - The architecture-runway table (`nonfunctional_requirement`), the enabler kind (`enabler_kind`)
   and the trace end are built and their actions exist; the live runway backlog is prepared and
   pending in `docs/evidence/architecture-preliminary/rcda-runway-backlog-prepared.md` (status

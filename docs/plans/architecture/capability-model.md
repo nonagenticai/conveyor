@@ -195,14 +195,20 @@ absence of a dedicated component is stated, not hidden.
 | **C-07** | R-A01 (realization), R-D08 (access), R-D11 (access), R-H05/R-H07/R-H08 (assignment), R-T01 (serving), R-T09 (serving) |
 | **C-08** | R-A01 (realization), R-D11 (access), R-E03 (serving), R-T01 (serving), R-T02 (serving) |
 | **C-09** | R-A01 (realization), R-D03 (access), R-E03 (serving), R-T01 (serving), R-T08 (serving) |
-| **C-10** | R-A01 (realization), R-A04 (serving), R-D03 (access), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T04 (serving) |
+| **C-10** | R-A01 (realization), R-A04 (serving), R-D03 (access), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T04 (serving), R-T08 (serving) |
 | **C-11** | R-A01 (realization), R-D03 (access), R-E01 (serving), R-E05 (serving), R-T01 (serving) |
-| **C-12** | R-A01 (realization), R-A04 (serving), R-D10 (access), R-E05 (serving), R-T02 (serving), R-T04 (serving) |
-| **C-13** | R-A01 (realization), R-A04 (serving), R-D10 (access), R-T04 (serving), R-T06 (serving) |
-| **C-14** | R-A01 (realization), R-A02 (serving), R-D10 (access), R-E02 (serving), R-T04 (serving) |
-| **C-15** | R-A01 (realization), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T02 (serving) |
+| **C-12** | R-A01 (realization), R-A04 (serving), R-D10 (access), R-E05 (serving), R-T02 (serving), R-T04 (serving), R-T08 (serving) |
+| **C-13** | R-A01 (realization), R-A04 (serving), R-D10 (access), R-T01 (serving), R-T04 (serving), R-T06 (serving), R-T08 (serving) |
+| **C-14** | R-A01 (realization), R-A02 (serving), R-A04 (serving), R-D10 (access), R-E02 (serving), R-T01 (serving), R-T04 (serving), R-T08 (serving) |
+| **C-15** | R-A01 (realization), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T01 (serving), R-T02 (serving) |
 | **C-16** | R-A01 (realization), R-D12 (access), R-H08 (assignment), R-T01 (serving), R-T06 (serving) |
 | **C-17** | R-A01 (realization), R-D01 (access), R-D03 (access), R-E01 (serving), R-H11 (assignment), R-T01 (serving), R-T07 (serving) |
+
+**Cross-cutting technology services.** R-T01 (PostgreSQL, TS-01), R-T03 (Redis event bus, TS-03),
+R-T07 (Keycloak identity, TS-07) and R-T08 (Kubernetes workload, TS-08) serve **every**
+capability: every capability is tenant-authenticated by Keycloak, reads or writes conveyor rows in
+PostgreSQL and runs on the cluster, with durable effects carried by the outbox/Redis nudge. They
+are not repeated in every row of the matrix; the edges above are the capability-specific ones.
 
 ## 5. Layered service map
 
@@ -258,19 +264,19 @@ no action family would be marked **`ABSENT — gap`**; at HEAD every listed serv
 | **BS-10** Marketing (C-10) | AS-31 Marketing campaign and lead intake | `campaign.*` (3), `lead.*` (7) | TS-01 |
 | | AS-32 Blog | `blog.*` | TS-01, TS-02, TS-04 |
 | **BS-11** Sales (C-11, DEFERRED) | AS-33 Sales lead-to-order | `sales.*` (2: `sales.advance`, `sales.approve`) | TS-01 |
-| **BS-12** Content production (C-12) | AS-34 Production | `produce.*` | TS-04, R-A04 |
-| | AS-35 Media and studio | `media.*`, `studio.*` | R-A04, TS-02 |
+| **BS-12** Content production (C-12) | AS-34 Production — R-A04 (`apps/media`) | `produce.*` | TS-04, TS-08 |
+| | AS-35 Media and studio — R-A04 (`apps/media`) | `media.*`, `studio.*` | TS-02, TS-08 |
 | | AS-36 Documents | `documents.*` | TS-01, TS-02 |
-| | AS-37 Decks, sheets, music and speech | `decks.*`, `sheets.*`, `music.*`, `speech.*` | TS-02 |
-| **BS-13** Content analysis (C-13) | AS-38 Analysis | `analyse.*` | TS-04, TS-06, R-A04 |
-| **BS-14** Website review and redesign (C-14) | AS-39 Web design and scrape | `webdesign.*`, `webscraper.*` | R-A04, TS-04 |
-| **BS-15** Web presence (C-15) | AS-40 Publication seam | `publish.start`, `publish.status` | TS-02, R-E02 |
+| | AS-37 Decks, sheets, music and speech | `decks.*`, `sheets.*`, `music.*`, `speech.*` | TS-01, TS-02 |
+| **BS-13** Content analysis (C-13) | AS-38 Analysis — R-A04 (`apps/media`) | `analyse.*` | TS-04, TS-06, TS-08 |
+| **BS-14** Website review and redesign (C-14) | AS-39 Web design and scrape — R-A04 (`apps/media`) | `webdesign.*`, `webscraper.*` | TS-04, TS-08 |
+| **BS-15** Web presence (C-15) | AS-40 Publication seam | `publish.start`, `publish.status` | TS-01, TS-02, R-E02 |
 
 ### 5.4 Knowledge, memory and agent integration
 
 | Business service | Application service | Action family | Technology services |
 |---|---|---|---|
-| **BS-16** Knowledge and memory (C-16) | AS-41 Knowledge query | `knowledge.query`, `retrieval.query` | TS-04, TS-06 |
+| **BS-16** Knowledge and memory (C-16) | AS-41 Knowledge query | `knowledge.query`, `retrieval.query` | TS-01, TS-04, TS-06 |
 | | AS-42 Memory | `memory.*` | TS-01, TS-06 |
 | **BS-17** Agent integration (C-17) | AS-43 MCP task surface | `projects.execute` | TS-01, TS-07 |
 | | AS-44 Channels and agent capability | `channels.*`, `capability_agents.*` | TS-01, TS-07 |

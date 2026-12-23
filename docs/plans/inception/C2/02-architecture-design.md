@@ -67,7 +67,7 @@ H3 is proposed; it needs the owner decision noted in `data-maturity-roadmap.md` 
 **Proposed actions (planned; no handler claimed).** `data.catalog_get|list`,
 `data.glossary_get|list`, `data.ownership_set|list`, `data.classification_set|list`,
 `data.retention_set|list`, `data.quality_rule_set|list|measure`, `data.incident_open|close|list`,
-`data.lineage_query`, `data.master_list`, `data.crosswalk_get|set`, `data.maturity_read`.
+`data.lineage_query`, `data.master_list`, `data.crosswalk_get`, `metrics.data_maturity`.
 
 ## Decisions
 

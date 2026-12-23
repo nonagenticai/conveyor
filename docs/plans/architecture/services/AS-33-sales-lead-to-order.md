@@ -15,12 +15,14 @@ Layer: application · Capability: **C-11** Sales · Business service: **BS-11** 
 `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 [`capability-model.md`](../capability-model.md) §5, §6.
 
-> **Design target — action family served.** `sales.*` (2: `sales.advance`, `sales.approve`)
-> exists in `docs/design/data/actions.json` (1382 actions, version 1). The delivery project M3
-> measures 0 actions / 0 modules / 0 tables (`unproven`), C-11 is `DEFERRED`, and the BDD's
-> `Verify:` lines remain `to create` until M3 builds them. A lead is also a typed card today
-> (`cards.*` with `card_types.*`/`custom_fields.*`); the typed-card substitution is still to be
-> decided.
+> **Action family served.** `sales.*` (2: `sales.advance`, `sales.approve`) exists in
+> `docs/design/data/actions.json` (1382 actions, version 1) and is implemented in
+> `crates/actions/src/sales.rs`. The four scenarios are tested by
+> `crates/actions/tests/sales_lead_order.rs`, a module of the `integration` test target
+> (`cargo test -p conveyor-actions --test integration sales_lead_order`). The M3 delivery
+> project row in `docs/design/data/programme.json` is `proposed` (deferred) and C-11 is
+> `DEFERRED`. A lead is also a typed card today (`cards.*` with
+> `card_types.*`/`custom_fields.*`); the typed-card substitution is still to be decided.
 
 ## Action family
 
@@ -73,10 +75,10 @@ Feature: Sales lead-to-order
 
 | @verify | Verify |
 |---|---|
-| `svc-33.1` | to create at `crates/actions/tests/sales_lead_order.rs::a_qualified_lead_advances_to_an_order` |
-| `svc-33.2` | to create at `crates/actions/tests/sales_lead_order.rs::an_unqualified_lead_cannot_reach_the_order_step` |
-| `svc-33.3` | to create at `crates/actions/tests/sales_lead_order.rs::a_job_cannot_approve_its_own_sale` |
-| `svc-33.4` | to create at `crates/actions/tests/sales_lead_order.rs::a_missing_sales_procedure_fails_closed` |
+| `svc-33.1` | `cargo test -p conveyor-actions --test integration sales_lead_order::a_qualified_lead_advances_to_an_order` |
+| `svc-33.2` | `cargo test -p conveyor-actions --test integration sales_lead_order::an_unqualified_lead_cannot_reach_the_order_step` |
+| `svc-33.3` | `cargo test -p conveyor-actions --test integration sales_lead_order::a_job_cannot_approve_its_own_sale` |
+| `svc-33.4` | `cargo test -p conveyor-actions --test integration sales_lead_order::a_missing_sales_procedure_fails_closed` |
 
 ## INVEST
 
@@ -84,21 +86,21 @@ Feature: Sales lead-to-order
 |---|---|
 | **Independent** | the sales rows are new; the interim typed card reuses AS-10's contract unchanged |
 | **Negotiable** | the outcome (a governed lead-to-order transition) is fixed; the family names and card type are the design decision |
-| **Valuable** | realises C-11; the delivery project M3 is `unproven` with 0 actions / 0 modules / 0 tables measured, and C-11 is `DEFERRED` |
-| **Estimable** | the project mapping exists (M3/M6); the action family is in the census and M3 measures 0/0/0, so the substitution decision and acceptance precede the build |
+| **Valuable** | realises C-11; the `sales.*` family is implemented in `crates/actions` and its acceptance tests are in `crates/actions/tests/sales_lead_order.rs`; C-11 is `DEFERRED` |
+| **Estimable** | the project mapping exists (M3/M6); the action family is in `actions.json` and the acceptance tests cover all four scenarios; the substitution decision (typed card or `sales.*`) still precedes any further build |
 | **Small** | one service, one decision issue, one build issue |
-| **Testable** | four scenarios; all Verify lines are `to create` |
+| **Testable** | four scenarios, each with a named test in `crates/actions/tests/sales_lead_order.rs` (module `sales_lead_order` of the `integration` target), run by `cargo test -p conveyor-actions --test integration sales_lead_order` |
 
 ## Definition of done
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-33.1` | lead card advanced and evidence recorded | to create at `crates/actions/tests/sales_lead_order.rs::a_qualified_lead_advances_to_an_order` |
-| `svc-33.2` | refusal, state unchanged | to create at `crates/actions/tests/sales_lead_order.rs::an_unqualified_lead_cannot_reach_the_order_step` |
-| `svc-33.3` | refusal, no approval row | to create at `crates/actions/tests/sales_lead_order.rs::a_job_cannot_approve_its_own_sale` |
-| `svc-33.4` | config refusal naming the procedure | to create at `crates/actions/tests/sales_lead_order.rs::a_missing_sales_procedure_fails_closed` |
+| `svc-33.1` | lead card advanced and evidence recorded | `cargo test -p conveyor-actions --test integration sales_lead_order::a_qualified_lead_advances_to_an_order` |
+| `svc-33.2` | refusal, state unchanged | `cargo test -p conveyor-actions --test integration sales_lead_order::an_unqualified_lead_cannot_reach_the_order_step` |
+| `svc-33.3` | refusal, no approval row | `cargo test -p conveyor-actions --test integration sales_lead_order::a_job_cannot_approve_its_own_sale` |
+| `svc-33.4` | config refusal naming the procedure | `cargo test -p conveyor-actions --test integration sales_lead_order::a_missing_sales_procedure_fails_closed` |
 
-Invariant proved: **INV-SVC-7** (dual control) and **INV-SVC-4**. **Prerequisite:** decide the
-typed-card substitution (a card type plus custom fields) or the served `sales.*` family, then
-close M3's acceptance (`unproven`, 0/0/0 measured) and design the published sales procedure
-(M3/M6).
+Invariant proved: **INV-SVC-7** (dual control) and **INV-SVC-4**. **Note:** the four acceptance
+tests live in `crates/actions/tests/sales_lead_order.rs`; the M3 delivery project row in
+`docs/design/data/programme.json` is `proposed`/deferred, and the typed-card substitution remains
+to be decided.

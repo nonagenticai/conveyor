@@ -233,6 +233,11 @@ in the roadmap's read model.
 - **The inference router** serves text generation; **laya** is the System-1 choice/score service;
   media inference is served by the media path (`docs/SPEC_V2.md` §10.1, §7.2). The conveyor holds
   no model (`docs/SPEC_V2.md` §10.6).
+- **Cross-cutting services.** **Identity** (Keycloak) authenticates every tenant-scoped call;
+  **laya** serves System-1 choice and scoring across capabilities; **`licenses`/`billing_service`**
+  carries entitlement, charging and metering reconciliation for paid calls (`docs/SPEC_V2.md`
+  §10.1, §11.9). Like PostgreSQL, Redis and the cluster they serve every capability, not one
+  service (`docs/SPEC_V2.md` §10.1, §10.6).
 - **The Kubernetes cluster** runs the workload; operations reach it only through the ops toolkit
   and the broker, with namespace-scoped authority and declared effect classes (`docs/SPEC_V2.md`
   §10.1, §11.3, §11.4).

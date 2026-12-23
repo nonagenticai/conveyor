@@ -15,17 +15,19 @@ Layer: application · Capability: **C-10** Marketing · Business service: **BS-1
 `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 [`capability-model.md`](../capability-model.md) §5, §6.
 
-> **Design target — action families served.** `campaign.*` (3: `campaign.create`,
-> `campaign.get`, `campaign.list`) and `lead.*` (7) exist in `docs/design/data/actions.json`
-> (1382 actions, version 1). The delivery project M4 measures 0 actions / 0 modules / 0 tables
-> (`planned`) and the BDD's `Verify:` lines remain `to create` until M4 builds them. A lead can
-> also be carried as a typed card: `cards.create` and `custom_fields.set_value`, with no outbound
-> message.
+> **Action families served.** `campaign.*` (27, including `campaign.create`, `campaign.get`,
+> `campaign.list`) and `lead.*` (7) exist in `docs/design/data/actions.json` (1382 actions,
+> version 1) and are implemented in `crates/actions` (`campaign.rs`, `lead.rs`,
+> `lead_handover.rs`). The four scenarios are tested by `crates/actions/tests/campaign_lead.rs`,
+> a module of the `integration` test target (`cargo test -p conveyor-actions --test integration
+> campaign_lead`). The M4 delivery project row in `docs/design/data/programme.json` is
+> `proposed`. A lead can also be carried as a typed card: `cards.create` and
+> `custom_fields.set_value`, with no outbound message.
 
 ## Action family
 
-**Served families** — `campaign.*` (3: `campaign.create`, `campaign.get`, `campaign.list`) and
-`lead.*` (7). Adjacent typed-card rows: `cards.create`, `cards.update`,
+**Served families** — `campaign.*` (27, including `campaign.create`, `campaign.get`,
+`campaign.list`) and `lead.*` (7). Adjacent typed-card rows: `cards.create`, `cards.update`,
 `custom_fields.set_value`, `cards.list`.
 
 ## User story
@@ -73,10 +75,10 @@ Feature: Marketing campaign and lead intake
 
 | @verify | Verify |
 |---|---|
-| `svc-31.1` | to create at `crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead` |
-| `svc-31.2` | to create at `crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused` |
-| `svc-31.3` | to create at `crates/actions/tests/campaign_lead.rs::a_missing_campaign_contract_fails_closed` |
-| `svc-31.4` | to create at `crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused` |
+| `svc-31.1` | `cargo test -p conveyor-actions --test integration campaign_lead::a_brief_writes_one_campaign_and_one_typed_lead` |
+| `svc-31.2` | `cargo test -p conveyor-actions --test integration campaign_lead::a_lead_without_consent_or_owner_is_refused` |
+| `svc-31.3` | `cargo test -p conveyor-actions --test integration campaign_lead::a_missing_campaign_contract_fails_closed` |
+| `svc-31.4` | `cargo test -p conveyor-actions --test integration campaign_lead::an_unconsented_outbound_step_is_refused` |
 
 ## INVEST
 
@@ -84,21 +86,21 @@ Feature: Marketing campaign and lead intake
 |---|---|
 | **Independent** | the campaign and lead rows are new; the interim card path reuses `cards.*` without editing AS-10's files |
 | **Negotiable** | the outcome (one campaign, typed leads) is fixed; the family names and fields are the design decision this unit records |
-| **Valuable** | realises C-10; the delivery project M4 is `planned` with 0 actions / 0 modules / 0 tables measured |
-| **Estimable** | the capability and project mapping exist (M0/M1–M4); the action families are in the census and M4 measures 0/0/0, so the acceptance precedes the build |
+| **Valuable** | realises C-10; the `campaign.*` and `lead.*` families are implemented in `crates/actions` and their acceptance tests are in `crates/actions/tests/campaign_lead.rs` |
+| **Estimable** | the capability and project mapping exist (M0/M1–M4); the action families are in `actions.json` and the acceptance tests cover all four scenarios |
 | **Small** | one service, one issue for the design, one follow-on issue for the build |
-| **Testable** | four scenarios; all four Verify lines are `to create`, since M4 has not built them (0/0/0 measured) |
+| **Testable** | four scenarios, each with a named test in `crates/actions/tests/campaign_lead.rs` (module `campaign_lead` of the `integration` target), run by `cargo test -p conveyor-actions --test integration campaign_lead` |
 
 ## Definition of done
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-31.1` | one campaign row and one typed lead card | to create at `crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead` |
-| `svc-31.2` | 422, no rows | to create at `crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused` |
-| `svc-31.3` | config refusal naming the contract | to create at `crates/actions/tests/campaign_lead.rs::a_missing_campaign_contract_fails_closed` |
-| `svc-31.4` | outbound refusal, no message | to create at `crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused` |
+| `svc-31.1` | one campaign row and one typed lead card | `cargo test -p conveyor-actions --test integration campaign_lead::a_brief_writes_one_campaign_and_one_typed_lead` |
+| `svc-31.2` | 422, no rows | `cargo test -p conveyor-actions --test integration campaign_lead::a_lead_without_consent_or_owner_is_refused` |
+| `svc-31.3` | config refusal naming the contract | `cargo test -p conveyor-actions --test integration campaign_lead::a_missing_campaign_contract_fails_closed` |
+| `svc-31.4` | outbound refusal, no message | `cargo test -p conveyor-actions --test integration campaign_lead::an_unconsented_outbound_step_is_refused` |
 
 Invariant proved: **INV-SVC-4** (fail closed) and **INV-SVC-1** (one record per lead).
-**Prerequisite:** close M4's acceptance for the `campaign.*`/`lead.*` families (M4 `planned`,
-0/0/0 measured) before this BDD's `to create` lines can pass; the typed-card path is the declared
-interim.
+**Note:** the four acceptance tests live in `crates/actions/tests/campaign_lead.rs`; the M4
+delivery project row in `docs/design/data/programme.json` remains `proposed`, and the typed-card
+path is the declared interim.
