@@ -5418,6 +5418,35 @@
               "key": "created_at"
             }
           ]
+        },
+        {
+          "action": "research.dedupe_runs",
+          "input": {
+            "protocol_version_id": "@1:/locked_version/id"
+          },
+          "title": "Dedupe runs",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "id"
+            },
+            {
+              "label": "Config hash",
+              "key": "config_hash"
+            },
+            {
+              "label": "Candidates",
+              "key": "candidate_count"
+            },
+            {
+              "label": "Clusters",
+              "key": "cluster_count"
+            },
+            {
+              "label": "Created",
+              "key": "created_at"
+            }
+          ]
         }
       ],
       "actions": [
@@ -5494,6 +5523,11 @@
         {
           "action": "research.papers_search",
           "label": "Papers search",
+          "input": {}
+        },
+        {
+          "action": "research.dedupe_run",
+          "label": "Record dedupe run",
           "input": {}
         }
       ]
@@ -5680,6 +5714,35 @@
               "key": "content_hash"
             }
           ]
+        },
+        {
+          "action": "research.screen_stages",
+          "input": {
+            "protocol_version_id": "@2:/locked_version/id"
+          },
+          "title": "Screening stages",
+          "columns": [
+            {
+              "label": "Stage",
+              "key": "stage"
+            },
+            {
+              "label": "Reviewers required",
+              "key": "reviewers_required"
+            },
+            {
+              "label": "Assignments",
+              "key": "total"
+            },
+            {
+              "label": "Decided",
+              "key": "decided"
+            },
+            {
+              "label": "Pending",
+              "key": "pending"
+            }
+          ]
         }
       ],
       "actions": [
@@ -5855,6 +5918,52 @@
               "key": "state"
             }
           ]
+        },
+        {
+          "action": "research.evidence_snapshot_list",
+          "input": {
+            "protocol_version_id": "@0:/claims/0/protocol_version_id"
+          },
+          "title": "Evidence snapshots",
+          "columns": [
+            {
+              "label": "Snapshot",
+              "key": "id"
+            },
+            {
+              "label": "Content hash",
+              "key": "content_hash"
+            },
+            {
+              "label": "Members",
+              "key": "member_count"
+            },
+            {
+              "label": "Created",
+              "key": "created_at"
+            }
+          ]
+        },
+        {
+          "action": "research.evidence_snapshot_get",
+          "input": {
+            "snapshot_id": "@5:/items/0/id"
+          },
+          "title": "Evidence snapshot",
+          "columns": [
+            {
+              "label": "Snapshot",
+              "key": "id"
+            },
+            {
+              "label": "Content hash",
+              "key": "content_hash"
+            },
+            {
+              "label": "Members",
+              "key": "member_count"
+            }
+          ]
         }
       ],
       "actions": [
@@ -5921,6 +6030,16 @@
         {
           "action": "research.mapping_list",
           "label": "Mappings",
+          "input": {}
+        },
+        {
+          "action": "research.evidence_snapshot",
+          "label": "Snapshot evidence spine",
+          "input": {}
+        },
+        {
+          "action": "research.object_revise",
+          "label": "Revise object",
           "input": {}
         }
       ]

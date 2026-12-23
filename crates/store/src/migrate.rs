@@ -1015,6 +1015,10 @@ mod tests {
                 // and the sealed export bundle over a published output
                 // (0248_research_compat.sql).
                 (248, "research compat".to_owned()),
+                // R12 of the research capability (conveyor#3423): the remaining
+                // evidence-review compatibility primitives — the immutable evidence spine
+                // snapshot and the recorded dedupe pass (0249_research_compat_gaps.sql).
+                (249, "research compat gaps".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

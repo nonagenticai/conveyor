@@ -10219,6 +10219,84 @@
       "definition": "SHA-256 of the canonical raw payload.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_dedupe_run",
+      "definition": "The research_dedupe_run table records one dedupe pass over a protocol version \u2014 the configuration, its content hash and the candidate and cluster counts recorded. Append-only; R12 apps/scientific evidence-review compatibility (0249, #3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_dedupe_run_protocol_version_id",
+      "definition": "The protocol version the dedupe pass belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_dedupe_run_config",
+      "definition": "The recorded configuration of the dedupe pass.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_dedupe_run_config_hash",
+      "definition": "SHA-256 of the canonical dedupe configuration.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_dedupe_run_candidate_count",
+      "definition": "The number of candidate records the dedupe pass evaluated.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_dedupe_run_cluster_count",
+      "definition": "The number of duplicate clusters the dedupe pass produced.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_dedupe_run_created_by_kind",
+      "definition": "Whether the dedupe run was created by a user, agent or service.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_evidence_snapshot",
+      "definition": "The research_evidence_snapshot table stores one immutable snapshot of a protocol version's accepted evidence spine \u2014 accepted observations, accepted claims and the evidence rows they rest on \u2014 pinned by a canonical manifest and its content hash. Append-only; R12 apps/scientific evidence-review compatibility (0249, #3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_evidence_snapshot_protocol_version_id",
+      "definition": "The protocol version whose accepted evidence spine the snapshot pins.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_evidence_snapshot_manifest",
+      "definition": "The canonical manifest of the accepted evidence spine: accepted observations, accepted claims and the evidence rows they rest on.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_evidence_snapshot_content_hash",
+      "definition": "SHA-256 of the canonical evidence-spine manifest.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_evidence_snapshot_member_count",
+      "definition": "The number of accepted evidence-spine members the snapshot pins.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "research_evidence_snapshot_created_by_kind",
+      "definition": "Whether the snapshot was created by a user, agent or service.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
     }
   ],
   "external_stores": [
@@ -57673,6 +57751,177 @@
       ]
     },
     {
+      "table": "research_dedupe_run",
+      "context": "knowledge",
+      "created_in": "0249_research_compat_gaps.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_dedupe_run table records one dedupe pass over a protocol version \u2014 the configuration, its content hash and the candidate and cluster counts recorded. Append-only; R12 apps/scientific evidence-review compatibility (0249, #3423).",
+      "glossary_term": "research_dedupe_run",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the dedupe run.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the dedupe run.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The protocol version the dedupe pass belongs to.",
+          "glossary_term": "research_dedupe_run_protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "config",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(config) = 'object')"
+          ],
+          "definition": "The recorded configuration of the dedupe pass.",
+          "glossary_term": "research_dedupe_run_config",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "config_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (config_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical dedupe configuration.",
+          "glossary_term": "research_dedupe_run_config_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "candidate_count",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (candidate_count >= 0)"
+          ],
+          "definition": "The number of candidate records the dedupe pass evaluated.",
+          "glossary_term": "research_dedupe_run_candidate_count",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "cluster_count",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (cluster_count >= 0)"
+          ],
+          "definition": "The number of duplicate clusters the dedupe pass produced.",
+          "glossary_term": "research_dedupe_run_cluster_count",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'user'",
+          "constraints": [
+            "check: (created_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "Whether the dedupe run was created by a user, agent or service.",
+          "glossary_term": "research_dedupe_run_created_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the dedupe run.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the dedupe run was recorded.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "research_evidence",
       "context": "knowledge",
       "created_in": "0241_research_evidence.sql",
@@ -57910,6 +58159,163 @@
           "default": "now()",
           "constraints": [],
           "definition": "Capture instant of the evidence.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_evidence_snapshot",
+      "context": "knowledge",
+      "created_in": "0249_research_compat_gaps.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_evidence_snapshot table stores one immutable snapshot of a protocol version's accepted evidence spine \u2014 accepted observations, accepted claims and the evidence rows they rest on \u2014 pinned by a canonical manifest and its content hash. Append-only; R12 apps/scientific evidence-review compatibility (0249, #3423).",
+      "glossary_term": "research_evidence_snapshot",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the evidence snapshot.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the evidence snapshot.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The protocol version whose accepted evidence spine the snapshot pins.",
+          "glossary_term": "research_evidence_snapshot_protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "manifest",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(manifest) = 'object')"
+          ],
+          "definition": "The canonical manifest of the accepted evidence spine: accepted observations, accepted claims and the evidence rows they rest on.",
+          "glossary_term": "research_evidence_snapshot_manifest",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical evidence-spine manifest.",
+          "glossary_term": "research_evidence_snapshot_content_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "member_count",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (member_count >= 0)"
+          ],
+          "definition": "The number of accepted evidence-spine members the snapshot pins.",
+          "glossary_term": "research_evidence_snapshot_member_count",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'user'",
+          "constraints": [
+            "check: (created_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "Whether the snapshot was created by a user, agent or service.",
+          "glossary_term": "research_evidence_snapshot_created_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the evidence snapshot.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the evidence snapshot was recorded.",
           "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",

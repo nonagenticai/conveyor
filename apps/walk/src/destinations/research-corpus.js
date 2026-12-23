@@ -18,6 +18,7 @@ const ACTIONS = [
   ["research.extract_propose", "Extract proposal"],
   ["research.appraise_draft", "Appraise draft"],
   ["research.dedupe_cluster", "Dedupe cluster"],
+  ["research.dedupe_run", "Record dedupe run"],
   ["research.web_capture", "Web capture"],
   ["research.papers_search", "Papers search"],
 ];
@@ -88,6 +89,21 @@ export async function render(ctx) {
                 text(row, "created_at"),
               ]),
               "walk-research-corpus-clusters",
+            ),
+          );
+          const runs = await call(ctx, "research.dedupe_runs", { protocol_version_id: locked.id });
+          body.append(
+            table(
+              "Dedupe runs",
+              ["Run", "Config hash", "Candidates", "Clusters", "Created"],
+              rowsOf(runs, "items").map((row) => [
+                text(row, "id"),
+                text(row, "config_hash"),
+                text(row, "candidate_count"),
+                text(row, "cluster_count"),
+                text(row, "created_at"),
+              ]),
+              "walk-research-corpus-dedupe-runs",
             ),
           );
         }

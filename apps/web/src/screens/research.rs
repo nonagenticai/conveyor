@@ -433,7 +433,7 @@ fn ProtocolsBody(list: Value, profile: Value, detail: Value) -> impl IntoView {
 
 // ── corpus and sources ───────────────────────────────────────────────────────────────────────
 
-const CORPUS_ACTIONS: [(&str, &str); 13] = [
+const CORPUS_ACTIONS: [(&str, &str); 14] = [
     ("research.source_register", "Register source"),
     ("research.source_resolve", "Resolve identifier"),
     ("research.source_capture", "Capture source"),
@@ -445,6 +445,7 @@ const CORPUS_ACTIONS: [(&str, &str); 13] = [
     ("research.extract_propose", "Extract proposal"),
     ("research.appraise_draft", "Appraise draft"),
     ("research.dedupe_cluster", "Dedupe cluster"),
+    ("research.dedupe_run", "Record dedupe run"),
     ("research.web_capture", "Web capture"),
     ("research.papers_search", "Papers search"),
 ];
@@ -490,7 +491,17 @@ pub fn ResearchCorpusScreen() -> impl IntoView {
                 )
                 .await?
             };
-            Ok::<_, ApiError>((corpus, source_row, clusters))
+            let runs = if version.trim().is_empty() {
+                Value::Null
+            } else {
+                call(
+                    ctx,
+                    "research.dedupe_runs",
+                    json!({ "protocol_version_id": version.trim() }),
+                )
+                .await?
+            };
+            Ok::<_, ApiError>((corpus, source_row, clusters, runs))
         }
     });
     let retry = Callback::new(move |_| data.refetch());
@@ -567,8 +578,11 @@ pub fn ResearchCorpusScreen() -> impl IntoView {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok((corpus, source, clusters))) => {
-                    view! { <CorpusBody corpus=corpus source=source clusters=clusters/> }.into_any()
+                Some(Ok((corpus, source, clusters, runs))) => {
+                    view! {
+                        <CorpusBody corpus=corpus source=source clusters=clusters runs=runs/>
+                    }
+                    .into_any()
                 }
             }}
             {move || sheet.get().map(|name| {
@@ -593,7 +607,7 @@ pub fn ResearchCorpusScreen() -> impl IntoView {
 }
 
 #[component]
-fn CorpusBody(corpus: Value, source: Value, clusters: Value) -> impl IntoView {
+fn CorpusBody(corpus: Value, source: Value, clusters: Value, runs: Value) -> impl IntoView {
     let corpus_has = !corpus.is_null();
     let corpus_row = corpus.get("corpus").cloned().unwrap_or(Value::Null);
     let corpus_version = corpus.get("version").cloned().unwrap_or(Value::Null);
@@ -601,6 +615,8 @@ fn CorpusBody(corpus: Value, source: Value, clusters: Value) -> impl IntoView {
     let source_has = !source.is_null();
     let clusters_has = !clusters.is_null();
     let cluster_rows = array_field(&clusters, "clusters");
+    let runs_has = !runs.is_null();
+    let run_rows = array_field(&runs, "items");
     view! {
         <section class="panel" data-testid="research-corpus-panel">
             <div class="ph"><span>"Corpus"</span></div>
@@ -768,6 +784,58 @@ fn CorpusBody(corpus: Value, source: Value, clusters: Value) -> impl IntoView {
                 .into_any()
             }}
         </section>
+        <section class="panel" data-testid="research-dedupe-runs-panel">
+            <div class="ph"><span>"Dedupe runs"</span></div>
+            {if !runs_has {
+                view! {
+                    <Empty message="Enter a protocol version id to load the recorded dedupe runs."
+                        .to_owned()/>
+                }
+                .into_any()
+            } else if run_rows.is_empty() {
+                view! { <Empty message="No dedupe runs are recorded for this protocol version.".to_owned()/> }
+                    .into_any()
+            } else {
+                view! {
+                    <div class="tablewrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>"Run"</th>
+                                    <th>"Config hash"</th>
+                                    <th>"Candidates"</th>
+                                    <th>"Clusters"</th>
+                                    <th>"Created"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {run_rows
+                                    .into_iter()
+                                    .map(|row| {
+                                        view! {
+                                            <tr data-testid="research-dedupe-run-row">
+                                                <td>
+                                                    <span class="mono">{text(&row, "id")}</span>
+                                                </td>
+                                                <td>
+                                                    <span class="mono">{text(&row, "config_hash")}</span>
+                                                </td>
+                                                <td class="num">{text(&row, "candidate_count")}</td>
+                                                <td class="num">{text(&row, "cluster_count")}</td>
+                                                <td>
+                                                    <small class="mono">{text(&row, "created_at")}</small>
+                                                </td>
+                                            </tr>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
     }
 }
 
@@ -804,10 +872,11 @@ pub fn ResearchScreeningScreen() -> impl IntoView {
             }
             let input = json!({ "protocol_version_id": version.trim() });
             let queue = call(ctx, "research.screen_queue", input.clone()).await?;
+            let stages = call(ctx, "research.screen_stages", input.clone()).await?;
             let decisions = call(ctx, "research.screen_decisions", input.clone()).await?;
             let conflicts = call(ctx, "research.screen_conflicts", input.clone()).await?;
             let flow = call(ctx, "research.flow", input).await?;
-            Ok((policy, Some((queue, decisions, conflicts, flow))))
+            Ok((policy, Some((queue, stages, decisions, conflicts, flow))))
         }
     });
     let retry = Callback::new(move |_| data.refetch());
@@ -876,7 +945,10 @@ pub fn ResearchScreeningScreen() -> impl IntoView {
 }
 
 #[component]
-fn ScreeningBody(policy: Value, loaded: Option<(Value, Value, Value, Value)>) -> impl IntoView {
+fn ScreeningBody(
+    policy: Value,
+    loaded: Option<(Value, Value, Value, Value, Value)>,
+) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let policy_row = policy.get("policy").cloned().unwrap_or(Value::Null);
     let policy_has = !policy_row.is_null();
@@ -911,9 +983,11 @@ fn ScreeningBody(policy: Value, loaded: Option<(Value, Value, Value, Value)>) ->
                     .to_owned()/>
             }
             .into_any(),
-            Some((queue, decisions, conflicts, flow)) => {
+            Some((queue, stage_resource, decisions, conflicts, flow)) => {
                 let assignments = array_field(&queue, "assignments");
                 let stages = array_field(&queue, "stages");
+                let stage_rows = array_field(&stage_resource, "stages");
+                let stages_completed = text(&stage_resource, "completed");
                 let completed = text(&queue, "completed");
                 let decision_rows = array_field(&decisions, "decisions");
                 let conflict_rows = array_field(&conflicts, "conflicts");
@@ -1108,6 +1182,51 @@ fn ScreeningBody(policy: Value, loaded: Option<(Value, Value, Value, Value)>) ->
                             .into_any()
                         }}
                     </section>
+                    <section class="panel" data-testid="research-screening-stages-panel">
+                        <div class="ph"><span>"Screening stages"</span></div>
+                        <p class="muted">
+                            {format!("Screening complete: {stages_completed}")}
+                        </p>
+                        {if stage_rows.is_empty() {
+                            view! { <Empty message="No screening stages are declared for this protocol version.".to_owned()/> }
+                                .into_any()
+                        } else {
+                            view! {
+                                <div class="tablewrap">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>"Stage"</th>
+                                                <th>"Reviewers required"</th>
+                                                <th>"Total"</th>
+                                                <th>"Decided"</th>
+                                                <th>"Pending"</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {stage_rows
+                                                .into_iter()
+                                                .map(|row| {
+                                                    view! {
+                                                        <tr data-testid="research-screen-stage-row">
+                                                            <td>
+                                                                <span class="mono">{text(&row, "stage")}</span>
+                                                            </td>
+                                                            <td class="num">{text(&row, "reviewers_required")}</td>
+                                                            <td class="num">{text(&row, "total")}</td>
+                                                            <td class="num">{text(&row, "decided")}</td>
+                                                            <td class="num">{text(&row, "pending")}</td>
+                                                        </tr>
+                                                    }
+                                                })
+                                                .collect_view()}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            .into_any()
+                        }}
+                    </section>
                     <section class="panel" data-testid="research-screening-flow">
                         <div class="ph"><span>"Flow"</span></div>
                         <p class="muted mono">
@@ -1128,8 +1247,10 @@ fn ScreeningBody(policy: Value, loaded: Option<(Value, Value, Value, Value)>) ->
 
 // ── evidence, observations and claims ────────────────────────────────────────────────────────
 
-const EVIDENCE_ACTIONS: [(&str, &str); 12] = [
+const EVIDENCE_ACTIONS: [(&str, &str); 14] = [
     ("research.evidence_capture", "Capture evidence"),
+    ("research.evidence_snapshot", "Snapshot evidence spine"),
+    ("research.object_revise", "Revise object"),
     ("research.observation_propose", "Propose observation"),
     ("research.observation_accept", "Accept observation"),
     ("research.observation_reject", "Reject observation"),
@@ -1163,6 +1284,38 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
             let evidence_out = call(ctx, "research.evidence_list", json!({ "limit": 100 })).await?;
             let observations_out =
                 call(ctx, "research.observation_list", json!({ "limit": 100 })).await?;
+            let protocol_version_id = array_field(&claims_out, "claims")
+                .first()
+                .and_then(|row| row.get("protocol_version_id"))
+                .and_then(Value::as_str)
+                .filter(|id| !id.is_empty())
+                .map(str::to_owned)
+                .unwrap_or_default();
+            let snapshots_out = if protocol_version_id.is_empty() {
+                Value::Null
+            } else {
+                call(
+                    ctx,
+                    "research.evidence_snapshot_list",
+                    json!({ "protocol_version_id": protocol_version_id }),
+                )
+                .await?
+            };
+            let snapshot_id = array_field(&snapshots_out, "items")
+                .first()
+                .map(|row| text(row, "id"))
+                .filter(|id| id != "—")
+                .unwrap_or_default();
+            let snapshot_row = if snapshot_id.is_empty() {
+                Value::Null
+            } else {
+                call(
+                    ctx,
+                    "research.evidence_snapshot_get",
+                    json!({ "snapshot_id": snapshot_id }),
+                )
+                .await?
+            };
             let mappings = if project.trim().is_empty() {
                 Value::Null
             } else {
@@ -1204,6 +1357,8 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
                 mappings,
                 evidence_row,
                 trace,
+                snapshots_out,
+                snapshot_row,
             ))
         }
     });
@@ -1264,7 +1419,16 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok((claims, evidence, observations, mappings, evidence_row, trace))) => {
+                Some(Ok((
+                    claims,
+                    evidence,
+                    observations,
+                    mappings,
+                    evidence_row,
+                    trace,
+                    snapshots,
+                    snapshot_row,
+                ))) => {
                     view! {
                         <EvidenceBody
                             claims=claims
@@ -1273,6 +1437,8 @@ pub fn ResearchEvidenceScreen() -> impl IntoView {
                             mappings=mappings
                             evidence_row=evidence_row
                             trace=trace
+                            snapshots=snapshots
+                            snapshot_row=snapshot_row
                         />
                     }
                     .into_any()
@@ -1307,6 +1473,8 @@ fn EvidenceBody(
     mappings: Value,
     evidence_row: Value,
     trace: Value,
+    snapshots: Value,
+    snapshot_row: Value,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let claim_rows = array_field(&claims, "claims");
@@ -1314,6 +1482,9 @@ fn EvidenceBody(
     let observation_rows = array_field(&observations, "observations");
     let mapping_rows = array_field(&mappings, "mappings");
     let mappings_has = !mappings.is_null();
+    let snapshot_rows = array_field(&snapshots, "items");
+    let snapshots_has = !snapshots.is_null();
+    let snapshot_has = !snapshot_row.is_null();
     let evidence_has = !evidence_row.is_null();
     let trace_has = !trace.is_null();
     let trace_claim = trace.get("claim").cloned().unwrap_or(Value::Null);
@@ -1664,6 +1835,76 @@ fn EvidenceBody(
                             </tbody>
                         </table>
                     </div>
+                }
+                .into_any()
+            }}
+        </section>
+        <section class="panel" data-testid="research-snapshots-panel">
+            <div class="ph"><span>"Evidence snapshots"</span></div>
+            {if !snapshots_has {
+                view! {
+                    <Empty message="Enter a claim or observation under a protocol version to list its evidence snapshots."
+                        .to_owned()/>
+                }
+                .into_any()
+            } else {
+                view! {
+                    {if snapshot_rows.is_empty() {
+                        view! { <Empty message="No evidence snapshots are recorded for this protocol version.".to_owned()/> }
+                            .into_any()
+                    } else {
+                        view! {
+                            <div class="tablewrap">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>"Snapshot"</th>
+                                            <th>"Content hash"</th>
+                                            <th>"Members"</th>
+                                            <th>"Created"</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {snapshot_rows
+                                            .into_iter()
+                                            .map(|row| {
+                                                view! {
+                                                    <tr data-testid="research-snapshot-row">
+                                                        <td>
+                                                            <span class="mono">{text(&row, "id")}</span>
+                                                        </td>
+                                                        <td>
+                                                            <span class="mono">{text(&row, "content_hash")}</span>
+                                                        </td>
+                                                        <td class="num">{text(&row, "member_count")}</td>
+                                                        <td>
+                                                            <small class="mono">{text(&row, "created_at")}</small>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            })
+                                            .collect_view()}
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        .into_any()
+                    }}
+                    {if snapshot_has {
+                        view! {
+                            <p class="muted mono" data-testid="research-snapshot-detail">
+                                {format!(
+                                    "snapshot {} · content hash {} · {} members",
+                                    text(&snapshot_row, "id"),
+                                    text(&snapshot_row, "content_hash"),
+                                    text(&snapshot_row, "member_count"),
+                                )}
+                            </p>
+                        }
+                        .into_any()
+                    } else {
+                        view! { <p></p> }.into_any()
+                    }}
                 }
                 .into_any()
             }}

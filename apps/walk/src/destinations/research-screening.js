@@ -92,6 +92,21 @@ export async function render(ctx) {
               "walk-research-screening-queue",
             ),
           );
+          const stages = await call(ctx, "research.screen_stages", input);
+          body.append(
+            table(
+              "Screening stages",
+              ["Stage", "Reviewers required", "Total", "Decided", "Pending"],
+              rowsOf(stages, "stages").map((row) => [
+                text(row, "stage"),
+                text(row, "reviewers_required"),
+                text(row, "total"),
+                text(row, "decided"),
+                text(row, "pending"),
+              ]),
+              "walk-research-screening-stages",
+            ),
+          );
           const decisions = await call(ctx, "research.screen_decisions", input);
           body.append(
             table(

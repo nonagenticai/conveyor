@@ -14,16 +14,34 @@
 //! quarantined records with a closed-set reason for invalid ones; append-only + RLS.
 //! @verify=R9.6 an export of a published output pins a bundle hash, verifies unchanged and
 //! reports drift on an inconsistent output; an unpublished output is refused.
+//! @verify=R12.3 the evidence-review compat gaps: the screening stage projection follows the
+//! protocol definition and assignment/decision rows; an evidence snapshot pins the accepted
+//! evidence spine by content hash, reads back and is append-only and tenant-isolated; a dedupe
+//! run validates its protocol version and config, derives its counts and lists newest first.
 
 use crate::support;
 
-use conveyor_domain::TenantId;
 use conveyor_domain::compare::content_hash;
+use conveyor_domain::{Decision, TenantId};
+use conveyor_store::approval::record_decision_tx;
 use conveyor_store::begin_scoped;
+use conveyor_store::research_claim::{
+    NewClaimEvidenceLink, NewResearchClaim, apply_claim_accept_tx, claim_link_evidence_tx,
+    claim_propose_tx,
+};
 use conveyor_store::research_compat::{
-    ResearchCompatStoreError, export_bundle_hash, export_create_tx, export_verify_tx,
+    EVIDENCE_SNAPSHOT_SCHEMA, ResearchCompatStoreError, dedupe_run_create_tx, dedupe_run_list_tx,
+    evidence_snapshot_create_tx, evidence_snapshot_get_tx, evidence_snapshot_list_tx,
+    evidence_snapshot_manifest_tx, export_bundle_hash, export_create_tx, export_verify_tx,
     import_batch_create_tx, import_batch_get_tx, import_list_tx, import_records_tx,
-    quarantine_list_tx, screening_queue_tx,
+    quarantine_list_tx, screen_stages_tx, screening_queue_tx,
+};
+use conveyor_store::research_dedupe::{
+    NewDedupeCluster, NewDedupeClusters, NewDedupeMember, cluster_propose_tx,
+};
+use conveyor_store::research_evidence::{NewResearchEvidence, evidence_capture_tx};
+use conveyor_store::research_observation::{
+    NewResearchObservation, apply_observation_accept_tx, observation_propose_tx,
 };
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -73,6 +91,18 @@ async fn seed_protocol_version(
     user: Uuid,
     key: &str,
 ) -> Uuid {
+    let definition = json!({"question": "Does the intervention work?", "outcomes": ["primary"]});
+    seed_protocol_version_with_definition(db, tenant, project, user, key, &definition).await
+}
+
+async fn seed_protocol_version_with_definition(
+    db: &support::TestDb,
+    tenant: Uuid,
+    project: Uuid,
+    user: Uuid,
+    key: &str,
+    definition: &Value,
+) -> Uuid {
     let protocol_id: Uuid = sqlx::query_scalar(
         "INSERT INTO research_protocol (tenant_id, key, title, project_id)
          VALUES ($1, $2, 'Research protocol', $3)
@@ -84,8 +114,7 @@ async fn seed_protocol_version(
     .fetch_one(&db.super_pool)
     .await
     .expect("seed protocol");
-    let definition = json!({"question": "Does the intervention work?", "outcomes": ["primary"]});
-    let hash = content_hash(&definition);
+    let hash = content_hash(definition);
     let approval_id: Uuid = sqlx::query_scalar(
         "INSERT INTO approval (tenant_id, gate, kind, status)
          VALUES ($1, 'research.protocol.lock', 'gate', 'approved')
@@ -104,13 +133,28 @@ async fn seed_protocol_version(
     )
     .bind(tenant)
     .bind(protocol_id)
-    .bind(&definition)
+    .bind(definition)
     .bind(&hash)
     .bind(user)
     .bind(approval_id)
     .fetch_one(&db.super_pool)
     .await
     .expect("seed protocol version")
+}
+
+/// A pending approval row on one gate, seeded as the superuser (no requester, so a human may
+/// decide it without the sole-holder waiver).
+async fn seed_pending_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, $2, 'gate', 'pending')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(gate)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed approval")
 }
 
 async fn seed_source(db: &support::TestDb, tenant: Uuid, title: &str) -> Uuid {
@@ -705,4 +749,474 @@ async fn an_export_bundle_pins_a_published_output_and_reports_drift() {
         .expect("scope other");
     let hidden = export_verify_tx(&mut other_tx, other_tenant, export.id).await;
     assert!(matches!(hidden, Err(ResearchCompatStoreError::NotFound(_))));
+}
+
+/// R12.3 — the screening stage projection follows the protocol's declared stages and reviewer
+/// requirement and counts its assignment/decision rows; an unknown protocol version is refused.
+#[tokio::test]
+async fn screen_stages_projects_declared_stages_and_pending_counts() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-compat-stages").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    member(&db, seeded.tenant, seeded.other_user).await;
+    let tenant = tenant_of(&seeded);
+    let user1 = seeded.user;
+    let user2 = seeded.other_user;
+
+    let definition = json!({
+        "question": "Does the intervention work?",
+        "screening": {
+            "stages": ["title_abstract", "full_text"],
+            "reviewers_required": 2
+        }
+    });
+    let version_id = seed_protocol_version_with_definition(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        user1,
+        "compat-stages",
+        &definition,
+    )
+    .await;
+    let source_id = seed_source(&db, seeded.tenant, "Trial record").await;
+    let seat1 = seed_seat(&db, seeded.tenant, "Reviewer 1", Some(user1), None).await;
+    let seat2 = seed_seat(&db, seeded.tenant, "Reviewer 2", Some(user2), Some(seat1)).await;
+
+    let _undecided = seed_assignment(
+        &db,
+        seeded.tenant,
+        version_id,
+        source_id,
+        "title_abstract",
+        seat1,
+    )
+    .await;
+    let decided_title = seed_assignment(
+        &db,
+        seeded.tenant,
+        version_id,
+        source_id,
+        "title_abstract",
+        seat2,
+    )
+    .await;
+    let decided_full = seed_assignment(
+        &db,
+        seeded.tenant,
+        version_id,
+        source_id,
+        "full_text",
+        seat1,
+    )
+    .await;
+    seed_decision(
+        &db,
+        seeded.tenant,
+        decided_title,
+        version_id,
+        source_id,
+        "title_abstract",
+        seat2,
+        "include",
+        user2,
+    )
+    .await;
+    seed_decision(
+        &db,
+        seeded.tenant,
+        decided_full,
+        version_id,
+        source_id,
+        "full_text",
+        seat1,
+        "include",
+        user1,
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let projection = screen_stages_tx(&mut tx, tenant, version_id)
+        .await
+        .expect("stage projection");
+    assert!(!projection.completed, "screening is not complete");
+    assert_eq!(projection.stages.len(), 2);
+    let title = &projection.stages[0];
+    assert_eq!(title.stage, "title_abstract");
+    assert_eq!(title.reviewers_required, 2);
+    assert_eq!(title.total, 2);
+    assert_eq!(title.decided, 1);
+    assert_eq!(title.pending, 1);
+    let full = &projection.stages[1];
+    assert_eq!(full.stage, "full_text");
+    assert_eq!(full.reviewers_required, 2);
+    assert_eq!(full.total, 1);
+    assert_eq!(full.decided, 1);
+    assert_eq!(full.pending, 0);
+
+    let missing = screen_stages_tx(&mut tx, tenant, Uuid::now_v7()).await;
+    assert!(matches!(
+        missing,
+        Err(ResearchCompatStoreError::NotFound(_))
+    ));
+    let _ = tx.rollback().await;
+}
+
+/// R12.3 — an evidence snapshot pins the accepted observation, claim and evidence spine by
+/// content hash, reads back through get/list, is append-only and is tenant-isolated.
+#[tokio::test]
+async fn an_evidence_snapshot_pins_the_accepted_spine_and_is_append_only_and_tenant_isolated() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-compat-snapshot").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+
+    let version_id =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, user, "compat-snapshot").await;
+    let source_id = seed_source(&db, seeded.tenant, "Trial record").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let evidence = evidence_capture_tx(
+        &mut tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: Some(source_id),
+            document_id: None,
+            source_id: None,
+            passage_id: None,
+            locator: "p. 12".to_owned(),
+            selector: json!({"page": 12}),
+            quote: "The intervention reduced systolic blood pressure.".to_owned(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(user),
+        },
+    )
+    .await
+    .expect("capture the evidence");
+
+    let observation = observation_propose_tx(
+        &mut tx,
+        tenant,
+        &NewResearchObservation {
+            protocol_version_id: Some(version_id),
+            evidence_id: evidence.id,
+            subject: "intervention:telemonitoring".to_owned(),
+            field: "mean_sbp_change_mmhg".to_owned(),
+            value: json!(-5.2),
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: Some(user),
+            proposed_by_kind: "agent".to_owned(),
+        },
+    )
+    .await
+    .expect("propose the observation");
+    let observation_approval =
+        seed_pending_approval(&db, seeded.tenant, "research.observation.accept").await;
+    record_decision_tx(
+        &mut tx,
+        tenant,
+        observation_approval,
+        &Decision::approve(user),
+        false,
+    )
+    .await
+    .expect("approve the observation");
+    let observation = apply_observation_accept_tx(
+        &mut tx,
+        tenant,
+        observation.id,
+        observation_approval,
+        Some(user),
+    )
+    .await
+    .expect("accept the observation");
+    assert_eq!(observation.state, "accepted");
+
+    let claim = claim_propose_tx(
+        &mut tx,
+        tenant,
+        &NewResearchClaim {
+            protocol_version_id: Some(version_id),
+            kind: "finding".to_owned(),
+            statement: "Telemonitoring lowers systolic blood pressure.".to_owned(),
+            assertion_basis: "evidence".to_owned(),
+            basis_text: String::new(),
+            interpretation_state: None,
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: Some(user),
+            proposed_by_kind: "agent".to_owned(),
+        },
+    )
+    .await
+    .expect("propose the claim");
+    claim_link_evidence_tx(
+        &mut tx,
+        tenant,
+        &NewClaimEvidenceLink {
+            claim_id: claim.id,
+            evidence_id: evidence.id,
+            relation: "supports".to_owned(),
+            note: "primary outcome".to_owned(),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("link the evidence");
+    let claim_approval = seed_pending_approval(&db, seeded.tenant, "research.claim.accept").await;
+    record_decision_tx(
+        &mut tx,
+        tenant,
+        claim_approval,
+        &Decision::approve(user),
+        false,
+    )
+    .await
+    .expect("approve the claim");
+    let claim = apply_claim_accept_tx(&mut tx, tenant, claim.id, claim_approval, Some(user))
+        .await
+        .expect("accept the claim");
+    assert_eq!(claim.state, "accepted");
+
+    let (manifest, member_count) =
+        evidence_snapshot_manifest_tx(&mut tx, tenant, version_id, Some("submission"))
+            .await
+            .expect("manifest");
+    assert_eq!(
+        member_count, 3,
+        "one observation, one claim, one evidence row"
+    );
+    assert_eq!(manifest["schema"], json!(EVIDENCE_SNAPSHOT_SCHEMA));
+    assert_eq!(manifest["protocol_version_id"], json!(version_id));
+    assert_eq!(manifest["intended_use"], "submission");
+    let observations = manifest["observations"].as_array().expect("observations");
+    assert_eq!(observations.len(), 1);
+    assert_eq!(observations[0]["id"], json!(observation.id));
+    assert_eq!(
+        observations[0]["content_hash"],
+        json!(observation.content_hash)
+    );
+    let claims = manifest["claims"].as_array().expect("claims");
+    assert_eq!(claims.len(), 1);
+    assert_eq!(claims[0]["id"], json!(claim.id));
+    assert_eq!(claims[0]["content_hash"], json!(claim.content_hash));
+    let evidence_rows = manifest["evidence"].as_array().expect("evidence");
+    assert_eq!(evidence_rows.len(), 1);
+    assert_eq!(evidence_rows[0]["id"], json!(evidence.id));
+    assert_eq!(
+        evidence_rows[0]["content_hash"],
+        json!(evidence.content_hash)
+    );
+
+    let snapshot = evidence_snapshot_create_tx(
+        &mut tx,
+        tenant,
+        version_id,
+        Some("submission"),
+        "user",
+        Some(user),
+    )
+    .await
+    .expect("create the snapshot");
+    assert_eq!(snapshot.protocol_version_id, version_id);
+    assert_eq!(snapshot.manifest, manifest);
+    assert_eq!(snapshot.content_hash, content_hash(&snapshot.manifest));
+    assert_eq!(snapshot.member_count, 3);
+    assert_eq!(snapshot.created_by_kind, "user");
+    assert_eq!(snapshot.created_by, Some(user));
+
+    let read = evidence_snapshot_get_tx(&mut tx, tenant, snapshot.id)
+        .await
+        .expect("read the snapshot");
+    assert_eq!(read.id, snapshot.id);
+    assert_eq!(read.content_hash, snapshot.content_hash);
+    assert_eq!(read.member_count, 3);
+    let listed = evidence_snapshot_list_tx(&mut tx, tenant, version_id, 50)
+        .await
+        .expect("list snapshots");
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].id, snapshot.id);
+    assert_eq!(listed[0].content_hash, snapshot.content_hash);
+    tx.commit().await.expect("commit");
+
+    // Append-only: the runtime role cannot UPDATE or DELETE a snapshot. A refused statement
+    // aborts its transaction, so each probe runs in its own transaction.
+    let mut update_tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let update = sqlx::query(
+        "UPDATE research_evidence_snapshot SET member_count = 0 WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(snapshot.id)
+    .execute(&mut *update_tx)
+    .await;
+    assert!(
+        update.is_err(),
+        "an evidence snapshot is append-only: UPDATE refused"
+    );
+    drop(update_tx);
+    let mut delete_tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let delete =
+        sqlx::query("DELETE FROM research_evidence_snapshot WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant)
+            .bind(snapshot.id)
+            .execute(&mut *delete_tx)
+            .await;
+    assert!(
+        delete.is_err(),
+        "an evidence snapshot is append-only: DELETE refused"
+    );
+    drop(delete_tx);
+
+    // RLS: another tenant cannot read the snapshot through get or list, and sees no rows.
+    let other = support::seed_tenant(&db.super_pool, "research-compat-snapshot-other").await;
+    let other_tenant = tenant_of(&other);
+    let mut other_tx = begin_scoped(&db.runtime, other_tenant)
+        .await
+        .expect("scope other");
+    let hidden = evidence_snapshot_get_tx(&mut other_tx, other_tenant, snapshot.id).await;
+    assert!(matches!(hidden, Err(ResearchCompatStoreError::NotFound(_))));
+    let hidden_list = evidence_snapshot_list_tx(&mut other_tx, other_tenant, version_id, 50)
+        .await
+        .expect("list other tenant");
+    assert!(hidden_list.is_empty(), "another tenant lists no snapshots");
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM research_evidence_snapshot")
+        .fetch_one(&mut *other_tx)
+        .await
+        .expect("count other tenant snapshots");
+    assert_eq!(count, 0);
+    let _ = other_tx.rollback().await;
+}
+
+/// R12.3 — a dedupe run validates its protocol version and object config, pins the config hash,
+/// derives candidate/cluster counts from the protocol version and lists newest first.
+#[tokio::test]
+async fn dedupe_runs_validate_hash_count_and_list_newest_first() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-compat-dedupe").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+
+    let version_id =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, user, "compat-dedupe").await;
+    let s1 = seed_source(&db, seeded.tenant, "Paper one").await;
+    let s2 = seed_source(&db, seeded.tenant, "Paper one (preprint)").await;
+    let s3 = seed_source(&db, seeded.tenant, "Paper three").await;
+    let s4 = seed_source(&db, seeded.tenant, "Paper four").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let unknown_version = dedupe_run_create_tx(
+        &mut tx,
+        tenant,
+        Uuid::now_v7(),
+        &json!({"threshold": 0.9}),
+        "user",
+        Some(user),
+    )
+    .await;
+    assert!(matches!(
+        unknown_version,
+        Err(ResearchCompatStoreError::NotFound(_))
+    ));
+    let non_object = dedupe_run_create_tx(
+        &mut tx,
+        tenant,
+        version_id,
+        &json!(["not", "an", "object"]),
+        "user",
+        Some(user),
+    )
+    .await;
+    assert!(matches!(
+        non_object,
+        Err(ResearchCompatStoreError::Invalid(_))
+    ));
+
+    let clusters = cluster_propose_tx(
+        &mut tx,
+        tenant,
+        &NewDedupeClusters {
+            protocol_version_id: version_id,
+            clusters: vec![
+                NewDedupeCluster {
+                    cluster_key: "doi-1".to_owned(),
+                    members: vec![
+                        NewDedupeMember {
+                            source_id: s1,
+                            score: Some(0.96),
+                            matched_on: "doi".to_owned(),
+                        },
+                        NewDedupeMember {
+                            source_id: s2,
+                            score: Some(0.91),
+                            matched_on: "title".to_owned(),
+                        },
+                    ],
+                },
+                NewDedupeCluster {
+                    cluster_key: "doi-2".to_owned(),
+                    members: vec![
+                        NewDedupeMember {
+                            source_id: s3,
+                            score: None,
+                            matched_on: String::new(),
+                        },
+                        NewDedupeMember {
+                            source_id: s4,
+                            score: None,
+                            matched_on: String::new(),
+                        },
+                    ],
+                },
+            ],
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("propose the clusters");
+    assert_eq!(clusters.len(), 2);
+
+    let config = json!({"threshold": 0.9, "fields": ["title", "doi"]});
+    let first_run = dedupe_run_create_tx(&mut tx, tenant, version_id, &config, "user", Some(user))
+        .await
+        .expect("create the first run");
+    assert_eq!(first_run.config, config);
+    assert_eq!(first_run.config_hash, content_hash(&config));
+    assert_eq!(first_run.candidate_count, 4);
+    assert_eq!(first_run.cluster_count, 2);
+    assert_eq!(first_run.created_by_kind, "user");
+    assert_eq!(first_run.created_by, Some(user));
+    tx.commit().await.expect("commit the first run");
+
+    // A later transaction gets a distinct `now()`, so the newest-first order is deterministic.
+    sqlx::query("SELECT pg_sleep(0.005)")
+        .execute(&db.super_pool)
+        .await
+        .expect("wait for the next transaction start");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let second_config = json!({"threshold": 0.8});
+    let second_run = dedupe_run_create_tx(
+        &mut tx,
+        tenant,
+        version_id,
+        &second_config,
+        "agent",
+        Some(user),
+    )
+    .await
+    .expect("create the second run");
+    assert_eq!(second_run.config_hash, content_hash(&second_config));
+    assert_eq!(second_run.created_by_kind, "agent");
+
+    let runs = dedupe_run_list_tx(&mut tx, tenant, version_id, 50)
+        .await
+        .expect("list dedupe runs");
+    assert_eq!(runs.len(), 2);
+    assert_eq!(runs[0].id, second_run.id, "newest run first");
+    assert_eq!(runs[1].id, first_run.id);
+    let _ = tx.commit().await;
 }

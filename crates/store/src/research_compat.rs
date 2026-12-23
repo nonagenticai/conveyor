@@ -1010,3 +1010,468 @@ pub async fn export_verify_tx(
         output_status: Some(row.status),
     })
 }
+
+// ── R12: screening stages, evidence snapshot, dedupe run (0249) ─────────────────────────
+
+/// The evidence snapshot manifest schema recorded by [`evidence_snapshot_manifest_tx`].
+pub const EVIDENCE_SNAPSHOT_SCHEMA: &str = "conveyor.research.evidence_snapshot/1";
+
+/// One screening stage of a protocol version with its reviewer requirement and counts.
+#[derive(Clone, Debug)]
+pub struct ScreenStageRow {
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The number of blinded reviewer seats the protocol version requires per source.
+    pub reviewers_required: i64,
+    /// Assignments in the stage.
+    pub total: i64,
+    /// Assignments with a current decision.
+    pub decided: i64,
+    /// Assignments without a current decision.
+    pub pending: i64,
+}
+
+/// The stage resource of one protocol version.
+#[derive(Clone, Debug)]
+pub struct ScreenStagesProjection {
+    /// The stages, in the protocol's declared order (title_abstract before full_text).
+    pub stages: Vec<ScreenStageRow>,
+    /// Whether the screening of the protocol version is complete.
+    pub completed: bool,
+}
+
+/// Project the screening stages of one protocol version: the stage keys the version's
+/// `screening` block declares (or the closed `title_abstract | full_text` fallback), the
+/// `reviewers_required` the flow uses (default 2), and per-stage total/decided/pending counts
+/// derived from the assignment and decision rows.
+pub async fn screen_stages_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+) -> Result<ScreenStagesProjection, ResearchCompatStoreError> {
+    let definition: Option<Value> = sqlx::query_scalar(
+        "SELECT definition FROM research_protocol_version WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(definition) = definition else {
+        return Err(ResearchCompatStoreError::NotFound(
+            "research protocol version",
+        ));
+    };
+    let screening = definition.get("screening");
+    let reviewers_required = screening
+        .and_then(|screening| screening.get("reviewers_required"))
+        .and_then(Value::as_i64)
+        .filter(|count| *count >= 1)
+        .unwrap_or(2);
+    let mut declared: Vec<String> = screening
+        .and_then(|screening| screening.get("stages"))
+        .and_then(Value::as_array)
+        .map(|rows| {
+            rows.iter()
+                .filter_map(Value::as_str)
+                .filter(|stage| matches!(*stage, "title_abstract" | "full_text"))
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    if declared.is_empty() {
+        declared = vec!["title_abstract".to_owned(), "full_text".to_owned()];
+    }
+
+    let completed = match result_get_tx(&mut *conn, tenant, protocol_version_id).await {
+        Ok(Some(_)) => true,
+        Ok(None) | Err(ResearchScreeningStoreError::NotFound(_)) => false,
+        Err(ResearchScreeningStoreError::Database(error)) => {
+            return Err(ResearchCompatStoreError::Database(error));
+        }
+        Err(_) => {
+            return Err(ResearchCompatStoreError::Invalid(
+                "the screening result could not be read",
+            ));
+        }
+    };
+
+    let counts: Vec<(String, i64, i64)> = sqlx::query_as(
+        "SELECT a.stage, count(*), \
+                count(*) FILTER (WHERE EXISTS ( \
+                    SELECT 1 FROM research_screening_decision d \
+                     WHERE d.tenant_id = a.tenant_id AND d.assignment_id = a.id \
+                       AND NOT EXISTS ( \
+                           SELECT 1 FROM research_screening_decision s \
+                            WHERE s.tenant_id = d.tenant_id \
+                              AND s.supersedes_decision_id = d.id))) \
+           FROM research_screening_assignment a \
+          WHERE a.tenant_id = $1 AND a.protocol_version_id = $2 \
+          GROUP BY a.stage",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let mut stages: Vec<ScreenStageRow> = Vec::with_capacity(declared.len());
+    for stage in &declared {
+        let (total, decided) = counts
+            .iter()
+            .find(|(row_stage, _, _)| row_stage == stage)
+            .map(|(_, total, decided)| (*total, *decided))
+            .unwrap_or((0, 0));
+        stages.push(ScreenStageRow {
+            stage: stage.clone(),
+            reviewers_required,
+            total,
+            decided,
+            pending: total - decided,
+        });
+    }
+    let mut extra: Vec<String> = counts
+        .iter()
+        .map(|(stage, _, _)| stage.clone())
+        .filter(|stage| !declared.contains(stage))
+        .collect();
+    extra.sort();
+    for stage in extra {
+        let (total, decided) = counts
+            .iter()
+            .find(|(row_stage, _, _)| row_stage == &stage)
+            .map(|(_, total, decided)| (*total, *decided))
+            .unwrap_or((0, 0));
+        stages.push(ScreenStageRow {
+            stage,
+            reviewers_required,
+            total,
+            decided,
+            pending: total - decided,
+        });
+    }
+    Ok(ScreenStagesProjection { stages, completed })
+}
+
+/// One `research_evidence_snapshot` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchEvidenceSnapshotRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version whose accepted evidence spine the snapshot pins.
+    pub protocol_version_id: Uuid,
+    /// The canonical snapshot manifest.
+    pub manifest: Value,
+    /// SHA-256 of the canonical manifest.
+    pub content_hash: String,
+    /// Members pinned (observations + claims + evidence rows).
+    pub member_count: i32,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+const SNAPSHOT_COLUMNS: &str = "id, protocol_version_id, manifest, content_hash, member_count, \
+                                created_by_kind, created_by, created_at";
+
+/// Assemble the canonical snapshot manifest over one protocol version's accepted evidence spine.
+///
+/// The manifest pins every accepted observation, every accepted claim and every evidence row
+/// those rows rest on, ordered by id, with their content hashes; it returns the manifest and
+/// its member count.
+pub async fn evidence_snapshot_manifest_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+    intended_use: Option<&str>,
+) -> Result<(Value, i64), ResearchCompatStoreError> {
+    let exists: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM research_protocol_version WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if exists.is_none() {
+        return Err(ResearchCompatStoreError::NotFound(
+            "research protocol version",
+        ));
+    }
+    let observations: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, content_hash FROM research_observation \
+          WHERE tenant_id = $1 AND protocol_version_id = $2 AND state = 'accepted' \
+          ORDER BY id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let claims: Vec<(Uuid, String, String, Option<String>)> = sqlx::query_as(
+        "SELECT id, kind, content_hash, interpretation_state FROM research_claim \
+          WHERE tenant_id = $1 AND protocol_version_id = $2 AND state = 'accepted' \
+          ORDER BY id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let evidence: Vec<(Uuid, String, Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT DISTINCT e.id, e.content_hash, e.research_source_id, e.document_id \
+           FROM research_evidence e \
+          WHERE e.tenant_id = $1 \
+            AND (EXISTS ( \
+                    SELECT 1 FROM research_observation o \
+                     WHERE o.tenant_id = e.tenant_id AND o.evidence_id = e.id \
+                       AND o.protocol_version_id = $2 AND o.state = 'accepted') \
+              OR EXISTS ( \
+                    SELECT 1 FROM research_claim_evidence ce \
+                      JOIN research_claim c \
+                        ON c.tenant_id = ce.tenant_id AND c.id = ce.research_claim_id \
+                     WHERE ce.tenant_id = e.tenant_id AND ce.research_evidence_id = e.id \
+                       AND c.protocol_version_id = $2 AND c.state = 'accepted')) \
+          ORDER BY e.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let observation_rows: Vec<Value> = observations
+        .iter()
+        .map(|(id, hash)| json!({"id": id, "content_hash": hash}))
+        .collect();
+    let claim_rows: Vec<Value> = claims
+        .iter()
+        .map(|(id, kind, hash, interpretation_state)| {
+            json!({
+                "id": id,
+                "kind": kind,
+                "content_hash": hash,
+                "interpretation_state": interpretation_state
+            })
+        })
+        .collect();
+    let evidence_rows: Vec<Value> = evidence
+        .iter()
+        .map(|(id, hash, source, document)| {
+            json!({
+                "id": id,
+                "content_hash": hash,
+                "research_source_id": source,
+                "document_id": document
+            })
+        })
+        .collect();
+    let member_count = (observation_rows.len() + claim_rows.len() + evidence_rows.len()) as i64;
+    let manifest = json!({
+        "schema": EVIDENCE_SNAPSHOT_SCHEMA,
+        "protocol_version_id": protocol_version_id,
+        "intended_use": intended_use.unwrap_or(""),
+        "observations": observation_rows,
+        "claims": claim_rows,
+        "evidence": evidence_rows
+    });
+    Ok((manifest, member_count))
+}
+
+/// Create one immutable evidence snapshot of a protocol version's accepted evidence spine.
+///
+/// Append-only: every call records a new snapshot row pinned by its manifest content hash.
+pub async fn evidence_snapshot_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+    intended_use: Option<&str>,
+    created_by_kind: &str,
+    created_by: Option<Uuid>,
+) -> Result<ResearchEvidenceSnapshotRow, ResearchCompatStoreError> {
+    if !matches!(created_by_kind, "user" | "agent" | "service") {
+        return Err(ResearchCompatStoreError::Invalid(
+            "created_by_kind is user, agent or service",
+        ));
+    }
+    let (manifest, member_count) =
+        evidence_snapshot_manifest_tx(&mut *conn, tenant, protocol_version_id, intended_use)
+            .await?;
+    let snapshot_hash = content_hash(&manifest);
+    let sql = format!(
+        "INSERT INTO research_evidence_snapshot \
+             (tenant_id, protocol_version_id, manifest, content_hash, member_count, \
+              created_by_kind, created_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7) \
+         RETURNING {SNAPSHOT_COLUMNS}"
+    );
+    let row: ResearchEvidenceSnapshotRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(protocol_version_id)
+        .bind(&manifest)
+        .bind(&snapshot_hash)
+        .bind(member_count as i32)
+        .bind(created_by_kind)
+        .bind(created_by)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Read one evidence snapshot by id in the caller's tenant.
+pub async fn evidence_snapshot_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    snapshot_id: Uuid,
+) -> Result<ResearchEvidenceSnapshotRow, ResearchCompatStoreError> {
+    let sql = format!(
+        "SELECT {SNAPSHOT_COLUMNS} FROM research_evidence_snapshot \
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    let row: Option<ResearchEvidenceSnapshotRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(snapshot_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(ResearchCompatStoreError::NotFound(
+        "research evidence snapshot",
+    ))
+}
+
+/// List a protocol version's evidence snapshots, newest first.
+pub async fn evidence_snapshot_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+    limit: i64,
+) -> Result<Vec<ResearchEvidenceSnapshotRow>, ResearchCompatStoreError> {
+    let sql = format!(
+        "SELECT {SNAPSHOT_COLUMNS} FROM research_evidence_snapshot \
+          WHERE tenant_id = $1 AND protocol_version_id = $2 \
+          ORDER BY created_at DESC, id DESC LIMIT $3"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(protocol_version_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// One `research_dedupe_run` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchDedupeRunRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version the pass ran over.
+    pub protocol_version_id: Uuid,
+    /// The pass configuration.
+    pub config: Value,
+    /// SHA-256 of the canonical configuration.
+    pub config_hash: String,
+    /// Candidate sources in the pass's clusters.
+    pub candidate_count: i32,
+    /// Clusters of the protocol version at record time.
+    pub cluster_count: i32,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+const DEDUPE_RUN_COLUMNS: &str = "id, protocol_version_id, config, config_hash, candidate_count, \
+                                  cluster_count, created_by_kind, created_by, created_at";
+
+/// Record one dedupe pass over a protocol version.
+///
+/// The counts are derived from the rows: the candidate sources are the distinct
+/// `research_dedupe_member.research_source_id` values across the protocol version's clusters and
+/// the cluster count is the protocol version's cluster rows. Append-only: every call records a
+/// new run pinned by the configuration's content hash.
+pub async fn dedupe_run_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+    config: &Value,
+    created_by_kind: &str,
+    created_by: Option<Uuid>,
+) -> Result<ResearchDedupeRunRow, ResearchCompatStoreError> {
+    if !matches!(created_by_kind, "user" | "agent" | "service") {
+        return Err(ResearchCompatStoreError::Invalid(
+            "created_by_kind is user, agent or service",
+        ));
+    }
+    if !config.is_object() {
+        return Err(ResearchCompatStoreError::Invalid("config is a JSON object"));
+    }
+    let exists: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM research_protocol_version WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if exists.is_none() {
+        return Err(ResearchCompatStoreError::NotFound(
+            "research protocol version",
+        ));
+    }
+    let candidate_count: i64 = sqlx::query_scalar(
+        "SELECT count(DISTINCT m.research_source_id) \
+           FROM research_dedupe_member m \
+           JOIN research_dedupe_cluster c \
+             ON c.tenant_id = m.tenant_id AND c.id = m.cluster_id \
+          WHERE m.tenant_id = $1 AND c.protocol_version_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let cluster_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM research_dedupe_cluster \
+          WHERE tenant_id = $1 AND protocol_version_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let config_hash = content_hash(config);
+    let sql = format!(
+        "INSERT INTO research_dedupe_run \
+             (tenant_id, protocol_version_id, config, config_hash, candidate_count, \
+              cluster_count, created_by_kind, created_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
+         RETURNING {DEDUPE_RUN_COLUMNS}"
+    );
+    let row: ResearchDedupeRunRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(protocol_version_id)
+        .bind(config)
+        .bind(&config_hash)
+        .bind(candidate_count as i32)
+        .bind(cluster_count as i32)
+        .bind(created_by_kind)
+        .bind(created_by)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// List a protocol version's dedupe runs, newest first.
+pub async fn dedupe_run_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+    limit: i64,
+) -> Result<Vec<ResearchDedupeRunRow>, ResearchCompatStoreError> {
+    let sql = format!(
+        "SELECT {DEDUPE_RUN_COLUMNS} FROM research_dedupe_run \
+          WHERE tenant_id = $1 AND protocol_version_id = $2 \
+          ORDER BY created_at DESC, id DESC LIMIT $3"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(protocol_version_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
+}

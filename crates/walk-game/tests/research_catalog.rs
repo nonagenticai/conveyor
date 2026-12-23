@@ -1,5 +1,5 @@
 //! @verify=R10.1 — the research room's catalog (R10, conveyor#3423): the six research
-//! destinations parse, every one of the 77 `research.*` actions is named explicitly on a
+//! destinations parse, every one of the 84 `research.*` actions is named explicitly on a
 //! screen's reads or actions, and the room's destination rows match the census.
 
 use walk_game::destinations::screens;
@@ -13,7 +13,7 @@ const RESEARCH_PATHS: [&str; 6] = [
     "/research/outputs",
 ];
 
-const RESEARCH_ACTIONS: [&str; 77] = [
+const RESEARCH_ACTIONS: [&str; 84] = [
     "research.analysis_get",
     "research.analysis_run",
     "research.analysis_spec",
@@ -35,9 +35,14 @@ const RESEARCH_ACTIONS: [&str; 77] = [
     "research.dedupe_cluster",
     "research.dedupe_list",
     "research.dedupe_resolve",
+    "research.dedupe_run",
+    "research.dedupe_runs",
     "research.evidence_capture",
     "research.evidence_get",
     "research.evidence_list",
+    "research.evidence_snapshot",
+    "research.evidence_snapshot_get",
+    "research.evidence_snapshot_list",
     "research.export_verify",
     "research.extract_propose",
     "research.flow",
@@ -49,6 +54,7 @@ const RESEARCH_ACTIONS: [&str; 77] = [
     "research.mapping_propose",
     "research.media_search",
     "research.media_transcript",
+    "research.object_revise",
     "research.observation_accept",
     "research.observation_list",
     "research.observation_propose",
@@ -83,6 +89,7 @@ const RESEARCH_ACTIONS: [&str; 77] = [
     "research.screen_policy_set",
     "research.screen_queue",
     "research.screen_score",
+    "research.screen_stages",
     "research.screen_unblind",
     "research.search_strategy",
     "research.snapshot_verify",

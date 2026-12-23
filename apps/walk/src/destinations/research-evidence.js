@@ -7,6 +7,8 @@ import { buttons, call, firstText, problem, rowsOf, table, text } from "./resear
 
 const ACTIONS = [
   ["research.evidence_capture", "Capture evidence"],
+  ["research.evidence_snapshot", "Snapshot evidence spine"],
+  ["research.object_revise", "Revise object"],
   ["research.observation_propose", "Propose observation"],
   ["research.observation_accept", "Accept observation"],
   ["research.observation_reject", "Reject observation"],
@@ -68,6 +70,46 @@ export async function render(ctx) {
       );
       const firstClaim = claimRows[0];
       if (firstClaim && firstClaim.id) {
+        const protocolVersionId = firstClaim.protocol_version_id;
+        if (protocolVersionId) {
+          const snapshots = await call(ctx, "research.evidence_snapshot_list", {
+            protocol_version_id: protocolVersionId,
+          });
+          const snapshotRows = rowsOf(snapshots, "items");
+          body.append(
+            table(
+              "Evidence snapshots",
+              ["Snapshot", "Content hash", "Members", "Created"],
+              snapshotRows.map((row) => [
+                text(row, "id"),
+                text(row, "content_hash"),
+                text(row, "member_count"),
+                text(row, "created_at"),
+              ]),
+              "walk-research-evidence-snapshots",
+            ),
+          );
+          const firstSnapshot = snapshotRows[0];
+          if (firstSnapshot && firstSnapshot.id) {
+            const snapshot = await call(ctx, "research.evidence_snapshot_get", {
+              snapshot_id: firstSnapshot.id,
+            });
+            body.append(
+              table(
+                "Evidence snapshot",
+                ["Snapshot", "Content hash", "Members"],
+                [
+                  [
+                    text(snapshot, "id"),
+                    text(snapshot, "content_hash"),
+                    text(snapshot, "member_count"),
+                  ],
+                ],
+                "walk-research-evidence-snapshot-detail",
+              ),
+            );
+          }
+        }
         const trace = await call(ctx, "research.claim_trace", { claim_id: firstClaim.id });
         const traceClaim = trace?.claim ?? {};
         body.append(

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-22",
-    "git_sha": "9f38514dae2516c9ba2775143f66f22aeb95dd2f",
+    "date": "2026-12-23",
+    "git_sha": "6f22739575eaa835b70c64bbcb11ed07d3ae1a62",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 88,
-    "actions": 1271,
-    "attrs": 1155,
+    "actions": 1278,
+    "attrs": 1162,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "cb43e99e177437ec20875963cdffa751b6d61e10fb9b319fb48322d4f405aa7b",
-    "actions_sha256": "dfe7d5b8c49fb7d958d68613f75ee7b7af5c97e8dab6c335a6f1c8f002115288",
-    "actions_json_sha256": "3a17d318390381859aa20de4f934c14860a536a3f067057a45fdb147a212318f",
+    "actions_sha256": "7a4bd3ff65de6f551ff7e8ab75f1299f52b8381a1b0e2812fdfa9f26504efeab",
+    "actions_json_sha256": "52993cb920185044caeab9cc9ffdc3850d2965397d03caa5d6be863b4c70d089",
     "scope_map_entries": 86
   },
   "routes": [
@@ -15261,6 +15261,36 @@
       "status": "absent"
     },
     {
+      "name": "research.dedupe_run",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.dedupe_runs",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "research.evidence_capture",
       "source": "attr",
       "kind": "internal",
@@ -15292,6 +15322,51 @@
     },
     {
       "name": "research.evidence_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.evidence_snapshot",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.evidence_snapshot_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.evidence_snapshot_list",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -15466,6 +15541,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.object_revise",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -15976,6 +16066,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.screen_stages",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -17586,7 +17691,9 @@
       "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
-        "documents:write"
+        "documents:write",
+        "research:read",
+        "research:write"
       ],
       "metadata_complete": true,
       "status": "absent"

@@ -9553,3 +9553,515 @@ async fn research_export_verify(
         output_status: outcome.output_status,
     })
 }
+
+// ── R12: evidence-review compat gaps (0249) — stages, snapshots, dedupe runs, object revise ─
+
+/// `research.screen_stages` input — the screening stage resource of one protocol version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenStagesIn {
+    /// The protocol version whose stages are read.
+    pub protocol_version_id: Uuid,
+}
+
+/// One screening stage of a protocol version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenStageOut {
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// Blinded reviewer seats required per source.
+    pub reviewers_required: i64,
+    /// Assignments in the stage.
+    pub total: i64,
+    /// Assignments with a current decision.
+    pub decided: i64,
+    /// Assignments without a current decision.
+    pub pending: i64,
+}
+
+/// `research.screen_stages` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenStagesOut {
+    /// The stages, in the protocol's declared order.
+    pub stages: Vec<ScreenStageOut>,
+    /// Number of stages.
+    pub count: i64,
+    /// Whether the screening of the protocol version is complete.
+    pub completed: bool,
+}
+
+/// Read the screening stage resource of one protocol version: stage keys, reviewers required and
+/// per-stage total/decided/pending counts.
+#[crate::action(
+    name = "research.screen_stages",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_stages(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenStagesIn,
+) -> Result<ScreenStagesOut, ActionError> {
+    let action = "research.screen_stages";
+    let projection =
+        store::research_compat::screen_stages_tx(&mut *tx, ctx.tenant, input.protocol_version_id)
+            .await
+            .map_err(|error| compat_error(error, action))?;
+    let stages: Vec<ScreenStageOut> = projection
+        .stages
+        .iter()
+        .map(|row| ScreenStageOut {
+            stage: row.stage.clone(),
+            reviewers_required: row.reviewers_required,
+            total: row.total,
+            decided: row.decided,
+            pending: row.pending,
+        })
+        .collect();
+    Ok(ScreenStagesOut {
+        count: stages.len() as i64,
+        stages,
+        completed: projection.completed,
+    })
+}
+
+/// `research.evidence_snapshot` input — pin the accepted evidence spine of one protocol version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceSnapshotCreateIn {
+    /// The protocol version whose accepted evidence spine is pinned.
+    pub protocol_version_id: Uuid,
+    /// What the snapshot is for (recorded verbatim in the manifest; default empty).
+    #[serde(default)]
+    pub intended_use: Option<String>,
+}
+
+/// One `research_evidence_snapshot` row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct EvidenceSnapshotOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version whose accepted evidence spine the snapshot pins.
+    pub protocol_version_id: Uuid,
+    /// The canonical snapshot manifest.
+    pub manifest: Value,
+    /// SHA-256 of the canonical manifest.
+    pub content_hash: String,
+    /// Members pinned (observations + claims + evidence rows).
+    pub member_count: i32,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.evidence_snapshot_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceSnapshotGetIn {
+    /// The snapshot to read.
+    pub snapshot_id: Uuid,
+}
+
+/// `research.evidence_snapshot_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceSnapshotListIn {
+    /// The protocol version whose snapshots are listed.
+    pub protocol_version_id: Uuid,
+    /// Page size (1..=200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.evidence_snapshot_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct EvidenceSnapshotListOut {
+    /// The snapshots, newest first.
+    pub items: Vec<EvidenceSnapshotOut>,
+}
+
+fn evidence_snapshot_view(
+    row: &store::research_compat::ResearchEvidenceSnapshotRow,
+) -> EvidenceSnapshotOut {
+    EvidenceSnapshotOut {
+        id: row.id,
+        protocol_version_id: row.protocol_version_id,
+        manifest: row.manifest.clone(),
+        content_hash: row.content_hash.clone(),
+        member_count: row.member_count,
+        created_by_kind: row.created_by_kind.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+/// Create one immutable evidence snapshot of a protocol version's accepted evidence spine.
+#[crate::action(
+    name = "research.evidence_snapshot",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_evidence_snapshot(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: EvidenceSnapshotCreateIn,
+) -> Result<HandlerOutput<EvidenceSnapshotOut>, ActionError> {
+    let action = "research.evidence_snapshot";
+    let row = store::research_compat::evidence_snapshot_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        input.intended_use.as_deref(),
+        &proposed_kind(&ctx.actor_kind),
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| compat_error(error, action))?;
+    Ok(HandlerOutput::created(evidence_snapshot_view(&row)))
+}
+
+/// Read one evidence snapshot by id.
+#[crate::action(
+    name = "research.evidence_snapshot_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_evidence_snapshot_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: EvidenceSnapshotGetIn,
+) -> Result<EvidenceSnapshotOut, ActionError> {
+    let action = "research.evidence_snapshot_get";
+    let row =
+        store::research_compat::evidence_snapshot_get_tx(&mut *tx, ctx.tenant, input.snapshot_id)
+            .await
+            .map_err(|error| compat_error(error, action))?;
+    Ok(evidence_snapshot_view(&row))
+}
+
+/// List a protocol version's evidence snapshots, newest first.
+#[crate::action(
+    name = "research.evidence_snapshot_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_evidence_snapshot_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: EvidenceSnapshotListIn,
+) -> Result<EvidenceSnapshotListOut, ActionError> {
+    let action = "research.evidence_snapshot_list";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows = store::research_compat::evidence_snapshot_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        limit,
+    )
+    .await
+    .map_err(|error| compat_error(error, action))?;
+    Ok(EvidenceSnapshotListOut {
+        items: rows.iter().map(evidence_snapshot_view).collect(),
+    })
+}
+
+/// `research.dedupe_run` input — record one dedupe pass over a protocol version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DedupeRunIn {
+    /// The protocol version the pass ran over.
+    pub protocol_version_id: Uuid,
+    /// The pass configuration (a JSON object; hashed into `config_hash`).
+    pub config: Value,
+}
+
+/// One `research_dedupe_run` row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DedupeRunOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version the pass ran over.
+    pub protocol_version_id: Uuid,
+    /// The pass configuration.
+    pub config: Value,
+    /// SHA-256 of the canonical configuration.
+    pub config_hash: String,
+    /// Candidate sources in the pass's clusters.
+    pub candidate_count: i32,
+    /// Clusters of the protocol version at record time.
+    pub cluster_count: i32,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.dedupe_runs` input — list the dedupe runs of one protocol version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DedupeRunsIn {
+    /// The protocol version whose runs are listed.
+    pub protocol_version_id: Uuid,
+    /// Page size (1..=200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.dedupe_runs` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DedupeRunsOut {
+    /// The runs, newest first.
+    pub items: Vec<DedupeRunOut>,
+}
+
+fn dedupe_run_view(row: &store::research_compat::ResearchDedupeRunRow) -> DedupeRunOut {
+    DedupeRunOut {
+        id: row.id,
+        protocol_version_id: row.protocol_version_id,
+        config: row.config.clone(),
+        config_hash: row.config_hash.clone(),
+        candidate_count: row.candidate_count,
+        cluster_count: row.cluster_count,
+        created_by_kind: row.created_by_kind.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+/// Record one dedupe pass over a protocol version: the configuration, its hash and the
+/// candidate/cluster counts the clusters hold.
+#[crate::action(
+    name = "research.dedupe_run",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_dedupe_run(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DedupeRunIn,
+) -> Result<HandlerOutput<DedupeRunOut>, ActionError> {
+    let action = "research.dedupe_run";
+    if !input.config.is_object() {
+        return Err(invalid(
+            "config",
+            "invalid_value",
+            "config is a JSON object",
+        ));
+    }
+    let row = store::research_compat::dedupe_run_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        &input.config,
+        &proposed_kind(&ctx.actor_kind),
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| compat_error(error, action))?;
+    Ok(HandlerOutput::created(dedupe_run_view(&row)))
+}
+
+/// List a protocol version's dedupe runs, newest first.
+#[crate::action(
+    name = "research.dedupe_runs",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_dedupe_runs(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DedupeRunsIn,
+) -> Result<DedupeRunsOut, ActionError> {
+    let action = "research.dedupe_runs";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows = store::research_compat::dedupe_run_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        limit,
+    )
+    .await
+    .map_err(|error| compat_error(error, action))?;
+    Ok(DedupeRunsOut {
+        items: rows.iter().map(dedupe_run_view).collect(),
+    })
+}
+
+/// `research.object_revise` input — supersede one accepted observation or claim with an accepted
+/// successor through its human-only supersession gate.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObjectReviseIn {
+    /// The accepted observation or claim to revise (superseded by `successor_id`).
+    pub target_id: Uuid,
+    /// The accepted successor object (the new revision).
+    pub successor_id: Uuid,
+    /// Optional rationale recorded in the gate meta.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// Revise one research object: supersede an accepted observation or claim with an accepted
+/// successor. The target's kind is resolved from the id (observation first, then claim); the
+/// call opens that kind's human-only supersession gate and writes nothing until the gate is
+/// decided.
+#[crate::action(
+    name = "research.object_revise",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_object_revise(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObjectReviseIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.object_revise";
+    let reason = input.reason.unwrap_or_default().trim().to_owned();
+
+    // An observation target first; a NotFound falls through to the claim kind.
+    match store::research_observation::observation_get_tx(&mut *tx, ctx.tenant, input.target_id)
+        .await
+    {
+        Ok(old) => {
+            let (old, _successor) = store::research_observation::observation_supersede_check_tx(
+                &mut *tx,
+                ctx.tenant,
+                old.id,
+                input.successor_id,
+            )
+            .await
+            .map_err(|error| observation_error(error, action))?;
+            let target = format!("{OBSERVATION_TARGET_PREFIX}{}", old.id);
+            let project_id =
+                protocol_project_id_tx(&mut *tx, ctx.tenant, old.protocol_version_id, action)
+                    .await?;
+            let meta = json!({
+                "target": target,
+                "description": format!(
+                    "Supersede accepted research observation {} with {}",
+                    old.id, input.successor_id
+                ),
+                "object_kind": "observation",
+                "observation_id": old.id,
+                "successor_id": input.successor_id,
+                "reason": reason,
+            });
+            return open_research_gate_tx(
+                &mut *tx,
+                &ctx,
+                GATE_OBSERVATION_SUPERSEDE,
+                target,
+                project_id,
+                meta,
+                action,
+            )
+            .await;
+        }
+        Err(ResearchObservationStoreError::NotFound(_)) => {}
+        Err(error) => return Err(observation_error(error, action)),
+    }
+
+    let old = match store::research_claim::claim_get_tx(&mut *tx, ctx.tenant, input.target_id).await
+    {
+        Ok(row) => row,
+        Err(ResearchClaimStoreError::NotFound(_)) => {
+            return Err(ActionError::resource_not_found(
+                "such research observation or claim",
+            ));
+        }
+        Err(error) => return Err(claim_error(error, action)),
+    };
+    let (old, _successor) = store::research_claim::claim_supersede_check_tx(
+        &mut *tx,
+        ctx.tenant,
+        old.id,
+        input.successor_id,
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    let target = format!("{CLAIM_TARGET_PREFIX}{}", old.id);
+    let project_id =
+        protocol_project_id_tx(&mut *tx, ctx.tenant, old.protocol_version_id, action).await?;
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Supersede accepted research claim {} with {}",
+            old.id, input.successor_id
+        ),
+        "object_kind": "claim",
+        "claim_id": old.id,
+        "successor_id": input.successor_id,
+        "reason": reason,
+    });
+    open_research_gate_tx(
+        &mut *tx,
+        &ctx,
+        GATE_CLAIM_SUPERSEDE,
+        target,
+        project_id,
+        meta,
+        action,
+    )
+    .await
+}

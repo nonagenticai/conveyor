@@ -304,3 +304,16 @@ BEGIN
         REVOKE UPDATE, DELETE ON TABLE public.research_export FROM conveyor_runtime;
     END IF;
 END $$;
+
+-- R12 of the research capability (0249): an evidence snapshot and a dedupe run are append-only;
+-- the runtime role holds no UPDATE and no DELETE on either. Guarded by to_regclass for partial
+-- migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_evidence_snapshot') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_evidence_snapshot FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_dedupe_run') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_dedupe_run FROM conveyor_runtime;
+    END IF;
+END $$;
