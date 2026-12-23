@@ -16,7 +16,7 @@
 //! focus, …) drive the same browser element without a second dispatch path.
 //!
 //! The execution loop is live-time: frames are captured on the wall-clock cadence while the steps
-//! run, and each `mark` step records its chapter key with the wall-clock `at_seconds` offset. The
+//! run, and each `mark` step records its chapter key with the captured-frame `at_seconds` offset. The
 //! parser and execution loop live here (not in `record.rs`) so later slices can extend the same
 //! step engine (HTTP polls, variables, regex extraction, …).
 
@@ -1285,7 +1285,7 @@ pub async fn execute_scripted(
                 capture.tick(session, deadline).await?;
                 marks.push(Mark {
                     key: key.clone(),
-                    at_seconds: round_seconds(capture.elapsed_seconds()),
+                    at_seconds: round_seconds(capture.frame_seconds()),
                 });
             }
             StepAction::SetViewport { width, height } => {
@@ -1470,6 +1470,15 @@ impl Capture {
 
     fn elapsed_seconds(&self) -> f64 {
         self.started.elapsed().as_secs_f64()
+    }
+
+    /// The encoded video's timestamp for the next captured frame.
+    ///
+    /// Marks must name a position in the written MP4, which is frames/fps. On a slow runner the
+    /// wall clock outruns frame capture, so a wall-clock mark can fall past the end of the clip;
+    /// the frame count is what the composition trims against.
+    fn frame_seconds(&self) -> f64 {
+        self.next_index as f64 / f64::from(self.fps)
     }
 
     async fn tick(
@@ -1701,5 +1710,26 @@ fn key_info(key: &str) -> (String, i64, Option<String>) {
             };
             (other.to_string(), 0, text)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Capture;
+    use std::path::PathBuf;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_mark_points_at_the_captured_frame_time_not_the_wall_clock() {
+        let capture = Capture {
+            frames_dir: PathBuf::new(),
+            fps: 30,
+            started: Instant::now() - Duration::from_secs(30),
+            next_index: 90,
+            scroll: None,
+            scroll_y: 0.0,
+        };
+        assert_eq!(capture.frame_seconds(), 3.0);
+        assert!(capture.elapsed_seconds() >= 30.0);
     }
 }
