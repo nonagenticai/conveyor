@@ -581,11 +581,13 @@ fn view_metadata_comment_refuses_control_bytes_and_preserves_spaces() {
     );
 }
 
-/// The comment carrier encodes quotes, ampersands, newlines and delimiters so the document
-/// stays well-formed and the exact values survive export → import → export for both dialects.
+/// The comment carrier encodes quotes, ampersands and delimiters so the document stays
+/// well-formed and the exact values survive export → import → export for both dialects.
+/// Control bytes (`\n`, NUL) are percent-encoded too but refused on import, as the
+/// control-byte test proves; the round-trip values here carry none.
 #[test]
 fn view_metadata_comment_escaping_survives_the_round_trip_for_both_dialects() {
-    let viewpoint = "Capability \"Map\" & <view>\nsecond; line = x -- dash-";
+    let viewpoint = "Capability \"Map\" & <view>; second line = x -- dash-";
     let metamodel = "ArchiMate 3.2 & \"custom\"";
 
     let archimate = ModelSnapshot {
@@ -624,10 +626,13 @@ fn view_metadata_comment_escaping_survives_the_round_trip_for_both_dialects() {
         !comment.contains("--"),
         "an XML comment may not contain `--`: {comment}"
     );
-    assert!(!comment.contains('\n'), "newlines are encoded: {comment}");
     assert!(
-        comment.contains("%22") && comment.contains("%26") && comment.contains("%0A"),
-        "quotes, ampersands and newlines are percent-encoded: {comment}"
+        !comment.contains('\n'),
+        "an XML comment carries no raw newline: {comment}"
+    );
+    assert!(
+        comment.contains("%22") && comment.contains("%26") && comment.contains("%3B"),
+        "quotes, ampersands and delimiters are percent-encoded: {comment}"
     );
     let imported = import_xmi(&exported.xml).expect("import archimate metadata");
     assert_eq!(imported.views[0].viewpoint.as_deref(), Some(viewpoint));
