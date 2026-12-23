@@ -10,6 +10,8 @@ const ACTIONS = [
   ["research.profile_activate", "Activate profile"],
   ["research.profile_get", "Profile detail"],
   ["research.profile_pin", "Pin profile to project"],
+  ["research.pack_install", "Install capability pack"],
+  ["research.pack_get", "Capability pack detail"],
   ["research.protocol_create", "New protocol"],
   ["research.protocol_version", "Protocol version"],
   ["research.protocol_lock", "Lock protocol version"],
@@ -52,6 +54,22 @@ export async function render(ctx) {
       body.append(
         table("Protocols", ["Title", "Key", "Status", "Updated"], rows, "walk-research-protocols-table"),
       );
+      if (ctx.hasAction("research.pack_list")) {
+        const packs = await call(ctx, "research.pack_list", {});
+        const packRows = rowsOf(packs, "packs").map((row) => [
+          text(row, "key"),
+          text(row, "name"),
+          text(row, "installed_at"),
+        ]);
+        body.append(
+          table(
+            "Capability packs",
+            ["Key", "Pack", "Installed"],
+            packRows,
+            "walk-research-protocols-packs-table",
+          ),
+        );
+      }
     } catch (error) {
       status.textContent = "";
       body.append(problem(error));

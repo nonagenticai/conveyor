@@ -1320,6 +1320,8 @@ pub struct ResearchActivationCounts {
     pub version_created: bool,
     /// The project's RACI `A` row was created on this run.
     pub accountable_created: bool,
+    /// Capability packs installed on this run (the consumer profile's `enabled_packs`).
+    pub packs_installed: i64,
 }
 
 /// Activate one research consumer in one named tenant — the
@@ -1459,6 +1461,23 @@ pub async fn seed_research_activation(
     // `research_lead` seat (vacant by construction; seeding writes no holder).
     let accountable_created = seed_project_accountable(&mut tx, tenant_id, project.id).await?;
 
+    // R13-A: install the capability packs the consumer profile enables; idempotent by key.
+    let mut packs_installed = 0_i64;
+    for pack_key in crate::research_pack::enabled_pack_keys(&active.definition) {
+        let Some(pack) = crate::research_pack::research_pack_spec(&pack_key) else {
+            return Err(SeedError::ResearchConsumer(format!(
+                "the {} profile enables pack {pack_key:?}, which is not in the capability-pack \
+                 catalogue",
+                spec.profile_key
+            )));
+        };
+        let (_, created) =
+            crate::research_pack::pack_install_tx(&mut tx, tenant, pack.key, actor).await?;
+        if created {
+            packs_installed += 1;
+        }
+    }
+
     tx.commit().await?;
     Ok(ResearchActivationCounts {
         organisation_created: organisation.created,
@@ -1469,6 +1488,7 @@ pub async fn seed_research_activation(
         protocol_created,
         version_created,
         accountable_created,
+        packs_installed,
     })
 }
 

@@ -154,6 +154,8 @@ mod research_legal;
 mod research_orchestration;
 #[path = "research_output.rs"]
 mod research_output;
+#[path = "research_pack.rs"]
+mod research_pack;
 #[path = "research_profile.rs"]
 mod research_profile;
 #[path = "research_profiles.rs"]

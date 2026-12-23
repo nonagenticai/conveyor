@@ -317,3 +317,13 @@ BEGIN
         REVOKE UPDATE, DELETE ON TABLE public.research_dedupe_run FROM conveyor_runtime;
     END IF;
 END $$;
+
+-- R13-A of the research capability (0258): an installed capability pack is append-only; the
+-- runtime role holds no UPDATE and no DELETE on the row. Guarded by to_regclass for partial
+-- migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_pack') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_pack FROM conveyor_runtime;
+    END IF;
+END $$;

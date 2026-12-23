@@ -1036,6 +1036,10 @@ mod tests {
                 // evidence-review compatibility primitives — the immutable evidence spine
                 // snapshot and the recorded dedupe pass (0257_research_compat_gaps.sql).
                 (257, "research compat gaps".to_owned()),
+                // R13-A of the research capability (conveyor#3423): the capability-pack
+                // primitive — one append-only tenant row per installed pack
+                // (0258_research_packs.sql).
+                (258, "research packs".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

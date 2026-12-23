@@ -4217,27 +4217,53 @@
           "input": {},
           "title": "Project",
           "columns": [
-            {"label": "Project", "key": "name"},
-            {"label": "Key", "key": "key"},
-            {"label": "Status", "key": "status"}
+            {
+              "label": "Project",
+              "key": "name"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
           ]
         },
         {
           "action": "runs.list",
-          "input": {"card_id": "$card_id", "limit": 50},
+          "input": {
+            "card_id": "$card_id",
+            "limit": 50
+          },
           "title": "Runs",
           "columns": [
-            {"label": "Run", "key": "id"},
-            {"label": "Status", "key": "status"}
+            {
+              "label": "Run",
+              "key": "id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
           ]
         },
         {
           "action": "cards.spec_get",
-          "input": {"card_id": "$card_id"},
+          "input": {
+            "card_id": "$card_id"
+          },
           "title": "Work package spec",
           "columns": [
-            {"label": "Story", "key": "spec.story_persona"},
-            {"label": "Scenarios", "key": "scenarios"}
+            {
+              "label": "Story",
+              "key": "spec.story_persona"
+            },
+            {
+              "label": "Scenarios",
+              "key": "scenarios"
+            }
           ]
         },
         {
@@ -4245,9 +4271,18 @@
           "input": {},
           "title": "Derived progress",
           "columns": [
-            {"label": "Done", "key": "progress.card.done"},
-            {"label": "Total", "key": "progress.card.total"},
-            {"label": "State", "key": "progress.card.state"}
+            {
+              "label": "Done",
+              "key": "progress.card.done"
+            },
+            {
+              "label": "Total",
+              "key": "progress.card.total"
+            },
+            {
+              "label": "State",
+              "key": "progress.card.state"
+            }
           ]
         }
       ]
@@ -5355,6 +5390,46 @@
               "key": "locked_version.status"
             }
           ]
+        },
+        {
+          "action": "research.pack_list",
+          "input": {},
+          "title": "Capability packs",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Pack",
+              "key": "name"
+            },
+            {
+              "label": "Installed",
+              "key": "installed_at"
+            }
+          ]
+        },
+        {
+          "action": "research.pack_get",
+          "input": {
+            "key": "@2:/packs/0/key"
+          },
+          "title": "Capability pack",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Description",
+              "key": "description"
+            }
+          ]
         }
       ],
       "actions": [
@@ -5396,6 +5471,11 @@
         {
           "action": "research.protocol_lock",
           "label": "Lock protocol version",
+          "input": {}
+        },
+        {
+          "action": "research.pack_install",
+          "label": "Install capability pack",
           "input": {}
         }
       ]

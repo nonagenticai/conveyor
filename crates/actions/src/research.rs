@@ -10065,3 +10065,179 @@ async fn research_object_revise(
     )
     .await
 }
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+// R13-A — capability packs
+// ═════════════════════════════════════════════════════════════════════════════════════════
+
+// ── R13-A views ───────────────────────────────────────────────────────────────────────────
+
+/// One installed capability pack (`research_pack`).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PackOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The tenant-scoped pack key.
+    pub key: String,
+    /// Display name.
+    pub name: String,
+    /// One-line description.
+    pub description: String,
+    /// The definition the pack was installed from.
+    pub definition: Value,
+    /// Who installed it.
+    pub installed_by: Option<Uuid>,
+    /// Installation instant.
+    pub installed_at: DateTime<Utc>,
+}
+
+/// `research.pack_install` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PackInstallIn {
+    /// The built-in capability-pack key to install.
+    pub key: String,
+}
+
+/// `research.pack_install` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PackInstallOut {
+    /// True when this call installed the pack; false when it was already installed.
+    pub created: bool,
+    /// The installed pack row.
+    pub pack: PackOut,
+}
+
+/// `research.pack_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PackGetIn {
+    /// The installed capability-pack key.
+    pub key: String,
+}
+
+/// `research.pack_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PackListOut {
+    /// The tenant's installed packs, newest first.
+    pub packs: Vec<PackOut>,
+}
+
+fn pack_view(row: &store::research_pack::ResearchPackRow) -> PackOut {
+    PackOut {
+        id: row.id,
+        key: row.key.clone(),
+        name: row.name.clone(),
+        description: row.description.clone(),
+        definition: row.definition.clone(),
+        installed_by: row.installed_by,
+        installed_at: row.installed_at,
+    }
+}
+
+/// Map every capability-pack store refusal to its code.
+fn pack_error(error: store::research_pack::ResearchPackStoreError, action: &str) -> ActionError {
+    use store::research_pack::ResearchPackStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("research_pack", "invalid_value", detail),
+    }
+}
+
+/// Install one built-in capability pack into the tenant, idempotently.
+#[crate::action(
+    name = "research.pack_install",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_pack_install(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PackInstallIn,
+) -> Result<PackInstallOut, ActionError> {
+    let action = "research.pack_install";
+    let key = input.key.trim();
+    if key.is_empty() {
+        return Err(invalid("key", "required", "key must not be empty"));
+    }
+    if store::research_pack::research_pack_spec(key).is_none() {
+        return Err(invalid(
+            "key",
+            "invalid_value",
+            "key is not a known capability pack",
+        ));
+    }
+    let (row, created) = store::research_pack::pack_install_tx(
+        &mut *tx,
+        ctx.tenant,
+        key,
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| pack_error(error, action))?;
+    Ok(PackInstallOut {
+        created,
+        pack: pack_view(&row),
+    })
+}
+
+/// Read one installed capability pack by key.
+#[crate::action(
+    name = "research.pack_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_pack_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PackGetIn,
+) -> Result<PackOut, ActionError> {
+    let action = "research.pack_get";
+    let key = input.key.trim();
+    if key.is_empty() {
+        return Err(invalid("key", "required", "key must not be empty"));
+    }
+    let row = store::research_pack::pack_get_tx(&mut *tx, ctx.tenant, key)
+        .await
+        .map_err(|error| pack_error(error, action))?;
+    Ok(pack_view(&row))
+}
+
+/// List the tenant's installed capability packs, newest first.
+#[crate::action(
+    name = "research.pack_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_pack_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    _input: crate::views::EmptyIn,
+) -> Result<PackListOut, ActionError> {
+    let action = "research.pack_list";
+    let rows = store::research_pack::pack_list_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| pack_error(error, action))?;
+    Ok(PackListOut {
+        packs: rows.iter().map(pack_view).collect(),
+    })
+}

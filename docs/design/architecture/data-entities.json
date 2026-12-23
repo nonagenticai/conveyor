@@ -10543,6 +10543,24 @@
       "definition": "Reference to the human action the accepted recommendation links to.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "research_pack",
+      "definition": "The research_pack table stores one installed capability pack of a tenant: the key, name, description and definition copied from the built-in capability-pack catalogue (R13-A, #3423). Append-only: an installed pack is a fact, never edited or uninstalled.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "installed_by",
+      "definition": "Principal that installed a capability pack.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "installed_at",
+      "definition": "Instant a capability pack was installed.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -62574,6 +62592,144 @@
           "constraints": [],
           "definition": "Last change instant.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_pack",
+      "context": "knowledge",
+      "created_in": "0258_research_packs.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_pack table stores one installed capability pack of a tenant \u2014 the independently entitled middle layer between the always-installed research kernel and a tenant solution profile: its key, name, description and the definition copied from the built-in capability-pack catalogue (R13-A, #3423). Append-only: installing is an insert keyed by key; there is no edit and no uninstall.",
+      "glossary_term": "research_pack",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the installed capability pack.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, key)"
+          ],
+          "definition": "The tenant that owns the installed capability pack.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (key ~ '^[a-z][a-z0-9_-]{1,63}$')",
+            "unique (tenant_id, key)"
+          ],
+          "definition": "The tenant-scoped capability-pack key from the built-in catalogue.",
+          "glossary_term": "key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')"
+          ],
+          "definition": "Display name of the capability pack.",
+          "glossary_term": "name",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "One-line description of the capability pack.",
+          "glossary_term": "description",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "definition",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(definition) = 'object')"
+          ],
+          "definition": "The capability-pack definition copied from the built-in catalogue.",
+          "glossary_term": "definition",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "installed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that installed the capability pack.",
+          "glossary_term": "installed_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "installed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Installation instant of the capability pack.",
+          "glossary_term": "installed_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

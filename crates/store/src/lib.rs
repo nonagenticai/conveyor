@@ -283,6 +283,9 @@ pub mod retire;
 // primitives — reviewer queue projection, bulk import + quarantine and the sealed export bundle
 // (migrations/0256_research_compat.sql).
 pub mod research_compat;
+// R13-A of the research capability (#3423): the capability-pack primitive — the built-in pack
+// catalogue and the append-only installed-pack rows (migrations/0258_research_packs.sql).
+pub mod research_pack;
 pub mod strategy_research;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

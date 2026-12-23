@@ -140,6 +140,9 @@ pub enum SeedError {
     /// The research protocol store refused a seeded starter protocol row (R12, conveyor#3423).
     #[error(transparent)]
     ResearchProtocol(#[from] crate::research_protocol::ResearchProtocolStoreError),
+    /// The research pack store refused an installed capability-pack row (R13-A, conveyor#3423).
+    #[error(transparent)]
+    ResearchPack(#[from] crate::research_pack::ResearchPackStoreError),
     /// The project store refused a seeded starter research project (R12, conveyor#3423).
     #[error(transparent)]
     Project(#[from] crate::project::ProjectStoreError),

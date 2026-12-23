@@ -105,11 +105,13 @@ fn action_buttons(
 
 // ── protocols and profiles ───────────────────────────────────────────────────────────────────
 
-const PROTOCOL_ACTIONS: [(&str, &str); 7] = [
+const PROTOCOL_ACTIONS: [(&str, &str); 9] = [
     ("research.profile_create", "New profile"),
     ("research.profile_version", "Profile version"),
     ("research.profile_activate", "Activate profile"),
     ("research.profile_pin", "Pin profile to project"),
+    ("research.pack_install", "Install capability pack"),
+    ("research.pack_get", "Capability pack detail"),
     ("research.protocol_create", "New protocol"),
     ("research.protocol_version", "Protocol version"),
     ("research.protocol_lock", "Lock protocol version"),
@@ -142,7 +144,8 @@ pub fn ResearchProtocolsScreen() -> impl IntoView {
                 }
                 None => Value::Null,
             };
-            Ok::<_, ApiError>((list, profile, detail))
+            let packs = call(ctx, "research.pack_list", json!({})).await?;
+            Ok::<_, ApiError>((list, profile, detail, packs))
         }
     });
     let retry = Callback::new(move |_| data.refetch());
@@ -185,8 +188,9 @@ pub fn ResearchProtocolsScreen() -> impl IntoView {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok((list, profile, detail))) => {
-                    view! { <ProtocolsBody list=list profile=profile detail=detail/> }.into_any()
+                Some(Ok((list, profile, detail, packs))) => {
+                    view! { <ProtocolsBody list=list profile=profile detail=detail packs=packs/> }
+                        .into_any()
                 }
             }}
             {move || sheet.get().map(|name| {
@@ -211,7 +215,7 @@ pub fn ResearchProtocolsScreen() -> impl IntoView {
 }
 
 #[component]
-fn ProtocolsBody(list: Value, profile: Value, detail: Value) -> impl IntoView {
+fn ProtocolsBody(list: Value, profile: Value, detail: Value, packs: Value) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let protocols = array_field(&list, "protocols");
     let detail_has = !detail.is_null();
@@ -348,6 +352,55 @@ fn ProtocolsBody(list: Value, profile: Value, detail: Value) -> impl IntoView {
                                                 </td>
                                                 <td>
                                                     <small class="mono">{created}</small>
+                                                </td>
+                                            </tr>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+        <section class="panel" data-testid="research-packs-panel">
+            <div class="ph"><span>"Capability packs"</span></div>
+            {if array_field(&packs, "packs").is_empty() {
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.pack_list",
+                        "No capability pack is installed in this tenant.",
+                    )/>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <div class="tablewrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>"Key"</th>
+                                    <th>"Pack"</th>
+                                    <th>"Installed"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {array_field(&packs, "packs")
+                                    .into_iter()
+                                    .map(|row| {
+                                        let key = text(&row, "key");
+                                        let name = text(&row, "name");
+                                        let installed = text(&row, "installed_at");
+                                        view! {
+                                            <tr data-testid="research-pack-row">
+                                                <td>
+                                                    <span class="mono">{key}</span>
+                                                </td>
+                                                <td>{name}</td>
+                                                <td>
+                                                    <small class="mono">{installed}</small>
                                                 </td>
                                             </tr>
                                         }
