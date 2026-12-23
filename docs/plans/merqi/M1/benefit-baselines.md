@@ -47,7 +47,7 @@ must not be read as a baseline of performance.
 
 | Fact | Value | Source |
 |---|---|---|
-| actions in the compiled registry | 856 at the issue baseline; 1327 at 2026-12-22 (220 families) | `docs/design/data/actions.json` version 1 |
+| actions in the compiled registry | 856 at the issue baseline; 1382 at 2026-12-23 (221 families; 1327 at 2026-12-22) | `docs/design/data/actions.json` version 1 |
 | actions in the six content/production families | 90 (produce 22, media 29, analyse 18, decks 4, youtube 15, webscraper 2) | `docs/design/data/actions.json` |
 | blueprints committed | 16 | `crates/produce/src/manifest.rs:BLUEPRINT_JSON` |
 | blueprint phases | 143, binding 38 distinct actions | `crates/produce/blueprints/*.json` |

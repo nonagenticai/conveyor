@@ -21,7 +21,7 @@ cited as `w2v-orchestrator:<relative path>`, the repository named by public role
 
 ## 1. Scope and measured baseline
 
-- The dump lists **1327** actions; **90** are in the six content and production families:
+- The dump lists **1382** actions at session-24 HEAD (2026-12-23; 1327 at 2026-12-22); **90** are in the six content and production families:
   `produce.*` 22, `media.*` 29, `analyse.*` 18, `decks.*` 4, `youtube.*` 15, `webscraper.*` 2.
   (The issue baseline listed 856 actions and 50 family actions; rows CI-A51–CI-A90 record the later
   registrations and keep the earlier IDs stable.)

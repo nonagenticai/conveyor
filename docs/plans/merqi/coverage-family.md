@@ -98,7 +98,7 @@ Feature: coverage reads are served, read-only and honest about what is unmeasure
   checks the source, store, tests, closed schemas, registration/wiring expectations and honest
   docs offline, with negative fixtures that must be refused for the intended reason.
 
-## Integration (main-thread wiring pending; wired locally 2026-12-22 at 1327 actions / 220 families, preflight pending)
+## Integration (main-thread wiring pending; wired locally at session-24 HEAD 1382 actions / 221 families, preflight pending)
 
 - `pub mod coverage;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`.
 - `#[path = "coverage_family.rs"] mod coverage_family;` (and
