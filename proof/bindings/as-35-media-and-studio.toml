@@ -1,0 +1,158 @@
+# AS-35 Media and studio — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a stored audio document, shot windows and the tenant ASR destination"
+[step.emit]
+kind = "precondition"
+name = "audio_with_shot_windows"
+[step.emit.args]
+stored = "audio"
+windows = "shot"
+asr = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "an absolute http or https application URL"
+[step.emit]
+kind = "precondition"
+name = "absolute_http_url"
+[step.emit.args]
+scheme = "http_or_https"
+
+[[step]]
+kind = "given"
+pattern = "a board lane and a project name"
+[step.emit]
+kind = "precondition"
+name = "board_lane_and_project_name"
+[step.emit.args]
+lane = "board"
+name = "present"
+
+[[step]]
+kind = "given"
+pattern = "a revisioned studio timeline with media clips"
+[step.emit]
+kind = "precondition"
+name = "revisioned_studio_timeline"
+[step.emit.args]
+clips = "media"
+
+[[step]]
+kind = "when"
+pattern = "media.captions is invoked for SRT or VTT output"
+[step.emit]
+kind = "when"
+action = "media.captions"
+
+[[step]]
+kind = "when"
+pattern = "media.inspect_app is invoked with a page budget"
+[step.emit]
+kind = "when"
+action = "media.inspect_app"
+
+[[step]]
+kind = "when"
+pattern = "studio.project_create is invoked"
+[step.emit]
+kind = "when"
+action = "studio.project_create"
+
+[[step]]
+kind = "when"
+pattern = "studio.timeline_apply applies a multi-track patch at the expected version"
+[step.emit]
+kind = "when"
+action = "studio.timeline_apply"
+
+[[step]]
+kind = "then"
+pattern = "the transcript segments become shot-local cues and an export document is stored"
+[step.emit]
+kind = "clause"
+name = "shot_local_cues"
+[step.emit.args]
+cues = "shot_local"
+export = "stored"
+
+[[step]]
+kind = "then"
+pattern = "a transcript with no segment text is refused with a 422 and writes no document"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+entity = "document"
+writes = "none"
+
+[[step]]
+kind = "then"
+pattern = "one browser job is enqueued carrying the URL and budget and declaring the screenshot archive"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "browser_job"
+count = 1
+carries = ["url", "budget"]
+declares = "screenshot_archive"
+
+[[step]]
+kind = "then"
+pattern = "an unknown member or non-http URL is refused with a 422 and enqueues no job"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+entity = "browser_job"
+enqueued = 0
+
+[[step]]
+kind = "then"
+pattern = "one video_project card and one revision-1 studio.timeline/1 document are written"
+[step.emit]
+kind = "clause"
+name = "project_with_timeline_written"
+[step.emit.args]
+card = "video_project"
+document = "studio.timeline/1"
+revision = 1
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "a second timeline create is a 409 timeline_exists and another tenant reads neither row"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "timeline_exists"
+status = "409"
+code = "timeline_exists"
+cross_tenant_rows = 0
+
+[[step]]
+kind = "then"
+pattern = "one new revision is written and undo and redo reproduce exact bodies"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "timeline_revision"
+count = 1
+undo_redo = "exact_bodies"
+
+[[step]]
+kind = "then"
+pattern = "a stale version, locked track or failed test is refused writing nothing"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "any"
+conditions = ["stale_version", "locked_track", "failed_test"]
+writes = "none"

@@ -1,0 +1,170 @@
+# AS-12 Approval — acceptance step bindings.
+#
+# Named gap: the when step "that action is invoked without an approved gate" (svc-12.4) names
+# no action id. The document names only "a destructive action"; binding it to an action id would
+# invent one, so that step is left unbound and svc-12.4 compiles as a named gap.
+
+[[step]]
+kind = "given"
+pattern = "a destructive action and its input for a tenant"
+[step.emit]
+kind = "precondition"
+name = "destructive_action_input"
+[step.emit.args]
+destructive = true
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a gate requested by one principal"
+[step.emit]
+kind = "precondition"
+name = "gate_requested_by_one"
+[step.emit.args]
+principals = "1"
+
+[[step]]
+kind = "given"
+pattern = "a destructive action with a registered approval policy"
+[step.emit]
+kind = "precondition"
+name = "destructive_action_policy_registered"
+
+[[step]]
+kind = "given"
+pattern = "a tenant that has set no approval policy for a destructive action"
+[step.emit]
+kind = "precondition"
+name = "destructive_action_no_policy"
+
+[[step]]
+kind = "when"
+pattern = "approvals.request is invoked with kind action and the action name"
+[step.emit]
+kind = "when"
+action = "approvals.request"
+
+[[step]]
+kind = "when"
+pattern = "that requester invokes approvals.decide with approve"
+[step.emit]
+kind = "when"
+action = "approvals.decide"
+
+[[step]]
+kind = "when"
+pattern = "approvals.request is invoked with no evidence and no waiver"
+[step.emit]
+kind = "when"
+action = "approvals.request"
+
+[[step]]
+kind = "then"
+pattern = "the gate's target is computed by the action, not typed by the caller"
+[step.emit]
+kind = "clause"
+name = "target_computed"
+[step.emit.args]
+source = "action"
+caller_typed = false
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with approval_not_approved while the gate is pending"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+code = "approval_not_approved"
+state = "pending"
+
+[[step]]
+kind = "then"
+pattern = "once distinct principals approve it the same call naming the gate passes"
+[step.emit]
+kind = "clause"
+name = "call_passes"
+[step.emit.args]
+principals = "distinct"
+gate_named = true
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 conflict naming the requester rule"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "conflict"
+names = "requester_rule"
+
+[[step]]
+kind = "then"
+pattern = "a second principal in the same tenant decides it and the gate approves"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "approval_gate"
+field = "status"
+value = "approved"
+decider = "second_principal"
+tenancy = "same"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 422 gate_evidence_missing and no approval row is written"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "gate_evidence_missing"
+entity = "approval_decision"
+row_count = 0
+
+[[step]]
+kind = "then"
+pattern = "a non-empty evidence_waiver_reason opens the gate and is stored as meta.evidence_waiver"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "approval_gate"
+field = "meta.evidence_waiver"
+value = "evidence_waiver_reason"
+gate = "open"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 403 approval_required"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+code = "approval_required"
+
+[[step]]
+kind = "then"
+pattern = "approval_policies.set refuses self_approval allowed with a 422 invalid_value"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "invalid_value"
+field = "self_approval"
+value = "allowed"
+
+[[step]]
+kind = "then"
+pattern = "approval_policies.list returns only the calling tenant's rows"
+[step.emit]
+kind = "clause"
+name = "tenant_scoped"
+[step.emit.args]
+action = "approval_policies.list"
+entity = "approval_policy"
+scope = "calling_tenant"

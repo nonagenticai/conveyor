@@ -1,0 +1,166 @@
+# AS-26 Tool authoring acceptance step bindings.
+# Patterns are anchored to the whole trimmed step text. Publication binds tools.publish (the
+# gate AS-26 reads from AS-25, named in the AS-26 INVEST table).
+
+[[step]]
+kind = "given"
+pattern = "an OpenAPI spec imported as a tool draft in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "openapi_tool_draft"
+[step.emit.args]
+source = "openapi"
+state = "draft"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a validated tool draft with no recorded tool_authoring.test replay"
+[step.emit]
+kind = "precondition"
+name = "draft_without_replay"
+[step.emit.args]
+validated = true
+test_replay = "absent"
+
+[[step]]
+kind = "given"
+pattern = "a destructive tool draft reviewed by a named approver and replayed"
+[step.emit]
+kind = "precondition"
+name = "destructive_draft_reviewed_replayed"
+[step.emit.args]
+effect_class = "destructive"
+approver = "named"
+replay = "passing"
+
+[[step]]
+kind = "given"
+pattern = "a published tenant toolkit"
+[step.emit]
+kind = "precondition"
+name = "published_tenant_toolkit"
+[step.emit.args]
+scope = "tenant"
+
+[[step]]
+kind = "when"
+pattern = "tool_authoring.validate is invoked and a passing tool_authoring.test replay is recorded for every operation"
+[step.emit]
+kind = "when"
+action = "tool_authoring.validate"
+
+[[step]]
+kind = "when"
+pattern = "publication of the draft is requested"
+[step.emit]
+kind = "when"
+action = "tools.publish"
+
+[[step]]
+kind = "when"
+pattern = "publication is requested under a binding whose effect ceiling is write"
+[step.emit]
+kind = "when"
+action = "tools.publish"
+
+[[step]]
+kind = "when"
+pattern = "tool_authoring.promote is invoked by the tenant admin alone"
+[step.emit]
+kind = "when"
+action = "tool_authoring.promote"
+
+[[step]]
+kind = "then"
+pattern = "the draft validates with its effect ceiling"
+[step.emit]
+kind = "clause"
+name = "draft_validated"
+[step.emit.args]
+effect_ceiling = "reported"
+
+[[step]]
+kind = "then"
+pattern = "publication writes one immutable toolkit version only after a human approval"
+[step.emit]
+kind = "clause"
+name = "toolkit_version_written"
+[step.emit.args]
+count = 1
+immutable = true
+after = "human_approval"
+
+[[step]]
+kind = "then"
+pattern = "a bound run calls the published tool once with one tool_call row and one event"
+[step.emit]
+kind = "clause"
+name = "bound_tool_call"
+[step.emit.args]
+calls = 1
+entity = "tool_call"
+rows = 1
+events = 1
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 422 contract_test_required"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "contract_test_required"
+
+[[step]]
+kind = "then"
+pattern = "no toolkit version is written and no approval gate is opened"
+[step.emit]
+kind = "clause"
+name = "no_effect"
+[step.emit.args]
+effects = ["toolkit_version", "approval_gate"]
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 403 effect_ceiling"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+code = "effect_ceiling"
+
+[[step]]
+kind = "then"
+pattern = "no toolkit version is written, and omitting the binding is refused with 422 binding_required"
+[step.emit]
+kind = "clause"
+name = "no_version_and_refusal"
+[step.emit.args]
+entity = "toolkit_version"
+count = 0
+when = "binding_omitted"
+status = "422"
+code = "binding_required"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 403 platform_review_required"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+code = "platform_review_required"
+
+[[step]]
+kind = "then"
+pattern = "no promotion is recorded"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "promotion"
+count = 0

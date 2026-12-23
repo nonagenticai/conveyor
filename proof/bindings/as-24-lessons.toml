@@ -1,0 +1,149 @@
+# AS-24 Lessons — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "an authorised proposer in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_proposer"
+[step.emit.args]
+role = "proposer"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a proposed lesson with two independent evidence references"
+[step.emit]
+kind = "precondition"
+name = "proposed_lesson_two_independent_refs"
+[step.emit.args]
+references = 2
+independent = true
+
+[[step]]
+kind = "given"
+pattern = "a lesson proposed by a machine executor principal"
+[step.emit]
+kind = "precondition"
+name = "lesson_proposed_by_machine_principal"
+[step.emit.args]
+actor = "machine_executor"
+
+[[step]]
+kind = "given"
+pattern = "a lesson rejected after proposal"
+[step.emit]
+kind = "precondition"
+name = "lesson_rejected"
+
+[[step]]
+kind = "when"
+pattern = "lessons.propose is invoked with one evidence reference"
+[step.emit]
+kind = "when"
+action = "lessons.propose"
+
+[[step]]
+kind = "when"
+pattern = "lessons.review approves it and lessons.promote runs"
+[step.emit]
+kind = "when"
+action = "lessons.review"
+
+[[step]]
+kind = "when"
+pattern = "lessons.review is invoked by that same principal"
+[step.emit]
+kind = "when"
+action = "lessons.review"
+
+[[step]]
+kind = "when"
+pattern = "lessons.propose is invoked again with the same evidence"
+[step.emit]
+kind = "when"
+action = "lessons.propose"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 422 lesson_evidence_insufficient"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "lesson_evidence_insufficient"
+
+[[step]]
+kind = "then"
+pattern = "no lesson row is stored"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "lesson"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the lesson state is promoted and it projects as a reviewed source draft"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "promoted"
+state = "promoted"
+projection = "reviewed_source_draft"
+
+[[step]]
+kind = "then"
+pattern = "no capability_knowledge pin moves and promotion calls no model"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "capability_knowledge_pin"
+model_calls = 0
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 403 action-forbidden"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+code = "action-forbidden"
+
+[[step]]
+kind = "then"
+pattern = "a person may still review the lesson and promote it"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "human_review_allowed"
+actor = "person"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 409 lesson_rejected and no second row is written"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "lesson_rejected"
+second_row = false
+
+[[step]]
+kind = "then"
+pattern = "one new independent reference reopens the same lesson row as proposed"
+[step.emit]
+kind = "clause"
+name = "reopened"
+[step.emit.args]
+entity = "lesson"
+state = "proposed"
+same_row = true
+new_reference_independent = true

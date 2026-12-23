@@ -1,0 +1,146 @@
+# AS-03 WBS, baseline, register and dependency — acceptance step bindings.
+# The then step "the call is refused with a 409" is bound by the shared parameterised pattern in
+# proof/bindings/as-10-board.toml and is reused, not duplicated.
+
+[[step]]
+kind = "given"
+pattern = "a project with an approved scope baseline and one WBS node"
+[step.emit]
+kind = "precondition"
+name = "project_baseline_with_wbs_node"
+[step.emit.args]
+baseline = "approved"
+wbs_nodes = "1"
+
+[[step]]
+kind = "given"
+pattern = "a project with one approved scope baseline"
+[step.emit]
+kind = "precondition"
+name = "project_scope_baseline"
+[step.emit.args]
+baselines = "1"
+
+[[step]]
+kind = "given"
+pattern = "a project with an approved baseline and a valid open change item"
+[step.emit]
+kind = "precondition"
+name = "project_baseline_open_change"
+[step.emit.args]
+baseline = "approved"
+change = "open"
+
+[[step]]
+kind = "given"
+pattern = "two projects A and B with A blocks B"
+[step.emit]
+kind = "precondition"
+name = "project_dependency_pair"
+[step.emit.args]
+from = "A"
+to = "B"
+edge = "blocks"
+
+[[step]]
+kind = "when"
+pattern = "wbs.update is invoked without an approved change_id"
+[step.emit]
+kind = "when"
+action = "wbs.update"
+
+[[step]]
+kind = "when"
+pattern = "baselines.take is invoked again without a change_id"
+[step.emit]
+kind = "when"
+action = "baselines.take"
+
+[[step]]
+kind = "when"
+pattern = "registers.create is invoked with status approved or registers.update writes status approved"
+[step.emit]
+kind = "when"
+action = "registers.create"
+
+[[step]]
+kind = "when"
+pattern = "project_dependencies.create is invoked to add B blocks A"
+[step.emit]
+kind = "when"
+action = "project_dependencies.create"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 rebaseline_requires_change"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "rebaseline_requires_change"
+
+[[step]]
+kind = "then"
+pattern = "the row keeps its version and title"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "wbs_node"
+fields = ["version", "title"]
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 change_request_required and the baseline row is unchanged"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "change_request_required"
+entity = "baseline"
+row_unchanged = true
+
+[[step]]
+kind = "then"
+pattern = "an approved change request with its impact block lets baselines.take record the new baseline naming the change"
+[step.emit]
+kind = "clause"
+name = "baseline_recorded"
+[step.emit.args]
+action = "baselines.take"
+change_id = "named"
+meta = "baseline_id"
+impact = "present"
+
+[[step]]
+kind = "then"
+pattern = "each call is refused with a 422 approval_gate_only"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "approval_gate_only"
+
+[[step]]
+kind = "then"
+pattern = "a change created without an impact analysis is refused with a 422 change_impact_missing"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "change_impact_missing"
+
+[[step]]
+kind = "then"
+pattern = "no dependency edge that closes the cycle is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "project_dependency"
+count = 0
+cycle_closing = true

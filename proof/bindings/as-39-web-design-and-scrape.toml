@@ -1,0 +1,132 @@
+# AS-39 Web design and scrape — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a stored text/html source page"
+[step.emit]
+kind = "precondition"
+name = "stored_html_source_page"
+[step.emit.args]
+content_type = "text/html"
+
+[[step]]
+kind = "given"
+pattern = "a stored source page"
+[step.emit]
+kind = "precondition"
+name = "stored_source_page"
+
+[[step]]
+kind = "given"
+pattern = "the configured webscraper destination"
+[step.emit]
+kind = "precondition"
+name = "webscraper_destination_configured"
+
+[[step]]
+kind = "given"
+pattern = "no webscraper destination is configured"
+[step.emit]
+kind = "precondition"
+name = "webscraper_destination_unset"
+
+[[step]]
+kind = "when"
+pattern = "webdesign.redesign is invoked with a brief"
+[step.emit]
+kind = "when"
+action = "webdesign.redesign"
+
+[[step]]
+kind = "when"
+pattern = "webdesign.redesign receives an answer with no html, carrying script or malformed JSON"
+[step.emit]
+kind = "when"
+action = "webdesign.redesign"
+
+[[step]]
+kind = "when"
+pattern = "webscraper.scrape_url and webscraper.scrape_bulk are invoked"
+[step.emit]
+kind = "when"
+action = "webscraper.scrape_url"
+
+[[step]]
+kind = "when"
+pattern = "webscraper.scrape_url is invoked"
+[step.emit]
+kind = "when"
+action = "webscraper.scrape_url"
+
+[[step]]
+kind = "then"
+pattern = "a new text/html document is stored with the model's HTML and a positive byte count"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "document"
+count = 1
+content_type = "text/html"
+content = "model_html"
+byte_count = "positive"
+
+[[step]]
+kind = "then"
+pattern = "the new document is readable through documents.get and documents.download"
+[step.emit]
+kind = "clause"
+name = "readable"
+[step.emit.args]
+via = ["documents.get", "documents.download"]
+
+[[step]]
+kind = "then"
+pattern = "each answer is refused with a 422 naming html-invalid"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "html-invalid"
+
+[[step]]
+kind = "then"
+pattern = "the calls reach /api/scrape/url and /api/scrape/bulk once each"
+[step.emit]
+kind = "clause"
+name = "backend_paths_hit"
+[step.emit.args]
+paths = ["/api/scrape/url", "/api/scrape/bulk"]
+per_path = 1
+
+[[step]]
+kind = "then"
+pattern = "an unknown field is refused with a 422 before any backend call"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+before = "backend_call"
+backend_calls = 0
+
+[[step]]
+kind = "then"
+pattern = "the call fails with a 503 action-service-unconfigured"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "503"
+code = "action-service-unconfigured"
+
+[[step]]
+kind = "then"
+pattern = "no HTTP call leaves the process"
+[step.emit]
+kind = "clause"
+name = "effect_count"
+[step.emit.args]
+effect = "http_call"
+count = 0
