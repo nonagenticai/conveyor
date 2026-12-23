@@ -707,3 +707,239 @@ fn analysis_methods_include_the_healthcare_engines_with_numeric_tolerance() {
         );
     }
 }
+
+/// R15.1 — an analysis manifest carries the pinned context: protocol and profile versions,
+/// source retrieval metadata and rights, proposal versions and supersession links; a rebuild
+/// over unchanged rows reproduces the same manifest and hash.
+#[tokio::test]
+async fn analysis_manifest_context_carries_versions_sources_prompts_and_supersession() {
+    use conveyor_store::research_analysis::{build_manifest_with_context, manifest_context_tx};
+
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-analysis-r151").await;
+    let tenant = tenant_of(&seeded);
+
+    let protocol_definition = json!({"question": "Does the intervention work?"});
+    let protocol_hash = conveyor_domain::compare::content_hash(&protocol_definition);
+    let protocol_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol (tenant_id, key, title, project_id)
+         VALUES ($1, 'r151-protocol', 'R151 protocol', $2) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed protocol");
+    let version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_protocol_version
+             (tenant_id, protocol_id, version_no, definition, content_hash, status)
+         VALUES ($1, $2, 1, $3, $4, 'draft') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(protocol_id)
+    .bind(&protocol_definition)
+    .bind(&protocol_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed protocol version");
+
+    let profile_definition = json!({"field": "hta"});
+    let profile_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_profile (tenant_id, key, name)
+         VALUES ($1, 'r151-profile', 'R151 profile') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed profile");
+    let profile_version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_profile_version
+             (tenant_id, profile_id, version_no, definition, content_hash, status,
+              activated_by, activated_at)
+         VALUES ($1, $2, 1, $3, $4, 'active', $5, now()) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(profile_id)
+    .bind(&profile_definition)
+    .bind(conveyor_domain::compare::content_hash(&profile_definition))
+    .bind(seeded.user)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed profile version");
+    sqlx::query(
+        "INSERT INTO research_profile_pin (tenant_id, project_id, profile_version_id, pinned_by)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(profile_version_id)
+    .bind(seeded.user)
+    .execute(&db.super_pool)
+    .await
+    .expect("pin the profile");
+
+    let source_hash = conveyor_domain::compare::content_hash(&json!({"title": "Trial report"}));
+    let source_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_source (tenant_id, kind, title, content_hash, rights, origin)
+         VALUES ($1, 'report', 'Trial report', $2, $3, $4) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(&source_hash)
+    .bind(json!({"default_display": "internal", "export": true}))
+    .bind(json!({"via": "test", "url": "https://example.org/trial"}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed source");
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, research_source_id, locator, content_hash, rights)
+         VALUES ($1, $2, 'p. 4', $3, $4) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(source_id)
+    .bind(&source_hash)
+    .bind(json!({"default_display": "internal", "export": true}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed evidence");
+    let document_id =
+        seed_document(&db, seeded.tenant, "Trial report", Some(&source_hash), None).await;
+    sqlx::query(
+        "INSERT INTO research_extraction_proposal
+             (tenant_id, project_id, protocol_version_id, document_id, evidence_id, schema_key,
+              fields, method, model, prompt_version, input_hash)
+         VALUES ($1, $2, $3, $4, $5, 'market_evidence', '{}'::jsonb, 'inference', 'qwen-test',
+                 'research.extract_propose/1', $6)",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(version_id)
+    .bind(document_id)
+    .bind(evidence_id)
+    .bind("ee".repeat(32))
+    .execute(&db.super_pool)
+    .await
+    .expect("seed extraction proposal");
+
+    // One observation that supersedes a prior observation row.
+    let prior_observation: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_observation
+             (tenant_id, protocol_version_id, evidence_id, subject, field, value, content_hash,
+              state, proposed_by_kind)
+         VALUES ($1, $2, $3, 'intervention:telemonitoring', 'effect', '1'::jsonb, $4,
+                 'proposed', 'user')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .bind(evidence_id)
+    .bind("12".repeat(32))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed prior observation");
+    let observation_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_observation
+             (tenant_id, protocol_version_id, evidence_id, subject, field, value, content_hash,
+              state, proposed_by_kind, supersedes_id)
+         VALUES ($1, $2, $3, 'intervention:telemonitoring', 'effect', '2'::jsonb, $4,
+                 'proposed', 'user', $5)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .bind(evidence_id)
+    .bind("34".repeat(32))
+    .bind(prior_observation)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed superseding observation");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (spec, _) = spec_create_or_get_tx(
+        &mut tx,
+        tenant,
+        &NewAnalysisSpec {
+            project_id: seeded.project,
+            protocol_version_id: Some(version_id),
+            method: "meta_analysis".to_owned(),
+            estimand: "pooled effect".to_owned(),
+            parameters: meta_parameters(0.2),
+            inputs: vec![
+                AnalysisInputRef {
+                    kind: "research_evidence".to_owned(),
+                    id: evidence_id,
+                },
+                AnalysisInputRef {
+                    kind: "research_observation".to_owned(),
+                    id: observation_id,
+                },
+            ],
+            tolerance: default_tolerance("meta_analysis"),
+            created_by: None,
+        },
+    )
+    .await
+    .expect("create the spec");
+    let context = manifest_context_tx(&mut tx, tenant, &spec)
+        .await
+        .expect("manifest context");
+    assert_eq!(
+        context
+            .protocol
+            .as_ref()
+            .and_then(|value| value.get("content_hash")),
+        Some(&json!(protocol_hash))
+    );
+    assert_eq!(
+        context
+            .profile
+            .as_ref()
+            .and_then(|value| value.get("version_id")),
+        Some(&json!(profile_version_id))
+    );
+    assert_eq!(context.sources.len(), 1, "one source retrieval entry");
+    assert_eq!(context.sources[0]["source_id"], json!(source_id));
+    assert_eq!(
+        context.sources[0]["origin"]["url"],
+        json!("https://example.org/trial")
+    );
+    assert!(
+        context
+            .prompts
+            .iter()
+            .any(|prompt| prompt["kind"] == "extraction_proposal"
+                && prompt["model"] == "qwen-test"),
+        "the extraction proposal's model and prompt version are recorded"
+    );
+    assert!(
+        context
+            .supersessions
+            .iter()
+            .any(|link| link["id"] == json!(observation_id)
+                && link["supersedes_id"] == json!(prior_observation)),
+        "the observation's supersession link is recorded"
+    );
+
+    let (input_hashes, rights, approvals) =
+        conveyor_store::research_analysis::manifest_inputs_tx(&mut tx, tenant, &spec)
+            .await
+            .expect("manifest inputs");
+    let parts = ManifestParts {
+        input_hashes,
+        rights,
+        approvals,
+        executor_kind: "in_process".to_owned(),
+        engine: "conveyor-scientific".to_owned(),
+        engine_version: "0.1.0".to_owned(),
+        seed: None,
+        tools: Vec::new(),
+        result_hash: "bb".repeat(32),
+    };
+    let first = build_manifest_with_context(&spec, &parts, &context);
+    let second = build_manifest_with_context(&spec, &parts, &context);
+    assert_eq!(manifest_hash(&first), manifest_hash(&second));
+    assert_eq!(first["protocol"]["version_id"], json!(version_id));
+    assert_eq!(first["profile"]["version_id"], json!(profile_version_id));
+    assert_eq!(first["sources"][0]["source_id"], json!(source_id));
+    let _ = tx.rollback().await;
+}

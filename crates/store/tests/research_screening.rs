@@ -1594,3 +1594,220 @@ async fn the_database_refuses_an_active_policy_with_an_empty_required_field() {
         "a complete active policy is admitted: {complete:?}"
     );
 }
+
+/// R15.1 — a validation set bound to a corpus version must name a sealed corpus version of the
+/// tenant; the monitoring stopping rule stops machine exclusions at its declared count; and an
+/// overridden machine exclusion counts against the declared false-exclusion threshold.
+#[tokio::test]
+async fn screening_policy_binds_a_sealed_corpus_and_enforces_thresholds_and_stopping_rule() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-screening-r151").await;
+    let tenant = tenant_of(&seeded);
+    let reviewer_a = seeded.user;
+    let seat_a = seed_seat(&db, seeded.tenant, "Reviewer A", Some(reviewer_a), None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let version = locked_protocol(&db, &mut tx, tenant, reviewer_a, 1).await;
+    let source_a = register_source(&mut tx, tenant, reviewer_a, "Trial A").await;
+    let source_b = register_source(&mut tx, tenant, reviewer_a, "Trial B").await;
+    let assignment_a = assign(
+        &mut tx,
+        tenant,
+        version.id,
+        source_a,
+        "title_abstract",
+        seat_a,
+        reviewer_a,
+    )
+    .await;
+    let assignment_b = assign(
+        &mut tx,
+        tenant,
+        version.id,
+        source_b,
+        "title_abstract",
+        seat_a,
+        reviewer_a,
+    )
+    .await;
+
+    // An open corpus version cannot be the bound (locked) validation set.
+    let corpus_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_corpus (tenant_id, key, title)
+         VALUES ($1, 'r151-validation', 'Validation corpus')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed corpus");
+    let corpus_version: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_corpus_version (tenant_id, corpus_id, version_no)
+         VALUES ($1, $2, 1)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(corpus_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed corpus version");
+    let refused = policy_set_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningPolicy {
+            protocol_id: None,
+            status: "active".to_owned(),
+            validation_set: Some(json!({
+                "set_id": "validation-2026",
+                "size": 200,
+                "corpus_version_id": corpus_version
+            })),
+            error_thresholds: Some(json!({"max_false_exclusion_rate": 0.5})),
+            monitoring: Some(json!({"stopping_rule": "stop at one exclusion",
+                                     "max_machine_exclusions": 1})),
+            verification_policy: Some(json!({"sample_rate": 0.1})),
+            reversible_audit: Some(true),
+            actor: Some(reviewer_a),
+        },
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(ResearchScreeningStoreError::Invalid(_))),
+        "an open corpus version cannot be the bound validation set: {refused:?}"
+    );
+
+    // Seal the version: the same policy now activates.
+    sqlx::query(
+        "UPDATE research_corpus_version
+            SET status = 'sealed', sealed_by = $3, sealed_at = now(), content_hash = $4,
+                member_hashes = '[1]'::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(corpus_version)
+    .bind(seeded.user)
+    .bind("dd".repeat(32))
+    .execute(&db.super_pool)
+    .await
+    .expect("seal the validation corpus version");
+    let active = policy_set_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningPolicy {
+            protocol_id: None,
+            status: "active".to_owned(),
+            validation_set: Some(json!({
+                "set_id": "validation-2026",
+                "size": 200,
+                "corpus_version_id": corpus_version
+            })),
+            error_thresholds: Some(json!({"max_false_exclusion_rate": 0.5})),
+            monitoring: Some(json!({"stopping_rule": "stop at one exclusion",
+                                     "max_machine_exclusions": 1})),
+            verification_policy: Some(json!({"sample_rate": 0.1})),
+            reversible_audit: Some(true),
+            actor: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("activate the policy bound to a sealed validation set");
+    assert_eq!(active.status, "active");
+
+    // The first machine exclusion is admitted; the second is stopped by the stopping rule.
+    let machine = decision_decide_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningDecision {
+            assignment_id: assignment_a,
+            decision: "exclude".to_owned(),
+            reason_code: "auto_not_population".to_owned(),
+            rationale: "below the threshold".to_owned(),
+            decided_by_user_id: None,
+            decided_by_kind: "agent".to_owned(),
+            supersedes_decision_id: None,
+        },
+    )
+    .await
+    .expect("the first machine exclude is admitted");
+    let stopped = decision_decide_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningDecision {
+            assignment_id: assignment_b,
+            decision: "exclude".to_owned(),
+            reason_code: "auto_not_population".to_owned(),
+            rationale: String::new(),
+            decided_by_user_id: None,
+            decided_by_kind: "agent".to_owned(),
+            supersedes_decision_id: None,
+        },
+    )
+    .await;
+    assert!(
+        matches!(
+            stopped,
+            Err(ResearchScreeningStoreError::PolicyStoppingRuleReached(_))
+        ),
+        "the stopping rule stops the second machine exclude: {stopped:?}"
+    );
+
+    // A human overrides the machine exclusion with an include: one false exclusion. With the
+    // stopping rule removed, the declared false-exclusion threshold now refuses the next
+    // machine exclude.
+    let overridden = decision_decide_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningDecision {
+            assignment_id: assignment_a,
+            decision: "include".to_owned(),
+            reason_code: String::new(),
+            rationale: "the machine exclusion was wrong".to_owned(),
+            decided_by_user_id: Some(reviewer_a),
+            decided_by_kind: "user".to_owned(),
+            supersedes_decision_id: Some(machine.id),
+        },
+    )
+    .await
+    .expect("a human decision supersedes the machine exclude");
+    assert_eq!(overridden.decision, "include");
+    let _updated = policy_set_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningPolicy {
+            protocol_id: None,
+            status: "active".to_owned(),
+            validation_set: None,
+            error_thresholds: Some(json!({"max_false_exclusion_rate": 0.5,
+                                          "max_false_exclusions": 1})),
+            monitoring: Some(json!({"stopping_rule": "no count limit"})),
+            verification_policy: None,
+            reversible_audit: None,
+            actor: Some(reviewer_a),
+        },
+    )
+    .await
+    .expect("update the policy thresholds");
+    let threshold = decision_decide_tx(
+        &mut tx,
+        tenant,
+        &NewScreeningDecision {
+            assignment_id: assignment_b,
+            decision: "exclude".to_owned(),
+            reason_code: "auto_not_population".to_owned(),
+            rationale: String::new(),
+            decided_by_user_id: None,
+            decided_by_kind: "agent".to_owned(),
+            supersedes_decision_id: None,
+        },
+    )
+    .await;
+    assert!(
+        matches!(
+            threshold,
+            Err(ResearchScreeningStoreError::PolicyThresholdExceeded(_))
+        ),
+        "the overridden machine exclusion reaches the false-exclusion threshold: {threshold:?}"
+    );
+
+    tx.commit().await.expect("commit");
+}

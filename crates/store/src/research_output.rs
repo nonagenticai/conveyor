@@ -18,6 +18,8 @@
 //! output to `published` and the governed asset to `approved` inside `approvals.decide`'s
 //! transaction.
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use conveyor_domain::AssetStatus;
 use conveyor_domain::TenantId;
@@ -1173,14 +1175,39 @@ fn html_escape(text: &str) -> String {
     out
 }
 
+/// One template text: the canonical `headings` / `labels` map first, then the legacy
+/// `sections` object form (a map of section/label overrides); an absent or empty text falls
+/// back to the caller's default. A `sections` **array** (as the seeded v1 profiles declare)
+/// lists the template's editorial sections and carries no renderer text, so it falls back.
 fn template_text(template: &Value, section: &str, key: &str, fallback: &str) -> String {
     template
         .get(section)
         .and_then(|map| map.get(key))
         .and_then(Value::as_str)
+        .or_else(|| {
+            template
+                .get("sections")
+                .and_then(|map| map.get(key))
+                .and_then(Value::as_str)
+        })
         .filter(|text| !text.trim().is_empty())
         .unwrap_or(fallback)
         .to_owned()
+}
+
+/// The template's locale: the canonical `locale`, else the legacy `language`, else `en`.
+fn template_locale(template: &Value) -> &str {
+    template
+        .get("locale")
+        .and_then(Value::as_str)
+        .filter(|text| !text.trim().is_empty())
+        .or_else(|| {
+            template
+                .get("language")
+                .and_then(Value::as_str)
+                .filter(|text| !text.trim().is_empty())
+        })
+        .unwrap_or("en")
 }
 
 fn html_heading(template: &Value, key: &str, fallback: &str) -> String {
@@ -1206,12 +1233,7 @@ pub fn render_html(artifact: &Value, template: &Value) -> String {
             .filter(|text| !text.trim().is_empty())
             .unwrap_or("Research report"),
     );
-    let locale = html_escape(
-        template
-            .get("locale")
-            .and_then(Value::as_str)
-            .unwrap_or("en"),
-    );
+    let locale = html_escape(template_locale(template));
     let snapshot_hash = artifact
         .get("snapshot_hash")
         .and_then(Value::as_str)
@@ -1511,6 +1533,337 @@ pub async fn output_approvals_tx(
         .collect())
 }
 
+/// The rights snapshots of every evidence row an output's snapshot references: the evidence
+/// linked to its claims (`research_claim_evidence`), the evidence of its observations and the
+/// `research_evidence` inputs of its analysis runs' specs. Ordered by evidence id, distinct.
+pub async fn output_evidence_rights_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    row: &ResearchOutputRow,
+) -> Result<Vec<(Uuid, Value)>, sqlx::Error> {
+    let mut found: BTreeMap<Uuid, Value> = BTreeMap::new();
+    if !row.claim_ids.is_empty() {
+        let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+            "SELECT DISTINCT e.id, e.rights
+               FROM research_claim_evidence ce
+               JOIN research_evidence e
+                 ON e.tenant_id = ce.tenant_id AND e.id = ce.evidence_id
+              WHERE ce.tenant_id = $1 AND ce.claim_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&row.claim_ids)
+        .fetch_all(&mut *conn)
+        .await?;
+        for (id, rights) in rows {
+            found.insert(id, rights);
+        }
+    }
+    if !row.observation_ids.is_empty() {
+        let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+            "SELECT o.evidence_id, e.rights
+               FROM research_observation o
+               JOIN research_evidence e
+                 ON e.tenant_id = o.tenant_id AND e.id = o.evidence_id
+              WHERE o.tenant_id = $1 AND o.id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&row.observation_ids)
+        .fetch_all(&mut *conn)
+        .await?;
+        for (id, rights) in rows {
+            found.insert(id, rights);
+        }
+    }
+    if !row.analysis_run_ids.is_empty() {
+        let specs: Vec<(Value,)> = sqlx::query_as(
+            "SELECT s.inputs
+               FROM research_analysis_run r
+               JOIN research_analysis_spec s
+                 ON s.tenant_id = r.tenant_id AND s.id = r.spec_id
+              WHERE r.tenant_id = $1 AND r.id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&row.analysis_run_ids)
+        .fetch_all(&mut *conn)
+        .await?;
+        let mut evidence_ids: Vec<Uuid> = Vec::new();
+        for (inputs,) in specs {
+            let Some(items) = inputs.as_array() else {
+                continue;
+            };
+            for item in items {
+                if item.get("kind").and_then(Value::as_str) != Some("research_evidence") {
+                    continue;
+                }
+                if let Some(id) = item
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .and_then(|raw| Uuid::parse_str(raw).ok())
+                {
+                    evidence_ids.push(id);
+                }
+            }
+        }
+        if !evidence_ids.is_empty() {
+            let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+                "SELECT id, rights FROM research_evidence
+                  WHERE tenant_id = $1 AND id = ANY($2)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&evidence_ids)
+            .fetch_all(&mut *conn)
+            .await?;
+            for (id, rights) in rows {
+                found.insert(id, rights);
+            }
+        }
+    }
+    Ok(found.into_iter().collect())
+}
+
+/// The pinned context recorded in an output manifest (README §4.6): the protocol and corpus
+/// version hashes, the pinned profile version, the source retrieval metadata and rights
+/// snapshots of the referenced evidence, the extraction/appraisal proposal versions and the
+/// supersession links of the snapshotted claims and observations. Every field is derived from
+/// the ledger rows, never from a clock or an actor.
+#[derive(Clone, Debug, Default)]
+pub struct OutputManifestContext {
+    /// `{version_id, version_no, content_hash}` of the output's protocol version.
+    pub protocol: Option<Value>,
+    /// `{version_id, version_no, content_hash}` of the output's sealed corpus version.
+    pub corpus: Option<Value>,
+    /// `{version_id, version_no, content_hash}` of the project's pinned profile version.
+    pub profile: Option<Value>,
+    /// `[{evidence_id, source_id, content_hash, origin}]` for evidence linked to a source.
+    pub sources: Vec<Value>,
+    /// `[{kind, id, target_kind, target_id, model, prompt_version, ...}]` proposal rows.
+    pub prompts: Vec<Value>,
+    /// `[{kind, id, supersedes_id, superseded_by}]` for supersession links.
+    pub supersessions: Vec<Value>,
+    /// `[{evidence_id, rights}]` for every referenced evidence row.
+    pub rights: Vec<Value>,
+}
+
+/// Resolve the pinned context of an output manifest from the ledger rows.
+pub async fn output_manifest_context_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    row: &ResearchOutputRow,
+) -> Result<OutputManifestContext, ResearchOutputStoreError> {
+    let protocol = match sqlx::query_as::<_, (i32, String)>(
+        "SELECT version_no, content_hash FROM research_protocol_version
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(row.protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    {
+        Some((version_no, content_hash)) => Some(json!({
+            "version_id": row.protocol_version_id,
+            "version_no": version_no,
+            "content_hash": content_hash,
+        })),
+        None => None,
+    };
+    let corpus = match row.corpus_version_id {
+        Some(corpus_version_id) => {
+            let found: Option<(i32, Option<String>)> = sqlx::query_as(
+                "SELECT version_no, content_hash FROM research_corpus_version
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(corpus_version_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            found.map(|(version_no, content_hash)| {
+                json!({
+                    "version_id": corpus_version_id,
+                    "version_no": version_no,
+                    "content_hash": content_hash,
+                })
+            })
+        }
+        None => None,
+    };
+    let profile = match profile_pin_get_tx(&mut *conn, tenant, row.project_id)
+        .await
+        .map_err(profile_error)?
+    {
+        Some(pin) => Some(json!({
+            "version_id": pin.profile_version_id,
+            "version_no": pin.version_no,
+            "content_hash": pin.content_hash,
+        })),
+        None => None,
+    };
+    let evidence_rights = output_evidence_rights_tx(&mut *conn, tenant, row)
+        .await
+        .map_err(ResearchOutputStoreError::Database)?;
+    let evidence_ids: Vec<Uuid> = evidence_rights.iter().map(|(id, _)| *id).collect();
+    let rights: Vec<Value> = evidence_rights
+        .iter()
+        .map(|(id, snapshot)| json!({"evidence_id": id, "rights": snapshot}))
+        .collect();
+
+    let mut sources = Vec::new();
+    if !evidence_ids.is_empty() {
+        let rows: Vec<(Uuid, Uuid, String, Value)> = sqlx::query_as(
+            "SELECT e.id, s.id, s.content_hash, s.origin
+               FROM research_evidence e
+               JOIN research_source s
+                 ON s.tenant_id = e.tenant_id AND s.id = e.research_source_id
+              WHERE e.tenant_id = $1 AND e.id = ANY($2)
+              ORDER BY e.id, s.id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&evidence_ids)
+        .fetch_all(&mut *conn)
+        .await?;
+        for (evidence_id, source_id, content_hash, origin) in rows {
+            sources.push(json!({
+                "evidence_id": evidence_id,
+                "source_id": source_id,
+                "content_hash": content_hash,
+                "origin": origin,
+            }));
+        }
+    }
+
+    let mut prompts: Vec<Value> = Vec::new();
+    if !evidence_ids.is_empty() {
+        let rows: Vec<(Uuid, Option<Uuid>, String, String, String)> = sqlx::query_as(
+            "SELECT id, evidence_id, method, model, prompt_version
+               FROM research_extraction_proposal
+              WHERE tenant_id = $1 AND evidence_id = ANY($2)
+              ORDER BY created_at, id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&evidence_ids)
+        .fetch_all(&mut *conn)
+        .await?;
+        for (id, evidence_id, method, model, prompt_version) in rows {
+            prompts.push(json!({
+                "kind": "extraction_proposal",
+                "id": id,
+                "target_kind": "evidence",
+                "target_id": evidence_id,
+                "method": method,
+                "model": model,
+                "prompt_version": prompt_version,
+            }));
+        }
+    }
+    for (target_kind, ids) in [
+        ("evidence", &evidence_ids),
+        ("claim", &row.claim_ids),
+        ("observation", &row.observation_ids),
+    ] {
+        if ids.is_empty() {
+            continue;
+        }
+        let rows: Vec<(Uuid, String, String, String, String, Uuid)> = sqlx::query_as(
+            "SELECT id, framework, method, model, prompt_version, target_id
+               FROM research_appraisal_draft
+              WHERE tenant_id = $1 AND target_kind = $2 AND target_id = ANY($3)
+              ORDER BY created_at, id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(target_kind)
+        .bind(ids)
+        .fetch_all(&mut *conn)
+        .await?;
+        for (id, framework, method, model, prompt_version, target_id) in rows {
+            prompts.push(json!({
+                "kind": "appraisal_draft",
+                "id": id,
+                "target_kind": target_kind,
+                "target_id": target_id,
+                "framework": framework,
+                "method": method,
+                "model": model,
+                "prompt_version": prompt_version,
+            }));
+        }
+    }
+    prompts.sort_by(|left, right| {
+        let key = |value: &Value| {
+            (
+                value
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                value
+                    .get("target_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                value
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+            )
+        };
+        key(left).cmp(&key(right))
+    });
+
+    let mut supersessions: Vec<Value> = Vec::new();
+    if !row.claim_ids.is_empty() {
+        let rows: Vec<(Uuid, Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+            "SELECT id, supersedes_id, superseded_by FROM research_claim
+              WHERE tenant_id = $1 AND id = ANY($2)
+              ORDER BY id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&row.claim_ids)
+        .fetch_all(&mut *conn)
+        .await?;
+        for (id, supersedes_id, superseded_by) in rows {
+            if supersedes_id.is_some() || superseded_by.is_some() {
+                supersessions.push(json!({
+                    "kind": "research_claim",
+                    "id": id,
+                    "supersedes_id": supersedes_id,
+                    "superseded_by": superseded_by,
+                }));
+            }
+        }
+    }
+    if !row.observation_ids.is_empty() {
+        let rows: Vec<(Uuid, Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+            "SELECT id, supersedes_id, superseded_by FROM research_observation
+              WHERE tenant_id = $1 AND id = ANY($2)
+              ORDER BY id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&row.observation_ids)
+        .fetch_all(&mut *conn)
+        .await?;
+        for (id, supersedes_id, superseded_by) in rows {
+            if supersedes_id.is_some() || superseded_by.is_some() {
+                supersessions.push(json!({
+                    "kind": "research_observation",
+                    "id": id,
+                    "supersedes_id": supersedes_id,
+                    "superseded_by": superseded_by,
+                }));
+            }
+        }
+    }
+
+    Ok(OutputManifestContext {
+        protocol,
+        corpus,
+        profile,
+        sources,
+        prompts,
+        supersessions,
+        rights,
+    })
+}
+
 /// Assemble the canonical output manifest. It excludes the output id, timestamps, actor and
 /// durations, so identical snapshot and template produce the same manifest hash.
 pub fn build_output_manifest(
@@ -1519,15 +1872,42 @@ pub fn build_output_manifest(
     artifact_hash: &str,
     approvals: &[Value],
 ) -> Value {
+    build_output_manifest_with_context(
+        row,
+        documents,
+        artifact_hash,
+        approvals,
+        &OutputManifestContext::default(),
+    )
+}
+
+/// Assemble the canonical output manifest with the pinned context (README §4.6): the same
+/// canonical body as [`build_output_manifest`] plus the protocol/corpus/profile versions, the
+/// source retrieval metadata, the proposal versions, the supersession links and the rights
+/// snapshots.
+pub fn build_output_manifest_with_context(
+    row: &ResearchOutputRow,
+    documents: &Value,
+    artifact_hash: &str,
+    approvals: &[Value],
+    context: &OutputManifestContext,
+) -> Value {
     json!({
         "schema": MANIFEST_SCHEMA,
         "snapshot": row.snapshot,
         "snapshot_hash": row.snapshot_hash,
+        "protocol": context.protocol,
+        "corpus": context.corpus,
+        "profile": context.profile,
         "template": {
             "name": row.template_name,
             "profile_version_id": row.template_profile_version_id,
             "content_hash": row.template_content_hash,
         },
+        "sources": context.sources,
+        "prompts": context.prompts,
+        "supersessions": context.supersessions,
+        "rights": context.rights,
         "documents": {
             "json": documents.get("json").and_then(|entry| entry.get("content_hash")),
             "html": documents.get("html").and_then(|entry| entry.get("content_hash")),

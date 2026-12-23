@@ -762,6 +762,53 @@ pub struct ResearchProfileSeedSpec {
     pub definition: Value,
 }
 
+/// The canonical English report headings a seeded profile template declares (the output
+/// renderer's `headings` map: summary, protocol, corpus, observations, claims, analysis).
+fn output_headings_en() -> Value {
+    json!({
+        "summary": "Summary",
+        "protocol": "Protocol",
+        "corpus": "Corpus",
+        "observations": "Observations",
+        "claims": "Claims",
+        "analysis": "Analysis"
+    })
+}
+
+/// The canonical English report labels (the output renderer's `labels` map).
+fn output_labels_en() -> Value {
+    json!({
+        "statement": "Statement",
+        "kind": "Kind",
+        "basis": "Basis",
+        "interpretation_state": "Interpretation state",
+        "content_hash": "Content hash"
+    })
+}
+
+/// The canonical Polish report headings for the bilingual HTA templates.
+fn output_headings_pl() -> Value {
+    json!({
+        "summary": "Streszczenie",
+        "protocol": "Protokół",
+        "corpus": "Korpus",
+        "observations": "Obserwacje",
+        "claims": "Twierdzenia",
+        "analysis": "Analiza"
+    })
+}
+
+/// The canonical Polish report labels for the bilingual HTA templates.
+fn output_labels_pl() -> Value {
+    json!({
+        "statement": "Twierdzenie",
+        "kind": "Rodzaj",
+        "basis": "Podstawa",
+        "interpretation_state": "Stan interpretacji",
+        "content_hash": "Hash treści"
+    })
+}
+
 /// The `legal-research` profile definition (version 1).
 ///
 /// Legal research runs on the same kernel as every other field: legal source kinds, the claim
@@ -860,7 +907,10 @@ pub fn legal_research_profile_definition() -> Value {
         "templates": {
             "default": {
                 "title": "Legal research output",
-                "sections": ["summary", "findings", "interpretations", "mappings", "method", "sources"]
+                "locale": "en",
+                "sections": ["summary", "findings", "interpretations", "mappings", "method", "sources"],
+                "headings": output_headings_en(),
+                "labels": output_labels_en()
             }
         }
     })
@@ -978,11 +1028,17 @@ pub fn business_research_profile_definition() -> Value {
         "templates": {
             "default": {
                 "title": "Business research brief",
-                "sections": ["summary", "findings", "recommendations", "method", "sources"]
+                "locale": "en",
+                "sections": ["summary", "findings", "recommendations", "method", "sources"],
+                "headings": output_headings_en(),
+                "labels": output_labels_en()
             },
             "market_scan": {
                 "title": "Market scan",
-                "sections": ["summary", "market", "competitors", "customers", "risks", "sources"]
+                "locale": "en",
+                "sections": ["summary", "market", "competitors", "customers", "risks", "sources"],
+                "headings": output_headings_en(),
+                "labels": output_labels_en()
             }
         }
     })
@@ -1136,18 +1192,24 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         "templates": {
             "default": {
                 "title": "Raport HTA",
-                "language": "pl",
-                "sections": ["streszczenie", "metodyka", "wyniki", "dyskusja", "rekomendacje", "zrodla"]
+                "locale": "pl",
+                "sections": ["streszczenie", "metodyka", "wyniki", "dyskusja", "rekomendacje", "zrodla"],
+                "headings": output_headings_pl(),
+                "labels": output_labels_pl()
             },
             "hta_report_pl": {
                 "title": "Raport HTA",
-                "language": "pl",
-                "sections": ["streszczenie", "metodyka", "wyniki", "dyskusja", "rekomendacje", "zrodla"]
+                "locale": "pl",
+                "sections": ["streszczenie", "metodyka", "wyniki", "dyskusja", "rekomendacje", "zrodla"],
+                "headings": output_headings_pl(),
+                "labels": output_labels_pl()
             },
             "hta_report_en": {
                 "title": "HTA report (English)",
-                "language": "en",
-                "sections": ["summary", "methods", "results", "discussion", "recommendations", "sources"]
+                "locale": "en",
+                "sections": ["summary", "methods", "results", "discussion", "recommendations", "sources"],
+                "headings": output_headings_en(),
+                "labels": output_labels_en()
             }
         }
     })
@@ -1252,10 +1314,13 @@ pub fn cs_research_profile_definition() -> Value {
         "templates": {
             "default": {
                 "title": "Research paper",
+                "locale": "en",
                 "sections": [
                     "abstract", "introduction", "related_work", "method", "evaluation",
                     "limitations", "conclusion", "sources"
-                ]
+                ],
+                "headings": output_headings_en(),
+                "labels": output_labels_en()
             }
         }
     })

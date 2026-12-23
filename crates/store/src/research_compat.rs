@@ -33,7 +33,8 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::research_output::{
-    ResearchOutputRow, ResearchOutputStoreError, manifest_hash, output_get_tx,
+    ResearchOutputRow, ResearchOutputStoreError, manifest_hash, output_evidence_rights_tx,
+    output_get_tx,
 };
 use crate::research_screening::{ResearchScreeningStoreError, conflict_list_tx, result_get_tx};
 use crate::research_source::{NewResearchSource, source_register_tx};
@@ -82,6 +83,10 @@ pub enum ResearchCompatStoreError {
     /// The output is not published; only a published output may be exported.
     #[error("output_not_published: the output is {0}")]
     OutputNotPublished(String),
+    /// An evidence row referenced by the output refuses export (its rights snapshot denies
+    /// export or display, or is the `restricted` display class).
+    #[error("rights_denied: evidence {0} refuses export")]
+    RightsDenied(Uuid),
 }
 
 // ── reviewer queue / stage projection ────────────────────────────────────────────────────
@@ -879,6 +884,16 @@ pub async fn export_create_tx(
     let row = output_for_export_tx(&mut *conn, tenant, output_id).await?;
     if row.status != "published" {
         return Err(ResearchCompatStoreError::OutputNotPublished(row.status));
+    }
+    // Rights are checked at export (README §4.1 principle 6): an evidence row referenced by the
+    // output snapshot whose rights snapshot refuses export (export: false, display: false or
+    // the restricted display class) refuses the whole bundle with a typed error.
+    let evidence_rights = output_evidence_rights_tx(&mut *conn, tenant, &row).await?;
+    if let Some((evidence_id, _)) = evidence_rights
+        .iter()
+        .find(|(_, rights)| !crate::research_rights::export_allowed(rights))
+    {
+        return Err(ResearchCompatStoreError::RightsDenied(*evidence_id));
     }
     let document_id = row
         .documents

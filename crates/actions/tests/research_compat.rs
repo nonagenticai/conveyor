@@ -716,3 +716,207 @@ async fn object_revise_opens_the_supersede_gate_and_refuses_bad_pairs() {
     assert_eq!(status, 409, "a non-accepted claim successor: {body}");
     assert_eq!(body["type"], "claim_supersede_requires_accepted", "{body}");
 }
+
+/// R15.1 — `research.evidence_get` and `research.source_get` refuse display of an explicit
+/// `display: false` rights snapshot with `409 rights_denied` while the `restricted` display
+/// class stays readable on the gated read surface; `research.output_export` refuses
+/// `409 rights_denied` when a referenced evidence snapshot refuses export.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rights_refuse_display_and_export_with_typed_errors() {
+    let fixture = Fixture::new("research-rights-action").await;
+    let project = fixture.seed_project("rights-action").await;
+    let version = fixture
+        .seed_protocol_version(project, "rights-action")
+        .await;
+
+    // An unrestricted source and evidence read back normally.
+    let source_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_source (tenant_id, kind, title, content_hash, rights)
+         VALUES ($1, 'other', 'Open source', $2, $3) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(content_hash(&json!({"title": "Open source"})))
+    .bind(json!({"default_display": "internal", "export": true}))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed open source");
+    let open_evidence: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, research_source_id, locator, content_hash, rights)
+         VALUES ($1, $2, 'p. 1', $3, $4) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(source_id)
+    .bind(content_hash(&json!({"evidence": "open"})))
+    .bind(json!({"default_display": "internal", "export": true}))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed open evidence");
+    let (status, body) = fixture
+        .invoke("research.source_get", json!({"source_id": source_id}))
+        .await;
+    assert_eq!(status, 200, "an open source reads: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.evidence_get",
+            json!({"evidence_id": open_evidence}),
+        )
+        .await;
+    assert_eq!(status, 200, "open evidence reads: {body}");
+
+    // A source and evidence whose rights hard-deny display refuse the read.
+    let hidden_source: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_source (tenant_id, kind, title, content_hash, rights)
+         VALUES ($1, 'other', 'Hidden source', $2, $3) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(content_hash(&json!({"title": "Hidden source"})))
+    .bind(json!({"display": false}))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed hidden source");
+    let hidden_evidence: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, research_source_id, locator, content_hash, rights)
+         VALUES ($1, $2, 'p. 2', $3, $4) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(hidden_source)
+    .bind(content_hash(&json!({"evidence": "hidden"})))
+    .bind(json!({"display": false}))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed hidden evidence");
+    let (status, body) = fixture
+        .invoke("research.source_get", json!({"source_id": hidden_source}))
+        .await;
+    assert_eq!(status, 409, "a display-denied source is refused: {body}");
+    assert_eq!(body["type"], "rights_denied", "{body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.evidence_get",
+            json!({"evidence_id": hidden_evidence}),
+        )
+        .await;
+    assert_eq!(status, 409, "display-denied evidence is refused: {body}");
+    assert_eq!(body["type"], "rights_denied", "{body}");
+
+    // A restricted-class evidence stays readable on the gated read surface.
+    let restricted_evidence: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, research_source_id, locator, content_hash, rights)
+         VALUES ($1, $2, 'p. 3', $3, $4) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(source_id)
+    .bind(content_hash(&json!({"evidence": "restricted"})))
+    .bind(json!({"default_display": "restricted", "export": false}))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed restricted evidence");
+    let (status, body) = fixture
+        .invoke(
+            "research.evidence_get",
+            json!({"evidence_id": restricted_evidence}),
+        )
+        .await;
+    assert_eq!(status, 200, "restricted class stays readable: {body}");
+    assert_eq!(
+        output(&body)["rights"]["default_display"],
+        json!("restricted")
+    );
+
+    // A published output citing the restricted evidence refuses export with 409 rights_denied.
+    let claim_approval = fixture.seed_approval("research.claim.accept").await;
+    let claim_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_claim
+             (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
+              state, accepted_by, accepted_at, approval_id)
+         VALUES ($1, $2, 'finding', 'Restricted claim', 'evidence', $3, 'accepted', $4, now(), $5)
+         RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(version)
+    .bind(content_hash(&json!({"statement": "Restricted claim"})))
+    .bind(fixture.seeded.user_id)
+    .bind(claim_approval)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed claim");
+    sqlx::query(
+        "INSERT INTO research_claim_evidence (tenant_id, claim_id, evidence_id, relation)
+         VALUES ($1, $2, $3, 'supports')",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(claim_id)
+    .bind(restricted_evidence)
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("link evidence");
+
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash)
+         VALUES ($1, 'Restricted output artifact', $2) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(content_hash(&json!({"artifact": "restricted"})))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed output document");
+    let asset_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title)
+         VALUES ($1, 'publication', 'rights-action-artifact', 'Restricted output') RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed governed asset");
+    let publication_approval = fixture.seed_approval("research.output.publish").await;
+    let snapshot = json!({"schema": "conveyor.research.output_snapshot/1", "key": "rights"});
+    let snapshot_hash = content_hash(&snapshot);
+    let artifact_hash = content_hash(&json!({"artifact": "restricted"}));
+    let documents = json!({
+        "json": {"document_id": document_id, "content_hash": artifact_hash},
+        "html": {"document_id": document_id, "content_hash": artifact_hash},
+        "csv": {"document_id": document_id, "content_hash": artifact_hash},
+    });
+    let manifest = json!({
+        "schema": "conveyor.research.output_manifest/1",
+        "snapshot_hash": snapshot_hash,
+        "artifact_hash": artifact_hash,
+        "documents": {"json": artifact_hash, "html": artifact_hash, "csv": artifact_hash},
+    });
+    let manifest_hash = content_hash(&manifest);
+    let output_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_output
+             (tenant_id, project_id, protocol_version_id, claim_ids, snapshot, snapshot_hash,
+              template_name, status, documents, artifact_hash, manifest, manifest_hash,
+              governed_asset_id, publication_approval_id, published_by, published_at,
+              created_by_kind)
+         VALUES ($1, $2, $3, ARRAY[$4]::uuid[], $5, $6, 'default', 'published', $7, $8, $9,
+                 $10, $11, $12, $13, now(), 'user')
+         RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(project)
+    .bind(version)
+    .bind(claim_id)
+    .bind(&snapshot)
+    .bind(&snapshot_hash)
+    .bind(&documents)
+    .bind(&artifact_hash)
+    .bind(&manifest)
+    .bind(&manifest_hash)
+    .bind(asset_id)
+    .bind(publication_approval)
+    .bind(fixture.seeded.user_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed published output");
+
+    let (status, body) = fixture
+        .invoke("research.output_export", json!({"output_id": output_id}))
+        .await;
+    assert_eq!(status, 409, "export refuses restricted evidence: {body}");
+    assert_eq!(body["type"], "rights_denied", "{body}");
+}

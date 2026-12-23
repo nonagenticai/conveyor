@@ -20,10 +20,11 @@ use conveyor_store::document::{NewDocument, create_document_tx};
 use conveyor_store::record::record_page::sha256_hex;
 use conveyor_store::research_output::{
     NewCompiledOutput, NewResearchOutput, OutputDocumentRef, ResearchOutputStoreError,
-    apply_output_publish_tx, build_artifact_tx, build_output_manifest, built_in_template,
-    compile_check_tx, create_publication_asset_tx, manifest_hash, mark_compiled_tx,
-    output_approvals_tx, output_get_tx, output_list_tx, prepare_tx, publish_check_tx, render_csv,
-    render_html, render_json, template_for_output_tx,
+    apply_output_publish_tx, build_artifact_tx, build_output_manifest,
+    build_output_manifest_with_context, built_in_template, compile_check_tx,
+    create_publication_asset_tx, manifest_hash, mark_compiled_tx, output_approvals_tx,
+    output_get_tx, output_list_tx, output_manifest_context_tx, prepare_tx, publish_check_tx,
+    render_csv, render_html, render_json, template_for_output_tx,
 };
 use conveyor_store::research_profile::{
     NewResearchProfile, NewResearchProfilePin, NewResearchProfileVersion, profile_activate_tx,
@@ -959,4 +960,280 @@ async fn dual_control_template_override_rls_and_immutability() {
         serde_json::to_value(&doc_ref).expect("json")["document_id"],
         json!(row.id)
     );
+}
+
+/// R15.1 — the renderer accepts the legacy template shape (`language`, a `sections` object or
+/// the seeded `sections` array) as well as the canonical `locale`/`headings`/`labels`; the
+/// seeded HTA profile declares the canonical shape; and an output manifest carries the pinned
+/// context (protocol and profile versions, source retrieval metadata, proposal versions,
+/// rights snapshots).
+#[tokio::test]
+async fn output_template_accepts_legacy_shapes_and_manifest_carries_the_pinned_context() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-output-r151").await;
+    let tenant = tenant_of(&seeded);
+    let (_protocol_id, version_id, protocol_hash) =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "r151").await;
+
+    // Legacy shapes: a `language` locale and a `sections` object of heading overrides; the
+    // seeded `sections` array names editorial sections and leaves the built-in headings.
+    let artifact = json!({
+        "snapshot_hash": "aa",
+        "protocol": {"content_hash": protocol_hash},
+        "claims": [],
+        "observations": [],
+        "analysis_runs": []
+    });
+    let legacy_object = json!({
+        "title": "Raport",
+        "language": "pl",
+        "sections": {"summary": "Streszczenie", "claims": "Twierdzenia"}
+    });
+    let html = render_html(&artifact, &legacy_object);
+    assert!(
+        html.contains("lang=\"pl\""),
+        "the legacy language sets the locale"
+    );
+    assert!(
+        html.contains("Streszczenie"),
+        "a sections-object heading renders"
+    );
+    assert!(
+        html.contains("Twierdzenia"),
+        "a sections-object heading renders"
+    );
+    let canonical = json!({
+        "title": "Raport HTA",
+        "locale": "pl",
+        "sections": ["streszczenie", "metodyka"],
+        "headings": {"summary": "Streszczenie"},
+        "labels": {"statement": "Twierdzenie"}
+    });
+    let html = render_html(&artifact, &canonical);
+    assert!(html.contains("lang=\"pl\""), "the canonical locale renders");
+    assert!(
+        html.contains("Streszczenie"),
+        "the canonical heading renders"
+    );
+    // The seeded HTA definition declares the canonical shape for its Polish templates.
+    let hta = conveyor_store::seed_organisation::ahtapol_hta_profile_definition();
+    assert_eq!(hta["templates"]["hta_report_pl"]["locale"], json!("pl"));
+    assert_eq!(
+        hta["templates"]["hta_report_pl"]["headings"]["summary"],
+        json!("Streszczenie")
+    );
+    assert_eq!(hta["templates"]["hta_report_en"]["locale"], json!("en"));
+    assert_eq!(
+        hta["templates"]["hta_report_en"]["headings"]["claims"],
+        json!("Claims")
+    );
+
+    // A pinned profile, a source with rights, evidence linked to an accepted claim and one
+    // extraction proposal and one appraisal draft.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let profile = profile_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfile {
+            key: "r151-profile".to_owned(),
+            name: "R151 profile".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("profile");
+    let version = profile_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfileVersion {
+            profile_id: profile.id,
+            definition: json!({"field": "hta"}),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("profile version");
+    let active = profile_activate_tx(&mut tx, tenant, version.id, Some(seeded.user))
+        .await
+        .expect("activate");
+    profile_pin_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfilePin {
+            project_id: seeded.project,
+            profile_version_id: active.id,
+            pinned_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("pin");
+    tx.commit().await.expect("commit");
+
+    let source_hash = content_hash(&json!({"title": "WHO guideline"}));
+    let source_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_source (tenant_id, kind, title, content_hash, rights, origin)
+         VALUES ($1, 'guideline', 'WHO guideline', $2, $3, $4)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(&source_hash)
+    .bind(json!({"default_display": "internal", "export": true}))
+    .bind(json!({"via": "test", "url": "https://example.org/guideline"}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed research source");
+    let evidence_hash = content_hash(&json!({"evidence": 1}));
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, research_source_id, locator, content_hash, rights)
+         VALUES ($1, $2, 'p. 3', $3, $4)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(source_id)
+    .bind(&evidence_hash)
+    .bind(json!({"default_display": "internal", "export": true}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed evidence");
+    let (claim_id, _) = seed_claim(
+        &db,
+        seeded.tenant,
+        version_id,
+        seeded.user,
+        "accepted",
+        "The guideline recommends the intervention.",
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO research_claim_evidence (tenant_id, claim_id, evidence_id, relation)
+         VALUES ($1, $2, $3, 'supports')",
+    )
+    .bind(seeded.tenant)
+    .bind(claim_id)
+    .bind(evidence_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("link evidence");
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, kind, title, content_hash)
+         VALUES ($1, $2, 'report', 'Guideline text', $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(content_hash(&json!({"doc": 1})))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed document");
+    sqlx::query(
+        "INSERT INTO research_extraction_proposal
+             (tenant_id, project_id, protocol_version_id, document_id, evidence_id, schema_key,
+              fields, method, model, prompt_version, input_hash)
+         VALUES ($1, $2, $3, $4, $5, 'market_evidence', '{}'::jsonb, 'inference', 'qwen-test',
+                 'research.extract_propose/1', $6)",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(version_id)
+    .bind(document_id)
+    .bind(evidence_id)
+    .bind("cc".repeat(32))
+    .execute(&db.super_pool)
+    .await
+    .expect("seed extraction proposal");
+    sqlx::query(
+        "INSERT INTO research_appraisal_draft
+             (tenant_id, project_id, protocol_version_id, target_kind, target_id, framework,
+              judgements, method, model, prompt_version)
+         VALUES ($1, $2, $3, 'claim', $4, 'grade', '{}'::jsonb, 'inference', 'qwen-test',
+                 'research.appraise_draft/1')",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(version_id)
+    .bind(claim_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed appraisal draft");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
+    let (row, _) = prepare_tx(
+        &mut tx,
+        tenant,
+        &NewResearchOutput {
+            protocol_version_id: version_id,
+            corpus_version_id: None,
+            claim_ids: None,
+            observation_ids: None,
+            analysis_run_ids: None,
+            template_name: None,
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("prepare");
+    assert_eq!(row.claim_ids, vec![claim_id]);
+    let context = output_manifest_context_tx(&mut tx, tenant, &row)
+        .await
+        .expect("manifest context");
+    assert_eq!(
+        context
+            .protocol
+            .as_ref()
+            .and_then(|value| value.get("content_hash")),
+        Some(&json!(protocol_hash))
+    );
+    assert_eq!(
+        context
+            .profile
+            .as_ref()
+            .and_then(|value| value.get("version_id")),
+        Some(&json!(active.id))
+    );
+    assert_eq!(context.sources.len(), 1, "one source retrieval entry");
+    assert_eq!(context.sources[0]["source_id"], json!(source_id));
+    assert_eq!(
+        context.sources[0]["origin"]["url"],
+        json!("https://example.org/guideline")
+    );
+    assert_eq!(context.rights.len(), 1, "one rights snapshot");
+    assert_eq!(context.rights[0]["evidence_id"], json!(evidence_id));
+    assert!(
+        context
+            .prompts
+            .iter()
+            .any(|prompt| prompt["kind"] == "extraction_proposal"),
+        "the extraction proposal's model and prompt version are recorded"
+    );
+    assert!(
+        context
+            .prompts
+            .iter()
+            .any(|prompt| prompt["kind"] == "appraisal_draft"),
+        "the appraisal draft's model and prompt version are recorded"
+    );
+    let documents = json!({
+        "json": {"content_hash": "aa".repeat(32)},
+        "html": {"content_hash": "bb".repeat(32)},
+        "csv": {"content_hash": "cc".repeat(32)},
+    });
+    let manifest =
+        build_output_manifest_with_context(&row, &documents, &"aa".repeat(32), &[], &context);
+    assert_eq!(manifest["protocol"]["content_hash"], json!(protocol_hash));
+    assert_eq!(manifest["profile"]["version_id"], json!(active.id));
+    assert_eq!(manifest["sources"][0]["source_id"], json!(source_id));
+    assert_eq!(manifest["rights"][0]["evidence_id"], json!(evidence_id));
+    assert!(
+        manifest["prompts"]
+            .as_array()
+            .expect("prompts array")
+            .iter()
+            .any(|prompt| prompt["model"] == "qwen-test"),
+        "a manifest records the proposal model"
+    );
+    let _ = tx.rollback().await;
 }

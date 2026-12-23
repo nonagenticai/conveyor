@@ -104,6 +104,13 @@ pub enum ResearchScreeningStoreError {
     /// The auto-exclusion policy is missing a required field.
     #[error("screening_policy_incomplete: {0}")]
     PolicyIncomplete(&'static str),
+    /// The auto-exclusion policy refuses: the observed false-exclusion rate or count reached
+    /// the policy's declared error threshold.
+    #[error("screening_policy_threshold_exceeded: {0}")]
+    PolicyThresholdExceeded(String),
+    /// The auto-exclusion policy refuses: the monitoring stopping rule is reached.
+    #[error("screening_policy_stopping_rule_reached: {0}")]
+    PolicyStoppingRuleReached(String),
     /// Completion refused: unresolved conflicts remain.
     #[error("screening_conflicts_open: {0} conflict(s) are unresolved")]
     ConflictOpen(i64),
@@ -965,6 +972,7 @@ pub async fn decision_decide_tx(
         let policy = active_policy_for_protocol_tx(&mut *conn, tenant, version.protocol_id)
             .await?
             .ok_or(ResearchScreeningStoreError::AutoExclusionDisabled)?;
+        enforce_auto_exclusion_policy_tx(&mut *conn, tenant, &version, &policy).await?;
         Some(policy.id)
     };
     let current = decision_current_leaf_tx(&mut *conn, tenant, assignment.id).await?;
@@ -1358,8 +1366,115 @@ fn validate_policy_fields(
     {
         return Err("verification_policy.sample_rate must be a number in (0, 1]");
     }
+    if let Some(value) = validation_set.get("corpus_version_id")
+        && value
+            .as_str()
+            .and_then(|raw| Uuid::parse_str(raw).ok())
+            .is_none()
+    {
+        return Err("validation_set.corpus_version_id must name a sealed research corpus version");
+    }
+    if let Some(value) = error_thresholds.get("max_false_exclusions")
+        && value.as_i64().is_none_or(|count| count < 0)
+    {
+        return Err("error_thresholds.max_false_exclusions must be a non-negative integer");
+    }
+    if let Some(value) = monitoring.get("max_machine_exclusions")
+        && value.as_i64().is_none_or(|count| count < 1)
+    {
+        return Err("monitoring.max_machine_exclusions must be a positive integer");
+    }
     if !reversible_audit {
         return Err("reversible_audit must be true to enable auto-exclusion");
+    }
+    Ok(())
+}
+
+/// Enforce the active auto-exclusion policy before a machine exclusion is recorded.
+///
+/// * **Stopping rule** — `monitoring.max_machine_exclusions`: refuse once that many machine
+///   exclusions are already recorded on the protocol version.
+/// * **Error thresholds** — `error_thresholds.max_false_exclusions` and
+///   `error_thresholds.max_false_exclusion_rate`: a machine exclusion that a later human
+///   decision on the same assignment overrode is a false exclusion; refuse once the declared
+///   count or the observed rate (`false_exclusions / machine_exclusions`) reaches the
+///   threshold.
+///
+/// The limits are tenant configuration; a policy that declares no numeric limit is not
+/// stopped here.
+async fn enforce_auto_exclusion_policy_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    version: &crate::research_protocol::ResearchProtocolVersionRow,
+    policy: &ResearchScreeningPolicyRow,
+) -> Result<(), ResearchScreeningStoreError> {
+    let machine_exclusions: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM research_screening_decision
+          WHERE tenant_id = $1 AND protocol_version_id = $2
+            AND decided_by_kind <> 'user' AND decision = 'exclude'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(version.id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if let Some(limit) = policy
+        .monitoring
+        .get("max_machine_exclusions")
+        .and_then(Value::as_i64)
+        && machine_exclusions >= limit
+    {
+        return Err(ResearchScreeningStoreError::PolicyStoppingRuleReached(
+            format!(
+                "the monitoring stopping rule (max_machine_exclusions = {limit}) is reached: \
+                 {machine_exclusions} machine exclusion(s) are already recorded"
+            ),
+        ));
+    }
+    let false_exclusions: i64 = sqlx::query_scalar(
+        "SELECT count(DISTINCT a.id)
+           FROM research_screening_assignment a
+          WHERE a.tenant_id = $1 AND a.protocol_version_id = $2
+            AND EXISTS (SELECT 1 FROM research_screening_decision d
+                         WHERE d.tenant_id = a.tenant_id AND d.assignment_id = a.id
+                           AND d.decided_by_kind <> 'user' AND d.decision = 'exclude')
+            AND EXISTS (SELECT 1 FROM research_screening_decision h
+                         WHERE h.tenant_id = a.tenant_id AND h.assignment_id = a.id
+                           AND h.decided_by_kind = 'user' AND h.decision <> 'exclude')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(version.id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if let Some(limit) = policy
+        .error_thresholds
+        .get("max_false_exclusions")
+        .and_then(Value::as_i64)
+        && false_exclusions >= limit
+    {
+        return Err(ResearchScreeningStoreError::PolicyThresholdExceeded(
+            format!(
+                "the error threshold (max_false_exclusions = {limit}) is reached: \
+             {false_exclusions} machine exclusion(s) were overridden by a human decision"
+            ),
+        ));
+    }
+    if let Some(rate) = policy
+        .error_thresholds
+        .get("max_false_exclusion_rate")
+        .and_then(Value::as_f64)
+        && machine_exclusions > 0
+    {
+        let observed = false_exclusions as f64 / machine_exclusions as f64;
+        if observed > rate {
+            return Err(ResearchScreeningStoreError::PolicyThresholdExceeded(
+                format!(
+                    "the observed false-exclusion rate {observed:.4} exceeds the policy threshold \
+                 {rate:.4} ({false_exclusions} of {machine_exclusions} machine exclusions were \
+                 overridden by a human decision)"
+                ),
+            ));
+        }
     }
     Ok(())
 }
@@ -1468,6 +1583,54 @@ pub async fn policy_set_tx(
             reversible_audit,
         )
         .map_err(ResearchScreeningStoreError::PolicyIncomplete)?;
+    }
+    // A policy that binds a validation set to a corpus version (the locked validation set) is
+    // checked here: the version must be a sealed corpus version of this tenant, and when the
+    // policy is protocol-scoped the corpus and protocol must belong to the same project.
+    if let Some(corpus_version_id) = validation_set
+        .get("corpus_version_id")
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+    {
+        let bound: Option<(String, Option<Uuid>)> = sqlx::query_as(
+            "SELECT v.status, c.project_id
+               FROM research_corpus_version v
+               JOIN research_corpus c
+                 ON c.tenant_id = v.tenant_id AND c.id = v.corpus_id
+              WHERE v.tenant_id = $1 AND v.id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(corpus_version_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some((status, corpus_project)) = bound else {
+            return Err(ResearchScreeningStoreError::Invalid(
+                "validation_set.corpus_version_id names no research corpus version in this tenant",
+            ));
+        };
+        if status != "sealed" {
+            return Err(ResearchScreeningStoreError::Invalid(
+                "validation_set.corpus_version_id must name a sealed research corpus version",
+            ));
+        }
+        if let Some(protocol_id) = input.protocol_id {
+            let protocol_project: Option<Option<Uuid>> = sqlx::query_scalar(
+                "SELECT project_id FROM research_protocol WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(protocol_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if let Some(Some(protocol_project)) = protocol_project
+                && let Some(corpus_project) = corpus_project
+                && protocol_project != corpus_project
+            {
+                return Err(ResearchScreeningStoreError::Invalid(
+                    "validation_set.corpus_version_id belongs to another project than the \
+                     policy's protocol",
+                ));
+            }
+        }
     }
     match existing {
         Some(row) => {

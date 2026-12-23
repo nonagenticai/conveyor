@@ -1267,3 +1267,221 @@ async fn dedupe_runs_validate_hash_count_and_list_newest_first() {
     );
     drop(delete_tx);
 }
+
+/// R15.1 — an export bundle refuses an output whose referenced evidence rights snapshot denies
+/// export (explicit `export: false`, `display: false` or the `restricted` display class) with a
+/// typed error; an unrestricted snapshot exports. The rights predicates agree.
+#[tokio::test]
+async fn export_refuses_evidence_whose_rights_snapshot_denies_export() {
+    use conveyor_store::research_rights::{display_allowed, export_allowed};
+
+    assert!(export_allowed(&json!({})));
+    assert!(export_allowed(
+        &json!({"default_display": "internal", "export": true})
+    ));
+    assert!(!export_allowed(&json!({"export": false})));
+    assert!(!export_allowed(&json!({"default_display": "restricted"})));
+    assert!(!export_allowed(&json!({"display": false})));
+    assert!(!display_allowed(&json!({"display": false})));
+    assert!(
+        display_allowed(&json!({"default_display": "restricted"})),
+        "the restricted class stays readable on the gated read surface"
+    );
+
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-compat-export-rights").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let version_id = seed_protocol_version(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        user,
+        "compat-export-rights",
+    )
+    .await;
+
+    async fn seed_published_with_claim(
+        db: &support::TestDb,
+        tenant: Uuid,
+        project: Uuid,
+        version_id: Uuid,
+        user: Uuid,
+        key: &str,
+        rights: Value,
+    ) -> Uuid {
+        let evidence_doc: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, title, content_hash)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(tenant)
+        .bind(format!("Evidence document {key}"))
+        .bind(content_hash(&json!({"evidence_doc": key})))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed evidence document");
+        let evidence_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO research_evidence (tenant_id, document_id, locator, content_hash, rights)
+             VALUES ($1, $2, 'p. 1', $3, $4)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(evidence_doc)
+        .bind(content_hash(&json!({"evidence": key})))
+        .bind(&rights)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed evidence");
+        let claim_approval: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, gate, kind, status)
+             VALUES ($1, 'research.claim.accept', 'gate', 'approved')
+             RETURNING id",
+        )
+        .bind(tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed claim approval");
+        let claim_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO research_claim
+                 (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
+                  state, accepted_by, accepted_at, approval_id)
+             VALUES ($1, $2, 'finding', $3, 'evidence', $4, 'accepted', $5, now(), $6)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(version_id)
+        .bind(format!("Claim {key}"))
+        .bind(content_hash(&json!({"statement": key})))
+        .bind(user)
+        .bind(claim_approval)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed claim");
+        sqlx::query(
+            "INSERT INTO research_claim_evidence (tenant_id, claim_id, evidence_id, relation)
+             VALUES ($1, $2, $3, 'supports')",
+        )
+        .bind(tenant)
+        .bind(claim_id)
+        .bind(evidence_id)
+        .execute(&db.super_pool)
+        .await
+        .expect("link evidence to the claim");
+
+        let document_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, title, content_hash)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(tenant)
+        .bind(format!("Output artifact {key}"))
+        .bind(content_hash(&json!({"artifact": key})))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed output document");
+        let asset_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO governed_asset (tenant_id, kind, key, title)
+             VALUES ($1, 'publication', $2, 'Published research output') RETURNING id",
+        )
+        .bind(tenant)
+        .bind(key)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed governed asset");
+        let publication_approval: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, gate, kind, status)
+             VALUES ($1, 'research.output.publish', 'gate', 'approved') RETURNING id",
+        )
+        .bind(tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed publication approval");
+        let snapshot = json!({"schema": "conveyor.research.output_snapshot/1", "key": key});
+        let snapshot_hash = content_hash(&snapshot);
+        let artifact_hash = content_hash(&json!({"artifact": key}));
+        let documents = json!({
+            "json": {"document_id": document_id, "content_hash": artifact_hash},
+            "html": {"document_id": document_id, "content_hash": artifact_hash},
+            "csv": {"document_id": document_id, "content_hash": artifact_hash},
+        });
+        let manifest = json!({
+            "schema": "conveyor.research.output_manifest/1",
+            "snapshot_hash": snapshot_hash,
+            "artifact_hash": artifact_hash,
+            "documents": {"json": artifact_hash, "html": artifact_hash, "csv": artifact_hash},
+        });
+        let manifest_hash = content_hash(&manifest);
+        sqlx::query_scalar(
+            "INSERT INTO research_output
+                 (tenant_id, project_id, protocol_version_id, claim_ids, snapshot, snapshot_hash,
+                  template_name, status, documents, artifact_hash, manifest, manifest_hash,
+                  governed_asset_id, publication_approval_id, published_by, published_at,
+                  created_by_kind)
+             VALUES ($1, $2, $3, ARRAY[$4]::uuid[], $5, $6, 'default', 'published', $7, $8, $9,
+                     $10, $11, $12, $13, now(), 'user')
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(project)
+        .bind(version_id)
+        .bind(claim_id)
+        .bind(&snapshot)
+        .bind(&snapshot_hash)
+        .bind(&documents)
+        .bind(&artifact_hash)
+        .bind(&manifest)
+        .bind(&manifest_hash)
+        .bind(asset_id)
+        .bind(publication_approval)
+        .bind(user)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed published output with the claim")
+    }
+
+    let restricted = seed_published_with_claim(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        user,
+        "restricted",
+        json!({"default_display": "restricted", "export": false}),
+    )
+    .await;
+    let open = seed_published_with_claim(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        version_id,
+        user,
+        "open",
+        json!({"default_display": "internal", "export": true}),
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = export_create_tx(&mut tx, tenant, restricted, "user", Some(user)).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ResearchCompatStoreError::RightsDenied(evidence_id))
+                if evidence_id != Uuid::nil()
+        ),
+        "an evidence snapshot that refuses export refuses the bundle: {refused:?}"
+    );
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM research_export WHERE tenant_id = $1 AND output_id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(restricted)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count exports");
+    assert_eq!(count, 0, "no export row is written when the rights refuse");
+    let allowed = export_create_tx(&mut tx, tenant, open, "user", Some(user))
+        .await
+        .expect("an unrestricted evidence snapshot exports");
+    assert_eq!(allowed.output_id, open);
+    tx.commit().await.expect("commit");
+}

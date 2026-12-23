@@ -233,6 +233,25 @@ pub struct ManifestParts {
     pub result_hash: String,
 }
 
+/// The pinned context recorded alongside the inputs in an analysis manifest (README §4.6): the
+/// protocol version (id, number and content hash), the project's pinned profile version, the
+/// source retrieval metadata of the evidence inputs, the extraction/appraisal proposal versions
+/// linked to the inputs and the supersession links of the claim and observation inputs. Every
+/// field is derived from the ledger rows, so a rebuild over unchanged rows reproduces it.
+#[derive(Clone, Debug, Default)]
+pub struct ManifestContext {
+    /// `{version_id, version_no, content_hash}` of the spec's protocol version, when named.
+    pub protocol: Option<Value>,
+    /// `{version_id, version_no, content_hash}` of the project's pinned profile version.
+    pub profile: Option<Value>,
+    /// `[{evidence_id, source_id, content_hash, origin}]` for evidence inputs linked to a source.
+    pub sources: Vec<Value>,
+    /// `[{kind, id, target_kind, target_id, model, prompt_version, ...}]` proposal rows.
+    pub prompts: Vec<Value>,
+    /// `[{kind, id, supersedes_id, superseded_by}]` for claim/observation inputs.
+    pub supersessions: Vec<Value>,
+}
+
 /// One verification failure of a snapshot.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SnapshotIssue {
@@ -337,14 +356,31 @@ pub fn manifest_hash(manifest: &Value) -> String {
 /// Assemble the canonical analysis manifest. It excludes the run id, timestamps, actor and
 /// durations, so a re-run over the same spec, inputs and result produces the same hash.
 pub fn build_manifest(spec: &ResearchAnalysisSpecRow, parts: &ManifestParts) -> Value {
+    build_manifest_with_context(spec, parts, &ManifestContext::default())
+}
+
+/// Assemble the canonical analysis manifest with the pinned context (README §4.6): the same
+/// canonical body as [`build_manifest`] plus the protocol and profile versions, the source
+/// retrieval metadata, the proposal versions and the supersession links.
+pub fn build_manifest_with_context(
+    spec: &ResearchAnalysisSpecRow,
+    parts: &ManifestParts,
+    context: &ManifestContext,
+) -> Value {
     json!({
         "schema": MANIFEST_SCHEMA,
         "spec_hash": spec.canonical_hash,
+        "protocol_version_id": spec.protocol_version_id,
+        "protocol": context.protocol,
+        "profile": context.profile,
         "method": spec.method,
         "estimand": spec.estimand,
         "parameters_hash": content_hash(&spec.parameters),
         "tolerance": spec.tolerance,
         "inputs": parts.input_hashes,
+        "sources": context.sources,
+        "prompts": context.prompts,
+        "supersessions": context.supersessions,
         "executor": parts.executor_kind,
         "engine": {
             "name": parts.engine,
@@ -855,6 +891,197 @@ pub async fn manifest_inputs_tx(
     let approvals =
         approvals_for_spec_tx(&mut *conn, tenant, spec.protocol_version_id, &inputs).await?;
     Ok((input_hashes, rights, approvals))
+}
+
+/// The pinned context of an analysis manifest (README §4.6), resolved from the ledger rows:
+/// the protocol version, the project's pinned profile version, the evidence inputs' source
+/// retrieval metadata, the extraction/appraisal proposal versions and the supersession links
+/// of the claim and observation inputs.
+pub async fn manifest_context_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    spec: &ResearchAnalysisSpecRow,
+) -> Result<ManifestContext, ResearchAnalysisStoreError> {
+    let protocol = match spec.protocol_version_id {
+        Some(version_id) => {
+            let found: Option<(i32, String)> = sqlx::query_as(
+                "SELECT version_no, content_hash FROM research_protocol_version
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(version_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            found.map(|(version_no, content_hash)| {
+                json!({
+                    "version_id": version_id,
+                    "version_no": version_no,
+                    "content_hash": content_hash,
+                })
+            })
+        }
+        None => None,
+    };
+    let profile = match crate::research_profile::profile_pin_get_tx(
+        &mut *conn,
+        tenant,
+        spec.project_id,
+    )
+    .await
+    {
+        Ok(pin) => pin.map(|pin| {
+            json!({
+                "version_id": pin.profile_version_id,
+                "version_no": pin.version_no,
+                "content_hash": pin.content_hash,
+            })
+        }),
+        Err(crate::research_profile::ResearchProfileStoreError::Database(error)) => {
+            return Err(ResearchAnalysisStoreError::Database(error));
+        }
+        Err(crate::research_profile::ResearchProfileStoreError::NotFound(_)) => None,
+        Err(_) => {
+            return Err(ResearchAnalysisStoreError::Invalid(
+                "the pinned research profile version cannot be read",
+            ));
+        }
+    };
+    let inputs = decode_inputs(&spec.inputs)?;
+    let mut sources = Vec::new();
+    let mut prompts = Vec::new();
+    let mut supersessions = Vec::new();
+    for item in &inputs {
+        if item.kind == "research_evidence" {
+            let row: Option<(Option<Uuid>, Option<String>, Option<Value>)> = sqlx::query_as(
+                "SELECT e.research_source_id, s.content_hash, s.origin
+                   FROM research_evidence e
+                   LEFT JOIN research_source s
+                     ON s.tenant_id = e.tenant_id AND s.id = e.research_source_id
+                  WHERE e.tenant_id = $1 AND e.id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(item.id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if let Some((Some(source_id), Some(content_hash), Some(origin))) = row {
+                sources.push(json!({
+                    "evidence_id": item.id,
+                    "source_id": source_id,
+                    "content_hash": content_hash,
+                    "origin": origin,
+                }));
+            }
+            let rows: Vec<(Uuid, String, String, String)> = sqlx::query_as(
+                "SELECT id, method, model, prompt_version
+                   FROM research_extraction_proposal
+                  WHERE tenant_id = $1 AND evidence_id = $2
+                  ORDER BY created_at, id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(item.id)
+            .fetch_all(&mut *conn)
+            .await?;
+            for (id, method, model, prompt_version) in rows {
+                prompts.push(json!({
+                    "kind": "extraction_proposal",
+                    "id": id,
+                    "target_kind": "evidence",
+                    "target_id": item.id,
+                    "method": method,
+                    "model": model,
+                    "prompt_version": prompt_version,
+                }));
+            }
+        }
+        if item.kind == "research_claim" || item.kind == "research_observation" {
+            let table = if item.kind == "research_claim" {
+                "research_claim"
+            } else {
+                "research_observation"
+            };
+            let sql = format!(
+                "SELECT supersedes_id, superseded_by FROM {table}
+                  WHERE tenant_id = $1 AND id = $2"
+            );
+            let row: Option<(Option<Uuid>, Option<Uuid>)> =
+                sqlx::query_as(sqlx::AssertSqlSafe(sql))
+                    .bind(tenant.as_uuid())
+                    .bind(item.id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+            if let Some((supersedes_id, superseded_by)) = row
+                && (supersedes_id.is_some() || superseded_by.is_some())
+            {
+                supersessions.push(json!({
+                    "kind": item.kind,
+                    "id": item.id,
+                    "supersedes_id": supersedes_id,
+                    "superseded_by": superseded_by,
+                }));
+            }
+        }
+        let target_kind = match item.kind.as_str() {
+            "research_evidence" => Some("evidence"),
+            "research_claim" => Some("claim"),
+            "research_observation" => Some("observation"),
+            "document" => Some("document"),
+            _ => None,
+        };
+        if let Some(target_kind) = target_kind {
+            let rows: Vec<(Uuid, String, String, String, String)> = sqlx::query_as(
+                "SELECT id, framework, method, model, prompt_version
+                   FROM research_appraisal_draft
+                  WHERE tenant_id = $1 AND target_kind = $2 AND target_id = $3
+                  ORDER BY created_at, id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(target_kind)
+            .bind(item.id)
+            .fetch_all(&mut *conn)
+            .await?;
+            for (id, framework, method, model, prompt_version) in rows {
+                prompts.push(json!({
+                    "kind": "appraisal_draft",
+                    "id": id,
+                    "target_kind": target_kind,
+                    "target_id": item.id,
+                    "framework": framework,
+                    "method": method,
+                    "model": model,
+                    "prompt_version": prompt_version,
+                }));
+            }
+        }
+    }
+    prompts.sort_by(|left, right| {
+        let key = |value: &Value| {
+            (
+                value
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                value
+                    .get("target_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                value
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+            )
+        };
+        key(left).cmp(&key(right))
+    });
+    Ok(ManifestContext {
+        protocol,
+        profile,
+        sources,
+        prompts,
+        supersessions,
+    })
 }
 
 /// The action name of each recorded engine invocation, in the given order (`None` when the

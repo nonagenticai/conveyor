@@ -1504,6 +1504,12 @@ async fn research_source_get(
     let row = store::research_source::source_get_tx(&mut *tx, ctx.tenant, input.source_id)
         .await
         .map_err(|error| source_error(error, action))?;
+    if !store::research_rights::display_allowed(&row.rights) {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot of research source {} forbids display",
+            row.id
+        )));
+    }
     Ok(source_view(&row))
 }
 
@@ -3009,6 +3015,12 @@ fn proposed_kind(actor_kind: &str) -> String {
     }
 }
 
+/// A typed rights refusal (`409 rights_denied`): the content's rights snapshot refuses the
+/// requested display or export (README §4.1 principle 6).
+fn rights_denied(detail: impl Into<String>) -> ActionError {
+    ActionError::new(409, "rights_denied", detail)
+}
+
 /// The project a protocol version anchors to, for the gate's `project_id`.
 async fn protocol_project_id_tx(
     tx: &mut PgConnection,
@@ -3163,6 +3175,12 @@ async fn research_evidence_get(
     let row = store::research_evidence::evidence_get_tx(&mut *tx, ctx.tenant, input.evidence_id)
         .await
         .map_err(|error| evidence_error(error, action))?;
+    if !store::research_rights::display_allowed(&row.rights) {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot of evidence {} forbids display",
+            row.id
+        )));
+    }
     Ok(evidence_view(&row))
 }
 
@@ -4547,6 +4565,12 @@ fn screening_error(
             "the item's round is adjudicated and final",
         ),
         E::PolicyIncomplete(detail) => ActionError::new(422, "screening_policy_incomplete", detail),
+        E::PolicyThresholdExceeded(detail) => {
+            ActionError::new(409, "screening_policy_threshold_exceeded", detail)
+        }
+        E::PolicyStoppingRuleReached(detail) => {
+            ActionError::new(409, "screening_policy_stopping_rule_reached", detail)
+        }
         E::ConflictOpen(count) => ActionError::new(
             409,
             "screening_conflicts_open",
@@ -6910,6 +6934,9 @@ async fn research_analysis_run(
         store::research_analysis::manifest_inputs_tx(&mut *tx, ctx.tenant, &spec)
             .await
             .map_err(|error| analysis_error(error, action))?;
+    let context = store::research_analysis::manifest_context_tx(&mut *tx, ctx.tenant, &spec)
+        .await
+        .map_err(|error| analysis_error(error, action))?;
     let parameters_hash = conveyor_domain::compare::content_hash(&spec.parameters);
     let (executor_kind, engine, engine_version, seed, tools, result, invocation_ids) =
         match spec.method.as_str() {
@@ -7011,7 +7038,7 @@ async fn research_analysis_run(
     )
     .await
     .map_err(|error| analysis_document_error(error, action))?;
-    let manifest = store::research_analysis::build_manifest(
+    let manifest = store::research_analysis::build_manifest_with_context(
         &spec,
         &store::research_analysis::ManifestParts {
             input_hashes,
@@ -7024,6 +7051,7 @@ async fn research_analysis_run(
             tools,
             result_hash: result_hash.clone(),
         },
+        &context,
     );
     let manifest_hash = store::research_analysis::manifest_hash(&manifest);
     let row = store::research_analysis::run_insert_tx(
@@ -7158,6 +7186,9 @@ async fn research_manifest_build(
         store::research_analysis::manifest_inputs_tx(&mut *tx, ctx.tenant, &spec)
             .await
             .map_err(|error| analysis_error(error, action))?;
+    let context = store::research_analysis::manifest_context_tx(&mut *tx, ctx.tenant, &spec)
+        .await
+        .map_err(|error| analysis_error(error, action))?;
     let parameters_hash = conveyor_domain::compare::content_hash(&spec.parameters);
     let actions =
         store::research_analysis::invocation_actions_tx(&mut *tx, ctx.tenant, &run.invocation_ids)
@@ -7172,7 +7203,7 @@ async fn research_manifest_build(
             })
         })
         .collect();
-    let manifest = store::research_analysis::build_manifest(
+    let manifest = store::research_analysis::build_manifest_with_context(
         &spec,
         &store::research_analysis::ManifestParts {
             input_hashes,
@@ -7189,6 +7220,7 @@ async fn research_manifest_build(
             },
             result_hash: run.result_hash.clone(),
         },
+        &context,
     );
     let manifest_hash = store::research_analysis::manifest_hash(&manifest);
     Ok(ManifestBuildOut {
@@ -7679,6 +7711,18 @@ async fn research_output_compile(
             compiled: false,
         });
     }
+    let evidence_rights =
+        store::research_output::output_evidence_rights_tx(&mut *tx, ctx.tenant, &row)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    if let Some((evidence_id, _)) = evidence_rights
+        .iter()
+        .find(|(_, rights)| !store::research_rights::display_allowed(rights))
+    {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot of evidence {evidence_id} forbids display"
+        )));
+    }
     let template = store::research_output::template_for_output_tx(&mut *tx, ctx.tenant, &row)
         .await
         .map_err(|error| output_error(error, action))?;
@@ -7751,8 +7795,17 @@ async fn research_output_compile(
     let approvals = store::research_output::output_approvals_tx(&mut *tx, ctx.tenant, &row)
         .await
         .map_err(|error| output_error(error, action))?;
-    let manifest =
-        store::research_output::build_output_manifest(&row, &documents, &json_hash, &approvals);
+    let manifest_context =
+        store::research_output::output_manifest_context_tx(&mut *tx, ctx.tenant, &row)
+            .await
+            .map_err(|error| output_error(error, action))?;
+    let manifest = store::research_output::build_output_manifest_with_context(
+        &row,
+        &documents,
+        &json_hash,
+        &approvals,
+        &manifest_context,
+    );
     let manifest_hash = store::research_output::manifest_hash(&manifest);
     let governed_asset_id = store::research_output::create_publication_asset_tx(
         &mut *tx,
@@ -10058,6 +10111,9 @@ fn compat_error(
                 "{action}: the research output is {status}; only a published output may be exported"
             ),
         ),
+        E::RightsDenied(evidence_id) => rights_denied(format!(
+            "{action}: the rights snapshot of evidence {evidence_id} refuses export"
+        )),
     }
 }
 

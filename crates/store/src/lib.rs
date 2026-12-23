@@ -289,6 +289,10 @@ pub mod research_pack;
 // R13-B of the research capability (#3423): the search execution record — one append-only run
 // per executed search strategy (migrations/0259_research_search_run.sql).
 pub mod research_search;
+// R15-A of the research capability (#3423): content-rights predicates over the rights
+// snapshots recorded on research_source and research_evidence (checked at retrieval, display
+// and export).
+pub mod research_rights;
 pub mod strategy_research;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.
