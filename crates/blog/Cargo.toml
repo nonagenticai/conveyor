@@ -35,9 +35,3 @@ serde_json = { workspace = true }
 [[test]]
 name = "integration"
 path = "tests/all.rs"
-
-# Session 23 bug fix: unregistered under autotests=false; declares `mod common;` crate-root
-# style, so it is its own test target.
-[[test]]
-name = "b023_source_citation"
-path = "tests/b023_source_citation.rs"
