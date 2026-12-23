@@ -99,6 +99,7 @@ CREATE TABLE research_observation (
     value                 jsonb NOT NULL,
     content_hash          text NOT NULL CHECK (content_hash ~ '^[0-9a-f]{64}$'),
     state                 text NOT NULL DEFAULT 'proposed'
+                          CONSTRAINT research_observation_state_vocab_check
                           CHECK (state IN ('proposed', 'accepted', 'rejected', 'superseded')),
     proposed_by           uuid,
     proposed_by_kind      text NOT NULL DEFAULT 'user'
@@ -183,6 +184,7 @@ CREATE TABLE research_claim (
                                        'authoritative')),
     content_hash          text NOT NULL CHECK (content_hash ~ '^[0-9a-f]{64}$'),
     state                 text NOT NULL DEFAULT 'proposed'
+                          CONSTRAINT research_observation_state_vocab_check
                           CHECK (state IN ('proposed', 'accepted', 'rejected', 'superseded')),
     proposed_by           uuid,
     proposed_by_kind      text NOT NULL DEFAULT 'user'

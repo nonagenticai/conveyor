@@ -84,7 +84,7 @@ CREATE TABLE research_import_record (
     CONSTRAINT research_import_record_tenant_id_key UNIQUE (tenant_id, id),
     CONSTRAINT research_import_record_imported_source_check
         CHECK (status <> 'imported' OR research_source_id IS NOT NULL),
-    CONSTRAINT research_import_record_quarantine_reason_check
+    CONSTRAINT research_import_record_quarantine_required_check
         CHECK (status <> 'quarantined' OR quarantine_reason IS NOT NULL),
     CONSTRAINT research_import_record_imported_no_reason_check
         CHECK (status <> 'imported' OR quarantine_reason IS NULL)

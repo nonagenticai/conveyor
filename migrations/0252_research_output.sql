@@ -57,6 +57,7 @@ CREATE TABLE research_output (
     status                        text NOT NULL DEFAULT 'prepared'
                                   CHECK (status IN ('prepared', 'compiled', 'published')),
     documents                     jsonb NOT NULL DEFAULT '{}'::jsonb
+                                  CONSTRAINT research_output_documents_object_check
                                   CHECK (jsonb_typeof(documents) = 'object'),
     artifact_hash                 text CHECK (artifact_hash IS NULL
                                               OR artifact_hash ~ '^[0-9a-f]{64}$'),
