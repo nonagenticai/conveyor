@@ -4,6 +4,35 @@
 **Design:** `README.md` · **Plan:** `PLAN.md` · **Scientific map:** `SCIENTIFIC-COMPAT.md` ·
 **Tracking issue:** #3423.
 
+## Session handoff (2026-12-23, head `5dfa5c2b8f`, tree clean, nothing pushed)
+
+- **Worktree:** `.worktrees/research-capability` · **Branch:** `lane/research-capability`
+  (ahead of origin/lane; origin/main merged at `aaf9a6d84f`).
+- **Commits this session:** `aaf9a6d84f` merge origin/main + renumber research migrations
+  0247–0257; `be518cd76b` R13-A capability packs; `8878981caf` constraint-collision fixes;
+  `f92442c792` R13-B search execution; `5dfa5c2b8f` R13-C/D engines + profile schemas + the
+  agent-audit fixes (see PLAN.md § R13 "Post-implementation audit" and "Where things stand").
+- **Validated:** static gates green at `5dfa5c2b8f` (fmt, migration ledger 256, registry 1339,
+  data architecture 356 tables, data governance, agent wiring, walk coverage/grounding/parity,
+  walk npm tests; early-gate green before the final commit). Postgres tests run green during
+  the session: store research_pack (2), research_search (2), research_profiles (8 before the
+  last two test additions), research_activation (3), research_analysis method vocabulary, and
+  actions research_pack (1), research_search (2) — run *before* the audit-fix commit.
+- **NOT yet verified on `5dfa5c2b8f`:** the final compile-check was interrupted by the session
+  handoff; the last edits after the previous clean compile-check are the enabled_methods hook,
+  the terminology block consolidation, the candidate cap/25-query limit, the contract
+  filename scan and the new tests. Re-run: compile-check of conveyor-store + conveyor-actions
+  `--all-targets`, then the store `research` suite and the actions `research_pack`,
+  `research_search`, `research_analysis_engines`, `research_profile_schema`, `research_compat`
+  tests (with `cargo-guard.py`), then clippy `-D warnings`.
+- **Still to do before the PR:** regenerate `served-spec.lock.json` from a built server binary
+  (84 new actions), run `walk-grounding-check.py --actions --served served-spec.lock.json`
+  (grants + 2 strategy exemptions are now in the action map), then
+  `bash scripts/ci/gate-affected.sh`. No push, no PR this session.
+- **Environment note:** brew upgraded betterleaks to 2.0.3 mid-session, breaking the shared
+  secret-scan hook; the pinned 1.10.1 binary is at `~/.local/share/betterleaks-1.10.1/bin` and
+  must be prepended to PATH for git commits/pushes.
+
 ## Working mode (owner direction, 2026-12-22)
 
 One long-lived worktree shared across sessions and agents. **No push to GitHub** — slices are
