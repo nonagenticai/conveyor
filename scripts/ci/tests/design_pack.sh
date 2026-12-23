@@ -44,8 +44,10 @@ chk "no data command is copied into the workflow" \
 # Every listed command's script exists (delegates to the list owner's own check).
 bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
-chk "the three data parts are balanced 73/73/74 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "73/73/74" ] && echo yes || echo "$part_sizes")" "yes"
+# The expected sizes come from the list itself, not a hardcoded triple: two branches can each add
+# a data item and their synthetic merge measure one more than either (#3463 → 73/74/74).
+chk "the three data parts are balanced to one and partition DATA" \
+  "$(n=$(bash scripts/ci/design-pack.sh --list --data | wc -l | tr -d ' '); s1=$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' '); s2=$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' '); s3=$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' '); e1=$((n / 3)); e2=$((2 * n / 3 - n / 3)); e3=$((n - 2 * n / 3)); [ "$s1/$s2/$s3" = "$e1/$e2/$e3" ] && [ $((s1 + s2 + s3)) -eq "$n" ] && echo yes || echo "$s1/$s2/$s3")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 chk "the data list names the coverage check" \
