@@ -2173,7 +2173,12 @@ CI at HEAD `2497565cb1` (runs 51285316799/51285308570/51285316693/51285307950/51
   published design-pack-data bundle (+ PU3.5 counts + design-pack partition literal); `preflight`
   failed in `crates/actions/tests/benefits_trace.rs` (5 CU5 tests: `benefits.create` fixture missing
   required benefit-profile fields); `proof` (push + PR) failed at `test_proof_policy.py` on stale
-  `Scenarios.lean` verifier digests.
+  `Scenarios.lean` verifier digests; **`web-gate` failed 15 Playwright tests (627 passed, 1
+  skipped, 25.1m)** (adm 1:
+  principles_catalog incomplete 409; marketing 6: click on campaign-management-read hung; CU8
+  motivation-strategy 4: benefits.create profile 422; strategy-rooms 3: `getByLabel('Strategy set
+  id')` substring collision; studio decks 1: decks.render 403 approval_required after D3 migration
+  0256).
 - **Green:** walk-gate, walk-game-touch, image (25m), checks-early, checks-fast, secret-scan,
   no-private-refs, pr-contract, classify, design-precheck, design-data (3), design-surfaces,
   CodeQL; preflight fmt + clippy `--all-targets -D warnings`.
@@ -2206,10 +2211,18 @@ CI at HEAD `2497565cb1` (runs 51285316799/51285308570/51285316693/51285307950/51
   / 61 registry checks), exit codes 0/1/2, synthetic offline self-test (25 cases); wired
   `--check --static-only` as 516th DATA command (parts 172/172/172); the 51 published-document
   category gaps remain reported honestly (snapshot/live-dependent).
-- (pending) `crates/actions/tests/benefits_trace.rs` — fixture adds the required benefit-profile
-  fields (category, objectives, observable_outcome, kpis, cost, preconditions, risks, owner_job_id)
-  and measured_at; fixes the preflight 5-test failure. Verification via `cargo-guard.py` with
-  lane-unique configs (shared-target stale rlibs; memory conveyor-shared-target-stale-artifacts).
+- `8b2fe9403a` — four Playwright spec repairs: adm.spec.ts artefact metadata + catalogue
+  document_id; motivation-strategy.spec.ts complete benefit profile; strategy-rooms.spec.ts
+  `strategy-set-lookup` exact locator; studio.spec.ts records + restores the earned
+  `decks.render` waiver through `setApprovalPolicy` (D3 gate).
+- `c6860b6e4f` — marketing.rs: `set_if_changed` + untracked `schedule_seeded_for` read breaks the
+  schedule-prefill Effect's self-feeding RwSignal loop that starved the click (all 6 marketing
+  failures); behaviour unchanged.
+- `41cfc15b90` — `crates/actions/tests/benefits_trace.rs`: fixture sends the complete six-group
+  benefit profile (category, objectives, observable_outcome, kpis, cost, preconditions, risks,
+  owner_job_id) + measured_at; action validation unchanged. Cargo-guard verification queued
+  (shared-target stale rlibs required lane-unique config for actions/store/domain/actions-derive);
+  preflight after peer push is the verdict.
 
 **Verified at this session (exit 0 unless noted):** early-gate (multiple); `PU3.5`; `design_pack.sh`
 (45/45; one transient precheck failure under peer teardown, rerun green); `design-pack.sh
@@ -2242,7 +2255,9 @@ snapshot (`VERIFY_SNAPSHOT` temp) and simulated 121-row; proof: `bridge-report.p
   design-pack-data staging push per `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`;
   then `policy`, `design-data (1)(2)`, `checks`/`design-pack` aggregates clear.
 - `validate-architecture-lane-pre-push`: push the local commits to `issue/3151-architecture-model-chain`,
-  run preflight (benefits_trace fix), update PR body Resume HEAD + ADR-0041→0042 wording + DoD rows.
+  run preflight (benefits_trace + marketing.rs) and web-gate (the 15 e2e repairs; not executed
+  locally because apps/web/node_modules is absent), update PR body Resume HEAD + ADR-0041→0042
+  wording + DoD rows.
 - Migration 0275 was executed in CI walk-gate; runtime tests of the Rust fix await preflight.
 
 **NEXT (this lane):** peer push + preflight verdict; operator live seed + design-pack-data

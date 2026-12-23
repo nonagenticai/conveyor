@@ -14,7 +14,8 @@ architecture capability is the most important part of the conveyor, followed by 
 > auto-merge armed). **WP-1…WP-15 (T17 chain) are built and audited** through sessions 22–24; session
 > 25 fixed the merge-readiness reds locally (PU3.5 counts, design_pack partition, stale pins, host-Lean
 > proof refresh to 73 scenarios, ADR-0042 operator runbook, D100 transition harness, merqi_m0 wiring,
-> crm_write_path test pin) and the Rust `benefits_trace` fixture. **Next:** operator runs the live
+> standards-coverage static check, crm_write_path test pin, the Rust `benefits_trace` fixture and the
+> 15 Playwright e2e repairs incl. the marketing.rs reactive-loop fix). **Next:** operator runs the live
 > ADR-0042 seed + 121-row `design-pack-data` refresh (runbook in
 > `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`), the PR session pushes the
 > session-25 commits and runs preflight, then the single lane PR merges. The wave-1 "in flight" rows
