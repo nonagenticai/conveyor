@@ -22,6 +22,7 @@ use crate::model::layout::map_floor;
 use crate::model::locomotion::{GroundMotion, GroundStep};
 use crate::model::navigation::{ClickWalk, NavigationStep};
 use crate::model::simulation::{Press, PressOutcome, Presses};
+use crate::model::targeting;
 use crate::model::traversal::{Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP};
 use crate::platform::runtime;
 use crate::ui::render::KeyboardCapture;
@@ -248,9 +249,6 @@ fn refresh_thread(dt: f32) {
         });
     });
 }
-
-/// How close the avatar must stand for E to open a room's sheet.
-const INSPECT_RANGE: f32 = 3.5;
 
 #[derive(Default, Resource)]
 pub(super) struct Motion {
@@ -684,6 +682,7 @@ pub(super) fn interact(
     avatar: Query<&Transform, With<Avatar>>,
     figures: Query<(Entity, &Transform, &crate::building::scene::FigureMarker), Without<Avatar>>,
     travel: Res<Travel>,
+    colliders: Option<Res<CollisionMap>>,
     mut inspect: ResMut<InspectRequests>,
     mut prompt: ResMut<WorldPrompt>,
     mut selection: ResMut<Selection>,
@@ -838,23 +837,41 @@ pub(super) fn interact(
         return;
     }
     let forward = (Quat::from_rotation_y(boom.yaw) * Vec3::NEG_Z).xz();
-    let nearby_colleague = figures
+    let observer = targeting::Observer {
+        x: p.x,
+        z: p.z,
+        forward_x: forward.x,
+        forward_z: forward.y,
+        first_person: boom.first_person,
+    };
+    let eye = p + Vec3::Y * 1.6;
+    let figures_on_floor: Vec<_> = figures
         .iter()
         .filter(|(_, _, figure)| figure.level == active.level)
-        .filter_map(|(entity, transform, figure)| {
-            let offset = transform.translation.xz() - p.xz();
-            let distance = offset.length();
-            let facing = forward.dot(offset.normalize_or_zero());
-            // The shoulder view can see behind the walker. In first person
-            // only offer a conversation in front of the camera.
-            (distance < 1.45 && (!boom.first_person || facing > 0.55)).then_some((
-                entity,
-                figure,
-                distance - 0.65 * facing,
-            ))
+        .collect();
+    let colleague_candidates: Vec<_> = figures_on_floor
+        .iter()
+        .map(|(_, transform, figure)| {
+            let head = transform.translation + Vec3::Y * 1.6;
+            let visible =
+                super::sightline_clear(colliders.as_deref(), active.level, &travel.lift, eye, head);
+            targeting::Candidate {
+                key: figure.room.clone(),
+                x: transform.translation.x,
+                z: transform.translation.z,
+                visible,
+            }
         })
-        .min_by(|a, b| a.2.total_cmp(&b.2))
-        .map(|(entity, figure, _)| (entity, figure));
+        .collect();
+    let nearby_colleague = targeting::best(
+        &observer,
+        &colleague_candidates,
+        &targeting::Reach::COLLEAGUE,
+    )
+    .map(|index| {
+        let (entity, _, figure) = figures_on_floor[index];
+        (entity, figure)
+    });
     if let Some((entity, person)) = active_colleague.or(nearby_colleague) {
         prompt.nearby = Some(entity);
         if prompt.speaking == Some(entity) {
@@ -966,25 +983,29 @@ pub(super) fn interact(
     }
     let rooms = building.0.rooms_on(active.level);
     let layout = map_floor(&rooms);
-    let nearest = layout
+    let station_candidates: Vec<_> = layout
         .points
         .iter()
-        .filter_map(|point| {
-            let offset = Vec2::new(point.x, point.z) - p.xz();
-            let distance = offset.length();
-            let facing = forward.dot(offset.normalize_or_zero());
-            if distance > INSPECT_RANGE || (boom.first_person && facing < 0.70) {
-                return None;
+        .map(|point| {
+            let focus = Vec3::new(point.x, p.y + 1.0, point.z);
+            let visible = super::sightline_clear(
+                colliders.as_deref(),
+                active.level,
+                &travel.lift,
+                eye,
+                focus,
+            );
+            targeting::Candidate {
+                key: point.room.clone(),
+                x: point.x,
+                z: point.z,
+                visible,
             }
-            let score = if boom.first_person {
-                distance + 4.0 * (1.0 - facing)
-            } else {
-                distance
-            };
-            Some((score, point.room.clone()))
         })
-        .min_by(|a, b| a.0.total_cmp(&b.0));
-    if let Some((_, room)) = nearest {
+        .collect();
+    if let Some(index) = targeting::best(&observer, &station_candidates, &targeting::Reach::STATION)
+    {
+        let room = station_candidates[index].key.clone();
         let label = rooms
             .iter()
             .find(|candidate| candidate.id == room)
