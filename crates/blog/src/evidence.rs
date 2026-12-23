@@ -458,7 +458,6 @@ fn is_attribution_word(token: &str) -> bool {
             | "capturing"
             | "section"
             | "sections"
-            | "page"
             | "pages"
             | "chapter"
             | "chapters"
