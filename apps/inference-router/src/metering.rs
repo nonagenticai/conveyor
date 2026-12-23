@@ -182,8 +182,10 @@ const RESPONSE_TIMEOUT: Duration = Duration::from_millis(500);
 /// One `XADD` attempt against a cost stream.
 ///
 /// A seam so the sink's reconnect, timeout and log-transition behaviour is testable without a live
-/// Redis; production uses [`RedisWriter`] over a `ConnectionManager`.
-trait CostWriter: Send + Sync {
+/// Redis; production uses [`RedisWriter`] over a `ConnectionManager`. Exposed only so the
+/// integration tests in `tests/cost_sink.rs` can drive the sink with a scripted writer.
+#[doc(hidden)]
+pub trait CostWriter: Send + Sync {
     fn write<'a>(
         &'a self,
         stream: &'a str,
@@ -248,14 +250,20 @@ impl RedisCostSink {
         // Lazy: the first emit triggers the connection, so a malformed URL is the only error here
         // and a momentarily unreachable Redis is not.
         let manager = redis::aio::ConnectionManager::new_lazy_with_config(client, config)?;
-        Ok(Self::new(
+        Ok(Self::with_writer(
             Arc::new(RedisWriter { manager }),
             stream,
             COST_WRITE_TIMEOUT,
         ))
     }
 
-    fn new(writer: Arc<dyn CostWriter>, stream: String, write_timeout: Duration) -> Self {
+    /// Test seam: build a sink around a caller-supplied writer with an explicit write timeout.
+    #[doc(hidden)]
+    pub fn with_writer(
+        writer: Arc<dyn CostWriter>,
+        stream: String,
+        write_timeout: Duration,
+    ) -> Self {
         Self {
             writer,
             stream,
@@ -382,282 +390,4 @@ pub fn tenant_id_rejection_reason(value: &str) -> Option<&'static str> {
         return Some("contains_whitespace");
     }
     None
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{
-        CostEvent, CostSink, CostWriter, RedisCostSink, licence_is_absent,
-        tenant_id_rejection_reason, tenant_is_unattributed,
-    };
-    use crate::provider::BoxFuture;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::{Arc, Mutex};
-    use std::time::{Duration, Instant};
-    use tracing_subscriber::fmt::MakeWriter;
-
-    fn sample_event() -> CostEvent {
-        CostEvent::default()
-    }
-
-    fn connection_lost() -> Result<(), redis::RedisError> {
-        Err(redis::RedisError::from((
-            redis::ErrorKind::Io,
-            "connection lost",
-        )))
-    }
-
-    struct ScriptedWriter {
-        outcomes: Mutex<Vec<Result<(), redis::RedisError>>>,
-        calls: AtomicUsize,
-    }
-
-    impl ScriptedWriter {
-        fn new(outcomes: Vec<Result<(), redis::RedisError>>) -> Arc<Self> {
-            Arc::new(Self {
-                outcomes: Mutex::new(outcomes),
-                calls: AtomicUsize::new(0),
-            })
-        }
-    }
-
-    impl CostWriter for ScriptedWriter {
-        fn write<'a>(
-            &'a self,
-            _stream: &'a str,
-            _fields: &'a [(&'static str, String)],
-        ) -> BoxFuture<'a, Result<(), redis::RedisError>> {
-            Box::pin(async move {
-                self.calls.fetch_add(1, Ordering::SeqCst);
-                let mut outcomes = self.outcomes.lock().expect("scripted outcomes");
-                if outcomes.is_empty() {
-                    Ok(())
-                } else {
-                    outcomes.remove(0)
-                }
-            })
-        }
-    }
-
-    struct PendingWriter;
-
-    impl CostWriter for PendingWriter {
-        fn write<'a>(
-            &'a self,
-            _stream: &'a str,
-            _fields: &'a [(&'static str, String)],
-        ) -> BoxFuture<'a, Result<(), redis::RedisError>> {
-            Box::pin(std::future::pending())
-        }
-    }
-
-    /// @verify=rc1.1 — a dropped connection reconnects on the next emit.
-    #[tokio::test]
-    async fn reconnects_after_io_error() {
-        let writer = ScriptedWriter::new(vec![connection_lost(), Ok(())]);
-        let sink = RedisCostSink::new(
-            writer.clone(),
-            "billing:costs".to_owned(),
-            Duration::from_millis(100),
-        );
-        let event = sample_event();
-        assert!(
-            !sink.emit(&event).await,
-            "the emit that hits the lost connection reports failure"
-        );
-        assert!(
-            sink.emit(&event).await,
-            "the next emit after Redis is reachable is delivered"
-        );
-        assert_eq!(
-            writer.calls.load(Ordering::SeqCst),
-            2,
-            "the sink attempts the write again on the next emit instead of caching the failure"
-        );
-    }
-
-    /// @verify=rc1.2 — boot-time Redis outage does not disable metering permanently.
-    #[tokio::test]
-    async fn connect_stays_lazy_when_redis_is_down() {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("ephemeral port");
-        let port = listener.local_addr().expect("bound address").port();
-        drop(listener);
-        let sink = RedisCostSink::connect(
-            &format!("redis://127.0.0.1:{port}/"),
-            "billing:costs".to_owned(),
-        )
-        .await
-        .expect("connect is lazy: an unreachable Redis does not fail it");
-        let started = Instant::now();
-        assert!(
-            !sink.emit(&sample_event()).await,
-            "the emit fails while Redis is unreachable"
-        );
-        assert!(
-            started.elapsed() < Duration::from_secs(4),
-            "a failed emit stays bounded by the write timeout"
-        );
-    }
-
-    /// @verify=rc1.3 — a hung Redis connection bounds the emit.
-    #[tokio::test]
-    async fn emit_times_out_on_a_hung_connection() {
-        let sink = RedisCostSink::new(
-            Arc::new(PendingWriter),
-            "billing:costs".to_owned(),
-            Duration::from_millis(50),
-        );
-        let started = Instant::now();
-        assert!(
-            !sink.emit(&sample_event()).await,
-            "a hung write reports failure"
-        );
-        let elapsed = started.elapsed();
-        assert!(
-            elapsed >= Duration::from_millis(40),
-            "the timeout is awaited: {elapsed:?}"
-        );
-        assert!(
-            elapsed < Duration::from_secs(1),
-            "the emit returns promptly: {elapsed:?}"
-        );
-    }
-
-    #[derive(Clone, Default)]
-    struct LogBuffer(Arc<Mutex<Vec<u8>>>);
-
-    impl LogBuffer {
-        fn text(&self) -> String {
-            String::from_utf8_lossy(&self.0.lock().expect("log buffer")).to_string()
-        }
-    }
-
-    struct LogWriter(Arc<Mutex<Vec<u8>>>);
-
-    impl std::io::Write for LogWriter {
-        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-            self.0.lock().expect("log buffer").extend_from_slice(buf);
-            Ok(buf.len())
-        }
-
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-
-    impl<'a> MakeWriter<'a> for LogBuffer {
-        type Writer = LogWriter;
-
-        fn make_writer(&'a self) -> Self::Writer {
-            LogWriter(self.0.clone())
-        }
-    }
-
-    /// @verify=rc2.1 — repeated failures log once until recovery.
-    #[tokio::test]
-    async fn logs_failure_once_per_transition() {
-        let buffer = LogBuffer::default();
-        let subscriber = tracing_subscriber::fmt()
-            .with_writer(buffer.clone())
-            .with_ansi(false)
-            .with_max_level(tracing::Level::INFO)
-            .finish();
-        let _guard = tracing::subscriber::set_default(subscriber);
-
-        let mut outcomes = vec![connection_lost(); 11];
-        outcomes.push(Ok(()));
-        let writer = ScriptedWriter::new(outcomes);
-        let sink = RedisCostSink::new(
-            writer,
-            "billing:costs".to_owned(),
-            Duration::from_millis(100),
-        );
-        for _ in 0..11 {
-            assert!(!sink.emit(&sample_event()).await);
-        }
-        assert!(
-            sink.emit(&sample_event()).await,
-            "the recovery emit is delivered"
-        );
-
-        let text = buffer.text();
-        assert_eq!(
-            text.matches("cost event was not written").count(),
-            1,
-            "an outage logs one warning, not one per event:\n{text}"
-        );
-        assert_eq!(
-            text.matches("cost event sink recovered").count(),
-            1,
-            "the first success after a failure logs one recovery line:\n{text}"
-        );
-    }
-
-    #[test]
-    fn licence_is_absent_covers_the_reference_three_ways() {
-        assert!(licence_is_absent(&None), "no licence at all");
-        assert!(licence_is_absent(&Some(String::new())), "empty licence");
-        assert!(licence_is_absent(&Some("   ".to_owned())), "blank licence");
-        assert!(
-            licence_is_absent(&Some("unknown".to_owned())),
-            "the licence server's unresolved literal"
-        );
-        assert!(
-            licence_is_absent(&Some("UnKnOwN".to_owned())),
-            "the literal is matched case-insensitively"
-        );
-        assert!(
-            !licence_is_absent(&Some("lic-0123456789abcdef".to_owned())),
-            "a real licence is present"
-        );
-    }
-
-    #[test]
-    fn tenant_id_rejection_reason_mirrors_the_reference_closed_set() {
-        for credential in ["Bearer x", "__credential_redacted__"] {
-            assert_eq!(
-                tenant_id_rejection_reason(credential),
-                Some("credential_shaped"),
-                "a credential sent as a tenant is reported as one, never as whitespace: {credential}"
-            );
-        }
-        for literal in ["null", "TRUE", "0"] {
-            assert_eq!(
-                tenant_id_rejection_reason(literal),
-                Some("not_an_identifier_literal"),
-                "a rendered literal is not an identifier: {literal}"
-            );
-        }
-        let too_long = "a".repeat(65);
-        assert_eq!(tenant_id_rejection_reason(&too_long), Some("too_long"));
-        assert_eq!(
-            tenant_id_rejection_reason("a b"),
-            Some("contains_whitespace")
-        );
-        assert_eq!(
-            tenant_id_rejection_reason("tenant-1"),
-            None,
-            "a registered legacy tenant NAME is billable"
-        );
-        assert_eq!(
-            tenant_id_rejection_reason("7d9c2b6e-0f3a-4a57-9c1e-2b6a1f0e4d55"),
-            None,
-            "a uuid is billable"
-        );
-    }
-
-    #[test]
-    fn tenant_is_unattributed_covers_none_blank_and_the_nil_sentinel() {
-        assert!(tenant_is_unattributed(&None), "no tenant at all");
-        assert!(tenant_is_unattributed(&Some(String::new())), "empty tenant");
-        assert!(
-            tenant_is_unattributed(&Some("   ".to_owned())),
-            "blank tenant"
-        );
-        assert!(
-            tenant_is_unattributed(&Some("00000000-0000-0000-0000-000000000000".to_owned())),
-            "the nil sentinel is never a real tenant"
-        );
-        assert!(!tenant_is_unattributed(&Some("tenant-1".to_owned())));
-    }
 }
