@@ -76,6 +76,8 @@ pub mod approval_policy;
 pub mod audit;
 // T17 (#87, SPEC_V2 §5.7): the authoring intake, draft, review and publish lifecycle.
 pub mod authoring;
+/// #3356 P2: retire an authoring asset with in-use checks and secret teardown.
+pub mod authoring_retire;
 pub mod benchmark;
 // R09 (#1979): the typed blog evidence ledger — claims, artefacts, open questions, beat-to-claim
 // article evidence and the review record over the five tables 0167 creates.
@@ -178,6 +180,8 @@ pub mod memory;
 pub mod memory_records;
 // T11 (SPEC_V2 §7.5, §11.9; issue #84): the metrics read models, the versioned threshold
 // configuration and the reconciliation record — no metric is stored (D37).
+/// #3355: the governance ERP register.
+pub mod erp;
 pub mod metrics;
 pub mod migrate;
 pub mod model;
@@ -191,6 +195,8 @@ pub mod portfolio;
 /// The SAFe portfolio governance instruments (#1595 P5): strategic themes and the
 /// value-stream budgets the epic funding guardrail reads.
 pub mod portfolio_governance;
+/// #3354: deterministic portfolio and catalogue recommendations.
+pub mod portfolio_recommend;
 /// The SAFe PI commitment half (#1595 P4): PI objectives, ROAM risks and confidence votes,
 /// with their cadence's ART and the team-membership check.
 pub mod safe_cadence;
@@ -200,6 +206,8 @@ pub mod safe_levels;
 /// The SAFe work-item taxonomy (#1595 P3): business capabilities, epics, features and the
 /// story→feature link.
 pub mod safe_work_items;
+/// SPEC_V2 §7.3: the seeded default decision policies and option sets.
+pub mod seed_ladder;
 // conveyor#2671: sources, extracted passages and the seven-state transformation chain.
 pub mod source;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.
@@ -242,38 +250,38 @@ pub mod research_protocol;
 pub mod research_source;
 // R3 of the research capability (conveyor#3423): the evidence spine — the hash-pinned evidence
 // location, the typed observation, the typed claim with its evidence links and the
-// interpretation ceiling (migrations/0241_research_evidence.sql).
+// interpretation ceiling (migrations/0249_research_evidence.sql).
 pub mod research_claim;
 pub mod research_evidence;
 pub mod research_observation;
 // R4 of the research capability (conveyor#3423): the PRISMA screening kernel — assignments,
 // blinded decisions, conflicts and adjudication, computed flow, the auto-exclusion policy and
 // score stream, the completion snapshot and the duplicate-cluster port
-// (migrations/0242_research_screening.sql).
+// (migrations/0250_research_screening.sql).
 pub mod research_dedupe;
 pub mod research_screening;
 // R5 of the research capability (conveyor#3423): the content-addressed analysis specification,
-// the append-only analysis run and its manifest (migrations/0243_research_analysis.sql).
+// the append-only analysis run and its manifest (migrations/0251_research_analysis.sql).
 pub mod research_analysis;
 // R6 of the research capability (conveyor#3423): the prepared output snapshot, the compiled
-// hash-pinned documents and the publication gate (migrations/0244_research_output.sql).
+// hash-pinned documents and the publication gate (migrations/0252_research_output.sql).
 pub mod research_output;
 
 // R7 of the research capability (conveyor#3423): the regulatory-model denylist and the
-// terminology mapping of a mapping claim (migrations/0245_research_mapping.sql).
+// terminology mapping of a mapping claim (migrations/0253_research_mapping.sql).
 pub mod research_denylist;
 pub mod research_mapping;
 // R8 of the research capability (conveyor#3423): the proposal-only stores of the research tools
 // — the search strategy, the extraction proposal and the appraisal draft
-// (migrations/0246_research_tools.sql).
+// (migrations/0254_research_tools.sql).
 pub mod research_tooling;
 
 // R9-A of the research capability (#3423): the strategy_claim consumer link to accepted
-// research claims and evidence (migrations/0247_research_consumers.sql).
+// research claims and evidence (migrations/0255_research_consumers.sql).
 pub mod retire;
 // R9-B of the research capability (#3423): the apps/scientific evidence-review compatibility
 // primitives — reviewer queue projection, bulk import + quarantine and the sealed export bundle
-// (migrations/0248_research_compat.sql).
+// (migrations/0256_research_compat.sql).
 pub mod research_compat;
 pub mod strategy_research;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read

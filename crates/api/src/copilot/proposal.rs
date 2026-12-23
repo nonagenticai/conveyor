@@ -494,7 +494,7 @@ pub async fn execute(
             copilot::complete_proposed_turn_tx(&mut tx, tenant, turn_id, action, invocation_id)
                 .await?
     {
-        conveyor_store::outbox::append(
+        conveyor_store::outbox::append_occurrence(
             &mut tx,
             tenant,
             &conveyor_store::outbox::NewEvent {

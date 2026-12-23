@@ -54,6 +54,8 @@ mod copilot_async_drain_twice;
 mod copilot_async_reap;
 #[path = "copilot_async_reap_live.rs"]
 mod copilot_async_reap_live;
+#[path = "copilot_authoring.rs"]
+mod copilot_authoring;
 #[path = "copilot_autonomy.rs"]
 mod copilot_autonomy;
 #[path = "copilot_bad_args.rs"]

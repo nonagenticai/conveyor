@@ -85,9 +85,8 @@ const RAW: &[(&str, &str)] = &[
     ("ops", include_str!("../../../../seed/toolkits/ops.json")),
     // #2935 P1: the media/production toolkit. Its tools are the engine's own in-process
     // `media.*`, `decks.*`, `produce.*`, `analyse.*` and `studio.*` actions (plus the read-back
-    // tools writes verify through), so it declares `destination: internal` too. Draft until a
-    // deployment serves the toolkit and a dated live serve-route receipt exists — the T14 gate
-    // names published toolkits only, so no receipt is invented here.
+    // tools writes verify through), so it declares `destination: internal` too. Published with
+    // its dated serve-route receipt (#3286): docs/evidence/t14/live/2026-12-21/14-call-media_production.json.
     (
         "media_production",
         include_str!("../../../../seed/toolkits/media_production.json"),
@@ -118,6 +117,10 @@ const RAW: &[(&str, &str)] = &[
         "research",
         include_str!("../../../../seed/toolkits/research.json"),
     ),
+    // #3355: the governance ERP register (parties, contracts, commitments, invoices, payments,
+    // deliveries). Its tools are the engine's own compiled `erp.*` actions, so it declares
+    // `destination: internal` and the broker dispatches them in-process.
+    ("erp", include_str!("../../../../seed/toolkits/erp.json")),
     // The `artifacts`, `billing` and `worker_management` manifests were removed by #450: their
     // actions are internal now, and a toolkit binds External handlers only (SPEC_V2 §11.2,
     // §11.3, D57; #46) — the exceptions are the explicitly declared internal toolkits (`ops`,
@@ -136,6 +139,7 @@ pub const INTERNAL_TOOLKITS: &[&str] = &[
     crate::ops::SERVICE,
     "media_production",
     "youtube",
+    "erp",
     "research",
 ];
 

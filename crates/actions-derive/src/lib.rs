@@ -288,6 +288,8 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         // is open and a write is a member's work on the tenant's own research record.
         ("scope", "research:read") => "ResearchRead",
         ("scope", "research:write") => "ResearchWrite",
+        // #3355: the governance ERP register's write scope.
+        ("scope", "erp:write") => "ErpWrite",
         (kind, other) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),

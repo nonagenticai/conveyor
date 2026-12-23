@@ -3,7 +3,7 @@
 //! claims and evidence.
 //!
 //! A strategy claim cites accepted research claims through the append-only
-//! `strategy_claim_research` table (migrations/0247_research_consumers.sql). Only a research
+//! `strategy_claim_research` table (migrations/0255_research_consumers.sql). Only a research
 //! claim in `state = 'accepted'` may be cited (`R9.3`), and a named evidence row must belong to
 //! that claim in `research_claim_evidence`. Both rules are validated here for a typed refusal
 //! and re-checked by the table's insert guard as the database backstop.

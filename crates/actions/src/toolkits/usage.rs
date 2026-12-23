@@ -1,15 +1,18 @@
 #![forbid(unsafe_code)]
 //! `tools.usage` — the zero-use report (SPEC_V2 §11.9, §3 P10, §14 R13; T14, #83).
 //!
-//! One row per **published tool version** with its call count over a bounded window, and the
-//! zero-use subset named separately. The window is the caller's (`window_days`, default 30,
-//! clamped to a year) rather than "since the beginning of time": a report with no window is a
-//! health claim about a number nobody can reproduce, and the programme cycle is the caller's to
-//! choose.
+//! One row per **published tool version** with its per-tool metrics over a bounded window, and
+//! the zero-use subset named separately (SPEC_V2 §11.9: calls, success rate, p95 latency, error
+//! classes and cost). The window is the caller's (`window_days`, default 30, clamped to a year)
+//! rather than "since the beginning of time": a report with no window is a health claim about a
+//! number nobody can reproduce, and the programme cycle is the caller's to choose.
 //!
-//! The count comes from `tool_call` — the ledger the broker writes after every call that reached
-//! a resolved tool — never from a counter the dispatcher keeps. A tool with no calls is therefore
-//! a fact about the ledger, not about a process that may have restarted since.
+//! Every metric comes from `tool_call` — the ledger the broker writes after every call that
+//! reached a resolved tool — never from a counter the dispatcher keeps. Only **in-window,
+//! non-refused** calls contribute: a refused call never reached a destination, so it contributes
+//! to no count, latency, error class or cost. A tool with no calls is therefore a fact about the
+//! ledger, not about a process that may have restarted since, and a zero-use row carries empty
+//! metrics.
 
 use chrono::{Duration, Utc};
 use conveyor_store as store;
@@ -45,13 +48,22 @@ pub struct ToolUsage {
     pub owner: String,
     /// The pinned version.
     pub toolkit_version: i64,
-    /// Calls inside the window.
+    /// In-window non-refused calls.
     pub calls: i64,
     /// The newest call inside the window, when there is one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_call_at: Option<chrono::DateTime<Utc>>,
     /// True when the tool had no call in the window — the retirement flag.
     pub zero_use: bool,
+    /// The share of in-window calls whose status is `ok` (0.0..=1.0); `null` for a zero-use tool.
+    pub success_rate: Option<f64>,
+    /// The 95th-percentile latency in milliseconds over the in-window calls (nearest-rank);
+    /// `null` for a zero-use tool.
+    pub p95_latency_ms: Option<f64>,
+    /// Error classes with counts over the in-window calls; empty for a zero-use tool.
+    pub error_classes: std::collections::BTreeMap<String, i64>,
+    /// The total `tool_call.cost` over the in-window calls; 0.0 for a zero-use tool.
+    pub total_cost: f64,
 }
 
 /// The report.
@@ -100,14 +112,29 @@ async fn tools_usage(
         })?;
     let rows: Vec<ToolUsage> = rows
         .into_iter()
-        .map(|row| ToolUsage {
-            toolkit: row.toolkit_key,
-            tool: row.tool_key,
-            owner: row.owner,
-            toolkit_version: row.toolkit_version,
-            calls: row.calls,
-            last_call_at: row.last_call_at,
-            zero_use: row.calls == 0,
+        .map(|row| {
+            let zero_use = row.calls == 0;
+            ToolUsage {
+                toolkit: row.toolkit_key,
+                tool: row.tool_key,
+                owner: row.owner,
+                toolkit_version: row.toolkit_version,
+                calls: row.calls,
+                last_call_at: row.last_call_at,
+                zero_use,
+                success_rate: if zero_use {
+                    None
+                } else {
+                    Some(row.ok_calls as f64 / row.calls as f64)
+                },
+                p95_latency_ms: if zero_use { None } else { row.p95_latency_ms },
+                error_classes: if zero_use {
+                    std::collections::BTreeMap::new()
+                } else {
+                    row.error_classes
+                },
+                total_cost: if zero_use { 0.0 } else { row.total_cost },
+            }
         })
         .collect();
     let zero_use = rows.iter().filter(|row| row.zero_use).cloned().collect();
@@ -214,9 +241,9 @@ async fn tools_retire(
     if toolkit.status == "retired" {
         return Err(ActionError::new(
             409,
-            "toolkit_already_retired",
+            "invalid_state",
             format!(
-                "toolkit {:?} version {} is already retired",
+                "toolkit {:?} version {} is retired; retirement is terminal",
                 toolkit.key, toolkit.toolkit_version
             ),
         ));
@@ -246,22 +273,41 @@ async fn tools_retire(
             ),
         ));
     }
-    let bindings_disabled = store::tool::disable_bindings(&mut *tx, ctx.tenant, toolkit.id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "retire: disable the bindings");
+    // P2 (#3356): refusing a referenced toolkit BEFORE any write; the retire transaction then
+    // tears down toolkit-scoped secrets and disables any remaining one-off run binding.
+    let retired = store::authoring_retire::retire_toolkit_tx(
+        &mut *tx,
+        ctx.tenant,
+        toolkit.id,
+        ctx.actor_id,
+        input.decision_ref,
+    )
+    .await
+    .map_err(|error| match error {
+        store::authoring_retire::AuthoringRetireError::NotFound(_) => ActionError::new(
+            404,
+            "toolkit_not_found",
+            format!("no toolkit {:?} at that version", input.toolkit_key),
+        ),
+        store::authoring_retire::AuthoringRetireError::InUse { .. } => {
+            ActionError::new(409, "in_use", error.to_string())
+        }
+        store::authoring_retire::AuthoringRetireError::Terminal { .. } => {
+            ActionError::new(409, "invalid_state", error.to_string())
+        }
+        store::authoring_retire::AuthoringRetireError::Secret(error) => {
+            tracing::error!(%error, "retire: toolkit secret teardown");
             ActionError::internal()
-        })?;
-    store::tool::set_toolkit_status(&mut *tx, ctx.tenant, toolkit.id, "retired")
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "retire: set the toolkit status");
+        }
+        store::authoring_retire::AuthoringRetireError::Database(error) => {
+            tracing::error!(%error, "retire: retire the toolkit");
             ActionError::internal()
-        })?;
+        }
+    })?;
     Ok(ToolsRetireOut {
-        toolkit: toolkit.key,
-        toolkit_version: toolkit.toolkit_version,
+        toolkit: retired.key,
+        toolkit_version: retired.toolkit_version,
         calls,
-        bindings_disabled,
+        bindings_disabled: retired.bindings_disabled,
     })
 }

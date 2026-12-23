@@ -5,8 +5,8 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 83 |
-| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 1 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 84 |
+| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 0 |
 | `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 0 |
 
 ## Rows
@@ -16,7 +16,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `table:industry` | §10.3 | table | industry | `exists` | migrations: CREATE TABLE industry<br>migrations: V2 shape present (9 columns, primary key, tenant_id) |
 | `table:department` | §10.3 | table | department | `exists` | migrations: CREATE TABLE department<br>migrations: V2 shape present (11 columns, primary key, tenant_id)<br>migrations: ALTER TABLE department ADD COLUMN industry_id, ordinal, is_primary, archetype |
 | `table:job_catalogue` | §10.3 | table | job_catalogue | `exists` | migrations: CREATE TABLE job_catalogue<br>migrations: V2 shape present (12 columns, primary key, tenant_id) |
-| `table:job_release` | §10.3 | table | job_release | `exists` | migrations: CREATE TABLE job_release<br>migrations: V2 shape present (9 columns, primary key, tenant_id) |
+| `table:job_release` | §10.3 | table | job_release | `exists` | migrations: CREATE TABLE job_release<br>migrations: V2 shape present (11 columns, primary key, tenant_id)<br>migrations: ALTER TABLE job_release ADD COLUMN withdrawn_reason, withdrawn_at |
 | `table:job_binding` | §10.3 | table | job_binding | `exists` | migrations: CREATE TABLE job_binding<br>migrations: V2 shape present (15 columns, primary key, tenant_id) |
 | `table:approval_policy` | §10.3 | table | approval_policy | `exists` | migrations: CREATE TABLE approval_policy<br>migrations: V2 shape present (10 columns, primary key, tenant_id)<br>migrations: ALTER TABLE approval_policy ADD COLUMN approver_kind, conditions, expires_at, required_decisions, meta, version |
 | `table:wbs_node` | §10.3 | table | wbs_node | `exists` | migrations: CREATE TABLE wbs_node<br>migrations: V2 shape present (21 columns, primary key, tenant_id)<br>migrations: ALTER TABLE wbs_node ADD COLUMN planned_cadence_id |
@@ -72,7 +72,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:coach` | §10.4 | actions | coach | `exists` | actions: coach.* found (coach.interrupt, coach.triage, coach.remedy…) |
 | `actions:kata` | §10.4 | actions | kata | `exists` | actions: kata.* found (kata.open, kata.observe, kata.analyse…) |
 | `actions:development` | §10.4 | actions | development | `exists` | actions: dev.* found (dev.open, dev.implement, dev.verify…) |
-| `actions:operations` | §10.4 | actions | operations | `extend` | actions: ops.k8s_* absent<br>actions: ops.git_* absent<br>actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)<br>actions: ops.* found (ops.incident, ops.triage, ops.mitigate…) |
+| `actions:operations` | §10.4 | actions | operations | `exists` | actions: ops.k8s_* found (ops.k8s_deployments, ops.k8s_events, ops.k8s_flag_flip…)<br>actions: ops.git_* found (ops.git_ci_status)<br>actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)<br>actions: ops.* found (ops.incident, ops.triage, ops.mitigate…) |
 | `actions:analysis` | §10.4 | actions | analysis | `exists` | actions: analyse.* found (analyse.site, analyse.app, analyse.video…) |
 | `actions:production` | §10.4 | actions | production | `exists` | actions: produce.* found (produce.brief, produce.script, produce.asset…) |
 | `actions:studio` | §10.4 | actions | studio | `exists` | actions: studio.* found (studio.project_create, studio.project_get, studio.timeline_create…) |

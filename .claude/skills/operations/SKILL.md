@@ -2,21 +2,21 @@
 name: operations
 description: Use when an incident, alert, failed run, cluster or CI outage, or a destructive ops action is in scope; when a mitigation, a postmortem or a kata candidate must be recorded. Acts through a card; the destructive gate is human.
 allowed-actions:
-  - ops.pods
-  - ops.events
-  - ops.logs
-  - ops.ci_status
-  - ops.flux_status
+  - ops.k8s_pods
+  - ops.k8s_events
+  - ops.k8s_logs
+  - ops.git_ci_status
+  - ops.k8s_flux_status
   - ops.host_status
   - ops.incident
   - ops.triage
   - ops.mitigate
   - ops.postmortem
   - ops.resolve
-  - ops.restart
-  - ops.scale
-  - ops.rollback
-  - ops.flag_flip
+  - ops.k8s_restart
+  - ops.k8s_scale
+  - ops.k8s_rollback
+  - ops.k8s_flag_flip
   - approvals.request
   - cards.get
   - kata.open
@@ -40,8 +40,8 @@ candidate when the signature is systemic.
 |---|---|
 | The operations role and its gated write set | `docs/SPEC_V2.md` §6.5 |
 | The incident lifecycle and the gated mitigation | `scripts/ops-live-proof.sh` |
-| Read tools | `ops.pods`, `ops.events`, `ops.logs`, `ops.ci_status`, `ops.flux_status`, `ops.host_status` |
-| Write tools (each gated) | `ops.restart`, `ops.scale`, `ops.rollback`, `ops.flag_flip` |
+| Read tools | `ops.k8s_pods`, `ops.k8s_events`, `ops.k8s_logs`, `ops.git_ci_status`, `ops.k8s_flux_status`, `ops.host_status` |
+| Write tools (each gated) | `ops.k8s_restart`, `ops.k8s_scale`, `ops.k8s_rollback`, `ops.k8s_flag_flip` |
 | The incident acts | `ops.incident`, `ops.triage`, `ops.mitigate`, `ops.postmortem`, `ops.resolve` |
 | Estate skills | `estate-cluster`, `estate-ci`, `estate-data` |
 | The transport | `conveyor auth token --tenant <tenant>` → `~/.conveyor/<tenant>.token` (0600) |
@@ -60,8 +60,8 @@ candidate when the signature is systemic.
 
 1. **Open the card.** `ops.incident` with the symptom, the affected surface and the first evidence.
    No card, no action.
-2. **Read before acting.** `ops.pods`, `ops.events`, `ops.logs`, `ops.ci_status` or
-   `ops.flux_status`; record the exact output in the card.
+2. **Read before acting.** `ops.k8s_pods`, `ops.k8s_events`, `ops.k8s_logs`, `ops.git_ci_status` or
+   `ops.k8s_flux_status`; record the exact output in the card.
 3. **Triage.** `ops.triage` with the severity and the runbook id; below the confidence threshold,
    escalate to the on-call human.
 4. **Mitigate under the gate.** Dry-run the destructive write; request the approval; `ops.mitigate`

@@ -30,7 +30,10 @@ pub struct Dossier {
     /// One entry per source. Merged dossiers carry the union.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub source: Vec<Source>,
-    /// Claims about conveyor itself, each resolved to a claim in `source`.
+    /// Conveyor claims attributed to the repository artefact (source-less evidence).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conveyor_claim: Vec<ConveyorClaim>,
+    /// Claims about conveyor itself, each resolved to a claim in `source` or `conveyor_claim`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub artefact: Vec<Artefact>,
     /// What the dossier cannot yet answer. A frontier step receives these.
@@ -109,6 +112,28 @@ pub struct Source {
     /// The claims drawn from this source.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub claim: Vec<SourceClaim>,
+}
+
+/// One claim about conveyor itself, attributed to its repository artefact rather than an
+/// external subscription source. Its stable id is assigned by merge like a source claim's.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConveyorClaim {
+    /// The claim text.
+    pub text: String,
+    /// Assigned by merge; never hand-edited.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stable_id: Option<String>,
+}
+
+impl ConveyorClaim {
+    /// The deterministic content id: `c` + the first 12 hex of sha256 over the slug and normalized
+    /// text. A conveyor claim has no external source identity, so the text is its identity.
+    pub fn content_id(&self, slug: &str) -> String {
+        let material = format!("{}\u{1f}conveyor\u{1f}{}", slug, normalize(&self.text));
+        let hex = sha256_hex(material.as_bytes());
+        format!("c{}", &hex[..12])
+    }
 }
 
 /// One claim about one source.

@@ -6,7 +6,7 @@
 #   #                  repository, and reads with the repository's sealed credential.
 #   # REPOSP1.2 — a tenant with no registered repository gets the named
 #   #                  issue-registry-unconfigured refusal, never the conveyor repository's issues.
-#   # REPOSP2.1 — ops.ci_status reads the tenant repository binding with its sealed
+#   # REPOSP2.1 — ops.git_ci_status reads the tenant repository binding with its sealed
 #   #                  credential alias and records repo + credential_alias in the result.
 #   # REPOSP2.2 — an unbound tenant refuses ci-unconfigured and sends no request to
 #   #                  nonagenticai/conveyor.
@@ -222,7 +222,7 @@ if runs("REPOSP2.1"):
         "resolve_repository_binding_tx" in reads_code
         and "open_repository_credential_tx" in reads_code
         and "credential_token" in reads_code,
-        "REPOSP2.1: ops.ci_status does not resolve the tenant repository binding and sealed credential",
+        "REPOSP2.1: ops.git_ci_status does not resolve the tenant repository binding and sealed credential",
     )
     need(
         "pub credential_alias: String" in ops_mod,
@@ -230,7 +230,7 @@ if runs("REPOSP2.1"):
     )
     need(
         "CONVEYOR_CI_TOKEN" not in reads_src and "CONVEYOR_CI_TOKEN" not in ops_mod,
-        "REPOSP2.1: ops.ci_status still references the platform CI token",
+        "REPOSP2.1: ops.git_ci_status still references the platform CI token",
     )
     block = tagged_block(repo_tests, "REPOSP2.1")
     need(bool(block), "REPOSP2.1: no Rust test carries verify tag REPOSP2.1 in crates/actions/tests/repository_scope.rs")

@@ -242,7 +242,11 @@ pub(crate) async fn finish_succeeded(
             )
             .await?;
         }
-        Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {
+        Err(
+            store::run::RunStoreError::Illegal(_)
+            | store::run::RunStoreError::RunAbandoned
+            | store::run::RunStoreError::NotFound,
+        ) => {
             tracing::info!(run = %run_id, "run.execute: the run moved before it could succeed");
         }
         Err(error) => {
@@ -356,7 +360,7 @@ async fn append_ask_turn_tx(
     .await
     .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
     let event = store::copilot::conversation_turn_event(&turn, Some(link.card_id), Some(run_id));
-    store::outbox::append(&mut *conn, tenant, &event)
+    store::outbox::append_occurrence(&mut *conn, tenant, &event)
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
     Ok(())
@@ -621,7 +625,11 @@ pub async fn execute_run(
                 .await
                 .map_err(|error| ExecutorFailure::retryable(error.detail))?;
             }
-            Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {}
+            Err(
+                store::run::RunStoreError::Illegal(_)
+                | store::run::RunStoreError::RunAbandoned
+                | store::run::RunStoreError::NotFound,
+            ) => {}
             Err(error) => {
                 return Err(ExecutorFailure::retryable(format!("database: {error}")));
             }
@@ -839,7 +847,11 @@ pub async fn execute_run(
                 .await
                 .map_err(|error| ExecutorFailure::retryable(error.detail))?;
             }
-            Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {
+            Err(
+                store::run::RunStoreError::Illegal(_)
+                | store::run::RunStoreError::RunAbandoned
+                | store::run::RunStoreError::NotFound,
+            ) => {
                 tx.commit()
                     .await
                     .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;

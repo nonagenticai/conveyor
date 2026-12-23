@@ -755,7 +755,7 @@ mod tests {
         // R2 of the research capability adds `research:read|write`.
         assert_eq!(Scope::ResearchRead.as_str(), "research:read");
         assert_eq!(Scope::ResearchWrite.as_str(), "research:write");
-        assert_eq!(Scope::ALL.len(), 86);
+        assert_eq!(Scope::ALL.len(), 87);
     }
 
     #[test]

@@ -1,0 +1,989 @@
+{
+  "items": [
+    {
+      "decision": "close",
+      "document_id": "01a27599-aab3-738c-9a52-0bc21cff9dad",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a27599-aab3-738c-9a52-0bc21cff9dad",
+        "exit_set": [
+          {
+            "criterion": "every project in tranche 13 (T12) meets its acceptance with published evidence, and the review records continue, pause or stop",
+            "evidence": "docs/evidence/rework/tranche-13/tranche-exit.json",
+            "met": true
+          }
+        ],
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a23bfb-3aff-705d-9a29-cf93f04d48dc",
+      "reviewed_at": "2026-12-21T07:59:41.392959Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+      "version": 2
+    },
+    {
+      "decision": "stop",
+      "document_id": "01a27599-aab3-738c-9a52-0bc21cff9dad",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a27599-aab3-738c-9a52-0bc21cff9dad",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a2352f-b32a-717a-994c-8778789ef5ca",
+      "reviewed_at": "2026-12-21T07:59:30.974882Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a27599-668c-7740-838f-4043f38574ef",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a27599-668c-7740-838f-4043f38574ef",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a22c80-bdbd-7975-b309-e251f199f31d",
+      "reviewed_at": "2026-12-21T07:59:20.088062Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a27599-10a0-76c0-8ad3-d3420e38ab0e",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a27599-10a0-76c0-8ad3-d3420e38ab0e",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a22c66-d056-70af-80e9-68a039fa983b",
+      "reviewed_at": "2026-12-21T07:59:09.113483Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a275b0-2610-775b-a8b8-403254fd28e1",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a275b0-2610-775b-a8b8-403254fd28e1",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a22b81-b988-7e56-9e59-663baf15b359",
+      "reviewed_at": "2026-12-21T07:58:59.453660Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-28de-7da4-a03d-3147cb34a775",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a275af-9628-7075-9ff4-766196ebe889",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a275af-9628-7075-9ff4-766196ebe889",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a22b4a-01d3-7976-b598-371487f880e3",
+      "reviewed_at": "2026-12-21T07:58:49.724623Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a27596-72b7-709a-886b-b40cac1b22ab",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a27596-72b7-709a-886b-b40cac1b22ab",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a22b15-203b-76d3-b396-cfbe9e57aca2",
+      "reviewed_at": "2026-12-21T07:58:38.256367Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a275af-1f83-7413-8084-5e75bc1d8859",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a275af-1f83-7413-8084-5e75bc1d8859",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a22929-7e9d-79ec-b65f-dd69b6c681d5",
+      "reviewed_at": "2026-12-21T07:58:27.632105Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a275ae-c561-7046-80fd-d2eff4ebe8a9",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a275ae-c561-7046-80fd-d2eff4ebe8a9",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a2289f-1f61-7221-b9ab-b7d239ce3a39",
+      "reviewed_at": "2026-12-21T07:58:16.861350Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a275ae-043e-7494-8156-1103c02f54c6",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a275ae-043e-7494-8156-1103c02f54c6",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a2285b-00fa-78f9-890a-168e7d74ff24",
+      "reviewed_at": "2026-12-21T07:58:05.508373Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a275ad-5163-735c-9ddb-adb3d38c0abf",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a275ad-5163-735c-9ddb-adb3d38c0abf",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a2241f-e3dd-7079-b4c6-40cbed252f8b",
+      "reviewed_at": "2026-12-21T07:57:54.761681Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a275ab-2ea5-7028-9009-14627611bc5c",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a275ab-2ea5-7028-9009-14627611bc5c",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a22231-474d-7ce9-bc57-8bb7c99c2dbb",
+      "reviewed_at": "2026-12-21T07:57:34.227487Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a2757e-5468-751c-94b7-4eb956c70b4f",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a2757e-5468-751c-94b7-4eb956c70b4f",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a20227-ca12-708d-b844-8ad4c08076bb",
+      "reviewed_at": "2026-12-21T07:57:25.422669Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+      "version": 2
+    },
+    {
+      "decision": "pause",
+      "document_id": "01a2757e-5468-751c-94b7-4eb956c70b4f",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a2757e-5468-751c-94b7-4eb956c70b4f",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a2006c-8f71-733d-a562-103c144882ce",
+      "reviewed_at": "2026-12-21T07:57:16.949519Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a29792-4362-726f-bdb3-8c7a9d1eb9dc",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "<new tranche-1 review document id from documents.compose>",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a1ffa9-c06f-7921-9d6b-611d871ce6cc",
+      "reviewed_at": "2026-12-21T07:57:05.108063Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-d787-7f5c-b5ed-15b05f3dc531",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a2757c-cda1-766a-8e56-330f5467eab1",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+          "01a25037-799b-7738-b75e-5edf39723a09",
+          "01a26100-44bd-70f7-bd43-3d1701600ed8",
+          "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+          "01a27f93-6aed-7d44-975a-0c39194a0909",
+          "01a27f93-aea3-7463-805f-035177b2359d",
+          "01a27f99-5245-701d-ab8b-667b14cb8608",
+          "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+          "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "document_id": "01a2757c-cda1-766a-8e56-330f5467eab1",
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b"
+        ],
+        "snapshot_sha": "7867867c1f0236f2aaaabd247f7d4991f5292809"
+      },
+      "id": "01a1ed84-e111-7082-9fa8-7fe77ccc9024",
+      "reviewed_at": "2026-12-21T07:56:54.049258Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+      "version": 2
+    },
+    {
+      "decision": "continue",
+      "document_id": "01a27955-12d1-739e-a0cb-12ec4b80819b",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+        ],
+        "blueprint_alignment": [
+          "01a21bfb-1241-7db1-9874-eacca12914b4",
+          "01a23ac1-6d59-7ac8-af94-89fbbc4d1910",
+          "01a23ac2-b7c2-7183-9fdf-6094fe74eb93"
+        ],
+        "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+        "detail": {
+          "members": [
+            "M0",
+            "M2"
+          ],
+          "owner_decision": "continue (2026-12-15)",
+          "review_point": "2026-12-06",
+          "tranche": 14
+        },
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160"
+        ],
+        "snapshot_sha": "7761b2b79e042d15a5ee65651c35c04e0a27f951"
+      },
+      "id": "01a27956-49c7-70ef-96a9-f24b3e79e6a3",
+      "reviewed_at": "2026-12-15T10:53:46.086440Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a249bc-72b2-7dbc-9d64-14e3fb7f962e",
+      "version": 1
+    }
+  ]
+}

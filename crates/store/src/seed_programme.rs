@@ -315,6 +315,9 @@ async fn seed_export_tx(
             crate::spine::PlanStoreError::Database(database) => SeedError::Database(database),
             other => SeedError::ProgrammeDocument(format!("project dependency backfill: {other}")),
         })?;
+    // SPEC_V2 §7.3: a freshly seeded tenant carries the default decision policies its mandatory
+    // decisions resolve against. Not counted in ProgrammeCounts (they are not programme rows).
+    crate::seed_ladder::seed_decision_policies_tx(&mut *conn, tenant).await?;
     Ok(counts)
 }
 

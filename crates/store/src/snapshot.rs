@@ -689,7 +689,7 @@ pub async fn snapshot_tx(
     .await?;
     let tranche_reviews = rows(        &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.reviewed_at, t.id), '[]'::jsonb) FROM (
-             SELECT r.id, r.tranche_id, r.decision, r.evidence, r.reviewed_by,
+             SELECT r.id, r.tranche_id, r.decision, r.evidence, r.document_id, r.reviewed_by,
                     u.display_name AS reviewer_name, r.reviewed_at, r.version
                FROM programme_tranche_review r
                LEFT JOIN app_user u ON u.id = r.reviewed_by
@@ -757,12 +757,20 @@ pub async fn snapshot_tx(
     // The cadence record's two satellites: the demo credits a cadence issued and the lessons its
     // retros raised. They travel beside `cadences` in `msp`; a credit names its cadence and a
     // lesson names its programme, so neither needs a programme column of its own.
+    // The demo record IS the designed approval row at gate `cadences.demo` (ADR 0030 §4); the
+    // legacy `programme_demo_credit` table is superseded and no longer read.
     let demo_credits = rows(
         &mut *conn,
-        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.cadence_id, t.deliverable_id, t.id), '[]'::jsonb) FROM (
-             SELECT id, cadence_id, deliverable_id, evidence, credited_at, version
-               FROM programme_demo_credit WHERE tenant_id = $1
-         ) t",
+        "SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                    'id', a.id::text,
+                    'cadence_id', a.meta->>'cadence_id',
+                    'deliverable_id', a.meta->>'deliverable_id',
+                    'evidence', COALESCE(a.meta->'evidence', '[]'::jsonb),
+                    'credited_at', a.created_at,
+                    'version', a.version)
+                ORDER BY a.meta->>'cadence_id', a.meta->>'deliverable_id', a.id), '[]'::jsonb)
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.gate = 'cadences.demo'",
         tenant_id,
     )
     .await?;
@@ -1476,12 +1484,72 @@ pub async fn snapshot_tx(
         .iter()
         .filter(|row| row.get("state").and_then(Value::as_str) == Some("realised"))
         .count();
+    let status_disagreements = benefit_realisation_section
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|row| {
+            row.get("status_disagreement")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        })
+        .count();
+    // The governance consumer of the never-refused rule (§8.3): a gate with decided approvals
+    // and zero rejections or recorded refusals is broken, not healthy. Read from the full
+    // tenant ledgers (not the public boundary's approvals) so the public report names every
+    // such gate.
+    let governance_gates = rows(
+        &mut *conn,
+        "WITH refusals AS (
+             SELECT gate, count(*)::bigint AS refused
+               FROM gate_refusal WHERE tenant_id = $1 GROUP BY gate
+         ), counts AS (
+             SELECT gate,
+                    count(*) FILTER (WHERE status = 'approved')::bigint AS approved,
+                    count(*) FILTER (WHERE status = 'rejected')::bigint AS rejected,
+                    count(*) FILTER (WHERE status IN ('approved', 'rejected'))::bigint AS decided
+               FROM approval WHERE tenant_id = $1 GROUP BY gate
+         ), gates AS (
+             SELECT gate FROM counts UNION SELECT gate FROM refusals
+         )
+         SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                    'gate', g.gate,
+                    'approved', COALESCE(c.approved, 0),
+                    'rejected', COALESCE(c.rejected, 0),
+                    'decided', COALESCE(c.decided, 0),
+                    'refused', COALESCE(r.refused, 0),
+                    'status', CASE WHEN COALESCE(c.decided, 0) > 0
+                                     AND COALESCE(c.rejected, 0) = 0
+                                     AND COALESCE(r.refused, 0) = 0
+                                   THEN 'broken' ELSE 'ok' END)
+                ORDER BY g.gate), '[]'::jsonb)
+           FROM gates g
+           LEFT JOIN counts c USING (gate)
+           LEFT JOIN refusals r USING (gate)",
+        tenant_id,
+    )
+    .await?;
+    let broken_gates: Vec<Value> = governance_gates
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|row| row.get("status").and_then(Value::as_str) == Some("broken"))
+        .filter_map(|row| row.get("gate").cloned())
+        .collect();
     let programme_health = json!({
         "tranches": tranche_reconciliation_section.clone(),
         "benefits": {
             "profiles": benefit_profiles.as_array().map(Vec::len).unwrap_or(0),
             "transitions": benefit_transitions.as_array().map(Vec::len).unwrap_or(0),
             "realised": realised_benefits,
+            "status_disagreements": status_disagreements,
+        },
+        "governance": {
+            "gates": governance_gates,
+            "broken_gates": broken_gates,
+            "broken": broken_gates.len(),
         },
         "units": {"total": unit_total, "by_status": units_by_status},
         "provenance": provenance,
@@ -1779,9 +1847,16 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
                 .unwrap_or(Value::Null);
             let post_value = rows.iter().rev().find_map(|transition| {
                 transition
-                    .get("evidence")
-                    .and_then(|evidence| evidence.get("post_value"))
+                    .get("post_value")
                     .and_then(Value::as_f64)
+                    .or_else(|| {
+                        transition.get("evidence").and_then(|evidence| {
+                            evidence
+                                .get("post_value")
+                                .or_else(|| evidence.get("post"))
+                                .and_then(Value::as_f64)
+                        })
+                    })
             });
             let delta = match (baseline_value, post_value) {
                 (Some(baseline), Some(post)) => Some(post - baseline),
@@ -1802,14 +1877,15 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
             // post reading exists is realised, and the retired state is reserved for a benefit
             // retired without a realised reading.
             let realised = rows.iter().any(|transition| {
-                transition
+                let post_at = transition
                     .get("post_measured_at")
-                    .is_some_and(|value| !value.is_null())
-                    && transition
-                        .get("evidence")
-                        .and_then(|evidence| evidence.get("post_value"))
-                        .and_then(Value::as_f64)
-                        .is_some()
+                    .is_some_and(|value| !value.is_null());
+                let post_column = transition.get("post_value").is_some_and(Value::is_number);
+                let post_evidence = transition.get("evidence").is_some_and(|evidence| {
+                    evidence.get("post_value").and_then(Value::as_f64).is_some()
+                        || evidence.get("post").and_then(Value::as_f64).is_some()
+                });
+                post_at && (post_column || post_evidence)
             });
             let state = if realised {
                 "realised"
@@ -1847,8 +1923,16 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
                 .and_then(|id| project_keys.get(id))
                 .map(|key| Value::String(key.clone()))
                 .unwrap_or(Value::Null);
+            let profile_status = profile
+                .get("status")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let status_disagreement =
+                !conveyor_domain::spine::benefit_status_agrees(profile_status, state);
             let entry = json!({
                 "reference": reference,
+                "profile_status": profile_status,
+                "status_disagreement": status_disagreement,
                 "project": project,
                 "baseline": {
                     "value": baseline_value,

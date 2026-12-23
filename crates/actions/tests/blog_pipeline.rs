@@ -2048,6 +2048,176 @@ async fn contract_build_validates_and_emits_the_render_contract() {
     );
 }
 
+/// `@verify=BLOGDATE.2` — a stale planned publication date copied from an earlier run advances to
+/// the research hand-off's latest evidence date, deterministically, while an explicit later date
+/// is preserved and malformed/ordered dates still refuse.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_build_advances_stale_published_date() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-evidence-date").await;
+    let vocabulary = contract_vocabulary(&fixture).await;
+    let mut stale = contract_input(vocabulary.clone(), LIVE_NORMALIZED_DESCRIPTION);
+    stale["published"] = json!("2026-12-18");
+    stale["updated"] = json!("2026-12-18");
+    stale["latest_evidence_date"] = json!("2026-12-22");
+
+    let first = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, stale.clone()),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(first.status, 200, "{}", first.body);
+    assert_eq!(first.body["output"]["published"], json!("2026-12-22"));
+    assert_eq!(first.body["output"]["updated"], json!("2026-12-22"));
+    let second = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, stale),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(
+        first.body["output"], second.body["output"],
+        "the same explicit inputs produce the same contract bytes"
+    );
+
+    // An explicit publication date later than the evidence is preserved.
+    let mut later = contract_input(vocabulary.clone(), LIVE_NORMALIZED_DESCRIPTION);
+    later["published"] = json!("2026-12-25");
+    later["updated"] = json!("2026-12-25");
+    later["latest_evidence_date"] = json!("2026-12-22");
+    let kept = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, later),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(kept.status, 200, "{}", kept.body);
+    assert_eq!(kept.body["output"]["published"], json!("2026-12-25"));
+    assert_eq!(kept.body["output"]["updated"], json!("2026-12-25"));
+
+    // An unparseable evidence date refuses date_format naming the field.
+    let mut bad_evidence = contract_input(vocabulary.clone(), LIVE_NORMALIZED_DESCRIPTION);
+    bad_evidence["published"] = json!("2026-12-18");
+    bad_evidence["updated"] = json!("2026-12-18");
+    bad_evidence["latest_evidence_date"] = json!("2026-12-99");
+    let refused = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, bad_evidence),
+    )
+    .await
+    .expect_err("an invalid latest_evidence_date refuses");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "latest_evidence_date" && error.code == "date_format"),
+        "{refused:?}"
+    );
+
+    // A caller-supplied updated earlier than published still refuses date_order.
+    let mut bad_order = contract_input(vocabulary, LIVE_NORMALIZED_DESCRIPTION);
+    bad_order["published"] = json!("2026-12-18");
+    bad_order["updated"] = json!("2026-12-17");
+    bad_order["latest_evidence_date"] = json!("2026-12-22");
+    let refused_order = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, bad_order),
+    )
+    .await
+    .expect_err("updated earlier than published still refuses");
+    assert_eq!(refused_order.status, 422, "{refused_order:?}");
+    assert!(
+        refused_order
+            .errors
+            .iter()
+            .any(|error| error.field == "updated" && error.code == "date_order"),
+        "{refused_order:?}"
+    );
+}
+
+/// `@verify=BLOGDATE.3` — the seeded process reproduces the live B-023 stale copied input:
+/// `published: 2026-12-18` in the run inputs with a capture fetched 2026-12-22 produces a
+/// research hand-off and contract dated 2026-12-22.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stale_copied_published_date_advances_to_capture_date() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("stale-published-date").await;
+    let capture_ids: Vec<Uuid> = ["goldratt-goal", "msp-5"]
+        .into_iter()
+        .map(pipeline_capture_id)
+        .collect();
+    sqlx::query(
+        "UPDATE document
+            SET meta = jsonb_set(meta, '{fetched_at}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = ANY($2)",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(&capture_ids)
+    .bind("2026-12-22T08:00:00Z")
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("set the pipeline capture fetch timestamps");
+
+    let slug = "stale-copied-published";
+    let (run, _card, _) = commission(
+        &fixture,
+        slug,
+        brief(
+            PIPELINE_CLAIM,
+            &["RQ-1:supports", "RQ-2:context"],
+            &["goldratt-goal", "msp-5"],
+            &[],
+        ),
+    )
+    .await;
+    sqlx::query(
+        "UPDATE run
+            SET inputs = jsonb_set(inputs, '{published}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(run)
+    .bind("2026-12-18")
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("replace the run's published input with the stale copied date");
+
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, _vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
+    let (status, error, Some(research), child_status) =
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 2).await
+    else {
+        panic!("the research call step did not start a child");
+    };
+    assert_eq!(status, "succeeded", "{error:?}");
+    assert_eq!(child_status.as_deref(), Some("succeeded"), "{error:?}");
+    let research_output = last_workflow_output(&fixture.pg, &fixture.seeded, research).await;
+    assert_eq!(
+        research_output["latest_evidence_date"],
+        json!("2026-12-22"),
+        "the research hand-off reports the 2026-12-22 capture: {research_output}"
+    );
+
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 3).await;
+    let (status, _input, contract, error) = step_row(&fixture.pg, &fixture.seeded, run, 3).await;
+    assert_eq!(status, "succeeded", "contract build: {error:?}");
+    assert_eq!(contract["published"], json!("2026-12-22"));
+    assert_eq!(contract["updated"], json!("2026-12-22"));
+}
+
 /// `@verify=BMD.1` — the live 169-character model description is normalized deterministically at
 /// the contract boundary into the 110–160-character range and the contract is emitted.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -3356,8 +3526,8 @@ async fn full_run_reaches_the_validated_publish_plan() {
         .expect("the register entry");
     assert_eq!(
         register["register_edit"]["rqs"],
-        json!(["RQ-1:supports", "RQ-2:context"]),
-        "the plan carries one register edit per manifest RQ"
+        json!(["RQ-1:context, RQ-2:context"]),
+        "the plan carries the effective contract RQs; RegisterEditIn splits the contract's comma-separated string inside its array schema"
     );
     assert_eq!(register["register_edit"]["article_slug"], json!(slug));
 
@@ -3381,13 +3551,14 @@ async fn full_run_reaches_the_validated_publish_plan() {
         fixture.github.merge_calls()
     );
 
-    // The register edit was applied deterministically to the base bytes: one entry per manifest
-    // RQ with that RQ's own stance.
+    // The register edit was applied deterministically to the base bytes: one entry per effective
+    // manifest RQ with that RQ's own stance. The fake dossier carries only a repo_path artefact,
+    // so the contract caps evidence to hypothesis and downgrades RQ-1 supports to context; the
+    // register status therefore stays open (#3275 moves status only on demonstrated/measured).
     let expected_register = register_base
-        .replacen("status: open\n", "status: supported\n", 1)
         .replacen(
             "articles: —\n",
-            &format!("articles: `{slug}` (supports)\n"),
+            &format!("articles: `{slug}` (context)\n"),
             1,
         )
         .replacen(

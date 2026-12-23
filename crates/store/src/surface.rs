@@ -66,8 +66,8 @@ pub enum SurfaceStoreError {
     Roster(String),
 }
 
-/// The static table for one of the seven subject kinds (the same closed set migration 0223
-/// checks on `conversation.subject_kind`). No caller-supplied string reaches the SQL.
+/// The static table for one of the eight subject kinds (the same closed set migrations 0223
+/// and 0241 check on `conversation.subject_kind`). No caller-supplied string reaches the SQL.
 fn subject_table(kind: &str) -> Option<&'static str> {
     match kind {
         "project" => Some("project"),
@@ -77,11 +77,12 @@ fn subject_table(kind: &str) -> Option<&'static str> {
         "approval" => Some("approval"),
         "meeting" => Some("meeting"),
         "project_request" => Some("project_request"),
+        "authoring_intake" => Some("authoring_intake"),
         _ => None,
     }
 }
 
-/// True when `subject_kind` is one of the seven conversation subject kinds and its row exists
+/// True when `subject_kind` is one of the eight conversation subject kinds and its row exists
 /// in the caller's tenant.
 pub async fn subject_exists_tx(
     conn: &mut PgConnection,
@@ -1715,7 +1716,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_seven_subject_tables_are_whitelisted() {
+    fn only_the_eight_subject_tables_are_whitelisted() {
         for kind in [
             "project",
             "programme",
@@ -1724,6 +1725,7 @@ mod tests {
             "approval",
             "meeting",
             "project_request",
+            "authoring_intake",
         ] {
             assert!(subject_table(kind).is_some(), "{kind}");
         }

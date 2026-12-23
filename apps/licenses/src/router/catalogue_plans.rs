@@ -1,6 +1,6 @@
-//! The seven catalogue PLAN and REGION routes.
+//! The catalogue PLAN and REGION routes.
 //!
-//! Ported from the pinned reference (`4e8a08d`):
+//! Ported from the pinned reference (`4e8a08d`), plus the owner-directed region update:
 //!
 //! | Route | reference |
 //! |---|---|
@@ -10,6 +10,7 @@
 //! | `GET /plans/{plan_id}` | `main.py:9909` `get_plan` |
 //! | `DELETE /plans/{plan_id}` | `main.py:10188` `delete_plan` |
 //! | `POST /regions` | `main.py:9958` `create_region` |
+//! | `PATCH /regions/{region_id}` | post-port addition (name, active; `code` immutable) |
 //! | `GET /regions` | `main.py:10014` `list_regions` |
 //!
 //! Authorization is the reference's, literally:
@@ -44,7 +45,7 @@ use uuid::Uuid;
 
 use crate::auth::{User, require_any_realm_role};
 use crate::db::catalogue_apps::{self, PlanRow};
-use crate::db::catalogue_plans::{self, DeletePlanOutcome, NewPlan, PlanChanges};
+use crate::db::catalogue_plans::{self, DeletePlanOutcome, NewPlan, PlanChanges, RegionChanges};
 use crate::db::tokens::py_iso;
 use crate::error::Refusal;
 use crate::router::catalogue_apps::{PlanResponse, authorize_app_admin};
@@ -127,6 +128,15 @@ pub struct RegionCreate {
     /// Whether region is active
     #[schema(required = false, default = true)]
     pub active: bool,
+}
+
+/// `PATCH /regions/{region_id}`: mutable fields only; `code` is immutable.
+#[derive(Debug, ToSchema)]
+pub struct RegionUpdate {
+    /// Region name
+    pub name: Option<String>,
+    /// Whether the region is active
+    pub active: Option<bool>,
 }
 
 /// `RegionResponse` (`main.py:3090`), the captured required set.
@@ -515,6 +525,41 @@ fn parse_region_create(body: &Bytes) -> Result<RegionCreateValues, Refusal> {
     let name = required_string(&object, "name", &whole)?;
     let active = optional_bool(&object, "active")?.flatten().unwrap_or(true);
     Ok(RegionCreateValues { code, name, active })
+}
+
+/// Validate [`RegionUpdate`]: presence is preserved per field, `code` is refused, and an
+/// explicit null on a NOT NULL column is refused instead of reaching Postgres.
+fn parse_region_update(body: &Bytes) -> Result<RegionChanges, Refusal> {
+    let (_whole, object) = body_object(body)?;
+    if object.contains_key("code") {
+        return Err(Refusal::detail(
+            StatusCode::BAD_REQUEST,
+            "Region code is immutable",
+        ));
+    }
+    let name = match object.get("name") {
+        None => None,
+        Some(Value::String(text)) => Some(text.clone()),
+        Some(other) => {
+            return Err(body_error(json!({
+                "type": "string_type",
+                "loc": ["body", "name"],
+                "msg": "Input should be a valid string",
+                "input": other,
+            })));
+        }
+    };
+    let active = match optional_bool(&object, "active")? {
+        None => None,
+        Some(Some(value)) => Some(value),
+        Some(None) => {
+            return Err(Refusal::detail(
+                StatusCode::BAD_REQUEST,
+                "active must be true or false",
+            ));
+        }
+    };
+    Ok(RegionChanges { name, active })
 }
 
 fn plan_response(row: PlanRow) -> PlanResponse {
@@ -1051,6 +1096,79 @@ pub async fn create_region(
             Err(internal_error("Failed to create region"))
         }
     }
+}
+
+/// `PATCH /regions/{region_id}` — update a region's name and active flag; `code` immutable.
+#[utoipa::path(
+    patch,
+    path = "/regions/{region_id}",
+    tag = "regions",
+    operation_id = "update_region",
+    summary = "Update Region",
+    description = "Update a region's mutable fields (name, active). The region code is immutable.\n\nRequires 'license-admin' role",
+    request_body = RegionUpdate,
+    params(
+        ("region_id" = String, Path, description = "Region Id"),
+        ("X-Tenant-Id" = Option<String>, Header, description = "Tenant identifier. Omit to accept the service-side default; when sent, it must be the caller's own tenant id.")
+    ),
+    responses(
+        (status = 200, body = RegionResponse),
+        (status = 400, body = ErrorResponse),
+        (status = 401, body = ErrorResponse),
+        (status = 403, body = ErrorResponse),
+        (status = 404, body = ErrorResponse),
+        (status = 422, body = HTTPValidationError),
+        (status = 500, body = ErrorResponse)
+    )
+)]
+pub async fn update_region(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(region_id): Path<String>,
+    body: Bytes,
+) -> Result<Response, Refusal> {
+    if !user.has_realm_role("license-admin") {
+        return Err(Refusal::detail(
+            StatusCode::FORBIDDEN,
+            "Role 'license-admin' required",
+        ));
+    }
+    let Ok(region_uuid) = Uuid::try_parse(&region_id) else {
+        return Err(Refusal::detail(
+            StatusCode::BAD_REQUEST,
+            format!("Invalid region ID: {region_id}"),
+        ));
+    };
+    let changes = parse_region_update(&body)?;
+    if changes.is_empty() {
+        return Err(Refusal::detail(
+            StatusCode::BAD_REQUEST,
+            "No fields to update",
+        ));
+    }
+    let Some(pool) = state.pool.as_ref() else {
+        return Err(internal_error("Failed to update region"));
+    };
+    let existing = catalogue_plans::get_region(pool, region_uuid)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Failed to update region");
+            internal_error("Failed to update region")
+        })?;
+    if existing.is_none() {
+        return Err(Refusal::detail(StatusCode::NOT_FOUND, "Region not found"));
+    }
+    let row = catalogue_plans::update_region(pool, region_uuid, &changes)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Failed to update region");
+            internal_error("Failed to update region")
+        })?;
+    let Some(row) = row else {
+        return Err(Refusal::detail(StatusCode::NOT_FOUND, "Region not found"));
+    };
+    tracing::info!(region = %row.id, code = %row.code, active = row.active, "Region updated");
+    Ok((StatusCode::OK, Json(region_response(row))).into_response())
 }
 
 /// `GET /regions` — active regions by default, every region with `?active_only=false`.

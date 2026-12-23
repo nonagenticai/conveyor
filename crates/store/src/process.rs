@@ -1255,7 +1255,7 @@ pub async fn announce_step_requested(
     // `append`'s only reachable failures here are a database error (already fatal above) or a
     // vocabulary error on two constant strings, so the mapping keeps the caller's one error
     // channel instead of widening it with an event-only variant — the `approval` emitter's shape.
-    crate::outbox::append(&mut *conn, tenant, &event)
+    crate::outbox::append_occurrence(&mut *conn, tenant, &event)
         .await
         .map_err(|error| sqlx::Error::Protocol(error.to_string()))?;
     Ok(())

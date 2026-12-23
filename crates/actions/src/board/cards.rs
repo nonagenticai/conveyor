@@ -302,6 +302,44 @@ struct CardTrace {
     kind: String,
 }
 
+/// Whether a WBS node is an ADM-phase node or sits under one: the phase nodes the ADM
+/// materialises carry `kind = 'phase'` and `meta.phase_code`, and a deliverable/work package
+/// node below a phase is ADM-phase work too (SPEC_V2 §8.1, §8.5).
+async fn wbs_node_under_adm_phase_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    wbs_node_id: Option<Uuid>,
+) -> Result<bool, ActionError> {
+    let Some(node_id) = wbs_node_id else {
+        return Ok(false);
+    };
+    let under: bool = sqlx::query_scalar(
+        "WITH RECURSIVE ancestors AS (
+             SELECT id, parent_id, kind, COALESCE(meta, '{}'::jsonb) AS meta
+               FROM wbs_node
+              WHERE tenant_id = $1 AND id = $2
+             UNION ALL
+             SELECT w.id, w.parent_id, w.kind, COALESCE(w.meta, '{}'::jsonb)
+               FROM wbs_node w
+               JOIN ancestors a ON a.parent_id = w.id AND w.tenant_id = $1
+         )
+         SELECT EXISTS (
+             SELECT 1 FROM ancestors
+              WHERE kind = 'phase'
+                AND btrim(COALESCE(meta->>'phase_code', '')) <> ''
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(node_id)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, %node_id, "read the card's WBS phase ancestry");
+        ActionError::internal()
+    })?;
+    Ok(under)
+}
+
 /// Validate the trace edge an architecture-governed card must be born with (v1-w2c-6).
 ///
 /// The board's project type is the switch. A board whose project type is `architecture`
@@ -320,13 +358,15 @@ async fn card_trace_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     board_id: Uuid,
+    wbs_node_id: Option<Uuid>,
     trace: Option<CardCreateTraceIn>,
     internal: bool,
 ) -> Result<Option<CardTrace>, ActionError> {
     let project_type = store::board::project_type_code_for_board_tx(&mut *conn, tenant, board_id)
         .await
         .map_err(|error| store_error(error, "cards.create"))?;
-    let governed = project_type.as_deref() == Some(ARCHITECTURE_PROJECT_TYPE);
+    let governed = project_type.as_deref() == Some(ARCHITECTURE_PROJECT_TYPE)
+        || wbs_node_under_adm_phase_tx(&mut *conn, tenant, wbs_node_id).await?;
     let Some(trace) = trace else {
         if governed && !internal {
             return Err(ActionError::new(
@@ -360,46 +400,103 @@ async fn card_trace_tx(
             ),
         ));
     }
-    if governed && trace.to_type != "governed_asset" {
-        return Err(ActionError::new(
-            409,
-            "card_trace_link_unapproved",
-            "architecture-governed work traces to an approved governed asset (a requirement \
-             or an architecture decision), not to another end type",
-        ));
-    }
     if governed {
-        let asset = store::governance::get_asset_tx(&mut *conn, tenant, trace.to_id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "read the card's trace target");
-                ActionError::internal()
-            })?
-            .ok_or_else(|| {
-                ActionError::new(
+        match trace.to_type.as_str() {
+            "governed_asset" => {
+                let asset = store::governance::get_asset_tx(&mut *conn, tenant, trace.to_id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "read the card's trace target");
+                        ActionError::internal()
+                    })?
+                    .ok_or_else(|| {
+                        ActionError::new(
+                            409,
+                            "card_trace_link_unapproved",
+                            format!(
+                                "no governed asset {} in this tenant; a governed card traces \
+                                 to an APPROVED requirement or architecture asset",
+                                trace.to_id
+                            ),
+                        )
+                    })?;
+                if asset.status != AssetStatus::Approved
+                    || !matches!(asset.kind, AssetKind::Requirement | AssetKind::Adr)
+                {
+                    return Err(ActionError::new(
+                        409,
+                        "card_trace_link_unapproved",
+                        format!(
+                            "governed asset {} is {} {}; a governed card traces to an \
+                             APPROVED requirement or architecture asset",
+                            asset.id,
+                            asset.status.as_str(),
+                            asset.kind.as_str()
+                        ),
+                    ));
+                }
+            }
+            "architecture_artifact" => {
+                let status: Option<String> = sqlx::query_scalar(
+                    "SELECT status FROM architecture_artifact
+                      WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(tenant.as_uuid())
+                .bind(trace.to_id)
+                .fetch_optional(&mut *conn)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "read the card's architecture artefact target");
+                    ActionError::internal()
+                })?;
+                if status.as_deref() != Some("approved") {
+                    return Err(ActionError::new(
+                        409,
+                        "card_trace_link_unapproved",
+                        format!(
+                            "architecture artefact {} is {}; a governed card traces to an \
+                             APPROVED requirement or architecture asset",
+                            trace.to_id,
+                            status.as_deref().unwrap_or("absent")
+                        ),
+                    ));
+                }
+            }
+            "architecture_contract" => {
+                let status: Option<String> = sqlx::query_scalar(
+                    "SELECT status FROM architecture_contract
+                      WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(tenant.as_uuid())
+                .bind(trace.to_id)
+                .fetch_optional(&mut *conn)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "read the card's architecture contract target");
+                    ActionError::internal()
+                })?;
+                if status.as_deref() != Some("live") {
+                    return Err(ActionError::new(
+                        409,
+                        "card_trace_link_unapproved",
+                        format!(
+                            "architecture contract {} is {}; a governed card traces to an \
+                             APPROVED requirement or architecture asset",
+                            trace.to_id,
+                            status.as_deref().unwrap_or("absent")
+                        ),
+                    ));
+                }
+            }
+            _ => {
+                return Err(ActionError::new(
                     409,
                     "card_trace_link_unapproved",
-                    format!(
-                        "no governed asset {} in this tenant; a governed card traces to an \
-                         APPROVED requirement or architecture asset",
-                        trace.to_id
-                    ),
-                )
-            })?;
-        if asset.status != AssetStatus::Approved
-            || !matches!(asset.kind, AssetKind::Requirement | AssetKind::Adr)
-        {
-            return Err(ActionError::new(
-                409,
-                "card_trace_link_unapproved",
-                format!(
-                    "governed asset {} is {} {}; a governed card traces to an APPROVED \
-                     requirement or architecture asset",
-                    asset.id,
-                    asset.status.as_str(),
-                    asset.kind.as_str()
-                ),
-            ));
+                    "architecture-governed work traces to an approved governed asset (a \
+                     requirement or an architecture decision), an approved architecture \
+                     artefact or a live architecture contract, not to another end type",
+                ));
+            }
         }
     }
     Ok(Some(CardTrace {
@@ -564,10 +661,15 @@ pub(crate) async fn cards_create(
 
     // The governance refusal happens BEFORE the card is written, so a refused create adds no
     // row and no event; the edge itself is written after the insert, in this transaction.
+    let wbs_node_id = meta
+        .get("wbs_node_id")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok());
     let trace = card_trace_tx(
         &mut *tx,
         ctx.tenant,
         input.board_id,
+        wbs_node_id,
         input.trace_link,
         input.internal_coach_card || input.internal_system_card,
     )

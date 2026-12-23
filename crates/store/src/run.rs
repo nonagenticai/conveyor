@@ -157,6 +157,10 @@ pub enum RunStoreError {
     /// The domain refused the transition.
     #[error(transparent)]
     Illegal(#[from] RunError),
+    /// The run was abandoned; an abandoned run is terminal and refuses every later transition
+    /// (`409 run_abandoned`, MECH.3.2).
+    #[error("the run was abandoned and refuses later transitions")]
+    RunAbandoned,
     /// A stored vocabulary value no longer parses.
     #[error("the database holds run.status = {0:?}, which the domain does not know")]
     UnknownStatus(String),
@@ -852,6 +856,9 @@ pub async fn transition_run_tx(
         .await?;
     let run: Run = row.ok_or(RunStoreError::NotFound)?.try_into()?;
     let from = run.status;
+    if from == RunStatus::Abandoned {
+        return Err(RunStoreError::RunAbandoned);
+    }
     let next = run.transition(to)?;
 
     let sql = format!(
@@ -859,7 +866,7 @@ pub async fn transition_run_tx(
             SET status = $3, version = version + 1, updated_at = now(),
                 started_at = CASE WHEN $3 = 'running'
                                   THEN coalesce(started_at, now()) ELSE started_at END,
-                finished_at = CASE WHEN $3 IN ('succeeded', 'failed', 'cancelled')
+                finished_at = CASE WHEN $3 IN ('succeeded', 'failed', 'cancelled', 'abandoned')
                                    THEN coalesce(finished_at, now()) ELSE finished_at END
           WHERE tenant_id = $1 AND id = $2 AND status = $4
          RETURNING {COLUMNS}"
@@ -880,6 +887,20 @@ pub async fn transition_run_tx(
         .ok_or(RunStoreError::NotFound)?;
     Box::pin(record_run_memory(conn, tenant, &run, is_root)).await?;
     Ok(run)
+}
+
+/// Abandon a live run: `queued | running | waiting_approval → abandoned` (MECH.3.2).
+///
+/// The abandoned status is terminal and refuses every later transition with
+/// [`RunStoreError::RunAbandoned`]. The write goes through [`transition_run_tx`], so the domain
+/// transition table, the status-guarded UPDATE, `finished_at` and the terminal memory row are
+/// the same ones every other transition uses.
+pub async fn abandon_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Run, RunStoreError> {
+    transition_run_tx(conn, tenant, run_id, RunStatus::Abandoned).await
 }
 
 /// Record the run's terminal outcome in the card's work-package memory, then enqueue its
@@ -1057,7 +1078,7 @@ pub async fn fail_run_tx(
                 version = version + 1, updated_at = now(),
                 finished_at = coalesce(finished_at, now())
           WHERE tenant_id = $1 AND id = $2
-            AND status NOT IN ('succeeded', 'failed', 'cancelled')
+            AND status NOT IN ('succeeded', 'failed', 'cancelled', 'abandoned')
         RETURNING {COLUMNS}"
     );
     let row: Option<RunRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -1067,6 +1088,19 @@ pub async fn fail_run_tx(
         .bind(error_message)
         .fetch_optional(&mut *conn)
         .await?;
+    if row.is_none() {
+        // An abandoned run refuses the transition with its own refusal, not the quiet `None`
+        // every other terminal status returns (MECH.3.2).
+        let status: Option<String> =
+            sqlx::query_scalar("SELECT status FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(run_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if status.as_deref() == Some("abandoned") {
+            return Err(RunStoreError::RunAbandoned);
+        }
+    }
     let is_root = row.as_ref().is_some_and(|row| row.parent_run_id.is_none());
     let run = row.map(Run::try_from).transpose()?;
     if let Some(run) = &run {
@@ -2476,6 +2510,9 @@ pub async fn cancel_run_tx(
     };
     let is_root = row.parent_run_id.is_none();
     let run: Run = row.try_into()?;
+    if run.status == RunStatus::Abandoned {
+        return Err(RunStoreError::RunAbandoned);
+    }
     if run.status.is_terminal() {
         return Ok(None);
     }
@@ -2488,7 +2525,8 @@ pub async fn cancel_run_tx(
             SET status = 'cancelled', error_class = $3,
                 version = version + 1, updated_at = now(),
                 finished_at = coalesce(finished_at, now())
-          WHERE tenant_id = $1 AND id = $2 AND status NOT IN ('succeeded', 'failed', 'cancelled')
+          WHERE tenant_id = $1 AND id = $2
+            AND status NOT IN ('succeeded', 'failed', 'cancelled', 'abandoned')
          RETURNING {COLUMNS}"
     );
     let row: Option<RunRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))

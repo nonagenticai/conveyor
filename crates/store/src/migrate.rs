@@ -974,51 +974,68 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
+                // scaffold: 0239_authoring_sources.sql
+                (239, "authoring sources".to_owned()),
+                // scaffold: 0240_authoring_questions.sql
+                (240, "authoring questions".to_owned()),
+                // scaffold: 0241_authoring_classify.sql
+                (241, "authoring classify".to_owned()),
+                // scaffold: 0242_portfolio_recommendations.sql
+                (242, "portfolio recommendations".to_owned()),
+                // scaffold: 0243_erp_register.sql
+                (243, "erp register".to_owned()),
+                // scaffold: 0244_retire_in_use.sql
+                (244, "retire in use".to_owned()),
+                // scaffold: 0245_outbox_idempotency.sql
+                (245, "outbox idempotency".to_owned()),
+                // scaffold: 0246_release_withdraw.sql
+                (246, "release withdraw".to_owned()),
+                // Lane migrations renumbered 0247–0257 over main's 0239–0246 at the 2026-12-23 merge.
                 // R1 of the research capability (conveyor#3423): the tenant research profile,
                 // its immutable versioned definitions and the project pin
-                // (0239_research_profile.sql).
-                (239, "research profile".to_owned()),
+                // (0247_research_profile.sql).
+                (247, "research profile".to_owned()),
                 // R2 of the research capability (conveyor#3423): the research source, the
                 // versioned lockable protocol and the versioned sealable corpus with its
-                // members (0240_research_protocol_corpus.sql).
-                (240, "research protocol corpus".to_owned()),
+                // members (0248_research_protocol_corpus.sql).
+                (248, "research protocol corpus".to_owned()),
                 // R3 of the research capability (conveyor#3423): the evidence spine — the
                 // hash-pinned evidence location, the typed observation, the typed claim and
-                // the claim->evidence link (0241_research_evidence.sql).
-                (241, "research evidence".to_owned()),
+                // the claim->evidence link (0249_research_evidence.sql).
+                (249, "research evidence".to_owned()),
                 // R4 of the research capability (conveyor#3423): the PRISMA screening kernel —
                 // assignments, blinded decisions, conflicts and adjudication, computed flow,
                 // the auto-exclusion policy and score stream, the completion snapshot and the
-                // duplicate-cluster proposal/resolution tables (0242_research_screening.sql).
-                (242, "research screening".to_owned()),
+                // duplicate-cluster proposal/resolution tables (0250_research_screening.sql).
+                (250, "research screening".to_owned()),
                 // R5 of the research capability (conveyor#3423): the content-addressed
                 // analysis specification, the append-only analysis run and its manifest
-                // (0243_research_analysis.sql).
-                (243, "research analysis".to_owned()),
+                // (0251_research_analysis.sql).
+                (251, "research analysis".to_owned()),
                 // R6 of the research capability (conveyor#3423): the prepared output snapshot,
                 // the compiled hash-pinned documents and the publication gate
-                // (0244_research_output.sql).
-                (244, "research output".to_owned()),
+                // (0252_research_output.sql).
+                (252, "research output".to_owned()),
                 // R7 of the research capability (conveyor#3423): the terminology mapping of a
                 // mapping claim — the legal research profile's structured cross-vocabulary link
-                // (0245_research_mapping.sql).
-                (245, "research mapping".to_owned()),
+                // (0253_research_mapping.sql).
+                (253, "research mapping".to_owned()),
                 // R8 of the research capability (conveyor#3423): the research tools'
                 // proposal-only stores — the search strategy, the extraction proposal and the
-                // appraisal draft (0246_research_tools.sql).
-                (246, "research tools".to_owned()),
+                // appraisal draft (0254_research_tools.sql).
+                (254, "research tools".to_owned()),
                 // R9-A of the research capability (conveyor#3423): the strategy_claim consumer
-                // link to accepted research claims and evidence (0247_research_consumers.sql).
-                (247, "research consumers".to_owned()),
+                // link to accepted research claims and evidence (0255_research_consumers.sql).
+                (255, "research consumers".to_owned()),
                 // R9-B of the research capability (conveyor#3423): the apps/scientific
                 // evidence-review compatibility primitives — the import batch and its records,
                 // and the sealed export bundle over a published output
-                // (0248_research_compat.sql).
-                (248, "research compat".to_owned()),
+                // (0256_research_compat.sql).
+                (256, "research compat".to_owned()),
                 // R12 of the research capability (conveyor#3423): the remaining
                 // evidence-review compatibility primitives — the immutable evidence spine
-                // snapshot and the recorded dedupe pass (0249_research_compat_gaps.sql).
-                (249, "research compat gaps".to_owned()),
+                // snapshot and the recorded dedupe pass (0257_research_compat_gaps.sql).
+                (257, "research compat gaps".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

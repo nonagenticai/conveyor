@@ -350,5 +350,5 @@ fn s08_owns_no_principles_or_decisions_action() {
     // (`conversations:read` — the conversation surface's live stream); R2 of the research
     // capability (conveyor#3423) added two (`research:read|write` — the research kernel's
     // protocol, corpus, source and profile actions).
-    assert_eq!(conveyor_actions::Scope::ALL.len(), 86);
+    assert_eq!(conveyor_actions::Scope::ALL.len(), 87);
 }

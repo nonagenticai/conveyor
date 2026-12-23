@@ -90,7 +90,7 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     idempotent); CLI `migrate --research-activation --tenant <slug> --research-consumer
     <business|ahtapol|cs|legal>` in `apps/server/src/main.rs`; test
     `crates/store/tests/research_activation.rs` (`@verify=R12.2`).
-  - **R12-C evidence-review compat gaps** — migration `0249_research_compat_gaps.sql` adds the
+  - **R12-C evidence-review compat gaps** — migration `0257_research_compat_gaps.sql` adds the
     append-only, forced-RLS `research_evidence_snapshot` and `research_dedupe_run` (tables
     341 → 343; ledger 249 "research compat gaps"; runtime grants revoke UPDATE/DELETE); store
     helpers in `crates/store/src/research_compat.rs`; seven actions in
@@ -113,7 +113,7 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     R8 research tools + `research` toolkit (draft).
 - **R9-A implemented on the lane, committed locally, static gates green (owner decisions,
   2026-12-22):** consumers and profiles —
-  - `migrations/0247_research_consumers.sql` — `strategy_claim_research` (append-only,
+  - `migrations/0255_research_consumers.sql` — `strategy_claim_research` (append-only,
     tenant-scoped, forced RLS; `strategy_claim_id`, `research_claim_id`, optional
     `research_evidence_id`, relation `supports|refutes|context`; composite FKs; two partial unique
     indexes; `strategy_claim_tenant_id_key UNIQUE (tenant_id, id)` added to `strategy_claim`; the
@@ -147,7 +147,7 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 - **R9-B implemented on the lane, committed locally, static gates green (owner decisions,
   2026-12-22: all four gap groups this session; `apps/scientific` owns the review lifecycle and
   review jobs; no HTTP client between the two apps):**
-  - `migrations/0248_research_compat.sql` — `research_import_batch` (counts check
+  - `migrations/0256_research_compat.sql` — `research_import_batch` (counts check
     record_count = imported + quarantined), `research_import_record` (imported/quarantined with a
     closed-set `quarantine_reason`), `research_export` (published-output guard trigger, content
     key `(tenant_id, output_id, bundle_hash)`); all three append-only and tenant-RLS. Ledger

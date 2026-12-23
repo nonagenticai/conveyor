@@ -42,7 +42,16 @@ Whether the project delivered its acceptance, on its evidence, and the decision 
   authorisation is the #526 programme chain.
 - The rollback evidence was not final at #658 and was corrected by #672; this review cites the
   corrected record.
-- No production deploy applier is claimed; the record proves the refusals and the recorded steps.
+- The production deploy/live-verify path and the rollback exercise are implemented in
+  `crates/actions/src/development.rs` (`development_projects.deploy`,
+  `development_projects.live_verify`, and `development_projects.rollback` re-probing `/health` at
+  the restored digest) and proved by
+  `crates/actions/tests/development_project.rs::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation`
+  and `::a_production_rollback_restores_the_prior_digest_and_observes_200` (no `GitHubStub` or
+  `ops_rollback_stub` in the acceptance path). The committed receipt
+  `docs/evidence/t6/production-deploy-rollback.json` is content-verified by
+  `scripts/check-t6-dev-gate.py`; the live drill in the serialised live window supplies its
+  measured values (see `docs/evidence/t6/README.md`).
 
 ## Decision
 

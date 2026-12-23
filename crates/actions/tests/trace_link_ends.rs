@@ -1,12 +1,12 @@
-//! C-U2 — `trace_link` admits 18 end types and carries optional citation metadata (R-17).
+//! C-U2 — `trace_link` admits 21 end types and carries optional citation metadata (R-17).
 //!
 //! `cargo test -p conveyor-actions --test trace_link_ends`.
 //!
 //! scenario id CU2.1 `model_element_to_benefit_profile_traces_and_traceability_counts_it`: a
 //! published model's outcome element traces to a benefit profile with `realises`, and
 //! `models.traceability` counts the outgoing edge.
-//! scenario id CU2.2 `end_types_admit_the_eighteen_ends_with_their_tables`: `END_TYPES` holds 18 end
-//! types including the eight new ones, and every new end resolves through its table.
+//! scenario id CU2.2 `end_types_admit_the_twenty_one_ends_with_their_tables`: `END_TYPES` holds 21
+//! end types including the eleven new ones, and every new end resolves through its table.
 //! scenario id CU2.3 `foreign_missing_and_unknown_ends_are_refused_without_a_row`: a foreign or
 //! missing end is 404, an unknown type is 422 naming the allowed end types, and no row is written.
 //! scenario id CU2.4 `capability_strategy_set_and_campaign_trace_to_model_elements`: capability,
@@ -369,7 +369,7 @@ async fn model_element_to_benefit_profile_traces_and_traceability_counts_it() {
 
 /// scenario id CU2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn end_types_admit_the_eighteen_ends_with_their_tables() {
+async fn end_types_admit_the_twenty_one_ends_with_their_tables() {
     use conveyor_store::trace_link::END_TYPES;
 
     let new_ends = [
@@ -381,11 +381,14 @@ async fn end_types_admit_the_eighteen_ends_with_their_tables() {
         "nonfunctional_requirement",
         "strategy_set",
         "campaign",
+        "architecture_contract",
+        "wbs_node",
+        "approval",
     ];
     assert_eq!(
         END_TYPES.len(),
-        18,
-        "END_TYPES holds 18 ends: {END_TYPES:?}"
+        21,
+        "END_TYPES holds 21 ends: {END_TYPES:?}"
     );
     for end in new_ends {
         assert!(END_TYPES.contains(&end), "{end} is admitted: {END_TYPES:?}");

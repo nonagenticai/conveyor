@@ -147,7 +147,7 @@ async fn emit_nfr_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             tracing::error!(

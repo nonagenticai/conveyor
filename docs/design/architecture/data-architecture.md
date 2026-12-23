@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-343 tables in 13 bounded contexts; 4261 columns; 28 core entities.
+354 tables in 13 bounded contexts; 4413 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -330,6 +330,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `development_project` | delivery | force | mutable | 15 | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only | 7 | `0068_development_project.sql` |
 | `epic` | delivery | force | mutable | 16 | `0145_safe_work_items.sql` |
+| `erp_commitment` | delivery | force | mutable | 15 | `0243_erp_register.sql` |
+| `erp_contract` | delivery | force | mutable | 13 | `0243_erp_register.sql` |
+| `erp_delivery` | delivery | force | mutable | 13 | `0243_erp_register.sql` |
+| `erp_invoice` | delivery | force | mutable | 15 | `0243_erp_register.sql` |
+| `erp_party` | delivery | force | mutable | 11 | `0243_erp_register.sql` |
+| `erp_payment` | delivery | force | mutable | 17 | `0243_erp_register.sql` |
 | `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
 | `github_branch_fact` | delivery | force | mutable | 6 | `0236_github_channel.sql` |
 | `github_check_run_fact` | delivery | force | mutable | 10 | `0236_github_channel.sql` |
@@ -343,6 +349,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `pi_objective` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
 | `pi_risk` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
 | `portfolio` | delivery | force | mutable | 10 | `0123_portfolio_hierarchy.sql` |
+| `portfolio_recommendation` | delivery | force | mutable | 13 | `0242_portfolio_recommendations.sql` |
 | `programme` | delivery | force | mutable | 12 | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable | 11 | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable | 14 | `0044_plan_spine.sql` |
@@ -424,8 +431,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `kata_revert` | kata | force | append-only | 10 | `0067_kata_gate.sql` |
 | `app_capture` | knowledge | force | mutable | 9 | `0165_app_review.sql` |
 | `asset_template` | knowledge | force | mutable | 11 | `0234_authoring_materialisation.sql` |
-| `authoring_asset` | knowledge | force | mutable | 17 | `0064_authoring.sql` |
-| `authoring_intake` | knowledge | force | mutable | 9 | `0064_authoring.sql` |
+| `authoring_artifact` | knowledge | force | mutable | 16 | `0239_authoring_sources.sql` |
+| `authoring_asset` | knowledge | force | mutable | 19 | `0064_authoring.sql` |
+| `authoring_asset_secret` | knowledge | force | append-only | 4 | `0244_retire_in_use.sql` |
+| `authoring_intake` | knowledge | force | mutable | 10 | `0064_authoring.sql` |
+| `authoring_question` | knowledge | force | mutable | 16 | `0240_authoring_questions.sql` |
+| `authoring_suggestion` | knowledge | force | mutable | 13 | `0241_authoring_classify.sql` |
 | `blog_artefact` | knowledge | force | append-only | 8 | `0167_blog_evidence.sql` |
 | `blog_article_evidence` | knowledge | force | append-only | 6 | `0167_blog_evidence.sql` |
 | `blog_claim` | knowledge | force | append-only | 15 | `0167_blog_evidence.sql` |
@@ -442,41 +453,41 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `narration_phrase_event` | knowledge | force | append-only | 8 | `0181_narration.sql` |
 | `narration_pronunciation_proposal` | knowledge | force | append-only | 9 | `0181_narration.sql` |
 | `procedure` | knowledge | force | mutable | 20 | `0035_process_tree.sql` |
-| `research_analysis_run` | knowledge | force | append-only | 15 | `0243_research_analysis.sql` |
-| `research_analysis_spec` | knowledge | force | append-only | 12 | `0243_research_analysis.sql` |
-| `research_appraisal_draft` | knowledge | force | append-only | 15 | `0246_research_tools.sql` |
-| `research_claim` | knowledge | force | mutable | 26 | `0241_research_evidence.sql` |
-| `research_claim_evidence` | knowledge | force | append-only | 8 | `0241_research_evidence.sql` |
-| `research_corpus` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
-| `research_corpus_member` | knowledge | force | append-only | 12 | `0240_research_protocol_corpus.sql` |
-| `research_corpus_version` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
-| `research_dedupe_cluster` | knowledge | force | append-only | 6 | `0242_research_screening.sql` |
-| `research_dedupe_member` | knowledge | force | append-only | 6 | `0242_research_screening.sql` |
-| `research_dedupe_resolution` | knowledge | force | append-only | 9 | `0242_research_screening.sql` |
-| `research_dedupe_run` | knowledge | force | append-only | 10 | `0249_research_compat_gaps.sql` |
-| `research_evidence` | knowledge | force | append-only | 14 | `0241_research_evidence.sql` |
-| `research_evidence_snapshot` | knowledge | force | append-only | 9 | `0249_research_compat_gaps.sql` |
-| `research_export` | knowledge | force | append-only | 9 | `0248_research_compat.sql` |
-| `research_extraction_proposal` | knowledge | force | append-only | 16 | `0246_research_tools.sql` |
-| `research_import_batch` | knowledge | force | append-only | 11 | `0248_research_compat.sql` |
-| `research_import_record` | knowledge | force | append-only | 10 | `0248_research_compat.sql` |
-| `research_observation` | knowledge | force | mutable | 25 | `0241_research_evidence.sql` |
-| `research_output` | knowledge | force | mutable | 26 | `0244_research_output.sql` |
-| `research_profile` | knowledge | force | mutable | 12 | `0239_research_profile.sql` |
-| `research_profile_pin` | knowledge | force | mutable | 9 | `0239_research_profile.sql` |
-| `research_profile_version` | knowledge | force | mutable | 13 | `0239_research_profile.sql` |
-| `research_protocol` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
-| `research_protocol_version` | knowledge | force | mutable | 14 | `0240_research_protocol_corpus.sql` |
-| `research_screening_adjudication` | knowledge | force | append-only | 9 | `0242_research_screening.sql` |
-| `research_screening_assignment` | knowledge | force | mutable | 12 | `0242_research_screening.sql` |
-| `research_screening_conflict` | knowledge | force | mutable | 16 | `0242_research_screening.sql` |
-| `research_screening_decision` | knowledge | force | append-only | 16 | `0242_research_screening.sql` |
-| `research_screening_policy` | knowledge | force | mutable | 17 | `0242_research_screening.sql` |
-| `research_screening_result` | knowledge | force | append-only | 9 | `0242_research_screening.sql` |
-| `research_screening_score` | knowledge | force | append-only | 14 | `0242_research_screening.sql` |
-| `research_search_strategy` | knowledge | force | append-only | 14 | `0246_research_tools.sql` |
-| `research_source` | knowledge | force | append-only | 14 | `0240_research_protocol_corpus.sql` |
-| `research_terminology_mapping` | knowledge | force | append-only | 16 | `0245_research_mapping.sql` |
+| `research_analysis_run` | knowledge | force | append-only | 15 | `0251_research_analysis.sql` |
+| `research_analysis_spec` | knowledge | force | append-only | 12 | `0251_research_analysis.sql` |
+| `research_appraisal_draft` | knowledge | force | append-only | 15 | `0254_research_tools.sql` |
+| `research_claim` | knowledge | force | mutable | 26 | `0249_research_evidence.sql` |
+| `research_claim_evidence` | knowledge | force | append-only | 8 | `0249_research_evidence.sql` |
+| `research_corpus` | knowledge | force | mutable | 13 | `0248_research_protocol_corpus.sql` |
+| `research_corpus_member` | knowledge | force | append-only | 12 | `0248_research_protocol_corpus.sql` |
+| `research_corpus_version` | knowledge | force | mutable | 13 | `0248_research_protocol_corpus.sql` |
+| `research_dedupe_cluster` | knowledge | force | append-only | 6 | `0250_research_screening.sql` |
+| `research_dedupe_member` | knowledge | force | append-only | 6 | `0250_research_screening.sql` |
+| `research_dedupe_resolution` | knowledge | force | append-only | 9 | `0250_research_screening.sql` |
+| `research_dedupe_run` | knowledge | force | append-only | 10 | `0257_research_compat_gaps.sql` |
+| `research_evidence` | knowledge | force | append-only | 14 | `0249_research_evidence.sql` |
+| `research_evidence_snapshot` | knowledge | force | append-only | 9 | `0257_research_compat_gaps.sql` |
+| `research_export` | knowledge | force | append-only | 9 | `0256_research_compat.sql` |
+| `research_extraction_proposal` | knowledge | force | append-only | 16 | `0254_research_tools.sql` |
+| `research_import_batch` | knowledge | force | append-only | 11 | `0256_research_compat.sql` |
+| `research_import_record` | knowledge | force | append-only | 10 | `0256_research_compat.sql` |
+| `research_observation` | knowledge | force | mutable | 25 | `0249_research_evidence.sql` |
+| `research_output` | knowledge | force | mutable | 26 | `0252_research_output.sql` |
+| `research_profile` | knowledge | force | mutable | 12 | `0247_research_profile.sql` |
+| `research_profile_pin` | knowledge | force | mutable | 9 | `0247_research_profile.sql` |
+| `research_profile_version` | knowledge | force | mutable | 13 | `0247_research_profile.sql` |
+| `research_protocol` | knowledge | force | mutable | 13 | `0248_research_protocol_corpus.sql` |
+| `research_protocol_version` | knowledge | force | mutable | 14 | `0248_research_protocol_corpus.sql` |
+| `research_screening_adjudication` | knowledge | force | append-only | 9 | `0250_research_screening.sql` |
+| `research_screening_assignment` | knowledge | force | mutable | 12 | `0250_research_screening.sql` |
+| `research_screening_conflict` | knowledge | force | mutable | 16 | `0250_research_screening.sql` |
+| `research_screening_decision` | knowledge | force | append-only | 16 | `0250_research_screening.sql` |
+| `research_screening_policy` | knowledge | force | mutable | 17 | `0250_research_screening.sql` |
+| `research_screening_result` | knowledge | force | append-only | 9 | `0250_research_screening.sql` |
+| `research_screening_score` | knowledge | force | append-only | 14 | `0250_research_screening.sql` |
+| `research_search_strategy` | knowledge | force | append-only | 14 | `0254_research_tools.sql` |
+| `research_source` | knowledge | force | append-only | 14 | `0248_research_protocol_corpus.sql` |
+| `research_terminology_mapping` | knowledge | force | append-only | 16 | `0253_research_mapping.sql` |
 | `site_publish` | knowledge | force | mutable | 14 | `0191_site_publish.sql` |
 | `source` | knowledge | force | mutable | 21 | `0205_knowledge_read_models.sql` |
 | `source_pack` | knowledge | force | mutable | 9 | `0205_knowledge_read_models.sql` |
@@ -495,7 +506,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `strategy_brand_fact` | knowledge | force | append-only | 7 | `0200_strategy_capability.sql` |
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
-| `strategy_claim_research` | knowledge | force | append-only | 8 | `0247_research_consumers.sql` |
+| `strategy_claim_research` | knowledge | force | append-only | 8 | `0255_research_consumers.sql` |
 | `strategy_set` | knowledge | force | mutable | 14 | `0200_strategy_capability.sql` |
 | `tool_request` | knowledge | force | mutable | 13 | `0234_authoring_materialisation.sql` |
 | `app_licence` | licensing | force | mutable | 9 | `0001_platform.sql` |
@@ -518,7 +529,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `job_binding` | organisation | force | mutable | 15 | `0040_organisation.sql` |
 | `job_catalogue` | organisation | force | mutable | 12 | `0040_organisation.sql` |
 | `job_department` | organisation | force | append-only | 6 | `0040_organisation.sql` |
-| `job_release` | organisation | force | mutable | 9 | `0040_organisation.sql` |
+| `job_release` | organisation | force | mutable | 11 | `0040_organisation.sql` |
 | `meeting` | organisation | force | mutable | 16 | `0065_meetings.sql` |
 | `meeting_agenda_item` | organisation | force | mutable | 15 | `0065_meetings.sql` |
 | `meeting_attendance` | organisation | force | mutable | 13 | `0065_meetings.sql` |
@@ -555,7 +566,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `email_send` | spine | force | append-only | 11 | `0195_email_send.sql` |
 | `email_sender` | spine | force | mutable | 13 | `0193_email_sender.sql` |
 | `email_suppression` | spine | force | append-only | 5 | `0194_email_suppression.sql` |
-| `event` | spine | force | append-only | 14 | `0001_platform.sql` |
+| `event` | spine | force | append-only | 15 | `0001_platform.sql` |
 | `gate_kind` | spine | none | configuration | 5 | `0149_gate_kind.sql` |
 | `gate_refusal` | spine | force | append-only | 6 | `0105_gate_refusal_ledger.sql` |
 | `host_registry` | spine | none | configuration | 10 | `0048_host_registry.sql` |

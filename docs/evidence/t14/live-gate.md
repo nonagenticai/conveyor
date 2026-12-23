@@ -140,6 +140,35 @@ The live `toolkits.publish` runs **after** this merge deploys, for the same reas
 row before it carries them. These two receipts prove the engine path, not the DB row; the
 post-merge publish plus probe is the row's proof.
 
+## 2026-12-21 execution — the `media_production` toolkit (#3286)
+
+`media_production` moves from draft to published in the seed. It is an internal toolkit (91
+in-process `media.*` / `decks.*` / `produce.*` / `analyse.*` / `studio.*` tools), so its T14
+receipt is the served router's own `tools.call` answer for one read tool through a run-scoped
+binding (`tools.call media_production.media_capabilities`). The receipt pair is written by the
+evidence test `crates/actions/tests/media_production_toolkit.rs::published_media_production_toolkit_serves_the_tools_call_route`
+with `CONVEYOR_T14_RECEIPT_DIR` (the `ops` pattern from #2312).
+
+| Clause | Result | Receipt |
+|---|---|---|
+| one serve-route call for `media_production` | **PASS** — `tools.call` `media_production.media_capabilities` returned the media capability kinds (including `produce.demo_film`, `media.verify_recording`, `media.render_timeline`), engine request `01a29976-cf4e-7468-9818-f931078c51c9`, 1 ms | `2026-12-21/14-call-media_production.json` (input beside it) |
+| the live demo-film chain on the deployed engine | **PASS** — `produce.vo_pack` → `produce.film_timeline` (`voice_over_document`) → `produce.demo_film` (1920×1080 30 fps, 4.026 s, 181 253 bytes, H.264 High yuv420p, AAC 48 kHz stereo, mov_text) → `media.verify_recording` (pass, zero findings) → `decks.render` (PDF, 1 page, 5 448 bytes) on tenant `nonagentic` | `docs/evidence/demo-film/2026-12-21/live-proof.json` + `raw/` |
+
+Two deployment defects the live run found and fixed the same day:
+
+- `produce.demo_film` failed at `media.render_timeline` because the deployed `CONVEYOR_RUNNER_IMAGES`
+  pinned the media-ffmpeg executor at release `sha-08bb3a5`, whose timeline settings lacked
+  `master_lufs`/`true_peak_db` (added by #2968). gitops-production#5859 pins the ffmpeg executor
+  kinds to `sha-ee05811` (`sha256:91452aff…`); Flux applied it and the worker pod rolled.
+- `media.verify_recording` refused `500 ffprobe_unavailable` on the serve pod's read-only root
+  filesystem; #3286 makes `run_ffprobe` fall back to `/dev/shm` then `/var/tmp` (the live run used
+  the locally recorded ffprobe JSON as `probe_evidence`; the default pod-probe path is re-run once
+  #3286 deploys).
+
+The live `toolkits.publish` runs after this merge deploys (the embedded manifest carries
+`published`), followed by the `media_producer` binding; the post-merge publish plus probe is the
+row's proof.
+
 ## 2026-12-21 execution — the `github` toolkit and the conveyor tenant bindings (#3178)
 
 `github` is published by this run. The named probe reads `latest_toolkit` whatever its status, so
@@ -169,6 +198,69 @@ the broker construction proof (published version, probe, bound call with the sea
 - Issue 561 (research and Lean toolkits, first wave) remains open; `lean4` is a draft and outside
   the published-toolkit clause. `webscraper` is published by #1672.
 - T14 stays `active` by its acceptance manifest; closure is not part of this gate.
+
+## 2026-12-21 — #3136 P1: content-verified scale receipts and the live-window commands
+
+The T14 scale receipts are no longer accepted on file existence: `crates/actions/tests/t14_live_receipts.rs`
+(`the_scale_zero_use_and_outage_receipts_exist`) and `scripts/check-t14-toolkit-gate.py` now parse
+`23-scale-zero.log`, `24-scale-up.log`, `29-scale-restore.log` and `34-scale-restore-2.log` and
+require each to record the deployment, `replicas_before`, `replicas_after` and the exact `command`,
+with the scale-down moving to zero and the scale-up/restore moving back above zero. An empty or
+hollow one-line `deployment.apps/scientific-processor scaled` receipt is refused, naming the
+missing replica counts and command (`OPSP1.2`).
+
+### Live-window regeneration commands (serialised window; cluster target `cluster control node`)
+
+The scientific processor is Deployment `scientific-processor` in namespace `scientific-processor`.
+Reach it from the workstation over the control node's SSH key:
+
+```bash
+SSH=(ssh -i <ssh-key> -o ConnectTimeout=10 <admin>@<cluster-control-host>)
+K="sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n scientific-processor"
+
+# scale-down (23-scale-zero.log): before > 0, after 0
+before=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+"${SSH[@]}" "$K scale deployment/scientific-processor --replicas=0"
+after=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+cat > docs/evidence/t14/live/23-scale-zero.log <<LOG
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: $before
+replicas_after: $after
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=0
+LOG
+
+# scale-up (24-scale-up.log): before 0, after 1
+before=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+"${SSH[@]}" "$K scale deployment/scientific-processor --replicas=1"
+after=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+cat > docs/evidence/t14/live/24-scale-up.log <<LOG
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: $before
+replicas_after: $after
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1
+LOG
+```
+
+After the outage drills, restore the deployment with the same format for `29-scale-restore.log`
+and `34-scale-restore-2.log` (`replicas_before: 0`, `replicas_after: 1`,
+`command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1`,
+after first scaling the outage to zero with `26`/`31`). The four receipts must carry structured
+fields; the old 44-byte one-line logs are refused by the test and the gate.
+
+The operations toolkit was renamed to §10.4 names (`ops.k8s_pods`, …; see
+`docs/evidence/t7/README.md`), so a new internal `ops` serve-route receipt naming `ops.k8s_pods` is
+needed in a new dated directory (do not rewrite the 2026-12-11 directory). Run the recorded test
+through the sanctioned preflight/CI run or the interactive guard:
+
+```bash
+CONVEYOR_T14_RECEIPT_DIR=docs/evidence/t14/live/2026-12-21 \
+  ~/.claude/scripts/cargo-guard.py test -p conveyor-actions --test ops_toolkit \
+  the_binding_namespace_reaches_the_destination_and_one_ledger_row
+python3 -I scripts/check-t14-toolkit-gate.py --self-test
+bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.1
+```
 
 ## 2026-12-21 execution — T14 catalogue and receipt truth (#3187)
 

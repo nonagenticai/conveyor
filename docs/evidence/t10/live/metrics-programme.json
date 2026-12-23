@@ -1,0 +1,1163 @@
+{
+  "benefit_at_risk": [],
+  "benefit_ratio": 0.6153846153846154,
+  "benefit_status_disagreements": [],
+  "benefits": [
+    {
+      "baseline": {
+        "evidence": {
+          "note": "the plan's pre-transition reading, recorded before the T12 live run",
+          "source": "docs/plans/T12/evidence.md"
+        },
+        "measured_at": "2026-12-04T18:00:00+00:00",
+        "method": "the T12 plan's pre-transition reading; source docs/plans/T12/evidence.md",
+        "unit": "hours",
+        "value": 10.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "realised",
+      "post_measured_at": "2026-12-06T05:04:30Z",
+      "realisation_state": "realised",
+      "realised": true,
+      "reference": "B-LOOP",
+      "status": "realized",
+      "status_disagreement": false,
+      "target": {
+        "unit": "hours",
+        "value": 15.0
+      },
+      "variance": null
+    },
+    {
+      "baseline": {
+        "definition": "105 approval_decision / 662 run at 2026-11-22",
+        "evidence": {
+          "detail": {
+            "approval_decisions": 105,
+            "runs": 662
+          },
+          "instrument": "count approval_decision / count run",
+          "reference": "B1",
+          "value": 0.15861
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "count approval_decision / count run",
+        "unit": "decisions per run",
+        "value": 0.15861
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "realised",
+      "post_measured_at": "2026-12-04T06:50:00Z",
+      "realisation_state": "realised",
+      "realised": true,
+      "reference": "B1",
+      "status": "realized",
+      "status_disagreement": false,
+      "target": "every choice has a decision row",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+          "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+          "reference": "B10",
+          "value": 0
+        },
+        "measured_at": "2026-12-16T00:00:00+00:00",
+        "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+        "unit": "metered production runs (M1 BL-04)",
+        "value": 0.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "at_risk",
+      "post_measured_at": null,
+      "realisation_state": "baselined",
+      "realised": false,
+      "reference": "B10",
+      "status": "draft",
+      "status_disagreement": false,
+      "target": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with their cost recorded against the programme budget",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "instrument": "C1's standing loop over benchmark_runs, evals, kata measurements and metrics at a pinned metric_threshold version",
+          "note": "the instruments exist on main (metrics, kata, evals, benchmark_runs) and the C1 plan is docs/plans/maturity/C1-measurement-and-improvement.md; no standing process-performance baseline per configuration subject is recorded yet",
+          "reference": "B11",
+          "value": 0
+        },
+        "measured_at": "2026-12-16T00:00:00+00:00",
+        "method": "C1's standing loop over benchmark_runs, evals, kata measurements and metrics at a pinned metric_threshold version",
+        "unit": "standing configuration baselines",
+        "value": 0.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "at_risk",
+      "post_measured_at": null,
+      "realisation_state": "baselined",
+      "realised": false,
+      "reference": "B11",
+      "status": "draft",
+      "status_disagreement": false,
+      "target": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence; a change without an instrument is refused",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "instrument": "A1's wiring report and gate (scripts/ci/tests/agent_wiring.sh, the first tool grant and the live drill)",
+          "note": "the wiring gate and the first tool grant landed on main at 4a59bee790 (#1921/#1956); no baseline of seams is recorded yet",
+          "reference": "B12",
+          "value": 0
+        },
+        "measured_at": "2026-12-16T00:00:00+00:00",
+        "method": "A1's wiring report and gate (scripts/ci/tests/agent_wiring.sh, the first tool grant and the live drill)",
+        "unit": "recorded wiring report seams",
+        "value": 0.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "at_risk",
+      "post_measured_at": null,
+      "realisation_state": "baselined",
+      "realised": false,
+      "reference": "B12",
+      "status": "draft",
+      "status_disagreement": false,
+      "target": "the agent platform and its product application reach conveyor only through the /mcp surface and the action registry; a live wiring check names each bound role and refuses an unserved model or zero authority rows",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "definition": "18 tool_call rows at 2026-11-22",
+        "evidence": {
+          "detail": {
+            "tool_calls": 18
+          },
+          "instrument": "count tool_call rows",
+          "reference": "B2",
+          "value": 18.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "count tool_call rows",
+        "unit": "tool_call rows",
+        "value": 18.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "realised",
+      "post_measured_at": "2026-12-06T05:22:00Z",
+      "realisation_state": "realised",
+      "realised": true,
+      "reference": "B2",
+      "status": "active",
+      "status_disagreement": false,
+      "target": "every service a job uses is a toolkit; a toolkit with no calls in a cycle is retired or justified",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "detail": {
+            "T6": "absent at the head; the baseline is the honest zero"
+          },
+          "instrument": "T6 development project runs reaching live verification",
+          "reference": "B3",
+          "value": 0.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "T6 development project runs reaching live verification",
+        "unit": "self-development runs",
+        "value": 0.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "realised",
+      "post_measured_at": "2026-12-06T05:14:13Z",
+      "realisation_state": "realised",
+      "realised": true,
+      "reference": "B3",
+      "status": "realized",
+      "status_disagreement": false,
+      "target": "one self-development run reaches live verification on evidence; a second is repeatable",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "definition": "no outside author in the merged PRs at 2026-11-22",
+        "evidence": {
+          "detail": {
+            "outside_authors": 0,
+            "repo": "nonagenticai/conveyor"
+          },
+          "instrument": "merged PR authors outside the org",
+          "reference": "B4",
+          "value": 0.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "merged PR authors outside the org",
+        "unit": "outside contributions",
+        "value": 0.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "at_risk",
+      "post_measured_at": null,
+      "realisation_state": "baselined",
+      "realised": false,
+      "reference": "B4",
+      "status": "active",
+      "status_disagreement": false,
+      "target": "at least one outside contribution changes a published output; every output is reachable",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "definition": "one ownership matrix home at 2026-11-22",
+        "evidence": {
+          "detail": {
+            "gate": "T0 manifest",
+            "stores": 1
+          },
+          "instrument": "the ownership matrix's one home",
+          "reference": "B5",
+          "value": 1.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "the ownership matrix's one home",
+        "unit": "model stores",
+        "value": 1.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "realised",
+      "post_measured_at": "2026-12-04T06:50:00Z",
+      "realisation_state": "realised",
+      "realised": true,
+      "reference": "B5",
+      "status": "realized",
+      "status_disagreement": false,
+      "target": "the T0 gate exists and refuses a second store; the registry has one home",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "definition": "check-registers at /tmp/conveyor-526-reg-snap",
+        "evidence": {
+          "detail": {
+            "register_findings": 28,
+            "snapshot": "/tmp/conveyor-w1-526-snap"
+          },
+          "instrument": "coverage.json vs seed/programme.json vs the published checklist at the W1 snapshot",
+          "reference": "B6",
+          "value": 28.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "coverage.json vs seed/programme.json vs the published checklist at the W1 snapshot",
+        "unit": "open register/coverage findings",
+        "value": 28.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "realised",
+      "post_measured_at": "2026-12-04T06:50:00Z",
+      "realisation_state": "realised",
+      "realised": true,
+      "reference": "B6",
+      "status": "active",
+      "status_disagreement": false,
+      "target": "the seed, coverage and published checklist agree at every tranche review",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "excluded_meeting": "01a20c8a-33ac-7f2a-b02f-0d2165ef05d5",
+          "excluded_reason": "T19 live-gate drill, closed 2026-11-24: 1 attendee, 0 positions; it does not qualify as a cross-department decision meeting",
+          "other_meetings_before_2026-11-25": 1,
+          "qualifying_meetings": 0
+        },
+        "measured_at": "2026-11-24T23:59:59+00:00",
+        "method": "count of qualifying meetings before the T19F forum bindings went live; the only meeting at 2026-11-24 was T19's live-gate drill (01a20c8a-33ac-7f2a-b02f-0d2165ef05d5: 1 attendee, 0 positions), so the qualifying count is 0",
+        "unit": "meetings with a position per required department",
+        "value": 0.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "realised",
+      "post_measured_at": "2026-12-04T18:57:30Z",
+      "realisation_state": "realised",
+      "realised": true,
+      "reference": "B7",
+      "status": "active",
+      "status_disagreement": false,
+      "target": "every tranche-4 cross-department decision has a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
+      "variance": null
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "baseline_date": "2026-11-27",
+          "git_sha": "10e6531582ac698f304aec99b81ec0157caff9b8",
+          "reference": "docs/evidence/walk-coverage.json",
+          "routes_absent": 2,
+          "routes_registered": 54,
+          "routes_total": 56,
+          "routes_verified": 0
+        },
+        "measured_at": "2026-11-27T00:00:00+00:00",
+        "method": "scripts/build-walk-coverage.py --check and the committed record at 2026-11-27 (git_sha 10e6531): routes_total 56, registered 54, verified 0, routes_absent 2",
+        "unit": "destinations with a passing spec",
+        "value": 0.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "realised",
+      "post_measured_at": "2026-12-03T21:59:39Z",
+      "realisation_state": "realised",
+      "realised": true,
+      "reference": "B8",
+      "status": "realized",
+      "status_disagreement": false,
+      "target": {
+        "unit": "destinations with a passing spec",
+        "value": 52
+      },
+      "variance": 7.0
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "instrument": "site.inventory_list and the W1 publish records (site.plan|publish|publish_page) in the live record",
+          "note": "the governed publish seam and site inventory merged on main at 55fa01c448 (#2707); zero page specs are recorded through the governed path at 2026-12-16",
+          "reference": "B9",
+          "value": 0
+        },
+        "measured_at": "2026-12-16T00:00:00+00:00",
+        "method": "site.inventory_list and the W1 publish records (site.plan|publish|publish_page) in the live record",
+        "unit": "page specs published through the governed path",
+        "value": 0.0
+      },
+      "baseline_state": "measured",
+      "evaluation_status": "at_risk",
+      "post_measured_at": null,
+      "realisation_state": "baselined",
+      "realised": false,
+      "reference": "B9",
+      "status": "draft",
+      "status_disagreement": false,
+      "target": "a tenant brief becomes a reviewed, versioned page spec that publishes into the shared website harness; a content change is versioned and gated and a republish needs no harness change",
+      "variance": null
+    }
+  ],
+  "gates": [
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "architecture.artifacts_supersede",
+      "latency_seconds": 263.826783,
+      "never_refused": false,
+      "refused": 1,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 0,
+      "decided": 1,
+      "gate": "architecture.assessments_supersede",
+      "latency_seconds": 524.043635,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 1,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "architecture.phases_advance",
+      "latency_seconds": 338.804937,
+      "never_refused": false,
+      "refused": 1,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 283,
+      "decided": 283,
+      "gate": "architecture_board",
+      "latency_seconds": 0.09165367844522969,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 1
+    },
+    {
+      "approved": 2,
+      "decided": 2,
+      "gate": "authoring.review",
+      "latency_seconds": 62.8317655,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 140,
+      "decided": 140,
+      "gate": "baseline",
+      "latency_seconds": 312.23566905,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 13,
+      "decided": 13,
+      "gate": "benefit_profile",
+      "latency_seconds": 3.4784757692307693,
+      "never_refused": false,
+      "refused": 1,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "benefits.realise",
+      "latency_seconds": 95.58301,
+      "never_refused": false,
+      "refused": 2,
+      "rejected": 0,
+      "with_evidence": 1
+    },
+    {
+      "approved": 25,
+      "decided": 25,
+      "gate": "cadences.approve_plan",
+      "latency_seconds": 0.0,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 0,
+      "decided": 0,
+      "gate": "cadences.demo",
+      "latency_seconds": null,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 332,
+      "decided": 332,
+      "gate": "card_done",
+      "latency_seconds": 476.99989269578316,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 10,
+      "decided": 11,
+      "gate": "cards.archive",
+      "latency_seconds": 359.4820478181818,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 1,
+      "with_evidence": 0
+    },
+    {
+      "approved": 54,
+      "decided": 54,
+      "gate": "change",
+      "latency_seconds": 12.239011092592593,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 54
+    },
+    {
+      "approved": 51,
+      "decided": 51,
+      "gate": "charter",
+      "latency_seconds": 4.050357882352941,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 70,
+      "decided": 70,
+      "gate": "closure",
+      "latency_seconds": 5.957123142857143,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 25
+    },
+    {
+      "approved": 0,
+      "decided": 0,
+      "gate": "coach.ask",
+      "latency_seconds": null,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 0,
+      "decided": 0,
+      "gate": "coach.escalation",
+      "latency_seconds": null,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 0,
+      "decided": 0,
+      "gate": "coach.kata",
+      "latency_seconds": null,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 7,
+      "decided": 7,
+      "gate": "development_projects.deploy_gate",
+      "latency_seconds": 27.67520442857143,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 8,
+      "decided": 8,
+      "gate": "development_projects.merge_gate",
+      "latency_seconds": 6.110580625,
+      "never_refused": false,
+      "refused": 1,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 8,
+      "decided": 8,
+      "gate": "development_projects.review",
+      "latency_seconds": 16.9800265,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 5,
+      "decided": 5,
+      "gate": "documents.delete",
+      "latency_seconds": 14.8380158,
+      "never_refused": false,
+      "refused": 3,
+      "rejected": 0,
+      "with_evidence": 1
+    },
+    {
+      "approved": 2401,
+      "decided": 2401,
+      "gate": "documents.publish",
+      "latency_seconds": 290.32931444106623,
+      "never_refused": false,
+      "refused": 12,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 3,
+      "gate": "e2e live gate",
+      "latency_seconds": 32671.679472666667,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 2,
+      "with_evidence": 0
+    },
+    {
+      "approved": 0,
+      "decided": 0,
+      "gate": "evals.retire",
+      "latency_seconds": null,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 0,
+      "decided": 0,
+      "gate": "human_approval",
+      "latency_seconds": null,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 6,
+      "decided": 6,
+      "gate": "job_bindings.create",
+      "latency_seconds": 29.3464655,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 17,
+      "decided": 17,
+      "gate": "job_catalogue.update",
+      "latency_seconds": 54.919903294117645,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "meeting_minutes",
+      "latency_seconds": 925.621986,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 2,
+      "decided": 2,
+      "gate": "meetings.minutes_publish",
+      "latency_seconds": 10.0578175,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 2
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "model_relationships.delete",
+      "latency_seconds": 36.58903,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 8,
+      "decided": 8,
+      "gate": "model_views.delete",
+      "latency_seconds": 36.605257,
+      "never_refused": false,
+      "refused": 6,
+      "rejected": 0,
+      "with_evidence": 2
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "ops.host_restart_unit",
+      "latency_seconds": 0.0,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "ops.k8s_restart",
+      "latency_seconds": 9.487416,
+      "never_refused": false,
+      "refused": 1,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 5,
+      "decided": 5,
+      "gate": "ops.mitigate",
+      "latency_seconds": 24.4359608,
+      "never_refused": false,
+      "refused": 6,
+      "rejected": 0,
+      "with_evidence": 2
+    },
+    {
+      "approved": 3,
+      "decided": 3,
+      "gate": "ops.restart",
+      "latency_seconds": 5.540219,
+      "never_refused": false,
+      "refused": 1,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 2,
+      "decided": 2,
+      "gate": "ops.rollback",
+      "latency_seconds": 11.590531,
+      "never_refused": false,
+      "refused": 2,
+      "rejected": 0,
+      "with_evidence": 2
+    },
+    {
+      "approved": 42,
+      "decided": 42,
+      "gate": "procedures.publish",
+      "latency_seconds": 14.714737571428572,
+      "never_refused": false,
+      "refused": 3,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "processes.publish",
+      "latency_seconds": 5.424161,
+      "never_refused": false,
+      "refused": 3,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "programme.release",
+      "latency_seconds": 218775.153202,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 1
+    },
+    {
+      "approved": 89,
+      "decided": 94,
+      "gate": "projects.close",
+      "latency_seconds": 1293.4538602659575,
+      "never_refused": false,
+      "refused": 44,
+      "rejected": 5,
+      "with_evidence": 54
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "secrets.delete",
+      "latency_seconds": 22.334885,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 3,
+      "decided": 3,
+      "gate": "secrets.rotate",
+      "latency_seconds": 10.764766333333334,
+      "never_refused": false,
+      "refused": 5,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "strategy.brand_identity.approve",
+      "latency_seconds": 1.740236,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 5,
+      "decided": 5,
+      "gate": "strategy.claim.approve",
+      "latency_seconds": 2.1424652,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "t19_live_gate_mcp",
+      "latency_seconds": 1666.122348,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 0,
+      "decided": 1,
+      "gate": "t19_live_gate_web",
+      "latency_seconds": 2040.086253,
+      "never_refused": false,
+      "refused": 0,
+      "rejected": 1,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "t19_live_gate_web_v2",
+      "latency_seconds": 253.928859,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 3,
+      "decided": 3,
+      "gate": "tasks.delete",
+      "latency_seconds": 1.26713,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "gate": "tranche.resume",
+      "latency_seconds": 25806.943108,
+      "never_refused": true,
+      "refused": 0,
+      "rejected": 0,
+      "with_evidence": 0
+    },
+    {
+      "approved": 18,
+      "decided": 18,
+      "gate": "tranches.review",
+      "latency_seconds": 6.900210777777778,
+      "never_refused": false,
+      "refused": 2,
+      "rejected": 0,
+      "with_evidence": 0
+    }
+  ],
+  "never_refused": [
+    "architecture_board",
+    "authoring.review",
+    "baseline",
+    "cadences.approve_plan",
+    "card_done",
+    "change",
+    "charter",
+    "closure",
+    "development_projects.deploy_gate",
+    "development_projects.review",
+    "job_bindings.create",
+    "job_catalogue.update",
+    "meeting_minutes",
+    "meetings.minutes_publish",
+    "model_relationships.delete",
+    "ops.host_restart_unit",
+    "programme.release",
+    "secrets.delete",
+    "strategy.brand_identity.approve",
+    "strategy.claim.approve",
+    "t19_live_gate_mcp",
+    "t19_live_gate_web_v2",
+    "tasks.delete",
+    "tranche.resume"
+  ],
+  "planned": 13,
+  "realised": 8,
+  "rework": {
+    "by_defect_class": [],
+    "completed_units": 331,
+    "retried_units": 46,
+    "returned_approvals": 10,
+    "returned_units": 2,
+    "rework_per_100_completed_units": 0.6042296072507553,
+    "rework_runs": 701,
+    "total_runs": 851,
+    "unlinked_rejections": 8
+  },
+  "risks": [
+    {
+      "code": "R14",
+      "id": "01a2220c-39cc-74cc-9900-6674aea3cca0",
+      "impact": 3,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f11-75a6-bec6-675c8fd11224",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "CI/agent budget: an agent burst or a probe run"
+    },
+    {
+      "code": "R13",
+      "id": "01a2220c-3381-7f4e-867e-b03ee3fb4491",
+      "impact": 5,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "H",
+      "review_at": "2027-06-02",
+      "severity": "high",
+      "status": "open",
+      "title": "Evidence theatre: the plan claims progress it cannot read back"
+    },
+    {
+      "code": "R12",
+      "id": "01a2220c-2ca2-746f-88bd-7b2f2783afde",
+      "impact": 5,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f0e-7ded-9a2c-42628510422a",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Seed quality: wrong statuses or duplicate ADR ids"
+    },
+    {
+      "code": "R11",
+      "id": "01a2220c-25f5-77e7-bab5-584edbcc2572",
+      "impact": 5,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4ef7-7e90-accc-c4d025595477",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Nullable project_id: a consumer returns zero rows silently"
+    },
+    {
+      "code": "R10",
+      "id": "01a2220c-1f12-712f-a94c-79cf3c6e4192",
+      "impact": 5,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f0c-7bd5-940f-3674a1ddf7fd",
+      "probability": "H",
+      "review_at": "2027-06-02",
+      "severity": "high",
+      "status": "open",
+      "title": "v1 quality unknown: the verdict may find real work"
+    },
+    {
+      "code": "R9",
+      "id": "01a2220c-1894-7fa1-a983-4de09eeda375",
+      "impact": 3,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "H",
+      "review_at": "2027-06-02",
+      "severity": "high",
+      "status": "open",
+      "title": "Peers/shared main: overlapping files and pending SPEC edits"
+    },
+    {
+      "code": "R8",
+      "id": "01a2220c-1190-75d3-862f-793b7fe7fc92",
+      "impact": 5,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Standard completeness: a tailored profile omits a clause"
+    },
+    {
+      "code": "R7",
+      "id": "01a2220c-0b68-785c-8c71-563213193ec7",
+      "impact": 5,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Provenance residual: historical service decisions"
+    },
+    {
+      "code": "R6",
+      "id": "01a2220c-04a8-7dcf-a58d-cc105cda13ed",
+      "impact": 3,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "H",
+      "review_at": "2027-06-02",
+      "severity": "high",
+      "status": "open",
+      "title": "Register staleness: allocation from an old snapshot"
+    },
+    {
+      "code": "R5",
+      "id": "01a2220b-fd0a-779a-be48-e7513ed5d093",
+      "impact": 3,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f0f-7b77-ab6f-5b49038bef37",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Shared binary/target race"
+    },
+    {
+      "code": "R4",
+      "id": "01a2220b-f5b4-78d2-be28-aae0afeee31a",
+      "impact": 3,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f17-71cf-b84b-73a675ff91f2",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Live transport/pool: SSH forward, branch binary, one writer"
+    },
+    {
+      "code": "R3",
+      "id": "01a2220b-ee48-7b1e-8920-fabdab24e70d",
+      "impact": 3,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f1b-7180-86f8-f991cb9b78d0",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Instrument self-deception: a check passes by construction"
+    },
+    {
+      "code": "R2",
+      "id": "01a2220b-e5e0-7121-a2c8-b224aff26b32",
+      "impact": 3,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f13-7822-8c9a-09e67d5670e0",
+      "probability": "M",
+      "review_at": "2027-06-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Record theatre: sections resolve thinly, registers look operated but are not"
+    },
+    {
+      "code": "R1",
+      "id": "01a2220b-de51-774d-b428-c63c0bfadb47",
+      "impact": 5,
+      "overdue": false,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "H",
+      "review_at": "2027-06-02",
+      "severity": "high",
+      "status": "open",
+      "title": "Scope vs capacity: 538 packages + 480 artefacts + 13 tranches"
+    }
+  ],
+  "risks_overdue": 0,
+  "runs": 851,
+  "tokens": 47852561,
+  "tranches": [
+    {
+      "decision": "continue",
+      "number": 0,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 1,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 2,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 3,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 4,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 5,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 6,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 7,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 8,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 9,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 10,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 11,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 12,
+      "state": "closed"
+    },
+    {
+      "decision": "close",
+      "number": 13,
+      "state": "closed"
+    },
+    {
+      "decision": "continue",
+      "number": 14,
+      "state": "closed"
+    },
+    {
+      "decision": null,
+      "number": 15,
+      "state": "authorised"
+    },
+    {
+      "decision": null,
+      "number": 16,
+      "state": "planned"
+    },
+    {
+      "decision": null,
+      "number": 17,
+      "state": "planned"
+    }
+  ]
+}

@@ -63,6 +63,7 @@ pub fn merge(documents: &[Dossier]) -> MergeOutput {
     let mut dossier = Dossier {
         meta,
         source: Vec::new(),
+        conveyor_claim: Vec::new(),
         artefact: Vec::new(),
         open_question: Vec::new(),
     };
@@ -123,6 +124,45 @@ pub fn merge(documents: &[Dossier]) -> MergeOutput {
         }
     }
 
+    // Conveyor claims (source-less repository-document claims) merge the same way as source
+    // claims: deduped on normalized text and assigned a deterministic stable id.
+    for document in documents {
+        for claim in &document.conveyor_claim {
+            let key = format!("conveyor\u{1f}{}", normalize(&claim.text));
+            match seen.get(&key) {
+                Some(existing_id) => {
+                    let existing_text = kept_text.get(existing_id).cloned().unwrap_or_default();
+                    stats.dropped += 1;
+                    if normalize(&existing_text) != normalize(&claim.text) {
+                        if let Some(conflict) = conflicts
+                            .iter_mut()
+                            .find(|conflict| &conflict.stable_id == existing_id)
+                        {
+                            if !conflict.values.iter().any(|v| v == &claim.text) {
+                                conflict.values.push(claim.text.clone());
+                            }
+                        } else {
+                            conflicts.push(Conflict {
+                                stable_id: existing_id.clone(),
+                                field: "text".to_owned(),
+                                values: vec![existing_text, claim.text.clone()],
+                            });
+                        }
+                    }
+                }
+                None => {
+                    let stable_id = claim.content_id(&slug);
+                    let mut kept = claim.clone();
+                    kept.stable_id = Some(stable_id.clone());
+                    seen.insert(key, stable_id.clone());
+                    kept_text.insert(stable_id, kept.text.clone());
+                    dossier.conveyor_claim.push(kept);
+                    stats.claims += 1;
+                }
+            }
+        }
+    }
+
     // Artefacts dedupe on (resolved claim, kind, ref). A pilot artefact names its claim by text;
     // corpus mode names the stable id. Both resolve to the same key when the claim exists.
     let mut artefact_keys: Vec<String> = Vec::new();
@@ -174,6 +214,13 @@ pub fn merge(documents: &[Dossier]) -> MergeOutput {
 fn resolve_claim(dossier: &Dossier, reference: &str) -> String {
     let wanted = normalize(reference);
     for (_, claim) in dossier.claims() {
+        if let Some(id) = claim.stable_id.as_deref()
+            && (id == reference || normalize(&claim.text) == wanted)
+        {
+            return id.to_owned();
+        }
+    }
+    for claim in &dossier.conveyor_claim {
         if let Some(id) = claim.stable_id.as_deref()
             && (id == reference || normalize(&claim.text) == wanted)
         {

@@ -479,9 +479,9 @@ async fn the_shipped_sre_grant_projects_its_reads_and_not_its_writes() {
 ///
 /// The seeded media/production toolkit and its agent grant cover every in-process production
 /// action across `media.*`, `decks.*`, `produce.*`, `analyse.*` and `studio.*`, and the manifest
-/// validates against the live action registry. The toolkit stays `draft` until deployment records
-/// its dated live serve-route receipt (the T14 gate); the grant is explicitly `pending_live`, so
-/// no receipt or published state is invented here.
+/// validates against the live action registry. The toolkit is `published` with its dated
+/// serve-route receipt (#3286); the grant stays explicitly `pending_live` until the live binding
+/// is recorded in the following unit, so the declaration matches `role-text.json`.
 #[test]
 fn media_production_toolkit_and_grants_cover_production_actions() {
     use conveyor_actions::registry::registry;
@@ -503,8 +503,8 @@ fn media_production_toolkit_and_grants_cover_production_actions() {
         "the production toolkit dispatches compiled in-process handlers"
     );
     assert_eq!(
-        toolkit.status, "draft",
-        "draft until deployment records the live serve-route receipt; no receipt is fabricated"
+        toolkit.status, "published",
+        "published with its dated serve-route receipt (docs/evidence/t14/live/2026-12-21)"
     );
     manifest::validate(toolkit)
         .expect("the seeded media production toolkit validates against the action registry");
@@ -640,7 +640,7 @@ fn media_production_toolkit_and_grants_cover_production_actions() {
         assert_eq!(
             grant["pending_live"].as_bool(),
             Some(true),
-            "a draft toolkit's grant must be explicitly pending_live: {grant}"
+            "the grant stays explicitly pending_live until the live binding is recorded: {grant}"
         );
         let ceiling_text = grant["effect_ceiling"]
             .as_str()

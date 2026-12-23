@@ -463,3 +463,210 @@ async fn document_capture_publishes_with_capture_index() {
     assert_eq!(sidecar["text_sha256"], json!(want_hash));
     assert_eq!(sidecar["text_path"], json!(md_path));
 }
+
+/// `@verify=BLOGDATE.1` — the research hand-off reports the latest evidence observation date as
+/// the max of the merged dossier's artefact dates and the captures' `fetched_at` date prefixes,
+/// and null when the dossier records neither.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_reports_latest_evidence_date() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-latest-evidence", "alice", "Alice").await;
+    let capture_id = seed_capture_document(&pg, &seeded, CAPTURE_URL, CAPTURE_BODY).await;
+    sqlx::query(
+        "UPDATE document
+            SET meta = jsonb_set(meta, '{fetched_at}', to_jsonb($3::text))
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(capture_id)
+    .bind("2026-12-22T08:00:00Z")
+    .execute(&pg.super_pool)
+    .await
+    .expect("set the capture fetch timestamp");
+
+    let merged = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            seeded.user_id,
+            json!({
+                "research": [{
+                    "source_id": "msp-5",
+                    "kind": "secondary",
+                    "capture": {
+                        "document_id": capture_id.to_string(),
+                        "url": CAPTURE_URL,
+                    },
+                    "claims": [
+                        {
+                            "text": "A bounded queue sets the pace of the whole line.",
+                            "locator": "ch. 1",
+                        },
+                        {
+                            "text": "Throughput is set by the slowest station.",
+                            "locator": "ch. 2",
+                        },
+                    ],
+                    "artefacts": [{
+                        "claim": "A bounded queue sets the pace of the whole line.",
+                        "kind": "repo_path",
+                        "ref": "crates/blog/src/queue.rs",
+                        "date": "2026-12-19",
+                    }],
+                }],
+                "meta": {"slug": "latest-evidence", "title": "Latest evidence"},
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let merged_id = merged.body["output"]["dossier"]["document_id"]
+        .as_str()
+        .expect("the merged dossier id")
+        .to_owned();
+    let merged_toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier toml");
+    let dossier = Dossier::parse_toml(merged_toml).expect("the merged dossier parses");
+    let claim_ids: Vec<String> = dossier
+        .source
+        .iter()
+        .flat_map(|source| source.claim.iter())
+        .filter_map(|claim| claim.stable_id.clone())
+        .collect();
+    assert_eq!(claim_ids.len(), 2, "{merged_toml}");
+    let mut beat_claims = BTreeMap::new();
+    for (index, beat) in conveyor_workflow::blog::CORE_BEATS.iter().enumerate() {
+        beat_claims.insert(
+            (*beat).to_owned(),
+            vec![claim_ids[index % claim_ids.len()].clone()],
+        );
+    }
+    let sliced = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.beat_slices",
+            seeded.user_id,
+            json!({
+                "dossier": {"document_id": merged_id},
+                "outline_result": {
+                    "outline": "Claim, then the transfer boundary.",
+                    "beat_claims": beat_claims,
+                },
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.beat_slices refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(sliced.status, 201, "{}", sliced.body);
+    assert_eq!(
+        sliced.body["output"]["latest_evidence_date"],
+        json!("2026-12-22"),
+        "the capture fetched 2026-12-22 is later than the 2026-12-19 artefact: {}",
+        sliced.body
+    );
+
+    // A dossier with no artefact and no captured document reports null.
+    let bare = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            seeded.user_id,
+            json!({
+                "documents": [{"toml": r#"
+[meta]
+slug = "no-evidence"
+title = "No evidence"
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the whole line."
+chapters = "ch. 4"
+
+[[source.claim]]
+text = "Throughput is set by the slowest station."
+chapters = "ch. 5"
+"#}],
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(bare.status, 201, "{}", bare.body);
+    let bare_id = bare.body["output"]["dossier"]["document_id"]
+        .as_str()
+        .expect("the bare dossier id")
+        .to_owned();
+    let bare_toml = bare.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the bare dossier toml");
+    let bare_dossier = Dossier::parse_toml(bare_toml).expect("the bare dossier parses");
+    let bare_claims: Vec<String> = bare_dossier
+        .source
+        .iter()
+        .flat_map(|source| source.claim.iter())
+        .filter_map(|claim| claim.stable_id.clone())
+        .collect();
+    assert_eq!(bare_claims.len(), 2, "{bare_toml}");
+    let mut bare_beats = BTreeMap::new();
+    for (index, beat) in conveyor_workflow::blog::CORE_BEATS.iter().enumerate() {
+        bare_beats.insert(
+            (*beat).to_owned(),
+            vec![bare_claims[index % bare_claims.len()].clone()],
+        );
+    }
+    let bare_sliced = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.beat_slices",
+            seeded.user_id,
+            json!({
+                "dossier": {"document_id": bare_id},
+                "outline_result": {
+                    "outline": "Claim, then the transfer boundary.",
+                    "beat_claims": bare_beats,
+                },
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.beat_slices refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(bare_sliced.status, 201, "{}", bare_sliced.body);
+    assert_eq!(
+        bare_sliced.body["output"]["latest_evidence_date"],
+        Value::Null,
+        "no artefact and no capture yields null: {}",
+        bare_sliced.body
+    );
+}

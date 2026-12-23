@@ -147,7 +147,7 @@ decisions, 2026-12-22):
 - `research.claim_trace` walks claim → evidence → target → hash and returns the reverse claims
   citing the same evidence; a non-expert claim with no resolvable evidence is refused
   (`422 claim_unresolved_evidence`).
-- Migration `0241_research_evidence.sql`: `research_evidence`, `research_observation`,
+- Migration `0249_research_evidence.sql`: `research_evidence`, `research_observation`,
   `research_claim`, `research_claim_evidence`; forced RLS; immutable content with lifecycle-only
   UPDATE grants and immutability triggers; `research_claim_evidence` insert-only while the claim
   is `proposed`; the `(tenant_id, id)` unique target on `source_passage`.
@@ -183,7 +183,7 @@ exact, hash-pinned evidence location.
 ## R4 — Screening (PRISMA)
 
 **Status (2026-12-22): implemented on `lane/research-capability` locally (migration
-`0242_research_screening.sql`, store `research_screening.rs` + `research_dedupe.rs`, fourteen
+`0250_research_screening.sql`, store `research_screening.rs` + `research_dedupe.rs`, fourteen
 actions in `crates/actions/src/research.rs`, `crates/store/tests/research_screening.rs`
 `@verify=R4.1`–`R4.4`); static gates green; compile-time validation deferred (see
 `NEXT-SESSION.md`).** Scope decisions (owner, 2026-12-22) and re-scope taken at pickup:
@@ -243,7 +243,7 @@ counts; automatic exclusion off by default.
 ## R5 — Analysis and manifest
 
 **Status (2026-12-22): implemented on `lane/research-capability` locally (migration
-`0243_research_analysis.sql`, store `research_analysis.rs`, five actions in
+`0251_research_analysis.sql`, store `research_analysis.rs`, five actions in
 `crates/actions/src/research.rs`, `crates/store/tests/research_analysis.rs`
 `@verify=R5.1`–`R5.3`); static gates green; compile-time validation deferred (see
 `NEXT-SESSION.md`).** Owner decisions (2026-12-22) and re-scope taken at pickup:
@@ -298,7 +298,7 @@ counts; automatic exclusion off by default.
 ## R6 — Output and publication
 
 **Status (2026-12-22): implemented on `lane/research-capability` locally (migration
-`0244_research_output.sql`, store `research_output.rs`, four actions in
+`0252_research_output.sql`, store `research_output.rs`, four actions in
 `crates/actions/src/research.rs`, `crates/store/tests/research_output.rs`
 `@verify=R6.1`–`R6.3`); static gates green; compile-time validation deferred (see
 `NEXT-SESSION.md`).** Owner decisions (2026-12-22) and re-scope taken at pickup:
@@ -346,7 +346,7 @@ counts; automatic exclusion off by default.
 ## R7 — Legal research profile (gated)
 
 **Status (2026-12-22): implemented on `lane/research-capability` locally (migration
-`0245_research_mapping.sql`, store `research_mapping.rs` + `research_denylist.rs`, three
+`0253_research_mapping.sql`, store `research_mapping.rs` + `research_denylist.rs`, three
 actions in `crates/actions/src/research.rs`, `crates/store/tests/research_legal.rs`
 `@verify=R7.1`–`R7.3`); static gates green; compile-time validation deferred (see
 `NEXT-SESSION.md`).** Owner decisions (2026-12-22) and re-scope taken at pickup:
@@ -403,7 +403,7 @@ regulatory model stays behind the ADR + legal-governance gate.
 ## R8 — Research tools (new toolkits)
 
 **Status (2026-12-22): implemented on `lane/research-capability` locally (migration
-`0246_research_tools.sql`, store `research_tooling.rs`, six actions in
+`0254_research_tools.sql`, store `research_tooling.rs`, six actions in
 `crates/actions/src/research.rs`, `seed/toolkits/research.json` bound to all ten tools,
 `crates/store/tests/research_tools.rs` `@verify=R8.3` and the R8.1/R8.2 checks in
 `crates/actions/tests/research_tools.rs`); static gates green; compile-time validation deferred
@@ -459,7 +459,7 @@ extension work.
 the `strategy_claim_research` link table and `strategy.claim_research` /
 `strategy.claim_cite_research` (R9.1–R9.3 tests). **R9-B** implemented and committed locally —
 the `apps/scientific` evidence-review compatibility primitives (migration
-`0248_research_compat.sql`, store `research_compat.rs`, six actions in
+`0256_research_compat.sql`, store `research_compat.rs`, six actions in
 `crates/actions/src/research.rs`, tests `crates/store/tests/research_compat.rs` and
 `crates/actions/tests/research_compat.rs`): the reviewer queue/stage projection
 (`research.screen_queue`), bulk import + quarantine (`research.import_create`, `import_get`,
@@ -598,7 +598,7 @@ the object revise gate); consumer activation is one idempotent tenant command.
   `migrate --research-activation --tenant <slug> --research-consumer <business|ahtapol|cs|legal>`
   in `apps/server/src/main.rs`; test `crates/store/tests/research_activation.rs`
   (`@verify=R12.2`).
-- **R12-C evidence-review compat gaps.** Migration `0249_research_compat_gaps.sql` adds the
+- **R12-C evidence-review compat gaps.** Migration `0257_research_compat_gaps.sql` adds the
   append-only, forced-RLS, tenant-scoped `research_evidence_snapshot` and `research_dedupe_run`
   (tables 341 → 343; ledger 249 "research compat gaps"; runtime grants revoke UPDATE/DELETE);
   store helpers in `crates/store/src/research_compat.rs` (`screen_stages_tx`,

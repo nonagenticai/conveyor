@@ -382,7 +382,7 @@ pub async fn run_prune(
                  SELECT r.id AS root_id, r.id AS node_id
                    FROM run r
                   WHERE r.tenant_id = $1
-                    AND r.status IN ('succeeded', 'failed', 'cancelled')
+                    AND r.status IN ('succeeded', 'failed', 'cancelled', 'abandoned')
                     AND r.finished_at < now() - make_interval(days => $2)
                     AND NOT EXISTS (
                           SELECT 1 FROM approval a
@@ -429,7 +429,7 @@ pub async fn run_prune(
                    FROM run r
                   WHERE r.tenant_id = $1
                     AND r.id = ANY($2)
-                    AND r.status IN ('succeeded', 'failed', 'cancelled')
+                    AND r.status IN ('succeeded', 'failed', 'cancelled', 'abandoned')
                     AND r.finished_at < now() - make_interval(days => $3)
                     AND NOT EXISTS (
                           SELECT 1 FROM approval a
