@@ -75,10 +75,12 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scope the laya token");
+    // The per-tenant bearer for the canonical `decision_model` row lives under the canonical
+    // credential name; migration 0267 dropped the legacy `laya.token` alias (#3334).
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
@@ -877,7 +879,7 @@ async fn an_outage_follows_the_fail_policy() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unrecorded_outage_writes_no_decision() {
     let (pg, running, seeded, _config) = fixture().await;
-    // Deliberately no `laya.token`: `laya.classify` answers 503 and records no completed call.
+    // Deliberately no `decision_model.token`: `laya.classify` answers 503 and records no completed call.
     create_policy(&running, GATE, json!({}), None, "closed", "handover").await;
 
     let (status, prepared) = prepare(&running, GATE).await;

@@ -1735,6 +1735,21 @@ jobs:
         with:
           persist-credentials: false
 
+      # The shards compile nothing, but some integration tests (keybind_gap_ci) run
+      # `cargo metadata --no-deps`; install the pinned toolchain once before the suite so
+      # concurrent test processes never race rustup's auto-install. Same step as checks-build.
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
       # The ubuntu-latest image ships ~10 GB of toolchains this job never uses. On a large PR the
       # remaining disk is not enough to LINK the test binaries (measured 2026-12-08 on #1868:
       # "couldn't create a temp dir: No space left on device", "ld terminated with signal 7").

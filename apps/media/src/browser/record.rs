@@ -5195,7 +5195,9 @@ mod tests {
         let work = config.work_dir.clone();
         let answer = tokio::spawn(async move {
             let pending = work.join(OTP_PENDING_FILE);
-            for _ in 0..200 {
+            // Wait past the executor's own 15 s challenge wait so a loaded CI runner that takes
+            // >10 s to reach the pause still gets the answer instead of tripping this poll.
+            for _ in 0..600 {
                 if pending.exists() {
                     break;
                 }

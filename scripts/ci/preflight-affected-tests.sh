@@ -159,6 +159,37 @@ trap cleanup EXIT
 
 echo "preflight-affected-tests: affected packages: $PACKAGES"
 
+# conveyor-media's browser produce/record unit tests hard-fail when ffmpeg/ffprobe are absent
+# (owner decision 2026-12-17 D8: a missing tool must not pass as a silent skip). The reusable
+# preflight workflow starts Postgres/Redis but does not install media tools, while ci-public's
+# checks-shard job does; install them here when conveyor-media is affected and they are missing,
+# so the affected-test verdict is the tests' own verdict rather than a missing-tool precondition.
+ensure_media_tools() {
+  local pkg tool prefix=""
+  local needs_media=0
+  for pkg in $PACKAGES; do
+    if [ "$pkg" = "conveyor-media" ]; then needs_media=1; fi
+  done
+  if [ "$needs_media" -ne 1 ]; then return 0; fi
+  local missing=""
+  for tool in ffmpeg ffprobe; do
+    if ! command -v "$tool" >/dev/null 2>&1; then missing="$missing $tool"; fi
+  done
+  if [ -z "$missing" ]; then return 0; fi
+  if command -v apt-get >/dev/null 2>&1; then
+    if [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1; then prefix="sudo "; fi
+    echo "preflight-affected-tests: installing missing media tools ($missing ) for conveyor-media tests"
+    ${prefix}apt-get update -qq >/dev/null 2>&1 || true
+    ${prefix}env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+  fi
+  for tool in ffmpeg ffprobe; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      echo "preflight-affected-tests: WARNING: $tool is still missing; conveyor-media tests will report the missing-tool precondition" >&2
+    fi
+  done
+}
+ensure_media_tools
+
 if [ "$COUNT" -le "$SPLIT_THRESHOLD" ]; then
   echo "preflight-affected-tests: affected package count: $COUNT; split bound: none (threshold=$SPLIT_THRESHOLD, single cargo invocation, --test-threads=$THREADS)"
   args=()

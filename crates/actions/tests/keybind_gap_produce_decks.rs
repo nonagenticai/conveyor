@@ -54,6 +54,66 @@ fn read_repo_json(relative: &str) -> Value {
         .unwrap_or_else(|error| panic!("parse {relative}: {error}"))
 }
 
+/// The design-pack coverage index (`docs/design/data/coverage.json`) is a build output: a clean
+/// checkout (the checks-shard job) carries no built pack. Derive it from the tracked sources with
+/// the same generator the design-pack build runs, serializing concurrent test processes on a
+/// lock file.
+fn design_pack_coverage() -> String {
+    let root = repo_root();
+    let path = root.join("docs/design/data/coverage.json");
+    if !path.is_file() {
+        let lock = root.join("docs/design/data/.coverage-build.lock");
+        for _ in 0..1200 {
+            match std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&lock)
+            {
+                Ok(_) => {
+                    let output = Command::new("python3")
+                        .args(["-I", "scripts/build-coverage.py"])
+                        .current_dir(&root)
+                        .output()
+                        .expect("run scripts/build-coverage.py");
+                    let _ = std::fs::remove_file(&lock);
+                    assert!(
+                        output.status.success(),
+                        "scripts/build-coverage.py exited {:?}\nstdout:\n{}\nstderr:\n{}",
+                        output.status.code(),
+                        String::from_utf8_lossy(&output.stdout),
+                        String::from_utf8_lossy(&output.stderr)
+                    );
+                    break;
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    if path.is_file() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                Err(error) => panic!("lock {}: {error}", lock.display()),
+            }
+        }
+    }
+    // Another process may be mid-write when the file first appears; retry the parse briefly.
+    for _ in 0..100 {
+        if let Ok(text) = std::fs::read_to_string(&path)
+            && serde_json::from_str::<Value>(&text).is_ok()
+        {
+            return text;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    panic!("docs/design/data/coverage.json was not written by scripts/build-coverage.py");
+}
+
+/// The snapshot-derived design-pack config exists only when a design pack is installed; a clean
+/// checks-shard checkout carries tracked inputs only, so the tracked mirrors are authoritative
+/// there and the snapshot mirror is asserted when the pack is present.
+fn design_pack_config() -> Option<String> {
+    std::fs::read_to_string(repo_root().join("docs/design/data/config.json")).ok()
+}
+
 fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
@@ -1519,8 +1579,8 @@ fn deck_th_5_1_registry_and_documentation_mirrors_carry_the_changed_deck_schemas
         .iter()
         .filter_map(Value::as_str)
         .collect();
-    let coverage = read_repo("docs/design/data/coverage.json");
-    let config = read_repo("docs/design/data/config.json");
+    let coverage = design_pack_coverage();
+    let config = design_pack_config();
     for action in ["decks.render", "media.generate_deck"] {
         assert!(
             registry.contains(&format!("\"{action}\"")),
@@ -1543,10 +1603,12 @@ fn deck_th_5_1_registry_and_documentation_mirrors_carry_the_changed_deck_schemas
             coverage.contains(&format!("\"action:{action}\"")),
             "the design-pack coverage index names {action}"
         );
-        assert!(
-            config.contains(&format!("\"{action}\"")),
-            "the design-pack config names {action}"
-        );
+        if let Some(config) = &config {
+            assert!(
+                config.contains(&format!("\"{action}\"")),
+                "the design-pack config names {action}"
+            );
+        }
     }
 }
 
@@ -1605,8 +1667,8 @@ fn dt_p3_1_design_tokens_action_is_on_every_registry_mirror() {
         .iter()
         .filter_map(Value::as_str)
         .collect();
-    let coverage = read_repo("docs/design/data/coverage.json");
-    let config = read_repo("docs/design/data/config.json");
+    let coverage = design_pack_coverage();
+    let config = design_pack_config();
 
     assert!(
         registry.contains("\"analyse.design_tokens\""),
@@ -1629,8 +1691,10 @@ fn dt_p3_1_design_tokens_action_is_on_every_registry_mirror() {
         coverage.contains("\"action:analyse.design_tokens\""),
         "the design-pack coverage index names analyse.design_tokens"
     );
-    assert!(
-        config.contains("\"analyse.design_tokens\""),
-        "the design-pack config names analyse.design_tokens"
-    );
+    if let Some(config) = &config {
+        assert!(
+            config.contains("\"analyse.design_tokens\""),
+            "the design-pack config names analyse.design_tokens"
+        );
+    }
 }
