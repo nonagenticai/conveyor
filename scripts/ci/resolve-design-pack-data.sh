@@ -62,6 +62,11 @@ if [ -z "$base" ]; then
   fi
 fi
 base_sha="$(git rev-parse --verify --quiet "${base}^{commit}" || true)"
+if [ -z "$base_sha" ] && [ "$offline" = 0 ] && git remote get-url origin >/dev/null 2>&1; then
+  # A shallow clone may not carry the base commit yet; fetch it before giving up.
+  git fetch -q --no-tags origin "$base" 2>/dev/null || true
+  base_sha="$(git rev-parse --verify --quiet "${base}^{commit}" || true)"
+fi
 if [ -z "$base_sha" ]; then
   echo "resolve-design-pack-data: base $base does not resolve to a commit" >&2
   exit 1

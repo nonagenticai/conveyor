@@ -1180,6 +1180,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # #3463: the pin resolver walks the base commit's first-parent history to its
+          # design-pack-data-at/<sha> tag; a depth-1 clone has neither the base commit nor its
+          # ancestors.
+          fetch-depth: 0
           persist-credentials: false
       - name: the pack's fast schema and claims precheck
         timeout-minutes: 3
