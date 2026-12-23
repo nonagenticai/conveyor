@@ -136,6 +136,12 @@ changed_consts() {
       if (name == "") next
       if (file ~ /(^|\/)tests\// || file ~ /(^|\/)tests\.rs$/) next
       rest = const_value(line)
+      trimmed = rest
+      sub(/^[[:space:]]+/, "", trimmed)
+      # A string constant (a SHA pin, a message) carries digits inside quotes; they are not
+      # numeric constants and matching them selected unrelated tests (measured 2026-12-23:
+      # SPEC_V2_SHA256 &str value digits matched keybind_gap_coding_toolkit.rs).
+      if (trimmed ~ /^[bcr]?#*"/) next
       while (match(rest, /[0-9]+/)) {
         num = substr(rest, RSTART, RLENGTH)
         rest = substr(rest, RSTART + RLENGTH)
@@ -154,7 +160,11 @@ changed_consts() {
       line = substr($0, 2)
       name = const_name(line)
       if (name == "") next
-      collect_values(const_value(line), name, new_seen)
+      pv = const_value(line)
+      pt = pv
+      sub(/^[[:space:]]+/, "", pt)
+      if (pt ~ /^[bcr]?#*"/) next
+      collect_values(pv, name, new_seen)
       next
     }
     END {
@@ -638,8 +648,9 @@ final_decision() {
 refuse_now() { if ! final_decision; then exit 1; fi; }
 
 if [ "$MODE" = "self-test" ]; then
-  # A test inside the enclosing gate's check 2b runs this self-test. Give it a private temp dir
-  # so its EXIT trap can never remove the caller's $PWD/.gate-tmp captures (#3332/#3461).
+  # Self-test runs from inside a gate's own check (keybind_gap_content_estate / check 2b runs it)
+  # and must never share the caller's $PWD/.gate-tmp: the EXIT trap removes CHECK_TMP, which
+  # deleted the enclosing gate's check log mid-run (#3332/#3461). Use a private temp dir.
   CHECK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-selftest.XXXXXX")"
   pass=0; failed=0
   check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
@@ -657,6 +668,12 @@ if [ "$MODE" = "self-test" ]; then
     '-const RESERVED_GAPS: [i64; 3] = [6, 84, 87];' \
     '+const RESERVED_GAPS: [i64; 4] = [6, 84, 87, 234];' | changed_consts)"
   check "array literal growth keeps old numbers" "$array_grow" ""
+  str_const="$(printf '%s\n' \
+    '--- a/crates/x/src/a.rs' \
+    '+++ b/crates/x/src/a.rs' \
+    '-pub const SPEC_SHA: &str = "bd4c9b54acbff8f54dcffaf66dc777c4572789";' \
+    '+pub const SPEC_SHA: &str = "b9a72f197eceb9b40c0fd3a63732ff15ecec929";' | changed_consts)"
+  check "string constant digits are not numeric constants" "$str_const" ""
   array_remove="$(printf '%s\n' \
     '--- a/crates/store/src/lib.rs' \
     '+++ b/crates/store/src/lib.rs' \
