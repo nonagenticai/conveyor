@@ -12,16 +12,22 @@
 # `python3 scripts/ci/verify_id_audit.py scripts/ci/tests/keybind_gap_superseded-fixes.sh`
 # classes every declared id emitted.
 #
-# One mode is live on purpose: `readiness-endpoints-live` (#1917 P2) executes the issue's
-# read-only Verify probe (deployment readyReplicas/replicas = 2/2 and the public /health = 200)
-# and never reports ok without running it. It is invoked explicitly (`readiness-endpoints-live`
-# or `KBR.SUPERSEDED.1917`), omitted from the no-argument offline run, and KEYBIND_WITNESS=<path>
-# writes the executed probe receipt. `readiness-cause-recorded` (#1917 P3) stays unbound: there
-# is no incident card/postmortem record in the tree or the live record.
+# Two modes are live on purpose and explicit (omitted from the no-argument offline run):
+# `readiness-endpoints-live` (#1917 P2) executes the issue's read-only Verify probe (deployment
+# readyReplicas/replicas = 2/2 and the public /health = 200) and never reports ok without running
+# it; KEYBIND_WITNESS=<path> writes the executed probe receipt. `readiness-cause-recorded`
+# (#1917 P3) reads the live incident card and its linked postmortem governed asset back
+# (cards.get / governed_assets.get), requires the no-action mitigation record and a postmortem
+# naming the mechanism, evidence line, timeline and detection gap, and refuses a record whose
+# checker accepts a mutated postmortem. `KBR.SUPERSEDED.1917` is the offline aggregation over the
+# committed executed receipts docs/evidence/readiness/2026-12-22-endpoints-live.json and
+# docs/evidence/readiness/2026-12-23-cause-recorded.json (read-back fixtures
+# 2026-12-23-incident-card-readback.json and 2026-12-23-postmortem-readback.json).
 #
 # @verify=KBR.SUPERSEDED.1914
 # @verify=KBR.SUPERSEDED.1917
 # @verify=readiness-endpoints-live
+# @verify=readiness-cause-recorded
 # @verify=KBR.SUPERSEDED.1924
 # @verify=KBR.SUPERSEDED.1942
 # @verify=SESSRETRY.2
@@ -58,7 +64,7 @@ fi
 
 only="${1:-}"
 case "$only" in
-  ""|KBR.SUPERSEDED.1914|api-readiness-bounded|api-readiness-fails-on-a-dead-dependency|api-readiness-probe-headroom|readiness-probe-budget|KBR.SUPERSEDED.1917|readiness-endpoints-live|KBR.SUPERSEDED.1924|P3.1.1|P3.2.1|KBR.SUPERSEDED.1942|SESSRETRY.2|TURNLEVER.1|TURNLEVER.2|KBR.SUPERSEDED.1954|seed-status.1|KBR.SUPERSEDED.2042|TURNCEIL.4) ;;
+  ""|KBR.SUPERSEDED.1914|api-readiness-bounded|api-readiness-fails-on-a-dead-dependency|api-readiness-probe-headroom|readiness-probe-budget|KBR.SUPERSEDED.1917|readiness-endpoints-live|readiness-cause-recorded|KBR.SUPERSEDED.1924|P3.1.1|P3.2.1|KBR.SUPERSEDED.1942|SESSRETRY.2|TURNLEVER.1|TURNLEVER.2|KBR.SUPERSEDED.1954|seed-status.1|KBR.SUPERSEDED.2042|TURNCEIL.4) ;;
   *) echo "keybind_gap_superseded-fixes: unknown id: $only" >&2; exit 2 ;;
 esac
 
@@ -175,7 +181,7 @@ fi
 # ── #1917 P2 — the deployment is 2/2 ready and the public /health answers 200 ───────────────
 # Executes the issue's read-only Verify probe against the live deployment. Explicit mode only
 # (never part of the no-argument offline run); never ok without running the probe.
-if [ "$only" = "readiness-endpoints-live" ] || [ "$only" = "KBR.SUPERSEDED.1917" ]; then
+if [ "$only" = "readiness-endpoints-live" ]; then
   live_ok=0
   live_ssh="${KEYBIND_LIVE_SSH:-}"
   live_key="${KEYBIND_LIVE_SSH_KEY:-}"
@@ -220,12 +226,130 @@ target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
 PY
   fi
-  if [ "$only" = "KBR.SUPERSEDED.1917" ]; then
-    if [ "$live_ok" -eq 1 ]; then
-      bad "KBR.SUPERSEDED.1917" "closed-unit #1917 is not fully bound: readiness-endpoints-live passed on the live probe, but readiness-cause-recorded has no incident card/postmortem record"
+fi
+
+# ── #1917 P3 — the recorded incident card and postmortem name the cause ─────────────────────
+# Executes the issue's read-only Verify probe against the live record: reads the incident card
+# (cards.get) and its linked postmortem governed asset (governed_assets.get) back and requires
+# the cause-recorded checker to accept them. Explicit mode only; never ok without running it.
+if [ "$only" = "readiness-cause-recorded" ]; then
+  cause_ok=0
+  cause_ssh="${KEYBIND_LIVE_SSH:-}"
+  cause_key="${KEYBIND_LIVE_SSH_KEY:-}"
+  cause_id="${KEYBIND_INCIDENT_ID:-01a2a2f2-7cc0-7541-9e77-ed7f60b668c6}"
+  cause_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  cause_asset=""
+  if [ -z "$cause_ssh" ] || [ -z "$cause_key" ]; then
+    bad "readiness-cause-recorded" "KEYBIND_LIVE_SSH and KEYBIND_LIVE_SSH_KEY must name the control-plane ssh target (no private host is committed to this repo)"
+  elif ! python3 -I scripts/ci/tests/test_keybind_gap_readiness_cause.py >/dev/null 2>&1; then
+    bad "readiness-cause-recorded" "the negative fixture for the cause-recorded checker failed (a mutated postmortem must be refused)"
+  else
+    cause_dir=$(mktemp -d)
+    printf '{"input":{"id":"%s"}}' "$cause_id" | ssh -o ConnectTimeout=6 -o BatchMode=yes -i "$cause_key" -o IdentitiesOnly=yes "$cause_ssh" "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke --tenant nonagentic --name cards.get --input /dev/stdin" > "$cause_dir/card.json" 2>/dev/null || true
+    cause_asset=$(python3 -I - "$cause_dir/card.json" <<'PY'
+import json
+import sys
+
+try:
+    doc = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, ValueError):
+    raise SystemExit(0)
+card = doc.get("card", doc) if isinstance(doc, dict) else {}
+meta = card.get("meta") if isinstance(card.get("meta"), dict) else {}
+value = meta.get("postmortem_asset_id")
+print(value if isinstance(value, str) else "")
+PY
+)
+    if [ -z "$cause_asset" ]; then
+      bad "readiness-cause-recorded" "live read-back at $cause_at: incident card $cause_id has no postmortem asset to read (or the card could not be read back)"
     else
-      bad "KBR.SUPERSEDED.1917" "closed-unit #1917 scenarios are not all bound (live probe failed; readiness-cause-recorded has no incident record)"
+      printf '{"input":{"id":"%s"}}' "$cause_asset" | ssh -o ConnectTimeout=6 -o BatchMode=yes -i "$cause_key" -o IdentitiesOnly=yes "$cause_ssh" "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke --tenant nonagentic --name governed_assets.get --input /dev/stdin" > "$cause_dir/asset.json" 2>/dev/null || true
+      if python3 -I scripts/ci/tests/keybind_gap_readiness_cause.py "$cause_dir/card.json" "$cause_dir/asset.json" >/dev/null 2>&1; then
+        cause_ok=1
+        ok "readiness-cause-recorded" "live read-back at $cause_at: incident card $cause_id (type incident, service conveyor, triaged, mitigated with action=none no_action_required=true, resolved) and postmortem governed asset $cause_asset name the mechanism, evidence line, timeline and detection gap; no cluster write performed"
+      else
+        bad "readiness-cause-recorded" "live read-back at $cause_at: incident card $cause_id or postmortem asset '${cause_asset:-none}' does not name the mechanism, evidence line and detection gap (or the card is not resolved with a no-action mitigation)"
+      fi
     fi
+    if [ -n "${KEYBIND_WITNESS:-}" ]; then
+      python3 -I - "$KEYBIND_WITNESS" "$cause_at" "$cause_id" "$cause_asset" "$cause_ok" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+path, at, incident, asset, ok = sys.argv[1:6]
+doc = {
+    "scenario": "readiness-cause-recorded",
+    "issue": 1917,
+    "checked_at": at,
+    "incident_card_id": incident,
+    "postmortem_asset_id": asset or None,
+    "result": "ok" if ok == "1" else "FAIL",
+}
+target = Path(path)
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+PY
+    fi
+    rm -rf "$cause_dir"
+  fi
+fi
+
+# The cause-recorded checker's offline negative fixture runs in the ordinary offline pass too.
+if [ -z "$only" ]; then
+  if python3 -I scripts/ci/tests/test_keybind_gap_readiness_cause.py >/dev/null 2>&1; then
+    ok "cause-recorded-checker-fixture" "the #1917 cause-recorded checker accepts the complete record and refuses a mutated postmortem, a cluster-write mitigation and an unlinked asset (offline negative fixture)"
+  else
+    bad "cause-recorded-checker-fixture" "the #1917 cause-recorded checker negative fixture failed"
+  fi
+fi
+
+# ── #1917 — the closed-unit aggregation over the recorded executed evidence ─────────────────
+# Offline: validates the committed receipts from the executed live probes (2026-12-22 endpoints
+# probe; 2026-12-23 incident card + postmortem read-back) and the committed read-back fixtures
+# through the cause-recorded checker, and proves the checker refuses a mutated postmortem.
+if [ "$only" = "KBR.SUPERSEDED.1917" ]; then
+  p=0
+  if ! python3 -I - "$ROOT" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+endpoints = json.loads((root / "docs/evidence/readiness/2026-12-22-endpoints-live.json").read_text(encoding="utf-8"))
+if endpoints.get("result") != "ok":
+    raise SystemExit("FAIL: readiness-endpoints-live receipt is not ok")
+if endpoints.get("observed") != {"ready_replicas": "2/2", "health_http_code": "200"}:
+    raise SystemExit("FAIL: readiness-endpoints-live receipt does not record 2/2 ready and HTTP 200")
+cause = json.loads((root / "docs/evidence/readiness/2026-12-23-cause-recorded.json").read_text(encoding="utf-8"))
+if cause.get("result") != "ok":
+    raise SystemExit("FAIL: readiness-cause-recorded receipt is not ok")
+obs = cause.get("observed") or {}
+if obs.get("state") != "resolved" or obs.get("cluster_write_performed") is not False:
+    raise SystemExit("FAIL: readiness-cause-recorded receipt is not a resolved no-cluster-write record")
+mit = obs.get("mitigation") or {}
+if mit.get("action") != "none" or mit.get("no_action_required") is not True or not mit.get("approval_id"):
+    raise SystemExit("FAIL: readiness-cause-recorded receipt lacks the no-action mitigation approval record")
+checks = (obs.get("postmortem") or {}).get("checks") or {}
+for name in ("names_mechanism", "names_evidence_line", "names_detection_gap", "names_timeline"):
+    if checks.get(name) is not True:
+        raise SystemExit(f"FAIL: readiness-cause-recorded receipt lacks {name}")
+asset = json.loads((root / "docs/evidence/readiness/2026-12-23-postmortem-readback.json").read_text(encoding="utf-8"))
+body_sha = hashlib.sha256((asset.get("body") or "").encode()).hexdigest()
+if body_sha != (obs.get("postmortem") or {}).get("body_sha256"):
+    raise SystemExit("FAIL: the postmortem read-back body sha256 does not match the receipt")
+print("ok: the recorded readiness live probes and cause record hold")
+PY
+  then
+    p=1
+  fi
+  fx=0
+  python3 -I scripts/ci/tests/test_keybind_gap_readiness_cause.py >/dev/null 2>&1 || fx=1
+  if [ "$p" -eq 0 ] && [ "$fx" -eq 0 ]; then
+    ok "KBR.SUPERSEDED.1917" "closed-unit #1917 scenarios are bound: readiness-probe-budget (dedicated test), readiness-endpoints-live (executed 2026-12-22 probe receipt, 2/2 ready, /health 200) and readiness-cause-recorded (executed 2026-12-23 live read-back receipt: incident card resolved with no-action mitigation, postmortem names mechanism, evidence line, timeline and detection gap; checker refuses a mutated postmortem)"
+  else
+    bad "KBR.SUPERSEDED.1917" "closed-unit #1917 scenarios failed: recorded-evidence check p=$p, negative fixture fx=$fx"
   fi
 fi
 
