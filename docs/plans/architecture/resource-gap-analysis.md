@@ -84,7 +84,9 @@ C-03, C-04 and C-06 are sound as defined.
   `sales.*` (2: `sales.advance`, `sales.approve`). The model now records AS-31 and AS-33 against
   those families (`capability-model.md` §5.3) while their delivery projects M3 and M4 still
   measure 0 actions / 0 modules / 0 tables (M3 `unproven`, M4 `planned`), and C-11 is `DEFERRED`.
-  The service-level BDD acceptance lines remain `to create`.
+  The service-level BDDs exist (`services/AS-31-marketing-campaign-and-lead-intake.md` and
+  `services/AS-33-sales-lead-to-order.md`; 44 service documents / 177 scenarios, no `Verify:` line
+  is `to create`), while the measured delivery stays 0/0/0.
 - **Evidence:** `capability-model.md` §5.3; `docs/design/data/actions.json` (read);
   `docs/plans/architecture/current-state.md` §2.3–§2.4; `seed/programme.json` M3/M4 rows;
   `docs/plans/merqi/M0/briefs/M3-sales-capability.md`, `M4-marketing-capability.md`.
@@ -251,8 +253,9 @@ workload and entitlement.
 **Unmeasured services and the layer.** AS-31 (campaign/lead intake) and AS-33 (sales lead-to-order)
 name served action families and TS-01, so the layer is modelled; what blocks C-10/C-11 is the
 unmeasured delivery (M3/M4 0/0/0; C-11 `DEFERRED`). AS-40 (publication seam), AS-41 (knowledge
-query) and AS-43 (MCP task surface) also have families but no service-level BDD
-(`capability-model.md` §6), so their acceptance is undefined rather than their service.
+query) and AS-43 (MCP task surface) also have families and now carry service-level BDDs in
+`docs/plans/architecture/services/` (`capability-model.md` §6); their acceptance is defined by those
+BDDs and none is deferred in `service-catalogue.md` §3.2.
 
 **Verdict.** The business→application separation now holds for all 17 capabilities, though
 C-10/C-11 still lack measured delivery; the application→technology column is misdrawn for the
@@ -262,14 +265,14 @@ content services that use R-A04 (P2-09). Fixing P1-01 and P2-09 restores the mod
 
 | Plan file | Change required | Reason |
 |---|---|---|
-| `docs/plans/architecture/capability-model.md` | §2: narrow C-07 and C-12; correct delivered-by for C-08/C-10/C-11/C-12/C-14/C-16/C-17. §3.4: add the named owner seats or map to R-H12. §4: add R-T05/R-T09 and the cross-cutting T01/T03/T07/T08. §5.3: record the service acceptance for AS-31/AS-33 (`to create` until M3/M4 build them) | P1-01, P1-02, P1-03, P2-04…P2-10 |
+| `docs/plans/architecture/capability-model.md` | §2: narrow C-07 and C-12; correct delivered-by for C-08/C-10/C-11/C-12/C-14/C-16/C-17. §3.4: add the named owner seats or map to R-H12. §4: add R-T05/R-T09 and the cross-cutting T01/T03/T07/T08. §5.3: record the service acceptance for AS-31/AS-33 (service BDDs delivered; M3/M4 delivery rows still unmeasured) | P1-01, P1-02, P1-03, P2-04…P2-10 |
 | `docs/plans/architecture/programme-architecture.md` | §4/§5: record the M3/M4 application service acceptance over the served families; §7: state licences/metering, laya and identity as cross-cutting technology services | P1-01, P1-02, P1-03 |
 | `docs/plans/merqi/M0/briefs/M3-sales-capability.md` | Record the service contract choice (typed-card path or the served `sales.*` family) and close its BDD acceptance; name the licence app key | P1-01, P1-02, P2-07 |
 | `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` | Same: close the campaign/lead service BDD acceptance over the served families; name the accountable seat | P1-01, P2-07 |
 | `docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md` | Add "a tenant licence app key is registered and one paid call is metered" to D5 | P1-02 |
 | `docs/plans/merqi/M0/briefs/M5A-content-creation.md` | Cite R-T09 in D5 (budget) and name the licence gate | P1-02 |
 | `docs/plans/merqi/M5V/video-editor-design.md` | Name the tenant service's licence app in the tenant-resolution path | P1-02 |
-| `docs/plans/inception/W1/00-project-brief.md`; `docs/plans/web-presence.md` | Add the AS-40 service-level BDD (#2457): page-spec → harness contract | capability-model §6 item 3 |
+| `docs/plans/inception/W1/00-project-brief.md`; `docs/plans/web-presence.md` | Record the AS-40 service-level BDD (#2457): page-spec → harness contract (delivered: `docs/plans/architecture/services/AS-40-publication-seam.md`) | capability-model §6 |
 | `seed/programme.json` | Move `2418` from M5A to M5V; regenerate coverage (resolved at HEAD: `2418` is under M5V) | P2-11 |
 | `docs/plans/GEMBA-WALK.md`; `programme-architecture.md` §8 | Declare the walk a surface (implementation layer), or add R-A03 to the capabilities it renders | P2-12 |
 | `docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md` | State M6 does not deliver C-10/C-11; capability model drops it | P2-07 |

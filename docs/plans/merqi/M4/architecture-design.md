@@ -64,14 +64,14 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
 Status: locally built source, preflight pending, live-pending. Runtime/compile verdict belongs
 to preflight/CI and is not claimed here; no live discovery run is claimed.
 
-- **Prepared procedure definition.** `docs/plans/merqi/M4/discovery-procedure.json` prepares the
+- **Seeded procedure definition.** `docs/plans/merqi/M4/discovery-procedure.json` defines the
   database-resident procedure `merqi.marketing.target_discovery`: step 1 `research.web_capture`
   captures the target page as an active tenant evidence document, step 2 `analyse.site`
   analyses that stored evidence, step 3 `discovery.record` records the typed cards citing the
   evidence document. It also names the related existing actions (`webscraper.scrape_url|
-  scrape_bulk`, `company.create`, `contact.create`, `lead.capture`). No `seed/**` file is
-  edited by this work package; the main-thread integration pass wires the definition into the
-  process seed.
+  scrape_bulk`, `company.create`, `contact.create`, `lead.capture`). The same definition is
+  seeded as the `merqi.marketing.target_discovery` row in `seed/content-produce-procedures.json`
+  (status seeded), installed per tenant by the content-procedure seed (`docs/plans/merqi/M4/discovery.md`).
 - **Action family.** `crates/actions/src/discovery.rs` registers `discovery.record` (write,
   `cards:write`), `discovery.get` and `discovery.list` (read, `cards:read`), all internal and
   tenant-scoped with closed input schemas. `discovery.record` validates the campaign, the ICP
@@ -133,7 +133,7 @@ to preflight/CI and is not claimed here; no live discovery run is claimed.
 
 The cited source modules, migrations, tests and decisions exist in the repository at this
 revision, including the local `discovery.record` / `discovery.get` / `discovery.list` family,
-the `discovery_record` table, the prepared procedure definition and the `DISC.1`–`DISC.3`
+the `discovery_record` table, the seeded procedure definition and the `DISC.1`–`DISC.3`
 tests and harness. Their compile and runtime verdict belongs to the repository's preflight/CI
 gate and is not claimed by this document. The end-to-end discovery procedure and its live
 read-back are not executed here; the discovery recording surface is locally built source,

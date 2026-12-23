@@ -1274,7 +1274,7 @@
       "key": "br-19",
       "kind": "business_role",
       "name": "BR-19 Data owner / steward",
-      "documentation": "Owns data entity ownership, classification, retention, lineage and quality rules; data_asset_ownership rows and data.* actions exist (C-22 BUILT); data governance body target H1 not built.",
+      "documentation": "Owns data entity ownership, classification, retention, lineage and quality rules; data_asset_ownership rows and data.* actions exist (C-22 BUILT); the C2 data governance horizons H0-H3 are built (docs/plans/architecture/data-maturity-roadmap.md §3: catalogue and glossary, ownership/classification/retention, quality rules and incidents, lineage, master data and crosswalk, maturity read model); a dedicated data governance body row is not yet recorded.",
       "meta": {
         "id": "BR-19",
         "source": "00-decisions/02 §3a C-22; migrations/0210_data_governance.sql; data-architecture-review §3.7",

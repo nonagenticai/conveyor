@@ -103,9 +103,9 @@ including BS-10 (`campaign.*`, `lead.*`) and BS-11 (`sales.*`).
 | **BS-17** Agent integration | C-17 | AS-43, AS-44 | accountable seat (R-H12); S06b/S06c/S06d, A1 |
 
 This table applies the P2-04…P2-08 remedies as **target** accountability; the edit to
-`capability-model.md` is the Board's, not this document's. The services that need a service-level
-BDD before they can be called delivered remain AS-31, AS-33, AS-40, AS-41 and AS-43
-(`capability-model.md` §6).
+`capability-model.md` is the Board's, not this document's. AS-31, AS-33, AS-40, AS-41 and AS-43
+now carry service-level BDDs in `docs/plans/architecture/services/` (`capability-model.md` §6), so
+their acceptance is defined; what remains is the measured delivery (M3/M4 0/0/0; C-11 `DEFERRED`).
 
 ## 3. Application domain (target)
 
@@ -166,7 +166,10 @@ D81/D59). The target boundary is unchanged from the as-is:
 
 `docs/design/data/actions.json` now carries `campaign.*` (3), `lead.*` (7) and `sales.*` (2)
 families, while the M3 and M4 delivery rows still measure 0 actions / 0 modules / 0 tables (M3
-`unproven`, M4 `planned`; C-11 `DEFERRED`) and the service acceptance lines remain `to create`. Two
+`unproven`, M4 `planned`; C-11 `DEFERRED`), while the service-level BDDs exist (44 service
+documents, 177 scenarios; the AS-31 and AS-33 Verify commands name
+`crates/actions/tests/campaign_lead.rs` and `sales_lead_order.rs`, and no Verify line is `to create`).
+Two
 options were named in `resource-gap-analysis.md` P1-01:
 
 1. **Typed-card substitution.** Declare AS-31 and AS-33 as typed-card services over the served

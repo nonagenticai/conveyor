@@ -111,7 +111,7 @@ Invariant proved: **INV-SVC-3** (tenant scope), **INV-SVC-2** (typed actions onl
 ## Sources
 
 - [`capability-model.md`](../capability-model.md) §5.3 (AS-35), §6
-- [`service-catalogue.md`](../service-catalogue.md) §3.2 (deferred id AS-35)
+- [`service-catalogue.md`](../service-catalogue.md) §3.1 (delivered service id AS-35; §3.2 defers 0)
 - `docs/design/data/actions.json` (29 `media.*`, 24 `studio.*` actions)
 - `crates/actions/tests/media_captions.rs`, `media_inspect.rs`, `studio_media.rs`,
   `studio_timeline.rs`

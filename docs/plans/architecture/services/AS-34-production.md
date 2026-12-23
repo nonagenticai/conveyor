@@ -106,7 +106,7 @@ evidence) and **INV-SVC-1** (produced artefacts joined by id and content hash).
 ## Sources
 
 - [`capability-model.md`](../capability-model.md) §5.3 (AS-34), §6
-- [`service-catalogue.md`](../service-catalogue.md) §3.2 (deferred id AS-34)
+- [`service-catalogue.md`](../service-catalogue.md) §3.1 (delivered service id AS-34; §3.2 defers 0)
 - `docs/design/data/actions.json` (22 `produce.*` actions)
 - `crates/actions/tests/produce_run.rs`, `produce_procedures.rs`, `produce_package.rs`,
   `produce_still.rs`

@@ -106,6 +106,6 @@ retrievable evidence).
 ## Sources
 
 - [`capability-model.md`](../capability-model.md) §5.3 (AS-38), §6
-- [`service-catalogue.md`](../service-catalogue.md) §3.2 (deferred id AS-38)
+- [`service-catalogue.md`](../service-catalogue.md) §3.1 (delivered service id AS-38; §3.2 defers 0)
 - `docs/design/data/actions.json` (18 `analyse.*` actions)
 - `crates/actions/tests/analyse_actions.rs`, `analysis_scan_run.rs`

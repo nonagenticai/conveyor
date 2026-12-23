@@ -103,6 +103,6 @@ actions only) and **INV-SVC-1** (the redesign is a new document joined by id; so
 ## Sources
 
 - [`capability-model.md`](../capability-model.md) §5.3 (AS-39), §6
-- [`service-catalogue.md`](../service-catalogue.md) §3.2 (deferred id AS-39)
+- [`service-catalogue.md`](../service-catalogue.md) §3.1 (delivered service id AS-39; §3.2 defers 0)
 - `docs/design/data/actions.json` (2 `webdesign.*`, 2 `webscraper.*` actions)
 - `crates/actions/tests/webdesign.rs`, `research_tools.rs`

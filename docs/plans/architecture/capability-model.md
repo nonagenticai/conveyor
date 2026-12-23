@@ -348,14 +348,17 @@ scenario that carries the exception.
 | INV-SVC-7 | The executor never approves its own work (the D77 sole-holder exception only) | AP-03, §5.4 |
 | INV-SVC-8 | Every model call is ledgered and budgeted | AP-08, §7.5 |
 
-**Services that need a BDD description first** — because their acceptance is not yet built (the
-`Verify:` lines are `to create`), or they carry a registered open unit and no service-level BDD yet:
+**Service-level BDDs (delivered).** Every application service has a service-level BDD: 44
+documents with 177 `@verify` scenarios in `docs/plans/architecture/services/` (`AS-01`–`AS-44`),
+recorded in `service-catalogue.md` §3.1 (44 served) with §3.2 empty (0 deferred) and asserted by
+`scripts/ci/tests/arch_service_bdd.sh` (`SVCBDD.2`). No service BDD `Verify:` line is `to create`.
+The five services formerly listed as needing a BDD first all carry their BDD:
 
-1. **AS-31 Marketing campaign and lead intake** — action families `campaign.*` (3) and `lead.*` (7) exist in the census; the service BDD's `Verify:` lines are `to create` until M4 builds them.
-2. **AS-33 Sales lead-to-order** — action family `sales.*` (2: `sales.advance`, `sales.approve`) exists in the census; the service BDD's `Verify:` lines are `to create` until M3 builds them (C-11 is DEFERRED).
-3. **AS-40 Publication seam** (W1, unit #2457) — the page-spec-to-harness contract has no service-level BDD.
-4. **AS-43 MCP task surface** (A1) — a task-level `projects.execute` contract, no action-level BDD.
-5. **AS-41 Knowledge query** (T8/T16) — `knowledge.query` and `retrieval.query` are pinned-leaf reads with no service-level BDD.
+1. **AS-31 Marketing campaign and lead intake** — `services/AS-31-marketing-campaign-and-lead-intake.md`; action families `campaign.*` and `lead.*` are served and the scenarios are verified by `crates/actions/tests/campaign_lead.rs`; the M4 delivery project row remains `proposed` (not a measured delivery).
+2. **AS-33 Sales lead-to-order** — `services/AS-33-sales-lead-to-order.md`; action family `sales.*` is served and the scenarios are verified by `crates/actions/tests/sales_lead_order.rs`; C-11 is DEFERRED and the M3 delivery project row remains `proposed`.
+3. **AS-40 Publication seam** (W1, unit #2457) — `services/AS-40-publication-seam.md`.
+4. **AS-43 MCP task surface** (A1) — `services/AS-43-mcp-task-surface.md`.
+5. **AS-41 Knowledge query** (T8/T16) — `services/AS-41-knowledge-query.md`.
 
 ## 7. What the model does not claim
 

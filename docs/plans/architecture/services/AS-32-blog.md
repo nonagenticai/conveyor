@@ -109,7 +109,7 @@ evidence) and **INV-SVC-4** (fail closed on an unreadable claim signal).
 ## Sources
 
 - [`capability-model.md`](../capability-model.md) §5.3 (AS-32), §6
-- [`service-catalogue.md`](../service-catalogue.md) §3.2 (deferred id AS-32)
+- [`service-catalogue.md`](../service-catalogue.md) §3.1 (delivered service id AS-32; §3.2 defers 0)
 - `docs/design/data/actions.json` (38 `blog.*` actions)
 - `crates/actions/tests/blog_start.rs`, `blog_render.rs`, `blog_publish.rs`,
   `blog_verify_retrieval.rs`

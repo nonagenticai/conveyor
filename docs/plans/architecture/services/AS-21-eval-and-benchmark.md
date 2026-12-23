@@ -106,5 +106,5 @@ Feature: Eval and benchmark
 
 Invariant proved: **INV-SVC-3** (tenant scope), **INV-SVC-4** (fail closed before any exec or
 model call) and **INV-SVC-8** (the eval report and climb spend is reconciled to the model-call
-ledger). Source refs: `capability-model.md` §5.2 and §6; `service-catalogue.md` §3.2 row AS-21;
+ledger). Source refs: `capability-model.md` §5.2 and §6; `service-catalogue.md` §3.1 (delivered service id AS-21; §3.2 defers 0);
 `docs/design/data/actions.json`.

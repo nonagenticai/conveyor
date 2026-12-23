@@ -2,7 +2,7 @@
   "schema": "programme-model-mirror/v1",
   "project_key": "PROGRAMME",
   "model": "models/programme_strategy.archimate.json",
-  "model_sha256": "fdc5064a07198806aea8fce4ce437f619712a48066efe2a0434b6805f46a650e",
+  "model_sha256": "0411e1dc74099abe8c2541aa89a0c64541673e8c2b96e4063d71e1052a7a2253",
   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
   "programme_name": "conveyor buildout",
   "tenant_slug": "nonagentic",

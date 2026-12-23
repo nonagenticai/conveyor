@@ -106,6 +106,6 @@ Invariant proved: **INV-SVC-3** (tenant scope), **INV-SVC-2** (typed actions onl
 ## Sources
 
 - [`capability-model.md`](../capability-model.md) §5.3 (AS-37), §6
-- [`service-catalogue.md`](../service-catalogue.md) §3.2 (deferred id AS-37)
+- [`service-catalogue.md`](../service-catalogue.md) §3.1 (delivered service id AS-37; §3.2 defers 0)
 - `docs/design/data/actions.json` (4 `decks.*`, 2 `sheets.*`, 7 `music.*`, 1 `speech.*` actions)
 - `crates/actions/tests/deck_animate.rs`, `sheets.rs`, `music_library.rs`, `speech_voices.rs`

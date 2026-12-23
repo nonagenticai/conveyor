@@ -106,7 +106,7 @@ actions only) and **INV-SVC-1** (documents and revisions joined by pinned id).
 ## Sources
 
 - [`capability-model.md`](../capability-model.md) §5.3 (AS-36), §6
-- [`service-catalogue.md`](../service-catalogue.md) §3.2 (deferred id AS-36)
+- [`service-catalogue.md`](../service-catalogue.md) §3.1 (delivered service id AS-36; §3.2 defers 0)
 - `docs/design/data/actions.json` (17 `documents.*` actions)
 - `crates/actions/tests/document_gate.rs`, `documents_bodyless_publish.rs`,
   `documents_compose_gate.rs`, `documents_html.rs`
