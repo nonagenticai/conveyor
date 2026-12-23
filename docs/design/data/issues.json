@@ -3,15 +3,157 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-23T17:53:24Z"
+    "generated_at": "2026-12-23T19:13:45Z"
   },
   "issues": [
+    {
+      "number": 3523,
+      "title": "fix: design-pack build self-heals published-output claim rows from the installed index",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3523",
+      "updatedAt": "2026-12-23T19:12:59Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want the design-pack build to derive and record an UNPROVEN claim row for every published output the ledger lacks before any check reads it, so that publishing a fresh database bundle never reds `design-pack-publish` or a branch gate and no manual claims re-record is needed for a newly published output.",
+        "scenarios": [
+          {
+            "key": "DPPUB.1",
+            "name": "a published output with no row is derived UNPROVEN and recorded with its open owner",
+            "part": "P1",
+            "given": [
+              "a ledger with an existing output row and an outputs index that publishes one additional output and category"
+            ],
+            "when": [
+              "verify-claims.py --intake-missing-outputs runs against that index"
+            ],
+            "then": [
+              "each missing published output gets an UNPROVEN row with reason no probe recorded, remediation #2997 and the index title and category",
+              "existing rows are unchanged and a second run adds no row"
+            ]
+          },
+          {
+            "key": "DPPUB.2",
+            "name": "the design-pack build and precheck record missing outputs before reading the ledger",
+            "part": "P1",
+            "given": [
+              "scripts/ci/build-design-pack.sh and scripts/ci/design-pack.sh --precheck"
+            ],
+            "when": [
+              "the design pack is built on a branch, in CI or in the publisher"
+            ],
+            "then": [
+              "verify-claims.py --intake-missing-outputs runs after fetch or materialise and before build-coverage.py reads docs/evidence/claims.json",
+              "the design-pack self-test stays green"
+            ]
+          },
+          {
+            "key": "DPPUB.3",
+            "name": "the strict check and the whole-ledger prune guard are preserved",
+            "part": "P1",
+            "given": [
+              "a ledger that omits a published output or carries no output rows at all"
+            ],
+            "when": [
+              "verify-claims.py --check or --intake-missing-outputs runs"
+            ],
+            "then": [
+              "--check still refuses the missing output by id",
+              "the intake refuses to refill a ledger with zero output rows, naming --build and exiting nonzero"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touch set is `scripts/verify-claims.py`, `scripts/ci/build-design-pack.sh`, `scripts/ci/design-pack.sh`, `scripts/ci/tests/test_verify_claims.py` and new `scripts/ci/tests/claims_intake.sh`; no `docs/evidence/claims.json` edit and no Rust/migration/seed change; the only overlap is #3471's count-assertion hunk in `test_verify_claims.py`, sequenced as related with no blocked-by.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (derived UNPROVEN rows recorded before ledger consumers read, `--check` still strict); delivery settles the flag name and message wording.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured main-red publish failure (run 51405106198, six closure-review outputs published in bundle `d63966eb6c` with no row) and the recurring manual claims re-record PRs (#3350, #3446).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@47f58fb0ed`; measured 2,215 outputs in bundle `d63966eb6c` against 2,209 ledger output rows; the six missing ids and all five touch files are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; five files, one new CLI mode, one new shell harness; no data or ledger edit.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "three scenarios `@verify=DPPUB.1`\u2026`DPPUB.3`, each with `bash scripts/ci/tests/claims_intake.sh DPPUB.N` running targeted tests in `scripts/ci/tests/test_verify_claims.py`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DPPUB.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/claims_intake.sh DPPUB.1"
+          },
+          {
+            "scenario": "DPPUB.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/claims_intake.sh DPPUB.2"
+          },
+          {
+            "scenario": "DPPUB.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/claims_intake.sh DPPUB.3"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DPPUB.1",
+            "route": "harness"
+          },
+          {
+            "id": "DPPUB.2",
+            "route": "harness"
+          },
+          {
+            "id": "DPPUB.3",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DPPUB.1` has no evidence",
+          "the DoD row for `DPPUB.2` has no evidence",
+          "the DoD row for `DPPUB.3` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3514,
       "title": "ci: gate-affected treats string-constant digits as numeric constants and --self-test deletes the caller's .gate-tmp",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3514",
-      "updatedAt": "2026-12-23T17:31:53Z",
+      "updatedAt": "2026-12-23T18:45:34Z",
       "labels": [
         {
           "name": "unit",
@@ -130,7 +272,7 @@
       "title": "fix: blog_article.article seed matches publish-valid live v6 shape",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3509",
-      "updatedAt": "2026-12-23T17:49:59Z",
+      "updatedAt": "2026-12-23T18:40:47Z",
       "labels": [
         {
           "name": "unit",
@@ -139,6 +281,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         },
         {
           "name": "BLOG-PROGRAMME",
@@ -277,7 +423,7 @@
       "title": "docs: correct remaining stale FR-active documentation for the FR retirement",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3508",
-      "updatedAt": "2026-12-23T17:47:11Z",
+      "updatedAt": "2026-12-23T18:30:13Z",
       "labels": [
         {
           "name": "unit",
@@ -395,43 +541,43 @@
           },
           {
             "criterion": "Small",
-            "evidence": "one docs-only unit, one branch, one PR; no runtime code, schema or dependency change.",
+            "evidence": "one unit, one branch, one PR; docs wording plus the required `SPEC_V2_SHA256` spec-digest re-pin (`dd305344c5`), no runtime behaviour change.",
             "met": true
           },
           {
             "criterion": "Testable",
-            "evidence": "FRDOC.1\u20135 each carry `@verify` and a `Verify:` command naming an existing repository script/test route (`check-s14-cutover-gate.py`, `architecture_sources.sh`, `fr_retirement.rs`, `early-gate.sh`, `no-private-refs.sh`).",
+            "evidence": "FRDOC.1\u20135 each carry `@verify` and a `Verify:` command naming an existing repository script/test route (`check-s14-cutover-gate.py`, `model-artefacts.py --check --project S14`, `fr_retirement.rs`, `early-gate.sh`, `no-private-refs.sh`).",
             "met": true
           }
         ],
         "dod": [
           {
             "scenario": "FRDOC.1",
-            "evidence": "passed at `cfaa7a6115`: `python3 scripts/check-s14-cutover-gate.py --self-test` \u2192 exit 0 (`3 clauses and 5 checks are mapped and bound`); S14 doc assertions hold",
+            "evidence": "passed at `b9ca9a77c3`: `python3 scripts/check-s14-cutover-gate.py --self-test` \u2192 exit 0 (`3 clauses and 5 checks are mapped and bound`); S14 doc assertions hold",
             "evidenced": true,
             "verify": "python3 scripts/check-s14-cutover-gate.py --self-test"
           },
           {
             "scenario": "FRDOC.2",
-            "evidence": "passed at `cfaa7a6115`: `bash scripts/ci/tests/architecture_sources.sh` \u2192 exit 0 (`514 path citations resolve`); `python3 scripts/model-artefacts.py --check --project S14` \u2192 `check S14: ok`",
+            "evidence": "passed at `b9ca9a77c3`: `python3 scripts/model-artefacts.py --check --project S14` \u2192 exit 0 (`check S14: ok`); `bash scripts/ci/tests/architecture_sources.sh` \u2192 exit 0 (`514 path citations resolve`)",
             "evidenced": true,
-            "verify": "bash scripts/ci/tests/architecture_sources.sh"
+            "verify": "python3 scripts/model-artefacts.py --check --project S14"
           },
           {
             "scenario": "FRDOC.3",
-            "evidence": "passed at `cfaa7a6115`: FR-retirement text assertions reproduced \u2192 pass; existing `fr_retirement.rs` test green on main run 51357129952",
+            "evidence": "passed at `b9ca9a77c3`: FR-retirement text assertions reproduced \u2192 pass; existing `fr_retirement.rs` test green on main run 51357129952",
             "evidenced": true,
             "verify": "crates/store/tests/fr_retirement.rs::fr_retirement_is_reflected_in_the_stale_docs"
           },
           {
             "scenario": "FRDOC.4",
-            "evidence": "passed at `cfaa7a6115`: `bash scripts/ci/early-gate.sh` \u2192 exit 0 (`early-gate: OK`); `python3 scripts/verify-claims.py --check` \u2192 exit 0 (3644 observations)",
+            "evidence": "passed at `b9ca9a77c3`: `bash scripts/ci/early-gate.sh` \u2192 exit 0 (`early-gate: OK`); `python3 scripts/verify-claims.py --check` \u2192 exit 0 (3663 observations)",
             "evidenced": true,
             "verify": "bash scripts/ci/early-gate.sh"
           },
           {
             "scenario": "FRDOC.5",
-            "evidence": "passed at `cfaa7a6115`: `bash scripts/ci/no-private-refs.sh` \u2192 exit 0 (24175 files, 121 allowlisted); 43/43 relative links resolve; `git diff --check` exit 0",
+            "evidence": "passed at `b9ca9a77c3`: `bash scripts/ci/no-private-refs.sh` \u2192 exit 0 (24307 files, 125 allowlisted); 43/43 relative links resolve; `git diff --check` exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/no-private-refs.sh"
           }
@@ -443,7 +589,7 @@
           },
           {
             "id": "FRDOC.2",
-            "route": "harness"
+            "route": "script"
           },
           {
             "id": "FRDOC.3",
@@ -469,7 +615,7 @@
       "title": "fix: B-023 source-claim fidelity, citation coverage and capture preservation",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3507",
-      "updatedAt": "2026-12-23T17:51:24Z",
+      "updatedAt": "2026-12-23T17:56:48Z",
       "labels": [
         {
           "name": "unit",
@@ -478,6 +624,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         },
         {
           "name": "BLOG-PROGRAMME",
@@ -742,7 +892,7 @@
       "title": "fix: homepage publish PR body carries the review summary and share-text quotes the article",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3505",
-      "updatedAt": "2026-12-23T16:50:24Z",
+      "updatedAt": "2026-12-23T18:14:13Z",
       "labels": [
         {
           "name": "unit",
@@ -751,6 +901,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         },
         {
           "name": "BLOG-PROGRAMME",
@@ -857,26 +1011,26 @@
         "dod": [
           {
             "scenario": "PUBLISHMETA.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`crates/actions/tests/blog_publish.rs::publish_pr_body_summarises_claim_sources_and_validation` passed in gate-affected at `ff89ff05ea`",
+            "evidenced": true,
             "verify": "crates/actions/tests/blog_publish.rs::publish_pr_body_summarises_claim_sources_and_validation"
           },
           {
             "scenario": "PUBLISHMETA.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`crates/actions/tests/blog_publish.rs::publish_pr_body_lists_authored_paths_without_static_count` passed in gate-affected at `ff89ff05ea`",
+            "evidenced": true,
             "verify": "crates/actions/tests/blog_publish.rs::publish_pr_body_lists_authored_paths_without_static_count"
           },
           {
             "scenario": "PUBLISHMETA.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`crates/blog/tests/render.rs::share_text_paraphrase_is_replaced_by_verbatim_article_sentence` passed in gate-affected at `ff89ff05ea`",
+            "evidenced": true,
             "verify": "crates/blog/tests/render.rs::share_text_paraphrase_is_replaced_by_verbatim_article_sentence"
           },
           {
             "scenario": "PUBLISHMETA.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`crates/blog/tests/render.rs::verbatim_share_text_is_preserved` passed in gate-affected at `ff89ff05ea`",
+            "evidenced": true,
             "verify": "crates/blog/tests/render.rs::verbatim_share_text_is_preserved"
           }
         ],
@@ -900,13 +1054,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `PUBLISHMETA.1` has no evidence",
-          "the DoD row for `PUBLISHMETA.2` has no evidence",
-          "the DoD row for `PUBLISHMETA.3` has no evidence",
-          "the DoD row for `PUBLISHMETA.4` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -1111,9 +1260,9 @@
     {
       "number": 3502,
       "title": "fix(actions): a throttled external action carries the upstream Retry-After",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3502",
-      "updatedAt": "2026-12-23T17:48:05Z",
+      "updatedAt": "2026-12-23T19:05:08Z",
       "labels": [
         {
           "name": "unit",
@@ -1330,7 +1479,7 @@
       "title": "fix(actions): raise the toolkit broker and published tool row timeout cap to 1,500 s",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3501",
-      "updatedAt": "2026-12-23T16:46:50Z",
+      "updatedAt": "2026-12-23T18:09:44Z",
       "labels": [
         {
           "name": "unit",
@@ -1343,6 +1492,10 @@
         {
           "name": "T0",
           "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         }
       ],
       "readiness": {
@@ -1447,7 +1600,7 @@
       "title": "fix(inference-router): a reasoning-only upstream answer is never served as content",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3498",
-      "updatedAt": "2026-12-23T17:36:43Z",
+      "updatedAt": "2026-12-23T17:56:42Z",
       "labels": [
         {
           "name": "bug",
@@ -7245,7 +7398,7 @@
       "title": "ci: bind unbound closed-unit @verify keys \u2014 superseded readiness, turn, seed and gate fixes (#1914 #1917 #1924 #1942 #1954 #2042)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3422",
-      "updatedAt": "2026-12-23T13:50:30Z",
+      "updatedAt": "2026-12-23T18:37:22Z",
       "labels": [
         {
           "name": "unit",
@@ -17704,7 +17857,7 @@
       "title": "ci: the local pre-PR gate provisions its own test services and matches CI's debug profile",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3332",
-      "updatedAt": "2026-12-22T10:04:00Z",
+      "updatedAt": "2026-12-23T18:17:26Z",
       "labels": [
         {
           "name": "unit",
@@ -17721,40 +17874,40 @@
       ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
-        "story": "As a delivery session, I want the local pre-PR gate to start its own test services and compile with CI's debug-off profile, so that I can run the gate from a clean checkout without a manual Postgres setup or a full-disk failure.",
+        "story": "As a delivery session running the local or remote pre-PR gate in a concurrent workspace, I want the gate to provision its own ephemeral Postgres, Redis and RustFS services, compile with CI's debug-off profile, bound and partition heavy nextest runs with a distinct TIMEOUT outcome, re-validate origin/main before stamping, resolve a libass ffmpeg and a working python3 on remote hosts, isolate its teardown to its own processes and queue fairly for a gate slot, so that the full gate completes from a clean checkout without manual service setup, cross-session interference, a silent timeout or a full-disk failure.",
         "scenarios": [
           {
-            "key": "GATELOCAL.1",
+            "key": "GATEFIX.1.1",
             "name": "unset test service URLs are provisioned and torn down",
             "part": "P1",
             "given": [
-              "a local run of gate-affected.sh with TEST_DATABASE_URL and REDIS_URL unset and a service runtime available"
+              "a local run of gate-affected.sh with TEST_DATABASE_URL, REDIS_URL and CONVEYOR_S3_ENDPOINT unset and a service runtime available"
             ],
             "when": [
-              "the affected Rust tests run"
+              "gate_services_start runs before the checks that need the test Postgres"
             ],
             "then": [
-              "the gate starts ephemeral PostgreSQL 19 and Redis on private random ports",
-              "the child tests receive TEST_DATABASE_URL and REDIS_URL pointing at them",
-              "the services are stopped when the gate exits"
+              "it starts PostgreSQL 19, Redis and RustFS S3 on private random loopback ports, none of them 8000",
+              "the child tests receive TEST_DATABASE_URL, REDIS_URL and CONVEYOR_S3_* pointing at those services",
+              "gate_services_stop stops them when the gate exits"
             ]
           },
           {
-            "key": "GATELOCAL.2",
+            "key": "GATEFIX.1.2",
             "name": "caller-supplied service URLs are used unchanged",
             "part": "P1",
             "given": [
-              "TEST_DATABASE_URL and REDIS_URL are already set in the environment"
+              "TEST_DATABASE_URL, REDIS_URL, TEST_REDIS_PRIVATE_URL and CONVEYOR_S3_ENDPOINT are already set"
             ],
             "when": [
-              "gate-affected.sh runs"
+              "gate_services_start runs"
             ],
             "then": [
-              "it uses those URLs unchanged and starts no Postgres or Redis"
+              "the gate uses those URLs unchanged and starts no Postgres, Redis or RustFS"
             ]
           },
           {
-            "key": "GATELOCAL.3",
+            "key": "GATEFIX.1.3",
             "name": "no service runtime is named before any test compile",
             "part": "P1",
             "given": [
@@ -17764,111 +17917,929 @@
               "the affected checks need the test database"
             ],
             "then": [
-              "the gate refuses with an explicit message naming the missing runtime and the variable to set",
+              "the gate refuses with an explicit message naming the missing runtime and TEST_DATABASE_URL",
               "it does not start a compile"
             ]
           },
           {
-            "key": "GATELOCAL.4",
-            "name": "the local gate exports debug-off unless the caller overrides it",
+            "key": "GATEFIX.1.4",
+            "name": "checks 2 and 2b reach the tests and S3 wire tests receive CONVEYOR_S3_*",
+            "part": "P1",
+            "given": [
+              "the gate provisioned its own Postgres, Redis and RustFS services"
+            ],
+            "when": [
+              "the affected checks 2 and 2b run"
+            ],
+            "then": [
+              "they no longer refuse for a missing TEST_DATABASE_URL",
+              "s3_wire tests receive CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY, CONVEYOR_S3_SECRET_KEY and CONVEYOR_S3_BUCKET",
+              "an unavailable RustFS is non-fatal and the gate continues without CONVEYOR_S3_*"
+            ]
+          },
+          {
+            "key": "GATEFIX.2.1",
+            "name": "heavy nextest binaries are partitioned into bounded parallel shards",
             "part": "P2",
+            "given": [
+              "check 2b runs the affected Rust packages with a local nextest binary"
+            ],
+            "when": [
+              "gate-nextest-split.sh partitions the selection into the configured shards and jobs"
+            ],
+            "then": [
+              "every selected test runs in one shard and the run exits 0 when all pass"
+            ]
+          },
+          {
+            "key": "GATEFIX.2.2",
+            "name": "a per-attempt timeout is reported as TIMEOUT, not a test failure",
+            "part": "P2",
+            "given": [
+              "a nextest attempt exceeds the configured per-attempt timeout"
+            ],
+            "when": [
+              "gate-nextest-split.sh terminates the attempt"
+            ],
+            "then": [
+              "it exits 124 and reports TIMEOUT (not a test verdict) with the timeout value",
+              "gate-affected.sh does not classify the outcome as a test failure"
+            ]
+          },
+          {
+            "key": "GATEFIX.2.3",
+            "name": "a real test failure stays a test failure",
+            "part": "P2",
+            "given": [
+              "a nextest attempt exits non-zero without hitting the timeout"
+            ],
+            "when": [
+              "gate-nextest-split.sh reports the attempt result"
+            ],
+            "then": [
+              "it exits 1 and prints the failing test output without a TIMEOUT line"
+            ]
+          },
+          {
+            "key": "GATEFIX.3.1",
+            "name": "origin/main advancing to a conflicting tip refuses the stamp",
+            "part": "P3",
+            "given": [
+              "origin/main advances while the gate checks run and its new tip conflicts with HEAD"
+            ],
+            "when": [
+              "gate-affected.sh reaches its end-of-gate check 1a"
+            ],
+            "then": [
+              "it refuses check 1a (end), names the conflicted paths and writes no gate stamp"
+            ]
+          },
+          {
+            "key": "GATEFIX.3.2",
+            "name": "origin/main advancing to a merge-clean tip still stamps",
+            "part": "P3",
+            "given": [
+              "origin/main advances while the gate checks run and its new tip merges cleanly with HEAD"
+            ],
+            "when": [
+              "gate-affected.sh reaches its end-of-gate check 1a"
+            ],
+            "then": [
+              "it prints that origin/main is still merge-clean and writes the gate stamp"
+            ]
+          },
+          {
+            "key": "GATEFIX.4.1",
+            "name": "an ffmpeg with libass subtitles and drawtext wins PATH lookup",
+            "part": "P4",
+            "given": [
+              "a gate host has /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg and /opt/homebrew/bin/ffmpeg"
+            ],
+            "when": [
+              "gate_init_env builds PATH"
+            ],
+            "then": [
+              "/opt/homebrew/opt/ffmpeg-full/bin precedes /opt/homebrew/bin and ffmpeg resolves to the ffmpeg-full binary",
+              "without an executable ffmpeg-full binary the homebrew ffmpeg is kept"
+            ]
+          },
+          {
+            "key": "GATEFIX.4.2",
+            "name": "the python3 probe skips broken interpreters",
+            "part": "P4",
+            "given": [
+              "/opt/homebrew/bin/python3 is a dangling symlink or exits non-zero"
+            ],
+            "when": [
+              "gate_init_env resolves PYTHON3"
+            ],
+            "then": [
+              "the first working interpreter is exported as PYTHON3, falling back to python3 on PATH",
+              "PYTHON3 stays unset when no candidate works"
+            ]
+          },
+          {
+            "key": "GATEFIX.4.3",
+            "name": "a remote gate provisions RustFS S3 for the S3 wire tests",
+            "part": "P4",
+            "given": [
+              "a remote gate host with Docker and no CONVEYOR_S3_ENDPOINT"
+            ],
+            "when": [
+              "gate-remote-runner.sh starts the gate"
+            ],
+            "then": [
+              "it starts RustFS at http://[redacted-ip]:9000, creates bucket conveyor-documents and exports CONVEYOR_S3_*",
+              "a failure to start RustFS prints a message and the gate continues without S3"
+            ]
+          },
+          {
+            "key": "GATEFIX.5.1",
+            "name": "foreign checkers and browsers of the same class are never listed or killed",
+            "part": "P5",
+            "given": [
+              "this run owns a setsid checker survivor and browser survivor and another session runs a checker and browser of the same classes under a different root"
+            ],
+            "when": [
+              "design-pack-teardown.sh lists and sweeps"
+            ],
+            "then": [
+              "only this run's survivors are listed and killed",
+              "the foreign checker and browser decoys stay alive"
+            ]
+          },
+          {
+            "key": "GATEFIX.5.2",
+            "name": "a sweep with nothing owned to kill exits 0",
+            "part": "P5",
+            "given": [
+              "no checker or browser owned by this run is alive while foreign decoys of the same classes are running"
+            ],
+            "when": [
+              "design-pack-teardown.sh runs a forced sweep"
+            ],
+            "then": [
+              "it exits 0, reports no surviving owned process, and leaves the foreign decoys alive"
+            ]
+          },
+          {
+            "key": "GATEFIX.6.1",
+            "name": "a broken homebrew python3 symlink does not fail the ledger test",
+            "part": "P6",
+            "given": [
+              "/opt/homebrew/bin/python3 on PATH is a broken symlink while /usr/bin/python3 works and is Python 3.11 or newer"
+            ],
+            "when": [
+              "gap_ledger_group_test.sh runs"
+            ],
+            "then": [
+              "it selects the first working Python 3.11+ interpreter instead of the broken symlink",
+              "all gap ledger checks run with that interpreter and pass"
+            ]
+          },
+          {
+            "key": "GATEFIX.7.1",
+            "name": "a preflight timeout is reported as TIMEOUT, not a verdict",
+            "part": "P7",
+            "given": [
+              "the affected preflight tests exceed PREFLIGHT_TEST_TIMEOUT_SECONDS and are terminated with rc 124 or 137"
+            ],
+            "when": [
+              "preflight-affected-tests.sh finishes"
+            ],
+            "then": [
+              "it prints TIMEOUT (not a test verdict) with the timeout value and exits with rc 124 or 137",
+              "a normal non-zero test exit stays a plain non-zero exit with no TIMEOUT line"
+            ]
+          },
+          {
+            "key": "GATEFIX.7.2",
+            "name": "ffmpeg is installed for media-affected packages when missing",
+            "part": "P7",
+            "given": [
+              "a media-affected package is selected and ffmpeg is absent"
+            ],
+            "when": [
+              "ensure_media_tools runs"
+            ],
+            "then": [
+              "it installs ffmpeg with apt-get and only warns when apt-get is unavailable or the install fails",
+              "non-media packages install nothing"
+            ]
+          },
+          {
+            "key": "GATEFIX.7.3",
+            "name": "local gate and preflight builds default to CI's debug-off profile",
+            "part": "P7",
             "given": [
               "a clean environment with neither CARGO_PROFILE_DEV_DEBUG nor CARGO_PROFILE_TEST_DEBUG set"
             ],
             "when": [
-              "gate-affected.sh or gate.sh selects its build route"
+              "preflight-affected-tests.sh, gate-affected.sh or gate.sh selects its build route"
             ],
             "then": [
               "both variables default to 0 and are exported to the compile",
-              "a caller-supplied non-zero value is preserved rather than overwritten"
+              "a caller-supplied non-zero value is preserved"
+            ]
+          },
+          {
+            "key": "GATEFIX.8.1",
+            "name": "concurrent gates acquire the slot in ticket FIFO order with mutual exclusion",
+            "part": "P8",
+            "given": [
+              "three staggered gate-queue.sh acquires on the same queue directory"
+            ],
+            "when": [
+              "they run concurrently"
+            ],
+            "then": [
+              "only one holder holds the slot at a time and acquisition order equals the ticket order"
+            ]
+          },
+          {
+            "key": "GATEFIX.8.2",
+            "name": "a waiter that exceeds its wait exits 75 GATE BUSY without disturbing the holder",
+            "part": "P8",
+            "given": [
+              "a holder already owns the slot and a waiter acquires with wait-seconds 1"
+            ],
+            "when": [
+              "the wait timeout expires"
+            ],
+            "then": [
+              "the waiter exits 75 with the GATE BUSY line, removes its own ticket and leaves the holder intact"
+            ]
+          },
+          {
+            "key": "GATEFIX.8.3",
+            "name": "a dead holder's stale lock is reclaimed and release is idempotent",
+            "part": "P8",
+            "given": [
+              "the holder pid names a dead process and a fresh gate acquires the slot"
+            ],
+            "when": [
+              "the stale holder is reaped"
+            ],
+            "then": [
+              "the fresh acquire succeeds, the dead holder's ticket is removed and releasing twice is a no-op"
+            ]
+          },
+          {
+            "key": "GATEFIX.9.1",
+            "name": "path-gated mode skips unchanged fixtures and fails a broken changed shell",
+            "part": "P9",
+            "given": [
+              "a fixture repository with a committed base and a broken changed shell script on the branch"
+            ],
+            "when": [
+              "early-gate.sh runs without EARLY_GATE_ALL"
+            ],
+            "then": [
+              "the changed shell syntax check fails naming the broken file",
+              "unchanged fixture checks print skipped paths unchanged instead of running",
+              "no unchanged fixture check fails"
+            ]
+          },
+          {
+            "key": "GATEFIX.9.2",
+            "name": "EARLY_GATE_FILES passes an explicit changed-file list",
+            "part": "P9",
+            "given": [
+              "a repository with an explicit changed-file list naming a broken Python file"
+            ],
+            "when": [
+              "early-gate.sh runs with EARLY_GATE_FILES set"
+            ],
+            "then": [
+              "the Python syntax check fails naming that file while unchanged shell and fixture checks are skipped",
+              "naming a changed fixture file runs that fixture check while the other fixtures are skipped"
+            ]
+          },
+          {
+            "key": "GATEFIX.9.3",
+            "name": "parallel checks print in a fixed order",
+            "part": "P9",
+            "given": [
+              "fixtures with different sleep times and EARLY_GATE_ALL=1 and EARLY_GATE_JOBS=4"
+            ],
+            "when": [
+              "early-gate.sh runs twice"
+            ],
+            "then": [
+              "both runs produce identical output",
+              "shell syntax, python syntax, workflow lint and the fixture checks appear in a fixed deterministic order"
+            ]
+          },
+          {
+            "key": "GATEFIX.10.1",
+            "name": "matching tree and config reuse the pre-commit gate at push",
+            "part": "P10",
+            "given": [
+              "pre-commit wrote a stamp for a staged Rust-touching tree and the commit tree equals that staged tree"
+            ],
+            "when": [
+              "the pre-push hook asks whether reuse is allowed"
+            ],
+            "then": [
+              "reuse is allowed for the identical tree and config hash and names HEAD's tree"
+            ]
+          },
+          {
+            "key": "GATEFIX.10.2",
+            "name": "a changed tree or config re-runs the gate",
+            "part": "P10",
+            "given": [
+              "a stamp written for an earlier tree"
+            ],
+            "when": [
+              "a new commit, an amend or a changed Rust-gate config hash changes the tree or config"
+            ],
+            "then": [
+              "pre-push refuses reuse and the full gate runs",
+              "missing, malformed, remote-mode or partially staged cases also refuse reuse"
+            ]
+          },
+          {
+            "key": "GATEFIX.11.1",
+            "name": "parallel output is byte-identical and failure order is deterministic",
+            "part": "P11",
+            "given": [
+              "a fixture with slow and fast document renders and failing and unresolved-link sources"
+            ],
+            "when": [
+              "build-docs.py runs with BUILD_DOCS_JOBS=4 and again with BUILD_DOCS_JOBS=1"
+            ],
+            "then": [
+              "the generated docs tree is byte-identical to the serial render",
+              "a pandoc failure is reported for the first failing source in source order",
+              "unresolved-link errors match serial order with the first and last links ordered"
+            ]
+          },
+          {
+            "key": "GATEFIX.12.1",
+            "name": "preflight.yml is lint/compile only",
+            "part": "P12",
+            "given": [
+              "the preflight workflow"
+            ],
+            "when": [
+              "ci_waste_guards.sh inspects its active steps"
+            ],
+            "then": [
+              "the pinned rust-preflight SHA, cache key and 75-minute budget are kept",
+              "test_after_lint true, test_command, needs_redis and postgres_image are absent"
+            ]
+          },
+          {
+            "key": "GATEFIX.12.2",
+            "name": "runner-disk reclaim skips and runs paths in parallel",
+            "part": "P12",
+            "given": [
+              "the reclaim steps of checks-build, checks-shard and checks-doc"
+            ],
+            "when": [
+              "ci_waste_guards.sh inspects them"
+            ],
+            "then": [
+              "each skips when free space is high or paths are absent, removes paths and prunes docker images in parallel, and keeps before/after df output",
+              "no reclaim walks the tree with du or deletes the cargo cache",
+              "checks-shard keeps the preinstalled Chrome while checks-doc keeps its /opt/google cleanup"
+            ]
+          },
+          {
+            "key": "GATEFIX.12.3",
+            "name": "superseded pull_request runs are skipped by freshness and concurrency",
+            "part": "P12",
+            "given": [
+              "walk.yml, proof.yml and head-freshness.sh"
+            ],
+            "when": [
+              "ci_waste_guards.sh inspects the workflows and exercises head-freshness with a fake gh"
+            ],
+            "then": [
+              "walk keeps its concurrency group and main/merge_group no-cancel guard and short-circuits a superseded run",
+              "proof restricts cancellation to pull_request, keeps the push-main no-cancel guard and requires its freshness job",
+              "head-freshness reports fresh for the current head, superseded for a moved head and fails open on API or missing-input errors"
+            ]
+          },
+          {
+            "key": "GATEFIX.12.4",
+            "name": "walk and proof filters, registry throttle and exemption, and nextest slow-timeout",
+            "part": "P12",
+            "given": [
+              "walk.yml, proof.yml, issue-registry.yml, the closure harnesses and the nextest config"
+            ],
+            "when": [
+              "ci_waste_guards.sh inspects them and exercises registry-pr-exempt.sh"
+            ],
+            "then": [
+              "walk narrows crates/actions to src while keeping manifest and Dockerfile triggers, and proof keeps its required Cargo triggers and one pinned rust-cache",
+              "issue-registry drops label churn, wires the 1800 s throttle with pull-requests read and does not cancel mid-run",
+              "only automation/issue-registry-* is exempt and the four closure checks call the exemption helper",
+              "the nextest ci profile carries period 300s terminate-after 2 while shards use the count:N/8 partition and ci profile"
+            ]
+          },
+          {
+            "key": "GATEFIX.13.1",
+            "name": "design pack built once, nextest downloaded once and proof rust-cache present",
+            "part": "P13",
+            "given": [
+              "ci-public.yml and proof.yml"
+            ],
+            "when": [
+              "ci_public_efficiency_wiring.sh inspects the jobs"
+            ],
+            "then": [
+              "design-pack-build builds the pack once in pin mode and uploads the design-pack artifact, and design-data and design-surfaces download it with DESIGN_PACK_PREBUILT=1 and no pandoc install or pin environment",
+              "checks-build downloads the pinned nextest tarball once and uploads nextest-bin, and checks-shard downloads that artifact and keeps checksum verification without downloading upstream",
+              "proof.yml places the pinned rust-cache before its first cargo step"
+            ]
+          },
+          {
+            "key": "GATEFIX.14.1",
+            "name": "a scripts/ci harness change selects no Rust packages",
+            "part": "P14",
+            "given": [
+              "a diff that changes only scripts/ci/tests/foo.sh"
+            ],
+            "when": [
+              "affected.sh runs in default and fail-closed selection modes"
+            ],
+            "then": [
+              "the default output is empty and the fail-closed plan is affected with zero packages"
+            ]
+          },
+          {
+            "key": "GATEFIX.14.2",
+            "name": "a mixed crate and harness diff closes over the crate-only packages",
+            "part": "P14",
+            "given": [
+              "a diff changing crates/walk-game/src/shell/map.rs and scripts/ci/tests/bevy_game_map_guide.sh"
+            ],
+            "when": [
+              "affected.sh runs in default and fail-closed selection modes"
+            ],
+            "then": [
+              "the mixed closure equals the closure of the crate-only diff in both modes"
+            ]
+          },
+          {
+            "key": "GATEFIX.14.3",
+            "name": "check 1c is skipped for tests-only paths in a served-spec crate",
+            "part": "P14",
+            "given": [
+              "a branch changing only tests files under served-spec crates"
+            ],
+            "when": [
+              "gate-affected.sh runs check 1c"
+            ],
+            "then": [
+              "check 1c prints the named skip line and the served-spec lock writer never runs",
+              "the gate passes"
+            ]
+          },
+          {
+            "key": "GATEFIX.15.1",
+            "name": "data parts run concurrently with deterministic output and a shared-writer barrier",
+            "part": "P15",
+            "given": [
+              "synthetic DATA commands split across three parts with a shared writer and reader"
+            ],
+            "when": [
+              "run_data_parallel runs the three parts concurrently"
+            ],
+            "then": [
+              "all three parts start before any part finishes",
+              "executed output is replayed in DATA order",
+              "the shared writer and reader run in a serial barrier after the workers with the writer first"
+            ]
+          },
+          {
+            "key": "GATEFIX.16.1",
+            "name": "E2E_GREP selects the GEMBA-TOUCH and building-map shell specs",
+            "part": "P16",
+            "given": [
+              "ci-public.yml's walk-game-touch job E2E_GREP pattern"
+            ],
+            "when": [
+              "walk_game_touch_grep.sh compiles it as a Playwright RegExp and matches the spec titles"
+            ],
+            "then": [
+              "it matches GEMBA-TOUCH.1, GEMBA-TOUCH.2, GEMBA-TOUCH.3 and the two building-map shell titles",
+              "it does not match the nonadjacent floor-selector title"
             ]
           }
         ],
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "no `blocked-by`; edits `scripts/ci/gate-affected.sh`, `scripts/ci/gate.sh` (shared service helper if extracted) and adds `scripts/ci/tests/gate_local_parity.sh`; no workflow, action or tenant file changes.",
+            "evidence": "edits `scripts/ci/gate-affected.sh`, `scripts/ci/gate.sh`, `scripts/ci/gate-remote*.sh`, `scripts/ci/preflight-affected-tests.sh`, `scripts/ci/design-pack-teardown.sh`, `scripts/ci/early-gate.sh`, `scripts/ci/affected.py`, `scripts/ci/affected.sh`, `scripts/ci/design-pack.sh`, `.githooks/pre-commit`, `.githooks/pre-push`, `docs/design/scripts/build-docs.py`, `.github/workflows/preflight.yml`, `.github/workflows/ci-public.yml`, `.github/workflows/walk.yml`, `.github/workflows/proof.yml`, `.github/workflows/issue-registry.yml`, `.config/nextest.toml`, `scripts/ci/tests/design_pack_teardown.sh`, `scripts/ci/tests/gap_ledger_group_test.sh`, `scripts/ci/tests/gate_affected_scope.sh`, `scripts/ci/tests/affected.sh`, `scripts/ci/tests/early_gate.sh`, `scripts/ci/tests/design_pack.sh`, the closure harnesses and adds `scripts/ci/gate-services.sh`, `scripts/ci/gate-nextest-split.sh`, `scripts/ci/gate-queue.sh`, `scripts/ci/head-freshness.sh`, `scripts/ci/registry-pr-exempt.sh`, `.githooks/rust-gate-stamp.sh` and the remaining new harnesses; no tenant or action file changes.",
             "met": true
           },
           {
             "criterion": "Negotiable",
-            "evidence": "the outcome is fixed (self-provisioned services; explicit caller env wins; debug-off default); whether the service startup is extracted into a shared helper or called from `gate.sh` is settled at delivery.",
+            "evidence": "the outcome is fixed for the sixteen parts (self-provisioned services, CI debug-off profile, bounded nextest shards, end-of-gate 1a re-check, remote env + RustFS, teardown ownership isolation, python3 resolution, TIMEOUT reporting, FIFO queue, early-gate path gating/parallel, hook stamp reuse, parallel build-docs, CI waste cuts, CI efficiency wiring, affected/1c scope, local design-pack data parallel and walk-game shell grep); whether helpers are sourced or invoked, and the exact port allocation, were settled at delivery.",
             "met": true
           },
           {
             "criterion": "Valuable",
-            "evidence": "removes the concrete local-gate refusals and target-disk growth measured in sessions on 2026-12-21/22; no open unit tracks either gap.",
+            "evidence": "removes the measured local-gate refusals, disk growth, cross-session teardown/queue collisions, silent timeout, remote-host failures and CI waste (redundant preflight tests, reclaim walks, superseded runs, 50-minute test-only walk suites, registry label churn, 3,873 s nextest outlier, duplicated design-pack builds and nextest downloads, serial docs and design-pack data, over-broad affected selection and stale served-spec locks).",
             "met": true
           },
           {
             "criterion": "Estimable",
-            "evidence": "baseline `main@ed29d98bfa`; files named: `scripts/ci/gate-affected.sh`, `scripts/ci/gate.sh`, new `scripts/ci/tests/gate_local_parity.sh`; startup logic already exists in `gate.sh`.",
+            "evidence": "baseline `main@0fdb51c32f`; every touched file is named above, the startup/teardown logic already exists in `scripts/ci/gate.sh:176-246`, each harness is offline and runnable in seconds to a minute, and every scenario has one Verify command.",
             "met": true
           },
           {
             "criterion": "Small",
-            "evidence": "one issue, one branch, one PR: one local gate service/provider path and one profile default.",
+            "evidence": "one issue, one branch `issue/3332-local-gate-scripts`, one PR; one coherent local/remote gate and CI tooling change in sixteen parts.",
             "met": true
           },
           {
             "criterion": "Testable",
-            "evidence": "`GATELOCAL.1`\u2013`GATELOCAL.4` each carry `@verify` and a `bash scripts/ci/tests/gate_local_parity.sh <id>` Verify command.",
+            "evidence": "37 scenarios `GATEFIX.1.1`\u2013`GATEFIX.16.1` each carry a unique `@verify` id and a `bash scripts/ci/tests/<harness>.sh GATEFIX.<part>.<n>` Verify command across `gate_services.sh`, `gate_nextest_split.sh`, `gate_1a_end.sh`, `gate_remote_env.sh`, `design_pack_teardown.sh`, `gap_ledger_group_test.sh`, `preflight_timeout_shape.sh`, `gate_queue.sh`, `early_gate.sh`, `rust_gate_stamp.sh`, `build_docs_preserve.sh`, `ci_waste_guards.sh`, `ci_public_efficiency_wiring.sh`, `affected.sh`, `gate_affected_scope.sh`, `design_pack.sh` and `walk_game_touch_grep.sh`.",
             "met": true
           }
         ],
         "dod": [
           {
-            "scenario": "GATELOCAL.1",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.1"
+            "scenario": "GATEFIX.1.1",
+            "evidence": "`bash scripts/ci/tests/gate_services.sh GATEFIX.1.1` \u2014 PASS (gate_services PASS 8s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_services.sh GATEFIX.1.1"
           },
           {
-            "scenario": "GATELOCAL.2",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.2"
+            "scenario": "GATEFIX.1.2",
+            "evidence": "`bash scripts/ci/tests/gate_services.sh GATEFIX.1.2` \u2014 PASS (gate_services PASS 8s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_services.sh GATEFIX.1.2"
           },
           {
-            "scenario": "GATELOCAL.3",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.3"
+            "scenario": "GATEFIX.1.3",
+            "evidence": "`bash scripts/ci/tests/gate_services.sh GATEFIX.1.3` \u2014 PASS (gate_services PASS 8s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_services.sh GATEFIX.1.3"
           },
           {
-            "scenario": "GATELOCAL.4",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "bash scripts/ci/tests/gate_local_parity.sh GATELOCAL.4"
+            "scenario": "GATEFIX.1.4",
+            "evidence": "`bash scripts/ci/tests/gate_services.sh GATEFIX.1.4` \u2014 PASS (gate_services PASS 8s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_services.sh GATEFIX.1.4"
+          },
+          {
+            "scenario": "GATEFIX.2.1",
+            "evidence": "`bash scripts/ci/tests/gate_nextest_split.sh GATEFIX.2.1` \u2014 PASS (gate_nextest_split PASS 7s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_nextest_split.sh GATEFIX.2.1"
+          },
+          {
+            "scenario": "GATEFIX.2.2",
+            "evidence": "`bash scripts/ci/tests/gate_nextest_split.sh GATEFIX.2.2` \u2014 PASS (gate_nextest_split PASS 7s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_nextest_split.sh GATEFIX.2.2"
+          },
+          {
+            "scenario": "GATEFIX.2.3",
+            "evidence": "`bash scripts/ci/tests/gate_nextest_split.sh GATEFIX.2.3` \u2014 PASS (gate_nextest_split PASS 7s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_nextest_split.sh GATEFIX.2.3"
+          },
+          {
+            "scenario": "GATEFIX.3.1",
+            "evidence": "`bash scripts/ci/tests/gate_affected_scope.sh GATEFIX.3.1` \u2014 PASS (gate_1a_end PASS 3s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_affected_scope.sh GATEFIX.3.1"
+          },
+          {
+            "scenario": "GATEFIX.3.2",
+            "evidence": "`bash scripts/ci/tests/gate_affected_scope.sh GATEFIX.3.2` \u2014 PASS (gate_1a_end PASS 3s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_affected_scope.sh GATEFIX.3.2"
+          },
+          {
+            "scenario": "GATEFIX.4.1",
+            "evidence": "`bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.1` \u2014 PASS (gate_remote_env PASS 2s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.1"
+          },
+          {
+            "scenario": "GATEFIX.4.2",
+            "evidence": "`bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.2` \u2014 PASS (gate_remote_env PASS 2s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.2"
+          },
+          {
+            "scenario": "GATEFIX.4.3",
+            "evidence": "`bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.3` \u2014 PASS (gate_remote_env PASS 2s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_remote_env.sh GATEFIX.4.3"
+          },
+          {
+            "scenario": "GATEFIX.5.1",
+            "evidence": "`bash scripts/ci/tests/design_pack_teardown.sh GATEFIX.5.1` \u2014 PASS (30/30, 5-7s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/design_pack_teardown.sh GATEFIX.5.1"
+          },
+          {
+            "scenario": "GATEFIX.5.2",
+            "evidence": "`bash scripts/ci/tests/design_pack_teardown.sh GATEFIX.5.2` \u2014 PASS (30/30, 5-7s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/design_pack_teardown.sh GATEFIX.5.2"
+          },
+          {
+            "scenario": "GATEFIX.6.1",
+            "evidence": "`bash scripts/ci/tests/gap_ledger_group_test.sh GATEFIX.6.1` \u2014 PASS (6/6, 1m12s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gap_ledger_group_test.sh GATEFIX.6.1"
+          },
+          {
+            "scenario": "GATEFIX.7.1",
+            "evidence": "`bash scripts/ci/tests/preflight_timeout_shape.sh GATEFIX.7.1` \u2014 PASS (24/24 last count, 14/14 earlier at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/preflight_timeout_shape.sh GATEFIX.7.1"
+          },
+          {
+            "scenario": "GATEFIX.7.2",
+            "evidence": "`bash scripts/ci/tests/preflight_timeout_shape.sh GATEFIX.7.2` \u2014 PASS (24/24 last count, 14/14 earlier at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/preflight_timeout_shape.sh GATEFIX.7.2"
+          },
+          {
+            "scenario": "GATEFIX.7.3",
+            "evidence": "`bash scripts/ci/tests/preflight_timeout_shape.sh GATEFIX.7.3` \u2014 PASS (24/24 last count, 14/14 earlier at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/preflight_timeout_shape.sh GATEFIX.7.3"
+          },
+          {
+            "scenario": "GATEFIX.8.1",
+            "evidence": "`bash scripts/ci/tests/gate_queue.sh GATEFIX.8.1` \u2014 PASS (gate_queue PASS 7s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_queue.sh GATEFIX.8.1"
+          },
+          {
+            "scenario": "GATEFIX.8.2",
+            "evidence": "`bash scripts/ci/tests/gate_queue.sh GATEFIX.8.2` \u2014 PASS (gate_queue PASS 7s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_queue.sh GATEFIX.8.2"
+          },
+          {
+            "scenario": "GATEFIX.8.3",
+            "evidence": "`bash scripts/ci/tests/gate_queue.sh GATEFIX.8.3` \u2014 PASS (gate_queue PASS 7s at ca40849b25; head ea10ea35bc)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_queue.sh GATEFIX.8.3"
+          },
+          {
+            "scenario": "GATEFIX.9.1",
+            "evidence": "`bash scripts/ci/tests/early_gate.sh GATEFIX.9.1` \u2014 PASS (GATEFIX.9.1 ok, exit 0, 42s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/early_gate.sh GATEFIX.9.1"
+          },
+          {
+            "scenario": "GATEFIX.9.2",
+            "evidence": "`bash scripts/ci/tests/early_gate.sh GATEFIX.9.2` \u2014 PASS (GATEFIX.9.2 ok, exit 0, 42s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/early_gate.sh GATEFIX.9.2"
+          },
+          {
+            "scenario": "GATEFIX.9.3",
+            "evidence": "`bash scripts/ci/tests/early_gate.sh GATEFIX.9.3` \u2014 PASS (GATEFIX.9.3 ok, exit 0, 42s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/early_gate.sh GATEFIX.9.3"
+          },
+          {
+            "scenario": "GATEFIX.10.1",
+            "evidence": "`bash scripts/ci/tests/rust_gate_stamp.sh GATEFIX.10.1` \u2014 PASS (40 passed, 0 failed, 7s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/rust_gate_stamp.sh GATEFIX.10.1"
+          },
+          {
+            "scenario": "GATEFIX.10.2",
+            "evidence": "`bash scripts/ci/tests/rust_gate_stamp.sh GATEFIX.10.2` \u2014 PASS (40 passed, 0 failed, 7s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/rust_gate_stamp.sh GATEFIX.10.2"
+          },
+          {
+            "scenario": "GATEFIX.11.1",
+            "evidence": "`bash scripts/ci/tests/build_docs_preserve.sh GATEFIX.11.1` \u2014 PASS (5/5 sections, exit 0, 6s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/build_docs_preserve.sh GATEFIX.11.1"
+          },
+          {
+            "scenario": "GATEFIX.12.1",
+            "evidence": "`bash scripts/ci/tests/ci_waste_guards.sh GATEFIX.12.1` \u2014 PASS (GATEFIX.12.1 ok, exit 0, <1s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_waste_guards.sh GATEFIX.12.1"
+          },
+          {
+            "scenario": "GATEFIX.12.2",
+            "evidence": "`bash scripts/ci/tests/ci_waste_guards.sh GATEFIX.12.2` \u2014 PASS (GATEFIX.12.2 ok, exit 0, <1s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_waste_guards.sh GATEFIX.12.2"
+          },
+          {
+            "scenario": "GATEFIX.12.3",
+            "evidence": "`bash scripts/ci/tests/ci_waste_guards.sh GATEFIX.12.3` \u2014 PASS (GATEFIX.12.3 ok, exit 0, <1s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_waste_guards.sh GATEFIX.12.3"
+          },
+          {
+            "scenario": "GATEFIX.12.4",
+            "evidence": "`bash scripts/ci/tests/ci_waste_guards.sh GATEFIX.12.4` \u2014 PASS (GATEFIX.12.4 ok, exit 0, <1s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_waste_guards.sh GATEFIX.12.4"
+          },
+          {
+            "scenario": "GATEFIX.13.1",
+            "evidence": "`bash scripts/ci/tests/ci_public_efficiency_wiring.sh GATEFIX.13.1` \u2014 PASS (GATEFIX.13.1 ok, exit 0, 0.06s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_public_efficiency_wiring.sh GATEFIX.13.1"
+          },
+          {
+            "scenario": "GATEFIX.14.1",
+            "evidence": "`bash scripts/ci/tests/affected.sh GATEFIX.14.1` \u2014 PASS (GATEFIX.14.1 ok, exit 0, 10s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/affected.sh GATEFIX.14.1"
+          },
+          {
+            "scenario": "GATEFIX.14.2",
+            "evidence": "`bash scripts/ci/tests/affected.sh GATEFIX.14.2` \u2014 PASS (GATEFIX.14.2 ok, exit 0, 10s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/affected.sh GATEFIX.14.2"
+          },
+          {
+            "scenario": "GATEFIX.14.3",
+            "evidence": "`bash scripts/ci/tests/gate_affected_scope.sh GATEFIX.14.3` \u2014 PASS (GATEFIX.14.3 ok, exit 0, 35s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_affected_scope.sh GATEFIX.14.3"
+          },
+          {
+            "scenario": "GATEFIX.15.1",
+            "evidence": "`bash scripts/ci/tests/design_pack.sh GATEFIX.15.1` \u2014 PASS (53 passed, 0 failed, 38s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/design_pack.sh GATEFIX.15.1"
+          },
+          {
+            "scenario": "GATEFIX.16.1",
+            "evidence": "`bash scripts/ci/tests/walk_game_touch_grep.sh GATEFIX.16.1` \u2014 PASS (GATEFIX.16.1 ok, exit 0, 0.06s at ea10ea35bc worktree)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/walk_game_touch_grep.sh GATEFIX.16.1"
           }
         ],
         "routes": [
           {
-            "id": "GATELOCAL.1",
+            "id": "GATEFIX.1.1",
             "route": "harness"
           },
           {
-            "id": "GATELOCAL.2",
+            "id": "GATEFIX.1.2",
             "route": "harness"
           },
           {
-            "id": "GATELOCAL.3",
+            "id": "GATEFIX.1.3",
             "route": "harness"
           },
           {
-            "id": "GATELOCAL.4",
+            "id": "GATEFIX.1.4",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.2.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.2.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.2.3",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.3.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.3.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.4.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.4.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.4.3",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.5.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.5.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.6.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.7.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.7.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.7.3",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.8.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.8.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.8.3",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.9.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.9.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.9.3",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.10.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.10.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.11.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.12.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.12.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.12.3",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.12.4",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.13.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.14.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.14.2",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.14.3",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.15.1",
+            "route": "harness"
+          },
+          {
+            "id": "GATEFIX.16.1",
             "route": "harness"
           }
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `GATELOCAL.1` has no evidence",
-          "the DoD row for `GATELOCAL.2` has no evidence",
-          "the DoD row for `GATELOCAL.3` has no evidence",
-          "the DoD row for `GATELOCAL.4` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
