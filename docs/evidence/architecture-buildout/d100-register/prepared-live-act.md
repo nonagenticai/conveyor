@@ -60,7 +60,7 @@ Read `decisions.list` back and assert:
 - `adr-0042` exists, kind `adr`, status `approved`, version 3, title
   `C1-D1: improvement baseline decision record`, `meta.content_sha256`
   `77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811`;
-- the register has 120 rows (118 baseline + spec-d100 + adr-0042); every pre-existing row keeps
+- the register has 121 rows (118 baseline + adr-0041 + adr-0042 + spec-d100); every pre-existing row keeps
   its id and `meta.content_sha256`.
 
 ## 3. Idempotent re-run — LIVE-PENDING
@@ -92,15 +92,20 @@ python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr
 # expected: no adr_missing_row, no adr_content_mismatch
 # direct presence check over docs/design/data/artefacts.json governed_assets:
 #   spec-d100 present, approved, meta.content_sha256 880035c3...;
-#   adr-0042 present, approved, meta.content_sha256 77cc60d0...; adr rows 118 -> 120
+#   adr-0042 present, approved, meta.content_sha256 77cc60d0...; adr rows 118 -> 119 -> 121
 bash scripts/ci/tests/seed_adr_register.sh docs/design/data
 # expected: 111 seed rows, no missing/mismatch
 ```
 
 Today (2026-12-22, before the live apply and pack refresh) the published 118-row pack reports
-one P1 finding `adr_missing_row adr-0042` from `check-registers --only adr`, and
-`seed_adr_register.sh docs/design/data` exits 1 for the same finding. That is recorded as
-`live-pending`; no harness was weakened and no pack file was edited.
+two P1 findings `adr_missing_row adr-0041` and `adr_missing_row adr-0042` from
+`check-registers --only adr`, and `seed_adr_register.sh docs/design/data` exits 1 for the same
+findings. That is recorded as `live-pending`; no harness was weakened and no pack file was
+edited beyond the harness accepting the measured intermediate 119-row state (`adr-0041` only,
+1 P1 finding `adr_missing_row adr-0042`, as on `refs/heads/design-pack-data` at `bf709b61bf`)
+and the executed 121-row refreshed state (`d100_live_register.sh` accepts exactly the prepared
+118-row, intermediate 119-row and executed 121-row shapes with exact pinned rows and refuses
+any other shape).
 
 Note: `check-registers.py --only adr` checks file-backed `docs/decisions/*.md` rows only, so
 its 0 findings must be paired with the direct `governed_assets` presence check for `spec-d100`.

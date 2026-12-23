@@ -20,6 +20,57 @@
     "pack_publish": "docs/design/scripts/publish-data.sh",
     "harness": "scripts/ci/tests/d100_live_register.sh"
   },
+  "accepted_pack_states": {
+    "note": "The harness accepts exactly three published-pack shapes and fails closed on any other shape (118+adr-0042, 119+adr-0042 without spec-d100, 120, 122, missing row, wrong content hash/status/version, stale spec-d99 last spec key are all refused). Prepared: the 118-row 2026-12-21 snapshot measured below (no adr-0041, adr-0042 or spec-d100; last spec key spec-d99; check-registers --only adr exit 0 with 2 P1 adr_missing_row findings adr-0041 and adr-0042; seed test exit 1). Intermediate: the measured refs/heads/design-pack-data bf709b61bf snapshot with 119 adr rows carrying adr-0041 only (approved, version 3, meta.content_sha256 6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085), no adr-0042 and no spec-d100, last spec key spec-d99; check-registers --only adr exit 0 with 1 P1 finding adr_missing_row adr-0042; seed test exit 1 naming adr-0042. Executed: the 121-row refreshed snapshot carrying adr-0041, adr-0042 (approved, version 3, meta.content_sha256 77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811) and spec-d100 (approved, version 3, meta.content_sha256 880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8), last spec key spec-d100; check-registers --check exit 0 with 0 findings and adr_rows 121; seed test exit 0. This evidence pack records the prepared state; no intermediate or executed live read-back is claimed here beyond the measured 119-row ref.",
+    "prepared": {
+      "adr_rows": 118,
+      "governed_assets": 311,
+      "last_spec_key": "spec-d99",
+      "adr_0041": "absent",
+      "adr_0042": "absent",
+      "spec_d100": "absent",
+      "check_registers_findings": 2,
+      "check_registers_missing_rows": ["adr-0041", "adr-0042"],
+      "seed_test_exit_code": 1
+    },
+    "intermediate": {
+      "adr_rows": 119,
+      "governed_assets": 312,
+      "last_spec_key": "spec-d99",
+      "adr_0041": {
+        "status": "approved",
+        "version": 3,
+        "content_sha256": "6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085"
+      },
+      "adr_0042": "absent",
+      "spec_d100": "absent",
+      "check_registers_findings": 1,
+      "check_registers_missing_rows": ["adr-0042"],
+      "seed_test_exit_code": 1
+    },
+    "executed": {
+      "adr_rows": 121,
+      "last_spec_key": "spec-d100",
+      "adr_0041": {
+        "status": "approved",
+        "version": 3,
+        "content_sha256": "6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085"
+      },
+      "adr_0042": {
+        "status": "approved",
+        "version": 3,
+        "content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811"
+      },
+      "spec_d100": {
+        "status": "approved",
+        "version": 3,
+        "content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8"
+      },
+      "check_registers_exit_code": 0,
+      "check_registers_findings": 0,
+      "seed_test_exit_code": 0
+    }
+  },
   "measured": {
     "seed_check": {
       "command": "python3 -I scripts/seed-adr-register.py --check",
@@ -61,7 +112,7 @@
         "adr_rows": 118
       },
       "check_registers_clean_for_d100": false,
-      "check_registers_note": "check_adrs in scripts/check-registers.py compares docs/decisions/*.md file-backed ADR rows against the pack; with the 111-row seed (42 adr sources incl. ADR 0041 and ADR 0042) and the 2026-12-21 published pack (118 adr rows, no adr-0041 or adr-0042) it reports 2 P1 findings adr_missing_row adr-0041 and adr_missing_row adr-0042. For SPEC_V2 spec-dNN rows it iterates keys/status only and never checks presence or content against SPEC, so a 0-finding --only adr run would not witness spec-d100 presence either. Presence was measured directly over governed_assets: spec-d100, adr-0041 and adr-0042 are absent; the pack refresh is live-pending.",
+      "check_registers_note": "check_adrs in scripts/check-registers.py compares docs/decisions/*.md file-backed ADR rows against the pack; with the 111-row seed (42 adr sources incl. ADR 0041 and ADR 0042) and the 2026-12-21 published pack (118 adr rows, no adr-0041 or adr-0042) it reports 2 P1 findings adr_missing_row adr-0041 and adr_missing_row adr-0042. For SPEC_V2 spec-dNN rows it iterates keys/status only and never checks presence or content against SPEC, so a 0-finding --only adr run would not witness spec-d100 presence either. Presence was measured directly over governed_assets: spec-d100, adr-0041 and adr-0042 are absent; the pack refresh is live-pending. The harness accepts the prepared 118-row state, the measured intermediate 119-row state (adr-0041 only) and the executed 121-row refreshed state with the exact pinned rows in accepted_pack_states; any other pack shape fails closed.",
       "check_registers_finding": {
         "check": "adr_missing_row",
         "severity": "P1",
@@ -88,7 +139,7 @@
     "seed_test_on_pack": {
       "command": "bash scripts/ci/tests/seed_adr_register.sh docs/design/data",
       "exit_code": 1,
-      "note": "The 111-row seed (42 adr + 69 spec, approved 106) is checked against the 118-row published pack: check-registers reports 2 P1 findings adr_missing_row adr-0041 and adr-0042 and seed_adr_register.sh exits 1 in the prepared state (live-pending until the pack is refreshed from the live record). It does not check SPEC spec-dNN rows in the pack either; spec-d100 presence is measured directly over governed_assets (absent)."
+      "note": "The 111-row seed (42 adr + 69 spec, approved 106) is checked against the 118-row published pack: check-registers reports 2 P1 findings adr_missing_row adr-0041 and adr-0042 and seed_adr_register.sh exits 1 in the prepared state (live-pending until the pack is refreshed from the live record). It does not check SPEC spec-dNN rows in the pack either; spec-d100 presence is measured directly over governed_assets (absent). In the intermediate 119-row state (adr-0041 present) it exits 1 naming adr_missing_row adr-0042; in the executed 121-row refreshed state it exits 0 (see accepted_pack_states)."
     }
   },
   "d100_source_row": {
@@ -135,7 +186,7 @@
       "status": "approved",
       "title": "D100 \u2014 PF-1 v5 principles catalogue \u2014 AP-01\u2026AP-33",
       "meta.content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
-      "rows_total_expected": 120,
+      "rows_total_expected": 121,
       "pre_existing_rows_unchanged": "every pre-existing row keeps its id and meta.content_sha256"
     },
     "idempotent_rerun": {
@@ -148,7 +199,8 @@
   "pack_refresh": {
     "status": "live-pending",
     "executed": false,
-    "requirement": "After the live spec-d100 (and adr-0042) rows exist, publish the design pack from the live record so docs/design/data/artefacts.json carries spec-d100 and adr-0042 (adr rows 118 -> 120 once both are seeded; 118 -> 119 for spec-d100 alone). The published pack is generated from the live record and is never fabricated or spec-edited by this unit.",
+    "requirement": "After the live spec-d100 and adr-0042 rows exist (adr-0041 is already live in refs/heads/design-pack-data bf709b61bf, 119 adr rows), publish the design pack from the live record so docs/design/data/artefacts.json carries adr-0041, adr-0042 and spec-d100 (adr rows 118 prepared -> 119 intermediate -> 121 executed, plus the 7 updated content-mismatched spec rows). The published pack is generated from the live record and is never fabricated or spec-edited by this unit.",
+    "accepted_states_ref": "accepted_pack_states",
     "command": "CONVEYOR_BIN=<branch-built conveyor> SNAPSHOT_DATABASE_URL=<read-only url> docs/design/scripts/publish-data.sh --data-only",
     "followed_by": "install the data-only bundle via the leased design-pack publisher (the workflow's one writer); read back with docs/design/scripts/publish-data.sh or check-registers",
     "read_back_command": "python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr",

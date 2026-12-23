@@ -71,24 +71,63 @@ status, superseded_by, amended_by)` digest over the SPEC source, not a file dige
 2. **Refresh and read back the published pack** — after the live rows exist, regenerate the
    data-only bundle from the live record into the leased design-pack publisher, then read back
    `spec-d100` (and `adr-0042`) in `governed_assets` and a clean `check-registers --only adr`.
-   Expected `adr` rows 118 -> 120 once both are seeded (118 -> 119 for spec-d100 alone). Until
+   Expected `adr` rows 118 -> 119 once `adr-0041` is carried (measured on
+   `refs/heads/design-pack-data` at `bf709b61bf`) and 119 -> 121 once `adr-0042` and
+   `spec-d100` are seeded (plus the 7 updated spec rows). Until
    then the published 118-row pack reports `adr_missing_row adr-0042` (live-pending).
 
 ## 4. Harness
 
 `bash scripts/ci/tests/d100_live_register.sh D100REG.1` and `D100REG.2` — offline/static,
-exit 0 for this prepared state. They verify the SPEC source row and prepared row hash, the
-111-row seed expectation (42 adr + 69 spec, approved 106), the honest pack state (`spec-d100`
-absent; the 118-row pack reports two P1 `adr_missing_row adr-0041` and `adr_missing_row adr-0042` findings until refresh), the
-prepared live act (`--apply`, `decisions.create`/`decisions.update`, idempotent re-run), and
-refuse four negative fixtures: an invented live row claimed present, a missing `spec-d100`
-pack claimed clean, a hash mismatch, and a session-signed owner/approval.
+exit 0 for the prepared 118-row state, the measured intermediate 119-row state and the
+executed 121-row refreshed pack. They verify the SPEC source row and prepared row hash, the
+111-row seed expectation (42 adr + 69 spec, approved 106), the prepared live act (`--apply`,
+`decisions.create`/`decisions.update`, idempotent re-run), and the published pack against
+exactly three accepted shapes:
+
+- **A — prepared:** 118 adr rows, no `adr-0041`/`adr-0042`/`spec-d100`, last spec key
+  `spec-d99`; `check-registers --only adr` exit 0 with exactly the 2 P1 findings
+  `adr_missing_row adr-0041` and `adr_missing_row adr-0042`; `seed_adr_register.sh` exits 1
+  for the same rows.
+- **B — intermediate:** 119 adr rows carrying `adr-0041` only (`approved`, version 3,
+  `meta.content_sha256 6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085`),
+  no `adr-0042`, no `spec-d100`, last spec key `spec-d99`; `check-registers --only adr`
+  exit 0 with exactly 1 P1 finding `adr_missing_row adr-0042`; `seed_adr_register.sh`
+  exits 1 naming `adr-0042`. (Measured on `refs/heads/design-pack-data` at `bf709b61bf`,
+  119 adr rows.)
+- **C — executed:** 121 adr rows including `adr-0041` (`approved`, version 3, `content_sha256
+  6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085`), `adr-0042`
+  (`approved`, version 3, `content_sha256
+  77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811`) and `spec-d100`
+  (`approved`, version 3, `content_sha256
+  880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8`), last spec key
+  `spec-d100` (compared numerically, so `spec-d100` > `spec-d99`); `check-registers --check`
+  exits 0 with 0 findings and `adr_rows` 121; `seed_adr_register.sh` exits 0.
+
+Any other pack shape (118+`adr-0042`, 119+`adr-0042` without `spec-d100`, 120, 122, missing
+row, wrong hash/status/version, content mismatch, stale `spec-d99` last spec key) fails
+closed with a reason. The snapshot directory defaults to `docs/design/data`; set
+`VERIFY_SNAPSHOT=<data dir>` to check another materialised snapshot (missing files still fail
+closed).
+
+Negative fixtures: an invented live row claimed present, a hash mismatch, a session-signed
+owner/approval, a missing `spec-d100` pack claimed present or clean, a 0-finding claim while
+2 findings are measured, an evidence block pinning a wrong executed version, and 21
+other-shape pack fixtures (wrong `adr-0041`/`adr-0042`/`spec-d100` content hash, status and
+version; 118+`adr-0042`; 119+`adr-0042` without `spec-d100`; 120; 122; 119 with no
+`adr-0041`; 119 with `spec-d100` only; 118 carrying `adr-0041`; 121 missing `adr-0041`,
+`adr-0042` or `spec-d100`; stale `spec-d99` last spec key; intermediate wrong `adr-0041`
+hash/version) are all refused.
 
 ## 5. What is not claimed
 
 - No live `spec-d100` row exists yet (not measured here; status `live-pending`).
-- The published pack does not carry `spec-d100` or `adr-0042`; the 1-finding `check-registers`
-  run (`adr_missing_row adr-0042`) is recorded honestly as live-pending, not as a clean pass.
-- The prepared 111-row seed includes ADR 0042; the pack refresh and fresh live read-back remain
-  live-pending.
+- The prepared published pack (`docs/design/data`) carries none of `adr-0041`, `adr-0042`
+  or `spec-d100`; the 2-finding `check-registers` run (`adr_missing_row adr-0041` and
+  `adr_missing_row adr-0042`) is recorded honestly as live-pending, not as a clean pass.
+- `refs/heads/design-pack-data` at `bf709b61bf` was measured at 119 adr rows (adr-0041 only,
+  1 P1 finding `adr_missing_row adr-0042`); the harness accepts that intermediate shape.
+- The prepared 111-row seed includes ADR 0041 and ADR 0042; the pack refresh and fresh live
+  read-back remain live-pending. The harness accepts the executed 121-row shape once the
+  operator's refresh lands; this evidence pack does not claim that refresh happened.
 - No owner disposition, `approved_by`, SRO or approval row is written by this pack.
