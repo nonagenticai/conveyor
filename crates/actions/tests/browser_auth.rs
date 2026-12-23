@@ -1156,9 +1156,8 @@ fn spawn_live_totp_server() -> (u16, Arc<AuthHits>) {
 }
 
 /// Whether a browser the media executor can launch is installed on this host. CI's checks-shard
-/// job deliberately reclaims the runner image's Chrome to free disk, so the live browser case is
-/// skipped there exactly like the other `apps/media` browser tests; a developer box with Chromium
-/// or Chrome runs it for real.
+/// job keeps `/opt/google` (the reclaim no longer deletes it), sets `CHROME_BIN` to its binary
+/// and installs ffmpeg/ffprobe; a missing tool fails the test loudly via `require_browser_tools`.
 fn chrome_available() -> bool {
     if let Some(configured) = std::env::var_os("CHROME_BIN")
         && std::path::Path::new(&configured).is_file()
@@ -1176,16 +1175,32 @@ fn chrome_available() -> bool {
     .any(|path| std::path::Path::new(path).is_file())
 }
 
+/// Hard-fail when a required browser/media tool is missing. Owner decision 2026-12-17 (D8):
+/// a silent `return` made a missing prerequisite look like a passing real-browser test (#3437).
+fn require_browser_tools() {
+    let mut missing = Vec::new();
+    if !chrome_available() {
+        missing.push("Chrome/Chromium (set CHROME_BIN or install chromium)");
+    }
+    for tool in ["ffmpeg", "ffprobe"] {
+        if !conveyor_media::common::process::available(tool) {
+            missing.push(tool);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "precondition failed: missing required tool(s): {}",
+        missing.join(", ")
+    );
+}
+
 /// `media.record_browser` completes a live TOTP login against a loopback fixture with the sealed
 /// login transfer: the generated RFC 6238 code is accepted, the browser lands on the
 /// authenticated page with the session cookie, and no approval gate is opened.
 // @verify=DI-5.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn live_totp_login_lands_without_approvals() {
-    if !chrome_available() {
-        eprintln!("no Chromium/Chrome binary on this host; skipping the live TOTP browser run");
-        return;
-    }
+    require_browser_tools();
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (port, hits) = spawn_live_totp_server();

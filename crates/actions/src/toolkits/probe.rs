@@ -3,9 +3,12 @@
 //!
 //! A probe answers one question per toolkit: does the destination this toolkit declares actually
 //! serve? The destination is never invented here — the service alias comes from the toolkit row,
-//! its base URL from the same `CONVEYOR_EXTERNAL_<SERVICE>_URL` the dispatcher reads, and the
-//! health path from the manifest that published the toolkit. A toolkit whose URL is unset is
-//! `unconfigured`: a visible refusal, never a call to a guessable default.
+//! its base URL from the same resolution the dispatcher uses (the tenant's
+//! `tenant_service_endpoint` row for a catalogued service, or its deployment environment for a
+//! non-catalogued one), and the health path from the manifest that published the toolkit. A
+//! toolkit whose destination is unset is `unconfigured`: a visible refusal, never a call to a
+//! guessable default. A BYO-only catalogued service (e.g. `jeveration`, `image_gen`) never falls
+//! back to an environment variable when its tenant row is absent.
 //!
 //! A failed probe disables the toolkit's bindings, which is what turns `tools.call` into a typed
 //! `409 tool_not_ready` before any network call; a later green probe re-enables **only** the
@@ -271,12 +274,11 @@ async fn probe_one(
         return Ok(row);
     }
 
-    match crate::invoke::service_url(&target.service) {
+    let (destination, unconfigured_detail) =
+        toolkit_destination(&mut *tx, ctx.tenant, &target.service).await;
+    match destination {
         None => {
-            row.detail = Some(format!(
-                "CONVEYOR_EXTERNAL_{}_URL is not set",
-                target.service.to_ascii_uppercase()
-            ));
+            row.detail = unconfigured_detail;
             if !dry_run {
                 row.bindings_disabled =
                     store::tool::disable_bindings(&mut *tx, ctx.tenant, target.id)
@@ -318,4 +320,59 @@ async fn probe_one(
         }
     }
     Ok(row)
+}
+
+/// Resolve a toolkit service's destination base URL the way `invoke_external` does.
+///
+/// A catalogued service is BYO: the tenant's `tenant_service_endpoint` row is the destination,
+/// and only a catalogue entry that keeps a deployment default (`reads_env`, currently the strata
+/// pair) may fall back to its environment variable. A service outside the catalogue keeps its
+/// `CONVEYOR_EXTERNAL_<SERVICE>_URL` deployment configuration. Returns the base URL, or the detail
+/// explaining the `unconfigured` answer.
+async fn toolkit_destination(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    service: &str,
+) -> (Option<String>, Option<String>) {
+    let canonical = crate::service_endpoint::service::normalise(service);
+    if crate::service_endpoint::service::lookup(canonical).is_none() {
+        return match crate::invoke::service_url(service) {
+            Some(base) => (Some(base), None),
+            None => (
+                None,
+                Some(format!(
+                    "CONVEYOR_EXTERNAL_{}_URL is not set",
+                    service.to_ascii_uppercase()
+                )),
+            ),
+        };
+    }
+    let row = match crate::service_endpoint::registry::read_row(&mut *tx, tenant, canonical).await {
+        Ok(row) => row,
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                service = canonical,
+                "probe: read the tenant service endpoint"
+            );
+            None
+        }
+    };
+    if let Some(base) = row
+        .as_ref()
+        .and_then(|row| row.destination_url.as_deref())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        return (Some(base.to_owned()), None);
+    }
+    if crate::service_endpoint::service::reads_env(canonical)
+        && let Some(base) = crate::service_endpoint::service::env_fallback_url(canonical)
+    {
+        return (Some(base), None);
+    }
+    (
+        None,
+        Some(format!("no tenant registration exists for {:?}", canonical)),
+    )
 }

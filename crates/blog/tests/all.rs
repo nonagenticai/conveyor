@@ -4,6 +4,10 @@
 mod acceptance;
 #[path = "b023_integrity.rs"]
 mod b023_integrity;
+#[path = "b023_review_contract.rs"]
+mod b023_review_contract;
+#[path = "b023_source_citation.rs"]
+mod b023_source_citation;
 #[path = "checker_parity.rs"]
 mod checker_parity;
 #[path = "claim_marker.rs"]

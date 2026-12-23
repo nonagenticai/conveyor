@@ -74,9 +74,19 @@ impl Host {
             calls: calls.clone(),
             refusal,
         });
+        let health_hits = hits.clone();
         let app = axum::Router::new()
             .route("/v1/text-to-image", axum::routing::post(text_to_image))
-            .route("/health", axum::routing::get(|| async { "ok" }))
+            .route(
+                "/health",
+                axum::routing::get(move || {
+                    let health_hits = health_hits.clone();
+                    async move {
+                        health_hits.fetch_add(1, Ordering::SeqCst);
+                        "ok"
+                    }
+                }),
+            )
             .with_state(state);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -500,6 +510,92 @@ async fn a_host_429_maps_to_a_throttled_refusal_without_retry() {
         host.hits(),
         1,
         "the engine does not retry a 429 inside the call"
+    );
+}
+
+/// @verify=BYOPROBE.1 — a catalogued BYO toolkit probes the tenant-registered destination, and
+/// a deployment environment URL never redirects it away from the tenant row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tools_probe_reads_the_tenant_jeveration_endpoint() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let host = Host::start().await;
+    // A deployment env var points at a dead port: the probe must use the tenant row instead.
+    support::set_env("CONVEYOR_EXTERNAL_JEVERATION_URL", "http://127.0.0.1:1");
+    register(&pg, seeded.tenant, &host.base).await;
+
+    let running = support::Running::start(&pg).await;
+    let (status, published) = running
+        .invoke("toolkits.publish", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish: {published}");
+
+    let (status, probe) = running
+        .invoke(
+            "tools.probe",
+            "dev:alice",
+            json!({"toolkit": "jeveration", "dry_run": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "probe: {probe}");
+    let row = &probe["output"]["toolkits"][0];
+    assert_eq!(row["key"], "jeveration", "{probe}");
+    assert_eq!(row["service"], "jeveration", "{probe}");
+    assert_eq!(row["toolkit_version"], 1, "{probe}");
+    assert_eq!(row["probe"], "live", "{probe}");
+    assert_eq!(row["http_status"], 200, "{probe}");
+    assert!(row["latency_ms"].is_number(), "{probe}");
+    assert_eq!(
+        host.hits(),
+        1,
+        "the probe called the tenant registration's health path, not the env URL"
+    );
+}
+
+/// @verify=BYOPROBE.2 — a catalogued BYO toolkit with no tenant row stays unconfigured; its
+/// environment variable is never probed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tools_probe_does_not_fall_back_to_env_for_byo() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let host = Host::start().await;
+    // The env destination answers, but jeveration is BYO-only: without a tenant row it must not
+    // be reached by the probe.
+    support::set_env("CONVEYOR_EXTERNAL_JEVERATION_URL", &host.base);
+
+    let running = support::Running::start(&pg).await;
+    let (status, published) = running
+        .invoke("toolkits.publish", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish: {published}");
+
+    let (status, probe) = running
+        .invoke(
+            "tools.probe",
+            "dev:alice",
+            json!({"toolkit": "jeveration", "dry_run": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "probe: {probe}");
+    let row = &probe["output"]["toolkits"][0];
+    assert_eq!(row["key"], "jeveration", "{probe}");
+    assert_eq!(row["probe"], "unconfigured", "{probe}");
+    assert!(
+        row["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("no tenant registration")),
+        "the refusal names the missing tenant registration: {probe}"
+    );
+    assert_eq!(
+        host.hits(),
+        0,
+        "the environment destination must not be probed for a BYO-only service"
     );
 }
 
