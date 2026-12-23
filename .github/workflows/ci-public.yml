@@ -257,9 +257,9 @@ jobs:
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
           # A docs-only merge_queue entry records the explicit docs-only plan marker; the
-          # shard-plan job is skipped for it and the proof helpers waive shards ONLY with this
-          # valid `shard-plan (docs-only)` marker. An unowned/CI-path diff is not docs_only and
-          # therefore still takes the fail-closed full eight-shard plan.
+          # shard-plan job runs with this matrix so the run carries `shard-plan (docs-only)` and
+          # the proof helpers waive shards ONLY with that valid marker. An unowned/CI-path diff
+          # is not docs_only and therefore still takes the fail-closed full eight-shard plan.
           if [ "$EVENT_NAME" = "merge_group" ] && [ "$docs_only" = "true" ]; then
             {
               echo "shard_plan=docs-only"
@@ -305,10 +305,12 @@ jobs:
   # disagrees with classify's shard_of is a failure.
   shard-plan:
     needs: classify
-    # The docs-only queue fast path skips the marker job too: the matrix still carries the
-    # `docs-only` label, so GitHub reports `shard-plan (docs-only)` as skipped and the proof
-    # helpers accept the missing shards only when that valid marker is present.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && !(github.event_name == 'merge_group' && needs.classify.outputs.docs_only == 'true') }}
+    # A docs-only queue entry still runs the marker job: the matrix carries the `docs-only`
+    # label, so GitHub reports `shard-plan (docs-only)` — the name `verdict.py` accepts. Skipping
+    # the job here leaves `matrix.label` unexpanded and GitHub reports the literal
+    # `shard-plan (${{ matrix.label }})`, which reds merge-verdict on main (#3531, measured on
+    # queue runs 51394180346 and 51402719321).
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
