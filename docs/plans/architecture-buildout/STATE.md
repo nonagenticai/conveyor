@@ -2263,3 +2263,28 @@ snapshot (`VERIFY_SNAPSHOT` temp) and simulated 121-row; proof: `bridge-report.p
 **NEXT (this lane):** peer push + preflight verdict; operator live seed + design-pack-data
 refresh; then PR #3449 merge. **NOT THIS LANE:** 26 deferred service-BDD docs, #2944 newsletter
 (claimed elsewhere), MSP/SAFe, M6/M7 owner decisions, book/e-signature.
+
+**Session 25 addendum (validator-deep round 1 → fixes; handoff state):**
+- Independent read-only validator-deep over `2497565cb1..e24272e899` returned NO with 3 HIGH +
+  1 MEDIUM + lows; all fixed: `76238cc61a` (proof test/docs pins 73/69 vs stale 53/57;
+  `check-standards-coverage.py --static-only` still validates verifier registry/manifest names and
+  self-test proves a bad registry name fails) and `da2ab7cbb8` (`marketing.rs set_if_changed`
+  gains `Send + Sync`; studio.spec comment; D100 evidence/README/prepared-live-act state the
+  measured 118-row apply `created=3 updated=7 unchanged=101 transitions=6`, 119-row bundle
+  `created=2 updated=7 unchanged=102 transitions=4`; 118 pack 2 ADR findings, 119 pack 1).
+  Residual low notes recorded: commit `1b9c84e4a1` message says three standard axioms (verify_route
+  record correctly `[]`); NEXT-SESSION state updated to final commits.
+- **PR #3449 is CONFLICTING/DIRTY**: its head is `2497565cb1`; `origin/main` moved to `5c9fc1d2ae`.
+  Read-only `git merge-tree HEAD origin/main` conflicts: `docs/evidence/rework/T16-sop-gate.json`,
+  `docs/evidence/rework/T2-gate.json`, `docs/evidence/rework/T4-coach-gate.json`,
+  `scripts/ci/tests/design_pack.sh` (auto-merge touches `crates/actions/tests/support/mod.rs`,
+  `docs/design/STUDIO-SPEC.md`, `docs/design/v2.js`, `docs/evidence/agent-wiring/role-text.json`,
+  `docs/evidence/rework/GEMBA-WALK-gate.json`, `scripts/check-agent-wiring.py`,
+  `scripts/ci/design-pack.sh`). Merge `origin/main` into the lane on the same branch, keep the
+  session-25 DATA counts (516 commands, 172/172/172 plus origin's additions), then push.
+- Local HEAD `da2ab7cbb8` (+ this ledger commit); 11+ commits on top of `2497565cb1`; tree clean
+  after this commit. `design-pack.sh --data` REPORT-ALL sweep was still running with only the
+  expected ADR `register_review` failure at the last look; background `cargo-guard` benefits_trace
+  test was still queued on the shared-target build lock; preflight/web-gate after push are the
+  verdicts. `build-docs.py --check` needs a rebuild after these doc edits (CI design-pack rebuilds
+  pages).

@@ -9,18 +9,28 @@ the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
 > **State 2026-12-23 (measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` is `6b56c67aa7`; the lane is **342 commits ahead** on `lane/architecture-buildout`
-> (HEAD `2497565cb1`, pushed to `issue/3151-architecture-model-chain` = PR #3449, open non-draft,
-> auto-merge armed). **WP-1…WP-15 (T17 chain) are built and audited** through sessions 22–24; session
-> 25 fixed the merge-readiness reds locally (PU3.5 counts, design_pack partition, stale pins, host-Lean
-> proof refresh to 73 scenarios, ADR-0042 operator runbook, D100 transition harness, merqi_m0 wiring,
-> standards-coverage static check, crm_write_path test pin, the Rust `benefits_trace` fixture and the
-> 15 Playwright e2e repairs incl. the marketing.rs reactive-loop fix). **Next:** operator runs the live
-> ADR-0042 seed + 121-row `design-pack-data` refresh (runbook in
-> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`), the PR session pushes the
-> session-25 commits and runs preflight, then the single lane PR merges. The wave-1 "in flight" rows
-> below are historical: PR #3123 was **MERGED** 2026-12-20T08:45:43Z, wave 1 (#3146–#3149) merged
-> into the lane on 2026-12-21, and PR #3449 carries the whole T17 architecture buildout.
+> `origin/main` is `5c9fc1d2ae`; the lane has **11 local session-25 commits** on
+> `lane/architecture-buildout` on top of session-24 HEAD `2497565cb1`
+> (`d89de67a79..da2ab7cbb8`, HEAD `da2ab7cbb8`), not yet pushed. PR #3449
+> (`issue/3151-architecture-model-chain`) is still at `2497565cb1`, open non-draft, auto-merge
+> armed, **CONFLICTING/DIRTY** against `origin/main` `5c9fc1d2ae`; merge `origin/main` into the
+> lane on this branch (conflicts measured with merge-tree: `docs/evidence/rework/{T16-sop-gate,T2-gate,T4-coach-gate}.json`,
+> `scripts/ci/tests/design_pack.sh`; auto-merge touches `crates/actions/tests/support/mod.rs`,
+> `docs/design/{STUDIO-SPEC.md,v2.js}`, `docs/evidence/agent-wiring/role-text.json`,
+> `docs/evidence/rework/GEMBA-WALK-gate.json`, `scripts/check-agent-wiring.py`,
+> `scripts/ci/design-pack.sh`), then push. **WP-1…WP-15 (T17 chain) are built and audited**
+> through sessions 22–24; session 25 fixed the merge-readiness reds locally (PU3.5 counts,
+> design_pack partition, stale pins, host-Lean proof refresh to 73 scenarios, ADR-0042 operator
+> runbook, D100 transition harness, merqi_m0 wiring, standards-coverage static check,
+> crm_write_path test pin, the Rust `benefits_trace` fixture, the 15 Playwright e2e repairs incl.
+> the marketing.rs reactive-loop fix, and the validator-deep findings: 69/73 proof pins,
+> static-only verifier validation, marketing Send+Sync bound, measured D100 counts). **Next:**
+> operator runs the live ADR-0042 seed + 121-row `design-pack-data` refresh (runbook in
+> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`), the PR session merges
+> `origin/main` on the lane, pushes the session-25 commits and runs preflight/web-gate, then the
+> single lane PR merges. The wave-1 "in flight" rows below are historical: PR #3123 was
+> **MERGED** 2026-12-20T08:45:43Z, wave 1 (#3146–#3149) merged into the lane on 2026-12-21, and
+> PR #3449 carries the whole T17 architecture buildout.
 
 ## Scope boundary — the standard's own evolution
 
