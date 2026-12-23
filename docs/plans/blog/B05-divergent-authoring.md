@@ -86,8 +86,11 @@ attributed to the design or proposal and never stated as built, working, live, i
 deployed or "works as designed". The prompts forbid process commentary (truncation, extraction,
 word count, internal spec identifiers or paths, dossier/checker/agent/beat/skill, what was
 read/fetched) and require the manifest `evidence` level to be coherent with the brief `rqs`
-stances (`hypothesis` with `supports`/`refutes` is refused at review). The seeded catalogue
-mirrors the Rust prompts.
+stances (`hypothesis` with `supports`/`refutes` is refused at review). The writer and synthesiser
+prompts require natural design attribution (`a design document dated 2026-12-02 proposes …`,
+`is designed as …`) and forbid capture-status/metadata vocabulary in prose (`capture status`,
+`captured as of`, `capture_status`, `capture_date`, `capture metadata`); the claim map fails that
+vocabulary deterministically as `process_leak`. The seeded catalogue mirrors the Rust prompts.
 
 ### Node chain
 
