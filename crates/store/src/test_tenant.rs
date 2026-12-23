@@ -3,8 +3,12 @@
 //! The fixture is a runtime JSON document (`fixtures/conveyor-test.json`), read with
 //! [`std::fs::read_to_string`] — not compiled in with `include_dir!` or `include_str!`. Every
 //! declared catalogue entry, capability, prompt, agent, SOP, process, endpoint and membership
-//! becomes an ordinary database row for the fixture's tenant. A second run is idempotent: it
-//! creates no new rows and changes no existing ids.
+//! becomes an ordinary database row for the fixture's tenant. After the fixture rows commit,
+//! [`register_test_tenant`] installs the full runtime catalogue through
+//! [`crate::seed::install_tenant_catalogue`] (the catalogue vocabulary, built-in prompts,
+//! decision policies and the runtime `seed/processes` catalogue) so the test tenant carries the
+//! same full set of rows a seeded tenant does. A second run is idempotent: it creates no new rows
+//! and changes no existing ids.
 //!
 //! The tenant is keyed by the deterministic test-only id declared as `tenant.id` in the fixture.
 //! If `tenant.slug` is already owned by a tenant whose id differs, registration refuses with
@@ -86,6 +90,9 @@ pub enum TestTenantError {
     /// The embedded model-alias policy document is malformed.
     #[error("model-aliases: {0}")]
     ModelAliases(String),
+    /// The full runtime catalogue could not be installed for the test tenant.
+    #[error("test-tenant catalogue: {0}")]
+    Catalogue(String),
 }
 
 /// What one registration did.
@@ -1019,5 +1026,20 @@ pub async fn register_test_tenant(
     }
 
     tx.commit().await?;
+
+    // The full runtime catalogue, as ordinary rows: the seed vocabulary (card types, catalogue
+    // entries, capabilities, built-in prompts), decision policies and the runtime
+    // `seed/processes` catalogue (types, named processes, maps, workflows, content procedures).
+    // Idempotent, so a second registration returns zero created rows here too.
+    let installed = crate::seed::install_tenant_catalogue(pool, tenant)
+        .await
+        .map_err(|error| TestTenantError::Catalogue(error.to_string()))?;
+    counts.created += (installed.card_types
+        + installed.agents
+        + installed.sops
+        + installed.processes
+        + installed.maps
+        + installed.workflows) as u64;
+
     Ok(counts)
 }

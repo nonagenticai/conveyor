@@ -21,7 +21,7 @@ use uuid::Uuid;
 
 /// Insert the development tenants, users, memberships and licence rows.
 ///
-/// The **full** process catalogue (`seed/processes/**`, S13/D29) hangs off the 17 capabilities,
+/// The **full** runtime process catalogue (`seed/processes/**`, S13/D29) hangs off the 17 capabilities,
 /// which `migrate --seed` imports (`seed_catalogue`). It is therefore applied by `migrate` AFTER
 /// `--seed` (`main.rs`), never here: a `--dev-seed`-only run has one fixture capability
 /// (`project_management`, seeded by `seed::catalogue`) and must not try the 280 against it.
@@ -76,8 +76,8 @@ pub async fn seed_process_catalogue(
     Ok(results)
 }
 
-/// Reconcile one named tenant's published seed workflows and processes with the embedded
-/// catalogue (`seed/processes/**`).
+/// Reconcile one named tenant's published seed workflows and processes with the runtime
+/// catalogue (`seed/processes/**`, resolved by `conveyor_store::process_seed::catalogue_dir`).
 ///
 /// Explicit operator action (`migrate --reconcile-process-catalogue --tenant <slug>`); never runs
 /// automatically. Installs missing rows like [`seed_process_catalogue`], publishes one new version

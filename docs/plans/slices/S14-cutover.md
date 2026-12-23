@@ -199,10 +199,11 @@ test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/api/actions/runs.c
 test "$(curl -s -o /tmp/andon-release.json -w '%{http_code}' -X POST "$BASE/api/actions/andon.release/invocations" \
       -H "content-type: application/json" -H "authorization: Bearer $TOK" -d '{"input":{}}')" = 200 && jq -e . /tmp/andon-release.json >/dev/null
 
-# 6. Coexistence: the new service exists with its own identity; the old host still serves its own app.
+# 6. Coexistence: the new service exists with its own identity. FR is retired (2026-12-23 audit:
+# realm `fr` removed, no `fr` workloads or DNS), so there is no live old-fr host to probe here.
 kubectl -n conveyor get deploy,svc
 test -n "$(kubectl -n conveyor get deploy conveyor -o name)"
-curl -s -o /dev/null -w '%{http_code}\n' https://fr.nonagentic.ai/health   # the old host is not this service's gate
+# Historical only: the old https://fr.nonagentic.ai/health host is gone with FR (retired 2026-12-23).
 
 # 7. The new-service rollback drill receipt (step 10) is present and timed ≤ 15 min.
 test -s docs/evidence/S14-rollback-<date>.md && grep -qE '^minutes: ([0-9]|1[0-5])$' docs/evidence/S14-rollback-<date>.md
@@ -215,8 +216,10 @@ reachability sample is provenance; the native map is what decides acceptance.
 
 1. **The archived repository owns the old name.** If the name is ever re-created, the archived repo
    is renamed rather than deleted; history is not forfeited.
-2. **The old host keeps the old app.** `fr.nonagentic.ai` is not re-pointed; the new host is
-   additive. Re-pointing early is split-brain, not coexistence.
+2. **FR and its old host are retired (2026-12-23 audit).** Realm `fr` is removed and no `fr`
+   workloads or DNS remain; `fr.nonagentic.ai` is gone, not re-pointed. The old-app-host
+   coexistence note is historical: `conveyor.nonagentic.ai` is the host, and there is no
+   split-brain old host left.
 3. **Stranding the agent platform.** D19 replaces the shared HMAC channel with a licence bearer on
    the conveyor's own `/mcp`. The tool surface and the task contract are versioned like an external
    API; a renamed tool or a changed schema is a recorded decision.

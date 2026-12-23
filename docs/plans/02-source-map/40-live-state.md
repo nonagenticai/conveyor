@@ -10,13 +10,13 @@ before relying on it; none of it is a standing fact.
 
 - Service: `localhost:3100`, ClusterIP `192.0.2.11`.
 - Labels: `container`, `filename`, `job`, `namespace`, `pod`, `service_name`, `stream`. Only job value: `kubernetes-pods`.
-- Ingress access logs live at `{namespace="istio-system", container="istio-proxy"}`. Line shape (measured):
+- Ingress access logs live at `{namespace="istio-system", container="istio-proxy"}`. Line shape (measured 2026-11-07; historical host — **FR retired 2026-12-23: realm `fr` removed, no `fr` workloads or DNS**):
   `[ts] "GET / HTTP/1.1" 200 - via_upstream - "-" 0 4540 86 58 "<x-forwarded-for>" "<ua>" "<request-id>" "fr.nonagentic.ai" ...`
-  The host and path are plain quoted fields; per-path counts are a LogQL metric query over that selector.
+  The host and path are plain quoted fields; per-path counts are a LogQL metric query over that selector. The `fr.nonagentic.ai` sample is a historical reading; FR is retired (2026-12-23 audit), so this is not a live host to query.
 - ⛔ **Retention is `24h`** (`gitops-production/clusters/strato/services/loki/loki/configmap-loki-config.yaml`, `retention_period: 24h`,
   config revision `2026-10-14-retention-24h-2gb-cap`). **The access log is a 24-hour sample, not a history.**
   S0 must label its evidence accordingly; it cannot answer "used at all this quarter" from Loki.
-- Working query template (run from master):
+- Working query template (run from master; historical — `fr.nonagentic.ai` is retired 2026-12-23, realm `fr` removed, no `fr` workloads or DNS):
   `curl -sG http://192.0.2.11:3100/loki/api/v1/query_range --data-urlencode 'query={namespace="istio-system",container="istio-proxy"} |= "fr.nonagentic.ai"' --data-urlencode "limit=2" --data-urlencode "start=$(( $(date +%s) - 3600 ))"`
 
 ## n8n

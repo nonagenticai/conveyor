@@ -923,14 +923,16 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
     }
 }
 
-/// The generated `manifest.yaml` is the reviewed index of the 292 — and nothing else asserts it.
-/// A hand-added or hand-deleted entry, or a file renamed without regenerating, would leave the
-/// index lying about what the loader will apply.
+/// The generated `manifest.yaml` is the reviewed index of the catalogue, and the registered
+/// test tenant carries the same index as ordinary database rows. A hand-added or hand-deleted
+/// entry, or a file renamed without regenerating, would leave the index lying about what the
+/// loader will apply and what the test tenant owns.
 ///
 /// @verify=COD-DUP5-MANIFEST — the index includes code_duplication_analysis's four processes
-/// exactly and the embedded catalogue counts 73 types × 4 = 292.
-#[test]
-fn the_manifest_matches_the_type_files_exactly() {
+/// exactly and the runtime catalogue counts 73 types × 4 = 292.
+/// @verify=PLANDEL.3.2 — the manifest index agrees with the test tenant's card-type process rows.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_manifest_matches_the_type_files_exactly() {
     #[derive(serde::Deserialize)]
     struct Manifest {
         version: i32,
@@ -943,11 +945,13 @@ fn the_manifest_matches_the_type_files_exactly() {
         list: String,
     }
 
-    let raw = include_str!("../../../seed/processes/manifest.yaml");
-    let manifest: Manifest = serde_saphyr::from_str(raw).expect("the manifest parses");
+    let root = process_seed::catalogue_dir().expect("the runtime catalogue directory resolves");
+    let raw = std::fs::read_to_string(root.join("manifest.yaml"))
+        .expect("the manifest exists in the runtime catalogue directory");
+    let manifest: Manifest = serde_saphyr::from_str(&raw).expect("the manifest parses");
     assert_eq!(manifest.version, 1);
 
-    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+    let catalogue = process_seed::catalogue().expect("the runtime catalogue validates");
     let mut expected: Vec<Entry> = catalogue
         .types
         .iter()
@@ -967,11 +971,45 @@ fn the_manifest_matches_the_type_files_exactly() {
         "four processes for each of the 73 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
+
+    // The DB-registered test tenant carries the full catalogue; the manifest index equals its
+    // published card-type process rows (not a compile-time seed count).
+    let db = support::TestDb::fresh().await;
+    let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/conveyor-test.json");
+    let registered = conveyor_store::test_tenant::register_test_tenant(&db.owner, &fixture)
+        .await
+        .expect("the conveyor-test fixture registers");
+    type ProcessRow = (String, String, Option<String>);
+    let rows: Vec<ProcessRow> = sqlx::query_as(
+        "SELECT p.key, c.code, p.list_kind
+           FROM process p
+           JOIN card_type c ON c.id = p.card_type_id AND c.tenant_id = p.tenant_id
+          WHERE p.tenant_id = $1 AND p.status = 'published'
+            AND p.card_type_id IS NOT NULL
+          ORDER BY p.key",
+    )
+    .bind(registered.tenant_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the test tenant's published card-type processes");
+    let tenant_entries: Vec<Entry> = rows
+        .into_iter()
+        .map(|(key, code, list)| Entry {
+            key,
+            file: format!("types/{code}.yaml"),
+            list: list.unwrap_or_default(),
+        })
+        .collect();
+    assert_eq!(
+        tenant_entries, manifest.processes,
+        "the test tenant's published card-type processes match the manifest index"
+    );
 }
 
 /// @verify=YAMLFIX.2 — the replacement parser reads **every** seed document on disk, not only the
 /// exemplar: each `types/*.yaml`, `named.yaml`, `maps.yaml`, `workflows/*.yaml` and the generated
-/// `manifest.yaml` parses, and the embedded catalogue builds from the same files.
+/// `manifest.yaml` parses, and the runtime catalogue builds from the same files.
 #[test]
 fn every_seed_yaml_parses_and_the_catalogue_builds() {
     #[derive(serde::Deserialize)]
@@ -986,16 +1024,18 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
         list: String,
     }
 
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../seed/processes")
+    let root = process_seed::catalogue_dir()
+        .expect("the runtime catalogue directory resolves")
         .canonicalize()
-        .expect("seed/processes exists");
+        .expect("the catalogue directory exists");
     let files = walk_yaml(&root);
     let mut manifests = 0usize;
+    let mut type_files = 0usize;
+    let mut workflow_files = 0usize;
     for path in &files {
         let relative = path
             .strip_prefix(&root)
-            .expect("the walk stays under the seed root")
+            .expect("the walk stays under the catalogue root")
             .to_string_lossy()
             .replace('\\', "/");
         let yaml = std::fs::read_to_string(path).expect("the seed file is UTF-8");
@@ -1004,11 +1044,6 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
                 let manifest: Manifest =
                     serde_saphyr::from_str(&yaml).expect("the manifest parses");
                 assert_eq!(manifest.version, 1);
-                assert_eq!(
-                    manifest.processes.len(),
-                    292,
-                    "the reviewed index of the 292"
-                );
                 for process in &manifest.processes {
                     assert!(!process.key.is_empty(), "a manifest entry has no key");
                     assert!(!process.file.is_empty(), "a manifest entry has no file");
@@ -1028,23 +1063,144 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
                 let file = process_seed::parse_type_file(&relative, &yaml)
                     .expect("a type file parses and validates");
                 assert_eq!(file.processes.len(), 4, "four stages per type: {relative}");
+                type_files += 1;
             }
             _ if relative.starts_with("workflows/") => {
                 process_seed::parse_workflows_file(&relative, &yaml)
                     .expect("a workflow file parses and validates");
+                workflow_files += 1;
             }
-            other => panic!("unexpected YAML under seed/processes: {other}"),
+            other => panic!("unexpected YAML under catalogue root: {other}"),
         }
     }
     assert_eq!(
         files.len(),
-        77,
-        "three top-level, 73 type and one workflow file"
+        3 + type_files + workflow_files,
+        "three top-level, the type files and the workflow files"
     );
-    assert_eq!(manifests, 292, "the manifest indexes the 292");
+    assert_eq!(
+        manifests,
+        type_files * 4,
+        "the manifest indexes four per type"
+    );
 
-    let catalogue = process_seed::catalogue().expect("the embedded catalogue builds");
-    assert_eq!(catalogue.types.len(), 73, "one file per card type");
+    let catalogue =
+        process_seed::catalogue_from(&root).expect("the runtime catalogue builds from disk");
+    assert_eq!(catalogue.types.len(), type_files, "one file per card type");
+    assert_eq!(
+        catalogue
+            .types
+            .iter()
+            .map(|file| file.processes.len())
+            .sum::<usize>(),
+        manifests,
+        "four processes for each type file"
+    );
+    assert!(
+        !catalogue.workflows.is_empty(),
+        "the workflow catalogue loads"
+    );
+}
+
+/// `@verify=PLANDEL.2.1` — `resolve_catalogue_dir` follows the documented candidate order:
+/// `CONVEYOR_CATALOGUE_DIR`, `CONVEYOR_RECORD_ROOT/seed/processes`, `./seed/processes`,
+/// `/srv/repo/seed/processes`, then the dev/test fallback, and a missing directory is a typed
+/// `CatalogueDirMissing` listing every searched path.
+#[test]
+fn catalogue_dir_resolves_runtime_candidates_in_order() {
+    let base = std::env::temp_dir().join(format!("conveyor-catalogue-resolve-{}", Uuid::now_v7()));
+    let configured = base.join("configured");
+    let record_root = base.join("record");
+    let record_candidate = record_root.join("seed").join("processes");
+    let working = base.join("working");
+    let working_candidate = working.join("seed").join("processes");
+    let dev = base.join("dev");
+    for dir in [&configured, &record_candidate, &working_candidate, &dev] {
+        std::fs::create_dir_all(dir).expect("create candidate directory");
+    }
+
+    assert_eq!(
+        process_seed::resolve_catalogue_dir(
+            Some(&configured),
+            Some(&record_root),
+            &working,
+            Some(&dev)
+        )
+        .expect("configured wins"),
+        configured
+    );
+    assert_eq!(
+        process_seed::resolve_catalogue_dir(None, Some(&record_root), &working, Some(&dev))
+            .expect("record root wins over working dir"),
+        record_candidate
+    );
+    assert_eq!(
+        process_seed::resolve_catalogue_dir(None, None, &working, Some(&dev))
+            .expect("working dir wins over dev fallback"),
+        working_candidate
+    );
+
+    let candidates = process_seed::catalogue_dir_candidates(
+        Some(&configured),
+        Some(&record_root),
+        &working,
+        Some(&dev),
+    );
+    assert_eq!(candidates[0], configured);
+    assert_eq!(candidates[1], record_candidate);
+    assert_eq!(candidates[2], working_candidate);
+    assert_eq!(
+        candidates[3],
+        std::path::Path::new(process_seed::IMAGE_RECORD_ROOT)
+            .join("seed")
+            .join("processes"),
+        "the image path is a runtime candidate"
+    );
+    assert_eq!(candidates[4], dev);
+
+    let empty = base.join("empty");
+    std::fs::create_dir_all(&empty).expect("create empty working directory");
+    let missing = base.join("absent");
+    let error = process_seed::resolve_catalogue_dir(Some(&missing), None, &empty, None)
+        .expect_err("no candidate exists");
+    match error {
+        ProcessSeedError::CatalogueDirMissing { searched } => {
+            assert_eq!(searched.first(), Some(&missing));
+            assert!(
+                searched.contains(&empty.join("seed").join("processes")),
+                "the working-directory candidate is reported: {searched:?}"
+            );
+            assert!(
+                searched.contains(
+                    &std::path::Path::new(process_seed::IMAGE_RECORD_ROOT)
+                        .join("seed")
+                        .join("processes")
+                ),
+                "the image candidate is reported: {searched:?}"
+            );
+        }
+        other => panic!("expected CatalogueDirMissing, got {other:?}"),
+    }
+
+    let resolved =
+        process_seed::catalogue_dir().expect("the repository catalogue directory resolves");
+    assert!(
+        resolved.join("types").is_dir(),
+        "catalogue_dir() yields a directory with types/: {}",
+        resolved.display()
+    );
+    std::fs::remove_dir_all(&base).ok();
+}
+
+/// `@verify=PLANDEL.2.2` — `catalogue_from` reads sorted `types/*.yaml`, optional `named.yaml`
+/// and `maps.yaml`, and sorted `workflows/*.yaml` at runtime, and missing/unreadable content
+/// returns typed errors naming the file.
+#[test]
+fn runtime_catalogue_reads_runtime_directory_without_embedding() {
+    let repo_root = process_seed::catalogue_dir().expect("catalogue_dir resolves");
+    let catalogue = process_seed::catalogue_from(&repo_root)
+        .expect("catalogue_from reads the runtime directory");
+    assert_eq!(catalogue.types.len(), 73, "73 card-type files");
     assert_eq!(
         catalogue
             .types
@@ -1052,7 +1208,139 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
             .map(|file| file.processes.len())
             .sum::<usize>(),
         292,
-        "four processes for each of the 73 types"
+        "four processes per card type"
+    );
+    assert!(catalogue.named.is_some(), "named.yaml is read when present");
+    assert_eq!(catalogue.maps.len(), 3, "maps.yaml carries three maps");
+    assert_eq!(
+        catalogue.workflows.len(),
+        6,
+        "workflows/*.yaml carries six workflows"
+    );
+
+    let base = std::env::temp_dir().join(format!("conveyor-catalogue-read-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(base.join("types")).expect("create types dir");
+    std::fs::create_dir_all(base.join("workflows")).expect("create workflows dir");
+    std::fs::copy(
+        repo_root.join("types").join("architecture_task.yaml"),
+        base.join("types").join("a.yaml"),
+    )
+    .expect("copy a type file");
+    std::fs::copy(
+        repo_root.join("types").join("development_bug_fix.yaml"),
+        base.join("types").join("z.yaml"),
+    )
+    .expect("copy a type file");
+    std::fs::copy(repo_root.join("named.yaml"), base.join("named.yaml")).expect("copy named.yaml");
+    std::fs::copy(repo_root.join("maps.yaml"), base.join("maps.yaml")).expect("copy maps.yaml");
+    std::fs::copy(
+        repo_root.join("workflows").join("catalogue.yaml"),
+        base.join("workflows").join("catalogue.yaml"),
+    )
+    .expect("copy workflows catalogue");
+
+    let temp = process_seed::catalogue_from(&base).expect("the temp runtime catalogue reads");
+    let order: Vec<&str> = temp
+        .types
+        .iter()
+        .map(|file| file.card_type.as_str())
+        .collect();
+    assert_eq!(
+        order,
+        vec!["architecture_task", "development_bug_fix"],
+        "types are read in sorted file-path order"
+    );
+    assert!(temp.named.is_some(), "optional named.yaml is read");
+    assert_eq!(temp.maps.len(), 3, "optional maps.yaml is read");
+    assert_eq!(temp.workflows.len(), 6, "workflows/ is read");
+
+    let missing = process_seed::catalogue_from(&base.join("missing"))
+        .expect_err("a missing catalogue directory is refused");
+    match missing {
+        ProcessSeedError::CatalogueDirMissing { searched } => {
+            assert_eq!(searched, vec![base.join("missing")]);
+        }
+        other => panic!("expected CatalogueDirMissing, got {other:?}"),
+    }
+
+    let bad_types = base.join("bad-types");
+    std::fs::create_dir_all(&bad_types).expect("create bad-types dir");
+    std::fs::write(bad_types.join("types"), b"not a directory").expect("write a file at types");
+    match process_seed::catalogue_from(&bad_types).expect_err("types as a file is refused") {
+        ProcessSeedError::Read { file, .. } => assert_eq!(file, "types/"),
+        other => panic!("expected Read for a non-directory types path, got {other:?}"),
+    }
+
+    let bad_utf8 = base.join("bad-utf8");
+    std::fs::create_dir_all(bad_utf8.join("types")).expect("create bad-utf8 types");
+    std::fs::write(bad_utf8.join("types").join("bad.yaml"), [0xff, 0xfe])
+        .expect("write invalid UTF-8");
+    match process_seed::catalogue_from(&bad_utf8).expect_err("invalid UTF-8 is refused") {
+        ProcessSeedError::NotUtf8 { file } => assert_eq!(file, "types/bad.yaml"),
+        other => panic!("expected NotUtf8, got {other:?}"),
+    }
+    std::fs::remove_dir_all(&base).ok();
+}
+
+/// `@verify=PLANDEL.2.3` — no compile-time embedding remains in source or manifests and the
+/// CLI help/README name the runtime catalogue directory and its resolution order.
+#[test]
+fn catalogue_is_not_compiled_in_and_docs_name_the_runtime_directory() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let store_manifest = std::fs::read_to_string(root.join("crates/store/Cargo.toml"))
+        .expect("read the store manifest");
+    assert!(
+        !store_manifest.contains("include_dir"),
+        "crates/store/Cargo.toml carries no include_dir dependency"
+    );
+    let workspace_manifest =
+        std::fs::read_to_string(root.join("Cargo.toml")).expect("read the workspace manifest");
+    assert!(
+        !workspace_manifest.contains("include_dir"),
+        "the workspace manifest carries no include_dir dependency"
+    );
+    let source = std::fs::read_to_string(root.join("crates/store/src/process_seed.rs"))
+        .expect("read process_seed.rs");
+    assert!(
+        !source.contains("include_dir!"),
+        "process_seed.rs carries no include_dir! macro"
+    );
+    assert!(
+        !source.contains("use include_dir"),
+        "process_seed.rs imports no include_dir crate"
+    );
+    assert!(
+        source.contains("CONVEYOR_CATALOGUE_DIR") && source.contains("CONVEYOR_RECORD_ROOT"),
+        "process_seed.rs names the runtime environment variables"
+    );
+    let main = std::fs::read_to_string(root.join("apps/server/src/main.rs"))
+        .expect("read apps/server/src/main.rs");
+    for needle in [
+        "CONVEYOR_CATALOGUE_DIR",
+        "CONVEYOR_RECORD_ROOT",
+        "/srv/repo/seed/processes",
+    ] {
+        assert!(main.contains(needle), "the migrate help names {needle}");
+    }
+    let readme = std::fs::read_to_string(root.join("seed/processes/README.md"))
+        .expect("read seed/processes/README.md");
+    for needle in [
+        "CONVEYOR_CATALOGUE_DIR",
+        "CONVEYOR_RECORD_ROOT",
+        "/srv/repo/seed/processes",
+    ] {
+        assert!(
+            readme.contains(needle),
+            "seed/processes/README.md names {needle}"
+        );
+    }
+    assert!(
+        !readme.contains("Remaining embedded catalogue"),
+        "the README no longer describes an embedded catalogue"
+    );
+    assert!(
+        readme.contains("runtime content, not embedded at compile time"),
+        "the README states the catalogue is runtime content"
     );
 }
 
