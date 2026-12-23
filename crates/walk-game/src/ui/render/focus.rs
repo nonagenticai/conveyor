@@ -64,7 +64,7 @@ pub(crate) fn return_focus(
         && let Some(key) = bookmark.open[open.len()..]
             .iter()
             .rev()
-            .find_map(|closed| opener_key(*closed))
+            .find_map(|closed| opener_key(closed))
         && let Some((entity, _)) = keys.iter().find(|(_, ui_key)| ui_key.0.as_str() == key)
     {
         focus.set(entity, FocusCause::Auto);

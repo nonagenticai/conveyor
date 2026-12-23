@@ -97,7 +97,6 @@ pub(super) struct Notebook {
     following: bool,
     open_run: Option<Entity>,
     edit: Option<Entity>,
-    summary: Option<Entity>,
     editing: Option<(String, i64)>,
     round_stops: Option<Vec<String>>,
     body: Option<String>,
@@ -183,7 +182,7 @@ async fn read_entry(room: &str, session: &Session, cursor: Option<&str>) -> Resu
             else {
                 break;
             };
-            if observations::document_id(room, &row).as_deref() != Some(parent.as_str()) {
+            if observations::document_id(room, &row) != Some(parent.as_str()) {
                 break;
             }
             cursor = observations::parent_id(&row).map(str::to_owned);
@@ -237,6 +236,7 @@ pub(super) fn attach(commands: &mut Commands, button: Entity, room: String, stat
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn open(
     commands: &mut Commands,
     theme: &Theme,
@@ -530,10 +530,10 @@ pub(super) fn open(
             )
         }
         Seed::Round(stops) => {
-            if let Ok(draft) = observations::round_summary(room, station, stops) {
-                if let Some(body) = draft["body"].as_str() {
-                    initial.insert("body".to_owned(), body.to_owned());
-                }
+            if let Ok(draft) = observations::round_summary(room, station, stops)
+                && let Some(body) = draft["body"].as_str()
+            {
+                initial.insert("body".to_owned(), body.to_owned());
             }
             (
                 None,
@@ -595,7 +595,6 @@ pub(super) fn open(
         unlink,
         open_run,
         edit,
-        summary,
         editing,
         round_stops,
         body: None,
