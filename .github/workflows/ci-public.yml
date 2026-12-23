@@ -1019,16 +1019,19 @@ jobs:
       - name: "design pack: materialise once for the ratchet and the governance gate"
         id: design_pack
         if: ${{ github.event_name != 'merge_group' }}
+        env:
+          # #3463: PR gates install the immutable snapshot tagged at the PR base
+          # (design-pack-data-at/<base-sha>), never the shared mutable staging branch.
+          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
         run: |
           set -euo pipefail
           bash scripts/ci/fetch-design-pack.sh
-          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
-          # in flight. The design-precheck and design-pack jobs materialise the database-derived
-          # bundle (refs/heads/design-pack-data) so the registers and the ledger compare against
-          # the live snapshot, not a stale shared snapshot; policy must read the same bundle or
-          # a new register row (ADR, decision) fails gov_registers here until the live ref is
-          # republished, which itself requires the row's source on main.
-          bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+          # #3463 (superseding the #2414 shared-bundle read): the design-precheck and
+          # design-pack jobs materialise the database-derived bundle pinned at the PR base.
+          # A publish by another session moves neither an existing tag nor an older base's
+          # resolved snapshot; a register-advancing branch still derives its own rows via
+          # PACK_CARRY_REGISTER below.
+          bash scripts/ci/install-design-pack-pin.sh
           # PACK_CARRY_REGISTER=1 matches the design-pack builder (#2005): a register-advancing
           # branch (a new SPEC decision with no seeded row yet) derives packages the fetched ref,
           # which only a prior publish can advance, cannot carry — the strict write guard deadlocks
@@ -1120,11 +1123,15 @@ jobs:
       # waived), and the recorded blocker file covers only the exact measured P0/P1 set.
       - name: "conformance: strict conformance gate (P0/P1 ratchet)"
         id: conformance_gate
+        env:
+          # #3463: merge_group skips the materialisation step above, so install the same
+          # base-pinned snapshot here.
+          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
         run: |
           set -euo pipefail
           if [ ! -f docs/design/data/manifest.json ]; then
             bash scripts/ci/fetch-design-pack.sh
-            bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+            bash scripts/ci/install-design-pack-pin.sh
           fi
           bash scripts/ci/conformance-gate.sh
 
@@ -1208,12 +1215,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # #3463: the pin resolver walks the base commit's first-parent history to its
+          # design-pack-data-at/<sha> tag; a depth-1 clone has neither the base commit nor its
+          # ancestors.
+          fetch-depth: 0
           persist-credentials: false
       - name: the pack's fast schema and claims precheck
         timeout-minutes: 3
         env:
-          # The same database-derived bundle the design-pack data step validates against (#2414).
-          PACK_DATA_REF: refs/heads/design-pack-data
+          # #3463: pin the database-derived bundle to the PR base's immutable tag, never the
+          # shared mutable staging branch (#2414 read refs/heads/design-pack-data).
+          PACK_DATA_PIN: "1"
+          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
         run: bash scripts/ci/design-pack.sh --precheck
 
   # PARALLEL DESIGN PACK (#latency). The required context is still the single `design-pack`
@@ -1256,12 +1269,11 @@ jobs:
       - name: the pack's data and claims (group ${{ matrix.group }})
         env:
           GROUP: ${{ matrix.group }}
-          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
-          # in flight, making the ledger fail against old output ids. Validate against the
-          # database-derived bundle (the same ref the publisher installs on dispatch) so the
-          # check compares the ledger to the live snapshot, not a stale shared snapshot. Push
-          # main also uses this bundle so a merge cannot red on a lagging live ref.
-          PACK_DATA_REF: refs/heads/design-pack-data
+          # #3463: validate against the database-derived bundle pinned at the PR base's
+          # immutable design-pack-data-at/<sha> tag (superseding the #2414 shared refs/heads
+          # read), so another session's publish cannot change what this group sees.
+          PACK_DATA_PIN: "1"
+          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
           # #1675: report every failing gate, not only the first, so one PR-time run names all
           # of them. The publish and local gates keep the fail-fast default.
           DESIGN_PACK_REPORT_ALL: "1"
@@ -1341,9 +1353,11 @@ jobs:
         # the inner `timeout` fails visibly at 13 min and this cap is the backstop above it.
         timeout-minutes: 25
         env:
-          # The surfaces job materialises the pack itself (its own workspace): fetch + bundle
-          # install + build, then the browser checkers run against the built pack.
-          PACK_DATA_REF: refs/heads/design-pack-data
+          # The surfaces job materialises the pack itself (its own workspace): fetch + the
+          # base-pinned bundle install + build, then the browser checkers run against the pack.
+          # #3463: pinned to the PR base's immutable tag, never the shared staging branch.
+          PACK_DATA_PIN: "1"
+          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
           # #2378: Playwright creates its browser profile under os.tmpdir(), so pointing TMPDIR at

@@ -9,12 +9,15 @@
 # The checks are ordered cheapest-first and FAIL FAST: once a check fails, no later check runs
 # (2026-12-20: a stale served-spec lock on #3149 was found at the end of a 4h15m run because
 # check 1c recorded `failed=1` and the script went on to run check 2b's 3h45m test suite anyway).
-#   1a. refuses a branch that does not include origin/main's tip (CI validates the merge ref);
+#   1a. a branch behind its base (origin/main) passes when `git merge-tree --write-tree` proves
+#       the merge is clean; a merge that conflicts is refused and names the conflicted paths (#3464);
 #   3.  a migration version added on BOTH this branch and origin/main (a collision);
 #   3b. a published migration file edited or deleted by this diff (#2070) — cheap git checks
 #       before the design-pack build and any compile;
 #   1b. the design-pack data list from its one source, scripts/ci/design-pack.sh — the same
-#       commands CI runs (#1086; measured 534–554 s + build on m1, 2026-12-20);
+#       commands CI runs (#1086), but only when the diff touches a design input per
+#       scripts/ci/classify_paths.py's `design` predicate, with the snapshot pinned to the diff's
+#       base commit via PACK_DATA_PIN=1/PACK_BASE_SHA (#3464; conveyor#3463);
 #   5.  fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
 #       gate-text test, git diff --check, check-docs, collect_units, the offline parity fixtures
 #       (claims, evidence ratchet, registry invariants, migration ledger);
@@ -67,6 +70,7 @@ for arg in "$@"; do
     --self-test) MODE=self-test ;;
     --check-report-selftest) MODE=check-report-selftest ;;
     --walk-check) MODE=walk-check ;;
+    --design-check) MODE=design-check ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "gate-affected: unknown argument: $arg" >&2; exit 2 ;;
   esac
@@ -443,7 +447,8 @@ invalidate_stale_packages() {
 # an argument so the self-test can prove both directions in a throwaway repository (#1086).
 # CI checks the MERGE REF (branch + origin/main), not the branch tree: a committed generated index
 # regenerated on a stale branch is green here and red on the pull request (measured 2026-11-30 on
-# #1056 and #1058), so a behind-main branch is refused before any compile.
+# #1056 and #1058). A behind-base branch is therefore judged by its merge with the base tip
+# (#3464): clean merges pass, conflicts are refused before any compile.
 is_behind() {
   git -C "$1" merge-base --is-ancestor "$2" "$3" 2>/dev/null && echo no || echo yes
 }
@@ -757,6 +762,51 @@ check_walk_coverage() {
   return 0
 }
 
+# ── 1b helper: design-pack data, diff-scoped and base-pinned (#3464) ──────────────────────────
+# The `design` predicate from scripts/ci/classify_paths.py is the one classifier (the same one
+# ci-public.yml's classify job calls). No design input in the diff -> a named skip and no
+# design-pack command at all. A design-touching diff runs the full data list with
+# PACK_DATA_PIN=1 and PACK_BASE_SHA pinned to the base commit the diff is computed against (the
+# merge-base of $BASE and $HEAD), so design-pack materialises the base's immutable snapshot tag
+# (conveyor#3463) instead of a moving ref. Fail-safe: an absent classifier or an unreadable diff
+# yields no "false" verdict, so the data list runs rather than silently skipping.
+check_design_data() {
+  local need pin_base
+  need="$(git diff --name-only "$BASE...$HEAD" | python3 -I scripts/ci/classify_paths.py design 2>/dev/null || true)"
+  if [ "$need" = "false" ]; then
+    echo "check 1b: skipped — the diff has no design input"
+    return 0
+  fi
+  if [ "$need" != "true" ]; then
+    echo "check 1b: design verdict unavailable (classify_paths.py) — running the data list (fail-safe)" >&2
+  fi
+  pin_base="$(git merge-base "$HEAD" "$BASE")"
+  echo "check 1b: design-pack data — diff touches a design input; snapshot pinned to base ${pin_base:0:9}"
+  PACK_DATA_PIN=1 PACK_BASE_SHA="$pin_base" bash scripts/ci/design-pack.sh --data
+}
+
+# ── 1a helper: merge cleanliness against the base tip (#3464) ─────────────────────────────────
+# `git merge-tree --write-tree` (git >= 2.38, the portable form here — no worktree, no index) exits
+# 0 when merging <tip> into $HEAD is clean and 1 on conflict, printing the conflicted stage
+# entries on stdout. Emits the unique conflicted paths, one per line, and returns 0 (clean),
+# 1 (conflict) or 2 (merge-tree itself failed — the caller fails closed).
+merge_conflict_paths() {
+  local tip="$1" out rc=0
+  out="$(git merge-tree --write-tree "$HEAD" "$tip" 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    return 0
+  fi
+  if [ "$rc" -eq 1 ]; then
+    printf '%s\n' "$out" | awk -F'\t' '
+      NF >= 2 && $1 ~ /^[0-7][0-7][0-7][0-7][0-7][0-7] [0-9a-f]+ [123]$/ {
+        if (!seen[$2]++) print $2
+      }'
+    return 1
+  fi
+  printf '%s\n' "$out" >&2
+  return 2
+}
+
 # ── route ──────────────────────────────────────────────────────────────────────────────────────
 if [ "$FETCH" = 1 ]; then
   git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
@@ -769,27 +819,55 @@ if [ "$MODE" = "walk-check" ]; then
   if check_walk_coverage "$(walk_surface_of)"; then exit 0; else exit 1; fi
 fi
 
-# ── 1a. the base is current — CI validates the merge ref, not this branch tree ────────────────
+# The `--design-check` seam runs check 1b alone — the fixture test for #3464 drives it without
+# paying for the other checks.
+if [ "$MODE" = "design-check" ]; then
+  if check_design_data; then exit 0; fi
+  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  exit 1
+fi
+
+# ── 1a. the base is current or its merge is clean — CI validates the merge ref ────────────────
 # The base that must be current is the branch the PR targets. Normally that is origin/main. A
 # *stacked* lane targets another lane (#2032): CI builds the merge ref with that base, so
-# demanding origin/main's tip here refuses a lane whose base is correct.
+# demanding origin/main's tip here refuses a lane whose base is correct. Being behind the base is
+# fine when merging the base tip into HEAD is clean (#3464): `git merge-tree --write-tree` proves
+# it without touching the worktree; a real conflict still refuses and names the conflicted paths.
 BASE_TIP="$(git rev-parse --verify --quiet "$BASE" || echo "")"
+STACKED=0
 if [ "$BASE" != "origin/main" ] && [ -n "$BASE_TIP" ]; then
-  if [ "$(is_behind . "$BASE_TIP" "$HEAD")" = "yes" ]; then
-    echo "REFUSED check 1a: $HEAD does not include $BASE's tip (${BASE_TIP:0:9})."
-    echo "  Rebase onto the PR's base: git rebase --signoff $BASE"
+  STACKED=1
+  TARGET_NAME="$BASE"
+  TARGET_TIP="$BASE_TIP"
+else
+  TARGET_NAME="origin/main"
+  TARGET_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
+fi
+if [ -n "$TARGET_TIP" ] && [ "$(is_behind . "$TARGET_TIP" "$HEAD")" = "yes" ]; then
+  conflict_rc=0
+  CONFLICTS="$(merge_conflict_paths "$TARGET_TIP")" || conflict_rc=$?
+  if [ "$conflict_rc" -eq 0 ]; then
+    if [ "$STACKED" = 1 ]; then
+      echo "check 1a: merge is clean — $HEAD is behind $BASE's tip (${TARGET_TIP:0:9}) but merges cleanly (stacked on $BASE)"
+    else
+      echo "check 1a: merge is clean — $HEAD is behind origin/main's tip (${TARGET_TIP:0:9}) but merges cleanly"
+    fi
+  elif [ "$conflict_rc" -eq 1 ]; then
+    echo "REFUSED check 1a: $HEAD conflicts with $TARGET_NAME's tip (${TARGET_TIP:0:9}) when merged."
+    echo "  Conflicted paths:"
+    while IFS= read -r conflict_path; do
+      [ -n "$conflict_path" ] && echo "    $conflict_path"
+    done <<< "$CONFLICTS"
+    echo "  Resolve against the base first: git rebase --signoff $TARGET_NAME (or git merge --signoff $TARGET_NAME)"
+    exit 1
+  else
+    echo "REFUSED check 1a: git merge-tree could not test merging $TARGET_NAME (${TARGET_TIP:0:9}) into $HEAD."
     exit 1
   fi
+elif [ "$STACKED" = 1 ]; then
   echo "check 1a: base is current (stacked on $BASE at ${BASE_TIP:0:9})"
 else
-  MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
-  if [ -n "$MAIN_TIP" ] && [ "$(is_behind . "$MAIN_TIP" "$HEAD")" = "yes" ]; then
-    echo "REFUSED check 1a: $HEAD does not include origin/main's tip (${MAIN_TIP:0:9})."
-    echo "  CI checks the merge ref, so a tree without main can pass here and fail design-pack."
-    echo "  Merge it first: git merge --signoff origin/main"
-    exit 1
-  fi
-  echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
+  echo "check 1a: base is current${TARGET_TIP:+ (includes ${TARGET_TIP:0:9})}"
 fi
 
 # ── 3. migration version added on both this branch and origin/main (cheap git check) ─────────
@@ -841,8 +919,8 @@ fi
 # The migration checks are pure git and run before the ~10-minute design-pack build.
 refuse_now
 
-# ── 1b. the design-pack data list — the same commands CI runs ────────────────────────────────
-if ! bash scripts/ci/design-pack.sh --data; then
+# ── 1b. the design-pack data list — only for a design-touching diff, pinned to the base ──────
+if ! check_design_data; then
   echo "REFUSED check 1b: the design pack's data checks failed (see above)"
   exit 1
 fi

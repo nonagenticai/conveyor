@@ -27,13 +27,16 @@ chk "the required design-pack context is an aggregator over the parallel sub-job
 chk "the surfaces job is path-gated on surfaces_needed" \
   "$(grep -cF "needs.classify.outputs.surfaces_needed == 'true'" "$wf" 2>/dev/null || true)" "1"
 chk "the workflow calls the surfaces list" "$(grep -cF 'scripts/ci/design-pack.sh --surfaces' "$wf" 2>/dev/null || true)" "1"
-chk "design-data installs the database-derived bundle" \
-  "$(grep -cF 'PACK_DATA_REF: refs/heads/design-pack-data' "$wf" 2>/dev/null || true)" "3"
-# #2414: the PR/merge-queue data check must validate the ledger against the database-derived
-# bundle, not the lagging rolling design-pack-live ref; the data step carries PACK_DATA_REF.
+chk "no design-pack job reads the shared mutable staging branch (#3463)" \
+  "$(grep -cF 'PACK_DATA_REF: refs/heads/design-pack-data' "$wf" 2>/dev/null || true)" "0"
+chk "design-precheck, design-data and design-surfaces run in pin mode (#3463)" \
+  "$(grep -cF 'PACK_DATA_PIN: "1"' "$wf" 2>/dev/null || true)" "3"
+# #3463: the PR/merge-queue data check validates the ledger against the database-derived bundle
+# pinned to the PR base's immutable design-pack-data-at/<sha> tag (superseding #2414's shared
+# refs/heads/design-pack-data read).
 data_step="$(awk '/- name: the pack.s data and claims/{f=1} f{print} /run: bash scripts\/ci\/design-pack.sh --data/{f=0}' "$wf")"
-chk "the data step installs the database-derived bundle (#2414)" \
-  "$(printf '%s\n' "$data_step" | grep -cF 'PACK_DATA_REF: refs/heads/design-pack-data' || true)" "1"
+chk "the data step pins the database-derived bundle to the PR base (#3463)" \
+  "$(printf '%s\n' "$data_step" | grep -cF 'PACK_DATA_PIN: "1"' || true)" "1"
 # The one-source rule: a command literal in an executed step is the drift that reds the queue.
 # Comment lines are exempt — the workflow's own notes may name a check without running it.
 chk "no data command is copied into the workflow" \
@@ -41,8 +44,10 @@ chk "no data command is copied into the workflow" \
 # Every listed command's script exists (delegates to the list owner's own check).
 bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
-chk "the three data parts are balanced 74/74/75 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "74/74/75" ] && echo yes || echo "$part_sizes")" "yes"
+# The expected sizes come from the list itself, not a hardcoded triple: two branches can each add
+# a data item and their synthetic merge measure one more than either (#3463 → 73/74/74).
+chk "the three data parts are balanced to one and partition DATA" \
+  "$(n=$(bash scripts/ci/design-pack.sh --list --data | wc -l | tr -d ' '); s1=$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' '); s2=$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' '); s3=$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' '); e1=$((n / 3)); e2=$((2 * n / 3 - n / 3)); e3=$((n - 2 * n / 3)); [ "$s1/$s2/$s3" = "$e1/$e2/$e3" ] && [ $((s1 + s2 + s3)) -eq "$n" ] && echo yes || echo "$s1/$s2/$s3")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 chk "the data list names the coverage check" \
