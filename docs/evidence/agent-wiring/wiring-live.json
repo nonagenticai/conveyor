@@ -1,7 +1,7 @@
 {
   "unit": "conveyor#1921",
   "tenant": "nonagentic",
-  "recorded_at": "2026-12-18T22:30:41Z",
+  "recorded_at": "2026-12-23T06:07:14Z",
   "roles": [
     {
       "key": "architect",
@@ -243,9 +243,9 @@
     }
   ],
   "authorities": {
-    "coach": 178,
-    "ops": 178,
-    "pm": 178
+    "coach": 181,
+    "ops": 181,
+    "pm": 181
   },
   "usage": [
     {
