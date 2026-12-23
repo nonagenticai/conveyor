@@ -1106,3 +1106,409 @@ pub async fn seed_research_profiles(
     }
     Ok(out)
 }
+
+// ── R12: research consumer activation (conveyor#3423) ───────────────────────────────────────
+
+/// The four research consumers `migrate --research-activation` installs (`R12.2`).
+pub const RESEARCH_CONSUMERS: [&str; 4] = ["business", "ahtapol", "cs", "legal"];
+
+/// One research consumer the activation installs into a tenant: the profile that fields it, the
+/// starter research project pinned to that profile, the anchored starter protocol and the RACI
+/// `A` over the project.
+#[derive(Clone, Debug)]
+pub struct ResearchConsumerSpec {
+    /// The consumer key (`business | ahtapol | cs | legal`).
+    pub key: &'static str,
+    /// The seeded research profile key (`seed_research_profile`).
+    pub profile_key: &'static str,
+    /// The starter research project key.
+    pub project_key: &'static str,
+    /// The starter research project name.
+    pub project_name: &'static str,
+    /// The starter research project description.
+    pub project_description: &'static str,
+    /// The starter protocol key.
+    pub protocol_key: &'static str,
+    /// The starter protocol title.
+    pub protocol_title: &'static str,
+    /// The starter protocol description.
+    pub protocol_description: &'static str,
+    /// The starter protocol version-1 definition (a JSON object; the team amends by a new
+    /// version, never by editing this one).
+    pub protocol_definition: Value,
+}
+
+/// The automation policy every starter protocol carries: nothing is automatic by default.
+fn starter_automation_policy() -> Value {
+    json!({
+        "auto_exclude": false,
+        "auto_appraise": false,
+        "auto_interpret": false,
+        "auto_publish": false
+    })
+}
+
+/// The business (strategy, marketing, sales) consumer — the software tenant's profile over the
+/// same field-neutral kernel.
+pub fn business_research_consumer_definition() -> Value {
+    json!({
+        "field": "business",
+        "profile_key": BUSINESS_RESEARCH_PROFILE_KEY,
+        "status": "starter",
+        "question": {
+            "subject": "the business decision the research informs (strategy, marketing or sales)",
+            "population": "customers, segments or markets in scope",
+            "intervention": "the offering, campaign, price or sales motion under evaluation",
+            "comparator": "the current position or the alternative",
+            "outcomes": ["demand", "revenue", "retention", "acquisition_cost"],
+            "setting": "market or segment and timeframe"
+        },
+        "eligibility": {"include": [], "exclude": []},
+        "methods": [],
+        "automation_policy": starter_automation_policy()
+    })
+}
+
+/// The AHTAPol health-technology-assessment consumer — PICOTS, PRISMA, RoB/GRADE/AGREE and the
+/// bilingual Polish/English sign-off report.
+pub fn ahtapol_hta_consumer_definition() -> Value {
+    json!({
+        "field": "hta",
+        "profile_key": AHTAPOL_HTA_PROFILE_KEY,
+        "status": "starter",
+        "question": {
+            "population": null,
+            "intervention": null,
+            "comparator": null,
+            "outcomes": [],
+            "timing": null,
+            "setting": null,
+            "study_design": []
+        },
+        "frameworks": {
+            "screening": ["picots", "prisma"],
+            "appraisal": ["rob", "grade", "agree", "applicability"]
+        },
+        "languages": ["pl", "en"],
+        "eligibility": {"include": [], "exclude": []},
+        "methods": [],
+        "automation_policy": starter_automation_policy()
+    })
+}
+
+/// The computer science research consumer — papers, preprints, repositories, datasets and
+/// benchmarks with the statistical, formal, Lean 4 and experiment analysis engines.
+pub fn cs_research_consumer_definition() -> Value {
+    json!({
+        "field": "computer_science",
+        "profile_key": CS_RESEARCH_PROFILE_KEY,
+        "status": "starter",
+        "question": {
+            "problem": null,
+            "hypothesis": null,
+            "baselines": [],
+            "datasets": [],
+            "metrics": []
+        },
+        "analysis_engines": ["stats", "formal", "lean4", "experiment"],
+        "eligibility": {"include": [], "exclude": []},
+        "methods": [],
+        "automation_policy": starter_automation_policy()
+    })
+}
+
+/// The legal research consumer — ungated ordinary legal sources only. The legal-governance seat
+/// is seeded vacant and the interpretation ceiling stays `machine_proposed`; no canonical
+/// regulatory entity is created (the regulatory ADR + seated legal-governance owner gate it).
+pub fn legal_research_consumer_definition() -> Value {
+    json!({
+        "field": "legal",
+        "profile_key": LEGAL_RESEARCH_PROFILE_KEY,
+        "status": "starter",
+        "question": {
+            "normative_question": null,
+            "jurisdiction": null,
+            "as_of": null,
+            "sources": ["statute", "regulation", "guideline", "case_law", "secondary"]
+        },
+        "interpretation_ceiling": "machine_proposed",
+        "note": "the legal-governance seat is vacant by default; the kernel caps interpretations \
+                 at machine_proposed until a holder is seated",
+        "eligibility": {"include": [], "exclude": []},
+        "methods": [],
+        "automation_policy": starter_automation_policy()
+    })
+}
+
+/// The consumer spec for one consumer key; `None` for an unknown key.
+pub fn research_consumer_spec(key: &str) -> Option<ResearchConsumerSpec> {
+    match key {
+        "business" => Some(ResearchConsumerSpec {
+            key: "business",
+            profile_key: BUSINESS_RESEARCH_PROFILE_KEY,
+            project_key: "research-business",
+            project_name: "Business research — strategy, marketing and sales",
+            project_description: "Conveyor strategy, marketing and sales research over the \
+                                  field-neutral research kernel, pinned to the business-research \
+                                  profile.",
+            protocol_key: "research-business-protocol",
+            protocol_title: "Business research protocol",
+            protocol_description: "Starter protocol for business research (strategy, marketing, \
+                                   sales); amend through a new protocol version.",
+            protocol_definition: business_research_consumer_definition(),
+        }),
+        "ahtapol" => Some(ResearchConsumerSpec {
+            key: "ahtapol",
+            profile_key: AHTAPOL_HTA_PROFILE_KEY,
+            project_key: "research-ahtapol",
+            project_name: "AHTAPol HTA research",
+            project_description: "AHTAPol health-technology-assessment research over the \
+                                  field-neutral research kernel, pinned to the ahtapol-hta profile.",
+            protocol_key: "research-ahtapol-protocol",
+            protocol_title: "AHTAPol HTA protocol",
+            protocol_description: "Starter PICOTS/PRISMA protocol for an AHTAPol assessment; \
+                                   amend through a new protocol version.",
+            protocol_definition: ahtapol_hta_consumer_definition(),
+        }),
+        "cs" => Some(ResearchConsumerSpec {
+            key: "cs",
+            profile_key: CS_RESEARCH_PROFILE_KEY,
+            project_key: "research-cs",
+            project_name: "Computer science research",
+            project_description: "Computer science research over the field-neutral research \
+                                  kernel, pinned to the cs-research profile.",
+            protocol_key: "research-cs-protocol",
+            protocol_title: "Computer science research protocol",
+            protocol_description: "Starter protocol for a computer science research question; \
+                                   amend through a new protocol version.",
+            protocol_definition: cs_research_consumer_definition(),
+        }),
+        "legal" => Some(ResearchConsumerSpec {
+            key: "legal",
+            profile_key: LEGAL_RESEARCH_PROFILE_KEY,
+            project_key: "research-legal",
+            project_name: "Legal research",
+            project_description: "Ungated legal research over the field-neutral research kernel, \
+                                  pinned to the legal-research profile; the legal-governance seat \
+                                  stays vacant and the regulatory model stays gated.",
+            protocol_key: "research-legal-protocol",
+            protocol_title: "Legal research protocol",
+            protocol_description: "Starter protocol for a legal research question over ordinary \
+                                   legal sources; amend through a new protocol version.",
+            protocol_definition: legal_research_consumer_definition(),
+        }),
+        _ => None,
+    }
+}
+
+/// What one research activation run did (`R12.2`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ResearchActivationCounts {
+    /// Organisation template rows created.
+    pub organisation_created: i64,
+    /// Organisation template rows already present.
+    pub organisation_skipped: i64,
+    /// The consumer profile seed counts.
+    pub profile: LegalProfileCounts,
+    /// The starter project was created on this run.
+    pub project_created: bool,
+    /// The profile pin was created on this run.
+    pub pin_created: bool,
+    /// The starter protocol identity was created on this run.
+    pub protocol_created: bool,
+    /// The starter protocol version 1 was created on this run.
+    pub version_created: bool,
+    /// The project's RACI `A` row was created on this run.
+    pub accountable_created: bool,
+}
+
+/// Activate one research consumer in one named tenant — the
+/// `migrate --research-activation --tenant <slug> --research-consumer <key>` path (R12).
+///
+/// Idempotent: the research organisation template, the consumer's profile, the starter project
+/// pinned to the active profile version, the anchored starter protocol version 1 and the RACI
+/// `A` over the project naming the department-scoped `research_lead` seat (vacant by
+/// construction — no holder is written). A second run creates nothing.
+pub async fn seed_research_activation(
+    pool: &PgPool,
+    tenant_slug: &str,
+    consumer_key: &str,
+) -> Result<ResearchActivationCounts, SeedError> {
+    use crate::research_profile::{
+        NewResearchProfilePin, ResearchProfileStoreError, profile_active_version_tx,
+        profile_get_by_key_tx, profile_pin_get_tx, profile_pin_tx,
+    };
+    use crate::research_protocol::{
+        NewResearchProtocol, NewResearchProtocolVersion, ResearchProtocolStoreError,
+        protocol_create_tx, protocol_get_by_key_tx, protocol_version_create_tx,
+        protocol_version_list_tx,
+    };
+
+    let spec = research_consumer_spec(consumer_key).ok_or_else(|| {
+        SeedError::OrganisationDocument(format!("unknown research consumer {consumer_key:?}"))
+    })?;
+    let organisation = seed_research_organisation(pool, tenant_slug).await?;
+    let profile = seed_research_profile(pool, tenant_slug, spec.profile_key).await?;
+
+    let (tenant_id, _) = targets(pool, Some(tenant_slug))
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| SeedError::UnknownTenant(tenant_slug.to_owned()))?;
+    let tenant = TenantId::from_uuid(tenant_id)?;
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let actor = seed_actor(&mut tx, tenant_id).await?;
+
+    // The starter project: `research` type in the `protocol` phase, created once by its key.
+    let (project, project_created) =
+        match crate::project::get_project_by_key_tx(&mut tx, tenant, spec.project_key).await? {
+            Some(project) => (project, false),
+            None => {
+                let mut input =
+                    crate::project::NewProject::new(spec.project_key, spec.project_name);
+                input.description = spec.project_description.to_owned();
+                input.status = Some("active".to_owned());
+                input.project_type_code = Some("research".to_owned());
+                input.phase_code = Some("protocol".to_owned());
+                input.meta = json!({"consumer": spec.key, "seed": "research-activation"});
+                let project = crate::project::ensure_project_tx(&mut tx, tenant, &input).await?;
+                (project, true)
+            }
+        };
+
+    // Pin the project to the consumer profile's active version.
+    let profile_row = match profile_get_by_key_tx(&mut tx, tenant, spec.profile_key).await {
+        Ok(row) => row,
+        Err(ResearchProfileStoreError::NotFound(_)) => {
+            return Err(SeedError::OrganisationDocument(format!(
+                "the {} profile is missing after its seed in tenant {tenant_slug:?}",
+                spec.profile_key
+            )));
+        }
+        Err(error) => return Err(error.into()),
+    };
+    let active = profile_active_version_tx(&mut tx, tenant, profile_row.id)
+        .await?
+        .ok_or_else(|| {
+            SeedError::OrganisationDocument(format!(
+                "the {} profile has no active version in tenant {tenant_slug:?}; \
+                 seat a tenant member so the seed can activate it",
+                spec.profile_key
+            ))
+        })?;
+    let pin_created = match profile_pin_get_tx(&mut tx, tenant, project.id).await? {
+        Some(_) => false,
+        None => {
+            profile_pin_tx(
+                &mut tx,
+                tenant,
+                &NewResearchProfilePin {
+                    project_id: project.id,
+                    profile_version_id: active.id,
+                    pinned_by: actor,
+                },
+            )
+            .await?;
+            true
+        }
+    };
+
+    // The anchored starter protocol and its version 1.
+    let existing_protocol = match protocol_get_by_key_tx(&mut tx, tenant, spec.protocol_key).await {
+        Ok(row) => Some(row),
+        Err(ResearchProtocolStoreError::NotFound(_)) => None,
+        Err(error) => return Err(error.into()),
+    };
+    let (protocol, protocol_created) = match existing_protocol {
+        Some(row) => (row, false),
+        None => {
+            let row = protocol_create_tx(
+                &mut tx,
+                tenant,
+                &NewResearchProtocol {
+                    key: spec.protocol_key.to_owned(),
+                    title: spec.protocol_title.to_owned(),
+                    description: spec.protocol_description.to_owned(),
+                    project_id: Some(project.id),
+                    meta: json!({"consumer": spec.key, "seed": "research-activation"}),
+                    created_by: actor,
+                },
+            )
+            .await?;
+            (row, true)
+        }
+    };
+    let versions = protocol_version_list_tx(&mut tx, tenant, protocol.id).await?;
+    let version_created = if versions.is_empty() {
+        protocol_version_create_tx(
+            &mut tx,
+            tenant,
+            &NewResearchProtocolVersion {
+                protocol_id: protocol.id,
+                definition: spec.protocol_definition.clone(),
+                created_by: actor,
+            },
+        )
+        .await?;
+        true
+    } else {
+        false
+    };
+
+    // The project's accountable seat: RACI `A` over the project naming the department-scoped
+    // `research_lead` seat (vacant by construction; seeding writes no holder).
+    let accountable_created = seed_project_accountable(&mut tx, tenant_id, project.id).await?;
+
+    tx.commit().await?;
+    Ok(ResearchActivationCounts {
+        organisation_created: organisation.created,
+        organisation_skipped: organisation.skipped,
+        profile,
+        project_created,
+        pin_created,
+        protocol_created,
+        version_created,
+        accountable_created,
+    })
+}
+
+/// Seed the RACI `A` over one research project naming the tenant's `research_lead`
+/// department-scoped seat. Returns whether the row was created.
+async fn seed_project_accountable(
+    conn: &mut PgConnection,
+    tenant_id: Uuid,
+    project_id: Uuid,
+) -> Result<bool, SeedError> {
+    let Some(department_id) =
+        department_id_by_name(&mut *conn, tenant_id, RESEARCH_GOVERNANCE_DEPARTMENT).await?
+    else {
+        return Ok(false);
+    };
+    let Some(job_id) = job_id_by_key(&mut *conn, tenant_id, "research_lead").await? else {
+        return Ok(false);
+    };
+    let seat: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM position
+          WHERE tenant_id = $1 AND chain = 'line' AND scope_kind = 'department'
+            AND department_id = $2 AND job_id = $3 AND parent_position_id IS NULL",
+    )
+    .bind(tenant_id)
+    .bind(department_id)
+    .bind(job_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(position_id) = seat else {
+        return Ok(false);
+    };
+    let result = sqlx::query(
+        "INSERT INTO raci_assignment (tenant_id, subject_kind, subject_id, letter, position_id)
+         VALUES ($1, 'project', $2, 'A', $3)
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(tenant_id)
+    .bind(project_id)
+    .bind(position_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected() > 0)
+}

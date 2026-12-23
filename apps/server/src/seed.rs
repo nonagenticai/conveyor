@@ -11,11 +11,13 @@ pub use conveyor_store::seed::{
 pub use conveyor_store::seed_benchmark::seed_benchmark;
 pub use conveyor_store::seed_organisation::{
     AHTAPOL_HTA_PROFILE_KEY, BUSINESS_RESEARCH_PROFILE_KEY, CS_RESEARCH_PROFILE_KEY,
-    LEGAL_RESEARCH_PROFILE_KEY, LegalProfileCounts, OrganisationCounts, RESEARCH_PROFILE_KEYS,
-    ResearchProfileSeedSpec, ahtapol_hta_profile_definition, business_research_profile_definition,
-    cs_research_profile_definition, legal_research_profile_definition, research_profile_seed_spec,
-    seed_legal_research_profile, seed_organisation, seed_research_organisation,
-    seed_research_profile, seed_research_profiles,
+    LEGAL_RESEARCH_PROFILE_KEY, LegalProfileCounts, OrganisationCounts, RESEARCH_CONSUMERS,
+    RESEARCH_PROFILE_KEYS, ResearchActivationCounts, ResearchConsumerSpec, ResearchProfileSeedSpec,
+    ahtapol_hta_profile_definition, business_research_profile_definition,
+    cs_research_profile_definition, legal_research_profile_definition, research_consumer_spec,
+    research_profile_seed_spec, seed_legal_research_profile, seed_organisation,
+    seed_research_activation, seed_research_organisation, seed_research_profile,
+    seed_research_profiles,
 };
 pub use conveyor_store::seed_programme::{ProgrammeCounts, seed_programme};
 pub use conveyor_store::test_tenant::{

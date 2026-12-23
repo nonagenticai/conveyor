@@ -137,6 +137,12 @@ pub enum SeedError {
     /// The research profile store refused a seeded profile row (R7, conveyor#3423).
     #[error(transparent)]
     ResearchProfile(#[from] crate::research_profile::ResearchProfileStoreError),
+    /// The research protocol store refused a seeded starter protocol row (R12, conveyor#3423).
+    #[error(transparent)]
+    ResearchProtocol(#[from] crate::research_protocol::ResearchProtocolStoreError),
+    /// The project store refused a seeded starter research project (R12, conveyor#3423).
+    #[error(transparent)]
+    Project(#[from] crate::project::ProjectStoreError),
     /// A seeded department's industry or parent did not resolve.
     #[error(transparent)]
     ActionParent(#[from] crate::actions::ActionParentError),

@@ -132,6 +132,8 @@ mod record_snapshot;
 mod refinement;
 #[path = "register_links.rs"]
 mod register_links;
+#[path = "research_activation.rs"]
+mod research_activation;
 #[path = "research_analysis.rs"]
 mod research_analysis;
 #[path = "research_compat.rs"]

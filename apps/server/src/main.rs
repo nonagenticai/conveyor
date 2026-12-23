@@ -105,8 +105,20 @@ enum Command {
         /// Install the three field research profiles (`business-research`, `ahtapol-hta`,
         /// `cs-research`) — identity, version 1, active when the tenant has a member — into
         /// ONE tenant (R9-A, conveyor#3423). Requires an explicit `--tenant`; idempotent.
-        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_process_catalogue", "reconcile_agent_models", "research_organisation", "legal_research_profile"])]
+        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_process_catalogue", "reconcile_agent_models", "research_organisation", "legal_research_profile", "research_activation"])]
         research_profiles: bool,
+        /// Activate one research consumer in ONE tenant (R12, conveyor#3423): install the
+        /// research organisation template and the consumer's profile, create the starter
+        /// research project pinned to the profile, its anchored protocol version 1 and the
+        /// project's RACI `A` (the department-scoped `research_lead` seat, vacant by
+        /// construction). Requires an explicit `--tenant` and `--research-consumer <key>`;
+        /// idempotent.
+        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_process_catalogue", "reconcile_agent_models", "research_organisation", "legal_research_profile", "research_profiles"])]
+        research_activation: bool,
+        /// The research consumer `--research-activation` installs: `business`, `ahtapol`, `cs`
+        /// or `legal`.
+        #[arg(long, value_name = "KEY", requires = "research_activation")]
+        research_consumer: Option<String>,
         /// Register the DB-backed test tenant from a runtime fixture document (ordinary rows,
         /// no `include_dir!` seed). Refused unless APP_ENV is an explicit development/test value.
         #[arg(long, value_name = "PATH")]
@@ -765,6 +777,8 @@ async fn run(command: Command) -> Result<(), RunError> {
             research_organisation,
             legal_research_profile,
             research_profiles,
+            research_activation,
+            research_consumer,
             test_tenant,
             reconcile_agent_models,
         } => {
@@ -777,6 +791,8 @@ async fn run(command: Command) -> Result<(), RunError> {
                 research_organisation,
                 legal_research_profile,
                 research_profiles,
+                research_activation,
+                research_consumer,
                 test_tenant,
                 reconcile_agent_models,
             )
@@ -960,6 +976,8 @@ async fn migrate(
     research_organisation: bool,
     legal_research_profile: bool,
     research_profiles: bool,
+    research_activation: bool,
+    research_consumer: Option<String>,
     test_tenant: Option<PathBuf>,
     reconcile_agent_models: bool,
 ) -> Result<(), RunError> {
@@ -971,12 +989,13 @@ async fn migrate(
         && !research_organisation
         && !legal_research_profile
         && !research_profiles
+        && !research_activation
         && !reconcile_agent_models
     {
         return Err(RunError::Refused(
             "--tenant requires --seed, --process-catalogue, --reconcile-process-catalogue, \
-             --research-organisation, --legal-research-profile, --research-profiles or \
-             --reconcile-agent-models"
+             --research-organisation, --legal-research-profile, --research-profiles, \
+             --research-activation or --reconcile-agent-models"
                 .into(),
         ));
     }
@@ -1159,6 +1178,33 @@ async fn migrate(
                 "research profile installed for this tenant"
             );
         }
+    }
+    if research_activation {
+        let Some(slug) = tenant.as_deref() else {
+            return Err(RunError::Refused(
+                "--research-activation requires --tenant <slug>".into(),
+            ));
+        };
+        let Some(consumer) = research_consumer.as_deref() else {
+            return Err(RunError::Refused(
+                "--research-activation requires --research-consumer <business|ahtapol|cs|legal>"
+                    .into(),
+            ));
+        };
+        let counts = seed::seed_research_activation(&pool, slug, consumer).await?;
+        tracing::info!(
+            tenant = %slug,
+            consumer = %consumer,
+            organisation_created = counts.organisation_created,
+            profile_created = counts.profile.profile_created,
+            profile_version_created = counts.profile.version_created,
+            project_created = counts.project_created,
+            pin_created = counts.pin_created,
+            protocol_created = counts.protocol_created,
+            version_created = counts.version_created,
+            accountable_created = counts.accountable_created,
+            "research consumer activated for this tenant"
+        );
     }
     if reconcile_agent_models {
         let Some(slug) = tenant.as_deref() else {
