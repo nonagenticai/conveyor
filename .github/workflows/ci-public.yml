@@ -658,6 +658,37 @@ jobs:
       - name: studio derived-data currency checks
         run: bash scripts/ci/tests/studio_derived_data_checks.sh
 
+      # #1396: #1323's action-code drift passed every PR gate because the only lock check lived in
+      # the `image` job's smoke, and a PR's image job runs only when `image_needed` (packaging
+      # paths). This step sits in the required PR job, cannot be skipped by a classifier, and
+      # builds the binary on the `checks` rust-cache restored at the top of this job.
+      # A stale served-spec.lock.json must red the PR, not deploy-block every unit behind it.
+      # It runs here, before the gap harnesses: one of those tests (keybind_gap_content_estate)
+      # asserts the same lock, so when the lock is stale it failed first and the artifact upload
+      # below never ran (#3471). Fail-fast on the lock also hands the lane the regenerated lock
+      # before the slower design-pack and gap steps.
+      # #1354 measures adoption of this gate.
+      # #2201: the check is now a WRITER. It regenerates the lock from the built binary through the
+      # one shared command (scripts/ci/served-spec-lock.sh) that gate-affected.sh and gate.sh also
+      # run, and fails when the committed file differs. The regenerated file is uploaded so a lane
+      # whose schema change moved the contract can commit it without a local compile.
+      - name: build the conveyor binary for the served-spec lock
+        run: cargo build --locked -q -p conveyor-server --bin conveyor
+      - name: served-spec lock (regenerated from the sources; a stale lock must not merge)
+        id: served_spec_lock
+        run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
+      - name: upload the regenerated lock for a lane that cannot compile locally
+        # A condition with no status-check function is implicitly `&& success()`, so the
+        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
+        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
+        # lock step reds the job.
+        if: failure() && steps.served_spec_lock.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: served-spec-lock
+          path: served-spec.lock.json
+          if-no-files-found: ignore
+
       # The gap harnesses below execute the real design-pack gates (coverage, claims, the
       # register, the ADR rows) and the media ffmpeg contract, so checks-fast materialises the
       # base-pinned snapshot and builds the source-derived pack the same way the design-pack
@@ -897,33 +928,6 @@ jobs:
 
       - name: cargo clippy
         run: cargo clippy --all-targets --locked -- -D warnings
-
-      # #1396: #1323's action-code drift passed every PR gate because the only lock check lived in
-      # the `image` job's smoke, and a PR's image job runs only when `image_needed` (packaging
-      # paths). This step sits in the required PR job, cannot be skipped by a classifier, and
-      # builds the binary with the same `checks` rust-cache the clippy step just warmed.
-      # A stale served-spec.lock.json must red the PR, not deploy-block every unit behind it.
-      # #1354 measures adoption of this gate.
-      # #2201: the check is now a WRITER. It regenerates the lock from the built binary through the
-      # one shared command (scripts/ci/served-spec-lock.sh) that gate-affected.sh and gate.sh also
-      # run, and fails when the committed file differs. The regenerated file is uploaded so a lane
-      # whose schema change moved the contract can commit it without a local compile.
-      - name: build the conveyor binary for the served-spec lock
-        run: cargo build --locked -q -p conveyor-server --bin conveyor
-      - name: served-spec lock (regenerated from the sources; a stale lock must not merge)
-        id: served_spec_lock
-        run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
-      - name: upload the regenerated lock for a lane that cannot compile locally
-        # A condition with no status-check function is implicitly `&& success()`, so the
-        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
-        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
-        # lock step reds the job.
-        if: failure() && steps.served_spec_lock.outcome == 'failure'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: served-spec-lock
-          path: served-spec.lock.json
-          if-no-files-found: ignore
 
   # Secret scan. Dir-mode fingerprints are what `.betterleaksignore` holds (see its header), and a
   # full-tree scan is the honest one for a repo whose whole point is being public.
