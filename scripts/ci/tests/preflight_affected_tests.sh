@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Offline fixture for .github/workflows/preflight.yml and scripts/ci/preflight-affected-tests.sh:
 # pins the ci-workflows rust-preflight SHA + test_after_lint wiring, and drives the affected-test
-# script with a fake cargo in throwaway git repositories (no compile, no network, no database).
+# script with fake cargo metadata and a fake pinned nextest in throwaway git repositories (no
+# compile, no network, no database).
 #
 # Usage: bash scripts/ci/tests/preflight_affected_tests.sh [@verify-id]
 # With an id, runs only that scenario's checks and emits an attester-readable `ok: <id>` /
@@ -11,16 +12,19 @@
 # @verify=CI-PREFLIGHT-AFFECTED.2 docs/scripts-only diffs exit 0 without invoking cargo
 # @verify=CI-PREFLIGHT-AFFECTED.3 crate diffs run their affected packages in parallel under a timeout
 # @verify=PFAFF.1 a timed-out affected-test run is labelled timeout-not-compile-verdict and exits 124
-# @verify=PFAFF.2 a cargo compile failure exits cargo's rc without the timeout notice
-# @verify=PFAFF.3 a 35-package affected set runs parallel (--test-threads=4) within a short budget
+# @verify=PFAFF.2 a nextest failure exits nextest's rc without the timeout notice
+# @verify=PFAFF.3 a 35-package affected set runs in one nextest invocation (--test-threads=4) within a short budget
 # @verify=PFAFF.4 the affected package count and applied parallel bound are logged
+# @verify=PFAFF.5 missing ffmpeg/ffprobe are installed for conveyor-actions before nextest runs
+# @verify=PFAFF.6 an affected set without conveyor-actions/conveyor-media attempts no media install
+# @verify=PFAFF.7 conveyor-actions gets RustFS S3 env, private Redis env and teardown; others start no service
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
 only="${1:-}"
 case "$only" in
-  ""|CI-PREFLIGHT-AFFECTED.1|CI-PREFLIGHT-AFFECTED.2|CI-PREFLIGHT-AFFECTED.3|PFAFF.1|PFAFF.2|PFAFF.3|PFAFF.4) ;;
+  ""|CI-PREFLIGHT-AFFECTED.1|CI-PREFLIGHT-AFFECTED.2|CI-PREFLIGHT-AFFECTED.3|PFAFF.1|PFAFF.2|PFAFF.3|PFAFF.4|PFAFF.5|PFAFF.6|PFAFF.7) ;;
   *) echo "preflight_affected_tests: unknown scenario $only" >&2; exit 2 ;;
 esac
 runs() { [ -z "$only" ] || [ "$only" = "$1" ]; }
@@ -150,7 +154,22 @@ if [ "${1:-}" = "metadata" ]; then
   cat "$state/metadata.json"
   exit 0
 fi
+exit 0
+SH
+chmod +x "$fakebin/cargo"
+
+cat > "$fakebin/cargo-nextest" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+state="${FAKE_CARGO_STATE:?}"
+printf '%s\n' "$*" >> "$state/argv.log"
 printf '%s\n' "${TEST_DATABASE_URL:-}" > "$state/test-db.log"
+{
+  for var in TEST_DATABASE_URL CONVEYOR_S3_ENDPOINT CONVEYOR_S3_ACCESS_KEY CONVEYOR_S3_SECRET_KEY CONVEYOR_S3_BUCKET TEST_REDIS_PRIVATE_URL CHROME_BIN REDIS_URL; do
+    eval "val=\${$var:-}"
+    printf '%s=%s\n' "$var" "$val"
+  done
+} > "$state/env.log"
 pkg_count=0
 prev_is_p=0
 test_threads=1
@@ -195,7 +214,8 @@ inv_end="$(python3 -c 'import time; print(time.monotonic_ns())')"
 printf '%s %s %s %s\n' "$inv_start" "$inv_end" "$pkg_count" "$test_threads" >> "$state/invocations.log"
 exit "${FAKE_CARGO_RC:-0}"
 SH
-chmod +x "$fakebin/cargo"
+chmod +x "$fakebin/cargo-nextest"
+nextest_bin="$fakebin/cargo-nextest"
 
 (
   cd "$repo"
@@ -251,6 +271,86 @@ chmod +x "$fakebin/cargo"
   git checkout -q main
 )
 
+# A conveyor-actions workspace for the prerequisite scenarios (PFAFF.5/PFAFF.7).
+repo_actions="$tmp/repo-actions"
+state_actions="$tmp/state-actions"
+mkdir -p "$repo_actions/scripts/ci" "$repo_actions/crates/actions/src" "$state_actions"
+cp scripts/ci/preflight-affected-tests.sh scripts/ci/affected.sh scripts/ci/affected.py "$repo_actions/scripts/ci/"
+chmod +x "$repo_actions/scripts/ci/preflight-affected-tests.sh" "$repo_actions/scripts/ci/affected.sh"
+python3 - "$repo_actions" > "$state_actions/metadata.json" <<'PY'
+import json, os, sys
+repo = os.path.realpath(sys.argv[1])
+print(json.dumps({"packages": [{
+    "name": "conveyor-actions",
+    "manifest_path": os.path.join(repo, "crates", "actions", "Cargo.toml"),
+    "dependencies": [],
+}]}))
+PY
+(
+  cd "$repo_actions"
+  git init -q
+  git config user.email fixture@example.invalid
+  git config user.name fixture
+  git config commit.gpgsign false
+  printf '[package]\nname = "conveyor-actions"\nversion = "0.0.0"\nedition = "2021"\n' > crates/actions/Cargo.toml
+  echo 'pub fn x() {}' > crates/actions/src/lib.rs
+  git add -A
+  git commit -qm "main"
+  git branch -M main
+  git update-ref refs/remotes/origin/main refs/heads/main
+  git checkout -qb issue/actions main
+  echo 'pub fn changed() {}' >> crates/actions/src/lib.rs
+  git add -A
+  git commit -qm "change actions"
+  git checkout -q main
+)
+
+# A minimal PATH for the prerequisite scenarios: no host ffmpeg/ffprobe can leak in, so the
+# install branch is exercised wherever the gate runs.
+corebin="$tmp/corebin"
+mkdir -p "$corebin"
+for tool in bash sh git grep sed awk wc tr date env id rm mkdir cat sleep timeout gtimeout python3 dirname basename mktemp chmod; do
+  tool_path="$(command -v "$tool" 2>/dev/null || true)"
+  if [ -n "$tool_path" ]; then ln -sf "$tool_path" "$corebin/$tool"; fi
+done
+
+setup_envbin() { # <dir>
+  local dir="$1"
+  mkdir -p "$dir"
+  cp "$fakebin/cargo" "$fakebin/cargo-nextest" "$dir/"
+  cat > "$dir/sudo" <<'SH'
+#!/usr/bin/env bash
+exec "$@"
+SH
+  cat > "$dir/apt-get" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "${FAKE_CARGO_STATE:?}/apt.log"
+case " $* " in
+  *" install "*)
+    for tool in ffmpeg ffprobe; do
+      printf '#!/bin/sh\nexit 0\n' > "${FAKE_BIN_DIR:?}/$tool"
+      chmod +x "${FAKE_BIN_DIR:?}/$tool"
+    done
+    ;;
+esac
+exit 0
+SH
+  cat > "$dir/docker" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "${FAKE_CARGO_STATE:?}/docker.log"
+exit 0
+SH
+  cat > "$dir/curl" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "${FAKE_CARGO_STATE:?}/curl.log"
+exit 0
+SH
+  chmod +x "$dir"/*
+}
+
 db_url="postgres://postgres:postgres@127.0.0.1:5432/postgres"
 
 # Docs/scripts-only diff: exits 0 fast with no cargo invocation and no TEST_DATABASE_URL.
@@ -273,16 +373,17 @@ if runs CI-PREFLIGHT-AFFECTED.3; then
   rc=0
   : > "$state/argv.log"
   (cd "$repo" && git checkout -q issue/code && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state" \
+    PREFLIGHT_NEXTEST_BIN="$nextest_bin" \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || rc=$?
-  test_line="$(grep '^test ' "$state/argv.log" || true)"
+  test_line="$(grep '^nextest ' "$state/argv.log" || true)"
   if [ "$rc" -eq 0 ] \
      && [ "$(grep -c '^metadata ' "$state/argv.log")" -ge 1 ] \
-     && [ "$test_line" = "test --locked -p conveyor-bar -p conveyor-foo --lib --tests -- --test-threads=4" ] \
+     && [ "$test_line" = "nextest run --locked --color never --no-tests=pass --test-threads=4 -p conveyor-bar -p conveyor-foo --lib --tests" ] \
      && [ -f "$state/test-db.log" ] \
      && [ "$(cat "$state/test-db.log")" = "$db_url" ] \
      && ! grep -q -- '--test-threads=1' "$state/argv.log"; then
-    ok "CI-PREFLIGHT-AFFECTED.3 crate diff runs the affected closure non-serially under timeout against TEST_DATABASE_URL"
+    ok "CI-PREFLIGHT-AFFECTED.3 crate diff runs the affected closure under one pinned nextest invocation against TEST_DATABASE_URL"
   else
     db_val="$(cat "$state/test-db.log" 2>/dev/null || true)"
     bad "CI-PREFLIGHT-AFFECTED.3 crate diff rc=$rc args='$test_line' db='$db_val' out=$(tr '\n' ' ' < "$out")"
@@ -291,6 +392,7 @@ if runs CI-PREFLIGHT-AFFECTED.3; then
   # Missing TEST_DATABASE_URL on a crate diff refuses instead of silently starting a container.
   rc=0
   (cd "$repo" && git checkout -q issue/code && env -u TEST_DATABASE_URL PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state" \
+    PREFLIGHT_NEXTEST_BIN="$nextest_bin" \
     bash scripts/ci/preflight-affected-tests.sh) > "$tmp/nodb.out" 2>&1 || rc=$?
   if [ "$rc" -ne 0 ] && grep -q 'TEST_DATABASE_URL is not set' "$tmp/nodb.out"; then
     ok "CI-PREFLIGHT-AFFECTED.3 missing TEST_DATABASE_URL refuses a crate diff"
@@ -301,15 +403,17 @@ if runs CI-PREFLIGHT-AFFECTED.3; then
   # Failure and timeout propagate cleanly.
   rc=0
   (cd "$repo" && git checkout -q issue/code && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state" FAKE_CARGO_RC=7 \
+    PREFLIGHT_NEXTEST_BIN="$nextest_bin" \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$tmp/red.out" 2>&1 || rc=$?
   if [ "$rc" -eq 7 ]; then
-    ok "CI-PREFLIGHT-AFFECTED.3 cargo test failure propagates its exit code"
+    ok "CI-PREFLIGHT-AFFECTED.3 nextest failure propagates its exit code"
   else
-    bad "CI-PREFLIGHT-AFFECTED.3 cargo test failure rc=$rc (want 7)"
+    bad "CI-PREFLIGHT-AFFECTED.3 nextest failure rc=$rc (want 7)"
   fi
   rc=0
   (cd "$repo" && git checkout -q issue/code && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state" FAKE_CARGO_SLEEP=5 \
+    PREFLIGHT_NEXTEST_BIN="$nextest_bin" \
     PREFLIGHT_TEST_TIMEOUT_SECONDS=1 \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$tmp/timeout.out" 2>&1 || rc=$?
@@ -325,6 +429,7 @@ if runs PFAFF.1; then
   rc=0
   : > "$state/argv.log"
   (cd "$repo" && git checkout -q issue/code && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state" FAKE_CARGO_SLEEP=5 \
+    PREFLIGHT_NEXTEST_BIN="$nextest_bin" \
     PREFLIGHT_TEST_TIMEOUT_SECONDS=1 \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || rc=$?
@@ -345,14 +450,15 @@ if runs PFAFF.2; then
   : > "$state/argv.log"
   (cd "$repo" && git checkout -q issue/code && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state" \
     FAKE_CARGO_RC=101 FAKE_CARGO_ERROR='error: could not compile conveyor-foo' \
+    PREFLIGHT_NEXTEST_BIN="$nextest_bin" \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || rc=$?
   if [ "$rc" -eq 101 ] \
      && grep -q 'could not compile' "$out" \
-     && grep -q 'cargo test verdict: failed (rc=101)' "$out" \
+     && grep -q 'nextest verdict: failed (rc=101)' "$out" \
      && ! grep -q 'TIMEOUT (not a compile/test verdict)' "$out" \
      && ! grep -q 'and were terminated' "$out"; then
-    ok "PFAFF.2 cargo compile failure exits cargo's rc (101) with no timeout notice"
+    ok "PFAFF.2 nextest failure exits nextest's rc (101) with no timeout notice"
   else
     bad "PFAFF.2 rc=$rc out=$(tr '\n' ' ' < "$out")"
   fi
@@ -367,6 +473,7 @@ run_broad() { # <outfile>
   t0="$(date +%s)"
   (cd "$repo35" && git checkout -q issue/broad && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state35" \
     FAKE_CARGO_CPU_PER_PKG=0.5 \
+    PREFLIGHT_NEXTEST_BIN="$nextest_bin" \
     PREFLIGHT_TEST_TIMEOUT_SECONDS=15 PREFLIGHT_TEST_THREADS=4 \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || broad_rc=$?
@@ -383,10 +490,10 @@ if runs PFAFF.3; then
       markers=$((markers + 1))
     fi
   done
-  test_invocations="$(grep -c '^test ' "$state35/argv.log" 2>/dev/null || true)"
-  test_lines="$(grep '^test ' "$state35/argv.log" 2>/dev/null || true)"
+  test_invocations="$(grep -c '^nextest ' "$state35/argv.log" 2>/dev/null || true)"
+  test_lines="$(grep '^nextest ' "$state35/argv.log" 2>/dev/null || true)"
   if [ -n "$test_lines" ]; then
-    bad_thread_lines="$(printf '%s\n' "$test_lines" | awk '$0 !~ /--test-threads=4$/ {n++} END {print n+0}')"
+    bad_thread_lines="$(printf '%s\n' "$test_lines" | awk '$0 !~ /(^| )--test-threads=4( |$)/ {n++} END {print n+0}')"
   else
     bad_thread_lines=999
   fi
@@ -417,7 +524,7 @@ PY
      && [ "${test_invocations:-0}" -eq 1 ] \
      && [ "$bad_thread_lines" -eq 0 ] \
      && [[ "$thread_budget_check" == OK* ]]; then
-    ok "PFAFF.3 35-package affected set runs in one --test-threads=4 invocation, every package runs, rc=0 in ${broad_elapsed}s <= 12s budget ($thread_budget_check)"
+    ok "PFAFF.3 35-package affected set runs in one nextest invocation (--test-threads=4), every package runs, rc=0 in ${broad_elapsed}s <= 12s budget ($thread_budget_check)"
   else
     bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_lines=${bad_thread_lines:-?} thread_budget='$thread_budget_check' out=$(tr '\n' ' ' < "$out")"
   fi
@@ -428,12 +535,112 @@ if runs PFAFF.4; then
   run_broad "$out"
   if [ "$broad_rc" -eq 0 ] \
      && grep -q 'affected package count: 35' "$out" \
-     && grep -q 'parallel bound: single cargo invocation' "$out" \
+     && grep -q 'parallel bound: single pinned nextest invocation' "$out" \
      && grep -q -- '--test-threads=4' "$out" \
      && grep -q 'thread budget=4' "$out"; then
-    ok "PFAFF.4 output names the affected package count (35), the parallel bound (single invocation, --test-threads=4) and the thread budget (4)"
+    ok "PFAFF.4 output names the affected package count (35), the parallel bound (single pinned nextest invocation, --test-threads=4) and the thread budget (4)"
   else
     bad "PFAFF.4 rc=$broad_rc out=$(tr '\n' ' ' < "$out")"
+  fi
+fi
+
+if runs PFAFF.5; then
+  env5="$tmp/env-pfaff5"
+  setup_envbin "$env5"
+  rm -f "$state_actions"/apt.log "$state_actions"/docker.log "$state_actions"/curl.log \
+    "$state_actions"/argv.log "$state_actions"/env.log "$state_actions"/invocations.log
+  out="$tmp/pfaff5.out"
+  rc=0
+  (cd "$repo_actions" && git checkout -q issue/actions && \
+    env -u CONVEYOR_S3_ENDPOINT -u CONVEYOR_S3_BACKEND -u TEST_REDIS_PRIVATE_URL -u CHROME_BIN \
+    PATH="$env5:$corebin" FAKE_CARGO_STATE="$state_actions" FAKE_BIN_DIR="$env5" \
+    PREFLIGHT_NEXTEST_BIN="$env5/cargo-nextest" TEST_DATABASE_URL="$db_url" \
+    bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || rc=$?
+  if [ "$rc" -eq 0 ] \
+     && grep -q 'install .*ffmpeg' "$state_actions/apt.log" 2>/dev/null \
+     && [ -x "$env5/ffmpeg" ] && [ -x "$env5/ffprobe" ] \
+     && grep -q '^nextest run ' "$state_actions/argv.log" 2>/dev/null \
+     && grep -q 'installing missing media tools' "$out"; then
+    ok "PFAFF.5 conveyor-actions affected with missing ffmpeg/ffprobe installs ffmpeg before running nextest"
+  else
+    bad "PFAFF.5 rc=$rc apt=$(tr '\n' ' ' < "$state_actions/apt.log" 2>/dev/null) out=$(tr '\n' ' ' < "$out")"
+  fi
+fi
+
+if runs PFAFF.6; then
+  env6="$tmp/env-pfaff6"
+  setup_envbin "$env6"
+  rm -f "$state/apt.log"
+  out="$tmp/pfaff6.out"
+  rc=0
+  (cd "$repo" && git checkout -q issue/code && \
+    env -u CONVEYOR_S3_ENDPOINT -u TEST_REDIS_PRIVATE_URL \
+    PATH="$env6:$corebin" FAKE_CARGO_STATE="$state" FAKE_BIN_DIR="$env6" \
+    PREFLIGHT_NEXTEST_BIN="$env6/cargo-nextest" TEST_DATABASE_URL="$db_url" \
+    bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || rc=$?
+  if [ "$rc" -eq 0 ] \
+     && [ ! -e "$state/apt.log" ] \
+     && ! grep -q 'installing missing media tools' "$out"; then
+    ok "PFAFF.6 an affected set without conveyor-actions/conveyor-media attempts no media tool install"
+  else
+    bad "PFAFF.6 rc=$rc apt=$(tr '\n' ' ' < "$state/apt.log" 2>/dev/null) out=$(tr '\n' ' ' < "$out")"
+  fi
+fi
+
+if runs PFAFF.7; then
+  env7="$tmp/env-pfaff7"
+  setup_envbin "$env7"
+  rm -f "$state_actions"/apt.log "$state_actions"/docker.log "$state_actions"/curl.log \
+    "$state_actions"/argv.log "$state_actions"/env.log "$state_actions"/invocations.log
+  out="$tmp/pfaff7.out"
+  rc=0
+  (cd "$repo_actions" && git checkout -q issue/actions && \
+    env -u CONVEYOR_S3_ENDPOINT -u CONVEYOR_S3_BACKEND -u TEST_REDIS_PRIVATE_URL -u CHROME_BIN \
+    PATH="$env7:$corebin" FAKE_CARGO_STATE="$state_actions" FAKE_BIN_DIR="$env7" \
+    PREFLIGHT_NEXTEST_BIN="$env7/cargo-nextest" TEST_DATABASE_URL="$db_url" \
+    bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || rc=$?
+  ok7a=0
+  if [ "$rc" -eq 0 ] \
+     && grep -qx 'CONVEYOR_S3_ENDPOINT=http://127.0.0.1:9000' "$state_actions/env.log" 2>/dev/null \
+     && grep -qx 'CONVEYOR_S3_ACCESS_KEY=conveyor' "$state_actions/env.log" \
+     && grep -qx 'CONVEYOR_S3_SECRET_KEY=conveyor-dev-secret' "$state_actions/env.log" \
+     && grep -qx 'CONVEYOR_S3_BUCKET=conveyor-documents' "$state_actions/env.log" \
+     && grep -qx 'TEST_REDIS_PRIVATE_URL=redis://127.0.0.1:6380/' "$state_actions/env.log" \
+     && grep -q 'pull mirror.gcr.io/rustfs/rustfs:1.1.0' "$state_actions/docker.log" \
+     && grep -q 'run -d --rm --name preflight-rustfs-' "$state_actions/docker.log" \
+     && grep -q 'rc alias set ci-proof http://127.0.0.1:9000 conveyor conveyor-dev-secret' "$state_actions/docker.log" \
+     && grep -q 'rc bucket create ci-proof/conveyor-documents' "$state_actions/docker.log" \
+     && grep -q '6380:6379' "$state_actions/docker.log" \
+     && grep -q 'rm -f preflight-rustfs-' "$state_actions/docker.log" \
+     && grep -q 'rm -f preflight-redis-private-' "$state_actions/docker.log"; then
+    ok7a=1
+  fi
+
+  state_other="$tmp/state-other"
+  rm -rf "$state_other"
+  mkdir -p "$state_other"
+  cp "$state/metadata.json" "$state_other/metadata.json"
+  env7b="$tmp/env-pfaff7b"
+  setup_envbin "$env7b"
+  outb="$tmp/pfaff7b.out"
+  rcb=0
+  (cd "$repo" && git checkout -q issue/code && \
+    env -u CONVEYOR_S3_ENDPOINT -u CONVEYOR_S3_BACKEND -u TEST_REDIS_PRIVATE_URL -u CHROME_BIN \
+    PATH="$env7b:$corebin" FAKE_CARGO_STATE="$state_other" FAKE_BIN_DIR="$env7b" \
+    PREFLIGHT_NEXTEST_BIN="$env7b/cargo-nextest" TEST_DATABASE_URL="$db_url" \
+    bash scripts/ci/preflight-affected-tests.sh) > "$outb" 2>&1 || rcb=$?
+  ok7b=0
+  if [ "$rcb" -eq 0 ] \
+     && [ ! -e "$state_other/docker.log" ] \
+     && [ -f "$state_other/env.log" ] \
+     && grep -qx 'CONVEYOR_S3_ENDPOINT=' "$state_other/env.log" \
+     && grep -qx 'TEST_REDIS_PRIVATE_URL=' "$state_other/env.log"; then
+    ok7b=1
+  fi
+  if [ "$ok7a" -eq 1 ] && [ "$ok7b" -eq 1 ]; then
+    ok "PFAFF.7 conveyor-actions gets RustFS S3 env + bucket + private Redis, torn down on exit; others start no service"
+  else
+    bad "PFAFF.7 actions_ok=$ok7a other_ok=$ok7b rc=$rc rc_other=$rcb docker=$(tr '\n' ' ' < "$state_actions/docker.log" 2>/dev/null) env=$(tr '\n' ' ' < "$state_actions/env.log" 2>/dev/null) out=$(tr '\n' ' ' < "$out")"
   fi
 fi
 
