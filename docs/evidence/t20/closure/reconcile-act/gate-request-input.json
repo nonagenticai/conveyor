@@ -1,0 +1,11 @@
+{
+  "description": "Publish the T20 closure-review reconciliation output recording the 2026-12-23 reconciliation of the 2026-12-21 review 01a29733-6fdb-7671-be32-ff6023267143: open items #3191, #3192 and #3193 discharged with closed carriers; superseding output (issue #3479).",
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+  "proposed_input": {
+    "id": "<compose-id>",
+    "publish": true
+  },
+  "target": "document/<compose-id>"
+}
