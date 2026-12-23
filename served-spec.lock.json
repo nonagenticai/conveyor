@@ -725,7 +725,7 @@
     "POST /api/actions/media.concat_audio/invocations": "a864fe61b78f57ab48c74b44a14de8995be3633ef913b7cdb4d0e8aaaf63b902",
     "POST /api/actions/media.export_captions/invocations": "5f1065d064a2f593bdf46fe92a6ddd380adb79e4c42e44f9f9356bd742f0f1b8",
     "POST /api/actions/media.generate_deck/invocations": "e340c8ed5c0685e828fd5c926ff2e0e2218e0487aa14ece02e197b95ae0e88ec",
-    "POST /api/actions/media.generate_image/invocations": "e0b2ac02af1e4265fef28143627bd37f0628413b8fb7743921f9b7660ea985a1",
+    "POST /api/actions/media.generate_image/invocations": "cc57c1dc88c30574a9c6196ee9d62a4938c850515c3601da02bd4907a9720185",
     "POST /api/actions/media.generate_svg/invocations": "24697a190df498b803018b79f66cde139d1185cd9b9dce39a3abe2d32b8d856e",
     "POST /api/actions/media.generate_video/invocations": "75b3957716836c67d1a7f819d538381659f94b5de59290896d9d4962fc2a3a89",
     "POST /api/actions/media.inspect_app/invocations": "16376f3dfdd42c8533e01898906ef60b5c9d7724c358302b535bfe0675f6d8eb",
