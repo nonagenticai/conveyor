@@ -1,9 +1,10 @@
 # Research capability — next session (long-lift lane)
 
-## Session handoff (2026-12-23, session 7 — queued validation + R18 gap closure, local-only)
+## Session handoff (2026-12-23, session 7 — queued validation + R18 gap closure + merge, local-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree, local
-commits only (no push, no PR). Session commits:
+commits only (no push, no PR). Origin/main merged twice (to `f118b11c87`); lane migrations
+renumbered to end at 0273. Session commits:
 - `1bc5dfc939` **Phase-0 clippy + fixture fixes**: `unwrap_or` lint in `research_output.rs`;
   r17_profiles unused imports; r17_manifests `too_many_arguments`; three fixtures link evidence
   while the claim is proposed then accept (immutability trigger from session 6); the output
@@ -21,32 +22,74 @@ commits only (no push, no PR). Session commits:
   `research_engineering` department + 15 seats + cs role_mappings + cs activation; R18-D legal
   synthesis SOP mapping route, `research.output_export_list`, SCIENTIFIC-COMPAT alignment;
   R18-E web e2e route visits, walk grants/census at 1350 actions, served lock 1407 ops.
+- `fca8806d01` **merge origin/main (1ce39fff6d)**: lane migrations renamed 0269–0272 then;
+  migrate ledger combines main 0267–0268 + lane (renumbered); approval human-only gate list
+  combines `dev.gate_set_set` with the research gates; process_seed runtime catalogue counts
+  81 types / 324 processes / 4 maps; CS project RACI `A` in `research_engineering`;
+  snapshot drift checks skip keys a pre-R18 manifest never had (empty `ManifestContext::default`
+  carries the canonical empty translation frame); registry 1369 actions, data entities 359
+  tables, walk census 90/1369, served lock 1426 ops.
+- `6293916b60` **claims ledger**: one evidenced row per non-fixture lane action (95 rows,
+  UNPROVEN, remediation `#2997`).
+- `c8c270f239` **action residuals**: `action-residuals.json` regenerated — 277 named, exact and
+  complete.
+- `18c4c2bae2` **merge origin/main (f118b11c87)**: main's `0269_tool_timeout_bound_1500.sql`
+  took 0269, so lane migrations are now `0270_research_terminology_mapping_metadata`,
+  `0271_job_industry_key`, `0272_research_screening_conflict_reopen`,
+  `0273_research_immutable_parent_delete` (ledger 269 migrations). T2 decision-ladder receipt
+  re-recorded against the merged `approvals.rs` (now green); data entities/architecture and walk
+  census re-frozen at 359 tables / 90 routes / 1369 actions.
+- `dfcc1773d7` **walk search spec fix**: `getByRole("button", { name: "Search" })` became
+  ambiguous once the lane's `Research` room button existed (substring match); three locators now
+  pass `exact: true`.
 
 **Validated this session (local):** compile `cargo-guard check -p conveyor-store
--p conveyor-actions --all-targets` clean; `clippy -D warnings` clean for both crates; Postgres
-suites (Docker Postgres 19) — store `research_` 121 passed, `r18_manifest` 1, `research_r17_profiles`
-5, `research_r17_manifests` 4, `research_org_template` 4, `research_compat` 8, `organisation` 16,
-`research_r16_seed` 5; actions `research_` 79 passed (after fixes), `research_r18` 3,
-`research_repo_capture` 3, `research_r17_actions` 4, `research_compat` 8, `registry` 50,
-`parity_http_mcp` 4, `strategy_capability` 8, `work_package_gate_chain` 11, `estate_toolkits`
-15. Static gates green: fmt, ledger 266, registry 1350, data architecture 358/4460, governance,
-agent wiring, walk coverage 90/1350 (0 gaps), walk grounding routes 90/0 unmapped and actions
-1350 grounded (1033 scenario + 317 exclusion, 0 app-only), ui-parity, web coverage 1350 (0
-without spec/NAV), walk npm 85/85, early-gate. `served-spec.lock.json` regenerated from a built
-server binary (1407 ops).
+-p conveyor-actions --all-targets` clean; `clippy -D warnings` clean for both crates; Docker
+Postgres 19 suites — store `research_` 121 passed (R18 tree), `r18_manifest`, `research_r17_profiles`,
+`research_r17_manifests`, `research_org_template`, `research_compat`, `organisation` (92 seed
+rows), `research_r16_seed`, `process_seed` (81 types / 324 processes / 4 maps); actions
+`research_` (79→82 on merged tree), `research_r18` 3, `research_repo_capture` 3,
+`research_r17_actions` 4, `research_compat` 8, `registry` 50→54, `parity_http_mcp` 4,
+`strategy_capability` 8, `work_package_gate_chain` 11, `estate_toolkits` 15, `process_catalogue`
+2. Static gates green at final HEAD: fmt, ledger 269, registry 1369, data architecture 359/4470,
+governance, agent wiring, walk coverage 90/1369 (0 gaps), walk grounding routes 90/0 unmapped
+and actions 1369 grounded (1036 scenario + 333 exclusion, 0 app-only), ui-parity, web coverage
+1369, walk npm 85/85, early-gate. `served-spec.lock.json` regenerated on the merged tree from a
+built server binary (1426 ops). Design-pack claims tests: 54 pass (with stale local ignored
+`docs/design/docs/outputs.js` moved aside; that output is generated). Walk Playwright against a
+fresh local stack (Postgres `conveyor_walk` migrated 269 + dev-seed + catalogue; server :8935
+with CONVEYOR_DEV_AUTH; walk dev-server :8932): board spec 9/9, search spec 4/4, runs spec
+passes alone; full suite 331 passed, 3 failed at that point (search fixed since; `world.spec`
+needs the wasm artefact; runs loading-state flaked once under 14m load).
+
+**gate-affected.sh status:** ran past BUSY and base checks on `c8c270f239`; check 1b now passes
+claims intake and `action-residuals.py --check`. Remaining red in check 1b is RUP-SHORTCUT.6
+design-pack receipts:
+- T16/T2/T4 receipts: refreshed (T2 in `18c4c2bae2`; verify T16/T4 are the main-recorded ones
+  and check green).
+- GEMBA-WALK-gate receipt: content-bound to walk files the lane changed
+  (`apps/walk/src/router/registry.js`, `docs/evidence/walk-census.json`,
+  `scripts/build-walk-coverage.py`). Re-record needs `check-gemba-walk-gate.py --run` to pass
+  the full walk Playwright suite INCLUDING `e2e/world/world.spec.ts` (`data-engine="ecs"`),
+  which requires the walk-game wasm build (published `game.nonagentic.ai/pkg/walk_world_bg.wasm`
+  answered 404 on 2026-12-23; local wasm32 target exists only on toolchain 1.100.0 and
+  wasm-bindgen 0.2.130 CLI is not installed). Re-run on a host with the wasm artefact (or CI's
+  bevy e2e env) once the PR exists; the gate command is
+  `python3 scripts/check-gemba-walk-gate.py --run` with the stack from `scripts/walk-local.sh`
+  (start Postgres/Redis/server, `migrate --dev-seed`, `migrate --process-catalogue --tenant
+  dev-a`, fetch wasm into `apps/walk/pkg/`).
 
 **Known environment traps:** shared `target/claude` gets overwritten by parallel sessions — if
 `unknown scope "research:write"` or `no variant ResearchWrite` appears, `touch
 crates/proof-core/src/lib.rs crates/actions-derive/src/lib.rs` and rerun; prepend
-`~/.local/share/betterleaks-1.10.1/bin` to PATH for commits.
+`~/.local/share/betterleaks-1.10.1/bin` to PATH for commits; server needs all three DB URLs
+(`DATABASE_URL`, `DATABASE_LISTEN_URL`, `DATABASE_MIGRATE_URL`) or it falls back to the default
+runtime URL.
 
 **Still open:**
-1. `bash scripts/ci/gate-affected.sh` — first attempt exited 75 (`GATE BUSY: all gate hosts busy
-   (m1 m4); waited 600s`, another session holds the shared gate lock); a second bounded attempt is
-   running at handoff time — rerun when the lock is free. No code defect known in it.
+1. GEMBA-WALK receipt re-record (wasm/Playwright environment, above) and one final
+   `bash scripts/ci/gate-affected.sh`; no code defect known.
 2. The single PR remains owner-gated: push lane + open one non-draft PR only when the owner asks.
-3. The T14 `--check` receipt staleness is an environment artefact of the ignored generated
-   `docs/design/data/manifest.json` (not committed, not a lane defect).
 
 ---
 
