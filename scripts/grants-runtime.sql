@@ -158,7 +158,10 @@ BEGIN
         -- events, campaign performance reports and discovery records are append-only by trigger.
         'sales_quote', 'sales_quote_line', 'sales_document_template',
         'sales_proposal_acceptance', 'sales_contract_acceptance',
-        'campaign_performance_report', 'discovery_record'
+        'campaign_performance_report', 'discovery_record',
+        -- Session 28 (GTM G3, migration 0279): direct produce.qc invocation results are
+        -- append-only by trigger; the runtime role may insert but never rewrite.
+        'produce_qc_result'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

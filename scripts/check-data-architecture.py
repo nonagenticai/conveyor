@@ -279,6 +279,9 @@ CONTEXT_OVERRIDES = {
     "sales_contract_acceptance": "work",
     "campaign_performance_report": "work",
     "discovery_record": "work",
+    # Session 28 (GTM G3): direct produce.qc invocation results are a work record of the
+    # sales/marketing family, read beside the campaign project's QC steps.
+    "produce_qc_result": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
