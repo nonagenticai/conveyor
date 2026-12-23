@@ -51,19 +51,20 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   - "19 slice plans" snapshot marked historical (`2026-11-07`).
   - Contract-delta register totals labelled **Inventory snapshot 2026-11-09** (inventory, not
     current status or backlog).
-  - Migration-sequence section notes **244 tracked `.sql` files** through `0268_dev_gate_set.sql`
-    at this delivery head (242 at `origin/main` `2389a9f0e0`; `0267_tenant_service_endpoint_contract_drop.sql` and
-    `0268_dev_gate_set.sql` added on this lane; the earlier 236 predated the main merge
-    that added `0239`–`0246`); applied migrations are
+  - Migration-sequence section notes **245 tracked `.sql` files** through `0269_tool_timeout_bound_1500.sql`
+    at this delivery head (`origin/main` `f118b11c87`) (242 at `origin/main` `2389a9f0e0`;
+    `0267_tenant_service_endpoint_contract_drop.sql` and `0268_dev_gate_set.sql` added on the
+    self-development lane, and `0269_tool_timeout_bound_1500.sql` added by the #3503 action-timeout
+    fix; the earlier 236 predated the main merge that added `0239`–`0246`); applied migrations are
     never deleted or rewritten (CONTRACT §2).
   - Early remaining/progress notes for S12, S14, S17 and S20 superseded with the later build
     records and evidence (`docs/evidence/S17-CORE.md` §P4 and §Final live receipts for S17).
-- Applied migrations preserved: the diff deletes and renames no migration file; all 242 `.sql`
-  files tracked at `origin/main` and all 244 tracked at the delivery head remain present.
+- Applied migrations preserved: the diff deletes and renames no migration file; all 245 `.sql`
+  files tracked at `origin/main` and all 245 tracked at the delivery head remain present.
 
-Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 242/242 base `.sql` files
-present at `origin/main` `2389a9f0e0`, 244/244 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql` and
-`0268_dev_gate_set.sql` added on this lane). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
+Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 245/245 base `.sql` files
+present at `origin/main` `f118b11c87`, 245/245 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql`,
+`0268_dev_gate_set.sql` and `0269_tool_timeout_bound_1500.sql` present). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
 an issue or a closed-with-evidence state; stale-claim guards clean).
 
 ## P3 — relative links resolve and `git diff --check` clean (CF-18.3, #18 DoD line 91)
