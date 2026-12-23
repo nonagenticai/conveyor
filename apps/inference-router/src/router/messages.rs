@@ -1341,6 +1341,7 @@ mod tests {
         assert_eq!(assistant.content, json!("done"));
     }
 
+    /// `@verify=irr2.1` — a reasoning-only response becomes a single thinking block.
     #[test]
     fn reasoning_only_becomes_a_single_thinking_block() {
         let response: ChatCompletionResponse = serde_json::from_str(
@@ -1362,6 +1363,7 @@ mod tests {
         );
     }
 
+    /// `@verify=irr2.2` — thinking followed by a real answer yields thinking then text.
     #[test]
     fn reasoning_content_becomes_a_thinking_block_before_text() {
         let response: ChatCompletionResponse = serde_json::from_str(

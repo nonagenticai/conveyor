@@ -207,6 +207,7 @@ mod tests {
         assert_eq!(strip_markdown_fences("{\"a\": []}"), "{\"a\": []}");
     }
 
+    /// `@verify=irr1.4` — a reasoning-only parsed message is classified blank.
     #[test]
     fn a_reasoning_only_message_is_blank() {
         // A parsed reasoning-only answer carries empty content and its trace only in

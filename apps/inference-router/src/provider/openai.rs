@@ -1326,6 +1326,8 @@ mod tests {
         assert_eq!(error.classification(), "upstream_empty_response");
     }
 
+    /// `@verify=irr1.1` — a reasoning-only response parses to empty content and keeps its trace.
+    /// `@verify=irr1.2` — a tool-call response with null content keeps null content.
     #[test]
     fn a_reasoning_only_answer_is_blank_content_not_the_answer() {
         let parsed = parse_openai_response(
@@ -1387,6 +1389,7 @@ mod tests {
         assert_eq!(calls[0].function.arguments, r#"{"cmd":"ls"}"#);
     }
 
+    /// `@verify=irr1.3` — a normal answer with a reasoning trace keeps its content.
     #[test]
     fn reasoning_with_content_keeps_the_content() {
         let parsed = parse_openai_response(
