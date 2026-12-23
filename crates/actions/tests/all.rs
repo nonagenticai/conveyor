@@ -982,6 +982,8 @@ mod tranche_review_docs;
 mod tranche_review_evidence;
 #[path = "tranche_review_exit.rs"]
 mod tranche_review_exit;
+#[path = "upstream_retry_after.rs"]
+mod upstream_retry_after;
 #[path = "usage_ledger.rs"]
 mod usage_ledger;
 #[path = "usage_quota.rs"]

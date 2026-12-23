@@ -2869,7 +2869,7 @@ pages = "pp. 1-2"
     // Warning/error alignment: `require_clean` blocks on errors only. A warning-only article
     // (a short share-text) still passes the gate and returns its warn finding.
     let warning_html = html.replace(
-        "share-text: A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput",
+        "share-text: The bounded queue sets the pace of the whole line. #throughput",
         "share-text: Short copy. #throughput",
     );
     assert_ne!(
