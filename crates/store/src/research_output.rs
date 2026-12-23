@@ -1173,8 +1173,7 @@ pub async fn build_artifact_tx(
                 "an analysis run result document does not match its result_hash",
             ));
         }
-        let result: Value =
-            serde_json::from_str::<Value>(&body).unwrap_or_else(|_| Value::String(body));
+        let result: Value = serde_json::from_str::<Value>(&body).unwrap_or(Value::String(body));
         runs.push(json!({
             "id": run.id,
             "spec_id": run.spec_id,

@@ -176,6 +176,24 @@ async fn seed_claim(
     (id, hash)
 }
 
+/// Move a proposed claim to accepted with a fresh accepted-gate approval (superuser). Evidence
+/// links attach to a proposed claim only, so fixtures link first and accept afterwards.
+async fn accept_claim(db: &support::TestDb, tenant: Uuid, claim_id: Uuid, user: Uuid) {
+    let approval_id = seed_approval(db, tenant, "research.claim.accept").await;
+    sqlx::query(
+        "UPDATE research_claim
+            SET state = 'accepted', accepted_by = $3, accepted_at = now(), approval_id = $4
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant)
+    .bind(claim_id)
+    .bind(user)
+    .bind(approval_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("accept claim");
+}
+
 /// One evidence row on a document, then one observation in a chosen state (superuser).
 async fn seed_observation(
     db: &support::TestDb,
@@ -1124,7 +1142,7 @@ async fn output_template_accepts_legacy_shapes_and_manifest_carries_the_pinned_c
         seeded.tenant,
         version_id,
         seeded.user,
-        "accepted",
+        "proposed",
         "The guideline recommends the intervention.",
     )
     .await;
@@ -1138,6 +1156,7 @@ async fn output_template_accepts_legacy_shapes_and_manifest_carries_the_pinned_c
     .execute(&db.super_pool)
     .await
     .expect("link evidence");
+    accept_claim(&db, seeded.tenant, claim_id, seeded.user).await;
     let document_id: Uuid = sqlx::query_scalar(
         "INSERT INTO document (tenant_id, project_id, kind, title, content_hash)
          VALUES ($1, $2, 'report', 'Guideline text', $3)
@@ -1327,14 +1346,13 @@ async fn output_signoff_roles_gate_publication_and_bilingual_fields_render() {
     .expect("pin");
     tx.commit().await.expect("commit");
 
-    // One accepted claim carrying the bilingual review fields, linked to one evidence row.
-    let claim_approval = seed_approval(&db, seeded.tenant, "research.claim.accept").await;
+    // One claim carrying the bilingual review fields, linked to one evidence row while proposed,
+    // then accepted.
     let claim_id: Uuid = sqlx::query_scalar(
         "INSERT INTO research_claim
              (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
-              state, accepted_by, accepted_at, approval_id, meta)
-         VALUES ($1, $2, 'finding', 'Polish guideline claim.', 'evidence', $3, 'accepted', $4,
-                 now(), $5, $6)
+              state, meta)
+         VALUES ($1, $2, 'finding', 'Polish guideline claim.', 'evidence', $3, 'proposed', $4)
          RETURNING id",
     )
     .bind(seeded.tenant)
@@ -1342,8 +1360,6 @@ async fn output_signoff_roles_gate_publication_and_bilingual_fields_render() {
     .bind(content_hash(
         &json!({"statement": "Polish guideline claim."}),
     ))
-    .bind(seeded.user)
-    .bind(claim_approval)
     .bind(json!({"language": "pl", "translation_status": "original"}))
     .fetch_one(&db.super_pool)
     .await
@@ -1379,6 +1395,7 @@ async fn output_signoff_roles_gate_publication_and_bilingual_fields_render() {
     .execute(&db.super_pool)
     .await
     .expect("link evidence");
+    accept_claim(&db, seeded.tenant, claim_id, seeded.user).await;
 
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
     let (row, _) = prepare_tx(
@@ -1760,6 +1777,14 @@ async fn verify_output_reports_a_manifest_hash_mismatch() {
     assert!(clean.verified, "clean mismatches: {:?}", clean.mismatches);
     tx.commit().await.expect("commit");
 
+    // The compiled row is guarded against UPDATE; simulate out-of-band tampering with the
+    // immutability triggers bypassed (session_replication_role = replica), as a DB-level actor
+    // with schema rights could.
+    let mut tamper = db.super_pool.begin().await.expect("tamper tx");
+    sqlx::query("SET LOCAL session_replication_role = 'replica'")
+        .execute(&mut *tamper)
+        .await
+        .expect("bypass triggers");
     sqlx::query(
         "UPDATE research_output
             SET manifest = jsonb_set(manifest, '{artifact_hash}', to_jsonb('ff'::text))
@@ -1767,9 +1792,10 @@ async fn verify_output_reports_a_manifest_hash_mismatch() {
     )
     .bind(seeded.tenant)
     .bind(row.id)
-    .execute(&db.super_pool)
+    .execute(&mut *tamper)
     .await
     .expect("tamper the manifest");
+    tamper.commit().await.expect("commit tamper");
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope 2");
     let drifted = verify_output_tx(&mut tx, tenant, row.id)
         .await

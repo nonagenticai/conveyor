@@ -1411,16 +1411,14 @@ async fn export_refuses_evidence_whose_rights_snapshot_denies_export() {
         let claim_id: Uuid = sqlx::query_scalar(
             "INSERT INTO research_claim
                  (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
-                  state, accepted_by, accepted_at, approval_id)
-             VALUES ($1, $2, 'finding', $3, 'evidence', $4, 'accepted', $5, now(), $6)
+                  state)
+             VALUES ($1, $2, 'finding', $3, 'evidence', $4, 'proposed')
              RETURNING id",
         )
         .bind(tenant)
         .bind(version_id)
         .bind(format!("Claim {key}"))
         .bind(content_hash(&json!({"statement": key})))
-        .bind(user)
-        .bind(claim_approval)
         .fetch_one(&db.super_pool)
         .await
         .expect("seed claim");
@@ -1434,6 +1432,18 @@ async fn export_refuses_evidence_whose_rights_snapshot_denies_export() {
         .execute(&db.super_pool)
         .await
         .expect("link evidence to the claim");
+        sqlx::query(
+            "UPDATE research_claim
+                SET state = 'accepted', accepted_by = $3, accepted_at = now(), approval_id = $4
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant)
+        .bind(claim_id)
+        .bind(user)
+        .bind(claim_approval)
+        .execute(&db.super_pool)
+        .await
+        .expect("accept claim");
 
         let document_id: Uuid = sqlx::query_scalar(
             "INSERT INTO document (tenant_id, title, content_hash)

@@ -205,6 +205,7 @@ async fn seed_mapping(
 }
 
 /// One accepted mapping claim and its mapping in a project, seeded as the superuser.
+#[allow(clippy::too_many_arguments)]
 async fn seed_accepted_mapping(
     db: &support::TestDb,
     tenant: Uuid,

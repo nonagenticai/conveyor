@@ -13,8 +13,7 @@ use conveyor_store::research_profile::{check_screening_decision, check_source_ki
 use conveyor_store::seed_organisation::{
     AHTAPOL_HTA_PROFILE_KEY, BUSINESS_RESEARCH_PROFILE_KEY, CS_RESEARCH_PROFILE_KEY,
     LEGAL_RESEARCH_PROFILE_KEY, ahtapol_hta_profile_definition,
-    business_research_profile_definition, cs_research_profile_definition,
-    legal_research_profile_definition, research_profile_seed_spec,
+    business_research_profile_definition, research_profile_seed_spec,
 };
 use serde_json::Value;
 
