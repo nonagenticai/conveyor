@@ -503,9 +503,10 @@ pub struct ActionError {
     /// The current representation a `412` should carry (CONTRACT §3).
     pub current: Option<Value>,
     /// How many SECONDS the caller should wait before retrying, when the failure is a wait rather
-    /// than a refusal. Set only on an in-flight idempotency conflict, where the claim names its own
+    /// than a refusal. Set on an in-flight idempotency conflict, where the claim names its own
     /// expiry — the caller may then defer for exactly that long instead of spending a retry
-    /// against a row that cannot move yet (conveyor#900).
+    /// against a row that cannot move yet (conveyor#900) — and on an upstream throttled refusal
+    /// (`408`/`425`/`429`) when the external service sent a valid, bounded `Retry-After` header.
     ///
     /// Seconds, not a `Duration`, on purpose: this struct is the `Err` of nearly every action
     /// handler, and a 24-byte `Option<Duration>` here trips `clippy::result_large_err` on every
@@ -719,12 +720,17 @@ impl ActionError {
     /// The ledger classifies these as an `outage`; the run executor retries an error whose status
     /// is `>= 500`, so a 4xx status here would fail a run whose own row says outage (#1697). The
     /// caller sees a 503 — try again later — which is the truth.
-    pub fn upstream_throttled(service: &str, status: u16) -> Self {
-        Self::new(
+    ///
+    /// `retry_after_secs` is the upstream's own valid, clamped `Retry-After` hint when it sent
+    /// one; `None` when the header is absent or unusable.
+    pub fn upstream_throttled(service: &str, status: u16, retry_after_secs: Option<u16>) -> Self {
+        let mut error = Self::new(
             503,
             "action-upstream-throttled",
             format!("{service} is throttled with {status}"),
-        )
+        );
+        error.retry_after_secs = retry_after_secs;
+        error
     }
 
     /// `502` for a 5xx from an external service.
@@ -3353,9 +3359,34 @@ fn media_units(
     }
 }
 
-/// What an external call yields once its body is read: the status and the whole body, or the
-/// transport error that stopped it.
-type ExternalResponse = Result<(reqwest::StatusCode, bytes::Bytes), reqwest::Error>;
+/// The longest upstream `Retry-After` conveyor carries to a caller, in whole seconds: the same
+/// ten-minute bound as the in-flight idempotency wait, so an absurd header cannot park a retry.
+const MAX_UPSTREAM_RETRY_AFTER_SECS: u16 = idempotency::MAX_IN_FLIGHT_WAIT_SECS as u16;
+
+/// The upstream's `Retry-After` in whole seconds: a delay-seconds value, or an HTTP-date
+/// (IMF-fixdate, which `parse_from_rfc2822` accepts; a date in the past is zero). A missing,
+/// non-UTF-8 or unparseable value is `None` — no hint, never a guessed wait — and a valid value
+/// is clamped to [`MAX_UPSTREAM_RETRY_AFTER_SECS`]. Mirrors the inference router's parser.
+fn upstream_retry_after_secs(headers: &reqwest::header::HeaderMap) -> Option<u16> {
+    let value = headers
+        .get(reqwest::header::RETRY_AFTER)?
+        .to_str()
+        .ok()?
+        .trim();
+    let seconds = if let Ok(seconds) = value.parse::<u64>() {
+        seconds
+    } else {
+        let when = chrono::DateTime::parse_from_rfc2822(value).ok()?;
+        let wait = when.with_timezone(&chrono::Utc) - chrono::Utc::now();
+        wait.num_seconds().max(0) as u64
+    };
+    Some(seconds.min(u64::from(MAX_UPSTREAM_RETRY_AFTER_SECS)) as u16)
+}
+
+/// What an external call yields once its body is read: the status, the whole body and the
+/// clamped upstream `Retry-After` hint when the response carried a valid one, or the transport
+/// error that stopped it.
+type ExternalResponse = Result<(reqwest::StatusCode, bytes::Bytes, Option<u16>), reqwest::Error>;
 
 /// Send a METERED request (inference, imagegen, audio) and read its body in a task of its own.
 ///
@@ -3373,9 +3404,13 @@ async fn send_metered(
         let out = match builder.send().await {
             Ok(response) => {
                 let status = response.status();
+                let retry_after_secs = upstream_retry_after_secs(response.headers());
                 // The whole body, not just the headers: the router books usage on the terminal
                 // chunk, so stopping early would defeat the drain.
-                response.bytes().await.map(|body| (status, body))
+                response
+                    .bytes()
+                    .await
+                    .map(|body| (status, body, retry_after_secs))
             }
             Err(error) => Err(error),
         };
@@ -3425,8 +3460,12 @@ async fn read_stream(
     let deadline = tokio::time::Instant::now() + timeout;
     let mut response = builder.send().await?;
     let status = response.status();
+    let retry_after_secs = upstream_retry_after_secs(response.headers());
     if !status.is_success() {
-        return response.bytes().await.map(|body| (status, body));
+        return response
+            .bytes()
+            .await
+            .map(|body| (status, body, retry_after_secs));
     }
     // A service that answers the streamed request with an ordinary document (a stub, or a router
     // that honours the body but not the media type) is passed through untouched: the transport
@@ -3437,7 +3476,10 @@ async fn read_stream(
         .and_then(|value| value.to_str().ok())
         .is_some_and(|value| value.starts_with("text/event-stream"));
     if !event_stream {
-        return response.bytes().await.map(|body| (status, body));
+        return response
+            .bytes()
+            .await
+            .map(|body| (status, body, retry_after_secs));
     }
     let mut assembler = crate::invoke_stream::CompletionAssembler::default();
     let mut pending: Vec<u8> = Vec::new();
@@ -3503,11 +3545,15 @@ async fn read_stream(
         // tokens the router already booked.
         tracing::warn!(reason = %reason, "a streamed model answer ended as a failed call");
         let body = serde_json::json!({ "detail": reason }).to_string();
-        return Ok((reqwest::StatusCode::BAD_GATEWAY, bytes::Bytes::from(body)));
+        return Ok((
+            reqwest::StatusCode::BAD_GATEWAY,
+            bytes::Bytes::from(body),
+            None,
+        ));
     }
     let document = assembler.finish();
     let body = serde_json::to_vec(&document).unwrap_or_else(|_| b"{}".to_vec());
-    Ok((status, bytes::Bytes::from(body)))
+    Ok((status, bytes::Bytes::from(body), retry_after_secs))
 }
 
 /// Feed every complete line in `pending` to the fold, keeping an incomplete tail for the next read.
@@ -3541,8 +3587,9 @@ async fn send_once(
     let exchange = async {
         let response = builder.send().await?;
         let status = response.status();
+        let retry_after_secs = upstream_retry_after_secs(response.headers());
         let body = response.bytes().await?;
-        Ok::<_, reqwest::Error>((status, body))
+        Ok::<_, reqwest::Error>((status, body, retry_after_secs))
     };
     match tokio::time::timeout(timeout, exchange).await {
         Err(_) => Err(()),
@@ -4535,7 +4582,7 @@ async fn invoke_external(
             }
         };
 
-    let (status, body) = match result {
+    let (status, body, retry_after_secs) = match result {
         Err(_) => {
             return failure(
                 ActionError::timeout(call.name, timeout_ms),
@@ -4686,7 +4733,7 @@ async fn invoke_external(
         // must leave the arm as a retryable 5xx or a run fails while its row says outage (#1697).
         if matches!(status.as_u16(), 408 | 425 | 429) {
             return failure(
-                ActionError::upstream_throttled(service, status.as_u16()),
+                ActionError::upstream_throttled(service, status.as_u16(), retry_after_secs),
                 false,
                 Some((Some(status.as_u16()), cause.as_str())),
             )
@@ -5467,6 +5514,59 @@ mod tests {
     }
 
     #[test]
+    fn a_valid_upstream_retry_after_is_parsed_and_bounded() {
+        let mut headers = reqwest::header::HeaderMap::new();
+        assert_eq!(upstream_retry_after_secs(&headers), None, "missing header");
+        headers.insert(
+            reqwest::header::RETRY_AFTER,
+            "5".parse::<reqwest::header::HeaderValue>().unwrap(),
+        );
+        assert_eq!(upstream_retry_after_secs(&headers), Some(5));
+        headers.insert(
+            reqwest::header::RETRY_AFTER,
+            "999999".parse::<reqwest::header::HeaderValue>().unwrap(),
+        );
+        assert_eq!(
+            upstream_retry_after_secs(&headers),
+            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+            "an oversized delta is clamped"
+        );
+        headers.insert(
+            reqwest::header::RETRY_AFTER,
+            "not-a-number"
+                .parse::<reqwest::header::HeaderValue>()
+                .unwrap(),
+        );
+        assert_eq!(
+            upstream_retry_after_secs(&headers),
+            None,
+            "an invalid value is no hint"
+        );
+        headers.insert(
+            reqwest::header::RETRY_AFTER,
+            "Wed, 21 Oct 2015 07:28:00 GMT"
+                .parse::<reqwest::header::HeaderValue>()
+                .unwrap(),
+        );
+        assert_eq!(
+            upstream_retry_after_secs(&headers),
+            Some(0),
+            "a past HTTP-date is zero"
+        );
+        headers.insert(
+            reqwest::header::RETRY_AFTER,
+            "Wed, 21 Oct 2099 07:28:00 GMT"
+                .parse::<reqwest::header::HeaderValue>()
+                .unwrap(),
+        );
+        assert_eq!(
+            upstream_retry_after_secs(&headers),
+            Some(MAX_UPSTREAM_RETRY_AFTER_SECS),
+            "a far-future HTTP-date is clamped"
+        );
+    }
+
+    #[test]
     fn the_tenant_level_project_id_matches_the_billing_contract_and_is_an_involution() {
         let tenant = TenantId::parse("0195f48b-d000-7000-8000-000000000100").expect("uuid");
         let project = tenant_level_project_id(tenant);
@@ -5759,7 +5859,7 @@ mod tests {
     async fn an_abrupt_stream_close_is_a_retryable_502() {
         let base = sse_upstream(vec![": keepalive\n\n", ": keepalive\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -5779,7 +5879,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -5796,7 +5896,7 @@ mod tests {
     async fn a_done_with_nothing_served_is_a_502() {
         let base = sse_upstream(vec!["data: [DONE]\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -5816,7 +5916,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -5835,7 +5935,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -5855,7 +5955,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -5878,7 +5978,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
+        let (status, body, _) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("a served answer survives a reset after [DONE]");
         assert_eq!(status, reqwest::StatusCode::OK);
