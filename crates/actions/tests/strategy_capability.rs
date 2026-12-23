@@ -266,8 +266,8 @@ async fn strategy_set_carries_elements() {
         .collect();
     assert_eq!(
         strategy_actions.len(),
-        8,
-        "eight strategy actions are registered"
+        11,
+        "eleven strategy actions are registered (8 + the 3 research consumer actions, #3423)"
     );
     let mut tx = store::begin_scoped(&pg.runtime, tenant)
         .await

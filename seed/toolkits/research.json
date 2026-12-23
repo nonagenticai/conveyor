@@ -13,14 +13,18 @@
       "key": "source_resolve",
       "action": "research.source_resolve",
       "idempotency": "required",
-      "verify": { "synchronous": true },
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "fast"
     },
     {
       "key": "source_capture",
       "action": "research.source_capture",
       "idempotency": "required",
-      "verify": { "synchronous": true },
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "standard"
     },
     {
@@ -31,31 +35,46 @@
     {
       "key": "search_strategy",
       "action": "research.search_strategy",
-      "verify": { "synchronous": true },
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "fast"
     },
     {
       "key": "extract_propose",
       "action": "research.extract_propose",
-      "verify": { "synchronous": true },
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "fast"
     },
     {
       "key": "appraise_draft",
       "action": "research.appraise_draft",
-      "verify": { "synchronous": true },
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "fast"
     },
     {
       "key": "screen_score",
       "action": "research.screen_score",
-      "verify": { "synchronous": true },
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "fast"
     },
     {
       "key": "dedupe_cluster",
       "action": "research.dedupe_cluster",
-      "verify": { "synchronous": true },
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "fast"
     },
     {
@@ -71,22 +90,28 @@
     {
       "key": "repo_capture",
       "action": "research.repo_capture",
-      "idempotency": "forbidden",
-      "verify": { "synchronous": true },
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "standard"
     },
     {
       "key": "guideline_register",
       "action": "research.guideline_register",
-      "idempotency": "forbidden",
-      "verify": { "synchronous": true },
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "fast"
     },
     {
       "key": "output_signoff",
       "action": "research.output_signoff",
       "idempotency": "required",
-      "verify": { "synchronous": true },
+      "verify": {
+        "synchronous": true
+      },
       "timeout_class": "fast"
     }
   ]

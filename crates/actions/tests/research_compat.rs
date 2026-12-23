@@ -831,15 +831,13 @@ async fn rights_refuse_display_and_export_with_typed_errors() {
     let claim_id: Uuid = sqlx::query_scalar(
         "INSERT INTO research_claim
              (tenant_id, protocol_version_id, kind, statement, assertion_basis, content_hash,
-              state, accepted_by, accepted_at, approval_id)
-         VALUES ($1, $2, 'finding', 'Restricted claim', 'evidence', $3, 'accepted', $4, now(), $5)
+              state)
+         VALUES ($1, $2, 'finding', 'Restricted claim', 'evidence', $3, 'proposed')
          RETURNING id",
     )
     .bind(fixture.seeded.tenant_id)
     .bind(version)
     .bind(content_hash(&json!({"statement": "Restricted claim"})))
-    .bind(fixture.seeded.user_id)
-    .bind(claim_approval)
     .fetch_one(&fixture.pg.super_pool)
     .await
     .expect("seed claim");
@@ -853,6 +851,18 @@ async fn rights_refuse_display_and_export_with_typed_errors() {
     .execute(&fixture.pg.super_pool)
     .await
     .expect("link evidence");
+    sqlx::query(
+        "UPDATE research_claim
+            SET state = 'accepted', accepted_by = $3, accepted_at = now(), approval_id = $4
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(claim_id)
+    .bind(fixture.seeded.user_id)
+    .bind(claim_approval)
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("accept claim");
 
     let document_id: Uuid = sqlx::query_scalar(
         "INSERT INTO document (tenant_id, title, content_hash)

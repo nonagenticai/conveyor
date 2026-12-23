@@ -460,7 +460,7 @@ async fn repo_capture_honours_the_pinned_profile_kind_and_rights() {
         status, 422,
         "a profile without the repo source kind refuses the capture: {body}"
     );
-    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(body["errors"][0]["code"], json!("invalid_value"), "{body}");
 
     // A profile whose rights deny storage refuses the capture with 409 rights_denied.
     let project_no_store = fixture.seed_project("repo-capture-no-store").await;

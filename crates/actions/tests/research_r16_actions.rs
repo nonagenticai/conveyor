@@ -348,7 +348,7 @@ async fn ahtapol_profile_vocabularies_mapping_metadata_and_economic_inputs() {
         )
         .await;
     assert_eq!(status, 422, "undeclared claim kind refused: {body}");
-    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(body["errors"][0]["code"], json!("invalid_value"), "{body}");
     let (status, body) = fixture
         .invoke(
             "research.claim_propose",
@@ -1140,7 +1140,7 @@ async fn business_profile_refuses_a_pack_it_does_not_enable() {
         "the business profile does not enable meta_analysis (R17-A dropped it from enabled_methods; \
          only evidence-synthesis provides it and business does not enable that pack): {body}"
     );
-    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(body["errors"][0]["code"], json!("invalid_value"), "{body}");
     assert!(body.to_string().contains("meta_analysis"), "{body}");
     let (status, body) = fixture
         .invoke(
@@ -1433,15 +1433,26 @@ async fn screening_uncertain_is_accepted_and_counts_as_unsettled() {
     .fetch_one(&fixture.pg.super_pool)
     .await
     .expect("seed locked protocol");
+    let lock_approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, 'research.protocol.lock', 'gate', 'approved') RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed lock approval");
     let locked_version: Uuid = sqlx::query_scalar(
         "INSERT INTO research_protocol_version
-             (tenant_id, protocol_id, version_no, definition, content_hash, status)
-         VALUES ($1, $2, 1, $3, $4, 'locked') RETURNING id",
+             (tenant_id, protocol_id, version_no, definition, content_hash, status,
+              locked_by, locked_at, approval_id)
+         VALUES ($1, $2, 1, $3, $4, 'locked', $5, now(), $6) RETURNING id",
     )
     .bind(fixture.seeded.tenant_id)
     .bind(protocol_id)
     .bind(&definition)
     .bind(content_hash(&definition))
+    .bind(fixture.seeded.user_id)
+    .bind(lock_approval)
     .fetch_one(&fixture.pg.super_pool)
     .await
     .expect("seed locked protocol version");

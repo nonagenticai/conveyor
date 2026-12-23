@@ -2342,8 +2342,6 @@
         "research.extract_propose",
         "research.guideline_get",
         "research.guideline_register",
-        "research.protocol_get",
-        "research.protocol_list",
         "research.repo_capture",
         "research.search_run",
         "research.search_run_get",
@@ -2362,8 +2360,6 @@
       "actions": [
         "research.dedupe_resolve",
         "research.flow",
-        "research.protocol_get",
-        "research.protocol_list",
         "research.screen_adjudicate",
         "research.screen_assign",
         "research.screen_complete",

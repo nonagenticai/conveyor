@@ -393,7 +393,7 @@ async fn search_run_honours_explicit_sources_over_query_sources() {
         status, 422,
         "a query outside the explicit restriction is refused: {body}"
     );
-    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(body["errors"][0]["code"], json!("invalid_value"), "{body}");
     assert_eq!(
         fixture.stub.state.hits.load(Ordering::SeqCst),
         1,

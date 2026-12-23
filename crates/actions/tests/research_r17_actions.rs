@@ -112,7 +112,7 @@ async fn mapping_propose_enforces_the_pinned_claim_kinds() {
         status, 422,
         "the business profile does not declare the mapping claim kind: {body}"
     );
-    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(body["errors"][0]["code"], json!("invalid_value"), "{body}");
     assert!(body.to_string().contains("mapping"), "{body}");
 
     let legal = Fixture::activated("legal").await;
@@ -169,7 +169,7 @@ async fn protocol_version_outcome_is_validated_by_the_pinned_profile() {
         status, 422,
         "an outcome outside the pinned profile schema is refused: {body}"
     );
-    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(body["errors"][0]["code"], json!("invalid_value"), "{body}");
 
     let mut conforming = base;
     conforming["outcome"] = json!({"findings": ["the rule applies"]});
@@ -217,7 +217,7 @@ async fn corpus_and_evidence_enforce_the_pinned_source_kinds() {
         status, 422,
         "a source kind outside the legal profile vocabulary is refused: {body}"
     );
-    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(body["errors"][0]["code"], json!("invalid_value"), "{body}");
     assert!(body.to_string().contains("market_report"), "{body}");
 
     let (status, body) = fixture
@@ -235,7 +235,7 @@ async fn corpus_and_evidence_enforce_the_pinned_source_kinds() {
         status, 422,
         "evidence capture over a source outside the pinned vocabulary is refused: {body}"
     );
-    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+    assert_eq!(body["errors"][0]["code"], json!("invalid_value"), "{body}");
 
     let allowed = fixture.seed_source("statute", "A statute", "b").await;
     let (status, body) = fixture
