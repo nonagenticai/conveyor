@@ -201,8 +201,8 @@ rc=0
 [ "$rc" -ne 0 ] || fail "DPPIN.1: pin mode accepted a branch ref"
 grep -q 'branch ref' "$tmp/pin-refuse.out" || fail "DPPIN.1: branch-ref refusal was not named"
 
-echo "design_pack_pin: the resolver pins the base tag and a later publish never changes what an older base resolves to (DPPIN.1)"
-echo "design_pack_pin: an untagged base resolves to its nearest first-parent ancestor tag (DPPIN.2)"
+echo "ok: DPPIN.1 the resolver pins the base tag and a later publish never changes what an older base resolves to"
+echo "ok: DPPIN.2 an untagged base resolves to its nearest first-parent ancestor tag"
 
 # ── DPPIN.3 — no tag at or below the base: carry the published half; no staging input in PR CI ─
 rc=0
@@ -256,7 +256,7 @@ printf '%s\n' \
 cmp -s "$tmp/wire.expected" "$wire_log" ||
   { cat "$wire_log" >&2; fail "DPPIN.3: PIN mode did not resolve and install the pinned SHA before the no-fetch build"; }
 
-echo "design_pack_pin: no tag falls back to the published data half and PR CI reads no staging ref (DPPIN.3)"
+echo "ok: DPPIN.3 no tag falls back to the published data half and PR CI reads no staging ref"
 
 # ── DPPIN.4 — publisher tag push precedence and the fence ──────────────────────────────────────
 pub_wf=.github/workflows/design-pack-publish.yml
@@ -291,7 +291,7 @@ assert fence < build, "DPPIN.4: the conformance fence runs after the publish com
 data = text.find("bash scripts/ci/design-pack.sh --data")
 assert data != -1 and data < fence < build < tag_push
 PY
-echo "design_pack_pin: the publisher fences then tags what it published (DPPIN.4)"
+echo "ok: DPPIN.4 the publisher fences then tags what it published"
 
 # ── DPPIN.5 — operator output and PR job pin mode ──────────────────────────────────────────────
 grep -qF 'PUBLISHER INPUT ONLY' docs/design/scripts/publish-data.sh ||
@@ -302,6 +302,6 @@ grep -qF 'immutable refs/tags/design-pack-data-at/<main-sha> tag' docs/design/sc
   fail "DPPIN.5: design-precheck, design-data and design-surfaces are not all in pin mode"
 [ "$(grep -cF 'install-design-pack-pin.sh' "$wf" || true)" -ge 2 ] ||
   fail "DPPIN.5: the policy materialisation and conformance fallback do not call install-design-pack-pin.sh"
-echo "design_pack_pin: operator output names the pin and all PR design-pack jobs run pin mode (DPPIN.5)"
+echo "ok: DPPIN.5 operator output names the pin and all PR design-pack jobs run pin mode"
 
 echo "design_pack_pin: all scenarios passed"
