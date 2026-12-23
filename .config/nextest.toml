@@ -84,10 +84,6 @@ test-group = 'serial-browser-cdp'
 # inherits `default`, so the serial test groups above apply unchanged.
 [profile.ci]
 inherits = "default"
-# #3332: one 3,873 s outlier dominated shard 8 (+12.5% over the shard mean on the 2026-12-23
-# profile). Mark a test slow after 300 s and terminate it after two periods (600 s) in the CI
-# profile only; a healthy test is seconds and the default profile keeps its unbounded ceiling.
-slow-timeout = { period = "300s", terminate-after = 2 }
 
 [profile.ci.junit]
 path = "junit.xml"

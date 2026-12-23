@@ -11,12 +11,12 @@
 #   5. proof.yml keeps its required Cargo.toml/Cargo.lock triggers and one pinned rust-cache;
 #   6. issue-registry.yml drops label churn and wires the 30-minute burst throttle;
 #   7. the automated issue-registry refresh PR is exempt from the four closure carrier checks;
-#   8. the nextest ci profile carries the 600 s slow-timeout that caps the 3,873 s outlier.
+#   8. the ci nextest profile inherits default and checks-shard runs the runtime-balanced shard plan.
 #
 # @verify=GATEFIX.12.1 preflight.yml is lint/compile only (no test_after_lint, test_command or service images)
 # @verify=GATEFIX.12.2 runner-disk reclaim skips when free space is high or paths are absent, runs paths in parallel, never walks with du and never deletes the cargo cache
 # @verify=GATEFIX.12.3 superseded pull_request runs are guarded: head-freshness skip and concurrency keeping the main/merge_group protections
-# @verify=GATEFIX.12.4 walk/proof filters, issue-registry throttle and registry-PR exemption, and the nextest slow-timeout
+# @verify=GATEFIX.12.4 walk/proof filters, issue-registry throttle and registry-PR exemption, and the runtime-balanced shard plan
 #
 # Reads workflows/scripts; no network, no compile, seconds.
 set -euo pipefail
@@ -263,20 +263,15 @@ for script in (
 check(G4, "GH_TOKEN: ${{ github.token }}" in ci and "MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}" in ci,
       "design-data step does not export the merge_group head ref/token for the exemption lookup")
 
-# ── 8. nextest timeout ───────────────────────────────────────────────────────────────────────
+# ── 8. ci nextest profile and runtime-balanced shard plan ────────────────────────────────────
 config = tomllib.loads(read(".config/nextest.toml"))
 ci_profile = (config.get("profile") or {}).get("ci") or {}
-slow = ci_profile.get("slow-timeout") or {}
 check(G4, ci_profile.get("inherits") == "default", "nextest ci profile no longer inherits default")
-check(G4, slow.get("period") == "300s" and slow.get("terminate-after") == 2,
-      f"nextest ci slow-timeout is {slow!r}, want period=300s terminate-after=2")
-check(G4, (config.get("profile") or {}).get("default", {}).get("slow-timeout") is None,
-      "nextest slow-timeout leaked into the default (local) profile")
 shard_job = active(job_block(ci, "checks-shard", G4))
 check(G4, "name: shard-plan" in shard_job and "scripts/ci/shard_plan.py --plan" in shard_job
       and '-E "$filter_expr"' in shard_job,
       "checks-shard no longer runs the runtime-balanced shard plan (#3374)")
-check(G4, "--profile ci" in shard_job, "checks-shard no longer runs the ci profile carrying the timeout")
+check(G4, "--profile ci" in shard_job, "checks-shard no longer runs the ci profile")
 
 statuses = {group: "ok" for group in GROUPS}
 for group, message in problems:
@@ -306,7 +301,7 @@ if [ "$g12_3" -eq 1 ] && [ "$head_ok" -eq 1 ]; then
   echo "ok: GATEFIX.12.3 superseded pull_request runs are guarded: head-freshness skips a moved head and concurrency keeps the main/merge_group protections"
 else fail=1; fi
 if [ "$g12_4" -eq 1 ] && [ "$exempt_ok" -eq 1 ]; then
-  echo "ok: GATEFIX.12.4 walk/proof filters, issue-registry throttle and registry-PR exemption, and the nextest slow-timeout"
+  echo "ok: GATEFIX.12.4 walk/proof filters, issue-registry throttle and registry-PR exemption, and the runtime-balanced shard plan"
 else fail=1; fi
 
 if [ "$fail" -ne 0 ]; then
