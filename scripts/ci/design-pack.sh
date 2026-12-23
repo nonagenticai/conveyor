@@ -848,6 +848,9 @@ DATA=(
   "bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.2"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.2"
+  # session 25 (2026-12-23): M0 merqi programme-registration acceptance (10 scenarios); its
+  # build-docs scenario regenerates only when `build-docs.py --check` is not already green.
+  "bash scripts/ci/tests/merqi_m0_registration.sh"
 )
 
 
