@@ -2553,15 +2553,32 @@ pub async fn seal_minio_profile(pg: &Pg, tenant: TenantId) {
     .await;
 }
 
+/// Serialises process-global environment mutation in the merged integration-test binary.
+///
+/// `cargo test` runs test functions as threads in one process (preflight uses
+/// `--test-threads=4`), and nextest runs one process per test. A test that mutates `TMPDIR`
+/// across an action invocation must hold this lock for the whole window so sibling tests using
+/// [`set_env`], [`unset_env`] or [`EnvGuard`] cannot interleave (DFHARDEN-2.1).
+pub static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Retrieve the process-global environment lock, recovering from a poisoned mutex (a panicking
+/// test that held it must not wedge every later env user).
+pub fn env_lock() -> std::sync::MutexGuard<'static, ()> {
+    ENV_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 /// Set an environment variable for THIS test process.
 ///
 /// Edition 2024 made `set_var` unsafe (other threads may read the environment). The test
 /// binary is single-threaded until the runtime starts, and every test file sets this before
-/// any invocation; the wrapper keeps the `unsafe` out of the library, which forbids it.
+/// any invocation; the wrapper keeps the `unsafe` out of the library, which forbids it. It holds
+/// [`ENV_LOCK`] for the mutation so it cannot race a test holding an [`EnvGuard`].
 pub fn set_env(key: &str, value: &str) {
-    // SAFETY: called before the first action is invoked and while no other thread is
-    // reading the environment in this test binary. The value is process-wide by design:
-    // the engine reads the same key for every action of the `fixtures` service.
+    let _guard = env_lock();
+    // SAFETY: serialised through ENV_LOCK; the value is process-wide by design: the engine
+    // reads the same key for every action of the `fixtures` service.
     unsafe { std::env::set_var(key, value) };
 }
 
@@ -2570,9 +2587,66 @@ pub fn set_env(key: &str, value: &str) {
 /// Needed by a test that must see a machine WITHOUT a mounted Kubernetes service account, and
 /// nextest runs each test in its own process, so the removal cannot reach another test.
 pub fn unset_env(key: &str) {
-    // SAFETY: as `set_env` — called before the action is invoked and while no other thread
-    // reads the environment in this test process.
+    let _guard = env_lock();
+    // SAFETY: serialised through ENV_LOCK, as `set_env`.
     unsafe { std::env::remove_var(key) };
+}
+
+/// A panic-safe, serialised environment override for one test scope.
+///
+/// While alive it holds [`ENV_LOCK`], so sibling tests calling [`set_env`], [`unset_env`] or
+/// [`EnvGuard`] wait instead of racing the mutation. `Drop` restores every touched variable to
+/// its previous value (or removes it) even when the test panics (DFHARDEN-2.1).
+pub struct EnvGuard {
+    saved: Vec<(String, Option<std::ffi::OsString>)>,
+    _lock: std::sync::MutexGuard<'static, ()>,
+}
+
+impl EnvGuard {
+    pub fn new() -> Self {
+        Self {
+            saved: Vec::new(),
+            _lock: env_lock(),
+        }
+    }
+
+    fn remember(&mut self, key: &str) {
+        if !self.saved.iter().any(|(name, _)| name == key) {
+            self.saved.push((key.to_owned(), std::env::var_os(key)));
+        }
+    }
+
+    pub fn set(&mut self, key: &str, value: &str) -> &mut Self {
+        self.remember(key);
+        // SAFETY: ENV_LOCK is held for the whole guard lifetime.
+        unsafe { std::env::set_var(key, value) };
+        self
+    }
+
+    pub fn unset(&mut self, key: &str) -> &mut Self {
+        self.remember(key);
+        // SAFETY: ENV_LOCK is held for the whole guard lifetime.
+        unsafe { std::env::remove_var(key) };
+        self
+    }
+}
+
+impl Default for EnvGuard {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for EnvGuard {
+    fn drop(&mut self) {
+        for (key, previous) in self.saved.drain(..).rev() {
+            match previous {
+                // SAFETY: ENV_LOCK is still held until this guard is dropped.
+                Some(value) => unsafe { std::env::set_var(&key, value) },
+                None => unsafe { std::env::remove_var(&key) },
+            }
+        }
+    }
 }
 
 /// A stub Kubernetes API for the `ops.k8s_rollback` path: one Deployment at `current_revision`

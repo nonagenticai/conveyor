@@ -1594,8 +1594,7 @@
         "studio_timeline_revisions"
       ],
       "credential_alias": null,
-      "namespace": null,
-      "pending_live": true
+      "namespace": null
     }
   ]
 }

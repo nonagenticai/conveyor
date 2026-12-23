@@ -18,6 +18,19 @@
 [test-groups.serial-redis-loss]
 max-threads = 1
 
+# ⛔ `verify_recording::verify_recording_probes_when_the_temp_dir_is_read_only` points the
+# process-global `TMPDIR` at a read-only directory (DFHARDEN-2.1). Under nextest every test is its
+# own process so the env mutation cannot reach a sibling process, but the test shares the
+# temp-dir/scratch family with the modules below; holding them to one at a time keeps the
+# serialisation explicit alongside the in-binary `support::ENV_LOCK` mutex that covers
+# `cargo test --test-threads>1` (preflight).
+[test-groups.serial-env]
+max-threads = 1
+
+[[profile.default.overrides]]
+filter = 'package(conveyor-actions) & test(/^(verify_recording|browser_auth|demo_film|demo_film_ffmpeg|media_compile_family|media_selectors|ops_host|ops_metrics|process_trace|proofs_catalogue|scene_plan|work_package_lean)::/)'
+test-group = 'serial-env'
+
 # ⚠️ `overrides` (plural). `override` is silently accepted as an unknown key and the file still
 # loads — measured 2026-11-15: nextest printed `ignoring unknown configuration key:
 # profile.default.override` and ran the binary concurrently. nextest 0.9.150's
