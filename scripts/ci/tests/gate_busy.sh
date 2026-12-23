@@ -22,6 +22,7 @@ BIN="$SB/bin"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
   "$REPO/crates/demo/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
+cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/design-pack.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/release_fetch_retry.sh"
