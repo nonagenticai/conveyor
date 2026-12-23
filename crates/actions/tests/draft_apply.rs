@@ -21,14 +21,14 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
         .await
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
-    // `ladder.precheck` authenticates with the tenant's sealed `laya.token`.
+    // `ladder.precheck` authenticates with the tenant's sealed `decision_model.token`.
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )

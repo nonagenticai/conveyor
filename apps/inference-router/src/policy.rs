@@ -83,11 +83,20 @@ impl ActivePolicy {
             .any(|hop| hop.target.kind != "platform")
     }
 
-    /// `inference_call.llm_setup`: 1 local, 2 owner_commercial, 3 byo.
+    /// `inference_call.llm_setup`: 1 local, 2 owner_commercial, 3 byo. A `setup=local` policy
+    /// whose only hops are BYO credentials is a BYO-served policy, so it records 3 as well.
     pub fn llm_setup(&self) -> i16 {
         match self.doc.setup.as_str() {
             "owner_commercial" => 2,
             "byo" => 3,
+            "local" => {
+                let hops: Vec<&Hop> = self.doc.tiers.values().flatten().collect();
+                if !hops.is_empty() && hops.iter().all(|hop| hop.target.kind == "byo") {
+                    3
+                } else {
+                    1
+                }
+            }
             _ => 1,
         }
     }

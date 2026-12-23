@@ -9,7 +9,8 @@
 //! - `jobs.*` — §10.4's names for the catalogue lifecycle (`create|update|release|retire`),
 //!   over the same `job_catalogue` and `job_release` store paths (#2318);
 //! - `job_releases.*` — publish compiles and hashes; a release is never edited;
-//! - `job_bindings.*` — pin one release to one executor; the registry refuses an unserved kind;
+//! - `job_bindings.*` — pin one release to one executor; the registry refuses an unserved kind,
+//!   and `resolve` reads the newest active binding for a development role name;
 //! - `job_authorities.*` — the tenant's meta-role × action matrix (SPEC_V2 §6.7), read and
 //!   changed as tenant data rather than as a database edit.
 //!
@@ -371,6 +372,47 @@ pub struct BindingRetireIn {
 pub struct BindingListIn {
     /// The job.
     pub job_id: Uuid,
+}
+
+/// `job_bindings.resolve`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RoleResolutionIn {
+    /// The development role name — a `job_catalogue.job_key` / role-agent key (`reviewer`,
+    /// `release_manager`, …).
+    pub role: String,
+}
+
+/// `job_bindings.resolve` result: the newest active binding and its role metadata.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RoleResolutionOut {
+    /// The active binding id.
+    pub id: String,
+    /// The resolved role key (`job_catalogue.job_key`).
+    pub role: String,
+    /// The job the binding pins.
+    pub job_id: String,
+    /// The pinned release row.
+    pub release_id: String,
+    /// The pinned release hash.
+    pub release_hash: String,
+    /// The executor kind slug.
+    pub executor_kind: String,
+    /// `active`.
+    pub status: String,
+    /// The executable process (`procedure`).
+    pub process_id: Option<String>,
+    /// The agent configuration (`internal_agent`).
+    pub capability_agent_id: Option<String>,
+    /// The capability the binding narrows.
+    pub capability_id: Option<String>,
+    /// `department_scope`, authority, limits override.
+    pub meta: Value,
+    /// The row version.
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    /// When the row last changed.
+    pub updated_at: chrono::DateTime<chrono::Utc>,
 }
 
 // ── mapping ──────────────────────────────────────────────────────────────────────────────
@@ -1566,6 +1608,81 @@ async fn job_bindings_list(
         .await
         .map_err(|error| store_error(error, "job_bindings.list"))?;
     Ok(rows.iter().map(binding_view).collect())
+}
+
+/// Resolve a development role name to its newest active job binding, or refuse it by name.
+///
+/// ARMP1.2 / #3327: a role is a `job_catalogue.job_key`. An unknown role, and a known role
+/// with no active binding, both refuse `422 role_binding_missing` naming the role; a retired
+/// binding is ignored. The read writes no row.
+#[crate::action(
+    name = "job_bindings.resolve",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn job_bindings_resolve(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RoleResolutionIn,
+) -> Result<RoleResolutionOut, ActionError> {
+    let role = input.role.trim();
+    if role.is_empty() {
+        return Err(invalid(
+            "role",
+            "required",
+            "the role name must not be blank",
+        ));
+    }
+    let known = store::organisation::job_key_exists_tx(&mut *tx, ctx.tenant, role)
+        .await
+        .map_err(|error| store_error(error, "job_bindings.resolve"))?;
+    if !known {
+        return Err(ActionError::new(
+            422,
+            "role_binding_missing",
+            format!(
+                "unknown role {role:?}: no job exists for this key in the tenant's job catalogue"
+            ),
+        ));
+    }
+    let binding_id = store::meetings::active_role_binding_tx(&mut *tx, ctx.tenant, role)
+        .await
+        .map_err(|error| store_error(error, "job_bindings.resolve"))?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "role_binding_missing",
+                format!(
+                    "no active job binding exists for the role {role:?}; staff the role before \
+                     resolving it"
+                ),
+            )
+        })?;
+    let row = store::organisation::job_binding_get_tx(&mut *tx, ctx.tenant, binding_id)
+        .await
+        .map_err(|error| organisation_error(error, "job_bindings.resolve"))?;
+    Ok(RoleResolutionOut {
+        id: row.id.to_string(),
+        role: role.to_owned(),
+        job_id: row.job_id.to_string(),
+        release_id: row.release_id.to_string(),
+        release_hash: row.release_hash.clone(),
+        executor_kind: row.executor_kind.clone(),
+        status: row.status.clone(),
+        process_id: row.process_id.map(|id| id.to_string()),
+        capability_agent_id: row.capability_agent_id.map(|id| id.to_string()),
+        capability_id: row.capability_id.map(|id| id.to_string()),
+        meta: row.meta.clone(),
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    })
 }
 
 // ── job authorities ──────────────────────────────────────────────────────────────────────

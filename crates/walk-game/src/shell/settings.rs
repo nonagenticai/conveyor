@@ -112,6 +112,55 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
         commands.entity(body).add_child(row);
     }
 
+    let guide = style::spawn_line(commands, body, tokens, TextRole::Label, "Campus guide");
+    commands.entity(guide).insert(UiKey::new("controls.guide"));
+    for (topic, detail) in [
+        (
+            "Routes",
+            "Nine floors join by the lift (F / Page Up or Down) and the stairs at each landing. M opens the map and its floor shortcut; Ctrl or Cmd + Shift + P searches rooms, people and commands.",
+        ),
+        (
+            "Workstations",
+            "Walk to a desk and press E to sit. The work sheet shows the station's role, scope and the actions its grant allows.",
+        ),
+        (
+            "Roles",
+            "Directory > People lists colleagues, roles and work packages; seated roles and conversation targets appear on the HUD.",
+        ),
+        (
+            "Notices",
+            "Third-party material: look assets (assets/look/manifest.json), the character model licence (assets/models/cesium_man.LICENSE.md) and the repository NOTICE file; fonts are SIL OFL 1.1.",
+        ),
+    ] {
+        let row = commands
+            .spawn((
+                Node {
+                    flex_shrink: 0.,
+                    column_gap: Val::Px(12.0),
+                    padding: UiRect::axes(Val::Px(9.0), Val::Px(5.0)),
+                    align_items: AlignItems::Center,
+                    border: UiRect::left(Val::Px(2.0)),
+                    ..default()
+                },
+                BackgroundColor(style::color(tokens.field)),
+                BorderColor::all(style::color(tokens.panel_border)),
+            ))
+            .id();
+        let key = style::spawn_line(commands, row, tokens, TextRole::Label, topic);
+        commands.entity(key).insert(Node {
+            width: Val::Percent(40.0),
+            flex_shrink: 0.0,
+            ..default()
+        });
+        let value = style::spawn_line(commands, row, tokens, TextRole::Body, detail);
+        commands.entity(value).insert(Node {
+            min_width: Val::Px(0.0),
+            flex_grow: 1.0,
+            ..default()
+        });
+        commands.entity(body).add_child(row);
+    }
+
     let mut add = |key: &str, label: &str| {
         button::spawn_button(
             commands,

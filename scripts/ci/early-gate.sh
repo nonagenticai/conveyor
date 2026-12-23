@@ -9,7 +9,8 @@
 #   - bash -n over scripts/ci/*.sh
 #   - ast.parse over scripts/ci/**/*.py (no __pycache__ written)
 #   - actionlint over .github/workflows/*.yml|*.yaml when actionlint is installed (SKIP otherwise)
-#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, install_hooks.sh,
+#   - the preflight reusable-workflow SHA pin against scripts/ci/workflow-pins.json
+#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, lane_truth.sh, install_hooks.sh,
 #     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh and the push-range hook suite
 #     (.claude/hooks/tests/test-unfinished-push-range.py)
 #
@@ -29,6 +30,7 @@ self_test() {
   trap "rm -rf '$SELF_TEST_TMP'" EXIT
 
   self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  repo_dir="$(cd "$(dirname "$0")/../.." && pwd)"
   tmp="$SELF_TEST_TMP"
   st_fail=0
   st_ok() { printf 'ok: self-test %s\n' "$1"; }
@@ -62,7 +64,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check; do
+    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -73,6 +75,23 @@ SH
     cat >"$tmp/.claude/hooks/tests/test-unfinished-push-range.py" <<'PY'
 print("ok")
 PY
+    cat >"$tmp/.claude/hooks/tests/test-foreign-claim.py" <<'PY'
+print("ok")
+PY
+    cp "$repo_dir/scripts/ci/check-workflow-pins.py" "$tmp/scripts/ci/check-workflow-pins.py"
+    cp "$repo_dir/scripts/ci/workflow-pins.json" "$tmp/scripts/ci/workflow-pins.json"
+    pin_sha="$(python3 -I -c '
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+print(data["pins"]["nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml"]["current_sha"])
+' "$repo_dir/scripts/ci/workflow-pins.json")"
+    cat >"$tmp/.github/workflows/preflight.yml" <<YML
+name: preflight
+on: push
+jobs:
+  preflight:
+    uses: nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@${pin_sha}
+YML
   }
   write_ok_sh
   write_ok_py
@@ -171,7 +190,7 @@ SH
   # 6. actionlint absent from PATH is SKIP and exit 0 (fail-open on an optional tool).
   bin="$tmp/bin"
   mkdir -p "$bin"
-  for tool in bash python3 git find sort wc tr tail sed cat grep; do
+  for tool in bash python3 git find sort wc tr tail sed cat grep env; do
     target="$(command -v "$tool" 2>/dev/null || true)"
     if [ -n "$target" ]; then
       printf '#!/bin/sh\nexec "%s" "$@"\n' "$target" >"$bin/$tool"
@@ -285,7 +304,21 @@ else
   fi
 fi
 
-# 4. Offline fixtures from checks-fast that are fast and deterministic.
+# 4. Workflow pin currency: the reusable-workflow SHA pinned in preflight.yml must match the
+# recorded current SHA in scripts/ci/workflow-pins.json (offline, no network).
+if [ ! -f scripts/ci/check-workflow-pins.py ]; then
+  printf 'FAIL: workflow pin (scripts/ci/check-workflow-pins.py missing)\n'
+  fail=1
+elif ! command -v python3 >/dev/null 2>&1; then
+  printf 'SKIP: workflow pin (python3 not installed)\n'
+elif out="$(python3 -I scripts/ci/check-workflow-pins.py --root "$ROOT" 2>&1)"; then
+  ok "workflow pin"
+else
+  printf 'FAIL: workflow pin (scripts/ci/check-workflow-pins.py)\n%s\n' "$out"
+  fail=1
+fi
+
+# 5. Offline fixtures from checks-fast that are fast and deterministic.
 check_fixture() {
   name="$1"
   script="$2"
@@ -335,6 +368,7 @@ check_py_fixture() {
 check_fixture merge_proven scripts/ci/tests/merge_proven.sh
 check_fixture commit_msg_signoff scripts/ci/tests/commit_msg_signoff.sh
 check_fixture board scripts/ci/tests/board.sh
+check_fixture lane_truth scripts/ci/tests/lane_truth.sh
 check_fixture install_hooks scripts/ci/tests/install_hooks.sh
 check_fixture hook_lib_link scripts/ci/tests/hook_lib_link.sh
 check_fixture install_hooks_libs scripts/ci/tests/install_hooks_libs.sh

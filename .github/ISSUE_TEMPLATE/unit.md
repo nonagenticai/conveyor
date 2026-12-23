@@ -28,6 +28,7 @@ declares `none` with its reason (`none (no architecture change)`): for units cre
 | Brief | the project brief document id/path from P0's definition set, or `pending #122` |
 | ADM phase/plateau | `Preliminary` or `A`–`H`, plus `PSA` / `HLD` / `SD` where the unit changes the architecture; otherwise `none (no architecture change)` |
 | Benefits | benefit-profile id(s) in the benefits map this output is mapped to, or `enabling — no direct benefit` with one sentence of reason |
+| Package | `#<n>` open unit/work package this unit joins, or `none — <reason why none fits>` (required for units created on/after 2026-12-23) |
 
 ## Claim
 <Written at claim time; HEAD updated on every push. Leave the em-dashes while the issue is ready.>

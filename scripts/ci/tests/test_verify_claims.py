@@ -1221,14 +1221,15 @@ class WriteProofs(unittest.TestCase):
             # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
             # 28 spend, one send.
             # Re-measured after merging #3200's media.jeveration_text_to_image (spend) with
-            # main's #3177 and the agent-platform adoption lane (#3353-#3356), which adds 31
-            # authoring/ERP/release/run write actions and 3 ERP payment spend actions:
-            # 654 writes, 45 destructive, 32 spend, one send.
+            # main's #3177 and the agent-platform adoption lane (#3353-#3356) adds 31
+            # authoring/ERP/release/run write actions and 3 ERP payment spend actions;
+            # merged with CONTENT WP4 (#2944), CONTENT WP2 (#2943) and the T6 development
+            # gate-set (#3326/#3327): 666 writes, 45 destructive, 32 spend, two send.
             # Re-measured 2026-12-23 from the post-deploy live read sweep (#3461): the deployed
             # manifest serves `authoring.draft_catalogue` as write (the pre-deploy row carried no
-            # measured effect), adding one write claim: 655 writes, 45 destructive, 32 spend,
-            # one send.
-            {"write": 655, "destructive": 45, "spend": 32, "send": 1},
+            # measured effect), adding one write claim on top of main's 666: 667 writes,
+            # 45 destructive, 32 spend, two send.
+            {"write": 667, "destructive": 45, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1347,14 +1348,13 @@ class WriteProofs(unittest.TestCase):
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
         # media.jeveration_text_to_image (spend):
         # 566 bindings and 130 residuals reproduce.
-        # Re-measured 2026-12-22 after the agent-platform adoption lane (#3353-#3356) adds its
-        # new authoring, ERP, release and run write bindings and residuals:
-        # 584 bindings and 146 residuals reproduce.
+        # Re-measured after merging CONTENT WP4/WP2 and the T6 development gate-set with the
+        # agent-platform adoption lane (#3353-#3356): 597 bindings and 146 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("584 bindings and 146 residuals reproduce", generated.stdout)
+        self.assertIn("597 bindings and 146 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

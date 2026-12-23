@@ -537,12 +537,12 @@ async fn from_intent_derives_a_draft() {
         store::secret::create_secret_tx(
             &mut tx,
             seeded.tenant,
-            "laya.token",
+            "decision_model.token",
             b"test-laya-token",
             "tenant",
         )
         .await
-        .expect("laya token");
+        .expect("decision_model token");
         tx.commit().await.expect("commit the decision fixture");
     }
     let intent = "Audiobook: a narrated edition of the handbook";

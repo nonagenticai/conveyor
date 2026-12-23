@@ -1564,6 +1564,9 @@ fn walkthrough_spec() -> ActionSpec {
 inventory::submit! { ActionRegistration::new(walkthrough_spec) }
 
 #[cfg(test)]
+mod keybind_gap_media;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;

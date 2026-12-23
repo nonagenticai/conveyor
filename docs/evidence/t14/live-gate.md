@@ -142,9 +142,10 @@ post-merge publish plus probe is the row's proof.
 
 ## 2026-12-21 execution — the `media_production` toolkit (#3286)
 
-`media_production` moves from draft to published in the seed. It is an internal toolkit (91
-in-process `media.*` / `decks.*` / `produce.*` / `analyse.*` / `studio.*` tools), so its T14
-receipt is the served router's own `tools.call` answer for one read tool through a run-scoped
+`media_production` moves from draft to published in the seed. It is an internal toolkit (91 in
+`media.*` / `decks.*` / `produce.*` / `analyse.*` / `studio.*` tools at publication in #3286,
+92 with `media_render_mermaid` added by #3435), so its T14 receipt is the served
+router's own `tools.call` answer for one read tool through a run-scoped
 binding (`tools.call media_production.media_capabilities`). The receipt pair is written by the
 evidence test `crates/actions/tests/media_production_toolkit.rs::published_media_production_toolkit_serves_the_tools_call_route`
 with `CONVEYOR_T14_RECEIPT_DIR` (the `ops` pattern from #2312).
@@ -290,6 +291,10 @@ The T14 catalogue and gate truth reconciliation ran against the deployed conveyo
 - **P2 zero-use report.** `2026-12-21/02b-zero-use-after.json` is the live `tools.usage` answer
   (`window_days: 30`, `since: 2026-11-21T16:22:22Z`): 150 rows covering all 12 published toolkits
   and their published tool versions (37 zero-use).
+  - **Amendment (2026-12-23, #3435):** the media_production manifest gains `media_render_mermaid`
+    (`009f6d2f1f`), so the next published toolkit version is 4. Following the #3297 convention for a
+    newly published toolkit version, the receipt carries the 92 version-4 media_production rows at
+    zero use (calls 0); re-capture from the live `tools.usage` after the #3435 deploy.
 - **P3 external live call.** `2026-12-21/14-call-discovery.json` is a fresh live
   `discovery.search` call through the broker (`input`, `envelope` and ledger row
   `01a2996a-8f5c-79d4-9113-864499311510` filed beside it); the gate and receipt test now

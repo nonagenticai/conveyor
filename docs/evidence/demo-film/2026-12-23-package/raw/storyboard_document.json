@@ -1,0 +1,30 @@
+{
+  "brief": "Demo film live proof",
+  "scenes": [
+    {
+      "duration_ms": 2000,
+      "id": "S01",
+      "index": 0,
+      "kind": "slide",
+      "narration": "Demo film live proof opening scene.",
+      "on_screen_text": "Opening",
+      "seconds": 2.0,
+      "slide": "0",
+      "visual": "A clean title card fades in with the word 'Opening' centered on a dark background, minimal and bold."
+    },
+    {
+      "duration_ms": 2000,
+      "id": "S02",
+      "index": 1,
+      "kind": "still",
+      "narration": "Demo film live proof closing scene.",
+      "on_screen_text": "Closing",
+      "seconds": 2.0,
+      "source": "0",
+      "visual": "A still frame holds steady showing the word 'Closing' against a matching dark backdrop, bringing the piece to a quiet end."
+    }
+  ],
+  "schema": "film.storyboard/1",
+  "target_duration_ms": 4000,
+  "total_duration_ms": 4000
+}
