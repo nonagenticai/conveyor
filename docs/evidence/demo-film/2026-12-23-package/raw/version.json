@@ -1,0 +1,189 @@
+{
+  "action_count": 1255,
+  "actions": [
+    {
+      "input_fields": [
+        "brief",
+        "model",
+        "scenes",
+        "target_duration_ms"
+      ],
+      "input_schema_sha256": "56682fdf7e40f942718279c85d0e3fa87b99212bac2ef476d0ea305e75449aa2",
+      "kind": "internal",
+      "name": "produce.film_storyboard",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "film",
+        "max_words_per_second",
+        "scenes",
+        "storyboard",
+        "tolerance_seconds"
+      ],
+      "input_schema_sha256": "3882427e2caedfaae2b6fe0d862c4a0f8af0f787c716e765ae0bcf25c162612f",
+      "kind": "internal",
+      "name": "produce.vo_pack",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "chapters",
+        "slides",
+        "stills",
+        "storyboard_document",
+        "takes",
+        "voice_over_document"
+      ],
+      "input_schema_sha256": "2db3bfa2d348d01402baae9f9ff42b083e055ca107de0d686eab0d559b3ad3d2",
+      "kind": "internal",
+      "name": "produce.film_timeline",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "chapters",
+        "deck",
+        "output",
+        "timeline_document"
+      ],
+      "input_schema_sha256": "ca9baa1466f53bad6ec7e6af8219de5fc3e5f35045208d628aab8fb0f977ca7a",
+      "kind": "internal",
+      "name": "produce.demo_film",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "caption_mode",
+        "captions_document",
+        "chapters_seconds",
+        "cleanup",
+        "deck_document",
+        "expected_duration_seconds",
+        "expected_files",
+        "expected_marks",
+        "expected_screenshots",
+        "film_document",
+        "marks_document",
+        "probe_evidence",
+        "screenshots",
+        "selector_evidence_document"
+      ],
+      "input_schema_sha256": "c7e05b77d285e4488c96dabc5d0a167f7d7eb7608f18d4ff38b523201e6dddc7",
+      "kind": "internal",
+      "name": "media.verify_recording",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "as",
+        "base",
+        "deck",
+        "format",
+        "theme"
+      ],
+      "input_schema_sha256": "1259af2fcf88b861334b5fa573ad9ec3631c0cd386066e4b2873290620bfc105",
+      "kind": "internal",
+      "name": "decks.render",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "consumer_order",
+        "date",
+        "deployed_sha",
+        "e2e",
+        "file_map",
+        "films",
+        "gaps",
+        "live_url",
+        "name",
+        "next_version",
+        "owner_actions",
+        "readiness",
+        "selector_corpus_document",
+        "selector_totals",
+        "shared_files",
+        "target_duration_seconds",
+        "version"
+      ],
+      "input_schema_sha256": "568ff551189fd27b7eebb98136aeb4f6ebaa8d502052180cab4389fe10ae558c",
+      "kind": "internal",
+      "name": "produce.package",
+      "version": 1
+    },
+    {
+      "input_fields": [],
+      "input_schema_sha256": "b159d9e99ae12aafc4cfec786f695321ce193688873ffc3ad90434b719ef59ad",
+      "kind": "internal",
+      "name": "produce.blueprints",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "key",
+        "procedure_id",
+        "version"
+      ],
+      "input_schema_sha256": "85317b7ba654bd684f3d94227a16c5e926d164e3a28a790f17cf1a1d464f5122",
+      "kind": "internal",
+      "name": "procedures.get",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "key",
+        "process_id",
+        "version"
+      ],
+      "input_schema_sha256": "aa1569962c81a5ba0a23414ecd02f7aaa489c74b9e26a5f3b01db1ea0e9cd8f1",
+      "kind": "internal",
+      "name": "processes.get",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "card_id",
+        "inputs",
+        "job_binding_id",
+        "parent_run_id",
+        "process_id",
+        "process_key",
+        "release_hash",
+        "step_id",
+        "workflow_step_id"
+      ],
+      "input_schema_sha256": "8bd6f0bb1f2cb775b7555b0a1ca13c5fac0d50eff64d9cb97b9607a90d93c378",
+      "kind": "internal",
+      "name": "process_runs.start",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "category",
+        "content_base64",
+        "content_type",
+        "meta",
+        "parent_document_id",
+        "project_id",
+        "title",
+        "unit"
+      ],
+      "input_schema_sha256": "8fe2c826891dcee117488287795e8522442d25769c17db670432dbae03ffef57",
+      "kind": "internal",
+      "name": "documents.create",
+      "version": 1
+    },
+    {
+      "input_fields": [
+        "id"
+      ],
+      "input_schema_sha256": "6370a5810a9ef6f3c7eb1abcbf95ab562e875ef0ec1395f7c6808a695e3edf36",
+      "kind": "internal",
+      "name": "documents.download",
+      "version": 1
+    }
+  ],
+  "build_time": "2026-12-23T11:31:33Z",
+  "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
+}

@@ -181,17 +181,18 @@ def evidence_failures(record, expected):
     return failures
 
 
-BODY_ONLY_BASELINE = {
-    "2064": ["PRB.3.1"],
-    "2570": ["BUILDSTATE.4-coverage-reads-index", "BUILDSTATE.4-no-pinned-total"],
-}
+# #2064 and #2570 are OPEN in the live registry snapshot and on GitHub (re-checked 2026-12-23);
+# their body-only keys are open-issue backlog, not closed disposition items, so the baseline is empty.
+BODY_ONLY_BASELINE = {}
 
 
 def body_only_failures(record, closed, bound, expected):
     failures = []
     mapping = body_only_map(record)
-    if not mapping:
-        failures.append("body_only_unbound_keys.issues is missing or empty")
+    block = record.get("body_only_unbound_keys")
+    if not isinstance(block, dict) or not isinstance(block.get("issues"), dict):
+        failures.append("body_only_unbound_keys.issues is missing or not an object")
+        return failures
     for raw_number, keys in sorted(BODY_ONLY_BASELINE.items()):
         recorded = mapping.get(raw_number)
         if recorded is None:
@@ -206,12 +207,8 @@ def body_only_failures(record, closed, bound, expected):
         except (TypeError, ValueError):
             failures.append(f"body-only issue key {raw_number!r} is not an issue number")
             continue
-        reopened = any(
-            row.get("issue") == number and row.get("disposition") == "reopen"
-            for row in (record.get("issues") or [])
-        )
-        if number not in closed and not reopened:
-            failures.append(f"body-only issue #{number} is not CLOSED in {ISSUES_REL} and is not reopened in the record")
+        if number not in closed:
+            failures.append(f"body-only issue #{number} is not CLOSED in {ISSUES_REL}")
         if not isinstance(keys, list) or not keys:
             failures.append(f"body-only entry for #{number} lists no keys")
             continue
@@ -440,12 +437,18 @@ def keybind3_failures(record, expected):
     return failures
 
 
-def resolution_failures(record, expected):
+def resolution_failures(record, expected, registry, bound):
     """A baseline row whose keys are now all literally bound must carry a resolution block that
     maps every baseline key to the Rust test carrying its literal @verify tag; an unvalidated
     extra row (no resolution, not in the recompute) is refused. A resolution block on an issue
-    that still has unbound keys is refused."""
+    that still has unbound keys is refused. A reopened row whose issue is OPEN in the registry
+    snapshot and whose keys are still untagged is gap-unit backlog, not a silently bound row."""
     failures = []
+    registry_state = {
+        int(issue.get("number", -1)): str(issue.get("state", "")).upper()
+        for issue in (registry.get("issues") or [])
+        if str(issue.get("number", "")).lstrip("-").isdigit()
+    }
     for row in (record.get("issues") or []):
         if not isinstance(row, dict):
             continue
@@ -455,9 +458,15 @@ def resolution_failures(record, expected):
         unbound_now = expected.get(number)
         if res is None:
             if unbound_now is None:
-                failures.append(
-                    f"issue #{number} has no unbound keys at HEAD but no resolution block (silently bound)"
+                reopened_pending_tests = (
+                    row.get("disposition") == "reopen"
+                    and registry_state.get(number) == "OPEN"
+                    and all(k not in bound for k in base_keys)
                 )
+                if not reopened_pending_tests:
+                    failures.append(
+                        f"issue #{number} has no unbound keys at HEAD but no resolution block (silently bound)"
+                    )
             continue
         if not isinstance(res, dict):
             failures.append(f"issue #{number} resolution is not an object")
@@ -510,7 +519,7 @@ def all_failures(record, expected, closed, bound, registry):
         + visibility_failures(record, expected)
         + record_failures(record, expected, closed, bound, registry)
         + keybind3_failures(record, expected)
-        + resolution_failures(record, expected)
+        + resolution_failures(record, expected, registry, bound)
     )
 
 
@@ -578,8 +587,8 @@ def negative_fixtures(record, expected, closed, bound, registry):
     expect_refused("carried-3388-dropped", "KEYBIND.4", m, None, "carried_by_3388")
 
     m = copy.deepcopy(record)
-    m["body_only_unbound_keys"]["issues"].pop("2064", None)
-    expect_refused("body-only-dropped", "KEYBIND.4", m, None, "2064")
+    m["body_only_unbound_keys"]["issues"]["2064"] = ["PRB.3.1"]
+    expect_refused("body-only-open-issue", "KEYBIND.4", m, None, "2064")
 
     m = copy.deepcopy(record)
     for row in m["issues"]:
@@ -657,7 +666,7 @@ def main():
         "KEYBIND.2": lambda: audit_backlog_failures() + visibility_failures(record, expected),
         "KEYBIND.3": lambda: keybind3_failures(record, expected),
         "KEYBIND.4": lambda: record_failures(record, expected, closed, bound, registry)
-        + resolution_failures(record, expected),
+        + resolution_failures(record, expected, registry, bound),
     }
     order = [only] if only else SCENARIOS
     failures = []

@@ -17,35 +17,27 @@
     "bound_keys_unique": 6318,
     "closed_issues_total": 1586,
     "closed_issues_with_scenario_keys": 1428,
-    "unbound_closed_issues": 66,
-    "unbound_keys_total": 180,
-    "unbound_keys_unique": 179,
+    "unbound_closed_issues": 70,
+    "unbound_keys_total": 207,
+    "unbound_keys_unique": 206,
     "method": "Closed issues from docs/design/data/issues.json with state CLOSED; keys = readiness.scenarios[].key union line-anchored @verify tags in the closed issue body; bound keys = keys literally tagged by git grep -h -o -E over the HEAD tree excluding docs/design/data/issues.json and this disposition record. Body tags read with GH_SHIM=off gh issue list --state closed --limit 2000 --json number,title,state,closedAt,body,labels."
   },
   "body_only_unbound_keys": {
-    "note": "Closed issues whose unbound keys exist only as line-anchored @verify tags in the issue body (readiness scenarios missed them); each key is validated unbound by the tree recompute.",
-    "issues": {
-      "2570": [
-        "BUILDSTATE.4-coverage-reads-index",
-        "BUILDSTATE.4-no-pinned-total"
-      ],
-      "2064": [
-        "PRB.3.1"
-      ]
-    }
+    "note": "No closed issue has body-only unbound keys in the current registry snapshot: #2064 and #2570 are OPEN in docs/design/data/issues.json and on GitHub (re-checked 2026-12-23), so their body-only keys PRB.3.1 and BUILDSTATE.4-coverage-reads-index / BUILDSTATE.4-no-pinned-total are open-issue backlog, not closed disposition items.",
+    "issues": {}
   },
   "summary": {
     "dispositions": {
-      "reopen": 66
+      "reopen": 70
     },
-    "unbound_closed_issues": 66,
-    "unbound_keys": 180,
-    "gap_units": 11,
+    "unbound_closed_issues": 70,
+    "unbound_keys": 207,
+    "gap_units": 12,
     "carried_by_3388": 28,
-    "note": "Static structural check only: dispositions record the reopen/gap-unit triage; the gap units carry the missing executed tests/harness and are not implemented here. The 2026-12-22 reopen pass reopened all 66 dispositioned issues on GitHub (all 66 are OPEN after the pass).",
-    "reopened_on_github": 66,
-    "resolved_issues": 66,
-    "resolved_keys": 180,
+    "note": "Static structural check only: dispositions record the reopen/gap-unit triage; the gap units carry the missing executed tests/harness and are not implemented here. The #3410 reopen pass reopened the 66 dispositioned issues on GitHub (2026-12-22); the 4 wave-2 tranche closures #3134/#3136/#3142/#3394 closed after that measurement were reopened on 2026-12-23 with gap unit #3491.",
+    "reopened_on_github": 70,
+    "resolved_issues": 70,
+    "resolved_keys": 207,
     "resolved_note": "Rows whose keys are now literally bound by the gap-unit Rust tests carry a resolution block mapping every baseline key to path::fn; verify_key_bindings.sh validates each resolution against the tree."
   },
   "edge_cases": [
@@ -219,6 +211,18 @@
         2042
       ],
       "key_count": 13
+    },
+    {
+      "issue": 3491,
+      "slug": "wave2-closures",
+      "title": "ci: bind unbound closed-unit @verify keys — wave-2 tranche closures (#3134 #3136 #3142 #3394)",
+      "original_issues": [
+        3134,
+        3136,
+        3142,
+        3394
+      ],
+      "key_count": 27
     }
   ],
   "issues": [
@@ -1703,6 +1707,77 @@
           "CI-LATENCY.4": "crates/actions/tests/keybind_gap_ci.rs::shard_assignment_balances_measured_runtime_and_preserves_coverage_and_affected_mode"
         }
       }
+    },
+    {
+      "issue": 3134,
+      "title": "T10: operate SAFe and MSP on the live record — PI cadence, artefacts, tranche review evidence, benefits and transitions",
+      "closedAt": "2026-12-23T04:29:37Z",
+      "unbound_keys": [
+        "T10P1.1",
+        "T10P1.2",
+        "T10P1.3",
+        "T10P1.4",
+        "T10P1.5",
+        "T10P2.1",
+        "T10P2.2",
+        "T10P2.3",
+        "T10P2.4",
+        "T10P2.5"
+      ],
+      "disposition": "reopen",
+      "evidence": "10 unbound key(s) (T10P1.1, T10P1.2, T10P1.3, T10P1.4, T10P1.5, T10P2.1, T10P2.2, T10P2.3, T10P2.4, T10P2.5): no executed test/harness carries the literal @verify tag for `T10P1.1`, `T10P1.2`, `T10P1.3`, `T10P1.4`, `T10P1.5`, `T10P2.1`, `T10P2.2`, `T10P2.3`, `T10P2.4`, `T10P2.5`. the T10 live-governance tests carry the keys only as doc-comment prose (crates/actions/tests/t10_live_governance.rs), not literal @verify tags (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3491 carries the missing dedicated tests/harness.",
+      "gap_unit": 3491,
+      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491"
+    },
+    {
+      "issue": 3136,
+      "title": "T6/T7/T14: live delivery and operations proofs — deploy/rollback, pod-failure receipt and ops metrics, real scale receipts, delivery units",
+      "closedAt": "2026-12-23T04:29:36Z",
+      "unbound_keys": [
+        "OPSP1.1",
+        "OPSP3.1",
+        "OPSP4.1",
+        "OPSP4.2"
+      ],
+      "disposition": "reopen",
+      "evidence": "4 unbound key(s) (OPSP1.1, OPSP3.1, OPSP4.1, OPSP4.2): no executed test/harness carries the literal @verify tag for `OPSP1.1`, `OPSP3.1`, `OPSP4.1`, `OPSP4.2`. scripts/ci/tests/t6_t7_t14_live_proofs.sh runs each scenario by id but carries no literal @verify tag (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3491 carries the missing dedicated tests/harness.",
+      "gap_unit": 3491,
+      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491"
+    },
+    {
+      "issue": 3142,
+      "title": "T20: record the closure evidence — web proof, live-Postgres read-back, the 17 outputs and the Phase-G review",
+      "closedAt": "2026-12-23T04:29:36Z",
+      "unbound_keys": [
+        "T20P1.1",
+        "T20P1.2",
+        "T20P1.3",
+        "T20P2.1",
+        "T20P2.2",
+        "T20P3.1",
+        "T20P3.2"
+      ],
+      "disposition": "reopen",
+      "evidence": "7 unbound key(s) (T20P1.1, T20P1.2, T20P1.3, T20P2.1, T20P2.2, T20P3.1, T20P3.2): no executed test/harness carries the literal @verify tag for `T20P1.1`, `T20P1.2`, `T20P1.3`, `T20P2.1`, `T20P2.2`, `T20P3.1`, `T20P3.2`. scripts/ci/tests/t20_closure_evidence.sh runs each scenario by id but carries no literal @verify tag (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3491 carries the missing dedicated tests/harness.",
+      "gap_unit": 3491,
+      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491"
+    },
+    {
+      "issue": 3394,
+      "title": "fix: keep canonical llm_medium and decision_model tokens refreshed alongside legacy aliases",
+      "closedAt": "2026-12-22T13:19:08Z",
+      "unbound_keys": [
+        "TOKEN-CANONICAL.P1.1",
+        "TOKEN-CANONICAL.P1.2",
+        "TOKEN-CANONICAL.P2.1",
+        "TOKEN-CANONICAL.P2.2",
+        "TOKEN-CANONICAL.P2.3",
+        "TOKEN-CANONICAL.P2.4"
+      ],
+      "disposition": "reopen",
+      "evidence": "6 unbound key(s) (TOKEN-CANONICAL.P1.1, TOKEN-CANONICAL.P1.2, TOKEN-CANONICAL.P2.1, TOKEN-CANONICAL.P2.2, TOKEN-CANONICAL.P2.3, TOKEN-CANONICAL.P2.4): no executed test/harness carries the literal @verify tag for `TOKEN-CANONICAL.P1.1`, `TOKEN-CANONICAL.P1.2`, `TOKEN-CANONICAL.P2.1`, `TOKEN-CANONICAL.P2.2`, `TOKEN-CANONICAL.P2.3`, `TOKEN-CANONICAL.P2.4`. the tests named in #3394 were renamed to successor keys (token-refresh-minted, UPSTREAM-REFRESH.P2.1 and siblings), so the original keys are untagged (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3491 carries the missing dedicated tests/harness.",
+      "gap_unit": 3491,
+      "reason": "closed unit has unbound scenario keys; reopened under the 2026-12-22 strict ruling with gap unit #3491"
     }
   ],
   "carried_by_3388": [

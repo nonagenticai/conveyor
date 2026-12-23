@@ -324,6 +324,8 @@ mod demo_film;
 mod demo_film_ffmpeg;
 #[path = "demo_film_live_evidence.rs"]
 mod demo_film_live_evidence;
+#[path = "demo_film_package_live_evidence.rs"]
+mod demo_film_package_live_evidence;
 #[path = "design_tokens.rs"]
 mod design_tokens;
 #[path = "destructive_gate.rs"]

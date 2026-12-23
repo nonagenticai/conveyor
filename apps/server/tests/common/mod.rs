@@ -54,6 +54,12 @@ static SERVER: OnceCell<Server> = OnceCell::const_new();
 /// never was, a cross-process guard; under nextest every test is its own process.
 static DB_SETUP: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+/// Serialises every integration test that mutates or reads
+/// `CONVEYOR_EXTERNAL_STRATA_RAG_URL` (process-wide). `memory_consolidate.rs` and
+/// `upstream_tokens.rs` compile into the same test binary (`all.rs`), so a per-module lock would
+/// let one module's env write race the other's resolve.
+pub static STRATA_ENV_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 async fn server() -> &'static Server {
     SERVER
         .get_or_init(|| async {

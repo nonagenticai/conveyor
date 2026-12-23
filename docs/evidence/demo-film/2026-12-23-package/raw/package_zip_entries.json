@@ -1,0 +1,15 @@
+{
+  "entries": [
+    "conveyor/README.md",
+    "deck/deck.pdf",
+    "environment/environment.md",
+    "film/captions.srt",
+    "film/demo-film.mp4",
+    "film/marks.json",
+    "film/storyboard.json",
+    "film/timeline.json",
+    "film/verification.json",
+    "scenes/scenes.md",
+    "technical/readiness.md"
+  ]
+}
