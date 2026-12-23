@@ -392,7 +392,7 @@ state.
 
 ### 6.5 Proof gap (the headline)
 
-**55 of 81 rows are `unproven`** by the coverage record's live-probe rule and **14 are `planned`**;
+**54 of 81 rows are `unproven`** by the coverage record's live-probe rule and **15 are `planned`**;
 **10 are `built`** (S05, S06, S06c, S15, S18, S19, S21, T17, T19F, T3), **1 is `standing`**
 (PLATFORM) and **1 is `archived`** (S06a). The served surface is broad
 (1401 actions) while the proven surface is narrow. The as-is baseline is therefore
