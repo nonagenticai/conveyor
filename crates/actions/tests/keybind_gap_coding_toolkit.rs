@@ -595,6 +595,7 @@ fn voices_2_every_voice_carries_language_and_gender() {
             "ja-JP" => &["Japanese"],
             "ko-KR" => &["Korean"],
             "zh-CN" => &["Mandarin Chinese", "Beijing dialect", "Sichuan dialect"],
+            "nl-NL" => &["Dutch"],
             other => panic!("{} carries an unexpected language code {other}", row.id),
         };
         assert!(
@@ -609,18 +610,18 @@ fn voices_2_every_voice_carries_language_and_gender() {
     }
     assert_eq!(
         languages.len(),
-        6,
+        7,
         "the catalogue's explicit language groups: {languages:?}"
     );
     assert_eq!(
         codes,
-        BTreeSet::from(["en-US", "ja-JP", "ko-KR", "zh-CN"]),
-        "the four BCP-47 language codes"
+        BTreeSet::from(["en-US", "ja-JP", "ko-KR", "nl-NL", "zh-CN"]),
+        "the five BCP-47 language codes"
     );
     let served_codes = speech::language_codes();
     assert_eq!(
         served_codes,
-        ["en-US", "ja-JP", "ko-KR", "zh-CN"],
+        ["en-US", "ja-JP", "ko-KR", "nl-NL", "zh-CN"],
         "the catalogue exposes its sorted language codes"
     );
 }
