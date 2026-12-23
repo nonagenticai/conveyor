@@ -1743,7 +1743,7 @@ pub async fn append_run_event_tx(
         correlation_id: None,
         causation_id: None,
     };
-    crate::outbox::append(&mut *conn, tenant, &event).await?;
+    crate::outbox::append_occurrence(&mut *conn, tenant, &event).await?;
     Ok(())
 }
 
@@ -1764,7 +1764,7 @@ pub async fn append_case_event_tx(
         correlation_id: None,
         causation_id: None,
     };
-    crate::outbox::append(&mut *conn, tenant, &event).await?;
+    crate::outbox::append_occurrence(&mut *conn, tenant, &event).await?;
     Ok(())
 }
 

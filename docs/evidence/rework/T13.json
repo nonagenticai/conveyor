@@ -171,13 +171,13 @@
           "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332"
         },
         "source_files": {
-          "crates/actions/src/broker.rs": "sha256:86b3aacba41091693ea585d955688dedb1b19166fb4e7325e70bd1600e83ba0f",
-          "crates/actions/src/integrations/external.rs": "sha256:248cb7125de3e705f7cf2896451cf1b792083f6ad1e44052720575fd2e038f30",
+          "crates/actions/src/broker.rs": "sha256:26ff76dc2133fc62e1c9fd52cd62c17f5b93ea999dd89cd9f7b4bab124958e43",
+          "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
           "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
-          "crates/actions/src/invoke.rs": "sha256:6cba7cca9f3372b0b7e62cf7ecc24e5e0a7294f29b23bd5e73a21cb07d64becd",
+          "crates/actions/src/invoke.rs": "sha256:16bb0efbd707d034965b22c2de61579e8031bce71ee8623e0ba44a1f0231a60d",
           "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
-          "crates/actions/src/toolkits/usage.rs": "sha256:402e084aa3ba78dbaebfd4c14fa3c93aca37c7dff5b3db9af1ec164b2665ce56",
+          "crates/actions/src/toolkits/usage.rs": "sha256:c62b3f4d203ae1f25dbf6e2b810c1fc87af2af331fd3aa83e60bbf537f015ab2",
           "crates/store/src/tool.rs": "sha256:24576212e461ac146d09850bf63a41bbd7cb0a11610a2e62dd34243501a645ac",
           "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca",
           "scripts/prove-s3.sh": "sha256:40981eafd3ef00bc432a752d3af4067d3d955924cb4a139d47384c5b05d10bce"
@@ -234,7 +234,7 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-22T22:58:35.976819+00:00",
+  "generated_at": "2026-12-23T02:36:17.557800+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",

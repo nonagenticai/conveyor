@@ -242,7 +242,7 @@ pub async fn emit_document_event_call(
         correlation_id: None,
         causation_id: None,
     };
-    conveyor_store::outbox::append(&mut *conn, ctx.tenant, &row)
+    conveyor_store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             tracing::error!(%error, event = event_type, "append document event");

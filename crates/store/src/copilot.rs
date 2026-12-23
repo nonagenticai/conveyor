@@ -191,8 +191,8 @@ pub struct NewTurn {
     pub trace_id: Option<String>,
 }
 
-/// The closed vocabulary of conversation subject kinds (migration 0223).
-pub const SUBJECT_KINDS: [&str; 7] = [
+/// The closed vocabulary of conversation subject kinds (migrations 0223 and 0241).
+pub const SUBJECT_KINDS: [&str; 8] = [
     "project",
     "programme",
     "portfolio",
@@ -200,9 +200,10 @@ pub const SUBJECT_KINDS: [&str; 7] = [
     "approval",
     "meeting",
     "project_request",
+    "authoring_intake",
 ];
 
-/// True when `kind` is one of the seven conversation subject kinds.
+/// True when `kind` is one of the eight conversation subject kinds.
 pub fn is_valid_subject_kind(kind: &str) -> bool {
     SUBJECT_KINDS.contains(&kind)
 }
@@ -224,6 +225,7 @@ fn subject_table(kind: &str) -> Option<&'static str> {
         "portfolio" => Some("portfolio"),
         "meeting" => Some("meeting"),
         "project_request" => Some("project_request"),
+        "authoring_intake" => Some("authoring_intake"),
         _ => None,
     }
 }
@@ -2085,6 +2087,7 @@ mod tests {
                 "approval",
                 "meeting",
                 "project_request",
+                "authoring_intake",
             ]
         );
         for kind in SUBJECT_KINDS {

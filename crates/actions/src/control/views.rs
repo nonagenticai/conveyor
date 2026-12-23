@@ -125,6 +125,16 @@ pub struct RunCancelIn {
     pub reason: Option<String>,
 }
 
+/// `runs.abandon` — end a live run in the terminal `abandoned` state (MECH.3.2).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunAbandonIn {
+    /// The run id.
+    pub id: Uuid,
+    /// Why it was abandoned; recorded on the event.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
 /// `runs.list` — the queue's filters plus the shared page envelope.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct RunListIn {
@@ -148,7 +158,7 @@ pub struct RunOut {
     pub card_id: Option<String>,
     /// The owning project.
     pub project_id: String,
-    /// `queued | running | waiting_approval | succeeded | failed | cancelled`.
+    /// `queued | running | waiting_approval | succeeded | failed | cancelled | abandoned`.
     pub status: String,
     /// The attempt number, starting at 1.
     pub attempt: i32,

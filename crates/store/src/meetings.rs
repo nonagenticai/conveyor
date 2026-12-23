@@ -603,7 +603,7 @@ pub async fn schedule_tx(
     let record = get_meeting_tx(&mut *conn, tenant, meeting_id)
         .await?
         .ok_or(MeetingStoreError::NotFound("meeting"))?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -766,7 +766,7 @@ pub async fn open_tx(
         return Err(error.into());
     }
     materialise_agenda_tx(&mut *conn, tenant, id).await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -865,7 +865,7 @@ pub async fn invite_tx(
         .fetch_one(&mut *conn)
         .await
         .map_err(MeetingStoreError::from)?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -919,7 +919,7 @@ pub async fn respond_tx(
         .fetch_optional(&mut *conn)
         .await?
         .ok_or(MeetingStoreError::NotFound("attendance"))?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -1217,7 +1217,7 @@ pub async fn agenda_add_tx(
             why: "this object is already on the agenda".into(),
         });
     };
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -1425,7 +1425,7 @@ pub async fn position_tx(
         .fetch_one(&mut *conn)
         .await
         .map_err(MeetingStoreError::from)?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -1846,7 +1846,7 @@ async fn close_non_decision_tx(
         None,
     )
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -1925,7 +1925,7 @@ pub async fn defer_agenda_item_tx(
         Some(reason),
     )
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -2004,7 +2004,7 @@ pub async fn close_meeting_tx(
     .bind(meeting_id)
     .execute(&mut *conn)
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -2158,7 +2158,7 @@ pub async fn minutes_publish_tx(
         }
     })?
     .ok_or(MeetingStoreError::NotFound("meeting card"))?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -2902,7 +2902,7 @@ pub async fn close_item_tx(
 
     let item =
         close_item_row_tx(&mut *conn, tenant, agenda_item_id, "decision", None, None).await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {
@@ -2949,7 +2949,7 @@ async fn defer_item_tx(
         Some(reason),
     )
     .await?;
-    outbox::append(
+    outbox::append_occurrence(
         &mut *conn,
         tenant,
         &NewEvent {

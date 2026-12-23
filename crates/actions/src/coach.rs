@@ -639,7 +639,7 @@ async fn emit(
     interruption_id: Uuid,
     payload: Value,
 ) -> Result<(), ActionError> {
-    store::outbox::append(
+    store::outbox::append_occurrence(
         &mut *conn,
         ctx.tenant,
         &store::NewEvent {

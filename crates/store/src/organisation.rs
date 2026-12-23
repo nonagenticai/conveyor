@@ -23,6 +23,20 @@
 //! - a run resolves its binding here; a retired/draft binding or a requested release that is not
 //!   the binding's pin is [`OrganisationStoreError::StaleRelease`], which the run store turns
 //!   into `409 job_binding_stale` before the INSERT (P2.2).
+//! - **P2 (#3356): retirement is refused in use and terminal in history.** Retiring a release or
+//!   binding still referenced by a live binding/route/tool grant is `InUse` (the referrer is
+//!   named), a second retirement is `Terminal`, and retirement tears down scoped secrets in the
+//!   same transaction while keeping the row (`status = retired`, `meta.retirement`).
+//! - **P4 (#3356): withdrawal is a separate terminal state on the `job_release` model.** conveyor
+//!   has no distinct "cut" release model; the immutable compiled release with pins and bindings
+//!   is `job_release`. Cutting/compiling (`job_release_publish_tx`), binding
+//!   (`job_binding_create_tx`) and resolving a run pin (`resolve_binding_pin_tx`) share the one
+//!   deterministic detector [`release_pin_conflicts`] with the read-only preview
+//!   (`job_releases_preview_conflicts_tx`). A `published → withdrawn` transition
+//!   (`job_release_withdraw_tx`) leaves `job_releases.list_tx` and the organisation snapshot;
+//!   applying a withdrawn release is the named `ReleaseWithdrawn` (`409 release_withdrawn`).
+//!   Ladder pin-conflict vocabulary (`BaseMismatch`, `PinsIncomplete`) belongs to the decision
+//!   ladder and is not reused here: this detector works on the release snapshot's own pins.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -150,6 +164,198 @@ pub enum OrganisationStoreError {
         "the knowledge-layer level {0:?} is not one of base, industry, department_archetype, department, job"
     )]
     UnknownLayerLevel(String),
+    /// Another live row still references this target; retirement is refused and the referrer
+    /// is named (`409 in_use`).
+    #[error("in_use: the {target} {id} is still referenced by {referrer}")]
+    InUse {
+        /// The target noun.
+        target: &'static str,
+        /// The target id.
+        id: Uuid,
+        /// The referrer, e.g. `binding <uuid>` or `route <uuid>`.
+        referrer: String,
+    },
+    /// The target already left the live lifecycle; retirement/withdrawal is terminal
+    /// (`409 invalid_state`).
+    #[error("invalid_state: the {target} {id} is {status}; retirement is terminal")]
+    Terminal {
+        /// The target noun.
+        target: &'static str,
+        /// The target id.
+        id: Uuid,
+        /// The stored terminal status.
+        status: String,
+    },
+    /// A withdrawn release cannot be applied (bound, pinned or started) (`409
+    /// release_withdrawn`).
+    #[error("release_withdrawn: release {id} is withdrawn; it cannot be applied")]
+    ReleaseWithdrawn {
+        /// The withdrawn release id.
+        id: Uuid,
+    },
+    /// The release's pin set conflicts (the one deterministic detector shared by publish,
+    /// bind/run-apply and the read-only preview) (`409 release_pin_conflict`).
+    #[error("release_pin_conflict: the release's pins conflict")]
+    PinConflict {
+        /// The release the pins belong to, when it is already stored.
+        release_id: Option<Uuid>,
+        /// The deterministic conflicts, in canonical order.
+        conflicts: Vec<PinConflict>,
+    },
+}
+
+/// One pin conflict found by [`release_pin_conflicts`].
+///
+/// The detector is pure and deterministic: the same release snapshot always yields the same
+/// list in the same order, so the publish/cut path, the bind/apply path and the read-only
+/// `job_releases.preview_conflicts` action all report the identical conflicts.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PinConflict {
+    /// A stable slug: `pin_mismatch`, `required_pin_missing`, `invalid_pins`, `anatomy_invalid`.
+    pub kind: String,
+    /// The pin kind/field the conflict names.
+    pub pin: String,
+    /// What conflicts.
+    pub detail: String,
+}
+
+/// The deterministic pin-conflict detector shared by every release apply/cut path and the
+/// read-only `job_releases.preview_conflicts` action.
+///
+/// conveyor has no separate release "cut" model: cutting and applying a release is compiling it
+/// (`job_release_publish_tx`), binding it (`job_binding_create_tx`) and resolving its pin for a
+/// run (`resolve_binding_pin_tx`). Each of those paths calls THIS function on the release
+/// snapshot. The preview action calls it inside `SET TRANSACTION READ ONLY` and reports the
+/// same list.
+///
+/// What counts as a conflict:
+/// * two `layer_values` entries for the same pin kind carry different values (`pin_mismatch`);
+/// * a pinned kind marked `required` has a null/absent value (`required_pin_missing`);
+/// * `layer_values` is malformed (`invalid_pins`);
+/// * the anatomy fails `parse_release_anatomy` (`anatomy_invalid`, one entry per field error).
+///
+/// The output is sorted by `(pin, kind, detail)` and de-duplicated, so it is reproducible byte
+/// for byte.
+pub fn release_pin_conflicts(snapshot: &Value) -> Vec<PinConflict> {
+    let mut conflicts: Vec<PinConflict> = Vec::new();
+    match snapshot.get("layer_values") {
+        Some(Value::Array(entries)) => {
+            let mut values_by_kind: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+            for entry in entries {
+                let Some(object) = entry.as_object() else {
+                    conflicts.push(PinConflict {
+                        kind: "invalid_pins".to_owned(),
+                        pin: "layer_values".to_owned(),
+                        detail: "a layer_values entry is not an object".to_owned(),
+                    });
+                    continue;
+                };
+                let Some(kind) = object
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|kind| !kind.is_empty())
+                else {
+                    conflicts.push(PinConflict {
+                        kind: "invalid_pins".to_owned(),
+                        pin: "layer_values.kind".to_owned(),
+                        detail: "a layer_values entry names no pin kind".to_owned(),
+                    });
+                    continue;
+                };
+                let value = object.get("value").cloned().unwrap_or(Value::Null);
+                let required = object
+                    .get("required")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                if required && value.is_null() {
+                    conflicts.push(PinConflict {
+                        kind: "required_pin_missing".to_owned(),
+                        pin: kind.to_owned(),
+                        detail: format!("required pin {kind:?} has no value"),
+                    });
+                }
+                values_by_kind
+                    .entry(kind.to_owned())
+                    .or_default()
+                    .push(value);
+            }
+            for (kind, values) in values_by_kind {
+                let mut distinct: Vec<Value> = Vec::new();
+                for value in values {
+                    if !distinct.iter().any(|seen| seen == &value) {
+                        distinct.push(value);
+                    }
+                }
+                if distinct.len() > 1 {
+                    conflicts.push(PinConflict {
+                        kind: "pin_mismatch".to_owned(),
+                        pin: kind.clone(),
+                        detail: format!(
+                            "pin {kind:?} has conflicting values {} and {}",
+                            distinct[0], distinct[1]
+                        ),
+                    });
+                }
+            }
+        }
+        Some(Value::Null) | None => {}
+        Some(_) => conflicts.push(PinConflict {
+            kind: "invalid_pins".to_owned(),
+            pin: "layer_values".to_owned(),
+            detail: "layer_values must be an array".to_owned(),
+        }),
+    }
+    match parse_release_anatomy(snapshot) {
+        Ok(_) => {}
+        // A snapshot with no anatomy member at all (the raw fixtures' `{}` snapshots) has no
+        // pin set to compare; the bind path's own `anatomy_of` still refuses a malformed one.
+        Err(AnatomyError::Missing) => {
+            if snapshot
+                .get("anatomy")
+                .is_some_and(|value| !value.is_null())
+            {
+                conflicts.push(PinConflict {
+                    kind: "anatomy_invalid".to_owned(),
+                    pin: "anatomy".to_owned(),
+                    detail: "the release snapshot's anatomy is not an object".to_owned(),
+                });
+            }
+        }
+        Err(AnatomyError::Fields(fields)) => {
+            for field in fields {
+                conflicts.push(PinConflict {
+                    kind: "anatomy_invalid".to_owned(),
+                    pin: field.field,
+                    detail: format!("{}: {}", field.code, field.detail),
+                });
+            }
+        }
+    }
+    conflicts.sort_by(|left, right| {
+        left.pin
+            .cmp(&right.pin)
+            .then_with(|| left.kind.cmp(&right.kind))
+            .then_with(|| left.detail.cmp(&right.detail))
+    });
+    conflicts.dedup();
+    conflicts
+}
+
+/// The outcome of `job_releases.preview_conflicts`: the conflicts the apply/cut path would
+/// report, measured inside a read-only transaction.
+#[derive(Clone, Debug)]
+pub struct ReleaseConflictPreview {
+    /// The release id.
+    pub release_id: Uuid,
+    /// The release row's bookkeeping version.
+    pub version: i64,
+    /// The release's stored status (`published | retired | withdrawn`).
+    pub status: String,
+    /// The deterministic conflicts, identical to what the apply/cut path would report.
+    pub conflicts: Vec<PinConflict>,
+    /// Whether the transaction was read-only (`current_setting('transaction_read_only')`).
+    pub read_only: bool,
 }
 
 /// Parse an anatomy, turning a missing one into a field-level refusal.
@@ -244,12 +450,16 @@ pub struct ReleaseRow {
     pub release_hash: String,
     /// The frozen snapshot.
     pub release_snapshot: Value,
-    /// `published | retired`.
+    /// `published | retired | withdrawn`.
     pub status: String,
     /// Bookkeeping version (the snapshot itself never changes).
     pub version: i64,
     /// Creation instant.
     pub created_at: DateTime<Utc>,
+    /// Why the release was withdrawn, when it was (`0246_release_withdraw.sql`).
+    pub withdrawn_reason: Option<String>,
+    /// When the release was withdrawn, when it was.
+    pub withdrawn_at: Option<DateTime<Utc>>,
 }
 
 /// One binding: a job × release pin × executor.
@@ -288,8 +498,8 @@ pub struct BindingRow {
 const INDUSTRY_COLUMNS: &str = "id, key, name, status, meta, version, created_at, updated_at";
 const JOB_COLUMNS: &str = "id, job_key, industry_id, family, title, status, definition, meta, \
                            version, created_at, updated_at";
-const RELEASE_COLUMNS: &str =
-    "id, job_id, release_hash, release_snapshot, status, version, created_at";
+const RELEASE_COLUMNS: &str = "id, job_id, release_hash, release_snapshot, status, version, \
+                                created_at, withdrawn_reason, withdrawn_at";
 const BINDING_COLUMNS: &str = "id, job_id, release_id, release_hash, release_snapshot, \
                                capability_id, process_id, capability_agent_id, executor_kind, \
                                status, meta, version, created_at, updated_at";
@@ -1117,6 +1327,13 @@ pub async fn job_release_publish_tx(
     // The execution anatomy is proved before the hash: a malformed grant or limit must never
     // become a released pin (S21 step 4, ADR 0010).
     anatomy_of(&snapshot)?;
+    let conflicts = release_pin_conflicts(&snapshot);
+    if !conflicts.is_empty() {
+        return Err(OrganisationStoreError::PinConflict {
+            release_id: None,
+            conflicts,
+        });
+    }
     let hash = release_hash(&snapshot);
     let sql = format!(
         "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
@@ -1148,11 +1365,55 @@ pub async fn job_release_publish_tx(
 }
 
 /// Retire a release. The frozen snapshot never changes (grants withhold UPDATE on it).
+///
+/// P2 (#3356): retirement refuses a release still referenced by a live (non-retired) binding
+/// with `409 in_use` naming `binding <id>`; a second retirement is `409 invalid_state`
+/// (`Terminal`). Any secrets scoped `job_release:<id>` are deleted in the same transaction.
 pub async fn job_release_retire_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
 ) -> Result<ReleaseRow, OrganisationStoreError> {
+    let lock_sql = format!(
+        "SELECT {RELEASE_COLUMNS} FROM job_release
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let current: Option<ReleaseRow> = sqlx::query_as(sqlx::AssertSqlSafe(lock_sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let current = current.ok_or(OrganisationStoreError::NotFound("release"))?;
+    if current.status == "retired" || current.status == "withdrawn" {
+        return Err(OrganisationStoreError::Terminal {
+            target: "release",
+            id,
+            status: current.status,
+        });
+    }
+    let referrer: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM job_binding
+          WHERE tenant_id = $1 AND release_id = $2 AND status <> 'retired'
+          ORDER BY created_at, id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(binding_id) = referrer {
+        return Err(OrganisationStoreError::InUse {
+            target: "release",
+            id,
+            referrer: format!("binding {binding_id}"),
+        });
+    }
+    let scope = format!("job_release:{id}");
+    sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND scope = $2")
+        .bind(tenant.as_uuid())
+        .bind(&scope)
+        .execute(&mut *conn)
+        .await?;
     let sql = format!(
         "UPDATE job_release
             SET status = 'retired', version = version + 1, updated_at = now()
@@ -1165,6 +1426,66 @@ pub async fn job_release_retire_tx(
         .fetch_optional(&mut *conn)
         .await?
         .ok_or(OrganisationStoreError::NotFound("release"))
+}
+
+/// Withdraw a published release (`MECH.4.1`).
+///
+/// The guard is the caller's version (optimistic concurrency), the row is locked, and the
+/// transaction-local GUC `conveyor.withdrawn_reason` is stamped into `withdrawn_reason`/
+/// `withdrawn_at` by the migration 0246 trigger (the runtime role holds UPDATE on the three
+/// bookkeeping columns only). A retired or already-withdrawn release is `Terminal`; a stale
+/// version is `VersionMismatch`. Secrets scoped `job_release:<id>` are torn down in the same
+/// transaction.
+pub async fn job_release_withdraw_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: i64,
+    reason: Option<&str>,
+) -> Result<ReleaseRow, OrganisationStoreError> {
+    let lock_sql = format!(
+        "SELECT {RELEASE_COLUMNS} FROM job_release
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let current: Option<ReleaseRow> = sqlx::query_as(sqlx::AssertSqlSafe(lock_sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let current = current.ok_or(OrganisationStoreError::NotFound("release"))?;
+    if current.status != "published" {
+        return Err(OrganisationStoreError::Terminal {
+            target: "release",
+            id,
+            status: current.status,
+        });
+    }
+    if current.version != expected_version {
+        return Err(OrganisationStoreError::VersionMismatch("release"));
+    }
+    sqlx::query("SELECT set_config('conveyor.withdrawn_reason', $1, true)")
+        .bind(reason.unwrap_or(""))
+        .execute(&mut *conn)
+        .await?;
+    let scope = format!("job_release:{id}");
+    sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND scope = $2")
+        .bind(tenant.as_uuid())
+        .bind(&scope)
+        .execute(&mut *conn)
+        .await?;
+    let sql = format!(
+        "UPDATE job_release
+            SET status = 'withdrawn', version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND status = 'published' AND version = $3
+          RETURNING {RELEASE_COLUMNS}"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected_version)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(OrganisationStoreError::VersionMismatch("release"))
 }
 
 /// One release.
@@ -1182,7 +1503,36 @@ pub async fn job_release_get_tx(
         .ok_or(OrganisationStoreError::NotFound("release"))
 }
 
-/// A job's releases, newest first.
+/// The deterministic conflicts a release would hit when applied (read-only preview).
+///
+/// The caller runs this in a read-only transaction (`begin_scoped_read_only`); the function
+/// writes nothing and reports whether the transaction was read-only as PostgreSQL measured it.
+pub async fn job_releases_preview_conflicts_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    release_id: Uuid,
+) -> Result<ReleaseConflictPreview, OrganisationStoreError> {
+    let sql = format!("SELECT {RELEASE_COLUMNS} FROM job_release WHERE tenant_id = $1 AND id = $2");
+    let release: Option<ReleaseRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(release_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let release = release.ok_or(OrganisationStoreError::NotFound("release"))?;
+    let conflicts = release_pin_conflicts(&release.release_snapshot);
+    let read_only: String = sqlx::query_scalar("SELECT current_setting('transaction_read_only')")
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(ReleaseConflictPreview {
+        release_id: release.id,
+        version: release.version,
+        status: release.status,
+        conflicts,
+        read_only: read_only == "on",
+    })
+}
+
+/// A job's releases, newest first. Withdrawn releases leave the active list (P4).
 pub async fn job_releases_list_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1190,7 +1540,7 @@ pub async fn job_releases_list_tx(
 ) -> Result<Vec<ReleaseRow>, sqlx::Error> {
     let sql = format!(
         "SELECT {RELEASE_COLUMNS} FROM job_release
-          WHERE tenant_id = $1 AND job_id = $2
+          WHERE tenant_id = $1 AND job_id = $2 AND status <> 'withdrawn'
           ORDER BY created_at DESC, id"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -1217,6 +1567,19 @@ pub async fn job_binding_create_tx(
     let release = job_release_get_tx(conn, tenant, input.release_id).await?;
     if release.job_id != input.job_id {
         return Err(OrganisationStoreError::ReleaseJobMismatch);
+    }
+    // P4: applying a withdrawn release is refused with the named `409 release_withdrawn`.
+    if release.status == "withdrawn" {
+        return Err(OrganisationStoreError::ReleaseWithdrawn { id: release.id });
+    }
+    // The one deterministic pin-conflict detector runs on every apply/cut path; the read-only
+    // preview reports the identical list.
+    let conflicts = release_pin_conflicts(&release.release_snapshot);
+    if !conflicts.is_empty() {
+        return Err(OrganisationStoreError::PinConflict {
+            release_id: Some(release.id),
+            conflicts,
+        });
     }
     // When the release declares its executor, the binding must agree: a procedure release cannot
     // be pinned as an internal_agent (or the reverse), whatever the binding's own fields say.
@@ -1289,15 +1652,85 @@ async fn ensure_executor_refs_tx(
 }
 
 /// Retire a binding.
+///
+/// P2 (#3356): a binding referenced by a live seat (`position.binding_id`, named `route <id>`)
+/// or an enabled job-scoped `tool_binding` (`binding <id>`) is refused `409 in_use` with the
+/// referrer named; a second retirement is `409 invalid_state` (`Terminal`). Retirement records
+/// `meta.retirement` and tears down secrets scoped `job_binding:<id>` in the same transaction.
+/// Existing runs keep their pinned binding history; new runs are refused `409 job_binding_stale`.
 pub async fn job_binding_retire_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
     expected_version: i64,
 ) -> Result<BindingRow, OrganisationStoreError> {
+    let lock_sql = format!(
+        "SELECT {BINDING_COLUMNS} FROM job_binding
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let current: Option<BindingRow> = sqlx::query_as(sqlx::AssertSqlSafe(lock_sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let current = current.ok_or(OrganisationStoreError::NotFound("binding"))?;
+    if current.status == "retired" {
+        return Err(OrganisationStoreError::Terminal {
+            target: "binding",
+            id,
+            status: current.status,
+        });
+    }
+    if current.version != expected_version {
+        return Err(OrganisationStoreError::VersionMismatch("binding"));
+    }
+    let route: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM position
+          WHERE tenant_id = $1 AND binding_id = $2 AND status <> 'closed'
+          ORDER BY created_at, id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(position_id) = route {
+        return Err(OrganisationStoreError::InUse {
+            target: "binding",
+            id,
+            referrer: format!("route {position_id}"),
+        });
+    }
+    let tool_binding: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM tool_binding
+          WHERE tenant_id = $1 AND job_binding_id = $2 AND enabled
+          ORDER BY created_at, id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(tool_binding_id) = tool_binding {
+        return Err(OrganisationStoreError::InUse {
+            target: "binding",
+            id,
+            referrer: format!("binding {tool_binding_id}"),
+        });
+    }
+    let scope = format!("job_binding:{id}");
+    sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND scope = $2")
+        .bind(tenant.as_uuid())
+        .bind(&scope)
+        .execute(&mut *conn)
+        .await?;
     let sql = format!(
         "UPDATE job_binding
-            SET status = 'retired', version = version + 1, updated_at = now()
+            SET status = 'retired',
+                meta = meta || jsonb_build_object('retirement', jsonb_build_object(
+                    'retired_at', now())),
+                version = version + 1,
+                updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND version = $3
           RETURNING {BINDING_COLUMNS}"
     );
@@ -1465,16 +1898,30 @@ pub async fn resolve_binding_pin_tx(
     binding_id: Uuid,
     requested_hash: Option<&str>,
 ) -> Result<(Uuid, String, String), OrganisationStoreError> {
-    let row: Option<(String, String, String)> = sqlx::query_as(
-        "SELECT status, release_hash, executor_kind FROM job_binding
-          WHERE tenant_id = $1 AND id = $2",
+    let row: Option<(String, String, String, Value, Uuid, String)> = sqlx::query_as(
+        "SELECT b.status, b.release_hash, b.executor_kind, b.release_snapshot, r.id, r.status
+           FROM job_binding b
+           JOIN job_release r ON r.id = b.release_id AND r.tenant_id = b.tenant_id
+          WHERE b.tenant_id = $1 AND b.id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(binding_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let (status, binding_hash, executor_kind) =
+    let (status, binding_hash, executor_kind, release_snapshot, release_id, release_status) =
         row.ok_or(OrganisationStoreError::NotFound("binding"))?;
+    // P4: applying a withdrawn release — even through an active binding — is the named
+    // `409 release_withdrawn` and writes nothing.
+    if release_status == "withdrawn" {
+        return Err(OrganisationStoreError::ReleaseWithdrawn { id: release_id });
+    }
+    let conflicts = release_pin_conflicts(&release_snapshot);
+    if !conflicts.is_empty() {
+        return Err(OrganisationStoreError::PinConflict {
+            release_id: Some(release_id),
+            conflicts,
+        });
+    }
     let status: BindingStatus = status
         .parse()
         .map_err(OrganisationStoreError::UnknownStatus)?;
@@ -1530,7 +1977,7 @@ pub async fn organisation_json_tx(
     let releases: Vec<ReleaseRow> = {
         let sql = format!(
             "SELECT {RELEASE_COLUMNS} FROM job_release
-              WHERE tenant_id = $1
+              WHERE tenant_id = $1 AND status <> 'withdrawn'
               ORDER BY job_id, created_at DESC, id"
         );
         sqlx::query_as(sqlx::AssertSqlSafe(sql))

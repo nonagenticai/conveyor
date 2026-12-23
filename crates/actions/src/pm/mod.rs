@@ -1291,7 +1291,7 @@ async fn pm_close(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *tx, ctx.tenant, &event)
+    store::outbox::append_occurrence(&mut *tx, ctx.tenant, &event)
         .await
         .map_err(|error| {
             tracing::error!(%error, "pm.close: append project event");
