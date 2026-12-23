@@ -21,6 +21,10 @@ set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
+# Hermetic against a caller's pin environment (gate-affected check 1b exports
+# PACK_DATA_PIN=1 for design-pack.sh --data): each scenario sets what it tests.
+unset PACK_DATA_PIN PACK_DATA_REF PACK_BASE_SHA
+
 export GIT_AUTHOR_NAME="design-pack-pin test"
 export GIT_AUTHOR_EMAIL="design-pack-pin@example.invalid"
 export GIT_COMMITTER_NAME="design-pack-pin test"
