@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-23",
-    "git_sha": "c5c0915675",
+    "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 89,
-    "actions": 1342,
-    "attrs": 1226,
+    "actions": 1343,
+    "attrs": 1227,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "f8bb4c427819dea01e7588231f2d39a0cf44e2427eb85d827a507877dab2a7ad",
-    "actions_sha256": "6a11b55af1f30afc6e2e6f34f0d21c3da6d2353c22b92fd42a3ed6db29392bca",
-    "actions_json_sha256": "fb465fc18bb6291714108d0ccc88907f26d20c4627045abf4b3df50330054127",
+    "actions_sha256": "875bb40363bc95b828ca036bbb5879ddab01495570cd15dd9a1cf9817e7ee92e",
+    "actions_json_sha256": "0826a361fec947cad952b08aa77f7a810726bbf4fc8ab1445e3d94e166f16fa2",
     "scope_map_entries": 87
   },
   "routes": [
@@ -16780,6 +16780,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.repo_capture",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "research:write"
       ],
       "metadata_complete": true,
       "status": "absent"

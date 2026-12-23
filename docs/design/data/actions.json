@@ -1071,6 +1071,7 @@
     "research.protocol_lock",
     "research.protocol_version",
     "research.quarantine_list",
+    "research.repo_capture",
     "research.repo_read",
     "research.repo_snapshot",
     "research.screen_adjudicate",

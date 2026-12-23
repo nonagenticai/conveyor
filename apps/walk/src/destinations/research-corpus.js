@@ -9,6 +9,7 @@ const ACTIONS = [
   ["research.source_resolve", "Resolve identifier"],
   ["research.source_get", "Source detail"],
   ["research.source_capture", "Capture source"],
+  ["research.repo_capture", "Capture repository"],
   ["research.corpus_create", "New corpus"],
   ["research.corpus_get", "Corpus detail"],
   ["research.corpus_add", "Add to corpus"],

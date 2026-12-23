@@ -2342,6 +2342,7 @@
         "research.extract_propose",
         "research.protocol_get",
         "research.protocol_list",
+        "research.repo_capture",
         "research.search_run",
         "research.search_run_get",
         "research.search_runs",

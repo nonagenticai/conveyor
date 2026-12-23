@@ -1,0 +1,300 @@
+//! R15-B of the research capability (conveyor#3423): `research.repo_capture` — the composite
+//! that materialises `research.repo_snapshot` / `research.repo_read` into one hash-pinned
+//! `document` + `research_source` + `research_evidence` per matched file.
+//!
+//! `cargo test -p conveyor-actions --test integration research_repo_capture`.
+//!
+//! @verify=R15.2 `research.repo_capture` snapshots a branch, reads each matched file at the
+//! pinned commit inside the existing `docs/` allow-list and writes one document, source and
+//! evidence per file with the commit/path/blob locator and rights snapshot; a path outside the
+//! allow-list, or a protocol version of another project, is refused with a typed 422.
+
+use crate::support;
+
+use std::sync::Arc;
+use std::sync::Mutex as StdMutex;
+
+use axum::Router;
+use axum::extract::State;
+use axum::response::{IntoResponse, Response};
+use base64::Engine as _;
+use conveyor_domain::compare::content_hash;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const TOKEN: &str = "dev:alice";
+/// A full 40-hex commit SHA: `repo_read` refuses anything shorter (a branch is a moving ref).
+const COMMIT: &str = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+
+/// One test at a time: `CONVEYOR_GITHUB_API_BASE` is process-global.
+static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+fn output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+#[derive(Clone)]
+struct Stub {
+    files: Arc<StdMutex<Vec<(&'static str, &'static [u8])>>>,
+}
+
+async fn stub_handler(State(stub): State<Stub>, request: axum::extract::Request) -> Response {
+    let path = request.uri().path().to_owned();
+    let (status, body) = match path.as_str() {
+        "/repos/o/r/git/ref/heads/main" => {
+            (200, json!({"object": {"sha": COMMIT, "type": "commit"}}))
+        }
+        p if p == format!("/repos/o/r/git/commits/{COMMIT}") => {
+            (200, json!({"tree": {"sha": "tree-1"}}))
+        }
+        "/repos/o/r/git/trees/tree-1" => (
+            200,
+            json!({
+                "truncated": false,
+                "tree": [
+                    {"path": "docs/blog/sources.toml", "type": "blob", "sha": "blob-sources"},
+                    {"path": "docs/guide.md", "type": "blob", "sha": "blob-guide"},
+                    {"path": "src/main.rs", "type": "blob", "sha": "blob-main"}
+                ]
+            }),
+        ),
+        p if p.starts_with("/repos/o/r/contents/") => {
+            let file_path = p.trim_start_matches("/repos/o/r/contents/");
+            let guard = stub.files.lock().expect("stub files");
+            if let Some((_, bytes)) = guard.iter().find(|(candidate, _)| *candidate == file_path) {
+                let content = base64::engine::general_purpose::STANDARD.encode(bytes);
+                (
+                    200,
+                    json!({
+                        "type": "file",
+                        "path": file_path,
+                        "sha": format!("blob-{}", file_path.replace('/', "-")),
+                        "encoding": "base64",
+                        "content": content,
+                    }),
+                )
+            } else {
+                (404, json!({"message": "Not Found"}))
+            }
+        }
+        _ => (404, json!({"message": "no stub route", "path": path})),
+    };
+    (
+        axum::http::StatusCode::from_u16(status).expect("status"),
+        axum::Json(body),
+    )
+        .into_response()
+}
+
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    running: support::Running,
+}
+
+impl Fixture {
+    async fn new(slug: &str) -> Fixture {
+        let pg = support::Pg::fresh().await;
+        let seeded = support::seed(&pg, slug, "alice", "Alice").await;
+        let stub = Stub {
+            files: Arc::new(StdMutex::new(vec![
+                ("docs/blog/sources.toml", b"# sources\n".as_slice()),
+                ("docs/guide.md", b"# guide\n".as_slice()),
+            ])),
+        };
+        let app = Router::new().fallback(stub_handler).with_state(stub);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind github stub");
+        let addr = listener.local_addr().expect("addr");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        support::set_env("CONVEYOR_GITHUB_API_BASE", &format!("http://{addr}"));
+        let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scoped tx");
+        conveyor_store::secret::create_secret_tx(
+            &mut tx,
+            seeded.tenant,
+            "github.token",
+            b"test-github-token",
+            "tenant",
+        )
+        .await
+        .expect("seal the github token");
+        tx.commit().await.expect("commit secret");
+        let running = support::Running::start(&pg).await;
+        Fixture {
+            pg,
+            seeded,
+            running,
+        }
+    }
+
+    async fn invoke(&self, action: &str, input: Value) -> (u16, Value) {
+        self.running
+            .invoke(action, TOKEN, input, None, None, None)
+            .await
+    }
+
+    async fn seed_project(&self, key: &str) -> Uuid {
+        let programme: Uuid = sqlx::query_scalar(
+            "INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(format!("Programme {key}"))
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("seed programme");
+        sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, programme_id)
+             VALUES ($1, $2, 'Research project', $3) RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(key)
+        .bind(programme)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("seed project")
+    }
+
+    async fn seed_protocol_version(&self, project: Uuid, key: &str) -> Uuid {
+        let protocol_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO research_protocol (tenant_id, key, title, project_id)
+             VALUES ($1, $2, 'Research protocol', $3) RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(key)
+        .bind(project)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("seed protocol");
+        let definition = json!({"question": "Does the repository document the claim?"});
+        sqlx::query_scalar(
+            "INSERT INTO research_protocol_version
+                 (tenant_id, protocol_id, version_no, definition, content_hash, status)
+             VALUES ($1, $2, 1, $3, $4, 'draft') RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(protocol_id)
+        .bind(&definition)
+        .bind(content_hash(&definition))
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("seed protocol version")
+    }
+}
+
+/// @verify=R15.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn repo_capture_materialises_docs_evidence_and_refuses_outside_paths() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new("research-repo-capture").await;
+    let project = fixture.seed_project("repo-capture").await;
+    let other_project = fixture.seed_project("other-project").await;
+    let version = fixture.seed_protocol_version(project, "repo-capture").await;
+    let other_version = fixture
+        .seed_protocol_version(other_project, "other-project")
+        .await;
+
+    // A path outside the docs/ allow-list is refused before any read.
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "repo": "o/r",
+                "paths": ["src/main.rs"]
+            }),
+        )
+        .await;
+    assert_eq!(status, 422, "a path outside docs/ is refused: {body}");
+    assert!(
+        body.to_string().contains("invalid_value"),
+        "the refusal names the invalid value: {body}"
+    );
+
+    // A protocol version of another project is refused.
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project,
+                "protocol_version_id": other_version,
+                "repo": "o/r"
+            }),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "a protocol version of another project is refused: {body}"
+    );
+
+    // The default paths match the two docs registers; src/main.rs is never matched or read.
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "repo": "o/r"
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "research.repo_capture: {body}");
+    let out = output(&body);
+    assert_eq!(out["status"], "captured", "{out}");
+    assert_eq!(out["commit"], COMMIT);
+    assert_eq!(out["count"], 2, "both docs registers materialise");
+    let entries = out["entries"].as_array().expect("entries");
+    assert_eq!(entries.len(), 2);
+    let sources_entry = entries
+        .iter()
+        .find(|entry| entry["path"] == "docs/blog/sources.toml")
+        .expect("the sources register is captured");
+    assert_eq!(
+        sources_entry["locator"],
+        format!("{COMMIT}:docs/blog/sources.toml")
+    );
+    let evidence_id = sources_entry["evidence_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("evidence id");
+    let document_id = sources_entry["document_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("document id");
+
+    // The evidence reads back with the pinned document hash and the default rights snapshot.
+    let (status, body) = fixture
+        .invoke("research.evidence_get", json!({"evidence_id": evidence_id}))
+        .await;
+    assert_eq!(status, 200, "the captured evidence reads: {body}");
+    let evidence = output(&body);
+    assert_eq!(evidence["document_id"], json!(document_id));
+    assert_eq!(
+        evidence["locator"],
+        format!("{COMMIT}:docs/blog/sources.toml")
+    );
+    assert_eq!(evidence["selector"]["path"], "docs/blog/sources.toml");
+    assert_eq!(evidence["selector"]["commit"], COMMIT);
+    assert_eq!(evidence["rights"]["default_display"], "internal");
+    assert_eq!(evidence["rights"]["export"], true);
+
+    // A repo that resolves no branch is a typed absence, not an error or an empty capture.
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "repo": "o/r",
+                "ref_name": "missing-branch"
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "an unknown branch is a typed absence: {body}");
+    assert_eq!(output(&body)["status"], "unavailable", "{body}");
+}

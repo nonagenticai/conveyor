@@ -9195,6 +9195,366 @@ async fn research_source_capture(
     })
 }
 
+// ── R15-B: CS repo evidence capture (composite over research.repo_snapshot/repo_read) ────────
+
+/// `research.repo_capture` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RepoCaptureIn {
+    /// The project the captured evidence anchors to.
+    pub project_id: Uuid,
+    /// The protocol version the capture runs under (must belong to the project).
+    pub protocol_version_id: Uuid,
+    /// `owner/name` or a `github.com` URL.
+    pub repo: String,
+    /// The branch the snapshot resolves; defaults to `main`.
+    #[serde(default)]
+    pub ref_name: Option<String>,
+    /// Paths or trailing-`*` prefixes inside the existing `docs/` allow-list; empty uses the
+    /// documented registers.
+    #[serde(default)]
+    pub paths: Vec<String>,
+    /// The rights class snapshotted on every captured source and evidence row (default:
+    /// internal display, store/process/export allowed, redistribute refused).
+    #[serde(default)]
+    pub rights: Option<Value>,
+    /// The maximum number of matched files materialised in one capture (1..=25, default 10).
+    #[serde(default)]
+    pub limit: Option<u32>,
+}
+
+/// One materialised repository file: its hash-pinned document, research source and evidence.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RepoCaptureEntryOut {
+    /// The repository-relative path inside the `docs/` allow-list.
+    pub path: String,
+    /// The git blob SHA-1 the commit pins.
+    pub blob_sha: String,
+    /// The sha256 of the file bytes, lowercase hex (the document's content hash).
+    pub content_sha256: String,
+    /// The immutable document id holding the file bytes.
+    pub document_id: Uuid,
+    /// The registered research source id for the file.
+    pub source_id: Uuid,
+    /// The captured evidence id locating the file at the commit.
+    pub evidence_id: Uuid,
+    /// The evidence location text (`<commit>:<path>`).
+    pub locator: String,
+}
+
+/// `research.repo_capture` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum RepoCaptureOut {
+    /// The branch was snapshotted and its matched files materialised.
+    Captured {
+        /// The repository captured.
+        repo: String,
+        /// The commit the snapshot pinned.
+        commit: String,
+        /// One entry per materialised file.
+        entries: Vec<RepoCaptureEntryOut>,
+        /// Number of files materialised.
+        count: usize,
+    },
+    /// The repository, branch or transport could not be reached, or nothing matched.
+    Unavailable {
+        /// Why no capture exists.
+        reason: String,
+    },
+}
+
+/// Materialise one repository snapshot into hash-pinned research evidence: resolves the branch
+/// to a commit and matches files through `research.repo_snapshot`, reads each file at the pinned
+/// commit through `research.repo_read`, and writes one immutable `document`, one
+/// `research_source` (with commit/path/blob locator and the rights snapshot) and one
+/// `research_evidence` per file. The existing `docs/` allow-list applies unchanged; a path
+/// outside it is refused before any read is issued.
+#[crate::action(
+    name = "research.repo_capture",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_repo_capture(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RepoCaptureIn,
+) -> Result<RepoCaptureOut, ActionError> {
+    let action = "research.repo_capture";
+    let repo = input.repo.trim();
+    if repo.is_empty() {
+        return Err(invalid("repo", "required", "must not be empty"));
+    }
+    let ref_name = input
+        .ref_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .unwrap_or("main");
+    let limit = input.limit.unwrap_or(10);
+    if !(1..=25).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 25",
+        ));
+    }
+    for path in &input.paths {
+        if !crate::integrations::research_evidence::allowed_path(path) {
+            return Err(invalid(
+                "paths",
+                "invalid_value",
+                format!(
+                    "{path:?} is outside the research allow-list (the repository docs/ subtree)"
+                ),
+            ));
+        }
+    }
+    // The protocol version must belong to the named project: the capture anchors its evidence
+    // to the project's own protocol, never to another project's version.
+    let version = store::research_protocol::protocol_version_get_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+    )
+    .await
+    .map_err(|error| protocol_error(error, action))?;
+    let protocol =
+        store::research_protocol::protocol_get_tx(&mut *tx, ctx.tenant, version.protocol_id)
+            .await
+            .map_err(|error| protocol_error(error, action))?;
+    if protocol.project_id != Some(input.project_id) {
+        return Err(invalid(
+            "protocol_version_id",
+            "invalid_value",
+            "the protocol version does not belong to the project",
+        ));
+    }
+    let rights = match input.rights {
+        Some(value) => {
+            if !value.is_object() {
+                return Err(invalid("rights", "invalid_value", "must be a JSON object"));
+            }
+            value
+        }
+        None => json!({
+            "default_display": "internal",
+            "store": true,
+            "process": true,
+            "export": true,
+            "redistribute": false
+        }),
+    };
+
+    let snapshot = match invoke_tool_action(
+        &ctx,
+        "research.repo_snapshot",
+        json!({"repo": repo, "ref": ref_name, "paths": input.paths}),
+        "GitHub",
+    )
+    .await?
+    {
+        ToolInvoke::Ok(output) => output,
+        ToolInvoke::Unavailable(reason) | ToolInvoke::NotFound(reason) => {
+            return Ok(RepoCaptureOut::Unavailable { reason });
+        }
+        ToolInvoke::Failed { status, reason } if (400..500).contains(&status) => {
+            return Err(invalid("repo", "invalid_value", reason));
+        }
+        ToolInvoke::Failed { reason, .. } => {
+            return Ok(RepoCaptureOut::Unavailable { reason });
+        }
+    };
+    if snapshot.get("status").and_then(Value::as_str) != Some("found") {
+        return Ok(RepoCaptureOut::Unavailable {
+            reason: snapshot
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("the snapshot resolved no commit")
+                .to_owned(),
+        });
+    }
+    let Some(commit) = snapshot
+        .get("commit")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+    else {
+        return Ok(RepoCaptureOut::Unavailable {
+            reason: "the snapshot named no commit".to_owned(),
+        });
+    };
+    let matched = snapshot
+        .get("entries")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut entries = Vec::new();
+    for entry in matched.iter().take(limit as usize) {
+        let Some(path) = entry.get("path").and_then(Value::as_str) else {
+            continue;
+        };
+        if !crate::integrations::research_evidence::allowed_path(path) {
+            continue;
+        }
+        let blob_sha = entry
+            .get("blob_sha")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let read = match invoke_tool_action(
+            &ctx,
+            "research.repo_read",
+            json!({"repo": repo, "commit": commit, "path": path}),
+            "GitHub",
+        )
+        .await?
+        {
+            ToolInvoke::Ok(output) => output,
+            // A file the read action refuses or cannot find is skipped; the snapshot's other
+            // files still materialise.
+            ToolInvoke::Unavailable(_) | ToolInvoke::NotFound(_) | ToolInvoke::Failed { .. } => {
+                continue;
+            }
+        };
+        if read.get("status").and_then(Value::as_str) != Some("found") {
+            continue;
+        }
+        let content = read
+            .get("content")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let content_sha256 = read
+            .get("content_sha256")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        if content_sha256.len() != 64
+            || !content_sha256
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        {
+            continue;
+        }
+        let document_id = Uuid::now_v7();
+        store::document::create_document_tx(
+            &mut *tx,
+            ctx.tenant,
+            &store::document::NewDocument {
+                id: document_id,
+                project_id: Some(input.project_id),
+                card_id: None,
+                parent_document_id: None,
+                kind: "report".to_owned(),
+                title: format!("{repo}@{commit}:{path}"),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: Some(content_sha256.clone()),
+                body: Some(content),
+                external_ref: None,
+                meta: json!({
+                    "repo": repo,
+                    "commit": commit,
+                    "path": path,
+                    "blob_sha": blob_sha,
+                    "content_sha256": content_sha256,
+                    "source": action,
+                }),
+                publishable: false,
+                category: Some("research_repo".to_owned()),
+                unit: None,
+                created_by: recorded_actor(ctx.actor_id),
+                updated_by: recorded_actor(ctx.actor_id),
+            },
+        )
+        .await
+        .map_err(|error| analysis_document_error(error, action))?;
+        let source = store::research_source::source_register_tx(
+            &mut *tx,
+            ctx.tenant,
+            &NewResearchSource {
+                kind: "other".to_owned(),
+                title: path.to_owned(),
+                authors: json!([]),
+                year: None,
+                meta: json!({
+                    "repo": repo,
+                    "commit": commit,
+                    "path": path,
+                    "blob_sha": blob_sha,
+                    "document_id": document_id,
+                }),
+                rights: rights.clone(),
+                origin: json!({
+                    "via": action,
+                    "repo": repo,
+                    "commit": commit,
+                    "path": path,
+                    "blob_sha": blob_sha,
+                }),
+                source_id: None,
+                document_id: Some(document_id),
+                created_by: recorded_actor(ctx.actor_id),
+            },
+        )
+        .await
+        .map_err(|error| source_error(error, action))?;
+        let locator = format!("{commit}:{path}");
+        let evidence = store::research_evidence::evidence_capture_tx(
+            &mut *tx,
+            ctx.tenant,
+            &NewResearchEvidence {
+                research_source_id: Some(source.id),
+                document_id: Some(document_id),
+                source_id: None,
+                passage_id: None,
+                locator: locator.clone(),
+                selector: json!({
+                    "repo": repo,
+                    "commit": commit,
+                    "path": path,
+                    "blob_sha": blob_sha,
+                }),
+                quote: String::new(),
+                rights: Some(rights.clone()),
+                meta: json!({"content_sha256": content_sha256}),
+                captured_by: recorded_actor(ctx.actor_id),
+            },
+        )
+        .await
+        .map_err(|error| evidence_error(error, action))?;
+        entries.push(RepoCaptureEntryOut {
+            path: path.to_owned(),
+            blob_sha,
+            content_sha256,
+            document_id,
+            source_id: source.id,
+            evidence_id: evidence.id,
+            locator,
+        });
+    }
+    if entries.is_empty() {
+        return Ok(RepoCaptureOut::Unavailable {
+            reason: format!(
+                "{action}: no file under the research allow-list matched in {repo}@{commit}"
+            ),
+        });
+    }
+    let count = entries.len();
+    Ok(RepoCaptureOut::Captured {
+        repo: repo.to_owned(),
+        commit,
+        entries,
+        count,
+    })
+}
+
 /// `research.citation_verify` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

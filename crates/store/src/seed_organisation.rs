@@ -1267,6 +1267,15 @@ pub fn cs_research_profile_definition() -> Value {
                         "claim": {"type": "string", "required": true},
                         "evidence": {"type": "string", "required": true}
                     }
+                },
+                "repo_evidence": {
+                    "additional": false,
+                    "fields": {
+                        "repo": {"type": "string", "required": true},
+                        "commit": {"type": "string", "required": true},
+                        "path": {"type": "string", "required": true},
+                        "claim": {"type": "string", "required": true}
+                    }
                 }
             }
         },

@@ -734,6 +734,8 @@ mod research_mapping;
 mod research_pack;
 #[path = "research_profile_schema.rs"]
 mod research_profile_schema;
+#[path = "research_repo_capture.rs"]
+mod research_repo_capture;
 #[path = "research_search.rs"]
 mod research_search;
 #[path = "research_tools.rs"]

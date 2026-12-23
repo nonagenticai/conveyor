@@ -486,10 +486,11 @@ fn ProtocolsBody(list: Value, profile: Value, detail: Value, packs: Value) -> im
 
 // ── corpus and sources ───────────────────────────────────────────────────────────────────────
 
-const CORPUS_ACTIONS: [(&str, &str); 17] = [
+const CORPUS_ACTIONS: [(&str, &str); 18] = [
     ("research.source_register", "Register source"),
     ("research.source_resolve", "Resolve identifier"),
     ("research.source_capture", "Capture source"),
+    ("research.repo_capture", "Capture repository"),
     ("research.corpus_create", "New corpus"),
     ("research.corpus_add", "Add to corpus"),
     ("research.corpus_seal", "Seal corpus"),

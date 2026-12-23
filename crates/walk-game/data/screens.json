@@ -5645,6 +5645,11 @@
           "input": {}
         },
         {
+          "action": "research.repo_capture",
+          "label": "Capture repository",
+          "input": {}
+        },
+        {
           "action": "research.corpus_create",
           "label": "New corpus",
           "input": {}
