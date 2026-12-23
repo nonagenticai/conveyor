@@ -1,4 +1,5 @@
--- 0242_tenant_removal.sql — narrow SECURITY DEFINER helpers for the signup removal lifecycle.
+-- 0250_tenant_removal.sql — narrow SECURITY DEFINER helpers for the signup removal lifecycle
+-- (renumbered from 0242 at the 2026-12-23 merge over main's 0239-0246 set).
 --
 -- `scripts/grants-runtime.sql` deliberately REVOKEs DELETE on `tenant` and `app_user` from
 -- `conveyor_runtime` (the isolation anchor and the identity memberships point at); the store

@@ -1,4 +1,5 @@
--- 0239_project_tranche_membership_backfill.sql — backfill active project tranche memberships
+-- 0247_project_tranche_membership_backfill.sql — backfill active project tranche memberships
+-- (renumbered from 0239 at the 2026-12-23 merge over main's 0239-0246 set)
 -- from `project.tranche_id` (prompt-management follow-up).
 --
 -- Migration 0144 linked existing projects to their programme's tranche in `project.tranche_id`

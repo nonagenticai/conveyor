@@ -1351,7 +1351,6 @@ class WriteProofs(unittest.TestCase):
         # and #3138's T17 slice binds its new authoring.draft_catalogue action:
         # 560 bindings and 130 residuals reproduce.
         # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
-        # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
         # media.jeveration_text_to_image (spend):
         # 566 bindings and 130 residuals reproduce.

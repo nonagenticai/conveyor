@@ -493,7 +493,7 @@ async fn bind_project_tranches(
     .bind(programme_id)
     .execute(&mut *conn)
     .await?;
-    // The same idempotent insert-select as 0239: only projects with no active membership.
+    // The same idempotent insert-select as 0247: only projects with no active membership.
     sqlx::query(
         "INSERT INTO project_tranche_membership
              (tenant_id, project_id, tranche_id, effective_from)

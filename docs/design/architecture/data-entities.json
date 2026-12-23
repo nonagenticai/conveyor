@@ -8866,7 +8866,7 @@
     },
     {
       "term": "call_role",
-      "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt.",
+      "definition": "Role the model call played in the prompt ledger: subject, judge, audit, attempt or compaction.",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
     },
@@ -38869,7 +38869,7 @@
             "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role IS NOT DISTINCT FROM 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID",
             "check: (call_role IS NULL OR call_role IN ('subject','judge','audit','attempt','compaction'))"
           ],
-          "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt (NULL on legacy rows).",
+          "definition": "Role the model call played in the prompt ledger: subject, judge, audit, attempt or compaction (NULL on legacy rows).",
           "glossary_term": "call_role",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",

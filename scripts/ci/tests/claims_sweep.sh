@@ -120,7 +120,7 @@ residuals = json.loads(pathlib.Path("scripts/claims/action-residuals.json").read
 entries = residuals.get("residuals") or {}
 assert entries, "the residual set is empty"
 assert not any(entry.get("class") == "intake" for entry in entries.values()), "deploy-lag intake rows remain"
-assert len(entries) <= 172, f"the residual set grew to {len(entries)} (baseline 172: 154 + the 18 actions the agent-platform adoption lane added on 2026-12-22)"
+assert len(entries) <= 172, f"the residual set grew to {len(entries)} (baseline 172 after the 2026-12-23 merge of main's action set)"
 for name, entry in entries.items():
     assert entry.get("class") and entry.get("reason") and entry.get("owner") and entry.get("review_at"), name
 PY

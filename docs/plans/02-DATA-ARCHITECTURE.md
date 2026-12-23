@@ -1320,7 +1320,7 @@ CREATE TABLE prompt (
     budget_chars int CHECK (budget_chars > 0),          -- 0031
     superseded_by    uuid,                              -- 0220
     deprecation_note text,                              -- 0220
-    prepare     jsonb NOT NULL DEFAULT '{}'::jsonb,     -- 0240
+    prepare     jsonb NOT NULL DEFAULT '{}'::jsonb,     -- 0248
     created_at  timestamptz NOT NULL DEFAULT now(),
     updated_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT prompt_key_not_blank   CHECK (btrim(key) <> ''),
