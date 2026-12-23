@@ -1055,6 +1055,7 @@
     "research.observation_supersede",
     "research.output_compile",
     "research.output_export",
+    "research.output_export_list",
     "research.output_get",
     "research.output_prepare",
     "research.output_publish",

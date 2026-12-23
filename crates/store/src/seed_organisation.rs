@@ -72,6 +72,10 @@ pub const AHTAPOL_HTA_INDUSTRY: &str = "health-technology-assessment";
 /// The three software departments business research lives in (README §4.2).
 pub const BUSINESS_DEPARTMENTS: [&str; 3] = ["strategy", "marketing", "sales"];
 
+/// The software department computer-science research lives in (README §4.2: the software
+/// tenant's R&D/engineering department; R18-C).
+pub const CS_RESEARCH_DEPARTMENT: &str = "research_engineering";
+
 /// The business research job keys placed in the software industry. Every business research job
 /// mirrors the field-neutral `research` industry template's job of the same key.
 pub const BUSINESS_RESEARCH_JOB_KEYS: [&str; 15] = [
@@ -226,6 +230,10 @@ struct TenantRows<'a> {
     departments: Vec<&'a DepartmentSeed>,
     jobs: Vec<&'a JobSeed>,
     positions: Vec<&'a PositionSeed>,
+    /// When set, every job row is placed in this department instead of the row's own
+    /// `department` field (the CS template reuses the software job rows inside
+    /// `research_engineering` — R18-C).
+    job_department: Option<&'a str>,
 }
 
 impl<'a> TenantRows<'a> {
@@ -282,6 +290,46 @@ impl<'a> TenantRows<'a> {
             departments,
             jobs,
             positions,
+            job_department: None,
+        }
+    }
+
+    /// The computer-science consumer's rows (R18-C): the software tenant's
+    /// `research_engineering` department and the research job positions placed in it, reusing
+    /// the software industry's research job rows.
+    fn for_cs(export: &'a OrganisationExport) -> Self {
+        let is_cs_department = |name: &str| name == CS_RESEARCH_DEPARTMENT;
+        let is_business_job = |key: &str| BUSINESS_RESEARCH_JOB_KEYS.contains(&key);
+        let industries: Vec<&IndustrySeed> = export
+            .industries
+            .iter()
+            .filter(|row| row.key == BUSINESS_INDUSTRY)
+            .collect();
+        let departments = export
+            .departments
+            .iter()
+            .filter(|row| row.industry == BUSINESS_INDUSTRY && is_cs_department(&row.name))
+            .collect();
+        let jobs = export
+            .jobs
+            .iter()
+            .filter(|row| row.industry == BUSINESS_INDUSTRY && is_business_job(&row.key))
+            .collect();
+        let positions = export
+            .positions
+            .iter()
+            .filter(|row| {
+                row.industry == BUSINESS_INDUSTRY
+                    && is_cs_department(&row.department)
+                    && is_business_job(&row.job)
+            })
+            .collect();
+        Self {
+            industries,
+            departments,
+            jobs,
+            positions,
+            job_department: Some(CS_RESEARCH_DEPARTMENT),
         }
     }
 
@@ -307,6 +355,7 @@ impl<'a> TenantRows<'a> {
             departments,
             jobs,
             positions,
+            job_department: None,
         }
     }
 
@@ -385,6 +434,28 @@ pub async fn seed_business_research_organisation(
     if rows.is_empty() {
         return Err(SeedError::OrganisationDocument(format!(
             "the organisation document declares no {BUSINESS_INDUSTRY:?} business research template"
+        )));
+    }
+    apply_rows(pool, tenant_id, &rows).await
+}
+
+/// Install the computer-science consumer's research organisation (R18-C): the software tenant's
+/// `research_engineering` department and its research positions, reusing the software research
+/// job rows.
+pub async fn seed_cs_research_organisation(
+    pool: &PgPool,
+    tenant_slug: &str,
+) -> Result<OrganisationCounts, SeedError> {
+    let export = organisation_export()?;
+    let (tenant_id, _) = targets(pool, Some(tenant_slug))
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| SeedError::UnknownTenant(tenant_slug.to_owned()))?;
+    let rows = TenantRows::for_cs(&export);
+    if rows.is_empty() {
+        return Err(SeedError::OrganisationDocument(format!(
+            "the organisation document declares no {BUSINESS_INDUSTRY:?} computer-science research template"
         )));
     }
     apply_rows(pool, tenant_id, &rows).await
@@ -470,9 +541,10 @@ async fn apply_rows(
             .find(|(key, _)| key == &job.industry)
             .map(|(_, id)| id)
             .ok_or(SeedError::Missing("industry", "job"))?;
+        let placement_department = rows.job_department.unwrap_or(job.department.as_str());
         let department_id = *department_ids
             .iter()
-            .find(|(industry, name, _)| industry == &job.industry && name == &job.department)
+            .find(|(industry, name, _)| industry == &job.industry && name == placement_department)
             .map(|(_, _, id)| id)
             .ok_or(SeedError::Missing("department", "job placement"))?;
         let described = is_described(job);
@@ -953,7 +1025,9 @@ pub fn legal_research_profile_definition() -> Value {
         "field": "legal",
         "source_kinds": [
             "statute", "regulation", "guideline", "case_law", "secondary",
-            "journal_article", "preprint"
+            "journal_article", "preprint",
+            // R18-B: the discovery/web resolver's own kinds (source_resolve emits these).
+            "web_page", "report", "book", "book_chapter", "dataset", "standard"
         ],
         "claim_kinds": ["finding", "interpretation", "mapping"],
         "interpretation_states": ["machine_proposed", "non_authoritative_summary", "authoritative"],
@@ -1058,7 +1132,9 @@ pub fn business_research_profile_definition() -> Value {
         "field": "business",
         "source_kinds": [
             "market_report", "customer_data", "competitor_source", "survey",
-            "internal_document", "web_capture", "journal_article", "preprint"
+            "internal_document", "web_capture", "journal_article", "preprint",
+            // R18-B: the discovery/web resolver's own kinds (source_resolve emits these).
+            "web_page", "report", "book", "book_chapter", "dataset", "guideline", "standard"
         ],
         "claim_kinds": ["finding", "recommendation", "hypothesis"],
         "interpretation_states": ["machine_proposed"],
@@ -1211,7 +1287,9 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         "field": "hta",
         "source_kinds": [
             "clinical_trial", "systematic_review", "guideline", "hta_report", "registry",
-            "economic_model", "journal_article", "preprint"
+            "economic_model", "journal_article", "preprint",
+            // R18-B: the discovery/web resolver's own kinds (source_resolve emits these).
+            "web_page", "report", "book", "book_chapter", "dataset", "standard"
         ],
         "claim_kinds": ["finding", "recommendation", "interpretation", "mapping"],
         "interpretation_states": [
@@ -1441,13 +1519,34 @@ pub fn cs_research_profile_definition() -> Value {
     json!({
         "field": "computer_science",
         "source_kinds": [
-            "paper", "preprint", "journal_article", "repo", "dataset", "benchmark"
+            "paper", "preprint", "journal_article", "repo", "dataset", "benchmark",
+            // R18-B: the discovery/web resolver's own kinds (source_resolve emits these).
+            "web_page", "report", "book", "book_chapter", "guideline", "standard"
         ],
         "claim_kinds": ["finding", "hypothesis", "recommendation"],
         "interpretation_states": ["machine_proposed"],
         "interpretation_ceiling": "machine_proposed",
         "appraisal_frameworks": ["applicability", "rob"],
         "analysis_engines": ["stats", "formal", "lean4", "experiment"],
+        // R18-C: CS research lives in the software tenant's R&D/engineering department using
+        // the same research jobs (README §4.2).
+        "role_mappings": {
+            "research_lead": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "research_lead"},
+            "research_governance_owner": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "research_governance_owner"},
+            "legal_governance_owner": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "legal_governance_owner"},
+            "information_specialist": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "information_specialist"},
+            "screening_reviewer": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "screening_reviewer"},
+            "systematic_reviewer": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "systematic_reviewer"},
+            "data_extractor": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "data_extractor"},
+            "appraiser": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "appraiser"},
+            "methodologist": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "methodologist"},
+            "statistician": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "statistician"},
+            "synthesis_author": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "synthesis_author"},
+            "legal_analyst": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "legal_analyst"},
+            "terminology_curator": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "terminology_curator"},
+            "report_author": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "report_author"},
+            "publication_manager": {"industry": BUSINESS_INDUSTRY, "department": CS_RESEARCH_DEPARTMENT, "job": "publication_manager"}
+        },
         "allowed_transitions": {
             "protocol": ["draft->locked"],
             "corpus": ["open->sealed"],
@@ -1977,10 +2076,12 @@ pub async fn seed_research_activation(
     // R16-C: business research lives in the software tenant's own departments (strategy,
     // marketing, sales) using the same jobs; the other consumers install the field-neutral
     // `research` industry template.
-    let organisation = if spec.key == "business" {
-        seed_business_research_organisation(pool, tenant_slug).await?
-    } else {
-        seed_research_organisation(pool, tenant_slug).await?
+    let organisation = match spec.key {
+        "business" => seed_business_research_organisation(pool, tenant_slug).await?,
+        // R18-C: computer-science research lives in the software tenant's R&D/engineering
+        // department rather than the generic research template.
+        "cs" => seed_cs_research_organisation(pool, tenant_slug).await?,
+        _ => seed_research_organisation(pool, tenant_slug).await?,
     };
     let profile = seed_research_profile(pool, tenant_slug, spec.profile_key).await?;
 

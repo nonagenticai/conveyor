@@ -32,9 +32,9 @@ use conveyor_store::research_claim::{
 use conveyor_store::research_compat::{
     EVIDENCE_SNAPSHOT_SCHEMA, ResearchCompatStoreError, dedupe_run_create_tx, dedupe_run_list_tx,
     evidence_snapshot_create_tx, evidence_snapshot_get_tx, evidence_snapshot_list_tx,
-    evidence_snapshot_manifest_tx, export_bundle_hash, export_create_tx, export_verify_tx,
-    import_batch_create_tx, import_batch_get_tx, import_list_tx, import_records_tx,
-    quarantine_list_tx, screen_stages_tx, screening_queue_tx,
+    evidence_snapshot_manifest_tx, export_bundle_hash, export_create_tx, export_list_tx,
+    export_verify_tx, import_batch_create_tx, import_batch_get_tx, import_list_tx,
+    import_records_tx, quarantine_list_tx, screen_stages_tx, screening_queue_tx,
 };
 use conveyor_store::research_dedupe::{
     NewDedupeCluster, NewDedupeClusters, NewDedupeMember, cluster_propose_tx,
@@ -755,6 +755,17 @@ async fn an_export_bundle_pins_a_published_output_and_reports_drift() {
         .await
         .expect("repeat export");
     assert_eq!(again.id, export.id);
+    // R18-D: the compat list read returns the sealed export, filtered or unfiltered.
+    let listed = export_list_tx(&mut tx, tenant, Some(published.output_id), 10)
+        .await
+        .expect("list exports for the output");
+    assert_eq!(listed.len(), 1, "one export for the output: {listed:?}");
+    assert_eq!(listed[0].id, export.id);
+    let all = export_list_tx(&mut tx, tenant, None, 10)
+        .await
+        .expect("list all exports");
+    assert_eq!(all.len(), 1, "one export in the tenant: {all:?}");
+    assert_eq!(all[0].id, export.id);
 
     let verified = export_verify_tx(&mut tx, tenant, export.id)
         .await

@@ -197,8 +197,8 @@ fn business_role_mappings_resolve_to_seeded_software_departments_and_jobs() {
         .collect();
     assert_eq!(
         departments.len(),
-        8,
-        "five original + three business departments"
+        9,
+        "five original + three business + one CS research_engineering department"
     );
     for name in BUSINESS_DEPARTMENTS {
         assert!(
@@ -369,7 +369,11 @@ fn business_research_jobs_are_described_with_limits() {
         .as_array()
         .expect("positions")
         .iter()
-        .filter(|position| position["industry"] == BUSINESS_INDUSTRY)
+        .filter(|position| {
+            position["industry"] == BUSINESS_INDUSTRY
+                && BUSINESS_DEPARTMENTS
+                    .contains(&position["department"].as_str().unwrap_or_default())
+        })
         .collect();
     assert_eq!(positions.len(), 15, "one software seat per business job");
 }

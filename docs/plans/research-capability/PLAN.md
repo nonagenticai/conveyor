@@ -979,6 +979,53 @@ research store/action suites including the R17 test binaries.
 
 ---
 
+## R18 — §4.6 manifest completeness and the remaining confirmed design gaps
+
+**Status (2026-12-23 session 7): implemented on `lane/research-capability`, committed locally.**
+Five read-only domain audits (business, AHTAPol, legal, CS, cross-cutting) against README
+§4.2–4.7 confirmed the gaps below; each is closed in this slice.
+
+- **R18-A — reproducibility manifest completeness (README §4.6)** (`@verify=R18.1`,
+  `crates/store/tests/research_analysis.rs`, `research_r17_manifests.rs`): the analysis manifest
+  gains `environment` (engine, app commit/image digest, OS/arch, BLAS, hardware class, validation
+  suite, packages, convergence), `corpus` (the sealed corpus versions the inputs name),
+  `translation` (`languages`, `template_locale` from the pinned profile), and evidence rights are
+  recorded from `research_evidence.rights` (falling back to the source's rights) including
+  document-only evidence; the output manifest gains `environment`, `executor`, `engine`
+  (`name/version/seed`) and `tolerances`; `snapshot_verify_tx` reports corpus, translation and
+  rights drift; formal/Lean engine runs record the engine's reported version (never a hardcoded
+  "1").
+- **R18-B — source handling** (`@verify=R18.2`, `research_r17_profiles.rs`,
+  `crates/actions/tests/research_r18.rs`, `research_repo_capture.rs`):
+  `research.source_resolve` dedupes a discovered work against every identifier it carries (not
+  only the queried one); `research.source_capture` accepts an existing hash-pinned document
+  (the strata_ingest/docling PDF path), persists each page/section locator as a
+  `research_evidence` row (`evidence_ids`) and refuses neither/both `url` and `document_id`;
+  `research.repo_capture` reports `total_matched`, `truncated` and `omitted_paths` instead of
+  truncating silently; every seeded profile's `source_kinds` accepts the resolver's own kinds
+  (`web_page`, `report`, `book`, `book_chapter`, `dataset`, `guideline`, `standard`).
+- **R18-C — CS organisation** (`@verify=R18.3`, `research_org_template.rs`,
+  `research_r17_profiles.rs`): the software industry gains the `research_engineering`
+  department (ordinal 9) with the 15 research seats; the `cs` consumer activation installs it
+  (not the generic research template); `cs-research` declares all 15 `role_mappings` into it.
+- **R18-D — legal/exports/compat alignment** (`@verify=R18.4`,
+  `crates/store/tests/research_compat.rs`, `crates/actions/tests/research_r18.rs`):
+  `research_synthesis` SOP routes mappings through `research.mapping_propose` (never
+  `claim_propose`); `research.output_export_list` + `export_list_tx` close the compat `exports`
+  list read; `SCIENTIFIC-COMPAT` `screening` row aligned with the implemented predicate (holding
+  the seat does not unblind another member's decision); `exports` row names the list action.
+- **R18-E — surfaces** (`@verify=R18.5`): `apps/web/e2e/research.spec.ts` visits
+  `/research/corpus` and `/research/screening` literally so the web-coverage gate sees them;
+  walk action map grants `research.output_export_list`; census/screens/registry/dump
+  regenerated at 1350 actions; `served-spec.lock.json` regenerated.
+
+**Validation:** static gates green at R18 HEAD; compile (`cargo-guard check` store+actions
+`--all-targets`), clippy, the research store/action suites and the served-spec lock regeneration
+are run in the Phase 0 + R18 close-out of this session; `gate-affected.sh` remains queued because
+another session holds the shared gate lock.
+
+---
+
 ## Open questions (defaults recorded at capture)
 
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the

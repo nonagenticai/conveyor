@@ -1256,7 +1256,7 @@ fn template_text(template: &Value, section: &str, key: &str, fallback: &str) -> 
 }
 
 /// The template's locale: the canonical `locale`, else the legacy `language`, else `en`.
-fn template_locale(template: &Value) -> &str {
+pub(crate) fn template_locale(template: &Value) -> &str {
     template
         .get("locale")
         .and_then(Value::as_str)
@@ -1918,6 +1918,9 @@ pub struct OutputManifestContext {
     /// `{languages: [..], template_locale: ".."}` — the pinned profile's declared languages
     /// and the template's locale (the bilingual review fields' frame).
     pub translation: Value,
+    /// The compile-time environment block (README §4.6): app build identity, OS, numerical
+    /// backend, hardware class, validation suite, packages and convergence settings.
+    pub environment: Value,
     /// `[{mapping_id, claim_id, from_vocabulary, from_code, to_vocabulary, to_code, relation,
     /// method, confidence, content_hash}]` — the project's accepted terminology mappings,
     /// ordered by mapping id (`R17-C`).
@@ -2171,6 +2174,13 @@ pub async fn output_manifest_context_tx(
         row.project_id,
     )
     .await?;
+    let environment = crate::research_analysis::manifest_environment(
+        "conveyor-actions",
+        "none",
+        &["conveyor-actions", "conveyor-store"],
+        Value::Null,
+        "research.output_verify",
+    );
     Ok(OutputManifestContext {
         protocol,
         corpus,
@@ -2180,6 +2190,7 @@ pub async fn output_manifest_context_tx(
         supersessions,
         rights,
         translation,
+        environment,
         terminology,
     })
 }
@@ -2230,6 +2241,13 @@ pub fn build_output_manifest_with_context(
         "terminology": context.terminology,
         "rights": context.rights,
         "translation": context.translation,
+        "executor": "in_process",
+        "engine": {
+            "name": "conveyor-actions",
+            "version": env!("CARGO_PKG_VERSION"),
+            "seed": null,
+        },
+        "tolerances": null,
         "documents": {
             "json": documents.get("json").and_then(|entry| entry.get("content_hash")),
             "html": documents.get("html").and_then(|entry| entry.get("content_hash")),
@@ -2237,6 +2255,7 @@ pub fn build_output_manifest_with_context(
         },
         "artifact_hash": artifact_hash,
         "approvals": approvals,
+        "environment": context.environment,
     })
 }
 

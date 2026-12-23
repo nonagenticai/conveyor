@@ -8780,6 +8780,16 @@ async fn research_analysis_run(
                 };
                 let (result, invocation_ids) =
                     run_engine_method(&ctx, action_name, &spec.parameters).await?;
+                // Record the engine's own version when it reports one; never a hardcoded
+                // placeholder (R18-A, README §4.6).
+                let engine_version = result
+                    .get("version")
+                    .or_else(|| result.get("engine_version"))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| "unreported".to_owned());
                 let tools = vec![json!({
                     "action": action_name,
                     "input_hash": parameters_hash,
@@ -8787,7 +8797,7 @@ async fn research_analysis_run(
                 (
                     "engine_invoke".to_owned(),
                     action_name.to_owned(),
-                    "1".to_owned(),
+                    engine_version,
                     None,
                     tools,
                     result,
@@ -8859,6 +8869,12 @@ async fn research_analysis_run(
             seed,
             tools,
             result_hash: result_hash.clone(),
+            environment: store::research_analysis::analysis_environment(
+                &executor_kind,
+                &engine,
+                &spec.tolerance,
+                seed,
+            ),
         },
         &context,
     );
@@ -9034,6 +9050,12 @@ async fn research_manifest_build(
                         tools
                     },
                     result_hash: run.result_hash.clone(),
+                    environment: store::research_analysis::analysis_environment(
+                        &run.executor_kind,
+                        &run.engine,
+                        &spec.tolerance,
+                        run.seed,
+                    ),
                 },
                 &context,
             );
@@ -11237,6 +11259,42 @@ async fn research_source_resolve(
                 reason: "the discovery service answered a body with no work title".to_owned(),
             });
         };
+        // R18-B: dedupe against every identifier the discovered work carries, not only the
+        // queried one — a work first registered from a pmid-only lookup is still the same
+        // source when a later doi lookup returns it (mirrors the search path).
+        let mut candidates: Vec<(String, String)> = Vec::new();
+        if let Some(map) = work.identifiers.as_ref().and_then(Value::as_object) {
+            for key in ["doi", "pmid", "arxiv", "openalex", "s2"] {
+                if let Some(value) = map
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                {
+                    let pair = (key.to_owned(), value.to_string());
+                    if pair.0 != parsed.kind
+                        && !candidates
+                            .iter()
+                            .any(|existing| existing.0 == pair.0 && existing.1 == pair.1)
+                    {
+                        candidates.push(pair);
+                    }
+                }
+            }
+        }
+        for (lookup_key, value) in &candidates {
+            if let Some(existing) = store::research_source::source_find_by_identifier_tx(
+                &mut *tx, ctx.tenant, lookup_key, value,
+            )
+            .await
+            .map_err(|error| source_error(error, action))?
+            {
+                return Ok(SourceResolveOut::Resolved {
+                    source: Box::new(source_view(&existing)),
+                    deduped: true,
+                });
+            }
+        }
         let mut meta = serde_json::Map::new();
         meta.insert(parsed.kind.to_owned(), json!(parsed.value));
         meta.insert("identifier".to_owned(), json!(parsed.lookup_id));
@@ -11288,12 +11346,24 @@ async fn research_source_resolve(
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SourceCaptureIn {
-    /// The page or document URL to capture through the webscraper.
-    pub url: String,
-    /// Page/section locators retained with the capture (objects such as `{"page": 3}` or
-    /// `{"section": "methods"}`); echoed back unchanged.
+    /// The page or document URL to capture through the webscraper (R18-B: exactly one of
+    /// `url` or `document_id`).
+    #[serde(default)]
+    pub url: Option<String>,
+    /// An existing hash-pinned `document` holding full text — for example the output of the
+    /// strata_ingest/docling PDF path (`research.documents.ingest`). Exactly one of `url` or
+    /// `document_id` (README §4.4).
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    /// Page/section locators (objects such as `{"page": 3}` or `{"section": "methods"}`);
+    /// each is persisted as a `research_evidence` row on the captured document (R18-B).
     #[serde(default)]
     pub locators: Option<Vec<Value>>,
+    /// The rights snapshot recorded on the persisted evidence rows (default: the restricted
+    /// kernel default — internal display, store/process allowed, export allowed, redistribute
+    /// refused).
+    #[serde(default)]
+    pub rights: Option<Value>,
 }
 
 /// `research.source_capture` output.
@@ -11318,6 +11388,8 @@ pub enum SourceCaptureOut {
         links: Vec<String>,
         /// The page/section locators retained with the capture.
         locators: Vec<Value>,
+        /// The evidence row ids persisted for the locators (empty when no locator was given).
+        evidence_ids: Vec<Uuid>,
     },
     /// The capture backend is unconfigured or the page yielded no static text.
     Unavailable {
@@ -11344,95 +11416,128 @@ async fn research_source_capture(
     ctx: HandlerCtx,
     input: SourceCaptureIn,
 ) -> Result<SourceCaptureOut, ActionError> {
-    let url = input.url.trim();
-    if url.is_empty() {
-        return Err(invalid("url", "required", "url must not be empty"));
+    let action = "research.source_capture";
+    let url = input
+        .url
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if url.is_none() && input.document_id.is_none() {
+        return Err(invalid(
+            "url",
+            "required",
+            "provide a url or a document_id to capture",
+        ));
     }
-    if !(url.starts_with("http://") || url.starts_with("https://")) {
+    if url.is_some() && input.document_id.is_some() {
         return Err(invalid(
             "url",
             "invalid_value",
-            "url must be an http or https URL",
+            "provide exactly one of url or document_id",
         ));
     }
+    let rights = match input.rights {
+        Some(value) if value.is_object() => value,
+        Some(_) => {
+            return Err(invalid(
+                "rights",
+                "invalid_value",
+                "rights must be a JSON object",
+            ));
+        }
+        None => serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?,
+    };
     let locators = input.locators.unwrap_or_default();
-    let output = match invoke_tool_action(
-        &ctx,
-        "research.web_capture",
-        json!({"url": url}),
-        "the webscraper",
-    )
-    .await?
-    {
-        ToolInvoke::Ok(output) => output,
-        ToolInvoke::Unavailable(reason) | ToolInvoke::Failed { reason, .. } => {
-            return Ok(SourceCaptureOut::Unavailable { reason });
+    for locator in &locators {
+        if !locator.is_object() {
+            return Err(invalid(
+                "locators",
+                "invalid_value",
+                "each locator must be a JSON object such as {\"page\": 3}",
+            ));
         }
-        ToolInvoke::NotFound(reason) => {
-            return Ok(SourceCaptureOut::Unavailable { reason });
-        }
-    };
-    let status = output
-        .get("status")
-        .and_then(Value::as_str)
-        .unwrap_or("unavailable");
-    if status != "found" {
-        return Ok(SourceCaptureOut::Unavailable {
-            reason: output
-                .get("reason")
-                .and_then(Value::as_str)
-                .unwrap_or("the capture returned no document")
-                .to_owned(),
-        });
     }
-    let Some(document_id) = output
-        .get("document_id")
-        .and_then(Value::as_str)
-        .and_then(|text| Uuid::parse_str(text).ok())
-    else {
-        return Err(ActionError::new(
-            502,
-            "capture_invalid_output",
-            "research.web_capture returned no document id",
-        ));
-    };
-    let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "research.source_capture: read the captured document");
-            ActionError::internal()
-        })?
-        .ok_or_else(|| {
-            ActionError::new(
+    // R18-B: two capture paths share one output shape — the URL path through
+    // `research.web_capture`, and the document/PDF path over an existing hash-pinned document
+    // (for example one produced by the strata_ingest/docling extraction).
+    let (document, text_sha256, word_count, fetched_at, links) = if let Some(url) = url {
+        if !(url.starts_with("http://") || url.starts_with("https://")) {
+            return Err(invalid(
+                "url",
+                "invalid_value",
+                "url must be an http or https URL",
+            ));
+        }
+        let output = match invoke_tool_action(
+            &ctx,
+            "research.web_capture",
+            json!({"url": url}),
+            "the webscraper",
+        )
+        .await?
+        {
+            ToolInvoke::Ok(output) => output,
+            ToolInvoke::Unavailable(reason) | ToolInvoke::Failed { reason, .. } => {
+                return Ok(SourceCaptureOut::Unavailable { reason });
+            }
+            ToolInvoke::NotFound(reason) => {
+                return Ok(SourceCaptureOut::Unavailable { reason });
+            }
+        };
+        let status = output
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("unavailable");
+        if status != "found" {
+            return Ok(SourceCaptureOut::Unavailable {
+                reason: output
+                    .get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("the capture returned no document")
+                    .to_owned(),
+            });
+        }
+        let Some(document_id) = output
+            .get("document_id")
+            .and_then(Value::as_str)
+            .and_then(|text| Uuid::parse_str(text).ok())
+        else {
+            return Err(ActionError::new(
                 502,
                 "capture_invalid_output",
-                format!("research.web_capture named document {document_id}, which does not exist"),
-            )
-        })?;
-    let text_sha256 = output
-        .get("text_sha256")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let content_hash = document
-        .content_hash
-        .clone()
-        .or_else(|| (!text_sha256.is_empty()).then(|| text_sha256.clone()));
-    Ok(SourceCaptureOut::Captured {
-        document_id: document.id,
-        title: document.title.clone(),
-        content_hash,
-        text_sha256,
-        word_count: output
+                "research.web_capture returned no document id",
+            ));
+        };
+        let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "research.source_capture: read the captured document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                ActionError::new(
+                    502,
+                    "capture_invalid_output",
+                    format!(
+                        "research.web_capture named document {document_id}, which does not exist"
+                    ),
+                )
+            })?;
+        let text_sha256 = output
+            .get("text_sha256")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let word_count = output
             .get("word_count")
             .and_then(Value::as_u64)
-            .unwrap_or(0) as u32,
-        fetched_at: output
+            .unwrap_or(0) as u32;
+        let fetched_at = output
             .get("fetched_at")
             .and_then(Value::as_str)
             .unwrap_or("")
-            .to_owned(),
-        links: output
+            .to_owned();
+        let links = output
             .get("links")
             .and_then(Value::as_array)
             .map(|items| {
@@ -11442,8 +11547,82 @@ async fn research_source_capture(
                     .map(str::to_owned)
                     .collect()
             })
-            .unwrap_or_default(),
+            .unwrap_or_default();
+        (document, text_sha256, word_count, fetched_at, links)
+    } else {
+        let document_id = input.document_id.expect("checked above");
+        let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "research.source_capture: read the document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("such document"))?;
+        let body = document.body.clone().unwrap_or_default();
+        let word_count = body.split_whitespace().count() as u32;
+        let text_sha256 = document.content_hash.clone().unwrap_or_default();
+        (document, text_sha256, word_count, String::new(), Vec::new())
+    };
+    let content_hash = document
+        .content_hash
+        .clone()
+        .or_else(|| (!text_sha256.is_empty()).then(|| text_sha256.clone()));
+    // R18-B: the locators are persisted, not only echoed: one research_evidence row per
+    // locator, anchored to the captured document's pinned content hash.
+    let mut evidence_ids = Vec::with_capacity(locators.len());
+    for locator in &locators {
+        if !content_hash
+            .as_deref()
+            .is_some_and(|hash| hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
+            return Err(invalid(
+                "document_id",
+                "invalid_value",
+                "the captured document has no pinned content hash to anchor its locators",
+            ));
+        }
+        let locator_text = locator
+            .as_object()
+            .map(|map| {
+                map.iter()
+                    .map(|(key, value)| match value {
+                        Value::String(text) => format!("{key} {text}"),
+                        other => format!("{key} {other}"),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
+            .unwrap_or_default();
+        let evidence = store::research_evidence::evidence_capture_tx(
+            &mut *tx,
+            ctx.tenant,
+            &NewResearchEvidence {
+                research_source_id: None,
+                document_id: Some(document.id),
+                source_id: None,
+                passage_id: None,
+                locator: locator_text,
+                selector: locator.clone(),
+                quote: String::new(),
+                rights: Some(rights.clone()),
+                meta: json!({"source": action, "document_id": document.id}),
+                captured_by: recorded_actor(ctx.actor_id),
+            },
+        )
+        .await
+        .map_err(|error| evidence_error(error, action))?;
+        evidence_ids.push(evidence.id);
+    }
+    Ok(SourceCaptureOut::Captured {
+        document_id: document.id,
+        title: document.title.clone(),
+        content_hash,
+        text_sha256,
+        word_count,
+        fetched_at,
+        links,
         locators,
+        evidence_ids,
     })
 }
 
@@ -11508,6 +11687,12 @@ pub enum RepoCaptureOut {
         entries: Vec<RepoCaptureEntryOut>,
         /// Number of files materialised.
         count: usize,
+        /// Number of allow-list files the snapshot matched before the limit was applied.
+        total_matched: usize,
+        /// True when matched files were omitted because of the limit.
+        truncated: bool,
+        /// Allow-list paths that matched but were omitted by the limit, in snapshot order.
+        omitted_paths: Vec<String>,
     },
     /// The repository, branch or transport could not be reached, or nothing matched.
     Unavailable {
@@ -11678,14 +11863,29 @@ async fn research_repo_capture(
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
+    // R18-B: never truncate silently. The allow-list is applied first, so the reported total
+    // and the omitted paths name exactly the files the limit left out.
+    let eligible: Vec<&Value> = matched
+        .iter()
+        .filter(|entry| {
+            entry
+                .get("path")
+                .and_then(Value::as_str)
+                .is_some_and(crate::integrations::research_evidence::allowed_path)
+        })
+        .collect();
+    let total_matched = eligible.len();
+    let omitted_paths: Vec<String> = eligible
+        .iter()
+        .skip(limit as usize)
+        .filter_map(|entry| entry.get("path").and_then(Value::as_str).map(str::to_owned))
+        .collect();
+    let truncated = !omitted_paths.is_empty();
     let mut entries = Vec::new();
-    for entry in matched.iter().take(limit as usize) {
+    for entry in eligible.iter().take(limit as usize) {
         let Some(path) = entry.get("path").and_then(Value::as_str) else {
             continue;
         };
-        if !crate::integrations::research_evidence::allowed_path(path) {
-            continue;
-        }
         let blob_sha = entry
             .get("blob_sha")
             .and_then(Value::as_str)
@@ -11836,6 +12036,9 @@ async fn research_repo_capture(
         commit,
         entries,
         count,
+        total_matched,
+        truncated,
+        omitted_paths,
     })
 }
 
@@ -13576,6 +13779,62 @@ async fn research_export_verify(
         recomputed_hash: outcome.recomputed_hash,
         output_status: outcome.output_status,
     })
+}
+
+/// `research.output_export_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportListIn {
+    /// Restrict to the exports of one output, when named.
+    #[serde(default)]
+    pub output_id: Option<Uuid>,
+    /// Maximum exports returned (1..=200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.output_export_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ExportListOut {
+    /// The sealed export bundles, newest first.
+    pub exports: Vec<ExportOut>,
+    /// Number of exports returned.
+    pub count: i64,
+}
+
+/// List the sealed export bundles of the tenant (optionally one output), newest first (R18-D:
+/// the compat exports `list` surface).
+#[crate::action(
+    name = "research.output_export_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_export_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ExportListIn,
+) -> Result<ExportListOut, ActionError> {
+    let action = "research.output_export_list";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows = store::research_compat::export_list_tx(&mut *tx, ctx.tenant, input.output_id, limit)
+        .await
+        .map_err(|error| compat_error(error, action))?;
+    let exports: Vec<ExportOut> = rows.iter().map(export_view).collect();
+    let count = exports.len() as i64;
+    Ok(ExportListOut { exports, count })
 }
 
 // ── R12: evidence-review compat gaps (0257) — stages, snapshots, dedupe runs, object revise ─

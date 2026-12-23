@@ -159,3 +159,63 @@ fn every_profile_accepts_journal_article_and_preprint_sources() {
         }
     }
 }
+
+/// R18-B/R18-C — every seeded profile accepts the source kinds `research.source_resolve`
+/// itself emits (web_page for URLs; report, book, book_chapter, dataset, guideline, standard and
+/// the article kinds for discovery works), and the CS profile maps every research role into the
+/// software tenant's `research_engineering` department.
+///
+/// @verify=R18.2 every profile accepts `web_page` and the resolver's discovery kinds, so a
+/// resolved source can be corpus-added and evidence-captured under the pinned profile.
+/// @verify=R18.3 the cs-research profile declares the 15 research role mappings into the
+/// seeded software `research_engineering` department.
+#[test]
+fn r18_profiles_accept_resolver_kinds_and_cs_maps_every_role() {
+    let resolver_kinds = [
+        "web_page",
+        "report",
+        "book",
+        "book_chapter",
+        "dataset",
+        "guideline",
+        "standard",
+    ];
+    for (key, definition) in profile_definitions() {
+        for kind in resolver_kinds {
+            assert!(
+                check_source_kind(&definition, kind).is_ok(),
+                "{key}: accepts resolver source kind {kind}: {}",
+                definition["source_kinds"]
+            );
+        }
+    }
+    let cs = conveyor_store::seed_organisation::cs_research_profile_definition();
+    let mappings = cs["role_mappings"]
+        .as_object()
+        .expect("the cs profile declares role_mappings");
+    assert_eq!(
+        mappings.len(),
+        15,
+        "every research role is mapped: {mappings:?}"
+    );
+    let doc = organisation();
+    let departments = doc["departments"].as_array().expect("departments");
+    let jobs = doc["jobs"].as_array().expect("jobs");
+    for (role, mapping) in mappings {
+        assert_eq!(mapping["industry"], "software", "{role}");
+        assert_eq!(mapping["department"], "research_engineering", "{role}");
+        assert!(
+            departments
+                .iter()
+                .any(|row| row["industry"] == "software" && row["name"] == mapping["department"]),
+            "{role}: the research_engineering department is seeded: {}",
+            mapping["department"]
+        );
+        assert!(
+            jobs.iter()
+                .any(|row| row["industry"] == "software" && row["key"] == mapping["job"]),
+            "{role}: the mapped software job is seeded: {}",
+            mapping["job"]
+        );
+    }
+}

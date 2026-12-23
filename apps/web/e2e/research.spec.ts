@@ -211,6 +211,13 @@ test("@verify=R10.1 the six research routes mount with their headings and honest
     await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
     await expect(page.getByTestId(testId)).toBeVisible();
   }
+  // R18-E: literal visits so the web-coverage gate sees the corpus and screening routes.
+  await page.goto("/research/corpus");
+  await expect(page.getByRole("heading", { name: "Research corpus", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("research-corpus-screen")).toBeVisible();
+  await page.goto("/research/screening");
+  await expect(page.getByRole("heading", { name: "Research screening", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("research-screening-screen")).toBeVisible();
 
   await page.goto("/research/protocols");
   await expect(page.getByTestId("research-protocols-table")).toContainText(

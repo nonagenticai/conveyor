@@ -154,6 +154,7 @@ async fn store_run(
             seed: None,
             tools: Vec::new(),
             result_hash: result_hash.clone(),
+            environment: Value::Null,
         },
     );
     let manifest_hash = manifest_hash(&manifest);
@@ -679,6 +680,7 @@ fn spec_and_manifest_hashes_are_canonical() {
         seed: None,
         tools: Vec::new(),
         result_hash: "bb".repeat(32),
+        environment: Value::Null,
     };
     let manifest_a = build_manifest(&spec, &parts);
     let manifest_b = build_manifest(&spec, &parts);
@@ -959,6 +961,7 @@ async fn analysis_manifest_context_carries_versions_sources_prompts_and_superses
         seed: None,
         tools: Vec::new(),
         result_hash: "bb".repeat(32),
+        environment: Value::Null,
     };
     let first = build_manifest_with_context(&spec, &parts, &context);
     let second = build_manifest_with_context(&spec, &parts, &context);
@@ -967,4 +970,263 @@ async fn analysis_manifest_context_carries_versions_sources_prompts_and_superses
     assert_eq!(first["profile"]["version_id"], json!(profile_version_id));
     assert_eq!(first["sources"][0]["source_id"], json!(source_id));
     let _ = tx.rollback().await;
+}
+
+/// R18-A (README §4.6) — every analysis manifest records the run-time environment block, the
+/// sealed corpus versions, the pinned profile's translation frame and each evidence input's
+/// own rights snapshot; `snapshot_verify_tx` reports drift in corpus, translation and rights.
+///
+/// @verify=R18.1 an analysis manifest carries `environment`, `corpus` and `translation`, and
+/// evidence rights are recorded for document-only evidence; snapshot verification is clean on
+/// the recorded manifest and names the drift when the corpus or rights block disagrees.
+#[tokio::test]
+async fn r18_manifest_carries_environment_corpus_translation_and_evidence_rights() {
+    use conveyor_store::research_analysis::{
+        analysis_environment, build_manifest_with_context, manifest_context_tx,
+        manifest_hash as analysis_manifest_hash, manifest_inputs_tx,
+    };
+
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-analysis-r18").await;
+    let tenant = tenant_of(&seeded);
+
+    // Pinned profile declaring two languages and a Polish default template.
+    let profile_definition = json!({
+        "languages": ["pl", "en"],
+        "templates": {"default": {"locale": "pl"}}
+    });
+    let profile_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_profile (tenant_id, key, name)
+         VALUES ($1, 'r18-profile', 'R18 profile') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed profile");
+    let profile_version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_profile_version
+             (tenant_id, profile_id, version_no, definition, content_hash, status,
+              activated_by, activated_at)
+         VALUES ($1, $2, 1, $3, $4, 'active', $5, now()) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(profile_id)
+    .bind(&profile_definition)
+    .bind(conveyor_domain::compare::content_hash(&profile_definition))
+    .bind(seeded.user)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed profile version");
+    sqlx::query(
+        "INSERT INTO research_profile_pin (tenant_id, project_id, profile_version_id, pinned_by)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(profile_version_id)
+    .bind(seeded.user)
+    .execute(&db.super_pool)
+    .await
+    .expect("pin the profile");
+
+    // One sealed corpus version.
+    let corpus_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_corpus (tenant_id, key, title, project_id)
+         VALUES ($1, 'r18-corpus', 'R18 corpus', $2) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed corpus");
+    let corpus_hash = "c1".repeat(32);
+    let corpus_version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_corpus_version
+             (tenant_id, corpus_id, version_no, status, member_hashes, content_hash,
+              sealed_by, sealed_at)
+         VALUES ($1, $2, 1, 'sealed', '[]'::jsonb, $3, $4, now()) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(corpus_id)
+    .bind(&corpus_hash)
+    .bind(seeded.user)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed sealed corpus version");
+
+    // One document-only evidence row (no research source) carrying its own rights snapshot.
+    let evidence_hash = "e1".repeat(32);
+    let document_id = seed_document(
+        &db,
+        seeded.tenant,
+        "R18 evidence",
+        Some(&evidence_hash),
+        None,
+    )
+    .await;
+    let evidence_rights = json!({"default_display": "internal", "export": false});
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, document_id, locator, content_hash, rights)
+         VALUES ($1, $2, 'p. 1', $3, $4) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(document_id)
+    .bind(&evidence_hash)
+    .bind(&evidence_rights)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed evidence");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let (spec, _) = spec_create_or_get_tx(
+        &mut tx,
+        tenant,
+        &NewAnalysisSpec {
+            project_id: seeded.project,
+            protocol_version_id: None,
+            method: "meta_analysis".to_owned(),
+            estimand: "pooled effect".to_owned(),
+            parameters: meta_parameters(0.2),
+            inputs: vec![
+                AnalysisInputRef {
+                    kind: "research_evidence".to_owned(),
+                    id: evidence_id,
+                },
+                AnalysisInputRef {
+                    kind: "research_corpus_version".to_owned(),
+                    id: corpus_version_id,
+                },
+            ],
+            tolerance: default_tolerance("meta_analysis"),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("create spec");
+
+    let (input_hashes, rights, approvals) = manifest_inputs_tx(&mut tx, tenant, &spec)
+        .await
+        .expect("manifest inputs");
+    assert!(
+        rights
+            .iter()
+            .any(|entry| entry["id"] == json!(evidence_id) && entry["rights"] == evidence_rights),
+        "document-only evidence rights are recorded: {rights:?}"
+    );
+    let context = manifest_context_tx(&mut tx, tenant, &spec)
+        .await
+        .expect("manifest context");
+    assert_eq!(
+        context.corpus,
+        vec![json!({
+            "version_id": corpus_version_id,
+            "version_no": 1,
+            "content_hash": corpus_hash,
+        })],
+        "the sealed corpus version is pinned"
+    );
+    assert_eq!(
+        context.translation,
+        json!({"languages": ["pl", "en"], "template_locale": "pl"}),
+        "the pinned profile's languages and default template locale are pinned"
+    );
+
+    let (result_document_id, result_hash) =
+        store_result_document(&mut tx, tenant, seeded.project, &meta_result()).await;
+    let environment =
+        analysis_environment("in_process", "conveyor-scientific", &spec.tolerance, None);
+    assert_eq!(environment["blas"], json!("none"));
+    assert_eq!(
+        environment["validation_suite"],
+        json!("research.analysis_engines")
+    );
+    assert!(
+        environment["os"].as_str().is_some_and(|os| !os.is_empty()),
+        "the environment names the OS: {environment}"
+    );
+    let parts = ManifestParts {
+        input_hashes: input_hashes.clone(),
+        rights: rights.clone(),
+        approvals: approvals.clone(),
+        executor_kind: "in_process".to_owned(),
+        engine: "conveyor-scientific".to_owned(),
+        engine_version: "0.1.0".to_owned(),
+        seed: None,
+        tools: Vec::new(),
+        result_hash: result_hash.clone(),
+        environment: environment.clone(),
+    };
+    let manifest = build_manifest_with_context(&spec, &parts, &context);
+    assert_eq!(manifest["environment"], environment);
+    assert_eq!(manifest["corpus"], json!(context.corpus));
+    assert_eq!(manifest["translation"], context.translation);
+    let manifest_hash = analysis_manifest_hash(&manifest);
+    let run = run_insert_tx(
+        &mut tx,
+        tenant,
+        &NewAnalysisRun {
+            spec_id: spec.id,
+            executor_kind: "in_process".to_owned(),
+            engine: "conveyor-scientific".to_owned(),
+            engine_version: "0.1.0".to_owned(),
+            seed: None,
+            tolerances: spec.tolerance.clone(),
+            invocation_ids: Vec::new(),
+            result_document_id,
+            result_hash: result_hash.clone(),
+            manifest: manifest.clone(),
+            manifest_hash: manifest_hash.clone(),
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("insert the run");
+    let check = snapshot_verify_tx(&mut tx, tenant, run.id)
+        .await
+        .expect("verify the recorded manifest");
+    assert!(
+        check.issues.is_empty(),
+        "clean snapshot: {:?}",
+        check.issues
+    );
+
+    // A manifest whose corpus and rights blocks disagree with the rows reports both drifts.
+    let mut drifted_context = context.clone();
+    drifted_context.corpus.clear();
+    let mut drifted_parts = parts.clone();
+    drifted_parts.rights.clear();
+    let drifted_manifest = build_manifest_with_context(&spec, &drifted_parts, &drifted_context);
+    let drifted_hash = analysis_manifest_hash(&drifted_manifest);
+    let drifted_run = run_insert_tx(
+        &mut tx,
+        tenant,
+        &NewAnalysisRun {
+            spec_id: spec.id,
+            executor_kind: "in_process".to_owned(),
+            engine: "conveyor-scientific".to_owned(),
+            engine_version: "0.1.0".to_owned(),
+            seed: None,
+            tolerances: spec.tolerance.clone(),
+            invocation_ids: Vec::new(),
+            result_document_id,
+            result_hash,
+            manifest: drifted_manifest,
+            manifest_hash: drifted_hash,
+            created_by: Some(seeded.user),
+        },
+    )
+    .await
+    .expect("insert the drifted run");
+    let drifted = snapshot_verify_tx(&mut tx, tenant, drifted_run.id)
+        .await
+        .expect("verify the drifted manifest");
+    for item in ["corpus", "rights"] {
+        assert!(
+            drifted.issues.iter().any(|issue| issue.item == item),
+            "the {item} drift is reported: {:?}",
+            drifted.issues
+        );
+    }
+    tx.rollback().await.expect("roll back the read");
 }

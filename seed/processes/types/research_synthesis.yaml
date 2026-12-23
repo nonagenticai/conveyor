@@ -35,7 +35,7 @@ sops:
     definition_of_ready: {checks: [accepted_evidence_named]}
     definition_of_done: {checks: [claims_proposed_with_evidence, claims_submitted_to_acceptance]}
     acceptance_criteria:
-      - {name: claims_proposed_with_evidence, text: "Each finding, recommendation, interpretation or mapping is a research_claim proposed through research.claim_propose and linked to the evidence it rests on (research.claim_link_evidence, relation supports, refutes or context). A claim with no evidence link and no expert_assertion basis is refused."}
+      - {name: claims_proposed_with_evidence, text: "Each finding, recommendation or interpretation is a research_claim proposed through research.claim_propose and each terminology mapping is proposed through research.mapping_propose (its structured from/to vocabulary and code relation); every proposal is linked to the evidence it rests on (research.claim_link_evidence, relation supports, refutes or context). A mapping proposed through research.claim_propose is refused (422 mapping_requires_mapping_propose), and a claim with no evidence link and no expert_assertion basis is refused."}
       - {name: claims_submitted_to_acceptance, text: "Acceptance is the human-only research.claim.accept gate (research.claim_accept). An interpretation is proposed at machine_proposed and can rise only within the profile's interpretation ceiling; while the legal-governance seat is vacant the ceiling refuses anything above it. An accepted claim is immutable; a correction supersedes it (research.claim_supersede)."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [draft_artifact_id]

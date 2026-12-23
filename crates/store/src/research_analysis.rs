@@ -212,11 +212,11 @@ pub struct NewAnalysisRun {
 }
 
 /// The inputs [`build_manifest`] needs that are resolved from the ledger rows.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct ManifestParts {
     /// `[{kind, id, hash}]`, in spec input order.
     pub input_hashes: Vec<Value>,
-    /// `[{kind, id, rights}]` for evidence inputs linked to a research source.
+    /// `[{kind, id, rights}]` for evidence inputs, with their rights snapshot.
     pub rights: Vec<Value>,
     /// `[{gate, target, approval_id, status}]`, sorted.
     pub approvals: Vec<Value>,
@@ -232,6 +232,9 @@ pub struct ManifestParts {
     pub tools: Vec<Value>,
     /// The canonical result hash.
     pub result_hash: String,
+    /// The run-time environment block (README §4.6): app commit/image digest, OS, numerical
+    /// backend, hardware class, validation suite, packages and convergence settings.
+    pub environment: Value,
 }
 
 /// The pinned context recorded alongside the inputs in an analysis manifest (README §4.6): the
@@ -245,6 +248,11 @@ pub struct ManifestContext {
     pub protocol: Option<Value>,
     /// `{version_id, version_no, content_hash}` of the project's pinned profile version.
     pub profile: Option<Value>,
+    /// `[{version_id, version_no, content_hash}]` of the sealed corpus versions the inputs name.
+    pub corpus: Vec<Value>,
+    /// `{languages: [..], template_locale: ".."}` — the pinned profile's declared languages
+    /// and the profile's default template locale (the bilingual review fields' frame).
+    pub translation: Value,
     /// `[{evidence_id, source_id, content_hash, origin}]` for evidence inputs linked to a source.
     pub sources: Vec<Value>,
     /// `[{kind, id, target_kind, target_id, model, prompt_version, ...}]` proposal rows.
@@ -378,7 +386,9 @@ pub fn build_manifest_with_context(
         "spec_hash": spec.canonical_hash,
         "protocol_version_id": spec.protocol_version_id,
         "protocol": context.protocol,
+        "corpus": context.corpus,
         "profile": context.profile,
+        "translation": context.translation,
         "method": spec.method,
         "estimand": spec.estimand,
         "parameters_hash": content_hash(&spec.parameters),
@@ -397,8 +407,63 @@ pub fn build_manifest_with_context(
         "tools": parts.tools,
         "rights": parts.rights,
         "approvals": parts.approvals,
+        "environment": parts.environment,
         "result_hash": parts.result_hash,
     })
+}
+
+/// The run-time environment block every reproducibility manifest records (README §4.6): the
+/// app build identity (`CONVEYOR_GIT_SHA` / `CONVEYOR_IMAGE_DIGEST`), OS/arch, numerical
+/// backend, hardware class (`CONVEYOR_HARDWARE_CLASS`, default `cpu`), validation suite, the
+/// packages that executed the method and the convergence settings. Unset build variables are
+/// `null`, never a guess — the same rule as the process's `BuildIdentity`.
+pub fn manifest_environment(
+    engine: &str,
+    blas: &str,
+    packages: &[&str],
+    convergence: Value,
+    validation_suite: &str,
+) -> Value {
+    let env_var = |key: &str| {
+        std::env::var(key)
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+    };
+    json!({
+        "engine": engine,
+        "app_commit": env_var("CONVEYOR_GIT_SHA"),
+        "image_digest": env_var("CONVEYOR_IMAGE_DIGEST"),
+        "os": format!("{}/{}", std::env::consts::OS, std::env::consts::ARCH),
+        "blas": blas,
+        "hardware_class": env_var("CONVEYOR_HARDWARE_CLASS")
+            .unwrap_or_else(|| "cpu".to_owned()),
+        "validation_suite": validation_suite,
+        "packages": packages,
+        "convergence": convergence,
+    })
+}
+
+/// The environment block of one analysis run: the in-process statistics engine is pure Rust
+/// (`statrs`, no BLAS); an engine invocation is remote and reports no numerical backend here.
+pub fn analysis_environment(
+    executor_kind: &str,
+    engine: &str,
+    tolerance: &Value,
+    seed: Option<i64>,
+) -> Value {
+    let (blas, packages) = if executor_kind == "in_process" {
+        ("none", vec!["conveyor-scientific", "conveyor-actions"])
+    } else {
+        ("unreported", vec!["conveyor-actions"])
+    };
+    manifest_environment(
+        engine,
+        blas,
+        &packages,
+        json!({"tolerance": tolerance, "seed": seed}),
+        "research.analysis_engines",
+    )
 }
 
 /// Whether two JSON values agree within the method tolerance: numbers compare with the
@@ -651,7 +716,9 @@ pub async fn input_hash_tx(
     }
 }
 
-/// The rights snapshot of an evidence input linked to a research source, when it has one.
+/// The rights snapshot of an evidence input: the evidence row's own rights, falling back to
+/// the linked research source's rights when the evidence has none (README §4.6). Document-only
+/// evidence has no source row and still records its rights snapshot.
 pub async fn input_rights_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -660,18 +727,18 @@ pub async fn input_rights_tx(
     if input.kind != "research_evidence" {
         return Ok(None);
     }
-    let rights: Option<Value> = sqlx::query_scalar(
-        "SELECT s.rights
+    let rights: Option<Option<Value>> = sqlx::query_scalar(
+        "SELECT COALESCE(e.rights, s.rights)
            FROM research_evidence e
-           JOIN research_source s
+           LEFT JOIN research_source s
              ON s.tenant_id = e.tenant_id AND s.id = e.research_source_id
-          WHERE e.tenant_id = $1 AND e.id = $2 AND e.research_source_id IS NOT NULL",
+          WHERE e.tenant_id = $1 AND e.id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(input.id)
     .fetch_optional(&mut *conn)
     .await?;
-    Ok(rights)
+    Ok(rights.flatten())
 }
 
 /// The approvals a manifest records and re-verifies: the accepting gate of each claim input
@@ -929,6 +996,8 @@ pub async fn manifest_context_tx(
         }
         None => None,
     };
+    let mut languages: Vec<String> = Vec::new();
+    let mut profile_locale = "en".to_owned();
     let profile = match crate::research_profile::profile_pin_get_tx(
         &mut *conn,
         tenant,
@@ -936,13 +1005,54 @@ pub async fn manifest_context_tx(
     )
     .await
     {
-        Ok(pin) => pin.map(|pin| {
-            json!({
+        Ok(Some(pin)) => {
+            let version = match crate::research_profile::profile_version_get_tx(
+                &mut *conn,
+                tenant,
+                pin.profile_version_id,
+            )
+            .await
+            {
+                Ok(version) => version,
+                Err(crate::research_profile::ResearchProfileStoreError::Database(error)) => {
+                    return Err(ResearchAnalysisStoreError::Database(error));
+                }
+                Err(_) => {
+                    return Err(ResearchAnalysisStoreError::Invalid(
+                        "the pinned research profile version cannot be read",
+                    ));
+                }
+            };
+            if let Some(items) = version
+                .definition
+                .get("languages")
+                .and_then(Value::as_array)
+            {
+                for item in items {
+                    if let Some(language) = item
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|value| !value.is_empty())
+                        && !languages.iter().any(|existing| existing == language)
+                    {
+                        languages.push(language.to_owned());
+                    }
+                }
+            }
+            if let Some(template) = version
+                .definition
+                .get("templates")
+                .and_then(|templates| templates.get("default"))
+            {
+                profile_locale = crate::research_output::template_locale(template).to_owned();
+            }
+            Some(json!({
                 "version_id": pin.profile_version_id,
                 "version_no": pin.version_no,
                 "content_hash": pin.content_hash,
-            })
-        }),
+            }))
+        }
+        Ok(None) => None,
         Err(crate::research_profile::ResearchProfileStoreError::Database(error)) => {
             return Err(ResearchAnalysisStoreError::Database(error));
         }
@@ -953,7 +1063,36 @@ pub async fn manifest_context_tx(
             ));
         }
     };
+    let translation = json!({
+        "languages": languages,
+        "template_locale": profile_locale,
+    });
     let inputs = decode_inputs(&spec.inputs)?;
+    let mut corpus: Vec<Value> = Vec::new();
+    for item in &inputs {
+        if item.kind != "research_corpus_version"
+            || corpus
+                .iter()
+                .any(|entry| entry.get("version_id") == Some(&json!(item.id)))
+        {
+            continue;
+        }
+        let found: Option<(i32, Option<String>)> = sqlx::query_as(
+            "SELECT version_no, content_hash FROM research_corpus_version
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(item.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some((version_no, content_hash)) = found {
+            corpus.push(json!({
+                "version_id": item.id,
+                "version_no": version_no,
+                "content_hash": content_hash,
+            }));
+        }
+    }
     let mut sources = Vec::new();
     let mut prompts = Vec::new();
     let mut supersessions = Vec::new();
@@ -1091,6 +1230,8 @@ pub async fn manifest_context_tx(
     Ok(ManifestContext {
         protocol,
         profile,
+        corpus,
+        translation,
         sources,
         prompts,
         supersessions,
@@ -1377,6 +1518,47 @@ pub async fn snapshot_verify_tx(
             item: "terminology".to_owned(),
             expected: content_hash(&recorded_terminology),
             actual: content_hash(&current_terminology),
+        });
+    }
+
+    // 8. The corpus versions, the profile's translation frame and the evidence rights the
+    // manifest pins (R18-A, README §4.6): they must still agree with the rows.
+    let fresh_context = manifest_context_tx(&mut *conn, tenant, &spec).await?;
+    let recorded_corpus = run
+        .manifest
+        .get("corpus")
+        .cloned()
+        .unwrap_or_else(|| Value::Array(Vec::new()));
+    if recorded_corpus != json!(fresh_context.corpus) {
+        issues.push(SnapshotIssue {
+            item: "corpus".to_owned(),
+            expected: content_hash(&recorded_corpus),
+            actual: content_hash(&json!(fresh_context.corpus)),
+        });
+    }
+    let recorded_translation = run
+        .manifest
+        .get("translation")
+        .cloned()
+        .unwrap_or(Value::Null);
+    if recorded_translation != fresh_context.translation {
+        issues.push(SnapshotIssue {
+            item: "translation".to_owned(),
+            expected: content_hash(&recorded_translation),
+            actual: content_hash(&fresh_context.translation),
+        });
+    }
+    let (_, fresh_rights, _) = manifest_inputs_tx(&mut *conn, tenant, &spec).await?;
+    let recorded_rights = run
+        .manifest
+        .get("rights")
+        .cloned()
+        .unwrap_or_else(|| Value::Array(Vec::new()));
+    if recorded_rights != json!(fresh_rights) {
+        issues.push(SnapshotIssue {
+            item: "rights".to_owned(),
+            expected: content_hash(&recorded_rights),
+            actual: content_hash(&json!(fresh_rights)),
         });
     }
 

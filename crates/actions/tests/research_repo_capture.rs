@@ -501,3 +501,35 @@ async fn repo_capture_honours_the_pinned_profile_kind_and_rights() {
     );
     assert_eq!(body["type"], json!("rights_denied"), "{body}");
 }
+
+/// R18-B — the capture never truncates silently: the answer reports the total allow-list
+/// matches before the limit, the truncation flag and the omitted paths in snapshot order.
+///
+/// @verify=R18.2 a repo capture limited to 1 of 2 allow-list matches reports total_matched=2,
+/// truncated=true and names the omitted path (the disallowed `src/` path is never counted).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn repo_capture_reports_truncation_and_omitted_paths() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new("research-repo-capture-limit").await;
+    let project = fixture.seed_project("repo-capture-limit").await;
+    let version = fixture
+        .seed_protocol_version(project, "repo-capture-limit")
+        .await;
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "repo": "o/r",
+                "limit": 1
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "limited capture: {body}");
+    let out = output(&body);
+    assert_eq!(out["count"], json!(1));
+    assert_eq!(out["total_matched"], json!(2));
+    assert_eq!(out["truncated"], json!(true));
+    assert_eq!(out["omitted_paths"], json!(["docs/guide.md"]));
+}

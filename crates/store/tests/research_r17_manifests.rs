@@ -510,6 +510,7 @@ async fn analysis_manifest_pins_project_accepted_mappings() {
         seed: None,
         tools: Vec::new(),
         result_hash: "bb".repeat(32),
+        environment: Value::Null,
     };
     let first = build_manifest_with_context(&spec, &parts, &context);
     assert_eq!(first["terminology"], json!(context.terminology));
@@ -663,6 +664,24 @@ async fn output_manifest_pins_project_accepted_mappings() {
     let first =
         build_output_manifest_with_context(&row, &documents, &"aa".repeat(32), &[], &context);
     assert_eq!(first["terminology"], json!(context.terminology));
+    // R18.1: the manifest carries the §4.6 environment block and executor identity.
+    assert_eq!(first["environment"]["engine"], json!("conveyor-actions"));
+    assert!(
+        !first["environment"]["os"].as_str().unwrap_or("").is_empty(),
+        "the environment names the OS: {}",
+        first["environment"]
+    );
+    assert_eq!(first["environment"]["blas"], json!("none"));
+    assert_eq!(
+        first["environment"]["validation_suite"],
+        json!("research.output_verify")
+    );
+    assert_eq!(first["executor"], json!("in_process"));
+    assert!(
+        first["engine"]["version"].is_string(),
+        "the output manifest pins the engine version: {}",
+        first["engine"]
+    );
     let first_hash = output_manifest_hash(&first);
 
     // Adding a second accepted mapping to the same project changes the manifest hash.
@@ -764,6 +783,7 @@ async fn analysis_verify_reports_terminology_drift() {
             seed: None,
             tools: Vec::new(),
             result_hash: result_hash.clone(),
+            environment: Value::Null,
         },
         &context,
     );

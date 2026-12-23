@@ -6426,6 +6426,11 @@
           "input": {}
         },
         {
+          "action": "research.output_export_list",
+          "label": "List exports",
+          "input": {}
+        },
+        {
           "action": "research.import_create",
           "label": "Import batch",
           "input": {}

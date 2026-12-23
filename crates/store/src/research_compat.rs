@@ -9,8 +9,8 @@
 //! * **Reviewer queue / stage projection** — [`screening_queue_tx`] projects the protocol
 //!   version's `research_screening_assignment` rows with per-stage pending/decided counts. It
 //!   never reveals another seat's decision content: a decision is shown only when the screening
-//!   is complete, the seat is held by the viewer, the viewer recorded it, or the item's conflict
-//!   is unblinded or adjudicated.
+//!   is complete, the viewer recorded it, or the item's conflict is unblinded or adjudicated
+//!   (holding the seat does not unblind a decision another member recorded — R18-D).
 //! * **Bulk import and quarantine** — [`import_batch_create_tx`] validates each submitted
 //!   bibliographic record and writes one `research_import_batch`, an imported
 //!   `research_import_record` + `research_source` for every valid record, and a quarantined
@@ -186,7 +186,8 @@ const RAW_QUEUE_SQL: &str = "SELECT a.id AS assignment_id, a.source_id, a.stage,
 /// `viewer` is the acting user (the blinded seat basis). The projection never returns another
 /// seat's decision content: a decision is shown only when the screening is complete, the viewer
 /// recorded the decision, or the item's conflict is unblinded or adjudicated — the same
-/// predicate `research.screen_decisions` applies. Assignment listing stays unfiltered.
+/// predicate `research.screen_decisions` applies. Holding the seat does not unblind a decision
+/// another member recorded. Assignment listing stays unfiltered.
 pub async fn screening_queue_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -869,6 +870,30 @@ pub async fn export_get_tx(
         .fetch_optional(&mut *conn)
         .await?
         .ok_or(ResearchCompatStoreError::NotFound("research export"))
+}
+
+/// List sealed export bundles in the caller's tenant, newest first (R18-D: the compat
+/// `exports` create/list/verify/get surface; `research.output_export_list`).
+pub async fn export_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    output_id: Option<Uuid>,
+    limit: i64,
+) -> Result<Vec<ResearchExportRow>, ResearchCompatStoreError> {
+    let limit = limit.clamp(1, 200);
+    let sql = format!(
+        "SELECT {EXPORT_COLUMNS} FROM research_export
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR output_id = $2)
+          ORDER BY created_at DESC, id DESC
+          LIMIT $3"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(output_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
 }
 
 /// Create (or return the existing) sealed export bundle over a published research output.

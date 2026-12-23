@@ -5414,6 +5414,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.observation_supersede", json!({}), None),
         plain("research.output_compile", json!({}), None),
         plain("research.output_export", json!({}), None),
+        plain("research.output_export_list", json!({}), None),
         plain("research.output_get", json!({}), None),
         plain("research.output_prepare", json!({}), None),
         plain("research.output_publish", json!({}), None),

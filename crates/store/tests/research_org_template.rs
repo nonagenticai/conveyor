@@ -397,3 +397,67 @@ async fn business_consumer_installs_the_software_business_research_template() {
     assert_eq!(industry_key, "software");
     assert!(holder.is_none());
 }
+
+/// R18-C — the computer-science consumer installs the software tenant's own R&D/engineering
+/// research template: the `research_engineering` department under the `software` industry with
+/// the fifteen research jobs and one vacant seat per job; a second activation creates nothing.
+///
+/// @verify=R18.3 the cs consumer activation creates the software `research_engineering`
+/// department and its 15 research seats, and installs only the software industry.
+#[tokio::test]
+async fn cs_consumer_installs_the_software_research_engineering_template() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-cs-template").await;
+    member(&db, seeded.tenant, seeded.user).await;
+
+    let first = seed_research_activation(&db.super_pool, "research-cs-template", "cs")
+        .await
+        .expect("activate the cs consumer");
+    assert_eq!(
+        first.organisation_created, 32,
+        "1 industry + 1 department + 15 jobs + 15 vacant seats"
+    );
+    let second = seed_research_activation(&db.super_pool, "research-cs-template", "cs")
+        .await
+        .expect("second activation");
+    assert_eq!(
+        second.organisation_created, 0,
+        "a second activation creates no organisation row"
+    );
+    let industries: Vec<String> =
+        sqlx::query_scalar("SELECT key FROM industry WHERE tenant_id = $1 ORDER BY key")
+            .bind(seeded.tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("list industries");
+    assert_eq!(industries, ["software"], "only the software industry");
+    let departments: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT d.name, d.ordinal
+           FROM department d
+           JOIN industry i ON i.tenant_id = d.tenant_id AND i.id = d.industry_id
+          WHERE d.tenant_id = $1 AND i.key = 'software'
+          ORDER BY d.ordinal",
+    )
+    .bind(seeded.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("list software departments");
+    assert_eq!(
+        departments,
+        vec![("research_engineering".to_owned(), 9)],
+        "the software R&D/engineering research department"
+    );
+    let seats: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM position p
+           JOIN department d ON d.tenant_id = p.tenant_id AND d.id = p.department_id
+           JOIN industry i ON i.tenant_id = d.tenant_id AND i.id = d.industry_id
+          WHERE p.tenant_id = $1 AND i.key = 'software' AND d.name = 'research_engineering'
+            AND p.holder_user_id IS NULL",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the CS research seats");
+    assert_eq!(seats, 15, "one vacant seat per research job");
+}
