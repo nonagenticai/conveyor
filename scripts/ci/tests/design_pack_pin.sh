@@ -264,13 +264,14 @@ from pathlib import Path
 text = Path(sys.argv[1]).read_text(encoding="utf-8")
 lease = text.find('if git push \\\n              --force-with-lease="refs/heads/design-pack-live:${current}"')
 assert lease != -1, "DPPIN.4: the leased live push block is missing"
-pin = text.find('pin_tag="design-pack-data-at/${GITHUB_SHA}"')
-assert pin != -1, "DPPIN.4: the publisher does not set pin_tag to design-pack-data-at/${GITHUB_SHA}"
+pin = text.find('pin_ref="refs/tags/design-pack-data-at/${GITHUB_SHA}"')
+assert pin != -1, "DPPIN.4: the publisher does not set pin_ref to refs/tags/design-pack-data-at/${GITHUB_SHA}"
 assert pin > lease, "DPPIN.4: the pin tag is set before the leased live push"
-tag_push = text.find('git push --force "$remote" "$commit:refs/tags/${pin_tag}"')
+tag_push = text.find('git push "$remote" "$commit:$pin_ref"')
 assert tag_push != -1, "DPPIN.4: the publisher does not push the pin tag"
-assert tag_push > pin, "DPPIN.4: the pin tag push is not after pin_tag is set"
-assert text.count(':refs/tags/${pin_tag}') == 1, "DPPIN.4: the pin tag ref appears outside the single push site"
+assert tag_push > pin, "DPPIN.4: the pin tag push is not after pin_ref is set"
+assert text.count('"$commit:$pin_ref"') == 1, "DPPIN.4: the pin tag ref appears outside the single push site"
+assert not re.search(r"--force([^-]|$)", text), "DPPIN.4: the workflow carries a bare --force push (#1446)"
 # The tag push lives inside the same `then` block as the successful lease push, before its exit 0.
 then_block = text[lease:tag_push]
 assert "then" in then_block and "exit 0" not in then_block, (
