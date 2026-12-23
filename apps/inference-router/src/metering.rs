@@ -451,6 +451,7 @@ mod tests {
         }
     }
 
+    /// @verify=rc1.1 — a dropped connection reconnects on the next emit.
     #[tokio::test]
     async fn reconnects_after_io_error() {
         let writer = ScriptedWriter::new(vec![connection_lost(), Ok(())]);
@@ -475,6 +476,7 @@ mod tests {
         );
     }
 
+    /// @verify=rc1.2 — boot-time Redis outage does not disable metering permanently.
     #[tokio::test]
     async fn connect_stays_lazy_when_redis_is_down() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("ephemeral port");
@@ -497,6 +499,7 @@ mod tests {
         );
     }
 
+    /// @verify=rc1.3 — a hung Redis connection bounds the emit.
     #[tokio::test]
     async fn emit_times_out_on_a_hung_connection() {
         let sink = RedisCostSink::new(
@@ -550,6 +553,7 @@ mod tests {
         }
     }
 
+    /// @verify=rc2.1 — repeated failures log once until recovery.
     #[tokio::test]
     async fn logs_failure_once_per_transition() {
         let buffer = LogBuffer::default();
