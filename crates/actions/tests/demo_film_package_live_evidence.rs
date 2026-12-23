@@ -211,7 +211,7 @@ fn deployed_evidence_records_published_assembly_procedure() {
     assert!(
         process_raw["steps"]
             .as_array()
-            .is_some_and(|steps| steps.len() >= 1),
+            .is_some_and(|steps| !steps.is_empty()),
         "{process_raw}"
     );
 }
@@ -349,7 +349,7 @@ fn live_package_export_hashes_and_zip_entries_are_recorded() {
             .iter()
             .filter_map(Value::as_str)
             .collect::<BTreeSet<_>>()),
-        Some(expected.clone()),
+        Some(expected),
         "raw ZIP entry list matches the evidence"
     );
 }
