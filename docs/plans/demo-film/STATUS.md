@@ -29,7 +29,7 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 | F7 #2745 selector verification | B | U5 | done | agent F7 | 4b42c5366e | SEL.1..6 tests added; preflight 49543365298 success; F3/F8 clippy fixes carried |
 | F9 #2747 environment probe | B | F3 | done | agent F9 | 977bd4de57 | ENV.1..6 tests added; preflight blocked only by F3 clippy (fixed on lane by F7); externals_declared exemption added |
 | F5 #2743 design tokens theme profile | C | F4 | done | agent F5 | 7fbf1fa982 | DT.P1.1..P3.2 tests added; preflight 49548924158 blocked only by F9 useless_format (fixed on lane) |
-| INT2 mirrors/gate/DoD/PR (follow-ups) | D | F1–F10 | claimed | orchestrator | - | slices merged; static checks green; full gate + DoD + single PR in progress |
+| INT2 mirrors/gate/DoD/PR (follow-ups) | D | F1–F10 | done | orchestrator | 3ec84052d2 | follow-up slices merged via #2946/#2968; full-chain live proof recorded 2026-12-23 (#3483) |
 
 ## Notes / coordination
 
@@ -64,3 +64,23 @@ Documented deviations / out of scope:
   `probe_source: ffprobe` in `docs/evidence/demo-film/2026-12-23/live-proof.json`. The demo-film
   deviation is closed.
 - Six external-handler production actions stay in external toolkits.
+
+## Full-chain package live proof (2026-12-23, #3483)
+
+The deployed conveyor (`origin/main` `2389a9f0e0`, pod image
+`sha256:b5f956d093adef5f2e1ec31bc8e1425d41532fa869c8ca668dd24d9142f4a8a8`) ran the complete
+operator-path proof:
+
+`produce.film_storyboard` -> `produce.vo_pack` -> `produce.film_timeline` -> `produce.demo_film`
+-> `media.verify_recording` -> `decks.render` -> `produce.package`.
+
+The committed bundle is `docs/evidence/demo-film/2026-12-23-package/live-proof.json` (and `raw/`):
+a stored `film.storyboard/1` document threaded into vo_pack/timeline; a passing film verification
+with zero findings; a stored PDF deck; and the package manifest, index, delivery manifest and ZIP
+(11 entries, zero scan findings). The seeded `merqi.demo_package.assemble` procedure and
+`merqi.demo_package.assemble.process` process are published on tenant `nonagentic` (the tenant's
+process catalogue was converged with 150 SOPs and 144 processes). `DFFULL-1.1..3.2` assert the
+bundle offline in `crates/actions/tests/demo_film_package_live_evidence.rs` and
+`scripts/ci/tests/test_demo_film_live_proof.py`.
+
+U9 Dutch TTS companion remains a separate, owner-gated repo task; it is not part of #3483.

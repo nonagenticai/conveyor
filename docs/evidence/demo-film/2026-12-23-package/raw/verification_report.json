@@ -1,0 +1,34 @@
+{
+  "checked_documents": [
+    "film",
+    "captions",
+    "deck",
+    "marks"
+  ],
+  "duration_seconds": 4.026,
+  "expected_duration_seconds": 4.0,
+  "film_document_id": "01a2a345-1e1e-7794-a7bf-0df9b0daeca0",
+  "findings": [],
+  "probe_source": "ffprobe",
+  "scan": {
+    "findings": 0,
+    "scanned_entries": 2
+  },
+  "schema": "conveyor.verify_recording/1",
+  "shape": {
+    "aspect": "16:9",
+    "audio_channels": 2,
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "display_aspect_ratio": "16:9",
+    "duration_seconds": 4.026,
+    "fps": 30.0,
+    "height": 1080,
+    "pix_fmt": "yuv420p",
+    "subtitle_codec": "mov_text",
+    "video_codec": "h264",
+    "video_profile": "High",
+    "width": 1920
+  },
+  "verdict": "pass"
+}
