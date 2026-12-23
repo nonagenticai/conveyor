@@ -15,6 +15,11 @@
 # installer between the fetch and the source-derived build (`scripts/ci/design-pack.sh`), and
 # pushes the result under its lease. A hand push of the live ref stays forbidden (2026-12-06).
 #
+# #3463: PR gates never pass refs/heads/design-pack-data here. They run in pin mode
+# (PACK_DATA_PIN=1 via scripts/ci/install-design-pack-pin.sh): the immutable
+# refs/tags/design-pack-data-at/<main-sha> tag resolved at their base is installed instead, and
+# a branch ref is refused in pin mode. The staging branch is publisher input only.
+#
 # Refusals, each naming the file and changing nothing:
 #   - the ref carries no docs/design/data/manifest.json;
 #   - the ref carries no docs/design/docs half (never a silent data-only mixed pack);
@@ -38,6 +43,14 @@ cd "$root"
 
 [ "$#" -eq 1 ] || { echo "usage: install-design-pack-data.sh <ref-or-sha>" >&2; exit 2; }
 ref="$1"
+
+# #3463: PR gates install only an immutable commit/tag (PACK_DATA_PIN=1). A branch ref is the
+# publisher's staging input (refs/heads/design-pack-data) and must never be a PR-gate input:
+# another session can move it at any time and with it every concurrent PR's snapshot.
+if [ "${PACK_DATA_PIN:-0}" = "1" ] && [ "${ref#refs/heads/}" != "$ref" ]; then
+  echo "install-design-pack-data: $ref is a branch ref; pin mode installs only an immutable design-pack-data-at/<sha> commit" >&2
+  exit 1
+fi
 
 # Fetch the bundle from origin: a branch moves, so the fetch is the read. A raw SHA the server
 # will not serve (an unadvertised object) falls back to this checkout's object store, which is
