@@ -298,8 +298,8 @@ grep -qF 'PUBLISHER INPUT ONLY' docs/design/scripts/publish-data.sh ||
   fail "DPPIN.5: publish-data.sh does not name the staging ref as publisher input only"
 grep -qF 'immutable refs/tags/design-pack-data-at/<main-sha> tag' docs/design/scripts/publish-data.sh ||
   fail "DPPIN.5: publish-data.sh does not name the pin tag contract"
-[ "$(grep -cF 'PACK_DATA_PIN: "1"' "$wf" || true)" = "3" ] ||
-  fail "DPPIN.5: design-precheck, design-data and design-surfaces are not all in pin mode"
+[ "$(grep -cF 'PACK_DATA_PIN: "1"' "$wf" || true)" = "2" ] ||
+  fail "DPPIN.5: design-precheck and design-pack-build are not both in pin mode"
 [ "$(grep -cF 'install-design-pack-pin.sh' "$wf" || true)" -ge 2 ] ||
   fail "DPPIN.5: the policy materialisation and conformance fallback do not call install-design-pack-pin.sh"
 echo "ok: DPPIN.5 operator output names the pin and all PR design-pack jobs run pin mode"
