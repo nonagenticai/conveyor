@@ -309,15 +309,19 @@ async fn existing_media_generate_image_rows_backfill_to_1500() {
     .await
     .expect("insert the published toolkit");
 
+    struct SeedRow<'a> {
+        key: &'a str,
+        timeout_secs: i32,
+        timeout_class: Option<&'a str>,
+        handler_action: &'a str,
+        status: &'a str,
+    }
+
     async fn insert_row(
         tx: &mut sqlx::PgConnection,
         tenant: TenantId,
         toolkit_id: Uuid,
-        key: &str,
-        timeout_secs: i32,
-        timeout_class: Option<&str>,
-        handler_action: &str,
-        status: &str,
+        row: SeedRow<'_>,
     ) {
         sqlx::query(
             "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
@@ -326,104 +330,77 @@ async fn existing_media_generate_image_rows_backfill_to_1500() {
         )
         .bind(tenant.as_uuid())
         .bind(toolkit_id)
-        .bind(key)
-        .bind(timeout_secs)
-        .bind(timeout_class)
-        .bind(handler_action)
-        .bind(status)
+        .bind(row.key)
+        .bind(row.timeout_secs)
+        .bind(row.timeout_class)
+        .bind(row.handler_action)
+        .bind(row.status)
         .execute(&mut *tx)
         .await
         .expect("insert the pre-existing tool row");
     }
 
-    insert_row(
-        &mut tx,
-        tenant,
-        toolkit_id,
-        "generate",
-        300,
-        None,
-        "media.generate_image",
-        "published",
-    )
-    .await;
-    insert_row(
-        &mut tx,
-        tenant,
-        toolkit_id,
-        "generate_1200",
-        1200,
-        None,
-        "media.generate_image",
-        "published",
-    )
-    .await;
-    insert_row(
-        &mut tx,
-        tenant,
-        toolkit_id,
-        "generate_classed",
-        300,
-        Some("standard"),
-        "media.generate_image",
-        "published",
-    )
-    .await;
-    insert_row(
-        &mut tx,
-        tenant,
-        toolkit_id,
-        "generate_1500",
-        1500,
-        None,
-        "media.generate_image",
-        "published",
-    )
-    .await;
-    insert_row(
-        &mut tx,
-        tenant,
-        toolkit_id,
-        "generate_draft",
-        300,
-        None,
-        "media.generate_image",
-        "draft",
-    )
-    .await;
-    insert_row(
-        &mut tx,
-        tenant,
-        toolkit_id,
-        "generate_retired",
-        300,
-        None,
-        "media.generate_image",
-        "retired",
-    )
-    .await;
-    insert_row(
-        &mut tx,
-        tenant,
-        toolkit_id,
-        "other_action",
-        300,
-        None,
-        "produce.speech",
-        "published",
-    )
-    .await;
-    insert_row(
-        &mut tx,
-        tenant,
-        toolkit_id,
-        "other_action_classed",
-        300,
-        Some("standard"),
-        "coding_jobs.get",
-        "published",
-    )
-    .await;
+    let seed_rows = [
+        SeedRow {
+            key: "generate",
+            timeout_secs: 300,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "published",
+        },
+        SeedRow {
+            key: "generate_1200",
+            timeout_secs: 1200,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "published",
+        },
+        SeedRow {
+            key: "generate_classed",
+            timeout_secs: 300,
+            timeout_class: Some("standard"),
+            handler_action: "media.generate_image",
+            status: "published",
+        },
+        SeedRow {
+            key: "generate_1500",
+            timeout_secs: 1500,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "published",
+        },
+        SeedRow {
+            key: "generate_draft",
+            timeout_secs: 300,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "draft",
+        },
+        SeedRow {
+            key: "generate_retired",
+            timeout_secs: 300,
+            timeout_class: None,
+            handler_action: "media.generate_image",
+            status: "retired",
+        },
+        SeedRow {
+            key: "other_action",
+            timeout_secs: 300,
+            timeout_class: None,
+            handler_action: "produce.speech",
+            status: "published",
+        },
+        SeedRow {
+            key: "other_action_classed",
+            timeout_secs: 300,
+            timeout_class: Some("standard"),
+            handler_action: "coding_jobs.get",
+            status: "published",
+        },
+    ];
+    for row in seed_rows {
+        insert_row(&mut tx, tenant, toolkit_id, row).await;
+    }
     sqlx::raw_sql(MIGRATION)
         .execute(&mut *tx)
         .await
