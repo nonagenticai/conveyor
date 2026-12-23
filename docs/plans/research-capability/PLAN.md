@@ -570,6 +570,67 @@ were already added in R2 (`Scope::ResearchRead | ResearchWrite`), so no scope wo
 
 ---
 
+## R12 — Orchestration, consumer activation and evidence-review compat
+
+**Status (2026-12-23): implemented on `lane/research-capability` (R12-A and R12-B committed
+locally, R12-C in the worktree); static gates green; compile-time validation deferred (see
+`NEXT-SESSION.md`).** Owner decisions at pickup: ship all three parts in one slice; the four
+remaining `partial` evidence-review families close on the kernel side with two new append-only
+tables and two projection/gate actions; consumer activation is one idempotent tenant command.
+
+- **R12-A orchestration.** `seed/catalogue.json` gains eight research phase card types
+  (`research_protocol`, `research_corpus_curation`, `research_screening`, `research_extraction`,
+  `research_appraisal`, `research_synthesis`, `research_analysis_run`, `research_publication`)
+  added to the `research` project type's `card_types` and lane-flow matrix (card types 87 → 95);
+  eight type files `seed/processes/types/research_*.yaml` carry four-stage processes and SOPs
+  stating the kernel gate/evidence rules (process catalogue 292 → 324 processes, 73 → 81 type
+  files); `seed/processes/maps.yaml` gains the `research` process map with the project type's
+  nine phases in order (`protocol → corpus → screening → extraction → appraisal → synthesis →
+  analysis → publication → close`; maps 3 → 4); `seed/organisation.json` research jobs gain
+  `research.*` grants; test `crates/store/tests/research_orchestration.rs` (`@verify=R12.1`).
+- **R12-B consumer activation.** `crates/store/src/seed_organisation.rs` gains the four research
+  consumer specs (`business`, `ahtapol`, `cs`, `legal`) and `seed_research_activation(pool,
+  tenant_slug, consumer)` — installs the research organisation template and the consumer
+  profile, creates the starter research project pinned to the active profile version, its
+  anchored starter protocol version 1 and the project's RACI `A` naming the vacant
+  `research_lead` seat, idempotently (a second run creates nothing); CLI
+  `migrate --research-activation --tenant <slug> --research-consumer <business|ahtapol|cs|legal>`
+  in `apps/server/src/main.rs`; test `crates/store/tests/research_activation.rs`
+  (`@verify=R12.2`).
+- **R12-C evidence-review compat gaps.** Migration `0249_research_compat_gaps.sql` adds the
+  append-only, forced-RLS, tenant-scoped `research_evidence_snapshot` and `research_dedupe_run`
+  (tables 341 → 343; ledger 249 "research compat gaps"; runtime grants revoke UPDATE/DELETE);
+  store helpers in `crates/store/src/research_compat.rs` (`screen_stages_tx`,
+  `evidence_snapshot_manifest_tx`/`evidence_snapshot_create_tx`/`evidence_snapshot_get_tx`/
+  `evidence_snapshot_list_tx`, `dedupe_run_create_tx`/`dedupe_run_list_tx`); seven actions in
+  `crates/actions/src/research.rs` (registry 1271 → 1278): `research.screen_stages`,
+  `research.evidence_snapshot`, `research.evidence_snapshot_get`,
+  `research.evidence_snapshot_list`, `research.dedupe_run`, `research.dedupe_runs`,
+  `research.object_revise`; walk-game `screens.json` / `research_catalog.rs` name all 84
+  research actions (77 → 84), `apps/walk` destinations and `apps/web` research screens gain the
+  new controls, census re-frozen (actions 1278); `SCIENTIFIC-COMPAT.md` rows `stages`,
+  `research-objects`, `evidence-snapshots` and `deduplication-runs` move to `covered`; store and
+  action tests `@verify=R12.3`.
+
+**Acceptance.**
+- `@verify=R12.1` the `research` project type declares one card type per phase, each card type
+  ships a valid four-process type file whose agent actions are registered, the manifest carries
+  all four processes, and the `research` process map repeats the project type's nine phases in
+  order — `crates/store/tests/research_orchestration.rs`.
+- `@verify=R12.2` activating a consumer (`business | ahtapol | cs | legal`) in a tenant installs
+  the research organisation template and the consumer's profile, creates the starter research
+  project pinned to the active profile version, its anchored starter protocol version 1 and the
+  RACI `A` naming the vacant `research_lead` seat — idempotently; an unknown consumer key is
+  refused and names no tenant rows — `crates/store/tests/research_activation.rs`.
+- `@verify=R12.3` the evidence-review compat actions close the remaining four partial families:
+  `research.screen_stages` returns per-stage counts and completion, `research.evidence_snapshot`
+  pins the accepted evidence spine by content hash and reads back, `research.dedupe_run` records
+  an append-only pass over a protocol version, and `research.object_revise` supersedes an
+  accepted observation or claim only through its human-only gate —
+  `crates/store/tests/research_compat.rs` + `crates/actions/tests/research_compat.rs`.
+
+---
+
 ## Open questions (defaults recorded at capture)
 
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the

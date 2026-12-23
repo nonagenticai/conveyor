@@ -2,7 +2,7 @@
 
 Owner direction (2026-12-22): the `apps/scientific` evidence-review family is **kept and
 enhanced**, never retired. The research capability (`crates/store/src/research_*.rs`,
-`crates/actions/src/research.rs`, migrations 0239–0248) is the tenant-scoped kernel for new
+`crates/actions/src/research.rs`, migrations 0239–0249) is the tenant-scoped kernel for new
 work; `apps/scientific` stays the scientific compute + evidence-review HTTP surface and must
 remain compatible with it.
 
@@ -23,6 +23,13 @@ the review lifecycle (`draft → configured → active → paused → closed →
 jobs; a kernel review is a research project + pinned profile. The two apps stay on their own
 Postgres databases; no HTTP client couples them.
 
+R12 (2026-12-23) closed the remaining four `partial` rows: `stages` (`research.screen_stages`,
+a projection over the screening assignments/decisions), `research-objects`
+(`research.object_revise`, routing to the existing observation/claim supersession gates),
+`evidence-snapshots` (`research.evidence_snapshot|evidence_snapshot_get|evidence_snapshot_list`,
+0249) and `deduplication-runs` (`research.dedupe_run|dedupe_runs`, 0249). Every evidence-review
+route family is now `covered` or `app-only by design`.
+
 ## Evidence-review route families
 
 | Family | apps/scientific surface | Research primitive | Status | Gap / note |
@@ -38,21 +45,21 @@ Postgres databases; no HTTP client couples them.
 | `archive` | archive a review | — | app-only by design | Review lifecycle control; owned by the app. |
 | `flow` | computed PRISMA flow, rebuild, audit | `research.flow` | covered | Flow is computed from decisions, never cached truth. |
 | `exports` | create/list/verify/get sealed exports | `research.output_export`, `research.export_verify` | covered | R9-B: sealed export bundle over a published `research_output` — `research_export` pins the JSON document, the canonical bundle manifest and its content hash; `export_verify` reports `verified` / `drifted` / `output_missing`. |
-| `deduplication-runs` | dedupe run records | `research.dedupe_cluster` | partial | Kernel proposes clusters append-only; no separate run resource. |
+| `deduplication-runs` | dedupe run records | `research.dedupe_cluster`, `research.dedupe_run`, `research.dedupe_runs` | covered | R12: `research.dedupe_run` records one append-only pass over a protocol version — the configuration, its content hash and the candidate/cluster counts the clusters hold — and `research.dedupe_runs` lists them newest first; clusters stay proposals resolved through `research.dedupe_resolve`. |
 | `duplicate-clusters` | list clusters, resolve survivorship, resolution chain | `research.dedupe_cluster`, `research.dedupe_resolve`, `research.dedupe_list` | covered | Resolutions are append-only and supersede prior ones. |
 | `assignments` | create screening assignments | `research.screen_assign` | covered | Seat-held reviewers; blinded reads. |
 | `screening` | screening queue and stage list | `research.screen_queue`, `research.screen_assign`, `research.screen_decisions` | covered | R9-B: `research.screen_queue` projects the protocol version's assignments with per-stage pending/decided counts; another seat's decision content is blinded unless the screening is complete, the viewer holds the seat, the viewer recorded it, or the conflict is unblinded/adjudicated. |
-| `stages` | list a review's screening stages (`review_stages`: stage key, reviewers required) | `research.screen_policy_get`, `research.screen_queue` | partial | Kernel screening stages are the protocol's screening policy plus the queue's per-stage pending/decided counts; no standalone stage resource. |
+| `stages` | list a review's screening stages (`review_stages`: stage key, reviewers required) | `research.screen_policy_get`, `research.screen_queue`, `research.screen_stages` | covered | R12: `research.screen_stages` returns the protocol version's stages in declared order with reviewers required and per-stage total/decided/pending counts, plus whether screening is complete. |
 | `decisions` | record and list blinded screening decisions | `research.screen_decide`, `research.screen_decisions` | covered | Machine exclusion only under an active policy. |
 | `conflicts` | list conflicts, unblind, adjudicate | `research.screen_conflicts`, `research.screen_unblind`, `research.screen_adjudicate` | covered | Consensus reconciles; adjudication by an unblinded non-reviewer seat. |
 | `imports` | record imports | `research.import_create` | covered | R9-B: one transactional import batch over `research_source` — valid records become `research_source` rows, invalid records sit in `research_import_record` with a closed-set quarantine reason. |
 | `records` | imported record list/get | `research.import_get` | covered | R9-B: every submitted record is a `research_import_record` (imported with its `research_source_id`, or quarantined with its raw payload and hash). |
 | `quarantine` | rejected import records | `research.quarantine_list` | covered | R9-B: quarantine is a record status (`research_import_record.status = 'quarantined'`, reasons `missing_title | missing_identifier | invalid_identifier | duplicate_in_batch | denied_identifier | invalid_record`); the research action denylist refuses a denied identifier in an input first. |
 | `corpus-versions` | create/list corpus versions and members | `research.corpus_create`, `research.corpus_add`, `research.corpus_seal`, `research.corpus_get` | covered | Sealed versions have hash-pinned members and refuse writes. |
-| `research-objects` | create/list/revise research objects | `research.evidence_capture`, `research.evidence_get`, `research.evidence_list`, `research.observation_propose`, `research.observation_supersede` | partial | Evidence rows are append-only; revision is a new observation/claim rather than an object revision chain. |
+| `research-objects` | create/list/revise research objects | `research.evidence_capture`, `research.evidence_get`, `research.evidence_list`, `research.observation_propose`, `research.observation_supersede`, `research.object_revise` | covered | R12: `research.object_revise` supersedes an accepted observation or claim with an accepted successor through the existing human-only supersession gate (`research.observation.supersede` / `research.claim.supersede`) and writes nothing until the gate is decided; evidence rows stay append-only. |
 | `acceptances` | decide/list acceptance of evidence objects | `research.claim_accept`, `research.observation_accept`, `research.claim_reject`, `research.observation_reject` | covered | Human-only approval gates (`research.claim.accept`, `research.observation.accept`). |
 | `assertions` | record an assertion | `research.claim_propose` (evidence or `expert_assertion` with `basis_text`) | covered | Acceptance is the human-only claim gate. |
-| `evidence-snapshots` | create/list/get evidence snapshots | `research.manifest_build`, `research.snapshot_verify`, `research.output_prepare` | partial | Kernel snapshots are output/manifest pinned by content hash; no standalone per-review snapshot action. |
+| `evidence-snapshots` | create/list/get evidence snapshots | `research.evidence_snapshot`, `research.evidence_snapshot_get`, `research.evidence_snapshot_list`, `research.manifest_build`, `research.snapshot_verify`, `research.output_prepare` | covered | R12: `research.evidence_snapshot` pins a protocol version's accepted evidence spine (accepted observations, accepted claims and the evidence rows they rest on) in a canonical manifest with its content hash (0249, append-only, forced RLS); `evidence_snapshot_get` and `evidence_snapshot_list` read the pinned snapshots back. |
 | `review-jobs` | job status and cancel | — | app-only by design | `apps/scientific` owns review jobs (owner decision 2026-12-22); kernel orchestration is cards + runs. |
 | `stats` | meta-analysis, confidence interval, trend | `research.analysis_run` (engine `stats`, `conveyor_scientific::stats`) | covered | Deterministic result body is a hash-pinned document. |
 | `formal` | formal translation, verification, proofs | `research.analysis_run` (engines `formal`, `lean4`) | covered | Unconfigured backend is `503 analysis_executor_unavailable`. |

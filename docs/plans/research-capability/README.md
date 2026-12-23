@@ -181,13 +181,23 @@ installable into any tenant):
 - **Positions and RACI.** The research governance board is a `governance_body` with a standing
   `meeting_type`; RACI assigns exactly one `A` per protocol/project. (R11 seeds the board, its
   forum type and the `A` over the research governance department, and `research.protocol_lock`
-  accepts only the project's seated accountable holder.) The `legal_governance_owner` is
+  accepts only the project's seated accountable holder; R12 ships the eight phase card types
+  and their four-stage process type files, the `research` process map and `research.*` grants
+  on the research jobs, and `migrate --research-activation` (`--tenant <slug>`,
+  `--research-consumer <business|ahtapol|cs|legal>`) installs the research organisation template
+  plus the consumer profile, a starter research project pinned to the active profile version,
+  its anchored starter protocol version 1 and the project's RACI `A` naming the vacant
+  `research_lead` seat.) The `legal_governance_owner` is
   a `position` whose `position_authority` holds `research.interpretation_accept` (and the ADR
   acceptance) — **vacant by default**, which enforces the vacancy default mechanically
   (`409 position_vacant`).
 - **Project type `research`**: phases `protocol → corpus → screening → extraction → appraisal →
   synthesis → analysis → publication → close`; gates: protocol lock, screening completion,
-  extraction acceptance, appraisal judgement, publication.
+  extraction acceptance, appraisal judgement, publication. R12 ships one card type per phase
+  (`research_protocol` … `research_publication`, card types 87 → 95), the eight
+  `seed/processes/types/research_*.yaml` four-stage process files (process catalogue 292 → 324)
+  and the `research` process map repeating the nine phases in order (`seed/processes/maps.yaml`,
+  maps 3 → 4).
 
 ### 4.3 New primitives (tables + actions)
 
@@ -324,11 +334,23 @@ the manifest is a projection over them.
 - **Blog** — **not** part of the research capability (owner decision 2026-12-22): blogs, videos
   and other artefacts are *outputs* of research; the blog evidence ledger (0167) stays the blog's
   own ledger and no unification with the research ledger is done.
+- **Activation.** Each consumer is activated per tenant by one idempotent command,
+  `migrate --research-activation` (`--tenant <slug>`,
+  `--research-consumer <business|ahtapol|cs|legal>`) (R12-B): it installs the research
+  organisation template and the consumer's profile, creates
+  the starter research project pinned to the active profile version, its anchored starter
+  protocol version 1 and the project's RACI `A` naming the vacant `research_lead` seat; a
+  second run creates nothing.
 - **AHTAPol** — profile `ahtapol-hta` over the kernel: PICOTS, PRISMA, RoB, GRADE, AGREE,
   economic-model requirements, Polish report templates, terminology bindings, bilingual review,
   sign-off gates. The `apps/scientific` evidence-review contract is **kept and enhanced** (owner
   decision 2026-12-22, never retired) and mapped onto the research primitives in
-  `SCIENTIFIC-COMPAT.md`; the gap list there is the follow-on extension work.
+  `SCIENTIFIC-COMPAT.md`; R12 closed the remaining four `partial` families (`stages`,
+  `research-objects`, `evidence-snapshots`, `deduplication-runs`) as `covered` (migration 0249,
+  seven actions: `research.screen_stages`, `research.evidence_snapshot`,
+  `research.evidence_snapshot_get`, `research.evidence_snapshot_list`, `research.dedupe_run`,
+  `research.dedupe_runs`, `research.object_revise`), so every route family is now `covered` or
+  `app-only by design`.
 - **Legal** — legal research profile with the interpretation ceiling and the legal-governance seat;
   guideline registry and terminology broker re-homed as gated primitives/packs.
 - **CS** — literature and experiment tracking (analysis runs, formal verification via lean4, repos
@@ -347,6 +369,6 @@ the manifest is a projection over them.
 
 ## 5. Delivery plan
 
-`PLAN.md` orders the work into slices R1–R10. Each slice is a commit group on
+`PLAN.md` orders the work into slices R1–R12. Each slice is a commit group on
 `lane/research-capability`; PRs are opened only for major work items (one PR per work item), per
 the long-lift lane rule.

@@ -35,7 +35,7 @@ needs a catalogue entry (table + every column: definition, glossary term, owner,
 retention class) and a `CONTEXT_RULES` match; `--write` regenerates the catalogue JSON, the
 Markdown section, the ERD and `docs/design/architecture.js` once the authored fields are set.
 
-## Where things stand (2026-12-22, after R11)
+## Where things stand (2026-12-23, after R12)
 
 - **R7–R10 audit (owner decision 2026-12-22: audit before R11):** three read-only static audits
   of R7/R8, R9 and R10; the confirmed defects were fixed in the same commit set —
@@ -70,6 +70,39 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
   `research_accountable_required`). No migration. Tests
   `crates/store/tests/research_governance.rs` (`@verify=R11.1`, `R11.2`) and
   `crates/actions/tests/research_governance.rs` (`@verify=R11.3`).
+- **R12 orchestration, consumer activation and evidence-review compat implemented (2026-12-23;
+  R12-A and R12-B committed locally, R12-C in the worktree; static gates green; compile-time
+  validation deferred):**
+  - **R12-A orchestration** — `seed/catalogue.json` gains eight research phase card types
+    (`research_protocol`, `research_corpus_curation`, `research_screening`,
+    `research_extraction`, `research_appraisal`, `research_synthesis`, `research_analysis_run`,
+    `research_publication`) on the `research` project type's `card_types` and lane-flow matrix
+    (card types 87 → 95); eight type files `seed/processes/types/research_*.yaml` with
+    four-stage processes and SOPs (process catalogue 292 → 324 processes, 73 → 81 type files);
+    `seed/processes/maps.yaml` gains the `research` process map (nine phases in order; maps
+    3 → 4); `seed/organisation.json` research jobs gain `research.*` grants; test
+    `crates/store/tests/research_orchestration.rs` (`@verify=R12.1`).
+  - **R12-B consumer activation** — `crates/store/src/seed_organisation.rs` gains the four
+    research consumer specs (`business`, `ahtapol`, `cs`, `legal`) and
+    `seed_research_activation(pool, tenant_slug, consumer)` (research organisation template +
+    consumer profile + starter research project pinned to the active profile version + anchored
+    starter protocol version 1 + project RACI `A` naming the vacant `research_lead` seat;
+    idempotent); CLI `migrate --research-activation --tenant <slug> --research-consumer
+    <business|ahtapol|cs|legal>` in `apps/server/src/main.rs`; test
+    `crates/store/tests/research_activation.rs` (`@verify=R12.2`).
+  - **R12-C evidence-review compat gaps** — migration `0249_research_compat_gaps.sql` adds the
+    append-only, forced-RLS `research_evidence_snapshot` and `research_dedupe_run` (tables
+    341 → 343; ledger 249 "research compat gaps"; runtime grants revoke UPDATE/DELETE); store
+    helpers in `crates/store/src/research_compat.rs`; seven actions in
+    `crates/actions/src/research.rs` (registry 1271 → 1278): `research.screen_stages`,
+    `research.evidence_snapshot`, `research.evidence_snapshot_get`,
+    `research.evidence_snapshot_list`, `research.dedupe_run`, `research.dedupe_runs`,
+    `research.object_revise`; walk-game `screens.json` / `research_catalog.rs` name all 84
+    research actions (77 → 84), `apps/walk` destinations and `apps/web` research screens gain
+    the new controls, census re-frozen (`docs/evidence/walk-census.json`, actions 1278);
+    `SCIENTIFIC-COMPAT.md` rows `stages`, `research-objects`, `evidence-snapshots`,
+    `deduplication-runs` move to `covered`; tests `@verify=R12.3` in
+    `crates/store/tests/research_compat.rs` + `crates/actions/tests/research_compat.rs`.
 
 - R0 (design + plan) committed on the lane, baseline `origin/main@e14904175c`.
 - **R1–R8** implemented and committed locally (see git log and the sections below; unchanged from
@@ -166,12 +199,12 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
   Note: the shared `target/claude` directory can hand back stale proc-macro/crate artifacts
   from another worktree; `touch` the source when a macro error looks impossible.
 - **Not yet validated (deferred to the deep-validation step, needs a database and a browser):**
-  - `served-spec.lock.json` is **stale** — 71 new research/strategy actions since R1 (63 through
-    R8 + 2 in R9-A + 6 in R9-B) change the served OpenAPI (regenerate with the server's `--print-openapi
-    --write-lock` flags before any PR). Then add the `walk-action-map.json` grants for the six
-    research scenarios and run `python3 -I scripts/ci/walk-grounding-check.py --actions --served
-    served-spec.lock.json` (it cannot pass while the lock carries only the 8 pre-existing
-    `research.*` actions).
+  - `served-spec.lock.json` is **stale** — 78 new research/strategy actions since R1 (63 through
+    R8 + 2 in R9-A + 6 in R9-B + 7 in R12-C) change the served OpenAPI (regenerate with the
+    server's `--print-openapi --write-lock` flags before any PR). Then add the
+    `walk-action-map.json` grants for the six research scenarios and run `python3 -I
+    scripts/ci/walk-grounding-check.py --actions --served served-spec.lock.json` (it cannot
+    pass while the lock carries only the 8 pre-existing `research.*` actions).
   - Compile/run: `apps/web` (the new `screens/research.rs` and `status.rs` tests), `crates/walk-game`
     (`research_catalog.rs`, the `building.rs` room-count test), the walk client `tsc --noEmit`
     (`apps/walk`, no `node_modules` installed), and the Playwright specs
@@ -179,9 +212,11 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
   - Run `cargo test -p conveyor-store --test integration research_profile`,
     `research_protocol`, `research_evidence`, `research_screening`, `research_analysis`,
     `research_output`, `research_legal`, `research_tools`, `research_consumers`,
-    `research_profiles`, the organisation tests (`crates/store/tests/organisation.rs`,
-    `s07_seed.rs`, `seed_organisation_limits.rs`), `crates/actions` registry/parity tests and
-    `strategy_capability`, then `bash scripts/ci/gate-affected.sh`.
+    `research_profiles`, `research_governance`, `research_orchestration`,
+    `research_activation`, `research_compat`, the organisation tests
+    (`crates/store/tests/organisation.rs`, `s07_seed.rs`, `seed_organisation_limits.rs`,
+    `process_seed.rs`), `crates/actions` registry/parity tests and `strategy_capability`,
+    `process_catalogue`, `research_compat`, then `bash scripts/ci/gate-affected.sh`.
   - None of the R1–R9 Rust has been compiled. First places to look for type errors: the R9-A
     files (`strategy_research.rs`, the strategy.rs additions, `seed_organisation.rs`'s profile
     section, `research_profiles.rs`, `research_consumers.rs`), then `research_output.rs` (store +
@@ -196,18 +231,21 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     CHECKs in profile activate / protocol lock / corpus seal / observation reject+accept / claim
     reject+accept; observation and claim content hashes now hash the trimmed values stored;
     `proposed_by_kind` and `research_source` field validation added before the INSERT.
-- **Deliberately not in R1–R9-A:** RACI `A` over the research-governance department, the
-  `governance_body` + standing `meeting_type` (design §4.2); retiring `apps/scientific`
-  evidence-review (owner: never); blog ledger unification (owner: out of scope); the R8 toolkit's
-  live probe/live-call receipt (stays with the publication step).
+- **Deliberately not in R1–R12:** retiring `apps/scientific` evidence-review (owner: never);
+  blog ledger unification (owner: out of scope); the R8 toolkit's live probe/live-call receipt
+  (stays with the publication step); the canonical regulatory model and a seated
+  legal-governance seat holder (ADR + owner gate; the seat stays vacant). The RACI `A` over the
+  research-governance department and the `governance_body` + standing `meeting_type` landed in
+  R11.
 
 ## First steps
 
-**R0–R10 are all implemented on the lane** (local commits, static gates green). No slice is
-outstanding. The next step is the **deep-validation step**, only when the owner asks for it:
+**R0–R12 are all implemented on the lane** (R12 is the latest slice; local commits, static
+gates green). No slice is outstanding. The next step is the **deep-validation step**, only when
+the owner asks for it:
 
-1. Read `README.md`, `PLAN.md` and `SCIENTIFIC-COMPAT.md`; `git status` in the worktree (expect a
-   clean tree at the R10 commit).
+1. Read `README.md`, `PLAN.md` and `SCIENTIFIC-COMPAT.md`; `git status` in the worktree (expect
+   the R12 state: R12-A/B committed, R12-C either committed at handoff or staged in the tree).
 2. Compile and run the deferred tests (list above), regenerate `served-spec.lock.json`, add the
    research grants to `docs/evidence/walk-action-map.json`, run `walk-grounding-check.py --actions`
    and `bash scripts/ci/gate-affected.sh`.
