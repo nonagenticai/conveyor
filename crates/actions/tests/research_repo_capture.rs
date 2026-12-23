@@ -328,3 +328,176 @@ async fn repo_capture_materialises_docs_evidence_and_refuses_outside_paths() {
     assert_eq!(status, 200, "an unknown branch is a typed absence: {body}");
     assert_eq!(output(&body)["status"], "unavailable", "{body}");
 }
+
+/// Create a research profile, activate its version and pin the project to it.
+async fn pin_profile(fixture: &Fixture, project: Uuid, key: &str, definition: Value) {
+    let (status, body) = fixture
+        .invoke(
+            "research.profile_create",
+            json!({"key": key, "name": format!("R17 profile {key}")}),
+        )
+        .await;
+    assert_eq!(status, 201, "profile_create {key}: {body}");
+    let profile_id = output(&body)["id"].as_str().expect("profile id").to_owned();
+    let (status, body) = fixture
+        .invoke(
+            "research.profile_version",
+            json!({"profile_id": profile_id, "definition": definition}),
+        )
+        .await;
+    assert_eq!(status, 201, "profile_version {key}: {body}");
+    let version_id = output(&body)["id"].as_str().expect("version id").to_owned();
+    let (status, body) = fixture
+        .invoke(
+            "research.profile_activate",
+            json!({"version_id": version_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "profile_activate {key}: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.profile_pin",
+            json!({"project_id": project, "version_id": version_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "profile_pin {key}: {body}");
+}
+
+/// @verify=R17.2 a repository capture is typed `repo`, held to the pinned profile's
+/// `source_kinds` vocabulary, inherits the profile's rights defaults and refuses a `store: false`
+/// snapshot before any row is written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn repo_capture_honours_the_pinned_profile_kind_and_rights() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new("research-repo-capture-profile").await;
+    let project = fixture.seed_project("repo-capture-profile").await;
+    let version = fixture
+        .seed_protocol_version(project, "repo-capture-profile")
+        .await;
+
+    // The legacy un-pinned default path stays (no profile: kind `repo` is in the global union).
+    // A profile that allows `repo` and forbids export frames the captured source and evidence.
+    pin_profile(
+        &fixture,
+        project,
+        "r17-repo-allowed",
+        json!({
+            "field": "custom",
+            "source_kinds": ["repo"],
+            "rights": {
+                "default_display": "internal",
+                "store": true,
+                "process": true,
+                "export": false,
+                "redistribute": false
+            }
+        }),
+    )
+    .await;
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project,
+                "protocol_version_id": version,
+                "repo": "o/r",
+                "paths": ["docs/blog/sources.toml"]
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "pinned repo-allowed capture: {body}");
+    let entries = output(&body)["entries"].as_array().expect("entries");
+    let source_id = entries[0]["source_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("source id");
+    let kind: String =
+        sqlx::query_scalar("SELECT kind FROM research_source WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.seeded.tenant_id)
+            .bind(source_id)
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the captured source kind");
+    assert_eq!(kind, "repo", "repo captures are typed `repo`");
+    let evidence_id = entries[0]["evidence_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("evidence id");
+    let (status, body) = fixture
+        .invoke("research.evidence_get", json!({"evidence_id": evidence_id}))
+        .await;
+    assert_eq!(status, 200, "evidence_get: {body}");
+    assert_eq!(
+        output(&body)["rights"]["export"],
+        json!(false),
+        "the pinned profile's rights default frames the capture: {body}"
+    );
+
+    // A profile that does not declare `repo` refuses the capture.
+    let project_no_repo = fixture.seed_project("repo-capture-no-repo").await;
+    let version_no_repo = fixture
+        .seed_protocol_version(project_no_repo, "repo-capture-no-repo")
+        .await;
+    pin_profile(
+        &fixture,
+        project_no_repo,
+        "r17-repo-forbidden",
+        json!({"field": "custom", "source_kinds": ["paper"]}),
+    )
+    .await;
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project_no_repo,
+                "protocol_version_id": version_no_repo,
+                "repo": "o/r",
+                "paths": ["docs/blog/sources.toml"]
+            }),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "a profile without the repo source kind refuses the capture: {body}"
+    );
+    assert_eq!(body["type"], json!("invalid_value"), "{body}");
+
+    // A profile whose rights deny storage refuses the capture with 409 rights_denied.
+    let project_no_store = fixture.seed_project("repo-capture-no-store").await;
+    let version_no_store = fixture
+        .seed_protocol_version(project_no_store, "repo-capture-no-store")
+        .await;
+    pin_profile(
+        &fixture,
+        project_no_store,
+        "r17-repo-no-store",
+        json!({
+            "field": "custom",
+            "source_kinds": ["repo"],
+            "rights": {
+                "default_display": "internal",
+                "store": false,
+                "process": false,
+                "export": false,
+                "redistribute": false
+            }
+        }),
+    )
+    .await;
+    let (status, body) = fixture
+        .invoke(
+            "research.repo_capture",
+            json!({
+                "project_id": project_no_store,
+                "protocol_version_id": version_no_store,
+                "repo": "o/r",
+                "paths": ["docs/blog/sources.toml"]
+            }),
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "a store: false profile refuses the capture: {body}"
+    );
+    assert_eq!(body["type"], json!("rights_denied"), "{body}");
+}

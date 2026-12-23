@@ -839,7 +839,7 @@ async fn custom_profile_scopes_claim_mapping_screening_and_packs() {
             "profile_id": profile_id,
             "definition": {
                 "field": "custom",
-                "claim_kinds": ["finding", "interpretation"],
+                "claim_kinds": ["finding", "interpretation", "mapping"],
                 "interpretation_states": ["machine_proposed"],
                 "question": {"ask": {"type": "string", "required": true}},
                 "eligibility": {
@@ -1137,10 +1137,11 @@ async fn business_profile_refuses_a_pack_it_does_not_enable() {
         .await;
     assert_eq!(
         status, 422,
-        "the business profile does not enable evidence-synthesis: {body}"
+        "the business profile does not enable meta_analysis (R17-A dropped it from enabled_methods; \
+         only evidence-synthesis provides it and business does not enable that pack): {body}"
     );
     assert_eq!(body["type"], json!("invalid_value"), "{body}");
-    assert!(body.to_string().contains("evidence-synthesis"), "{body}");
+    assert!(body.to_string().contains("meta_analysis"), "{body}");
     let (status, body) = fixture
         .invoke(
             "research.analysis_spec",

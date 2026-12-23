@@ -251,6 +251,10 @@ pub struct ManifestContext {
     pub prompts: Vec<Value>,
     /// `[{kind, id, supersedes_id, superseded_by}]` for claim/observation inputs.
     pub supersessions: Vec<Value>,
+    /// `[{mapping_id, claim_id, from_vocabulary, from_code, to_vocabulary, to_code, relation,
+    /// method, confidence, content_hash}]` — the project's accepted terminology mappings,
+    /// ordered by mapping id (`R17-C`).
+    pub terminology: Vec<Value>,
 }
 
 /// One verification failure of a snapshot.
@@ -383,6 +387,7 @@ pub fn build_manifest_with_context(
         "sources": context.sources,
         "prompts": context.prompts,
         "supersessions": context.supersessions,
+        "terminology": context.terminology,
         "executor": parts.executor_kind,
         "engine": {
             "name": parts.engine,
@@ -1077,12 +1082,19 @@ pub async fn manifest_context_tx(
         };
         key(left).cmp(&key(right))
     });
+    let terminology = crate::research_terminology_mapping::accepted_mapping_manifest_tx(
+        &mut *conn,
+        tenant,
+        spec.project_id,
+    )
+    .await?;
     Ok(ManifestContext {
         protocol,
         profile,
         sources,
         prompts,
         supersessions,
+        terminology,
     })
 }
 
@@ -1334,6 +1346,28 @@ pub async fn snapshot_verify_tx(
                 actual: current,
             });
         }
+    }
+
+    // 7. The project's accepted terminology mappings the manifest pins (R17-C).
+    let current_terminology = Value::Array(
+        crate::research_terminology_mapping::accepted_mapping_manifest_tx(
+            &mut *conn,
+            tenant,
+            spec.project_id,
+        )
+        .await?,
+    );
+    let recorded_terminology = run
+        .manifest
+        .get("terminology")
+        .cloned()
+        .unwrap_or_else(|| Value::Array(Vec::new()));
+    if recorded_terminology != current_terminology {
+        issues.push(SnapshotIssue {
+            item: "terminology".to_owned(),
+            expected: content_hash(&recorded_terminology),
+            actual: content_hash(&current_terminology),
+        });
     }
 
     Ok(SnapshotCheck {

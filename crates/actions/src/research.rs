@@ -1759,6 +1759,15 @@ async fn research_protocol_version(
         {
             return Err(invalid("definition.eligibility", "invalid_value", detail));
         }
+        // R17-B: a protocol version that declares its `outcome` object is held to the pinned
+        // profile's declared `outcome` schema.
+        if let Some(outcome) = input.definition.get("outcome")
+            && !outcome.is_null()
+            && let Err(detail) =
+                store::research_profile::validate_outcome_fields(&definition, outcome)
+        {
+            return Err(invalid("definition.outcome", "invalid_value", detail));
+        }
     }
     let row = store::research_protocol::protocol_version_create_tx(
         &mut *tx,
@@ -2057,6 +2066,27 @@ async fn research_corpus_add(
 ) -> Result<HandlerOutput<CorpusMemberOut>, ActionError> {
     let action = "research.corpus_add";
     let meta = json_object_or_empty(input.meta, "meta")?;
+    // R17-B: a linked source's kind must belong to the pinned profile's closed `source_kinds`
+    // vocabulary when the corpus is anchored to a project pinned to a profile.
+    if let Some(research_source_id) = input.research_source_id {
+        let corpus = store::research_corpus::corpus_get_tx(&mut *tx, ctx.tenant, input.corpus_id)
+            .await
+            .map_err(|error| corpus_error(error, action))?;
+        if let Some(project_id) = corpus.project_id
+            && let Some(definition) =
+                pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action).await?
+        {
+            let source =
+                store::research_source::source_get_tx(&mut *tx, ctx.tenant, research_source_id)
+                    .await
+                    .map_err(|error| source_error(error, action))?;
+            if let Err(detail) =
+                store::research_profile::check_source_kind(&definition, &source.kind)
+            {
+                return Err(invalid("research_source_id", "invalid_value", detail));
+            }
+        }
+    }
     let (_, member) = store::research_corpus::corpus_add_member_tx(
         &mut *tx,
         ctx.tenant,
@@ -3569,6 +3599,18 @@ async fn research_evidence_capture(
         }
         None => None,
     };
+    // R17-B: a linked research source's kind must belong to the pinned profile's closed
+    // `source_kinds` vocabulary when the project's profile declares one.
+    if let (Some(definition), Some(source_id)) =
+        (pinned_definition.as_ref(), input.research_source_id)
+    {
+        let linked = store::research_source::source_get_tx(&mut *tx, ctx.tenant, source_id)
+            .await
+            .map_err(|error| source_error(error, action))?;
+        if let Err(detail) = store::research_profile::check_source_kind(definition, &linked.kind) {
+            return Err(invalid("research_source_id", "invalid_value", detail));
+        }
+    }
     let allowed_languages = pinned_language_list(pinned_definition.as_ref());
     let mut meta = json_object_or_empty(input.meta, "meta")?;
     validate_bilingual_fields(
@@ -6112,32 +6154,52 @@ async fn enforce_analysis_pack_tx(
     if installed.is_empty() {
         return Ok(());
     }
-    let Some(pack) = store::research_pack::pack_for_method(method) else {
+    let providers = store::research_pack::packs_for_method(method);
+    if providers.is_empty() {
         return Ok(());
-    };
-    if let Some(definition) = definition
-        && let Some(enabled) = definition.get("enabled_packs")
-        && !enabled.is_null()
-    {
-        let names = store::research_pack::enabled_pack_keys(definition);
-        if !names.iter().any(|name| name.as_str() == pack) {
-            return Err(invalid(
-                "method",
-                "invalid_value",
-                format!(
-                    "the pinned research profile does not enable the capability pack {pack:?} \
-                     that provides {method:?}"
-                ),
-            ));
-        }
     }
-    if !installed.iter().any(|row| row.key.as_str() == pack) {
+    // R17-B: a method is entitled when ANY built-in pack whose `provides.methods` names it is
+    // enabled by the pinned profile (when the profile declares `enabled_packs`) and installed in
+    // the tenant — packs overlap (e.g. `experiment` is provided by market-research and
+    // evidence-synthesis), so one provider is enough.
+    let enabled: Option<Vec<String>> = definition
+        .filter(|definition| {
+            definition
+                .get("enabled_packs")
+                .is_some_and(|value| !value.is_null())
+        })
+        .map(store::research_pack::enabled_pack_keys);
+    let enabled_providers: Vec<&str> = providers
+        .iter()
+        .copied()
+        .filter(|pack| {
+            enabled.as_ref().map_or(true, |names| {
+                names.iter().any(|name| name.as_str() == *pack)
+            })
+        })
+        .collect();
+    if enabled_providers.is_empty() {
+        let list = providers.join(", ");
+        return Err(invalid(
+            "method",
+            "invalid_value",
+            format!(
+                "the pinned research profile does not enable a capability pack that provides \
+                 {method:?} (providing packs: {list})"
+            ),
+        ));
+    }
+    if !installed
+        .iter()
+        .any(|row| enabled_providers.contains(&row.key.as_str()))
+    {
+        let list = enabled_providers.join(", ");
         return Err(ActionError::new(
             403,
             "pack_not_installed",
             format!(
-                "{action}: the capability pack {pack:?} that provides {method:?} is not \
-                 installed in this tenant (research.pack_install)"
+                "{action}: no capability pack that provides {method:?} is installed in this \
+                 tenant (providing packs: {list}; research.pack_install)"
             ),
         ));
     }
@@ -10222,6 +10284,11 @@ async fn research_mapping_propose(
     let definition = pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action).await?;
     // R16-B: the pinned profile's closed relation and vocabulary vocabularies scope the mapping.
     if let Some(definition) = definition.as_ref() {
+        // R17-B: a mapping proposal creates a `research_claim(kind = "mapping")`, so the pinned
+        // profile's `claim_kinds` must admit `mapping`.
+        if let Err(detail) = store::research_profile::check_claim_kind(definition, "mapping") {
+            return Err(invalid("kind", "invalid_value", detail));
+        }
         if let Err(detail) = store::research_profile::check_mapping_relation(definition, relation) {
             return Err(invalid("relation", "invalid_value", detail));
         }
@@ -11394,14 +11461,33 @@ async fn research_repo_capture(
             "the protocol version does not belong to the project",
         ));
     }
-    let rights = match input.rights {
+    // R17-B: repository captures are typed `repo` and held to the pinned profile's closed
+    // `source_kinds` vocabulary; the profile's rights defaults frame the capture and a
+    // `store: false` snapshot refuses the capture before any row is written.
+    let pinned_definition =
+        pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?;
+    if let Some(definition) = pinned_definition.as_ref()
+        && let Err(detail) = store::research_profile::check_source_kind(definition, "repo")
+    {
+        return Err(invalid("project_id", "invalid_value", detail));
+    }
+    let caller_rights = match input.rights {
         Some(value) => {
             if !value.is_object() {
                 return Err(invalid("rights", "invalid_value", "must be a JSON object"));
             }
-            value
+            Some(value)
         }
-        None => json!({
+        None => None,
+    };
+    let rights = match (caller_rights, pinned_definition.as_ref()) {
+        (Some(caller), Some(definition)) => {
+            let defaults = store::research_profile::profile_rights_snapshot(definition);
+            store::research_rights::merge_rights_snapshot(&caller, &defaults)
+        }
+        (Some(caller), None) => caller,
+        (None, Some(definition)) => store::research_profile::profile_rights_snapshot(definition),
+        (None, None) => json!({
             "default_display": "internal",
             "store": true,
             "process": true,
@@ -11409,6 +11495,12 @@ async fn research_repo_capture(
             "redistribute": false
         }),
     };
+    if !store::research_rights::store_allowed(&rights) {
+        return Err(rights_denied(format!(
+            "{action}: the rights snapshot forbids storing the captured repository evidence \
+             (store: false)"
+        )));
+    }
 
     // R16-B: an empty `paths` matches the whole existing `docs/` allow-list subtree (`docs/**`)
     // rather than only the six documented blog registers; explicit paths are unchanged.
@@ -11544,7 +11636,7 @@ async fn research_repo_capture(
             &mut *tx,
             ctx.tenant,
             &NewResearchSource {
-                kind: "other".to_owned(),
+                kind: "repo".to_owned(),
                 title: path.to_owned(),
                 authors: json!([]),
                 year: None,
@@ -14449,6 +14541,25 @@ async fn research_search_run(
         store::research_tooling::search_strategy_get_tx(&mut *tx, ctx.tenant, input.strategy_id)
             .await
             .map_err(|error| tooling_error(error, action))?;
+    // R17-B: registering discovery works writes `research_source` rows of kind `journal_article`
+    // / `preprint`, so those kinds must belong to the pinned profile's closed `source_kinds`
+    // vocabulary when the strategy's protocol is pinned to a profile.
+    if register_sources {
+        let pinned_definition = pinned_definition_for_protocol_tx(
+            &mut *tx,
+            ctx.tenant,
+            Some(strategy.protocol_version_id),
+            action,
+        )
+        .await?;
+        if let Some(definition) = pinned_definition.as_ref() {
+            for kind in ["journal_article", "preprint"] {
+                if let Err(detail) = store::research_profile::check_source_kind(definition, kind) {
+                    return Err(invalid("register_sources", "invalid_value", detail));
+                }
+            }
+        }
+    }
     // The strategy recorded is the strategy that runs: when the caller names no adapters, the
     // recorded databases restrict the search (capped at the discovery adapter limit).
     let global_sources = match explicit_sources {

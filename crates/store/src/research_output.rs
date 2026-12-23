@@ -1877,6 +1877,10 @@ pub struct OutputManifestContext {
     /// `{languages: [..], template_locale: ".."}` — the pinned profile's declared languages
     /// and the template's locale (the bilingual review fields' frame).
     pub translation: Value,
+    /// `[{mapping_id, claim_id, from_vocabulary, from_code, to_vocabulary, to_code, relation,
+    /// method, confidence, content_hash}]` — the project's accepted terminology mappings,
+    /// ordered by mapping id (`R17-C`).
+    pub terminology: Vec<Value>,
 }
 
 /// Resolve the pinned context of an output manifest from the ledger rows.
@@ -2120,6 +2124,12 @@ pub async fn output_manifest_context_tx(
         }
     }
 
+    let terminology = crate::research_terminology_mapping::accepted_mapping_manifest_tx(
+        &mut *conn,
+        tenant,
+        row.project_id,
+    )
+    .await?;
     Ok(OutputManifestContext {
         protocol,
         corpus,
@@ -2129,6 +2139,7 @@ pub async fn output_manifest_context_tx(
         supersessions,
         rights,
         translation,
+        terminology,
     })
 }
 
@@ -2175,6 +2186,7 @@ pub fn build_output_manifest_with_context(
         "sources": context.sources,
         "prompts": context.prompts,
         "supersessions": context.supersessions,
+        "terminology": context.terminology,
         "rights": context.rights,
         "translation": context.translation,
         "documents": {
@@ -2574,6 +2586,27 @@ pub async fn verify_output_tx(
                 "artifact_hash: {artifact_hash} does not match the canonical JSON document hash {recomputed}"
             ));
         }
+    }
+    // The project's accepted terminology mappings the manifest pins (R17-C).
+    let current_terminology = Value::Array(
+        crate::research_terminology_mapping::accepted_mapping_manifest_tx(
+            &mut *conn,
+            tenant,
+            row.project_id,
+        )
+        .await?,
+    );
+    let recorded_terminology = row
+        .manifest
+        .get("terminology")
+        .cloned()
+        .unwrap_or_else(|| Value::Array(Vec::new()));
+    if recorded_terminology != current_terminology {
+        mismatches.push(format!(
+            "terminology: the manifest's terminology block ({}) does not match the project's current accepted mappings ({})",
+            content_hash(&recorded_terminology),
+            content_hash(&current_terminology)
+        ));
     }
     Ok(OutputVerifyReport {
         output_id: row.id,

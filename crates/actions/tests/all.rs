@@ -736,6 +736,8 @@ mod research_pack;
 mod research_profile_schema;
 #[path = "research_r16_actions.rs"]
 mod research_r16_actions;
+#[path = "research_r17_actions.rs"]
+mod research_r17_actions;
 #[path = "research_repo_capture.rs"]
 mod research_repo_capture;
 #[path = "research_search.rs"]

@@ -1195,7 +1195,8 @@
           {"op": "research.mapping_for_term", "max_side_effect": "read"},
           {"op": "research.guideline_get", "max_side_effect": "read"},
           {"op": "research.evidence_snapshot_get", "max_side_effect": "read"},
-          {"op": "research.evidence_snapshot_list", "max_side_effect": "read"}
+          {"op": "research.evidence_snapshot_list", "max_side_effect": "read"},
+          {"op": "research.output_signoff", "max_side_effect": "write"}
         ],
         "binding": "no binding · catalogue role",
         "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
@@ -1256,7 +1257,8 @@
           {"op": "research.mapping_for_term", "max_side_effect": "read"},
           {"op": "research.guideline_get", "max_side_effect": "read"},
           {"op": "research.evidence_snapshot_get", "max_side_effect": "read"},
-          {"op": "research.evidence_snapshot_list", "max_side_effect": "read"}
+          {"op": "research.evidence_snapshot_list", "max_side_effect": "read"},
+          {"op": "research.output_signoff", "max_side_effect": "write"}
         ],
         "binding": "no binding · catalogue role",
         "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
@@ -1324,7 +1326,8 @@
           {"op": "research.mapping_for_term", "max_side_effect": "read"},
           {"op": "research.guideline_get", "max_side_effect": "read"},
           {"op": "research.search_runs", "max_side_effect": "read"},
-          {"op": "research.search_run_get", "max_side_effect": "read"}
+          {"op": "research.search_run_get", "max_side_effect": "read"},
+          {"op": "research.output_signoff", "max_side_effect": "write"}
         ],
         "binding": "no binding · catalogue role",
         "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},

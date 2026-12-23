@@ -16,7 +16,8 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
-use serde_json::Value;
+use conveyor_domain::compare::content_hash;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -436,6 +437,69 @@ pub async fn mapping_list_tx(
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows)
+}
+
+/// The project's accepted terminology mappings in canonical manifest shape, ordered by mapping
+/// id (`R17-C`): `[{mapping_id, claim_id, from_vocabulary, from_code, to_vocabulary, to_code,
+/// relation, method, confidence, content_hash}]`.
+///
+/// One project-scoped query shared by the analysis and output manifests: only mappings whose
+/// claim is `accepted` in this project are pinned. `content_hash` is the canonical sha256 of
+/// the semantic fields (all but `content_hash` itself).
+pub async fn accepted_mapping_manifest_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<Value>, sqlx::Error> {
+    #[derive(sqlx::FromRow)]
+    struct MappingManifestRow {
+        id: Uuid,
+        claim_id: Uuid,
+        from_vocabulary: String,
+        from_code: String,
+        to_vocabulary: String,
+        to_code: String,
+        relation: String,
+        method: String,
+        confidence: f64,
+    }
+    let rows: Vec<MappingManifestRow> = sqlx::query_as(
+        "SELECT m.id, m.claim_id, m.from_vocabulary, m.from_code, m.to_vocabulary,
+                m.to_code, m.relation, m.method, m.confidence
+           FROM research_terminology_mapping m
+           JOIN research_claim c
+             ON c.tenant_id = m.tenant_id AND c.id = m.claim_id
+          WHERE m.tenant_id = $1
+            AND m.project_id = $2
+            AND c.state = 'accepted'
+          ORDER BY m.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let semantic = json!({
+                "mapping_id": row.id,
+                "claim_id": row.claim_id,
+                "from_vocabulary": row.from_vocabulary,
+                "from_code": row.from_code,
+                "to_vocabulary": row.to_vocabulary,
+                "to_code": row.to_code,
+                "relation": row.relation,
+                "method": row.method,
+                "confidence": row.confidence,
+            });
+            let hash = content_hash(&semantic);
+            let mut entry = semantic;
+            if let Some(object) = entry.as_object_mut() {
+                object.insert("content_hash".to_owned(), json!(hash));
+            }
+            entry
+        })
+        .collect())
 }
 
 /// Read one mapping by the mapping claim it is anchored to, in the caller's tenant (`R14-C`).

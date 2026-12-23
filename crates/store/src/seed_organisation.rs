@@ -65,6 +65,10 @@ pub const RESEARCH_INDUSTRY: &str = "research";
 /// tenant's `strategy`, `marketing` and `sales` departments (README §4.2).
 pub const BUSINESS_INDUSTRY: &str = "software";
 
+/// The AHTAPol health-technology-assessment industry key — the HTA profile's role mappings
+/// point into its `evidence`, `health economics`, `assessment` and `guidelines` departments.
+pub const AHTAPOL_HTA_INDUSTRY: &str = "health-technology-assessment";
+
 /// The three software departments business research lives in (README §4.2).
 pub const BUSINESS_DEPARTMENTS: [&str; 3] = ["strategy", "marketing", "sales"];
 
@@ -943,7 +947,10 @@ fn output_labels_pl() -> Value {
 pub fn legal_research_profile_definition() -> Value {
     json!({
         "field": "legal",
-        "source_kinds": ["statute", "regulation", "guideline", "case_law", "secondary"],
+        "source_kinds": [
+            "statute", "regulation", "guideline", "case_law", "secondary",
+            "journal_article", "preprint"
+        ],
         "claim_kinds": ["finding", "interpretation", "mapping"],
         "interpretation_states": ["machine_proposed", "non_authoritative_summary", "authoritative"],
         // The profile's ceiling is configuration; the vacancy rule caps the effective ceiling at
@@ -1047,7 +1054,7 @@ pub fn business_research_profile_definition() -> Value {
         "field": "business",
         "source_kinds": [
             "market_report", "customer_data", "competitor_source", "survey",
-            "internal_document", "web_capture"
+            "internal_document", "web_capture", "journal_article", "preprint"
         ],
         "claim_kinds": ["finding", "recommendation", "hypothesis"],
         "interpretation_states": ["machine_proposed"],
@@ -1055,7 +1062,7 @@ pub fn business_research_profile_definition() -> Value {
         "appraisal_frameworks": ["applicability"],
         "screening": {
             "stages": ["title_abstract", "full_text"],
-            "decisions": ["include", "exclude", "maybe"]
+            "decisions": ["include", "exclude", "maybe", "uncertain"]
         },
         // Business research lives in the software tenant's strategy, marketing and sales
         // departments using the same jobs and procedures (README §4.2).
@@ -1156,7 +1163,7 @@ pub fn business_research_profile_definition() -> Value {
             "experiment_outcomes": {"type": "array", "required": false}
         },
         "enabled_packs": ["systematic-review", "appraisal", "market-research"],
-        "enabled_methods": ["meta_analysis", "confidence_interval", "trend", "experiment"],
+        "enabled_methods": ["confidence_interval", "trend", "experiment"],
         "rights": {
             "default_display": "internal",
             "store": true,
@@ -1200,7 +1207,7 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         "field": "hta",
         "source_kinds": [
             "clinical_trial", "systematic_review", "guideline", "hta_report", "registry",
-            "economic_model"
+            "economic_model", "journal_article", "preprint"
         ],
         "claim_kinds": ["finding", "recommendation", "interpretation", "mapping"],
         "interpretation_states": [
@@ -1215,6 +1222,23 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         "appraisal_frameworks": [
             "rob", "grade", "agree", "applicability", "etd", "model_structure"
         ],
+        // R17-A: the 14 AHTAPol HTA jobs map to the seeded departments they are placed in.
+        "role_mappings": {
+            "information_specialist": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "evidence", "job": "information_specialist"},
+            "screening_reviewer": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "evidence", "job": "screening_reviewer"},
+            "systematic_reviewer": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "evidence", "job": "systematic_reviewer"},
+            "data_extractor": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "evidence", "job": "data_extractor"},
+            "appraiser": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "evidence", "job": "appraiser"},
+            "health_economist": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "health economics", "job": "health_economist"},
+            "biostatistician": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "health economics", "job": "biostatistician"},
+            "hta_analyst": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "assessment", "job": "hta_analyst"},
+            "report_author": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "assessment", "job": "report_author"},
+            "research_lead": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "assessment", "job": "research_lead"},
+            "legal_analyst": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "assessment", "job": "legal_analyst"},
+            "guideline_methodologist": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "guidelines", "job": "guideline_methodologist"},
+            "terminology_curator": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "guidelines", "job": "terminology_curator"},
+            "legal_governance_owner": {"industry": AHTAPOL_HTA_INDUSTRY, "department": "guidelines", "job": "legal_governance_owner"}
+        },
         "economic_model": {
             "required": true,
             "inputs": ["perspective", "time_horizon", "discount_rate", "cycle_length"],
@@ -1350,7 +1374,7 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         ],
         "enabled_methods": [
             "meta_analysis", "confidence_interval", "trend", "diagnostic_accuracy",
-            "decision_tree", "markov_cohort", "experiment", "cost_effectiveness",
+            "decision_tree", "markov_cohort", "cost_effectiveness",
             "budget_impact", "rate_meta", "probabilistic_analysis"
         ],
         "terminology_bindings": {
@@ -1412,7 +1436,9 @@ pub fn ahtapol_hta_profile_definition() -> Value {
 pub fn cs_research_profile_definition() -> Value {
     json!({
         "field": "computer_science",
-        "source_kinds": ["paper", "preprint", "repo", "dataset", "benchmark"],
+        "source_kinds": [
+            "paper", "preprint", "journal_article", "repo", "dataset", "benchmark"
+        ],
         "claim_kinds": ["finding", "hypothesis", "recommendation"],
         "interpretation_states": ["machine_proposed"],
         "interpretation_ceiling": "machine_proposed",

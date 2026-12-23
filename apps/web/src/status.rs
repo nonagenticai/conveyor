@@ -573,6 +573,7 @@ pub const NAV: &[Group] = &[
                     "strategy.claim_research",
                     "strategy.brand_fact_research",
                     "strategy.claim_by_research",
+                    "strategy.brand_fact_by_research",
                 ]),
             ),
         ],

@@ -816,7 +816,11 @@ fn profile_validators_refuse_empty_lists_and_closed_empty_schemas() {
         extraction_schema_summary, validate_extraction_fields,
     };
     let business = business_research_profile_definition();
-    assert!(check_enabled_method(&business, "meta_analysis").is_ok());
+    assert!(check_enabled_method(&business, "confidence_interval").is_ok());
+    assert!(
+        check_enabled_method(&business, "meta_analysis").is_err(),
+        "the business profile no longer enables meta_analysis (R17-A)"
+    );
     assert!(check_enabled_method(&business, "diagnostic_accuracy").is_err());
     assert!(check_enabled_method(&json!({"enabled_methods": []}), "meta_analysis").is_err());
     assert!(
@@ -1014,7 +1018,7 @@ fn r16_profiles_declare_business_and_hta_depth_and_conforming_starters() {
     );
     assert_eq!(
         business["screening"]["decisions"],
-        json!(["include", "exclude", "maybe"])
+        json!(["include", "exclude", "maybe", "uncertain"])
     );
     let mappings = business["role_mappings"]
         .as_object()

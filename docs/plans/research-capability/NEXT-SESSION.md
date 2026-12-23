@@ -1,5 +1,56 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-23, session 5 — R16 committed, R17 gap closure, static-only)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits only
+(no push, no PR; shared worktree, static-only validation per owner working mode).
+Session commits:
+- `8c50934695` **R16 full capability completion** — R16-A/B/C committed as one commit (75 files,
+  migrations 0265–0268, kernel store helpers, action/consumer wiring, org/profile/process/surface
+  completion). Static gates green.
+- **R17 gap closure** (committed after this handoff) — the five-domain audit (business, AHTAPol,
+  legal, CS, cross-cutting) confirmed 12 gaps, all closed:
+  - **R17-A** profile⇄pack entitlement: `packs_for_method` (catalogue-derived) +
+    `evidence-synthesis` also provides `experiment`; business screening adds `uncertain` and drops
+    `meta_analysis`; ahtapol drops `experiment`, adds discovery kinds and 14-job `role_mappings`;
+    cs/legal/business source_kinds include discovery kinds. `crates/store/tests/research_r17_profiles.rs`.
+  - **R17-B** action enforcement: any enabled+installed providing pack admits the method
+    (`enforce_analysis_pack_tx`); mapping_propose checks `claim_kinds`; protocol_version validates
+    `outcome`; corpus_add/evidence_capture/search_run enforce pinned `source_kinds`; repo_capture
+    types sources `repo`, merges profile rights and refuses `store: false` (409).
+    `crates/actions/tests/research_r17_actions.rs` + updated R16/repo_capture tests.
+  - **R17-C** legal manifests pin accepted terminology mappings (analysis + output contexts,
+    canonical body, drift checks in snapshot_verify/verify_output_tx), shared helper
+    `accepted_mapping_manifest_tx`. `crates/store/tests/research_r17_manifests.rs`.
+  - **R17-D** `research.output_signoff` grant on the three HTA role-authority jobs.
+    `crates/store/tests/research_r17_org.rs`.
+  - **R17-E** `/research/business` web gate + walk action-map grant include
+    `strategy.brand_fact_by_research`.
+
+**Validated at HEAD (static only):** fmt, migration ledger 264, registry invariants 1349 actions,
+data architecture 358 tables / 4460 columns, data governance, agent wiring + self-test, walk
+coverage 90 routes / 1349 actions, walk route grounding 0 unmapped, ui-parity, apps/walk npm
+tests 85/85, early-gate. **No cargo compile/clippy/test run, no served-spec.lock regeneration**
+this session (owner: static-only until the deep-validation request).
+
+**Still queued for the deep-validation session (not yet run):**
+1. Compile everything (cargo-guard.py) and run the research store + action suites including the
+   new R17 binaries (`research_r17_profiles`, `research_r17_manifests`, `research_r17_org`,
+   `research_r17_actions`) plus the R16 suites (`research_r16_kernel`, `research_r16_actions`,
+   `research_r16_seed`) and the full research list.
+2. Build the server binary and regenerate `served-spec.lock.json` (97 new actions since R12-C;
+   registry at 1349), then `python3 -I scripts/ci/walk-grounding-check.py --actions --served
+   served-spec.lock.json`.
+3. `bash scripts/ci/gate-affected.sh`; then (only when the owner asks) push the lane and open the
+   single non-draft PR.
+
+**Environment note:** brew's betterleaks 2.0.3 breaks the secret-scan hook; prepend
+`~/.local/share/betterleaks-1.10.1/bin` to PATH for commits.
+**Shared-target note:** the shared `target/claude` can reuse a stale `conveyor-actions-derive`
+artifact built from the main checkout; `touch crates/actions-derive/src/lib.rs` forces rebuild.
+
+---
+
 ## Session handoff (2026-12-23, session 4 — R16 implemented, targeted Phase 0 run + clippy)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits only

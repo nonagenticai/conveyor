@@ -927,6 +927,58 @@ verified by clippy only (test binaries not run — deep-validation session).**
 
 ---
 
+## R17 — Gap audit closure (business, AHTAPol, legal, CS, cross-cutting)
+
+**Status (2026-12-23 session 5): implemented on `lane/research-capability`, committed locally;
+static gates green.** Confirmed gaps from five read-only domain audits (business, AHTAPol, legal,
+CS, cross-cutting) are closed; static-only validation this session, so compiles/tests and the
+served-spec lock regeneration stay queued for the deep-validation session.
+
+- **R17-A — profile ⇄ pack method entitlement** (`@verify=R17.1`,
+  `crates/store/tests/research_r17_profiles.rs`): `research_pack.rs` adds
+  `packs_for_method(method) -> Vec<&'static str>` (all packs whose `provides.methods` name the
+  method, derived from the catalogue; `pack_for_method` kept), and `evidence-synthesis` also
+  provides `experiment` so the CS profile resolves without the market-research pack. Profiles
+  (R17-A): `business-research` screening decisions add `uncertain`, `enabled_methods` drops
+  `meta_analysis` (only evidence-synthesis provides it, not enabled); `ahtapol-hta`
+  `enabled_methods` drops `experiment`, `source_kinds` adds `journal_article` + `preprint`, and
+  the 14 HTA jobs gain `role_mappings` to their seeded departments; `cs-research` `source_kinds`
+  adds `journal_article`; `legal-research` `source_kinds` adds `journal_article` + `preprint`.
+  Invariant test: every enabled method is provided by at least one enabled pack; every
+  `role_mappings` target resolves in the seed; discovery kinds are accepted in every profile.
+- **R17-B — action-side profile enforcement** (`@verify=R17.2`,
+  `crates/actions/tests/research_r17_actions.rs` + updated R16 tests):
+  `enforce_analysis_pack_tx` accepts a method when ANY providing pack is enabled in the pinned
+  profile and installed (refusal names the providers); `research.mapping_propose` enforces the
+  pinned profile's `claim_kinds` contains `mapping`; `research.protocol_version` validates a
+  present `outcome` object with `validate_outcome_fields`; `research.evidence_capture` and
+  `research.corpus_add` enforce the pinned profile's `source_kinds` on a linked source;
+  `research.search_run` validates its discovery kinds (`journal_article`/`preprint`) against the
+  pinned profile; `research.repo_capture` registers sources as `kind: "repo"` validated against
+  the pinned profile, merges the pinned profile's rights defaults with caller rights and refuses
+  `store: false` before writing.
+- **R17-C — legal manifests pin terminology/mapping** (`@verify=R17.3`,
+  `crates/store/tests/research_r17_manifests.rs`): `ManifestContext` and
+  `OutputManifestContext` gain `terminology` — the project-scoped accepted mappings ordered by
+  mapping id, each `{mapping_id, claim_id, from_vocabulary, from_code, to_vocabulary, to_code,
+  relation, method, confidence, content_hash}` — included in the canonical manifest bodies
+  (`"terminology"`), and re-checked for drift by `snapshot_verify_tx` / `verify_output_tx`.
+- **R17-D — AHTAPol sign-off grants** (`@verify=R17.4`,
+  `crates/store/tests/research_r17_org.rs`): `seed/organisation.json` gives the
+  `research.output_signoff` request grant (`max_side_effect: write`) to the role-authority
+  holders `hta_analyst`, `health_economist` and `biostatistician`; test asserts every
+  `publication.role_authorities` job of the HTA profile carries the grant.
+- **R17-E — business surface gate and walk grant** (`@verify=R17.5`):
+  `apps/web/src/status.rs` adds `strategy.brand_fact_by_research` to the `/research/business`
+  `Gate::Any`; `docs/evidence/walk-action-map.json` grants it on the business scenario; static
+  gates + generated artefacts regenerated.
+
+**Deferred to deep validation:** `served-spec.lock.json` regeneration (needs the server binary)
+and `walk-grounding-check.py --actions --served served-spec.lock.json`; full compile and all
+research store/action suites including the R17 test binaries.
+
+---
+
 ## Open questions (defaults recorded at capture)
 
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the

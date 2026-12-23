@@ -134,8 +134,9 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
                 "version": 1,
                 "provides": {
                     "methods": [
-                        "meta_analysis", "confidence_interval", "trend", "evidence_snapshot",
-                        "formal_translate", "formal_verify", "lean4_check", "lean4_prove"
+                        "meta_analysis", "confidence_interval", "trend", "experiment",
+                        "evidence_snapshot", "formal_translate", "formal_verify", "lean4_check",
+                        "lean4_prove"
                     ],
                     "frameworks": ["grade"],
                     "schemas": ["evidence_extraction", "outcome_measure"],
@@ -374,26 +375,34 @@ pub fn enabled_pack_keys(definition: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Every built-in capability pack whose `provides.methods` names `method`, in
+/// [`RESEARCH_PACK_KEYS`] order.
+///
+/// Derived from the pack catalogue so a method's providers are never a second hand-kept map. An
+/// unknown method returns an empty vector.
+pub fn packs_for_method(method: &str) -> Vec<&'static str> {
+    research_pack_catalogue()
+        .into_iter()
+        .filter(|spec| {
+            spec.definition
+                .get("provides")
+                .and_then(|provides| provides.get("methods"))
+                .and_then(Value::as_array)
+                .is_some_and(|methods| methods.iter().any(|item| item.as_str() == Some(method)))
+        })
+        .map(|spec| spec.key)
+        .collect()
+}
+
 /// The capability pack that provides one supported analysis method
 /// ([`crate::research_analysis::ANALYSIS_METHODS`]), for the actions entitlement check.
 ///
-/// Every analysis method of [`crate::research_analysis::ANALYSIS_METHODS`] resolves to the pack
-/// whose `provides.methods` names it; an unknown method or a non-analysis method returns `None`.
+/// Every analysis method of [`crate::research_analysis::ANALYSIS_METHODS`] resolves to the first
+/// pack whose `provides.methods` names it (see [`packs_for_method`]); an unknown method or a
+/// non-analysis method returns `None`.
 pub fn pack_for_method(method: &str) -> Option<&'static str> {
-    match method {
-        "meta_analysis"
-        | "confidence_interval"
-        | "trend"
-        | "formal_translate"
-        | "formal_verify"
-        | "lean4_check"
-        | "lean4_prove" => Some("evidence-synthesis"),
-        "diagnostic_accuracy" => Some("appraisal"),
-        "decision_tree" | "markov_cohort" => Some("decision-modelling"),
-        "experiment" => Some("market-research"),
-        "cost_effectiveness" | "budget_impact" | "rate_meta" | "probabilistic_analysis" => {
-            Some("health-economics")
-        }
-        _ => None,
+    if !crate::research_analysis::ANALYSIS_METHODS.contains(&method) {
+        return None;
     }
+    packs_for_method(method).first().copied()
 }
