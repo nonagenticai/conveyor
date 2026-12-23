@@ -10241,3 +10241,631 @@ async fn research_pack_list(
         packs: rows.iter().map(pack_view).collect(),
     })
 }
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+// R13-B — search execution loop
+// ═════════════════════════════════════════════════════════════════════════════════════════
+
+/// The most queries one search run executes.
+const SEARCH_RUN_MAX_QUERIES: usize = 50;
+/// The most new `research_source` rows one search run registers.
+const SEARCH_RUN_MAX_REGISTRATIONS: usize = 100;
+
+// ── R13-B views ───────────────────────────────────────────────────────────────────────────
+
+/// `research.search_run` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchRunIn {
+    /// The recorded search strategy to execute.
+    pub strategy_id: Uuid,
+    /// Results asked per adapter per query (1–100, default 20).
+    #[serde(default)]
+    pub limit: Option<i64>,
+    /// Restrict the execution to these discovery adapters (absent: every enabled adapter).
+    #[serde(default)]
+    pub sources: Option<Vec<String>>,
+    /// Register the returned works as `research_source` rows (default true; deduplicated by
+    /// identifier, bounded to 100 new sources per run).
+    #[serde(default)]
+    pub register_sources: Option<bool>,
+}
+
+/// One executed search run, with its per-query result summaries.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SearchRunOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the run executed under.
+    pub protocol_version_id: Uuid,
+    /// The executed search strategy.
+    pub strategy_id: Uuid,
+    /// Run status (`completed`).
+    pub status: String,
+    /// Per-query result summaries: query text, hit_count, total, sources_queried,
+    /// sources_failed, candidates and the resolved source ids.
+    pub results: Value,
+    /// Total hits reported by the discovery service across the queries.
+    pub hit_count: i32,
+    /// Distinct research sources resolved or registered by this run.
+    pub source_count: i32,
+    /// SHA-256 of the canonical execution request.
+    pub input_hash: String,
+    /// The executing actor.
+    pub created_by: Option<Uuid>,
+    /// Execution instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One executed search run without its per-query result payload (the list view).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SearchRunSummaryOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the run executed under.
+    pub protocol_version_id: Uuid,
+    /// The executed search strategy.
+    pub strategy_id: Uuid,
+    /// Run status (`completed`).
+    pub status: String,
+    /// Total hits reported by the discovery service across the queries.
+    pub hit_count: i32,
+    /// Distinct research sources resolved or registered by this run.
+    pub source_count: i32,
+    /// SHA-256 of the canonical execution request.
+    pub input_hash: String,
+    /// The executing actor.
+    pub created_by: Option<Uuid>,
+    /// Execution instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.search_run_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchRunGetIn {
+    /// The executed run id.
+    pub run_id: Uuid,
+}
+
+/// `research.search_runs` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchRunListIn {
+    /// Narrow to one executed strategy.
+    #[serde(default)]
+    pub strategy_id: Option<Uuid>,
+    /// Maximum rows (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.search_runs` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SearchRunListOut {
+    /// The executed runs, newest first.
+    pub runs: Vec<SearchRunSummaryOut>,
+}
+
+fn search_run_view(row: &store::research_search::ResearchSearchRunRow) -> SearchRunOut {
+    SearchRunOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        strategy_id: row.strategy_id,
+        status: row.status.clone(),
+        results: row.results.clone(),
+        hit_count: row.hit_count,
+        source_count: row.source_count,
+        input_hash: row.input_hash.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn search_run_summary_view(
+    row: &store::research_search::ResearchSearchRunRow,
+) -> SearchRunSummaryOut {
+    SearchRunSummaryOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        strategy_id: row.strategy_id,
+        status: row.status.clone(),
+        hit_count: row.hit_count,
+        source_count: row.source_count,
+        input_hash: row.input_hash.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn search_run_error(
+    error: store::research_search::ResearchSearchStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_search::ResearchSearchStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("research_search", "invalid_value", detail),
+    }
+}
+
+/// One query of a recorded search strategy: its text and any per-query adapter override.
+struct StrategyQuery {
+    text: String,
+    sources: Option<Vec<String>>,
+}
+
+fn parse_strategy_queries(value: &Value) -> Result<Vec<StrategyQuery>, ActionError> {
+    let Some(items) = value.as_array() else {
+        return Err(invalid(
+            "queries",
+            "invalid_value",
+            "the strategy queries are a JSON array",
+        ));
+    };
+    if items.is_empty() || items.len() > SEARCH_RUN_MAX_QUERIES {
+        return Err(invalid(
+            "queries",
+            "invalid_value",
+            format!("a strategy carries between 1 and {SEARCH_RUN_MAX_QUERIES} queries"),
+        ));
+    }
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        match item {
+            Value::String(text) if !text.trim().is_empty() => out.push(StrategyQuery {
+                text: text.trim().to_owned(),
+                sources: None,
+            }),
+            Value::Object(map) => {
+                let Some(text) = map
+                    .get("query")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|text| !text.is_empty())
+                else {
+                    return Err(invalid(
+                        "queries",
+                        "invalid_value",
+                        "a query object names a non-empty query string",
+                    ));
+                };
+                let sources = match map.get("sources") {
+                    Some(Value::Array(items)) => {
+                        let mut names = Vec::new();
+                        for entry in items {
+                            let Some(name) = entry
+                                .as_str()
+                                .map(str::trim)
+                                .filter(|name| !name.is_empty())
+                            else {
+                                return Err(invalid(
+                                    "sources",
+                                    "invalid_value",
+                                    "a query source is a non-empty adapter name",
+                                ));
+                            };
+                            names.push(name.to_owned());
+                        }
+                        Some(names)
+                    }
+                    Some(_) => {
+                        return Err(invalid(
+                            "sources",
+                            "invalid_value",
+                            "a query sources field is a JSON array of adapter names",
+                        ));
+                    }
+                    None => None,
+                };
+                out.push(StrategyQuery {
+                    text: text.to_owned(),
+                    sources,
+                });
+            }
+            _ => {
+                return Err(invalid(
+                    "queries",
+                    "invalid_value",
+                    "a query is a string or an object with a query string",
+                ));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// One parsed identifier of a work returned by `discovery.search`.
+struct WorkIdentifier {
+    kind: &'static str,
+    value: String,
+    lookup_id: String,
+}
+
+fn discovery_work_identifier(work: &Value) -> Option<WorkIdentifier> {
+    let external = work.get("external_ids");
+    if let Some(external) = external.and_then(Value::as_object) {
+        for (key, kind, prefix) in [
+            ("doi", "doi", "doi:"),
+            ("pmid", "pmid", "pmid:"),
+            ("arxiv", "arxiv", "arxiv:"),
+        ] {
+            if let Some(value) = external
+                .get(key)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+            {
+                return Some(WorkIdentifier {
+                    kind,
+                    value: value.to_lowercase(),
+                    lookup_id: format!("{prefix}{value}").to_lowercase(),
+                });
+            }
+        }
+    }
+    if let Some(id) = work.get("id").and_then(Value::as_str).map(str::trim)
+        && !id.is_empty()
+        && let Some(parsed) = parse_research_identifier(id)
+        && parsed.kind != "url"
+    {
+        return Some(WorkIdentifier {
+            kind: parsed.kind,
+            value: parsed.value,
+            lookup_id: parsed.lookup_id,
+        });
+    }
+    None
+}
+
+fn discovery_work_authors(work: &Value) -> Value {
+    let authors = work
+        .get("authors")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| {
+                    if item.is_string() {
+                        item.as_str().map(|name| Value::String(name.to_owned()))
+                    } else {
+                        item.get("name")
+                            .and_then(Value::as_str)
+                            .map(|name| Value::String(name.to_owned()))
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Value::Array(authors)
+}
+
+fn discovery_work_year(work: &Value) -> Option<i32> {
+    work.get("year")
+        .and_then(Value::as_i64)
+        .map(|year| year as i32)
+        .filter(|year| (1000..=9999).contains(year))
+}
+
+fn discovery_work_kind(identifier: &WorkIdentifier) -> &'static str {
+    match identifier.kind {
+        "arxiv" => "preprint",
+        "url" => "web_page",
+        _ => "journal_article",
+    }
+}
+
+/// Execute one recorded search strategy against the federated discovery service, recording the
+/// run and (by default) registering the returned works as deduplicated `research_source` rows.
+#[crate::action(
+    name = "research.search_run",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 240000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_search_run(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SearchRunIn,
+) -> Result<HandlerOutput<SearchRunOut>, ActionError> {
+    use std::collections::HashSet;
+    let action = "research.search_run";
+    let limit = input.limit.unwrap_or(20);
+    if !(1..=100).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 100",
+        ));
+    }
+    let global_sources = match input.sources {
+        Some(sources) => {
+            if sources.is_empty() || sources.len() > 20 {
+                return Err(invalid(
+                    "sources",
+                    "invalid_value",
+                    "sources names between 1 and 20 adapters",
+                ));
+            }
+            let mut cleaned = Vec::with_capacity(sources.len());
+            for name in sources {
+                let name = name.trim();
+                if name.is_empty() {
+                    return Err(invalid(
+                        "sources",
+                        "invalid_value",
+                        "a source name must not be empty",
+                    ));
+                }
+                cleaned.push(name.to_owned());
+            }
+            Some(cleaned)
+        }
+        None => None,
+    };
+    let register_sources = input.register_sources.unwrap_or(true);
+
+    let strategy =
+        store::research_tooling::search_strategy_get_tx(&mut *tx, ctx.tenant, input.strategy_id)
+            .await
+            .map_err(|error| tooling_error(error, action))?;
+    let queries = parse_strategy_queries(&strategy.queries)?;
+    let year_min = strategy
+        .date_from
+        .and_then(|date| date.format("%Y").to_string().parse::<i32>().ok());
+    let year_max = strategy
+        .date_to
+        .and_then(|date| date.format("%Y").to_string().parse::<i32>().ok());
+
+    let rights: Value =
+        serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?;
+    let created_by = recorded_actor(ctx.actor_id);
+    let mut query_results = Vec::with_capacity(queries.len());
+    let mut total_hits: i64 = 0;
+    let mut registered: HashSet<Uuid> = HashSet::new();
+    let mut new_registrations: usize = 0;
+
+    for query in &queries {
+        let mut invoke_input = json!({"query": query.text, "limit": limit});
+        let sources = query.sources.as_ref().or(global_sources.as_ref());
+        if let Some(sources) = sources.filter(|sources| !sources.is_empty()) {
+            invoke_input["sources"] = json!(sources);
+        }
+        if let Some(year_min) = year_min {
+            invoke_input["year_min"] = json!(year_min);
+        }
+        if let Some(year_max) = year_max {
+            invoke_input["year_max"] = json!(year_max);
+        }
+        let output = match invoke_tool_action(
+            &ctx,
+            "discovery.search",
+            invoke_input,
+            "the discovery service",
+        )
+        .await?
+        {
+            ToolInvoke::Ok(output) => output,
+            // An unreachable, unconfigured or failing discovery backend is a typed
+            // unavailable, never an empty success: nothing is recorded and no source registered.
+            ToolInvoke::Unavailable(reason)
+            | ToolInvoke::NotFound(reason)
+            | ToolInvoke::Failed(reason) => {
+                return Err(ActionError::new(503, "discovery_unavailable", reason));
+            }
+        };
+        let Some(works) = output.get("results").and_then(Value::as_array) else {
+            return Err(ActionError::new(
+                502,
+                "discovery_failed",
+                "the discovery service answered no results array",
+            ));
+        };
+        let reported_total = output
+            .get("total")
+            .and_then(Value::as_i64)
+            .unwrap_or(works.len() as i64);
+        let sources_queried = output
+            .get("sources_queried")
+            .cloned()
+            .unwrap_or_else(|| json!([]));
+        let sources_failed = output
+            .get("sources_failed")
+            .cloned()
+            .unwrap_or_else(|| json!([]));
+        let mut candidates = Vec::with_capacity(works.len());
+        let mut query_source_ids: Vec<String> = Vec::new();
+        for work in works {
+            let title = work
+                .get("title")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("");
+            let Some(identifier) = discovery_work_identifier(work) else {
+                candidates.push(json!({
+                    "identifier": work.get("id").cloned().unwrap_or(Value::Null),
+                    "title": title,
+                    "year": discovery_work_year(work),
+                    "registered": false,
+                    "source_id": Value::Null,
+                    "deduped": false,
+                }));
+                continue;
+            };
+            let mut source_id: Option<Uuid> = None;
+            let mut deduped = false;
+            if let Some(existing) = store::research_source::source_find_by_identifier_tx(
+                &mut *tx,
+                ctx.tenant,
+                identifier.kind,
+                &identifier.value,
+            )
+            .await
+            .map_err(|error| source_error(error, action))?
+            {
+                source_id = Some(existing.id);
+                deduped = true;
+            } else if register_sources
+                && !title.is_empty()
+                && new_registrations < SEARCH_RUN_MAX_REGISTRATIONS
+            {
+                let mut meta = serde_json::Map::new();
+                meta.insert(identifier.kind.to_owned(), json!(identifier.value));
+                meta.insert("identifier".to_owned(), json!(identifier.lookup_id));
+                if let Some(identifiers) = work
+                    .get("external_ids")
+                    .filter(|value| value.is_object())
+                    .cloned()
+                {
+                    meta.insert("identifiers".to_owned(), identifiers);
+                }
+                let origin = json!({
+                    "via": "discovery.search",
+                    "strategy_id": strategy.id.to_string(),
+                    "query": query.text,
+                    "retrieved_at": Utc::now().to_rfc3339(),
+                });
+                let created = store::research_source::source_register_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    &NewResearchSource {
+                        kind: discovery_work_kind(&identifier).to_owned(),
+                        title: title.to_owned(),
+                        authors: discovery_work_authors(work),
+                        year: discovery_work_year(work),
+                        meta: Value::Object(meta),
+                        rights: rights.clone(),
+                        origin,
+                        source_id: None,
+                        document_id: None,
+                        created_by,
+                    },
+                )
+                .await
+                .map_err(|error| source_error(error, action))?;
+                source_id = Some(created.id);
+                new_registrations += 1;
+            }
+            if let Some(id) = source_id {
+                registered.insert(id);
+                let id_text = id.to_string();
+                if !query_source_ids.contains(&id_text) {
+                    query_source_ids.push(id_text);
+                }
+            }
+            candidates.push(json!({
+                "identifier": identifier.lookup_id,
+                "title": title,
+                "year": discovery_work_year(work),
+                "registered": source_id.is_some(),
+                "source_id": source_id,
+                "deduped": deduped,
+            }));
+        }
+        total_hits += works.len() as i64;
+        query_results.push(json!({
+            "query": query.text,
+            "hit_count": works.len(),
+            "total": reported_total,
+            "sources_queried": sources_queried,
+            "sources_failed": sources_failed,
+            "candidates": candidates,
+            "source_ids": query_source_ids,
+        }));
+    }
+
+    let input_hash = canonical_sha256(&json!({
+        "strategy_id": strategy.id,
+        "limit": limit,
+        "sources": global_sources,
+        "register_sources": register_sources,
+    }));
+    let row = store::research_search::search_run_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_search::NewSearchRun {
+            project_id: strategy.project_id,
+            protocol_version_id: strategy.protocol_version_id,
+            strategy_id: strategy.id,
+            results: Value::Array(query_results),
+            hit_count: total_hits.min(i32::MAX as i64) as i32,
+            source_count: registered.len().min(i32::MAX as usize) as i32,
+            input_hash,
+            created_by,
+        },
+    )
+    .await
+    .map_err(|error| search_run_error(error, action))?;
+    Ok(HandlerOutput::created(search_run_view(&row)))
+}
+
+/// Read one executed search run with its per-query result summaries.
+#[crate::action(
+    name = "research.search_run_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_search_run_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SearchRunGetIn,
+) -> Result<SearchRunOut, ActionError> {
+    let action = "research.search_run_get";
+    let row = store::research_search::search_run_get_tx(&mut *tx, ctx.tenant, input.run_id)
+        .await
+        .map_err(|error| search_run_error(error, action))?;
+    Ok(search_run_view(&row))
+}
+
+/// List the tenant's executed search runs, newest first; optionally narrowed to one strategy.
+#[crate::action(
+    name = "research.search_runs",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_search_runs(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SearchRunListIn,
+) -> Result<SearchRunListOut, ActionError> {
+    let action = "research.search_runs";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows =
+        store::research_search::search_run_list_tx(&mut *tx, ctx.tenant, input.strategy_id, limit)
+            .await
+            .map_err(|error| search_run_error(error, action))?;
+    Ok(SearchRunListOut {
+        runs: rows.iter().map(search_run_summary_view).collect(),
+    })
+}

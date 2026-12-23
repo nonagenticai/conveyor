@@ -5573,6 +5573,54 @@
               "key": "created_at"
             }
           ]
+        },
+        {
+          "action": "research.search_runs",
+          "input": {},
+          "title": "Search runs",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "id"
+            },
+            {
+              "label": "Hits",
+              "key": "hit_count"
+            },
+            {
+              "label": "Sources",
+              "key": "source_count"
+            },
+            {
+              "label": "Created",
+              "key": "created_at"
+            }
+          ]
+        },
+        {
+          "action": "research.search_run_get",
+          "input": {
+            "run_id": "@4:/runs/0/id"
+          },
+          "title": "Search run",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "id"
+            },
+            {
+              "label": "Hits",
+              "key": "hit_count"
+            },
+            {
+              "label": "Sources",
+              "key": "source_count"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
         }
       ],
       "actions": [
@@ -5654,6 +5702,11 @@
         {
           "action": "research.dedupe_run",
           "label": "Record dedupe run",
+          "input": {}
+        },
+        {
+          "action": "research.search_run",
+          "label": "Run search strategy",
           "input": {}
         }
       ]

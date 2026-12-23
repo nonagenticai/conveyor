@@ -10561,6 +10561,36 @@
       "definition": "Instant a capability pack was installed.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_search_run",
+      "definition": "The research_search_run table stores one executed search-strategy run of a research project: the per-query result summaries (hit counts, queried and failed adapters, candidates and resolved source ids), the totals and the hash of the canonical execution request (R13-B, #3423). Append-only: a re-run is a new row.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_id",
+      "definition": "Identifier of the research search strategy a row executes or belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "results",
+      "definition": "The per-query result summaries of an executed search run (a JSON array).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "hit_count",
+      "definition": "The number of hits reported across the queries of an executed search run.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "source_count",
+      "definition": "The number of distinct research sources resolved or registered by an executed search run.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -65318,6 +65348,215 @@
           "default": "now()",
           "constraints": [],
           "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_search_run",
+      "context": "knowledge",
+      "created_in": "0259_research_search_run.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_search_run table stores one executed search-strategy run of a research project \u2014 the per-query result summaries (hit counts, queried and failed adapters, candidates and resolved source ids), the totals, the input hash and the recorded actor (R13-B, #3423). Append-only: a re-run is a new row.",
+      "glossary_term": "research_search_run",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_search_strategy",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the search run.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references research_search_strategy(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the search run.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project whose strategy this run executed.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The research protocol version the run executed under.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_search_strategy(tenant_id, id)"
+          ],
+          "definition": "The executed search strategy.",
+          "glossary_term": "strategy_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (status IN ('completed'))"
+          ],
+          "definition": "Run status (completed).",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "results",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(results) = 'array')"
+          ],
+          "definition": "Per-query result summaries.",
+          "glossary_term": "results",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "hit_count",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (hit_count >= 0)"
+          ],
+          "definition": "Hits reported across the queries.",
+          "glossary_term": "hit_count",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_count",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (source_count >= 0)"
+          ],
+          "definition": "Distinct sources resolved or registered.",
+          "glossary_term": "source_count",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "input_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (input_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical execution request.",
+          "glossary_term": "input_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that executed the run.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Execution instant.",
           "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",

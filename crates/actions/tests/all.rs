@@ -728,6 +728,8 @@ mod research_evidence;
 mod research_governance;
 #[path = "research_pack.rs"]
 mod research_pack;
+#[path = "research_search.rs"]
+mod research_search;
 #[path = "research_tools.rs"]
 mod research_tools;
 #[path = "response_vocabulary.rs"]

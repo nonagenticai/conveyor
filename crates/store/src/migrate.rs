@@ -1040,6 +1040,10 @@ mod tests {
                 // primitive — one append-only tenant row per installed pack
                 // (0258_research_packs.sql).
                 (258, "research packs".to_owned()),
+                // R13-B of the research capability (conveyor#3423): the search execution
+                // record — one append-only run per executed search strategy
+                // (0259_research_search_run.sql).
+                (259, "research search run".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

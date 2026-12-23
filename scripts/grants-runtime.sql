@@ -327,3 +327,13 @@ BEGIN
         REVOKE UPDATE, DELETE ON TABLE public.research_pack FROM conveyor_runtime;
     END IF;
 END $$;
+
+-- R13-B of the research capability (0259): an executed search-strategy run is append-only; the
+-- runtime role holds no UPDATE and no DELETE on the row. Guarded by to_regclass for partial
+-- migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_search_run') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_search_run FROM conveyor_runtime;
+    END IF;
+END $$;
