@@ -71,8 +71,9 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | Lane branch | Reserved block | Migration files |
 |---|---|---|
 | `lane/self-development` | `0267`–`0268` | `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql` |
+| `issue/3501-image-broker-timeout` | `0269`–`0269` | `0269_tool_timeout_bound_1500.sql` |
 
-The next free number after the reserved blocks is `0269`.
+The next free number after the reserved blocks is `0270`.
 
 ### Observed unmerged migrations pending renumber
 
@@ -88,5 +89,5 @@ Only the **Reserved blocks** table above claims numbers.
 | `lane/research-capability` | `0243`–`0245` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0268_dev_gate_set.sql`; the next free number is
-`0269`.
+The latest migration is `0269_tool_timeout_bound_1500.sql`; the next free number is
+`0270`.

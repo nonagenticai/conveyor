@@ -8,14 +8,15 @@
 //! property below is `budget > ceiling` rather than a remembered number.
 //!
 //! The second test pins the budgets that deliberately do NOT move. Several of them are bounded by
-//! another schema (the tool version's `1..=1200` and the agent row's `timeout_secs 1..=1200`) or by
+//! another schema (the tool version's `1..=1500` and the agent row's `timeout_secs 1..=1200`) or by
 //! S09 §5.5's read/write rule; raising those here would make an action's budget unreachable and
 //! contradict the contract that caps the caller. A later "double everything" pass has to argue with
-//! this test instead of silently crossing those caps. The image action is the exception on the
-//! direct-call path: its 1,500 s budget covers the shared GPU lock wait, the idle-park wake and the
-//! engine ceiling, while the toolkit broker keeps its separately capped 1,200 s row.
+//! this test instead of silently crossing those caps. The image action's 1,500 s budget covers the
+//! shared GPU lock wait, the idle-park wake and the engine ceiling, and both the direct path and
+//! the toolkit broker now carry it.
 
 use conveyor_actions::registry::registry;
+use conveyor_actions::toolkits::manifest::TOOL_TIMEOUT_SECS_CAP;
 
 /// The image host's own worst case, from the serving configuration (a 900 s request ceiling).
 const IMAGE_HOST_CEILING_MS: u32 = 900_000;
@@ -62,18 +63,19 @@ fn every_shared_host_budget_outlasts_its_host() {
 ///
 /// @verify=imagegen-default-step-admissible
 /// @verify=imagegen-default-step-live
+/// @verify=imagegen-broker-timeout-1500
 ///
-/// The second id's live receipt is deployment-gated: the tag binds the admissibility predicate a
-/// default-step call depends on (both budgets outlast the host), while the recorded live call is
-/// carried as NOT-RUN in #2312's Definition of done with its deployment prerequisite.
+/// The `imagegen-default-step-live` receipt is deployment-gated: the tag binds the admissibility
+/// predicate a default-step call depends on (both budgets outlast the host), while the recorded
+/// live call is carried as NOT-RUN in #2312's Definition of done with its deployment prerequisite.
 #[test]
 fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
-    // The tool version's own timeout is 1..=1,200 s (migrations/0169), and the broker carries the
+    // The tool version's own timeout is 1..=1,500 s (migrations/0269), and the broker carries the
     // same bound: a 50-step image_gen render (measured 647 s, host ceiling 900 s) is reachable on
-    // the toolkit path, which stays capped at 1,200 s while the direct action budget covers the
-    // image host's 1,500 s worst case.
-    assert_eq!(budget("tools.call"), 1_200_000);
-    assert_eq!(budget("tools.resume"), 1_200_000);
+    // the toolkit path with the same 1,500 s budget as the direct action path.
+    assert_eq!(budget("tools.call"), 1_500_000);
+    assert_eq!(budget("tools.resume"), 1_500_000);
+    assert_eq!(TOOL_TIMEOUT_SECS_CAP, 1_500);
     // S10 §5.5's accepted bound: the copilot's model call is 60 s.
     assert_eq!(budget("completions.create"), 60_000);
     // The agent row's `timeout_secs` is 1..=1200 (owner ruling 2026-11-29); the workflow loop's
