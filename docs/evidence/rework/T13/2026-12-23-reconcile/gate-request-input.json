@@ -1,11 +1,11 @@
 {
-  "description": "Publish the T13 closure-review output <document id from compose.out> recording the 2026-12-23 reconciliation of the published closure review for issue #3479.",
   "gate": "documents.publish",
   "kind": "document.publish",
   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+  "target": "document/01a2a33e-bd23-75c0-9583-402d3c249a88",
   "proposed_input": {
-    "id": "<document id from compose.out>",
+    "id": "01a2a33e-bd23-75c0-9583-402d3c249a88",
     "publish": true
   },
-  "target": "document/<document id from compose.out>"
+  "description": "Publish the T13 closure-review reconciliation output 01a2a33e-bd23-75c0-9583-402d3c249a88 recording the 2026-12-23 reconciliation of the prior published review (issue #3479)."
 }

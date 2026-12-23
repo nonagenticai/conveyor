@@ -59,14 +59,19 @@ against the evidence delivered by the closed issue #3136 as **PARTIAL**:
 
 ## Open items
 
-- The live pod-list read `the_live_read_returns_the_pod_list` (`crates/actions/tests/ops_read.rs:204`) remains `#[ignore]` behind its live-cluster env gate (`OPS_API_URL`, `OPS_TOKEN`, `OPS_CA_PATH`), and no live `ops.k8s_pods` receipt is recorded; it is not claimed as executed.
+None.
+
+## Residual risks
+
+- **P4 runtime pod-list read owed (outside the T7 gate clauses).** The live pod-list read `the_live_read_returns_the_pod_list` (`crates/actions/tests/ops_read.rs:204`) remains `#[ignore]` behind its live-cluster env gate (`OPS_API_URL`, `OPS_TOKEN`, `OPS_CA_PATH`), and no live `ops.k8s_pods` receipt is recorded; it is not claimed as executed.
 
 ## Decision
 
 Close. T7 meets its gate on the executable evidence and the injected pod-failure live proof
-executed on the live cluster on 2026-12-21; the deploy-bound open item is discharged and the
-skipped pod-list read remains recorded as the one open item, not claimed as executed and not
-waived. Recorded 2026-12-23 under the published standing delegation
+executed on the live cluster on 2026-12-21; the deploy-bound open item is discharged; the
+skipped pod-list read is recorded as a residual risk outside the T7 gate clauses (the P4 runtime
+proof remains owed and is not claimed as executed or waived). Recorded 2026-12-23 under the
+published standing delegation
 `01a2757d-d272-74c5-ba5e-0c063c799f5b` (rule decision by `conveyor-approver`, distinct from the
 requester). The live project row is `active` at version 16 (the 2026-12-16 provenance reopen);
 this review records the acceptance verdict only and does not write the live row.

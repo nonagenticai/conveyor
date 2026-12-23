@@ -279,7 +279,7 @@ class OutputProvenanceTests(unittest.TestCase):
         outputs = index.get("outputs") or []
         t15 = [row for row in outputs if row.get("project_id") == T15_ID]
         self.assertGreater(len(t15), 0)
-        self.assertEqual(len(t15), 36)
+        self.assertEqual(len(t15), 37)
 
         # The shared index/pages check agrees today (node check-outputs.cjs --self-test
         # and the live index).
@@ -313,8 +313,13 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertEqual(assertions.get("total_outputs"), len(t15))
         self.assertEqual(len(assertions.get("retrospective_output_ids") or []), 11)
         if not p2_pass:
+            expected_missing = [
+                row.get("id")
+                for row in t15
+                if not str((row.get("provenance") or {}).get("commit") or "").strip()
+            ]
             self.assertEqual(
-                len(assertions.get("missing_commit_ids") or []), len(t15)
+                sorted(assertions.get("missing_commit_ids") or []), sorted(expected_missing)
             )
         self.assertEqual(p2_pass, not problems)
 

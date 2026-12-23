@@ -34,11 +34,9 @@ and the ADR 0032 budget binding (`docs/decisions/0032-budget-binding.md`) stands
 ACCEPTANCE REMAINS OPEN on the two measured residuals above; T12 stays `active`. Recorded
 2026-12-23 under the published standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`
 (`conveyor-approver` `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, distinct from the requester
-`georgiedekker` `01a1efd4-c3e5-7b74-b32b-1b15683a8c4e`; issue #3479). The superseding closure
-review body is `closure-review.md`; its `## Open items` list is the two residuals above, with no
+`georgiedekker` `01a1efd4-c3e5-7b74-b32b-1b15683a8c4e`; issue #3479). The prepared superseding closure review body is `closure-review.md`; its `## Open items` list is the two residuals above, with no
 closed-issue carrier reference. The live project row stays `active`; the 2026-12-20 closure
-review `01a2936f-6c0c-75c1-938f-500d92eed3ac` is superseded by the published review this pack
-prepares.
+review `01a2936f-6c0c-75c1-938f-500d92eed3ac` is superseded once this prepared review is published; publication is held (see issue #3479).
 
 ## Live-act pack
 

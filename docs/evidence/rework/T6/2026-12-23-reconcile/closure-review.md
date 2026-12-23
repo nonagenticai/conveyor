@@ -83,7 +83,11 @@ The three open items of the published closure review `01a27598-ca20-7331-a9f5-4a
 
 ## Open items
 
-- The destructive/non-additive migration rollback boundary has the refusal test (`crates/actions/tests/development_project.rs::an_application_rollback_across_a_non_additive_migration_is_refused`) but no live exercise recorded; the live rollback receipt `docs/evidence/t6/production-deploy-rollback.json` covers one migration boundary (`migration_generation` 233).
+None.
+
+## Residual risks
+
+- **Destructive-migration boundary live exercise owed (P4 p42: destructive-migration, not a T6 gate clause).** The destructive/non-additive migration rollback boundary has the refusal test (`crates/actions/tests/development_project.rs::an_application_rollback_across_a_non_additive_migration_is_refused`) but no live exercise recorded; the live rollback receipt `docs/evidence/t6/production-deploy-rollback.json` covers one migration boundary (`migration_generation` 233).
 
 ## Decision
 

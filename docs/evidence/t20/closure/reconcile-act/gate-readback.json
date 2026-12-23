@@ -3,38 +3,38 @@
     {
       "approvals": 1,
       "card_id": null,
-      "created_at": "2026-12-23T13:49:48.597736Z",
+      "created_at": "2026-12-23T14:11:21.195330Z",
       "decisions": [
         {
           "approver": "conveyor-approver",
           "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-          "decided_at": "2026-12-23T13:50:03.320303Z",
+          "decided_at": "2026-12-23T14:11:30.374513Z",
           "decided_by_kind": "rule",
           "decision": "approve",
-          "note": "Approved by conveyor-approver under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: publish the T20 closure-review reconciliation output recording the 2026-12-23 reconciliation, with open items #3191, #3192 and #3193 discharged and closed (issue #3479).",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver: publish the T20 closure-review reconciliation output recording the 2026-12-23 reconciliation (issue #3479).",
           "via": {
             "channel": "web",
             "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
           }
         }
       ],
-      "description": "Publish the T20 closure-review reconciliation output recording the 2026-12-23 reconciliation of the 2026-12-21 review 01a29733-6fdb-7671-be32-ff6023267143: open items #3191, #3192 and #3193 discharged with closed carriers; superseding output (issue #3479).",
+      "description": "Publish the T20 closure-review reconciliation output 01a2a33d-e184-71f1-915b-ec870b7b4c62 recording the 2026-12-23 reconciliation of the prior published review (issue #3479).",
       "expires_at": null,
       "gate": "documents.publish",
-      "id": "01a2a32a-505b-701d-9105-8243bc1ba1c7",
+      "id": "01a2a33e-096c-7f1a-a8be-b6c336093eaf",
       "kind": "document.publish",
       "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
       "proposed_input": {
-        "id": "01a2a329-e3f3-71cc-aff9-10b0147b7443",
+        "id": "01a2a33d-e184-71f1-915b-ec870b7b4c62",
         "publish": true
       },
-      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
-      "requested_by_label": "FR Test",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
       "required_decisions": 1,
       "requires_answer": false,
       "run_id": null,
       "status": "approved",
-      "target": "document/01a2a329-e3f3-71cc-aff9-10b0147b7443",
+      "target": "document/01a2a33d-e184-71f1-915b-ec870b7b4c62",
       "version": 2
     }
   ]

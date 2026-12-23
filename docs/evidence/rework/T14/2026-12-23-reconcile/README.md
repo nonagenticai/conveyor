@@ -33,3 +33,21 @@ No live call has been executed from this pack. The placeholders in
 - The gate decision is recorded under the published standing delegation
   `01a2757d-d272-74c5-ba5e-0c063c799f5b` (rule decision by `conveyor-approver`, distinct from
   the requester).
+
+
+## Executed results (2026-12-23, issue #3479)
+
+The six acts above were executed on the live record through `scripts/programme-record.py` (pod
+operator transport) and the `conveyor-approver` user token over HTTP under the published standing
+delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`:
+
+- composed document id `01a2a33e-6e40-7522-9d21-00a70d3f9b07` (version 1; the compose payload omitted `publishable`, which
+  `documents.compose` refuses);
+- publish gate approval `01a2a33e-8ee3-767f-b90c-90bb6104cb51` — approved (`decided_by_kind: rule`, approver
+  `conveyor-approver` `01a1e8a7-8b23-76a9-9114-aafb95f7a545`);
+- published `2026-12-23T14:12:00.639485Z`; read-backs in `documents-get.json`, `gate-readback.json`, and the act
+  outputs `compose.out`, `request-publish.out`, `gate-request.out`, `gate-decide.out`,
+  `publish.out` beside this file.
+
+The superseding closure-review page is now the latest published closure review for T14 in the
+refreshed snapshot.

@@ -163,12 +163,12 @@
           "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
           "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix"
         ],
-        "output_digest": "sha256:6a99a6b466d4ce2f590a102d3b38a70082f969af7623726a3cab4986f1510651",
+        "output_digest": "sha256:c4540eeed354b75a6e7a0b1e0581c125829cf5b317ebf74028cbc8f2def851dc",
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-21T20:41:58.858628+00:00",
-          "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332"
+          "generated_at": "2026-12-23T14:18:40.584036+00:00",
+          "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "source_files": {
           "crates/actions/src/broker.rs": "sha256:26ff76dc2133fc62e1c9fd52cd62c17f5b93ea999dd89cd9f7b4bab124958e43",
@@ -212,7 +212,7 @@
           "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix"
         ]
       },
-      "description": "the named executable tests and code exercise the declared gate clause by clause \u2014 a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt \u2014 and the gate refuses any #[ignore] on a mapped test and binds the executed real-S3 wire proof receipt (S3_WIRE_PROVEN, SSE-S3 AES256) at the head",
+      "description": "the named executable tests and code exercise the declared gate clause by clause \u2014 a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt \u2014 and the reconciled 2026-12-23 open items (production tool_binding writer v1-p111-1, no in-memory storage fallback v1-p1110-1, authorised destructive execution, kag-era/V1 live-call receipts, and the v1-w4a-5 / v1-p111-3 / v1-p118-2 / v1-w4a-6 sub-features) are bound to existing tests; the gate refuses any #[ignore] on a mapped test and binds the executed real-S3 wire proof receipt (S3_WIRE_PROVEN, SSE-S3 AES256) at the head",
       "detail": "exit 0",
       "exit": 0,
       "id": "T13-tool-platform-gate",
@@ -220,7 +220,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\n"
+      "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; 6 reconciled clauses and 14 tests are bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\n"
     },
     {
       "check": null,
@@ -234,15 +234,15 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-23T02:36:17.557800+00:00",
+  "generated_at": "2026-12-23T14:20:57.733287+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T20:41:58.858628+00:00",
-    "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332",
+    "generated_at": "2026-12-23T14:18:40.584036+00:00",
+    "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
     "path": "docs/design/data"
   },
   "verdict": "green",

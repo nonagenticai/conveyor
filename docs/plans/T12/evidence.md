@@ -131,7 +131,7 @@ open, now that their carriers closed, were re-measured on the merged delivery ev
 half, the conveyor-side `429 tool_budget_exceeded` spend gate and the ADR 0032 budget binding
 stands. The superseding closure review is
 `docs/evidence/rework/T12/2026-12-23-acceptance/closure-review.md` (live-act pack in the same
-directory; the 2026-12-20 review `01a2936f-6c0c-75c1-938f-500d92eed3ac` is superseded by it).
+directory; the 2026-12-20 review `01a2936f-6c0c-75c1-938f-500d92eed3ac` is superseded by it once published; publication is currently held pending the snapshot-pin/ledger sequence (issue #3479)).
 
 ## Links
 

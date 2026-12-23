@@ -29,3 +29,21 @@ each upstream act is read back.
 - **Superseded output.** The review supersedes published closure-review output
   `01a27599-5d15-761d-bb82-c6b3c3a43e26`; the evidence is in `evidence.md` and
   `closure-review.md` beside this file.
+
+
+## Executed results (2026-12-23, issue #3479)
+
+The six acts above were executed on the live record through `scripts/programme-record.py` (pod
+operator transport) and the `conveyor-approver` user token over HTTP under the published standing
+delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`:
+
+- composed document id `01a2a33f-123f-7147-a70c-e6eea8b1eba4` (version 1; the compose payload omitted `publishable`, which
+  `documents.compose` refuses);
+- publish gate approval `01a2a33f-2f68-73b0-b33a-484ebb3af781` — approved (`decided_by_kind: rule`, approver
+  `conveyor-approver` `01a1e8a7-8b23-76a9-9114-aafb95f7a545`);
+- published `2026-12-23T14:12:41.649646Z`; read-backs in `documents-get.json`, `gate-readback.json`, and the act
+  outputs `compose.out`, `request-publish.out`, `gate-request.out`, `gate-decide.out`,
+  `publish.out` beside this file.
+
+The superseding closure-review page is now the latest published closure review for T15 in the
+refreshed snapshot.

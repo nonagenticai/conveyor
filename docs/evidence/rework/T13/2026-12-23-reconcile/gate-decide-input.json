@@ -1,6 +1,6 @@
 {
-  "approval_id": "<approval id from gate-request.out>",
+  "approval_id": "01a2a33e-d97c-7891-980f-c4130f9e803a",
   "decision": "approve",
   "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
-  "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545): publish the T13 closure-review reconciliation (superseding output 01a27588-da9c-7408-9b5b-875e6cea6ccd; Open items: None.), issue #3479."
+  "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver: publish the T13 closure-review reconciliation output recording the 2026-12-23 reconciliation (issue #3479)."
 }

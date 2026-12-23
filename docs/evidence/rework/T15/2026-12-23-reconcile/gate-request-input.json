@@ -1,11 +1,11 @@
 {
-  "description": "Publish the T15 closure-review output <document id from compose.out> recording the 2026-12-23 reconciliation of the published closure review for issue #3479.",
   "gate": "documents.publish",
   "kind": "document.publish",
   "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+  "target": "document/01a2a33f-123f-7147-a70c-e6eea8b1eba4",
   "proposed_input": {
-    "id": "<document id from compose.out>",
+    "id": "01a2a33f-123f-7147-a70c-e6eea8b1eba4",
     "publish": true
   },
-  "target": "document/<document id from compose.out>"
+  "description": "Publish the T15 closure-review reconciliation output 01a2a33f-123f-7147-a70c-e6eea8b1eba4 recording the 2026-12-23 reconciliation of the prior published review (issue #3479)."
 }
