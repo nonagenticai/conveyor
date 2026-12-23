@@ -607,7 +607,7 @@ pub async fn open_gate_with_meta_tx(
     // The only ways this can fail are a database error (already fatal above) or a vocabulary
     // error, and both strings are constants — so the mapping keeps the caller's one error
     // channel instead of widening `ApprovalStoreError` with an event-only variant.
-    crate::outbox::append(
+    crate::outbox::append_occurrence(
         conn,
         tenant,
         &crate::NewEvent {

@@ -96,6 +96,8 @@ mod audit_report_artefacts;
 mod audit_variants;
 #[path = "authoring.rs"]
 mod authoring;
+#[path = "authoring_assistant.rs"]
+mod authoring_assistant;
 #[path = "authoring_standard.rs"]
 mod authoring_standard;
 #[path = "authority_deny.rs"]
@@ -328,6 +330,8 @@ mod documents_html;
 mod draft_apply;
 #[path = "email_send.rs"]
 mod email_send;
+#[path = "erp.rs"]
+mod erp;
 #[path = "estate_toolkit_drafts.rs"]
 mod estate_toolkit_drafts;
 #[path = "estate_toolkits.rs"]
@@ -578,6 +582,8 @@ mod pm_gate_unit_proof;
 mod portfolio;
 #[path = "portfolio_governance.rs"]
 mod portfolio_governance;
+#[path = "portfolio_recommend.rs"]
+mod portfolio_recommend;
 #[path = "positions.rs"]
 mod positions;
 #[path = "presence.rs"]
@@ -706,6 +712,8 @@ mod register_msp_depth;
 mod registry;
 #[path = "release_layers.rs"]
 mod release_layers;
+#[path = "release_withdraw.rs"]
+mod release_withdraw;
 #[path = "repository_scope.rs"]
 mod repository_scope;
 #[path = "research_evidence.rs"]
@@ -714,6 +722,8 @@ mod research_evidence;
 mod research_tools;
 #[path = "response_vocabulary.rs"]
 mod response_vocabulary;
+#[path = "retire_in_use.rs"]
+mod retire_in_use;
 #[path = "review_inbox.rs"]
 mod review_inbox;
 #[path = "rework_path.rs"]
@@ -770,6 +780,8 @@ mod service_endpoint_probe;
 mod service_endpoint_registration;
 #[path = "service_endpoint_registry_v2.rs"]
 mod service_endpoint_registry_v2;
+#[path = "service_endpoint_truthfulness.rs"]
+mod service_endpoint_truthfulness;
 #[path = "sheets.rs"]
 mod sheets;
 #[path = "site_actions.rs"]

@@ -221,6 +221,14 @@
       "governing_decision": "#3200 declares the Jeveration text-to-image model host toolkit draft until the T14 live probe and one recorded live call exist",
       "carried_by": "seed/toolkits/jeveration.json (draft; text_to_image -> media.jeveration_text_to_image)",
       "evidence": "seed/toolkits/jeveration.json:9; crates/actions/src/toolkits/manifest.rs:109"
+    },
+    {
+      "subject": "erp",
+      "status": "draft",
+      "toolkit": "erp",
+      "governing_decision": "conveyor#3355 declares the internal governance ERP toolkit draft until a dated live serve-route receipt exists",
+      "carried_by": "seed/toolkits/erp.json (draft, destination internal; erp.*)",
+      "evidence": "seed/toolkits/erp.json:1; crates/actions/src/toolkits/manifest.rs"
     }
   ]
 }

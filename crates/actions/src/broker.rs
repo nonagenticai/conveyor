@@ -1100,7 +1100,7 @@ async fn write_ledger(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut tx, tenant, &event)
+    store::outbox::append_occurrence(&mut tx, tenant, &event)
         .await
         .map_err(|error| error.to_string())?;
     tx.commit().await.map_err(|error| error.to_string())?;
@@ -1148,7 +1148,7 @@ async fn write_credential_refused(
         correlation_id: None,
         causation_id: None,
     };
-    if let Err(error) = store::outbox::append(&mut tx, tenant, &event).await {
+    if let Err(error) = store::outbox::append_occurrence(&mut tx, tenant, &event).await {
         tracing::error!(%error, "broker: append the credential_refused event");
         return;
     }

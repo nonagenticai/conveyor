@@ -752,7 +752,7 @@ mod tests {
         assert_eq!(Scope::StudioPropose.as_str(), "studio:propose");
         // S1 1.4 adds `conversations:read` (the conversation surface's live stream).
         assert_eq!(Scope::ConversationsRead.as_str(), "conversations:read");
-        assert_eq!(Scope::ALL.len(), 84);
+        assert_eq!(Scope::ALL.len(), 85);
     }
 
     #[test]

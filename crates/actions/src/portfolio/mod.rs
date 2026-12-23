@@ -97,7 +97,7 @@ pub async fn emit_portfolio_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             // The outbox insert is part of the mutation's transaction, so this refusal rolls

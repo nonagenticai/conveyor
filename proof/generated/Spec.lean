@@ -151,12 +151,15 @@ def Wave1Approval : Prop := (∀ (st : ApprovalStatus) (k : DecisionKind) (a r :
 def documentedRunTransition : RunStatus → RunStatus → Bool
   | RunStatus.Queued, RunStatus.Running => true
   | RunStatus.Queued, RunStatus.Cancelled => true
+  | RunStatus.Queued, RunStatus.Abandoned => true
   | RunStatus.Running, RunStatus.WaitingApproval => true
   | RunStatus.Running, RunStatus.Succeeded => true
   | RunStatus.Running, RunStatus.Failed => true
   | RunStatus.Running, RunStatus.Cancelled => true
+  | RunStatus.Running, RunStatus.Abandoned => true
   | RunStatus.WaitingApproval, RunStatus.Running => true
   | RunStatus.WaitingApproval, RunStatus.Cancelled => true
+  | RunStatus.WaitingApproval, RunStatus.Abandoned => true
   | _, _ => false
 
 def Wave1RunStatus : Prop := (∀ (a b : RunStatus), RunStatus.may_transition_to a b = Result.ok (documentedRunTransition a b))
@@ -305,6 +308,7 @@ def documentedScopeClass : Scope → DocumentedScopeClass
   | Scope.StudioWrite => .studioWrite
   | Scope.StudioPropose => .studioPropose
   | Scope.LessonsReview => .lessonsReview
+  | Scope.ErpWrite => .workWrite
 
 def documentedRoleAllows (cls : DocumentedScopeClass) (role : Role) : Bool :=
   match cls with

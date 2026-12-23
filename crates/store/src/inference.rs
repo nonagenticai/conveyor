@@ -788,7 +788,7 @@ async fn emit_recorded_event(
         correlation_id: None,
         causation_id: None,
     };
-    crate::outbox::append(conn, tenant, &event)
+    crate::outbox::append_occurrence(conn, tenant, &event)
         .await
         .map(|_| ())
 }
