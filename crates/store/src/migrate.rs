@@ -1056,6 +1056,14 @@ mod tests {
                 // link and the ordinary (non-canonical) guideline registry
                 // (0262_research_brand_guideline.sql).
                 (262, "research brand guideline".to_owned()),
+                // R16-0 of the research capability (conveyor#3423): department names are unique
+                // per industry rather than per tenant, so a research template installs over an
+                // HTA tenant that shares a department name (0263_department_industry_name.sql).
+                (263, "department industry name".to_owned()),
+                // R16-0 of the research capability (conveyor#3423): the dedupe cluster row is
+                // append-only at the trigger too, while UPDATE stays granted for its FOR UPDATE
+                // resolution lock (0264_dedupe_cluster_append_only.sql).
+                (264, "dedupe cluster append only".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

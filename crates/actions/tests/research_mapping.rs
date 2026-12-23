@@ -19,6 +19,9 @@ fn output(body: &Value) -> &Value {
 }
 
 struct Fixture {
+    /// Keeps the per-test database alive for the fixture's lifetime (its guard drops at fixture
+    /// drop); no test reads the pools directly.
+    #[allow(dead_code)]
     pg: support::Pg,
     seeded: support::Seeded,
     project_id: Uuid,

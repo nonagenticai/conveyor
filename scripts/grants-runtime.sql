@@ -231,8 +231,10 @@ END $$;
 -- R4 of the research capability (0250): screening decisions, adjudications, scores, the
 -- completion result and the dedupe members/resolutions are append-only facts; the assignment,
 -- conflict and policy rows move only through their lifecycle columns (the migration's rewrite
--- triggers refuse the rest), and neither they nor the dedupe clusters are deleted. Guarded by
--- to_regclass for partial migrations.
+-- triggers refuse the rest), and neither they nor the dedupe clusters are deleted. The dedupe
+-- cluster keeps UPDATE: resolving a cluster locks its row with `SELECT ... FOR UPDATE` (which
+-- PostgreSQL's privilege check requires UPDATE) while the 0264 rewrite trigger refuses every
+-- actual write; DELETE stays revoked. Guarded by to_regclass for partial migrations.
 DO $$
 DECLARE
     append_only_table text;
@@ -240,7 +242,7 @@ BEGIN
     FOREACH append_only_table IN ARRAY ARRAY[
         'research_screening_decision', 'research_screening_adjudication',
         'research_screening_score', 'research_screening_result',
-        'research_dedupe_cluster', 'research_dedupe_member', 'research_dedupe_resolution'
+        'research_dedupe_member', 'research_dedupe_resolution'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(
@@ -257,6 +259,9 @@ BEGIN
     END IF;
     IF to_regclass('public.research_screening_policy') IS NOT NULL THEN
         REVOKE DELETE ON TABLE public.research_screening_policy FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_dedupe_cluster') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_dedupe_cluster FROM conveyor_runtime;
     END IF;
 END $$;
 

@@ -1690,7 +1690,7 @@ pub async fn output_manifest_context_tx(
     tenant: TenantId,
     row: &ResearchOutputRow,
 ) -> Result<OutputManifestContext, ResearchOutputStoreError> {
-    let protocol = match sqlx::query_as::<_, (i32, String)>(
+    let protocol = sqlx::query_as::<_, (i32, String)>(
         "SELECT version_no, content_hash FROM research_protocol_version
           WHERE tenant_id = $1 AND id = $2",
     )
@@ -1698,14 +1698,13 @@ pub async fn output_manifest_context_tx(
     .bind(row.protocol_version_id)
     .fetch_optional(&mut *conn)
     .await?
-    {
-        Some((version_no, content_hash)) => Some(json!({
+    .map(|(version_no, content_hash)| {
+        json!({
             "version_id": row.protocol_version_id,
             "version_no": version_no,
             "content_hash": content_hash,
-        })),
-        None => None,
-    };
+        })
+    });
     let corpus = match row.corpus_version_id {
         Some(corpus_version_id) => {
             let found: Option<(i32, Option<String>)> = sqlx::query_as(
@@ -1745,10 +1744,9 @@ pub async fn output_manifest_context_tx(
                         .as_str()
                         .map(str::trim)
                         .filter(|value| !value.is_empty())
+                        && !languages.iter().any(|existing| existing == language)
                     {
-                        if !languages.iter().any(|existing| existing == language) {
-                            languages.push(language.to_owned());
-                        }
+                        languages.push(language.to_owned());
                     }
                 }
             }
@@ -2127,10 +2125,9 @@ pub async fn publish_check_tx(
             if let Some(roles) = publication.get("signoff").and_then(Value::as_array) {
                 for role in roles {
                     if let Some(role) = role.as_str().map(str::trim).filter(|role| !role.is_empty())
+                        && !signoff_roles.iter().any(|existing| existing == role)
                     {
-                        if !signoff_roles.iter().any(|existing| existing == role) {
-                            signoff_roles.push(role.to_owned());
-                        }
+                        signoff_roles.push(role.to_owned());
                     }
                 }
             }

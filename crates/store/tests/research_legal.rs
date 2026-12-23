@@ -632,6 +632,10 @@ async fn a_terminology_mapping_is_proposed_accepted_and_immutable() {
     assert_eq!(view.reviewer_user_id, None);
     assert_eq!(view.claim_statement, "C1 maps to S1");
 
+    // Commit the setup: a probe transaction that references `claim.id` (its FK check) would
+    // otherwise wait on this still-open transaction's uncommitted insert forever.
+    tx.commit().await.expect("commit the mapping setup");
+
     // One mapping per mapping claim: the unique (tenant_id, claim_id) refuses a second row. A
     // unique violation aborts its transaction, so the probe runs in its own scoped transaction.
     let mut dup_tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
@@ -651,6 +655,7 @@ async fn a_terminology_mapping_is_proposed_accepted_and_immutable() {
     drop(dup_tx);
 
     // Accept through the claim's human-only gate: the reviewer is the accepting human.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let pending = seed_pending_approval(&db, seeded.tenant, "research.claim.accept").await;
     let decision = Decision::approve(user);
     record_decision_tx(&mut tx, tenant, pending, &decision, false)

@@ -30755,7 +30755,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
-            "unique (tenant_id, name)"
+            "unique (tenant_id, industry_id, name)"
           ],
           "definition": "Tenant that owns the Department row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
@@ -30769,7 +30769,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "unique (tenant_id, name)"
+            "unique (tenant_id, industry_id, name)"
           ],
           "definition": "Human-readable name of the Department row.",
           "glossary_term": "name",
@@ -30834,7 +30834,8 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "references industry(id)"
+            "references industry(id)",
+            "unique (tenant_id, industry_id, name)"
           ],
           "definition": "Identifier of the referenced `industry` row associated with the Department row.",
           "glossary_term": "industry_id",

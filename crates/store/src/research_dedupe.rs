@@ -443,6 +443,10 @@ pub async fn resolution_resolve_tx(
         }
         (_, None) => {}
     }
+    // The cluster row is append-only: the 0264 trigger refuses every rewrite and DELETE is
+    // revoked, while UPDATE stays granted so this `FOR UPDATE` lock (PostgreSQL requires the
+    // UPDATE privilege for row-locking reads) serialises concurrent resolutions and the freeze
+    // check without allowing a write.
     let cluster_sql = format!(
         "SELECT {CLUSTER_COLUMNS} FROM research_dedupe_cluster
           WHERE tenant_id = $1 AND id = $2 FOR UPDATE"

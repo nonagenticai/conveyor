@@ -7044,12 +7044,10 @@ async fn research_analysis_spec(
     // profile that enables particular engines refuses a method outside that list.
     if let Some(definition) =
         pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?
-    {
-        if let Err(detail) =
+        && let Err(detail) =
             store::research_profile::check_enabled_method(&definition, &input.method)
-        {
-            return Err(invalid("method", "invalid_value", detail));
-        }
+    {
+        return Err(invalid("method", "invalid_value", detail));
     }
     let default = store::research_analysis::default_tolerance(&input.method);
     let failure = input.tolerance.as_ref().and_then(|tolerance| {

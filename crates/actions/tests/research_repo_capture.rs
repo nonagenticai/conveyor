@@ -33,9 +33,11 @@ fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
 
+type FileTable = Arc<StdMutex<Vec<(&'static str, &'static [u8])>>>;
+
 #[derive(Clone)]
 struct Stub {
-    files: Arc<StdMutex<Vec<(&'static str, &'static [u8])>>>,
+    files: FileTable,
 }
 
 async fn stub_handler(State(stub): State<Stub>, request: axum::extract::Request) -> Response {

@@ -1848,6 +1848,10 @@ async fn flow_identification_counts_tie_to_search_runs() {
     )
     .await;
 
+    // Commit the setup: the superuser seed below references the protocol version, which an
+    // uncommitted transaction is invisible to.
+    tx.commit().await.expect("commit");
+
     let strategy_id: Uuid = sqlx::query_scalar(
         "INSERT INTO research_search_strategy
              (tenant_id, project_id, protocol_version_id, name, databases, queries)
@@ -1885,6 +1889,7 @@ async fn flow_identification_counts_tie_to_search_runs() {
     .await
     .expect("seed search run");
 
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let flow = flow_tx(&mut tx, tenant, version.id).await.expect("flow");
     assert_eq!(flow.counts["records_identified"], 2);
     assert_eq!(
