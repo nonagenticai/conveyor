@@ -92,8 +92,10 @@ live register, not a plan's status label, decides whether the project is propose
    on/after 2026-12-22 — where a field genuinely has no value, declare `none (reason)`
    (conveyor#3285). For units created on/after 2026-12-23 the `Package` row is required:
    `Package: #<n>` names the open unit/work package this issue joins, or `Package: none — <reason>`
-   when none fits; `board.py --contract` refuses a `none` whose referenced paths match an open
-   unit and names the package to join.
+   when none fits; `board.py --contract` refuses a `none` whose declared deliverable scope
+   (Code/Test/Workflow/Script/Hook/Template/Migration/Seed/Config/Harness/Tool rows of
+   `## References`, excluding markdown documents, `.github/`/`.claude/`/`.githooks/`/`.ci/`/`docs/`
+   and the shared gate runner entry points) matches an open unit, and names the package to join.
 
 6. **Self-check before create** — all must pass; fix the body, do not create yet:
    - every required heading is present, including exactly one `## User story`;
@@ -135,7 +137,7 @@ live register, not a plan's status label, decides whether the project is propose
    rollup issues; every unit is a native sub-issue of exactly one rollup, never of #784 directly.
    Resolve the rollup by the unit's class, and require exactly one number:
    ```bash
-   # a register row (docs/plans/asset-authoring.md) -> the register rollup
+   # a register row (generated from scripts/templates/asset-authoring-register.md; never committed) -> the register rollup
    gh issue list --repo <owner/name> --label rollup --label asset-authoring --state open \
      --json number --jq '.[].number'
    # otherwise the tranche rollup; <tranche> is the `## Programme` Tranche value

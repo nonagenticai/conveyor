@@ -11,7 +11,7 @@ use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_server::cadence;
-use serde_json::json;
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 struct Fixture {
@@ -180,4 +180,119 @@ async fn pi_tick_is_idempotent() {
         .await
         .expect("read the cadence");
     assert_eq!(state, "materialised", "the cadence records its pass");
+}
+
+/// @verify=cadence-demo-nonarray-evidence
+#[tokio::test]
+async fn demo_tick_ignores_non_array_evidence() {
+    let db = common::TestDb::fresh().await;
+    let tenant_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ($1, 'Demo evidence') RETURNING id",
+    )
+    .bind(format!("demo-evidence-{}", Uuid::now_v7().simple()))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the tenant");
+    let tenant = TenantId::from_uuid(tenant_id).expect("tenant id");
+    let programme: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, 'P') RETURNING id")
+            .bind(tenant_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("insert the programme");
+    sqlx::query(
+        "INSERT INTO app_licence (tenant_id, app_key, status, checked_at)
+         VALUES ($1, 'conveyor', 'active', now())
+         ON CONFLICT (tenant_id, app_key) DO UPDATE SET status = 'active'",
+    )
+    .bind(tenant_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the licence");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Demo delivery', $3) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(format!("PRJ-{}", Uuid::now_v7().simple()))
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the project");
+    let cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period)
+         VALUES ($1, $2, 'demo', 'D1') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the demo cadence");
+
+    let array_evidence = json!(["acceptance/programme/demo.toml"]);
+    let array_deliverable: Uuid = sqlx::query_scalar(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, status, evidence)
+         VALUES ($1, $2, 'deliverable', 'array evidence', 'accepted', $3) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(project)
+    .bind(&array_evidence)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the array-evidence deliverable");
+    for (title, evidence) in [
+        (
+            "object evidence",
+            json!({
+                "stage": "S4",
+                "review_id": "01a227b6-2944-7dbd-9934-8b9cbf0b34f9",
+                "acceptance": "the stage exit gate"
+            }),
+        ),
+        ("string evidence", json!("docs/evidence/stage.json")),
+    ] {
+        sqlx::query(
+            "INSERT INTO wbs_node (tenant_id, project_id, kind, title, status, evidence)
+             VALUES ($1, $2, 'deliverable', $3, 'accepted', $4)",
+        )
+        .bind(tenant_id)
+        .bind(project)
+        .bind(title)
+        .bind(evidence)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert a non-array-evidence deliverable");
+    }
+
+    // `tick` logs and rolls back a per-cadence error instead of returning it, so the demo
+    // outcome is asserted through the cadence state and credits below, not this result.
+    let created = cadence::tick(&db.runtime, "conveyor", tenant)
+        .await
+        .expect("the tick call itself completes; demo success is asserted below");
+    assert!(created.is_empty(), "a demo tick drafts no cards");
+
+    let state: String =
+        sqlx::query_scalar("SELECT state FROM programme_cadence WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant_id)
+            .bind(cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the demo cadence");
+    assert_eq!(state, "materialised", "the demo cadence advances");
+
+    let credits: Vec<(Uuid, Value)> = sqlx::query_as(
+        "SELECT (meta ->> 'deliverable_id')::uuid, meta -> 'evidence'
+           FROM approval
+          WHERE tenant_id = $1 AND gate = 'cadences.demo'
+          ORDER BY 1",
+    )
+    .bind(tenant_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the demo credits");
+    assert_eq!(
+        credits,
+        vec![(array_deliverable, array_evidence)],
+        "only the array-evidence deliverable is credited"
+    );
 }

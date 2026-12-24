@@ -82,9 +82,14 @@ for token in (
         problems.append(f"alarm job lost/predates {token!r}")
 
 # the sweep job: trusted arc-small, merge_group only, minimal job-scoped permissions, run id argv
+# @verify=QAL.1.1 unsets QUEUE_SWEEP_ENABLED -> the sweep job is skipped, no arc-small runner
+# @verify=QAL.1.2 QUEUE_SWEEP_ENABLED is 'true' -> the sweep job runs queue_sweep.py as before
+# @verify=QAL.2.1 dropping the QUEUE_SWEEP_ENABLED gate fails this wiring test by name
+# @verify=QAL.2.2 the sweep trigger, concurrency and alarm assertions stay pinned
 for token in (
     "runs-on: arc-small",
     "timeout-minutes: 10",
+    "vars.QUEUE_SWEEP_ENABLED == 'true'",
     "github.event_name == 'workflow_run'",
     "github.event.workflow_run.event == 'merge_group'",
     "github.event.workflow_run.name == 'ci'",
@@ -126,6 +131,10 @@ PY
 # the cancel guard must stay green (no push-main / merge_group cancel-in-progress: true)
 bash scripts/ci/tests/workflow_cancel_guard.sh >/dev/null
 echo "ok: ci-flow.group-once.3 queue-alarm.yml wires the sweep job for merge_group workflow_run events"
+echo "ok: QAL.1.1 the sweep job requires vars.QUEUE_SWEEP_ENABLED == 'true', so unset skips it without an arc-small runner"
+echo "ok: QAL.1.2 with QUEUE_SWEEP_ENABLED == 'true' the sweep job runs queue_sweep.py --apply as before"
+echo "ok: QAL.2.1 the sweep wiring token list refuses a sweep job that drops the QUEUE_SWEEP_ENABLED gate"
+echo "ok: QAL.2.2 the workflow_run ci/web/walk trigger, merge_group guard, global queue-sweep group and alarm job assertions stay pinned"
 
 # ---- P3: 03-DELIVERY.md records the live ruleset tuple, sweep and one validation per group --
 python3 - <<'PY'

@@ -272,5 +272,35 @@ kill "$owner_pid" 2>/dev/null || true
 wait "$owner_pid" 2>/dev/null || true
 rm -rf "$HOME_G/gate/conveyor.lock"
 
+# @verify=GDOC.2.1 the runner removes gitignored generated docs under docs/ from the shared
+# checkout before the gate runs, and leaves the tracked tree and the shared target intact.
+printf 'docs/design/docs/\ntarget/\n' > "$GATE_RUN/.gitignore"
+git -C "$GATE_RUN" add .gitignore
+git -C "$GATE_RUN" commit -q -m "ignore generated docs and target"
+RUN_SHA="$(git -C "$GATE_RUN" rev-parse HEAD)"
+rm -rf "$HOME_G/gate/conveyor.lock" "$HOME_G/gate/run.log"
+mkdir -p "$GATE_RUN/docs/design/docs" "$GATE_RUN/target"
+printf '{"stale":"another branch"}\n' > "$GATE_RUN/docs/design/docs/documents.json"
+printf 'keep\n' > "$GATE_RUN/target/keep"
+out="$( export FAKE_GATE_RC=0; run_runner 1 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 0 ] && [ ! -e "$GATE_RUN/docs/design/docs/documents.json" ] \
+   && [ -f "$GATE_RUN/target/keep" ] && [ -f "$GATE_RUN/.gitignore" ]; then
+  ok "GDOC.2.1 runner clears generated docs/ outputs from another branch and keeps the shared target"
+else
+  bad "GDOC.2.1 stale generated docs check: rc=$rc docs=$(test -e "$GATE_RUN/docs/design/docs/documents.json" && echo present || echo absent) target=$(test -f "$GATE_RUN/target/keep" && echo present || echo absent) out=$out"
+fi
+rm -rf "$HOME_G/gate/conveyor.lock"
+
+# @verify=GDOC.2.2 both remote runners scope the ignored-file clean to docs/ and never run a
+# repo-wide -x clean (which would wipe the shared cargo target or node_modules).
+for r in gate-remote-runner.sh gate-remote-full-runner.sh; do
+  if grep -Fq 'git clean -fdXq -- docs/' "$TOP/scripts/ci/$r" \
+     && ! grep -Eq '^[^#]*git clean -[a-zA-Z]*[x]' "$TOP/scripts/ci/$r"; then
+    ok "GDOC.2.2 $r scopes -X to docs/ and never runs a repo-wide -x clean"
+  else
+    bad "GDOC.2.2 $r must scope -X to docs/ and avoid a repo-wide -x clean"
+  fi
+done
+
 [ "$fail" -eq 0 ] && echo "gate_remote: all checks passed" || echo "gate_remote: FAILED"
 exit "$fail"
