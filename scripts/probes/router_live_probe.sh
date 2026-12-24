@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
     --host) HOST="${2:?--host needs a value}"; shift 2 ;;
     --port) PORT="${2:?--port needs a value}"; shift 2 ;;
     --probe) SELECTED+=("${2:?--probe needs an id}"); shift 2 ;;
-    --list) printf '%s\n' R626.P1.stop R626.P1.knobs R626.P1.null R626.P2.sentinels R626.P2.unknown R626.P3.upstream502 R626.P3.retry_after; exit 0 ;;
+    --list) printf '%s\n' R626.P1.stop R626.P1.knobs R626.P1.null R626.P2.sentinels R626.P2.unknown R626.P3.upstream502 R626.P3.retry_after R626.P3.live503; exit 0 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "router_live_probe: unknown argument $1" >&2; exit 2 ;;
   esac
@@ -73,6 +73,25 @@ send() {
   exec 3<&- 3>&- || true
   RESP_RAW="$(cat "$rf")"
   rm -f "$rf"
+}
+
+# send_raw_to <outfile> <body> — a POST whose raw response goes to <outfile> (used by the
+# concurrent queue-shed probe). Same headers as `send`.
+send_raw_to() {
+  local out="$1" body="$2"
+  local len=${#body}
+  exec 3<>"/dev/tcp/$HOST/$PORT" || { : > "$out"; return 1; }
+  {
+    printf 'POST /api/chat/completions HTTP/1.1\r\n'
+    printf 'Host: %s\r\n' "$HOST"
+    printf 'Authorization: Bearer %s\r\n' "$TOKEN"
+    printf 'Content-Type: application/json\r\n'
+    printf 'Content-Length: %d\r\n' "$len"
+    printf 'Connection: close\r\n\r\n'
+    printf '%s' "$body"
+  } >&3
+  cat <&3 > "$out" || true
+  exec 3<&- 3>&- || true
 }
 
 # parse_response — fills STATUS, HEADERS, BODY from RESP_RAW.
@@ -242,6 +261,36 @@ probe_P3_retry_after() {
   fi
 }
 
+# ----------------------------------------------------------- R626.P3.live503
+# Bounded queue-shed probe against a single router pod: the mini3-local provider has
+# max_concurrent 1, so a long tier-low request holds its only slot and a second tier-low request
+# waits out the router's 120 s provider slot timeout and must answer 503 queue_rejected with
+# Retry-After. Takes ~2 minutes and occupies one provider slot for that window; opt-in.
+probe_P3_live503() {
+  local hold='{"model":"tier-low","messages":[{"role":"user","content":"Write a very long, detailed 6000-word essay about the history of computing. Do not summarise; produce continuous prose."}],"max_tokens":8192}'
+  local second='{"model":"tier-low","messages":[{"role":"user","content":"Say OK."}],"max_tokens":8}'
+  start_probe R626.P3.live503 'bounded queue-shed: a second tier-low request waits out the 120 s slot timeout and answers 503 queue_rejected with Retry-After'
+  printf 'holder-request-body: %s\n' "$hold"
+  send_raw_to "$tmp/holder.raw" "$hold" &
+  local holder=$!
+  sleep 3
+  printf 'second-request-start: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo unknown)"
+  printf 'request-body: %s\n' "$second"
+  post_json "$second"
+  printf 'second-request-end: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo unknown)"
+  kill "$holder" 2>/dev/null || true
+  wait "$holder" 2>/dev/null || true
+  rm -f "$tmp/holder.raw"
+  local cls ra
+  cls="$(header x-ir-error-classification)"
+  ra="$(header retry-after)"
+  if [ "$STATUS" = 503 ] && [ "$cls" = queue_rejected ] && [ -n "$ra" ]; then
+    end_probe 1 "bounded queue shed answered 503 queue_rejected with Retry-After: $ra"
+  else
+    end_probe 0 "expected 503 queue_rejected with Retry-After, got status=$STATUS classification=$cls retry-after='$ra'"
+  fi
+}
+
 if [ "${#SELECTED[@]}" -eq 0 ]; then
   SELECTED=()
   run_default=1
@@ -253,13 +302,14 @@ fi
 if [ "$run_default" = 0 ]; then
   for id in "${SELECTED[@]}"; do
     case "$id" in
-      R626.P1.stop|R626.P1.knobs|R626.P1.null|R626.P2.sentinels|R626.P2.unknown|R626.P3.upstream502|R626.P3.retry_after) ;;
+      R626.P1.stop|R626.P1.knobs|R626.P1.null|R626.P2.sentinels|R626.P2.unknown|R626.P3.upstream502|R626.P3.retry_after|R626.P3.live503) ;;
       *) echo "router_live_probe: unknown probe id $id" >&2; exit 2 ;;
     esac
   done
 fi
 
-# Default live-safe set excludes R626.P3.retry_after (cannot be induced safely live).
+# Default live-safe set excludes R626.P3.retry_after (offline stub classifier check) and
+# R626.P3.live503 (the ~120 s bounded queue-shed probe, opt-in with --probe).
 if [ "$run_default" = 1 ]; then
   probe_P1_stop; probe_P1_knobs; probe_P1_null; probe_P2_sentinels; probe_P2_unknown; probe_P3_upstream502
 else
@@ -272,6 +322,7 @@ else
       R626.P2.unknown) probe_P2_unknown ;;
       R626.P3.upstream502) probe_P3_upstream502 ;;
       R626.P3.retry_after) probe_P3_retry_after ;;
+      R626.P3.live503) probe_P3_live503 ;;
     esac
   done
 fi
