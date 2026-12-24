@@ -473,24 +473,24 @@ fn queue_control(
         Some(Err(_)) => format!("{name} (unavailable)"),
         None => format!("{name} (…)"),
     };
-    let button = button::spawn_button(
+    line(commands, parent, tokens, key, label);
+    let Some(route) = route else { return };
+    let open = button::spawn_button(
         commands,
         parent,
         tokens,
         &ButtonSpec {
-            key: key.into(),
-            label,
+            key: format!("{key}.open"),
+            label: format!("Open {name}"),
             kind: ButtonKind::Default,
         },
     );
-    if let Some(route) = route {
-        commands.entity(button).observe(
-            move |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
-                modal::close_modal(&mut commands, &mut stack, KEY);
-                navigate(route);
-            },
-        );
-    }
+    commands.entity(open).observe(
+        move |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
+            modal::close_modal(&mut commands, &mut stack, KEY);
+            navigate(route);
+        },
+    );
 }
 
 fn navigate(dest: &str) {
