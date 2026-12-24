@@ -155,11 +155,12 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
-distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
-`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
-`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
-`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
+`docs/design/data/actions.json` (version 1, a build output) contains **1369 actions** across **207
+distinct family prefixes**. The largest measured families include: `research.*` 97,
+`architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
+`projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
+`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18,
+`documents.*` 17, `models.*` 16.
 
 This is broader than the spec's §10.4 table because V1 process, research, media, blog and
 studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the
@@ -379,11 +380,12 @@ state.
 
 **49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
-distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
-`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
-`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
-`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
+`docs/design/data/actions.json` (version 1, a build output) contains **1369 actions** across **207
+distinct family prefixes**. The largest measured families include: `research.*` 97,
+`architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
+`projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
+`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18,
+`documents.*` 17, `models.*` 16.
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
@@ -411,11 +413,12 @@ distinct family prefixes**. The largest measured families include: `architecture
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
-distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
-`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
-`studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
-`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
+`docs/design/data/actions.json` (version 1, a build output) contains **1369 actions** across **207
+distinct family prefixes**. The largest measured families include: `research.*` 97,
+`architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
+`projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
+`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18,
+`documents.*` 17, `models.*` 16.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and
