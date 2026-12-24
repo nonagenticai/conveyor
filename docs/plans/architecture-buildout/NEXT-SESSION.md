@@ -18,8 +18,8 @@ architecture capability is the most important part of the conveyor, followed by 
 > guard; #3578 queue-alarm sweep gate; #3570 wave-2 closure residuals — T7 PROVEN, RECON.14) in
 > `e2a1232b7e` with `20d13dfc9f` making RECON.14 follow the active 2026-12-24 study snapshot;
 > main's `0267`–`0272` keep their numbers,
-> the lane block is `0273`–`0282` (**277** migration files, highest `0282_produce_qc_result.sql`,
-> vector pin 282, next free **0283**; renumber alignment `e71b1e2bef` over 137 files).
+> the lane block is `0274`–`0283` (**278** migration files, highest `0283_produce_qc_result.sql`,
+> vector pin 283, next free **0284**; renumber alignment `e71b1e2bef` over 137 files).
 > Data architecture 370 tables / 4611 columns / 28 core / 13 contexts / 1752 glossary terms /
 > 357 force-RLS. **1412 actions** / 221 families; `served-spec.lock.json` 1469 operations (check
 > 0 on the merged binary `/tmp/s29-conveyor`); walk census 88 routes; claims ledger **3807 rows**
@@ -49,7 +49,7 @@ architecture capability is the most important part of the conveyor, followed by 
 > validator-deep PASS, its finding fixed in `d540423ae9` (exact store tranche
 > mirror + negative fixtures); `ci_wiring.sh` once timed out under host load (main's PFAFF 12 s
 > budget) and passes alone;
-> 277 migrations + seeds on fresh PG19; proof/claims/ADM/package/data-architecture/model/
+> 278 migrations + seeds on fresh PG19; proof/claims/ADM/package/data-architecture/model/
 > coverage/study/register harnesses green on the pinned 121-row snapshot; `design-pack.sh --data`
 > 525/528 with the 3 failures only the stale docs index after a ledger edit (rebuilt and re-checked
 > green below); T16/T2/T4 re-recorded;

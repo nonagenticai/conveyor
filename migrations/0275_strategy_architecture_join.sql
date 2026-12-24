@@ -1,4 +1,4 @@
--- 0274_strategy_architecture_join.sql — conveyor#3159 (C-U4, absorbs DU1): strategy/architecture
+-- 0275_strategy_architecture_join.sql — conveyor#3159 (C-U4, absorbs DU1): strategy/architecture
 -- join anchors with tenant-composite FKs.
 --
 -- Expand-only, no new tables, no RLS change: `model`, `strategy_set` and `campaign` gain

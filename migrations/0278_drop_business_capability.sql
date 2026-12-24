@@ -1,4 +1,4 @@
--- 0277_drop_business_capability.sql — conveyor#3165 (DU4 / R-15, data-contract-1): contract
+-- 0278_drop_business_capability.sql — conveyor#3165 (DU4 / R-15, data-contract-1): contract
 -- migration dropping the retired duplicate `business_capability` table.
 --
 -- Expand/contract (migrations/README.md): `0187_capability_merge.sql` copied every

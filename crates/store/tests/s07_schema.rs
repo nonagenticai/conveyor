@@ -404,8 +404,8 @@ const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
 /// Numbers held by another in-flight lane on this branch alone: none. Main's `0267`–`0272`
 /// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
-/// and the architecture-buildout lane's block became `0273`–`0282` at the 2026-12-24 third
-/// merge; the lane's `0239`–`0266` and `0273`–`0282` are in the tree, so every number from 1 to
+/// and the architecture-buildout lane's block became `0274`–`0283` at the 2026-12-24 third
+/// merge; the lane's `0239`–`0266` and `0274`–`0283` are in the tree, so every number from 1 to
 /// 282 ships except the reserved gaps above.
 const IN_FLIGHT_GAPS: [i64; 0] = [];
 

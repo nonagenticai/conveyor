@@ -9,7 +9,7 @@
     "artifact_kind": "catalog",
     "title": "Conveyor — Terminology Register (Preliminary, PSA)",
     "purpose": "Prepared terminology register: 34 terms TERM-01…TERM-34, each with a definition and a verbatim source quote, grounded in the cited committed sources (ADM-PHASES.md §8.2).",
-    "scope": "Preliminary phase, plateau PSA; seeded type terminology_register (catalog/preliminary/psa, owner decision 2026-12-23, migration 0279 / seed_standard_tx); prepared package content only, no live artefact row claimed",
+    "scope": "Preliminary phase, plateau PSA; seeded type terminology_register (catalog/preliminary/psa, owner decision 2026-12-23, migration 0280 / seed_standard_tx); prepared package content only, no live artefact row claimed",
     "stakeholders": [
       "Architecture Board",
       "Programme governance seats",

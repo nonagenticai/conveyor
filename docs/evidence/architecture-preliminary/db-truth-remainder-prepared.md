@@ -37,24 +37,24 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   #3159 (C-U4) plus that release. The owner lifted the blocker on 2026-12-22 to prepare DU4
   locally; the drop migration is renumbered at pickup from the previously planned
   `0228_drop_business_capability.sql` (the 0228 migration at HEAD is
-  `0228_tenant_memory_store.sql`) and is `0277_drop_business_capability.sql`. Session 18 added
-  `0278_phase_d_technology_artifact_types.sql`, session 24 added
-  `0279_architecture_standard_diagram_types.sql`; main added `0267`–`0272`
+  `0228_tenant_memory_store.sql`) and is `0278_drop_business_capability.sql`. Session 18 added
+  `0279_phase_d_technology_artifact_types.sql`, session 24 added
+  `0280_architecture_standard_diagram_types.sql`; main added `0267`–`0272`
   (`0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql`,
   `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql`,
   `0271_tool_row_timeout_backfill_rls.sql`, `0272_slot_sync_secret_trigger.sql`), and at the
-  2026-12-24 third merge the architecture-buildout lane's block became `0273`–`0282`. At HEAD
-  the highest migration id is `0282_produce_qc_result.sql` (277 migrations), so the next free
+  2026-12-24 third merge the architecture-buildout lane's block became `0274`–`0283`. At HEAD
+  the highest migration id is `0283_produce_qc_result.sql` (278 migrations), so the next free
   migration id is **0283**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
-  it lives in DU4 #3165's `migrations/0277_drop_business_capability.sql`, prepared locally and
+  it lives in DU4 #3165's `migrations/0278_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);
   `migrations/0145_safe_work_items.sql` creates the table and
   `migrations/0187_capability_merge.sql` retains it unchanged for one release as the prior
   release's rollback path (all rows copied into `capability` with ids preserved). The new store
   reads and writes only `capability` (`crates/store/src/safe_work_items.rs:15-18`); the schema
   test `crates/actions/tests/safe_work_items.rs::capability_table_comment_disambiguates` asserts
-  the table is absent after 0277 and the capability comment stands. `business_capability_map` is
+  the table is absent after 0278 and the capability comment stands. `business_capability_map` is
   an `artifact_type` (a rendered view), not the table.
 - **Gate check:** DU4's own harness is `scripts/ci/tests/arch_drop_business_capability.sh`
   (DU4.1–DU4.3, prepared-live-pending; rollback plan in
@@ -68,7 +68,7 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
 - `migrations/0187_capability_merge.sql` keeps the code tenant-unique for the release (the prior
   release's seed import targets `ON CONFLICT (tenant_id, code)`; portfolio-scoped codes are only
   the DU4 contract migration's change, after the prior release no longer runs).
-- `migrations/0281_capability_domain_vocabulary.sql` (C-U1) changes only the capability-domain
+- `migrations/0282_capability_domain_vocabulary.sql` (C-U1) changes only the capability-domain
   vocabulary (9→7 defaults, remap, fallback trigger); it does not drop or change
   `capability_tenant_code_key`. No migration drops the constraint.
 

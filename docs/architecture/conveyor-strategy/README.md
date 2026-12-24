@@ -22,7 +22,7 @@ This directory is the conveyor-tool source of record for the Phase B business mo
 
 **Bound views (5):** all five model views are bound, one binding each. The three former missing
 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`)
-are created by DB migration `migrations/0275_phase_b_business_artifact_types.sql` and seeded for
+are created by DB migration `migrations/0276_phase_b_business_artifact_types.sql` and seeded for
 new tenants by `crates/store/src/architecture.rs` `seed_standard_tx` (P-BA-08, BA1.3 WP-14
 #3164). The model remains an offline draft until a live publish (live-pending).
 

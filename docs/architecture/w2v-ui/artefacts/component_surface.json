@@ -6,7 +6,7 @@
   "model": "w2v-ui-surfaces.uml.json",
   "view": "view-w2v-ui-components",
   "title": "W2V-UI \u2014 w2v content capabilities component surface",
-  "purpose": "The six w2v content action families as one UML 2.5.1 component surface reached from two UI clients (the Leptos web studio and the Bevy walk-game destinations) through the action invocation API and the job-artefact read API, with the action engine, media executor, store, object storage and video job family. Bound to the seeded component_diagram row (migration 0279).",
+  "purpose": "The six w2v content action families as one UML 2.5.1 component surface reached from two UI clients (the Leptos web studio and the Bevy walk-game destinations) through the action invocation API and the job-artefact read API, with the action engine, media executor, store, object storage and video job family. Bound to the seeded component_diagram row (migration 0280).",
   "scope": "W2V-UI \u2014 the w2v UI component surface (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

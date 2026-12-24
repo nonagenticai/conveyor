@@ -18,7 +18,7 @@
 //!
 //! Inside a procedure run the engine stores the returned `QcOut` on `run_step.output`. A direct
 //! invocation outside a procedure step additionally persists the verdict, findings and judged
-//! evidence as one append-only `produce_qc_result` row (`migrations/0282_produce_qc_result.sql`),
+//! evidence as one append-only `produce_qc_result` row (`migrations/0283_produce_qc_result.sql`),
 //! optionally anchored to a tenant project (`project_id`), so the read model sees direct results
 //! with the same honest shape as run-step findings.
 //!

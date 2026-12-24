@@ -6,7 +6,7 @@
   "model": "models/w2v-gap.uml.json",
   "view": "view-annotations-sequence",
   "title": "W2V-GAP \u2014 U4 annotation create, apply and dismiss",
-  "purpose": "The primary ordered interaction of U4: the tenant operator or reviewer's Annotation pane calls the annotations.create/apply/dismiss handler through the API server and the conveyor store. Bound to the seeded sequence_diagram row (migration 0279).",
+  "purpose": "The primary ordered interaction of U4: the tenant operator or reviewer's Annotation pane calls the annotations.create/apply/dismiss handler through the API server and the conveyor store. Bound to the seeded sequence_diagram row (migration 0280).",
   "scope": "W2V-GAP \u2014 the U4 annotation create, apply and dismiss sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

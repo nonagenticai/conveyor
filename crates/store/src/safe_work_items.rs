@@ -13,7 +13,7 @@
 //! appends the one `portfolio.changed` row per mutation in the same transaction.
 //!
 //! `business_capability` (0145) was retained for one release as the prior release's rollback path;
-//! DU4 #3165's migration 0277 drops it (live-pending); the new store reads and writes only `capability`.
+//! DU4 #3165's migration 0278 drops it (live-pending); the new store reads and writes only `capability`.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::{TenantId, Version};

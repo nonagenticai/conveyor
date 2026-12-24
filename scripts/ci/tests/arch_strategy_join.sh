@@ -22,7 +22,7 @@
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=CU4.1 the expand-only join-anchors migration `0274_strategy_architecture_join.sql`
+# @verify=CU4.1 the expand-only join-anchors migration `0275_strategy_architecture_join.sql`
 #                 adds the tenant-composite unique keys, the nullable `model` / `strategy_set` /
 #                 `campaign` anchors, the composite `model_project_fk`, the at-most-one CHECKs
 #                 and the partial indexes; it adds no table and the migrate.rs ledger names
@@ -93,7 +93,7 @@ tag = sys.argv[1]
 ROOT = Path.cwd()
 ERRORS = []
 
-MIGRATION_REL = "migrations/0274_strategy_architecture_join.sql"
+MIGRATION_REL = "migrations/0275_strategy_architecture_join.sql"
 GTM_MIGRATION_REL = "migrations/0249_gtm_engine.sql"
 MIGRATE_RS_REL = "crates/store/src/migrate.rs"
 CATALOGUE_REL = "docs/design/architecture/data-entities.json"
@@ -203,7 +203,7 @@ def balanced_block(src, open_index):
 
 # ── CU4.1 ────────────────────────────────────────────────────────────────────────────────
 # The programme/project tenant-composite unique keys are created in 0249 (the GTM engine
-# migration that first references them); 0274 adds only the portfolio key and must not re-add
+# migration that first references them); 0275 adds only the portfolio key and must not re-add
 # the two earlier keys (a duplicate ALTER would fail a fresh migrate).
 CU41_EARLY_KEYS = (
     "ALTER TABLE programme ADD CONSTRAINT programme_tenant_id_key UNIQUE (tenant_id, id)",
@@ -828,7 +828,7 @@ if tag == "CU4.1":
     if not cu41_errors(
         sql + f" {CU41_EARLY_KEYS[0]};", migrate_src, early_sql
     ):
-        error("negative fixture: cu41_errors accepted 0274 re-adding programme_tenant_id_key")
+        error("negative fixture: cu41_errors accepted 0275 re-adding programme_tenant_id_key")
     code, out = run(["python3", "scripts/check-migration-ledger.py", "--check"])
     if code != 0:
         error(f"check-migration-ledger.py --check exited {code}: {out.strip()}")
@@ -1172,8 +1172,8 @@ if ERRORS:
 
 if tag == "CU4.1":
     print(
-        "ok: CU4.1 migrations 0249/0274 carry the tenant-composite unique keys (programme and "
-        "project at 0249 before their first FK, portfolio at 0274), the nullable "
+        "ok: CU4.1 migrations 0249/0275 carry the tenant-composite unique keys (programme and "
+        "project at 0249 before their first FK, portfolio at 0275), the nullable "
         "model/strategy_set/campaign anchors, the composite model_project_fk, the at-most-one "
         "CHECKs and the partial indexes; no table is added; "
         "the migrate.rs ledger names (274, \"strategy architecture join\") and "

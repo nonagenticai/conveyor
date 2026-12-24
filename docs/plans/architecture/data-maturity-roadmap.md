@@ -74,7 +74,7 @@ Each deliverable names its observable acceptance and the issue that delivers it.
 
 ## 4. Data model
 
-**Reuse, no second store.** The record tables already carry the facts this roadmap reads: `migrations/*.sql` (277 files), `data-entities.json`, `record_snapshot`/`record_page`/`record_state`/`record_refresh`, `document`, `runner_artefact`, `capability_knowledge`, `knowledge_retrieval`, `work_package_memory`, the ledgers of review §2.7, `revision`, `trace_link`, `governance_body`, `approval`, `decision`, `metric_threshold`, `project_register_item`, `kata`.
+**Reuse, no second store.** The record tables already carry the facts this roadmap reads: `migrations/*.sql` (278 files), `data-entities.json`, `record_snapshot`/`record_page`/`record_state`/`record_refresh`, `document`, `runner_artefact`, `capability_knowledge`, `knowledge_retrieval`, `work_package_memory`, the ledgers of review §2.7, `revision`, `trace_link`, `governance_body`, `approval`, `decision`, `metric_threshold`, `project_register_item`, `kata`.
 
 **Built (measured at HEAD 2026-12-23).** Each roadmap row is a migration table (or, for the two H0 rows, committed catalogue data) with served actions and a passing harness; the unit designs settled the names as below.
 

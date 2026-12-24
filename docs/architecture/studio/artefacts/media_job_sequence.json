@@ -6,7 +6,7 @@
   "model": "studio-content-tools.uml.json",
   "view": "view-media-job-sequence",
   "title": "STUDIO \u2014 media job and its artefacts read path",
-  "purpose": "The ordered media job path: the tenant operator's Video pane (/studio/video) invokes a media action through the API server and action handler, follows the job through the job queue and media executor, and reads the recorded artefacts back through the job-artefact route. Bound to the seeded sequence_diagram row (migration 0279).",
+  "purpose": "The ordered media job path: the tenant operator's Video pane (/studio/video) invokes a media action through the API server and action handler, follows the job through the job queue and media executor, and reads the recorded artefacts back through the job-artefact route. Bound to the seeded sequence_diagram row (migration 0280).",
   "scope": "STUDIO \u2014 the media job and job-artefact read sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

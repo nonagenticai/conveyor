@@ -1,4 +1,4 @@
--- 0273_waiver_review_calendar.sql — (renumbered from 0235 at the 2026-12-21 merge over main's 0235_slot_sync_outbox.sql) conveyor#3153 P3: the waiver/PDCA review calendar.
+-- 0274_waiver_review_calendar.sql — (renumbered from 0235 at the 2026-12-21 merge over main's 0235_slot_sync_outbox.sql) conveyor#3153 P3: the waiver/PDCA review calendar.
 --
 -- Expand only: one new tenant-scoped table. It stores the scheduled waiver reassessment and
 -- its PDCA stage (plan | do | check | act), the review cadence, the accepting asset owner and

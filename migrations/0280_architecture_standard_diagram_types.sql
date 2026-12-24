@@ -1,4 +1,4 @@
--- 0279_architecture_standard_diagram_types.sql — WP-2 / WP-3 seeds (2026-12-23): the seventeen
+-- 0280_architecture_standard_diagram_types.sql — WP-2 / WP-3 seeds (2026-12-23): the seventeen
 -- missing standard `artifact_type` rows required to complete the five UML diagram families, the
 -- thirteen ArchiMate 3.2 standard viewpoints recorded as explicit GAP by the 2026 viewpoint
 -- catalogue, and the two Preliminary ADM types decided by the owner on 2026-12-23.
@@ -29,7 +29,7 @@
 --        `application_structure`, `application_usage`, `service_realization` (Phase C, plateau
 --        hld like `application_communication` and the Phase C application set);
 --      * d / hld — the Technology layer view: `physical` (Phase D, plateau hld like
---        `technology_portfolio` and the Phase D set in 0275);
+--        `technology_portfolio` and the Phase D set in 0276);
 --      * preliminary / psa — the cross-layer `layered` view (Preliminary, the phase that fixes
 --        the modelling profile; plateau psa like `principles_catalog`).
 --
@@ -40,13 +40,13 @@
 --    Preliminary terminology register and architecture capability project plan standard keys
 --    instead of the earlier "no seeded type" gap.
 --
--- Rows are created by the database (no seed file; the same rule as 0102/0117/0243/0272/0275).
+-- Rows are created by the database (no seed file; the same rule as 0102/0117/0243/0272/0276).
 -- Every row is non-mandatory so no live phase gate grows until a Board-adopted profile names
 -- them. Positions 47-63 continue the seeded standard (0118's 34-35, 0168's 36-37, 0243's 38-40
--- and 0275's 41-46) without moving a row. Expand-only;
+-- and 0276's 41-46) without moving a row. Expand-only;
 -- `ON CONFLICT ... DO NOTHING` makes the backfill idempotent. `artifact_type` is FORCE RLS, so
 -- the INSERT ... SELECT runs with `app.current_tenant` unset and the policy refuses it:
--- backfill under NO FORCE and restore FORCE (the 0102/0117/0243/0275 pattern).
+-- backfill under NO FORCE and restore FORCE (the 0102/0117/0243/0276 pattern).
 
 ALTER TABLE artifact_type NO FORCE ROW LEVEL SECURITY;
 
