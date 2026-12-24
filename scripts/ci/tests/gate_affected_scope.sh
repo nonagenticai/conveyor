@@ -330,11 +330,11 @@ grep -Fxq 'check 1b: skipped — the diff has no design input' "$SB/out.log" \
   || bad "a non-design diff must run no design-pack data command"
 # @verify=GDOC.1.1 a non-design diff skips check-docs (the generated docs index belongs to no build of this commit)
 grep -Fq "check 5: check-docs — skipped (no design input" "$SB/out.log" \
-  && ok "GDOC.1.1: a non-design diff names the check-docs skip" \
-  || bad "GDOC.1.1: a non-design diff must name the check-docs skip"
+  && ok "GDOC.1.1 a non-design diff names the check-docs skip" \
+  || bad "GDOC.1.1 a non-design diff must name the check-docs skip"
 [ ! -s "$SB/check-docs-invocations" ] \
-  && ok "GDOC.1.1: a non-design diff runs no check-docs" \
-  || bad "GDOC.1.1: a non-design diff must run no check-docs"
+  && ok "GDOC.1.1 a non-design diff runs no check-docs" \
+  || bad "GDOC.1.1 a non-design diff must run no check-docs"
 
 # 3a. a design-touching diff runs design-pack --data with the snapshot pinned to the base (#3464).
 git -C "$REPO" checkout -q -b design-diff origin/main
@@ -351,14 +351,14 @@ grep -q -- "--data PACK_DATA_PIN=1 PACK_BASE_SHA=$dbase" "$SB/design-pack-invoca
 # @verify=GDOC.1.2 a design diff still runs check-docs against the freshly built pack, and a
 # failing check-docs still fails the gate.
 [ -s "$SB/check-docs-invocations" ] \
-  && ok "GDOC.1.2: a design diff runs check-docs after the design-pack build" \
-  || bad "GDOC.1.2: a design diff must run check-docs"
+  && ok "GDOC.1.2 a design diff runs check-docs after the design-pack build" \
+  || bad "GDOC.1.2 a design diff must run check-docs"
 touch "$SB/check-docs-fail"
-if run_gate ""; then bad "GDOC.1.2: a failing check-docs must red the gate"; else
-  ok "GDOC.1.2: a failing check-docs reds the gate"; fi
+if run_gate ""; then bad "GDOC.1.2 a failing check-docs must red the gate"; else
+  ok "GDOC.1.2 a failing check-docs reds the gate"; fi
 grep -q "check-docs" "$SB/out.log" \
-  && ok "GDOC.1.2: the gate names check-docs in its refusal" \
-  || bad "GDOC.1.2: the gate must name check-docs in its refusal"
+  && ok "GDOC.1.2 the gate names check-docs in its refusal" \
+  || bad "GDOC.1.2 the gate must name check-docs in its refusal"
 rm -f "$SB/check-docs-fail"
 
 # 3b. a published migration edited in place is refused; only a restore of its first-published
