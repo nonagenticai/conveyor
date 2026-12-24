@@ -954,6 +954,14 @@ fn address_refusal(address: IpAddr) -> Option<&'static str> {
 mod tests {
     use super::*;
 
+    /// The in-handler provider clients keep 60 s of margin below the 1,500 s action budgets
+    /// (#3563); the caption transcription leg keeps the 600 s `media.transcribe` budget.
+    #[test]
+    fn the_provider_clients_keep_margin_below_the_action_budgets() {
+        assert_eq!(TIMEOUT_MS, 1_380_000);
+        assert_eq!(TRANSCRIBE_TIMEOUT_MS, 600_000);
+    }
+
     #[test]
     fn the_forbidden_addresses_are_refused_and_private_targets_stay_allowed() {
         assert_eq!(

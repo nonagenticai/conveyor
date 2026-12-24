@@ -669,3 +669,176 @@ async fn existing_media_generate_image_rows_backfill_under_force_rls() {
         "FORCE RLS is restored: the migration role sees no rows without a tenant GUC"
     );
 }
+
+/// #3563 — migration 0272 generalises the published-row timeout backfill beyond
+/// media.generate_image: slow-class rows move to 1,500 s and timeout_class NULL rows for the
+/// actions whose budgets moved move to their action's current budget (below target only),
+/// under FORCE RLS lifted and restored by the migration.
+///
+/// @verify=timeout-published-rows-backfill
+#[tokio::test]
+async fn published_tool_rows_backfill_to_their_actions_current_budget() {
+    const BACKFILL_0272: &str =
+        include_str!("../../../migrations/0272_tool_row_timeout_backfill_general.sql");
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+
+    let toolkit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter, owner, status)
+         VALUES ($1, 'caps', 1, 'Caps', 'caps', 'none', 'platform', 'published')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the published toolkit as superuser");
+
+    let seed_rows: [(&str, i32, Option<&str>, &str, &str); 14] = [
+        ("svg_below", 300, None, "media.generate_svg", "published"),
+        ("speech_below", 300, None, "produce.speech", "published"),
+        (
+            "transcribe_below",
+            300,
+            None,
+            "media.transcribe",
+            "published",
+        ),
+        (
+            "transcribe_above",
+            900,
+            None,
+            "media.transcribe",
+            "published",
+        ),
+        ("ocr_below", 300, None, "analyse.ocr", "published"),
+        ("vision_below", 300, None, "analyse.vision", "published"),
+        (
+            "studio_media",
+            300,
+            None,
+            "studio.media_generate",
+            "published",
+        ),
+        (
+            "studio_clip_regenerate",
+            300,
+            None,
+            "studio.clip_regenerate",
+            "published",
+        ),
+        (
+            "studio_clip_renarrate",
+            300,
+            None,
+            "studio.clip_renarrate",
+            "published",
+        ),
+        (
+            "storyboard_panel",
+            300,
+            None,
+            "storyboards.panel_image",
+            "published",
+        ),
+        (
+            "video_below",
+            300,
+            None,
+            "media.generate_video",
+            "published",
+        ),
+        (
+            "slow_class",
+            1_200,
+            Some("slow"),
+            "media.generate_svg",
+            "published",
+        ),
+        (
+            "standard_class",
+            300,
+            Some("standard"),
+            "studio.media_generate",
+            "published",
+        ),
+        ("draft_row", 300, None, "studio.media_generate", "draft"),
+    ];
+    for (key, timeout_secs, timeout_class, handler_action, status) in seed_rows {
+        sqlx::query(
+            "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                               timeout_class, handler_action, status)
+             VALUES ($1, $2, $3, '{\"type\": \"object\"}'::jsonb, 'spend', $4, $5, $6, $7)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(toolkit_id)
+        .bind(key)
+        .bind(timeout_secs)
+        .bind(timeout_class)
+        .bind(handler_action)
+        .bind(status)
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert the pre-existing tool row as superuser");
+    }
+
+    let mut tx = pg.owner.begin().await.expect("migration-role transaction");
+    sqlx::raw_sql(BACKFILL_0272)
+        .execute(&mut *tx)
+        .await
+        .expect("apply migration 0272 as the migration role");
+    tx.commit().await.expect("commit migration 0272");
+
+    let rows: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT key, timeout_secs FROM tool WHERE tenant_id = $1 AND toolkit_id = $2 ORDER BY key",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the tool rows after 0272");
+    let by_key: std::collections::HashMap<&str, i32> = rows
+        .iter()
+        .map(|(key, secs)| (key.as_str(), *secs))
+        .collect();
+    assert_eq!(by_key["svg_below"], 1_200);
+    assert_eq!(by_key["speech_below"], 1_200);
+    assert_eq!(by_key["transcribe_below"], 600);
+    assert_eq!(
+        by_key["transcribe_above"], 900,
+        "a row already above its target is untouched"
+    );
+    assert_eq!(by_key["ocr_below"], 1_200);
+    assert_eq!(by_key["vision_below"], 600);
+    assert_eq!(by_key["studio_media"], 1_500);
+    assert_eq!(by_key["studio_clip_regenerate"], 1_500);
+    assert_eq!(by_key["studio_clip_renarrate"], 1_500);
+    assert_eq!(by_key["storyboard_panel"], 1_500);
+    assert_eq!(by_key["video_below"], 1_500);
+    assert_eq!(by_key["slow_class"], 1_500, "slow now resolves to 1,500 s");
+    assert_eq!(
+        by_key["standard_class"], 300,
+        "a declared non-slow class is untouched"
+    );
+    assert_eq!(by_key["draft_row"], 300, "a draft row is not backfilled");
+
+    let (_, force_after): (bool, bool) = sqlx::query_as(
+        "SELECT relrowsecurity, relforcerowsecurity
+           FROM pg_class
+          WHERE oid = 'tool'::regclass",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read tool's RLS flags after 0272");
+    assert!(force_after, "migration 0272 must restore FORCE RLS on tool");
+
+    let visible: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM tool WHERE tenant_id = $1 AND toolkit_id = $2")
+            .bind(tenant.as_uuid())
+            .bind(toolkit_id)
+            .fetch_one(&pg.owner)
+            .await
+            .expect("count rows as the migration role with no tenant GUC");
+    assert_eq!(visible, 0, "FORCE RLS is restored");
+}

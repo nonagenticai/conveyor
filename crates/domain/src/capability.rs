@@ -544,6 +544,7 @@ mod tests {
 
     #[test]
     fn capability_iteration_and_timeout_caps_are_inclusive() {
+        assert_eq!(MAX_TIMEOUT_SECS, 1500, "the slow ceiling is 1500 s (#3563)");
         let actions: Vec<String> = vec!["documents.list".to_owned()];
         let ok = AgentConfig {
             model_ref: "model:primary",

@@ -725,7 +725,7 @@ fn parse_operation(
         .and_then(Value::as_i64)
         .and_then(|value| i32::try_from(value).ok())
         .unwrap_or(30)
-        .clamp(1, 300);
+        .clamp(1, crate::toolkits::manifest::TOOL_TIMEOUT_SECS_CAP);
     Ok(DraftOperation {
         key,
         method: Some(method.to_ascii_uppercase()),
@@ -957,7 +957,7 @@ pub struct DraftOperationIn {
     /// `required | optional | forbidden`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idempotency: Option<String>,
-    /// 1..=300.
+    /// `1..=TOOL_TIMEOUT_SECS_CAP` (1,500 s); absent is 30.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<i32>,
     /// The result fields the broker redacts.

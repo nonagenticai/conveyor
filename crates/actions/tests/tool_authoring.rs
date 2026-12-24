@@ -1714,3 +1714,47 @@ async fn promotion_is_not_an_admin_toggle() {
     assert_eq!(promoted["status"], "requested", "{promoted}");
     assert_eq!(promoted["review_approval_id"], review_id.to_string());
 }
+
+/// A draft operation keeps a declared timeout up to the 1,500 s tool cap instead of being
+/// clamped to 300 s (#3563).
+///
+/// @verify=timeout-authored-tool-clamp
+#[tokio::test]
+async fn a_draft_operation_keeps_a_timeout_up_to_the_tool_cap() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+    let (status, drafted) = fixture
+        .invoke(
+            "tool_authoring.draft",
+            "dev:alice",
+            json!({
+                "key": "caps",
+                "title": "Caps",
+                "source": {
+                    "kind": "openapi",
+                    "key": "caps",
+                    "base_url": stub.base.clone()
+                },
+                "operations": [{
+                    "key": "slow_op",
+                    "method": "POST",
+                    "path": "/slow",
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": false
+                    },
+                    "timeout_secs": 1500
+                }]
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "draft: {drafted}");
+    let draft_id = drafted["draft_id"].as_str().expect("draft id");
+    let meta = fixture.draft_meta(draft_id).await;
+    assert_eq!(
+        meta["operations"][0]["timeout_secs"], 1500,
+        "the draft keeps 1500 s instead of clamping to 300: {meta}"
+    );
+    assert_eq!(meta["operations"][0]["key"], "slow_op", "{meta}");
+}

@@ -64,6 +64,7 @@ fn every_shared_host_budget_outlasts_its_host() {
 /// @verify=imagegen-default-step-admissible
 /// @verify=imagegen-default-step-live
 /// @verify=imagegen-broker-timeout-1500
+/// @verify=timeout-tools-call-margin
 ///
 /// The `imagegen-default-step-live` receipt is deployment-gated: the tag binds the admissibility
 /// predicate a default-step call depends on (both budgets outlast the host), while the recorded
@@ -86,4 +87,41 @@ fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
     assert_eq!(budget("retrieval.query"), 5_000);
     assert_eq!(budget("coding_jobs.get"), 5_000);
     assert_eq!(budget("coding_jobs.create"), 30_000);
+}
+
+/// The studio, storyboard and video actions that can wait on the image host carry its full
+/// worst-case budget: 1,500 s = 120 s lock wait + 300 s park wake + 900 s engine, with margin.
+///
+/// @verify=timeout-media-actions-1500
+#[test]
+fn media_actions_survive_the_image_host_worst_case() {
+    for action in [
+        "studio.media_generate",
+        "studio.clip_regenerate",
+        "studio.clip_renarrate",
+        "storyboards.panel_image",
+        "media.generate_video",
+    ] {
+        assert_eq!(
+            budget(action),
+            1_500_000,
+            "{action}: the action budget must cover the 1,320 s image-host worst case"
+        );
+    }
+}
+
+/// OCR and vision callers wait longer than the hosts they call: the OCR host's 900 s ceiling
+/// and the GPU text host's 420 s worst case, each plus margin.
+///
+/// @verify=timeout-ocr-vision-callers
+#[test]
+fn ocr_and_vision_callers_outlast_their_hosts() {
+    assert!(
+        budget("analyse.ocr") >= 1_080_000,
+        "analyse.ocr waits past the 900 s OCR host (+60 s margin)"
+    );
+    assert!(
+        budget("analyse.vision") >= 540_000,
+        "analyse.vision waits past the 420 s text host (+60 s margin)"
+    );
 }
