@@ -1007,6 +1007,10 @@ mod tests {
                 // pre-0269 timeout because publish is content-idempotent; backfill them to
                 // 1,500 s (0270_tool_row_timeout_backfill.sql).
                 (270, "tool row timeout backfill".to_owned()),
+                // conveyor#3538: 0270 matched zero rows because `tool` is FORCE RLS and the
+                // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
+                // (0271_tool_row_timeout_backfill_rls.sql).
+                (271, "tool row timeout backfill rls".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
