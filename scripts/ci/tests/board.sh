@@ -142,8 +142,15 @@ EOF
 import json, pathlib, sys
 tmp = pathlib.Path(sys.argv[1])
 template = (tmp / "template.md").read_text()
+shared_refs = (
+    "| Contract | `docs/plans/03-DELIVERY.md` | main@abc |\n"
+    "| Code | `scripts/ci/gate-affected.sh` | main@abc |\n"
+    "| Workflow | `.github/workflows/ci-public.yml` | main@abc |\n"
+    "| Skill | `.claude/skills/issue-create/SKILL.md` | main@abc |\n"
+)
 (tmp / "open.json").write_text(json.dumps([
-    {"number": 3409, "body": "## References\n| Code | `scripts/ci/board.py` | main@abc |"}
+    {"number": 3409, "body": "## References\n| Code | `scripts/ci/board.py` | main@abc |"},
+    {"number": 3410, "body": "## References\n" + shared_refs},
 ]))
 for name, package in {
     "linked": "#3409",
@@ -154,6 +161,15 @@ for name, package in {
 }.items():
     (tmp / f"{name}.md").write_text(template.replace("__PACKAGE__", package))
 (tmp / "missing.md").write_text(template.replace("| Package | __PACKAGE__ |\n", ""))
+# A template-shaped standalone unit whose References carry only shared references (contract doc,
+# gate runner, workflow, skill) and no declared code scope: none must be accepted even though
+# open unit #3410 cites the same shared paths (#3564).
+(tmp / "none-shared.md").write_text(
+    template.replace(
+        "| Code | scripts/ci/board.py | main@fb79df18003abbf387153a0df999ce1303783c61 |\n",
+        shared_refs,
+    ).replace("__PACKAGE__", "none — standalone fixture repair; no open package owns it")
+)
 PY
   qg_run() {
     qg_rc=0
@@ -176,6 +192,12 @@ PY
     ok "QG.1 a none duplicating an open unit's path names the open unit"
   else
     bad "QG.1 duplicate-scope none exited $qg_rc: $qg_out"
+  fi
+  qg_run none-shared
+  if [ "$qg_rc" -eq 0 ]; then
+    ok "QG.1 shared contract, gate, workflow and skill references are not duplicate package scope"
+  else
+    bad "QG.1 shared-reference none exited $qg_rc: $qg_out"
   fi
   qg_run linked
   if [ "$qg_rc" -eq 0 ]; then

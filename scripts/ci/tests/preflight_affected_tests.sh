@@ -13,7 +13,7 @@
 # @verify=CI-PREFLIGHT-AFFECTED.3 crate diffs run their affected packages in parallel under a timeout
 # @verify=PFAFF.1 a timed-out affected-test run is labelled timeout-not-compile-verdict and exits 124
 # @verify=PFAFF.2 a cargo compile failure exits cargo's rc without the timeout notice
-# @verify=PFAFF.3 a 35-package affected set runs parallel (--test-threads=4) within a short budget
+# @verify=PFAFF.3 a 35-package affected set runs in one --test-threads=4 invocation within its CPU budget, independent of host load
 # @verify=PFAFF.4 the affected package count and applied parallel bound are logged
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
@@ -156,31 +156,36 @@ for a in "$@"; do
 done
 case "$test_threads" in ''|*[!0-9]*|0) test_threads=1 ;; esac
 inv_start="$(python3 -c 'import time; print(time.monotonic_ns())')"
+cpu_used="0.000"
 if [ -n "${FAKE_CARGO_SLEEP:-}" ]; then
   sleep "$FAKE_CARGO_SLEEP"
 fi
 if [ -n "${FAKE_CARGO_CPU_PER_PKG:-}" ] && [ "$pkg_count" -gt 0 ]; then
-  # Model CPU-bound test work (not sleep): the wall/CPU time is the per-package work divided
-  # across the invocation's --test-threads, so the fixture actually burns CPU and catches a
-  # shard that silently drops back to one thread.
+  # Model CPU-bound test work (not sleep): the CPU work is the per-package work divided across
+  # the invocation's --test-threads, so the fixture actually burns CPU and catches a shard that
+  # silently drops back to one thread. The consumed CPU seconds are recorded so the budget check
+  # is independent of host load (wall time under contention is not the contract).
   cpu_seconds="$(awk -v w="$FAKE_CARGO_CPU_PER_PKG" -v n="$pkg_count" -v t="$test_threads" \
     'BEGIN { printf "%.3f", (w * n) / t }')"
-  python3 - "$cpu_seconds" <<'PY'
+  cpu_used="$(python3 - "$cpu_seconds" <<'PY'
 import sys
 import time
 
 budget = float(sys.argv[1])
-end = time.process_time() + budget
+start = time.process_time()
+end = start + budget
 state = 0
 while time.process_time() < end:
     state = (state * 1103515245 + 12345) & 0x7FFFFFFF
+print(f"{time.process_time() - start:.3f}")
 PY
+)"
 fi
 if [ -n "${FAKE_CARGO_ERROR:-}" ]; then
   printf '%s\n' "$FAKE_CARGO_ERROR" >&2
 fi
 inv_end="$(python3 -c 'import time; print(time.monotonic_ns())')"
-printf '%s %s %s %s\n' "$inv_start" "$inv_end" "$pkg_count" "$test_threads" >> "$state/invocations.log"
+printf '%s %s %s %s %s\n' "$inv_start" "$inv_end" "$pkg_count" "$test_threads" "$cpu_used" >> "$state/invocations.log"
 exit "${FAKE_CARGO_RC:-0}"
 SH
 chmod +x "$fakebin/cargo"
@@ -353,9 +358,11 @@ run_broad() { # <outfile>
   : > "$state35/invocations.log"
   rm -f "$state35"/ran-*
   t0="$(date +%s)"
+  # A generous wall timeout so CPU contention on a busy host cannot turn a correct parallel run
+  # into a spurious timeout; timeout behaviour is covered by PFAFF.1 (sleep vs a 1 s budget).
   (cd "$repo35" && git checkout -q issue/broad && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state35" \
     FAKE_CARGO_CPU_PER_PKG=0.5 \
-    PREFLIGHT_TEST_TIMEOUT_SECONDS=15 PREFLIGHT_TEST_THREADS=4 \
+    PREFLIGHT_TEST_TIMEOUT_SECONDS=120 PREFLIGHT_TEST_THREADS=4 \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || broad_rc=$?
   t1="$(date +%s)"
@@ -378,34 +385,41 @@ if runs PFAFF.3; then
   else
     bad_thread_lines=999
   fi
-  # Total thread budget: the single invocation runs with 4 test threads (<= budget 4).
-  # The fake cargo models CPU work divided by --test-threads: 35 packages x 0.5 s = 17.5 s at
-  # 1 thread would exceed the 15 s budget and time out; at 4 threads it takes ~4.4 s.
+  # Total thread and CPU budgets: the single invocation runs with 4 test threads (<= budget 4).
+  # The fake cargo models CPU work divided by --test-threads: 35 packages x 0.5 s = 17.5 CPU-s
+  # at 1 thread vs ~4.4 CPU-s at 4 threads. CPU seconds are the assertion because wall time
+  # under host contention is not the contract; elapsed wall time is logged informationally.
   thread_budget_check="$(python3 -I - "$state35/invocations.log" <<'PY'
 import sys
 
-budget = 4
+thread_budget = 4
+cpu_budget = 8.0
 try:
     with open(sys.argv[1], encoding="utf-8") as handle:
-        rows = [line.split() for line in handle if len(line.split()) >= 4]
+        rows = [line.split() for line in handle if len(line.split()) >= 5]
 except OSError as exc:
     print(f"cannot read invocations: {exc}")
     raise SystemExit(0)
 threads = [int(parts[3]) for parts in rows]
 total = sum(threads)
-if len(rows) == 1 and 1 <= total <= budget and all(value >= 1 for value in threads):
-    print(f"OK total={total} budget={budget}")
+cpus = [float(parts[4]) for parts in rows]
+cpu_total = sum(cpus)
+if (len(rows) == 1 and 1 <= total <= thread_budget and all(value >= 1 for value in threads)
+        and 0.0 < cpu_total <= cpu_budget):
+    print(f"OK total={total} budget={thread_budget} cpu={cpu_total:.2f}/{cpu_budget:.1f}")
 else:
-    print(f"invocations={len(rows)} threads={threads} total={total} budget={budget}")
+    print(
+        f"invocations={len(rows)} threads={threads} total={total} budget={thread_budget} "
+        f"cpu={cpu_total:.2f}/{cpu_budget:.1f}"
+    )
 PY
 )"
   if [ "$broad_rc" -eq 0 ] \
-     && [ "$broad_elapsed" -le 12 ] \
      && [ "$markers" -eq 35 ] \
      && [ "${test_invocations:-0}" -eq 1 ] \
      && [ "$bad_thread_lines" -eq 0 ] \
      && [[ "$thread_budget_check" == OK* ]]; then
-    ok "PFAFF.3 35-package affected set runs in one --test-threads=4 invocation, every package runs, rc=0 in ${broad_elapsed}s <= 12s budget ($thread_budget_check)"
+    ok "PFAFF.3 35-package affected set runs in one --test-threads=4 invocation, every package runs, rc=0 (elapsed=${broad_elapsed}s logged) ($thread_budget_check)"
   else
     bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_lines=${bad_thread_lines:-?} thread_budget='$thread_budget_check' out=$(tr '\n' ' ' < "$out")"
   fi
