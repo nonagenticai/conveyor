@@ -72,3 +72,20 @@ change in one PR:
   `install-design-pack-data.sh` accepts the published full-pack pin tag and the base-pinned
   design-pack data list passes. The snapshot-refresh residual above is not caused by that bug
   and remains carried by #3350.
+
+## Resolution (2026-12-24, issue #3590)
+
+Resolved by issue #3590. The base-pin/ledger ordering is settled by a tracked snapshot-refresh
+pin: `docs/evidence/design-pack-snapshot-pin.json` names the immutable fresh bundle commit
+`4a205e3633cd04ed4fc63a79fd34c974c79fcebe` (manifest sha256
+`c850bd2b86dc515cbe8b9f6d1d0075cfb8e4b64c7b43c1ac1daee1dde4c0ef98`, `generated_at`
+2026-12-24T09:27:52.722495+00:00, git_sha `266bb7ac392a68036c5d448cc03b604bf4a7c1c3` — migration
+271) and `scripts/ci/resolve-design-pack-data.sh` resolves that commit ahead of the base tag, so
+the refresh PR's gates validate the regenerated records against the exact bundle they were built
+from while #3463's immutability guarantee holds. The bundle was installed from the pin, the
+derived records were regenerated from it (`docs/evidence/claims.json`, the wave-2 receipts,
+shortcut register, `docs/plans/PROGRAMME-PROGRESS.md`, `docs/evidence/study-snapshot-2026-12-24/`,
+the §5 page figures and the count/date pins), `project:T16` is PROVEN on the refreshed snapshot,
+and the evidence pack is `docs/evidence/rework/3590/snapshot-refresh/`. After merge,
+`design-pack-publish` on main installs the staging `refs/heads/design-pack-data` bundle (the same
+commit) and tags the merge commit `design-pack-data-at/<merge-sha>`.

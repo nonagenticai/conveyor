@@ -141,7 +141,83 @@
     },
     {
       "check": null,
-      "command": "python3 -I scripts/check-t16-sop-gate.py --self-test",
+      "command": "python3 -I scripts/check-t16-sop-gate.py --check",
+      "content": {
+        "check_id": "T16-sop-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft",
+          "crates/actions/tests/sop_ingestion.rs::an_owl_file_becomes_a_knowledge_pack",
+          "crates/actions/tests/sop_ingestion.rs::a_human_bpmn_diagram_derives_the_sop_and_no_process",
+          "crates/actions/tests/sop_ingestion.rs::the_pm_lifecycle_is_a_human_sop_with_no_process_executor",
+          "crates/actions/tests/procedure_bpmn.rs::a_call_activity_is_a_step_or_refused",
+          "crates/actions/tests/procedure_bpmn.rs::a_drawio_export_becomes_a_procedure_draft",
+          "crates/actions/tests/procedure_bpmn.rs::a_visio_export_becomes_a_procedure_draft",
+          "crates/actions/tests/procedure_bpmn.rs::a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated",
+          "crates/actions/tests/sop_ingestion.rs::a_human_approval_publishes_the_procedure",
+          "crates/actions/tests/sop_ingestion.rs::the_drafting_job_cannot_publish_its_own_procedure",
+          "crates/actions/tests/procedure_versioning.rs::a_reingest_creates_a_new_draft_version",
+          "crates/actions/tests/procedure_versioning.rs::the_published_procedure_keeps_its_source_and_pack",
+          "crates/actions/tests/sop_ingestion.rs::a_corrected_source_supersedes_the_derived_process_draft_in_place",
+          "crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps",
+          "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
+          "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
+        ],
+        "output_digest": "sha256:67b44b789d79888f60176bcab25b09c442a5a2aea454e2e3201a74afc7d42519",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t16-sop-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-24T09:27:52.722495+00:00",
+          "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3"
+        },
+        "source_files": {
+          "crates/actions/src/capability/capabilities.rs": "sha256:6757c740b1870085dfd2b5c34ef447bd867424cfb6c83733bf17e635308b8c49",
+          "crates/actions/src/invoke.rs": "sha256:bf1786295cf65685249b3ca092163ba9334484f0de383d6b4800fbcad5c656c6",
+          "crates/actions/src/procedure/convert/bpmn.rs": "sha256:06b1a7758c75b3cde661e62e3f2ee9200bb0e07c3dd18d341fafe9a3b574eff4",
+          "crates/actions/src/procedure/convert/drawio.rs": "sha256:56328fc4bcf5bf62800456cadfd4cd260c8ed42a69b3a8aacf0a7dd09fc1443d",
+          "crates/actions/src/procedure/convert/mod.rs": "sha256:2ba7968fa19c2c9c5a83cd0f277e6565074fde8ec2004c66a893a58b750c1a3e",
+          "crates/actions/src/procedure/convert/visio.rs": "sha256:ffbdec3103aab405535d789de5331c0a4d385c7454a908802878a805f5f95936",
+          "crates/actions/src/procedure/ingest.rs": "sha256:9cdca45e6baaa0e0d6e1856c946ed205cf57284a571f92e6d79bac23d8bc0e5f",
+          "crates/actions/src/procedure/mod.rs": "sha256:51e4a7a7878b5422e6cb75620a50f74353e5cd43bfc80b65fb94522cec6fc39b",
+          "crates/actions/src/procedure/procedures.rs": "sha256:72f208eface794e88cc4506da04876a21354e4cb58d6e0d99c55688080b6bceb",
+          "crates/actions/src/procedure/runbooks.rs": "sha256:30231ab656b6c420c10be7f4e88668e9e1c9bf88ef982fbb6b25d63a6b782f27",
+          "crates/actions/src/procedure/views.rs": "sha256:ede4e278f4b63b24d2739cfe382250518ecaf2172fb1940d4bc46dee9f55e996",
+          "crates/actions/src/process/call.rs": "sha256:d53100d01e56708a7510c3927f4506c5579fa6dba368db827ceb468ac641a996",
+          "crates/actions/src/process/judge.rs": "sha256:fdba6806820c641c8068402e65d2774342372a26c9ff7b61f02c51a7a4d06ac8",
+          "crates/actions/src/process/mod.rs": "sha256:68132814266c55db5a8a5f469347aadff5c71a17728fa1af1d6f4715a591e11a",
+          "crates/actions/src/process/processes.rs": "sha256:f11abe9f5ca7aa5052191f62ae543c0abf7593e7e2300ad108eddbb84eb00501",
+          "crates/actions/src/process/runs.rs": "sha256:b69357a699fa3ff55c4e2c2d7a9bb33351cca55443b68ff44197b0970452342b",
+          "crates/actions/src/process/step.rs": "sha256:47be7240be57e2fae12277a226206574004feca38ca57050bfe78fcc262cef07",
+          "crates/actions/src/process/trace.rs": "sha256:f0ca5cd8bd2ac5d743ef79f9b439618b519ab3154eaedd3464fae33cfa66a4ca",
+          "crates/actions/src/process/views.rs": "sha256:9c4a461cc2952f6eb8c7fc9aa9480dde174c717e396edf4e58930731f4f37a4c",
+          "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
+          "crates/store/src/procedure.rs": "sha256:6749a977a5027301eb737910d8d0c3c1f54acdebe73107143672884ba3221f8d"
+        },
+        "test_files": {
+          "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
+          "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
+          "crates/actions/tests/sop_ingestion.rs": "sha256:05322c1b40ee0805998608fd51e60be801227d024c5c01f6ddff1aa0a8c18ba6",
+          "crates/actions/tests/support/mod.rs": "sha256:70af816275fa051c62111647ce45983c9a980190196d1164664df293181ee319"
+        },
+        "tests_passed": [
+          "crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft",
+          "crates/actions/tests/sop_ingestion.rs::an_owl_file_becomes_a_knowledge_pack",
+          "crates/actions/tests/sop_ingestion.rs::a_human_bpmn_diagram_derives_the_sop_and_no_process",
+          "crates/actions/tests/sop_ingestion.rs::the_pm_lifecycle_is_a_human_sop_with_no_process_executor",
+          "crates/actions/tests/procedure_bpmn.rs::a_call_activity_is_a_step_or_refused",
+          "crates/actions/tests/procedure_bpmn.rs::a_drawio_export_becomes_a_procedure_draft",
+          "crates/actions/tests/procedure_bpmn.rs::a_visio_export_becomes_a_procedure_draft",
+          "crates/actions/tests/procedure_bpmn.rs::a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated",
+          "crates/actions/tests/sop_ingestion.rs::a_human_approval_publishes_the_procedure",
+          "crates/actions/tests/sop_ingestion.rs::the_drafting_job_cannot_publish_its_own_procedure",
+          "crates/actions/tests/procedure_versioning.rs::a_reingest_creates_a_new_draft_version",
+          "crates/actions/tests/procedure_versioning.rs::the_published_procedure_keeps_its_source_and_pack",
+          "crates/actions/tests/sop_ingestion.rs::a_corrected_source_supersedes_the_derived_process_draft_in_place",
+          "crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps",
+          "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
+          "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
       "detail": "exit 0",
       "exit": 0,
@@ -150,7 +226,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: 5 clauses and 13 tests are mapped and bound\n"
+      "stdout": "t16-sop-gate: evidence at 59ce553f49d3c7ed276833ba3fbfa618ab239d75 covers all 16 named tests\n"
     },
     {
       "check": null,
@@ -164,16 +240,16 @@
   ],
   "failures": [],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-16T17:22:41.805760+00:00",
+  "generated_at": "2026-12-24T13:07:26.471161+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",
   "project": "T16",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T17:09:45.863929+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-24T09:27:52.722495+00:00",
+    "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3",
+    "path": "docs/design/data"
   },
   "verdict": "green",
   "warnings": []

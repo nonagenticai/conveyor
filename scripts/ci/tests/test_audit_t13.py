@@ -430,10 +430,10 @@ class OutputProvenanceTests(unittest.TestCase):
         index, outputs = pack_outputs()
         self.assertIsInstance(index, dict)
         problems, rows = t13_output_problems(outputs, PACK, require_commit=False)
-        self.assertEqual(len(rows), 44)
+        self.assertEqual(len(rows), 45)
         self.assertEqual(problems, [])
 
-        # Commit provenance: either every entry carries a commit, or all 42 are null while the
+        # Commit provenance: either every entry carries a commit, or all 45 are null while the
         # shared output-provenance mechanism (#2918 / batch branch) is not yet on this tree.
         missing = [
             row.get("id")
@@ -457,7 +457,7 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertTrue(PROVENANCE.is_file(), "the T13 output-provenance evidence is missing")
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         self.assertEqual(evidence.get("issue"), 2893)
-        self.assertEqual(evidence.get("outputs_count"), 44)
+        self.assertEqual(evidence.get("outputs_count"), 45)
         evidence_missing = [
             row.get("id")
             for row in evidence.get("outputs") or []
