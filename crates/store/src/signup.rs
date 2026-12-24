@@ -18,6 +18,13 @@ const SIGNUP_COLUMNS: &str = "id, email, name, company, message, locale, source,
      steps_lease_until, steps_lease_token, steps_next_attempt_at, steps_attempts, reject_repair, \
      removal, retention_until";
 
+/// The provisioning retry budget for an approved signup request.
+///
+/// `steps_attempts` counts failed provisioning/retry attempts; once it reaches this budget the
+/// request is stuck and an operator resolves it (POST /api/signup-approvals/{id}/resolve)
+/// instead of retrying again.
+pub const PROVISIONING_RETRY_BUDGET: i32 = 3;
+
 /// One `signup_approvals` row.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct SignupRow {
@@ -381,6 +388,73 @@ pub async fn mark_rejected(
         .bind(decision.decided_via)
         .bind(decision.decider_actor)
         .bind(decision.repair_initial)
+        .fetch_optional(pool)
+        .await?;
+    Ok(row)
+}
+
+/// Record a failed provisioning retry: replace `steps` and spend one unit of the retry budget.
+///
+/// The row stays `approved` so the operator can retry again until the budget is exhausted, or
+/// resolve it; `steps_next_attempt_at` is cleared because no scheduler backs an immediate fix.
+pub async fn record_step_failure(
+    pool: &PgPool,
+    id: Uuid,
+    steps: &Value,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE signup_approvals
+            SET steps = $2,
+                steps_attempts = steps_attempts + 1,
+                steps_next_attempt_at = NULL
+          WHERE id = $1",
+    )
+    .bind(id)
+    .bind(steps)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Record the removal or resolution state AND move an `approved` request to `removed`.
+///
+/// Guarded on `status = 'approved' AND removal IS NULL`: one transition wins, a concurrent
+/// caller gets `None` and re-reads the current state. The request row and its evidence are
+/// kept (only its status and `removal` change).
+pub async fn mark_removed(
+    pool: &PgPool,
+    id: Uuid,
+    removal: &Value,
+) -> Result<Option<SignupRow>, sqlx::Error> {
+    let sql = format!(
+        "UPDATE signup_approvals
+            SET status = 'removed', removal = $2
+          WHERE id = $1 AND status = 'approved' AND removal IS NULL
+         RETURNING {SIGNUP_COLUMNS}"
+    );
+    let row: Option<SignupRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(id)
+        .bind(removal)
+        .fetch_optional(pool)
+        .await?;
+    Ok(row)
+}
+
+/// Replace a row's `removal` evidence/progress record (used by removal execution and retry).
+pub async fn update_removal(
+    pool: &PgPool,
+    id: Uuid,
+    removal: &Value,
+) -> Result<Option<SignupRow>, sqlx::Error> {
+    let sql = format!(
+        "UPDATE signup_approvals
+            SET removal = $2
+          WHERE id = $1
+         RETURNING {SIGNUP_COLUMNS}"
+    );
+    let row: Option<SignupRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(id)
+        .bind(removal)
         .fetch_optional(pool)
         .await?;
     Ok(row)

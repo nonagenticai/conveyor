@@ -63,6 +63,9 @@ a PR before `issue-verify` has signed the head off.
    Never push to a queued branch: dequeue -> push -> re-enqueue, and load `queue-operations` for
    that class. Delete the branch separately after the merge with `git push origin --delete
    <branch>`. The issue closes via `Closes #N`; if it did not, close it with the evidence.
+   The issue-integrity gate (`scripts/ci/issue_integrity.py`, `03-DELIVERY.md` § Closure rule)
+   reopens a `unit` issue closed without a merged closing PR or recorded completion evidence
+   (and reopens post-2026-11-28 completions whose DoD/scenario contract gaps remain).
    Then reap the lane's worktree: `python3 scripts/ci/reap-worktrees.py --repo .` (add `--apply`
    to remove the trees it proves merged). **Exit 1 means a reap is pending, not that the command
    failed** — the report names each tree and the proof, or why it is KEEP.

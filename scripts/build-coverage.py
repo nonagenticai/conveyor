@@ -1804,7 +1804,18 @@ def main() -> None:
             print(f"coverage: {path.relative_to(root)} is STALE", file=sys.stderr)
             committed = {}
             try:
-                committed = json.loads(actual) if path.suffix == ".json" else {}
+                if path.suffix == ".json":
+                    committed = json.loads(actual)
+                elif path.suffix == ".js":
+                    # `coverage.js` is the JSON document wrapped for the browser; stripping the
+                    # assignment prefix and the trailing `;` is what lets the stale diff name
+                    # the real committed status instead of `committed=None`.
+                    body = actual.strip()
+                    prefix = "window.CONVEYOR_COVERAGE = "
+                    if body.startswith(prefix):
+                        body = body[len(prefix) :]
+                    body = body.rstrip().rstrip(";").rstrip()
+                    committed = json.loads(body)
             except json.JSONDecodeError:
                 pass
             for row in document["projects"]:

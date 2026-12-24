@@ -22,6 +22,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use conveyor_store::signup;
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use uuid::Uuid;
@@ -30,6 +31,7 @@ struct Stub {
     tenant_id: Uuid,
     users: Mutex<HashMap<String, Uuid>>,
     provision_fail: bool,
+    minted: Mutex<bool>,
 }
 
 async fn token() -> Json<Value> {
@@ -43,6 +45,15 @@ async fn provision(State(stub): State<Arc<Stub>>, body: Json<Value>) -> (StatusC
             Json(json!({"detail": "upstream exploded"})),
         );
     }
+    let licence_token = {
+        let mut minted = stub.minted.lock().expect("stub lock");
+        if *minted {
+            None
+        } else {
+            *minted = true;
+            Some("raw-licence-once".to_owned())
+        }
+    };
     let keycloak_user_id = body
         .get("keycloak_user_id")
         .and_then(Value::as_str)
@@ -56,7 +67,7 @@ async fn provision(State(stub): State<Arc<Stub>>, body: Json<Value>) -> (StatusC
             "keycloak_user_id": keycloak_user_id,
             "already_existed": true,
             "temporary_password": null,
-            "licenses": [{"app_key": "conveyor", "license_id": "lic-1", "token": null}],
+            "licenses": [{"app_key": "conveyor", "license_id": "lic-1", "token": licence_token}],
             "warnings": [],
             "partial_failures": [],
             "replayed": false
@@ -119,6 +130,7 @@ async fn start_stub(provision_fail: bool) -> (String, Uuid) {
         tenant_id,
         users: Mutex::new(HashMap::new()),
         provision_fail,
+        minted: Mutex::new(false),
     });
     let app = Router::new()
         .route("/token", post(token))
@@ -154,6 +166,7 @@ fn config_with_services(pg: &support::Pg, stub: &str) -> conveyor_api::Config {
         "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
         "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
         "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "CONVEYOR_SIGNUP_ENABLED" => Some("1".into()),
         "BIND_ADDR" => Some("127.0.0.1:0".into()),
         "APP_KEY" => Some("conveyor".into()),
         "LICENCES_BASE_URL" => Some(base.clone()),
@@ -182,6 +195,24 @@ async fn make_super_admin(pg: &support::Pg, login: &str) {
     .execute(&pg.owner)
     .await
     .expect("grant platform_admin");
+}
+
+async fn pending_signup(pg: &support::Pg, email: &str, name: &str) -> signup::SignupRow {
+    signup::insert_pending(
+        &pg.owner,
+        signup::NewSignup {
+            email,
+            name,
+            company: None,
+            message: None,
+            locale: None,
+            source: "web",
+            intake_client: Some("fr-signup-intake"),
+        },
+    )
+    .await
+    .expect("insert the pending signup")
+    .expect("a new pending signup row")
 }
 
 #[tokio::test]
@@ -516,4 +547,543 @@ async fn provisioned_tenant_has_process_catalogue_and_is_schedulable() {
         published_after, published_processes,
         "a retry duplicates no process"
     );
+}
+
+/// @verify=PRV.P3.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn removal_revokes_outstanding_tokens() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seed(&pg, "dev-b", "bob", "Bob").await;
+    make_super_admin(&pg, "alice").await;
+    let (stub, stub_tenant) = start_stub(false).await;
+    let running = support::Running::start_with_config(config_with_services(&pg, &stub)).await;
+    let row = pending_signup(&pg, "remove@acme.example", "Remove Owner").await;
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/approve", row.id),
+            Some("dev:alice"),
+            &[],
+            Some(json!({"tenantName": "Removal Workspace"})),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["approval"]["tenant_id"], stub_tenant.to_string());
+
+    let tenant = conveyor_domain::TenantId::from_uuid(stub_tenant).expect("tenant");
+    let user_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM app_user WHERE lower(email) = 'remove@acme.example'")
+            .fetch_one(&pg.owner)
+            .await
+            .expect("the first user exists");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope");
+    let secrets: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = 'licence.token'",
+    )
+    .bind(stub_tenant)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the licence secret");
+    let members: i64 = sqlx::query_scalar("SELECT count(*) FROM membership WHERE tenant_id = $1")
+        .bind(stub_tenant)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count memberships");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        secrets, 1,
+        "an outstanding one-time licence token is sealed"
+    );
+    assert_eq!(members, 1, "the first user's membership exists");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/removal", row.id),
+            Some("dev:bob"),
+            &[],
+            Some(json!({})),
+        )
+        .await;
+    assert_eq!(status, 403, "a non-super-admin must be refused: {body}");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/removal", row.id),
+            Some("dev:alice"),
+            &[],
+            Some(json!({"reason": "customer asked for removal"})),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["approval"]["status"], "removed");
+    let removal = &body["approval"]["removal"];
+    assert_eq!(removal["state"], "removed");
+    assert_eq!(removal["outcome"], "removed");
+    assert_eq!(removal["approved_via"], "onboarding");
+    assert!(removal["approved_by"].as_str().is_some());
+    assert_eq!(removal["reason"], "customer asked for removal");
+    for step in ["membership", "tenant", "user", "tokens"] {
+        assert_eq!(
+            removal["steps"][step]["status"], "ok",
+            "step {step}: {body}"
+        );
+    }
+    assert_eq!(
+        removal["steps"]["tokens"]["detail"]["secret_name"],
+        "licence.token"
+    );
+    assert_eq!(removal["steps"]["tokens"]["detail"]["deleted"], json!(1));
+    assert_eq!(
+        removal["steps"]["membership"]["detail"]["deleted"],
+        json!(1)
+    );
+    assert_eq!(removal["steps"]["tenant"]["detail"]["deleted"], json!(true));
+    assert_eq!(removal["steps"]["user"]["detail"]["deleted"], json!(true));
+
+    let tenants: i64 = sqlx::query_scalar("SELECT count(*) FROM tenant WHERE id = $1")
+        .bind(stub_tenant)
+        .fetch_one(&pg.owner)
+        .await
+        .expect("count tenants after removal");
+    assert_eq!(tenants, 0, "the tenant row is removed");
+    let users: i64 = sqlx::query_scalar("SELECT count(*) FROM app_user WHERE id = $1")
+        .bind(user_id)
+        .fetch_one(&pg.owner)
+        .await
+        .expect("count users after removal");
+    assert_eq!(users, 0, "the first user is removed");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope after");
+    let secrets: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = 'licence.token'",
+    )
+    .bind(stub_tenant)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count licence secrets after removal");
+    let members: i64 = sqlx::query_scalar("SELECT count(*) FROM membership WHERE tenant_id = $1")
+        .bind(stub_tenant)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count memberships after removal");
+    tx.commit().await.expect("commit after");
+    assert_eq!(secrets, 0, "every outstanding licence token is revoked");
+    assert_eq!(members, 0, "the membership is removed");
+
+    let stored = signup::load(&pg.owner, row.id)
+        .await
+        .expect("load")
+        .expect("the signup request row and its evidence survive");
+    assert_eq!(stored.status, "removed");
+    let stored_removal = stored.removal.expect("removal evidence");
+    assert_eq!(stored_removal["state"], "removed");
+    assert_eq!(stored_removal["reason"], "customer asked for removal");
+    assert_eq!(stored_removal["execution"]["scope"], "local");
+}
+
+/// @verify=PRV.P3.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn removal_retry_is_idempotent() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seed(&pg, "dev-b", "bob", "Bob").await;
+    make_super_admin(&pg, "alice").await;
+    let (stub, stub_tenant) = start_stub(false).await;
+    let running = support::Running::start_with_config(config_with_services(&pg, &stub)).await;
+    let row = pending_signup(&pg, "retry-remove@acme.example", "Retry Remove Owner").await;
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/approve", row.id),
+            Some("dev:alice"),
+            &[],
+            Some(json!({"tenantName": "Retry Removal Workspace"})),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["approval"]["tenant_id"], stub_tenant.to_string());
+
+    let user_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM app_user WHERE lower(email) = 'retry-remove@acme.example'",
+    )
+    .fetch_one(&pg.owner)
+    .await
+    .expect("the first user");
+    // A foreign-key reference from another tenant makes the USER deletion fail. The removal
+    // order deletes the membership and the tenant first, so this failure lands AFTER the
+    // tenant row is gone — the exact state PRV.P3.2 names.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope blocker");
+    sqlx::query(
+        "INSERT INTO invite (tenant_id, email, role, status, invited_by)
+         VALUES ($1, 'blocker@example.test', 'member', 'pending', $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the blocking invite");
+    tx.commit().await.expect("commit blocker");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/removal", row.id),
+            Some("dev:alice"),
+            &[],
+            Some(json!({"reason": "retry test"})),
+        )
+        .await;
+    assert_eq!(status, 500, "removal fails at the user step: {body}");
+    assert_eq!(body["type"], "removal_failed");
+
+    let tenants: i64 = sqlx::query_scalar("SELECT count(*) FROM tenant WHERE id = $1")
+        .bind(stub_tenant)
+        .fetch_one(&pg.owner)
+        .await
+        .expect("count tenants");
+    assert_eq!(tenants, 0, "the tenant row was deleted before the failure");
+    let users: i64 = sqlx::query_scalar("SELECT count(*) FROM app_user WHERE id = $1")
+        .bind(user_id)
+        .fetch_one(&pg.owner)
+        .await
+        .expect("count users");
+    assert_eq!(users, 1, "the failed user step leaves the user in place");
+    let stored = signup::load(&pg.owner, row.id)
+        .await
+        .expect("load")
+        .expect("the removal record");
+    assert_eq!(stored.status, "removed");
+    let failed = stored.removal.clone().expect("failed removal record");
+    assert_eq!(failed["state"], "failed");
+    assert_eq!(failed["failed_step"], "user");
+    assert_eq!(failed["steps"]["membership"]["status"], "ok");
+    assert_eq!(failed["steps"]["tenant"]["status"], "ok");
+    assert_eq!(failed["steps"]["user"]["status"], "failed");
+    assert!(
+        failed["steps"].get("tokens").is_none(),
+        "the tokens step did not run yet: {failed}"
+    );
+
+    // Clear the blocker so the retry converges.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope unblock");
+    sqlx::query(
+        "DELETE FROM invite WHERE tenant_id = $1 AND lower(email) = 'blocker@example.test'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&mut *tx)
+    .await
+    .expect("delete the blocking invite");
+    tx.commit().await.expect("commit unblock");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/removal-retry", row.id),
+            Some("dev:bob"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 403,
+        "a non-super-admin must be refused on removal-retry: {body}"
+    );
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/removal-retry", row.id),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "retry converges: {body}");
+    assert_eq!(body["approval"]["status"], "removed");
+    let converged = body["approval"]["removal"].clone();
+    assert_eq!(converged["state"], "removed");
+    assert_eq!(converged["outcome"], "removed");
+    // The completed steps were skipped, not re-run: their first-attempt deletion counts stay.
+    assert_eq!(
+        converged["steps"]["membership"]["detail"]["deleted"],
+        json!(1)
+    );
+    assert_eq!(
+        converged["steps"]["membership"]["at"],
+        failed["steps"]["membership"]["at"]
+    );
+    assert_eq!(
+        converged["steps"]["tenant"]["detail"]["deleted"],
+        json!(true)
+    );
+    assert_eq!(
+        converged["steps"]["tenant"]["at"],
+        failed["steps"]["tenant"]["at"]
+    );
+    // The remaining steps ran once and converged.
+    assert_eq!(converged["steps"]["user"]["status"], "ok");
+    assert_eq!(converged["steps"]["user"]["detail"]["deleted"], json!(true));
+    assert_eq!(converged["steps"]["tokens"]["status"], "ok");
+    assert_eq!(converged["steps"]["tokens"]["detail"]["deleted"], json!(1));
+
+    let tenants: i64 = sqlx::query_scalar("SELECT count(*) FROM tenant WHERE id = $1")
+        .bind(stub_tenant)
+        .fetch_one(&pg.owner)
+        .await
+        .expect("count tenants after retry");
+    assert_eq!(tenants, 0);
+    let users: i64 = sqlx::query_scalar("SELECT count(*) FROM app_user WHERE id = $1")
+        .bind(user_id)
+        .fetch_one(&pg.owner)
+        .await
+        .expect("count users after retry");
+    assert_eq!(users, 0, "the first user is removed by the retry");
+    let tenant = conveyor_domain::TenantId::from_uuid(stub_tenant).expect("tenant");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope after retry");
+    let secrets: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = 'licence.token'",
+    )
+    .bind(stub_tenant)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count secrets after retry");
+    let members: i64 = sqlx::query_scalar("SELECT count(*) FROM membership WHERE tenant_id = $1")
+        .bind(stub_tenant)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count memberships after retry");
+    tx.commit().await.expect("commit after retry");
+    assert_eq!(secrets, 0, "the retry revokes the outstanding token");
+    assert_eq!(members, 0);
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/removal-retry", row.id),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "a further retry is a no-op: {body}");
+    assert_eq!(
+        body["approval"]["removal"], converged,
+        "a further retry returns the same removed outcome"
+    );
+}
+
+/// @verify=PRV.P3.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stuck_request_resolves_with_outcome() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seed(&pg, "dev-b", "bob", "Bob").await;
+    make_super_admin(&pg, "alice").await;
+    let (stub, _tenant) = start_stub(false).await;
+    let running = support::Running::start_with_config(config_with_services(&pg, &stub)).await;
+
+    let stuck = pending_signup(&pg, "stuck@acme.example", "Stuck Owner").await;
+    let stuck_steps = json!({
+        "identity": {"status": "ok", "at": "2026-12-01T00:00:00Z"},
+        "provision": {"status": "failed", "at": "2026-12-01T00:00:00Z", "code": "upstream_failed"},
+        "email": {"status": "pending", "at": "2026-12-01T00:00:00Z"}
+    });
+    sqlx::query(
+        "UPDATE signup_approvals
+            SET status = 'approved',
+                decided_at = now(),
+                decided_by = (SELECT id::text FROM app_user WHERE oidc_subject = 'dev:alice'),
+                decided_via = 'onboarding',
+                decider_actor = 'super_admin:alice',
+                steps = $2,
+                steps_attempts = $3
+          WHERE id = $1",
+    )
+    .bind(stuck.id)
+    .bind(&stuck_steps)
+    .bind(signup::PROVISIONING_RETRY_BUDGET)
+    .execute(&pg.owner)
+    .await
+    .expect("mark the approved request stuck");
+
+    let early = pending_signup(&pg, "early@acme.example", "Early Owner").await;
+    sqlx::query(
+        "UPDATE signup_approvals
+            SET status = 'approved',
+                decided_at = now(),
+                decided_by = (SELECT id::text FROM app_user WHERE oidc_subject = 'dev:alice'),
+                decided_via = 'onboarding',
+                decider_actor = 'super_admin:alice',
+                steps = $2,
+                steps_attempts = $3
+          WHERE id = $1",
+    )
+    .bind(early.id)
+    .bind(&stuck_steps)
+    .bind(signup::PROVISIONING_RETRY_BUDGET - 1)
+    .execute(&pg.owner)
+    .await
+    .expect("mark the early request approved");
+    let pending_row = pending_signup(&pg, "pending-resolve@acme.example", "Pending Owner").await;
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::GET,
+            "/api/signup-approvals?status=needs_attention",
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let items = body["items"].as_array().expect("items");
+    assert!(
+        items.iter().any(|item| item["id"] == stuck.id.to_string()),
+        "the stuck request is in the operator queue: {body}"
+    );
+
+    let resolve_body = json!({
+        "outcome": "abandoned",
+        "reason": "provisioning failed after the retry budget",
+        "evidence": ["ticket:2440", "run:provision-123"]
+    });
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/resolve", stuck.id),
+            Some("dev:bob"),
+            &[],
+            Some(resolve_body.clone()),
+        )
+        .await;
+    assert_eq!(status, 403, "a non-super-admin must be refused: {body}");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/resolve", early.id),
+            Some("dev:alice"),
+            &[],
+            Some(resolve_body.clone()),
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "retry_budget_not_exhausted");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/retry", stuck.id),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "a request past its retry budget refuses another retry: {body}"
+    );
+    assert_eq!(body["type"], "retry_budget_exhausted");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/resolve", stuck.id),
+            Some("dev:alice"),
+            &[],
+            Some(json!({
+                "outcome": "removed",
+                "reason": "resolve must not claim a removal it did not do",
+                "evidence": ["ticket:2440"]
+            })),
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_request_body");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/resolve", pending_row.id),
+            Some("dev:alice"),
+            &[],
+            Some(resolve_body.clone()),
+        )
+        .await;
+    assert_eq!(status, 400, "{body}");
+    assert_eq!(body["type"], "approval_not_approved");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/resolve", stuck.id),
+            Some("dev:alice"),
+            &[],
+            Some(resolve_body),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["approval"]["status"], "removed");
+    let resolution = &body["approval"]["removal"];
+    assert_eq!(resolution["state"], "resolved");
+    assert_eq!(resolution["kind"], "resolve");
+    assert_eq!(resolution["outcome"], "abandoned");
+    assert_eq!(
+        resolution["reason"],
+        "provisioning failed after the retry budget"
+    );
+    assert_eq!(
+        resolution["evidence"],
+        json!(["ticket:2440", "run:provision-123"])
+    );
+    assert_eq!(
+        resolution["retry_budget"],
+        json!(signup::PROVISIONING_RETRY_BUDGET)
+    );
+    assert_eq!(
+        resolution["attempts"],
+        json!(signup::PROVISIONING_RETRY_BUDGET)
+    );
+    assert!(resolution["resolved_by"].as_str().is_some());
+    assert!(resolution["resolved_at"].as_str().is_some());
+    assert_eq!(resolution["pending_steps"][0]["step"], "provision");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::GET,
+            "/api/signup-approvals?status=needs_attention",
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let items = body["items"].as_array().expect("items");
+    assert!(
+        !items.iter().any(|item| item["id"] == stuck.id.to_string()),
+        "the resolved request left the pending queue: {body}"
+    );
+
+    let stored = signup::load(&pg.owner, stuck.id)
+        .await
+        .expect("load")
+        .expect("the resolved request row survives");
+    assert_eq!(stored.status, "removed");
+    let stored_resolution = stored.removal.expect("resolution evidence");
+    assert_eq!(stored_resolution["state"], "resolved");
+    assert_eq!(stored_resolution["outcome"], "abandoned");
 }

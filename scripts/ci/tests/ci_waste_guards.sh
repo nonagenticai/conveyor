@@ -241,8 +241,10 @@ types = re.search(r"(?m)^    types:\s*\[([^\]]*)\]", issue_registry)
 check(G4, types is not None, "issue-registry.yml has no issues.types filter")
 if types:
     names = [name.strip() for name in types.group(1).split(",")]
-    check(G4, names == ["opened", "closed", "reopened"],
-          f"issue-registry.yml issues.types is {names}, want state-only [opened, closed, reopened]")
+    # #3332 drops label churn; #3344 adds `edited` (body edits change registry rows) — state +
+    # edit only, never labeled/unlabeled.
+    check(G4, names == ["opened", "edited", "closed", "reopened"],
+          f"issue-registry.yml issues.types is {names}, want state+edit [opened, edited, closed, reopened]")
 check(G4, "id: throttle" in issue_registry and "registry-throttle.sh" in issue_registry
       and "1800" in issue_registry,
       "issue-registry.yml does not wire the 30-minute registry-throttle burst guard")
