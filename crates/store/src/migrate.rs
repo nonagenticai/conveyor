@@ -1116,6 +1116,10 @@ mod tests {
                 // research.output.publish gate on the acceptance and publication transitions
                 // (0277_research_r20_gate_guards.sql).
                 (277, "research r20 gate guards".to_owned()),
+                // conveyor#3533 P2 (renumbered from main's 0272 on this lane): a change to a
+                // slot-synced `<service>.token` secret enqueues slot sync
+                // (0278_slot_sync_secret_trigger.sql).
+                (278, "slot sync secret trigger".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

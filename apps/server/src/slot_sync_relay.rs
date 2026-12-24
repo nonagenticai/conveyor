@@ -53,9 +53,16 @@ pub async fn drain_all(pool: &PgPool) {
     for tenant in tenants {
         match slot_sync::drain_pending(pool, tenant, None).await {
             Ok(batch) if !batch.outcomes.is_empty() || !batch.failed.is_empty() => {
+                let skipped = batch
+                    .outcomes
+                    .iter()
+                    .filter(|outcome| outcome.skipped)
+                    .count();
+                let pushed = batch.outcomes.len() - skipped;
                 tracing::info!(
                     tenant = %tenant,
-                    succeeded = batch.outcomes.len(),
+                    pushed,
+                    skipped,
                     failed = batch.failed.len(),
                     "slot sync drain pass"
                 );

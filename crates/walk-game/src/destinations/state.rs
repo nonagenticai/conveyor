@@ -294,6 +294,7 @@ pub fn open(path: &str) -> bool {
     let reads = spec.read_specs();
     let session = runtime::session_key();
     super::meetings::panel::reset();
+    super::search::reset();
     let generation = with(|state| {
         state.revision += 1;
         state.reads = vec![ReadStatus::Idle; reads.len()];
@@ -341,6 +342,7 @@ pub fn open(path: &str) -> bool {
 /// Closes the screen (Back, Esc or a new room selection).
 pub fn close() {
     super::meetings::panel::reset();
+    super::search::reset();
     with(|state| {
         state.open = None;
         state.reads.clear();

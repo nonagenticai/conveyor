@@ -4379,7 +4379,7 @@
       "title": "Search",
       "lede": "One ranked query across the governed assets, cards and catalogue entries this tenant holds.",
       "level": 5,
-      "note": "Search takes a query: every granted action, search.query included, is invocable through the action console."
+      "note": "One ranked search.query read: governed assets, cards and catalogue entries are grouped by arm, and scores compare only within one response."
     },
     {
       "path": "/settings/admin",
