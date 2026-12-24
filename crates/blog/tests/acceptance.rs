@@ -259,6 +259,7 @@ text = "The edition of the thirtieth-anniversary printing is not yet confirmed."
         slug: "b06-claim-map".to_string(),
         body: body.to_string(),
         dossier_toml: dossier.to_string(),
+        sections: None,
     };
     let map = claim_map(&input).expect("the dossier parses");
     assert_eq!(map.sentences.len(), 3, "{:?}", map.sentences);
@@ -389,6 +390,7 @@ text = "The edition of the thirtieth-anniversary printing is not yet confirmed."
         slug: "b06-join".to_string(),
         body: body.to_string(),
         dossier_toml: dossier.to_string(),
+        sections: None,
     })
     .expect("the dossier parses");
 

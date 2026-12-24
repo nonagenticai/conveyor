@@ -9,9 +9,10 @@
     a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt.
 
 This script binds every clause of that gate to the named tests in the repository that prove
-it, proves the broker code carries the schema/approval/ledger anchors and the storage adapter
-carries the tenant prefix, and proves the middleman is absent from the runtime crates and apps.
-It can also validate the recorded fresh-evidence receipt.
+it, binds the reconciled 2026-12-23 closure-review open items (`RECONCILED_CLAUSES`) to their
+merged tests, proves the broker code carries the schema/approval/ledger anchors and the storage
+adapter carries the tenant prefix, and proves the middleman is absent from the runtime crates
+and apps. It can also validate the recorded fresh-evidence receipt.
 
 Modes:
   --self-test  assert every manifest gate clause maps to named existing tests, every named
@@ -183,6 +184,89 @@ TESTS: tuple[str, ...] = tuple(
 #: every test file the gate names, in first-seen order.
 TEST_FILES: tuple[str, ...] = tuple(
     dict.fromkeys(path for path, _ in sum(CLAUSES.values(), ()))
+)
+
+#: the reconciled open items the 2026-12-14 published closure review left open, mapped to the
+#: merged tests at this head that discharge them. Kept separate from CLAUSES so the recorded
+#: content-bound receipt over the five declared gate clauses keeps its exact digest binding.
+RECONCILED_CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
+    "v1-p116-1 a missing operation opens a tool request": (
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "a_missing_operation_opens_a_tool_request_and_binds_once_published",
+        ),
+    ),
+    "v1-p111-1 a production tool_binding writer": (
+        (
+            "crates/actions/tests/tool_platform.rs",
+            "a_registered_binding_writer_creates_the_grant",
+        ),
+        (
+            "crates/actions/tests/tool_bindings.rs",
+            "the_production_path_writes_a_binding",
+        ),
+    ),
+    "v1-p1110-1 no endpoint refuses instead of falling back to memory": (
+        (
+            "crates/actions/tests/tool_store.rs",
+            "no_endpoint_refuses_instead_of_falling_back_to_memory",
+        ),
+        (
+            "crates/actions/tests/storage_actions.rs",
+            "a_job_object_round_trips_through_the_actions_and_a_cross_tenant_name_is_refused",
+        ),
+    ),
+    "the destructive execution path executes under its gate": (
+        (
+            "crates/actions/tests/tool_execution_destructive.rs",
+            "a_destructive_tool_executes_under_its_gate",
+        ),
+    ),
+    "the kag-era toolkit and V1 external-action migration run live": (
+        (
+            "crates/actions/tests/toolkit_publish_live.rs",
+            "coding_and_kagera_toolkits_publish_with_probes",
+        ),
+        (
+            "crates/actions/tests/tool_v1_migration.rs",
+            "a_v1_external_action_migrates_and_runs_live",
+        ),
+    ),
+    "v1-w4a-5 v1-p111-3 v1-p118-2 v1-w4a-6 sub-features": (
+        (
+            "crates/actions/tests/tool_platform.rs",
+            "a_call_over_the_tool_timeout_is_pending_and_resumes",
+        ),
+        (
+            "crates/actions/tests/tool_platform.rs",
+            "a_declared_redact_field_is_replaced",
+        ),
+        (
+            "crates/actions/tests/tool_authoring.rs",
+            "a_published_tool_carries_its_idempotency_and_output_schema",
+        ),
+        (
+            "crates/actions/tests/byo_tools.rs",
+            "only_the_bound_subset_is_callable_and_each_call_is_audited",
+        ),
+        (
+            "crates/actions/tests/byo_tools.rs",
+            "a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped",
+        ),
+        (
+            "crates/actions/tests/tool_authoring.rs",
+            "the_publishing_job_cannot_widen_its_own_effect_ceiling",
+        ),
+    ),
+}
+
+#: the file-qualified tests of the reconciled open items (presence, definition and #[ignore]).
+RECONCILED_TESTS: tuple[str, ...] = tuple(
+    dict.fromkeys(
+        f"{path}::{name}"
+        for entries in RECONCILED_CLAUSES.values()
+        for path, name in entries
+    )
 )
 
 #: the tested source files and the recorded wire-proof receipt the content binding covers.
@@ -445,6 +529,20 @@ def mapping_problems() -> list[str]:
                 # unmapped or invented test is a problem.
                 continue
             seen[qualification] = clause
+    for clause, entries in RECONCILED_CLAUSES.items():
+        if not entries:
+            problems.append(f"reconciled clause {clause!r} maps to no test")
+        for path, name in entries:
+            if path not in sources:
+                file_path = ROOT / path
+                if not file_path.is_file():
+                    problems.append(f"{path} is missing")
+                    sources[path] = set()
+                else:
+                    sources[path] = defined_tests(read_text(file_path))
+            if name not in sources[path]:
+                problems.append(f"{name} is not defined in {path}")
+    problems.extend(gate_evidence.ignored_test_problems(ROOT, RECONCILED_TESTS))
     problems.extend(middleman_problems())
     problems.extend(source_problems())
     return problems
@@ -480,7 +578,8 @@ def self_test() -> int:
     proof_digest = gate_evidence.sha256_file(proof) if proof.is_file() else "none"
     print(
         f"t13-tool-platform-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped and "
-        f"bound; wire proof S3_WIRE_PROVEN AES256 {proof_digest}"
+        f"bound; {len(RECONCILED_CLAUSES)} reconciled clauses and {len(RECONCILED_TESTS)} tests "
+        f"are bound; wire proof S3_WIRE_PROVEN AES256 {proof_digest}"
     )
     return 0
 
@@ -516,7 +615,10 @@ def check() -> int:
         for problem in problems:
             print(f"t13-tool-platform-gate: {problem}", file=sys.stderr)
         return 1
-    print(f"t13-tool-platform-gate: the receipt records {CHECK_ID} passing over all {len(TESTS)} tests")
+    print(
+        f"t13-tool-platform-gate: the receipt records {CHECK_ID} passing over all "
+        f"{len(TESTS)} tests; {len(RECONCILED_TESTS)} reconciled open-item tests are bound"
+    )
     return 0
 
 

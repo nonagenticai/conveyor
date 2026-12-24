@@ -576,6 +576,7 @@ date = "2026-12-06"
         slug: "b06-graph".to_string(),
         body: body.to_string(),
         dossier_toml: dossier.to_string(),
+        sections: None,
     })
     .expect("the dossier parses");
     assert!(

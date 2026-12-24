@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+  "target": "document/01a2a343-fc40-7362-a7c5-62eaade011b3",
+  "proposed_input": {
+    "id": "01a2a343-fc40-7362-a7c5-62eaade011b3",
+    "publish": true
+  },
+  "description": "Publish the T6 closure-review reconciliation output 01a2a343-fc40-7362-a7c5-62eaade011b3 recording the 2026-12-23 reconciliation of the prior published review (issue #3479)."
+}

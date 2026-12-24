@@ -44,7 +44,8 @@ make_sandbox() {
   mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
     "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$BIN"
   cp "$TOP/scripts/ci/gate-affected.sh" "$TOP/scripts/ci/gate-services.sh" \
-    "$TOP/scripts/ci/gate-stamp.sh" "$REPO/scripts/ci/"
+    "$TOP/scripts/ci/gate-stamp.sh" "$TOP/scripts/ci/shard_s3_profile.py" \
+    "$REPO/scripts/ci/"
 
   # check 5 stubs: every command gate-affected.sh invokes when scripts/ci/perf-budgets.py is
   # absent (the branch that skips the design-pack-only fixtures) and the Rust path runs.
@@ -64,11 +65,17 @@ cat "$SB/affected.txt" 2>/dev/null || true
 EOF
   chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
 
-  # cargo: metadata answers for the demo package; fmt/metadata never compile.
+  # cargo: metadata answers for the demo package and conveyor-actions with its real test
+  # target `integration` (tests/all.rs carries the wire modules; Cargo.toml sets autotests =
+  # false), so check 2's narrowed constant route can resolve; fmt/metadata never compile.
   cat > "$BIN/cargo" <<EOF
 #!/usr/bin/env bash
 case "\${1:-}" in
-  metadata) printf '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml","targets":[{"name":"demo","kind":["lib"],"src_path":"$REPO/crates/demo/src/lib.rs"}]}]}\n' ;;
+  metadata)
+    case "\$*" in
+      *--no-deps*) if [ "\${FAKE_METADATA_FAIL:-0}" = "1" ]; then exit 1; fi ;;
+    esac
+    printf '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml","targets":[{"name":"demo","kind":["lib"],"src_path":"$REPO/crates/demo/src/lib.rs"}]},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml","targets":[{"name":"lib","kind":["lib"],"src_path":"$REPO/crates/conveyor-actions/src/lib.rs"},{"name":"integration","kind":["test"],"src_path":"$REPO/crates/conveyor-actions/tests/all.rs"}]}]}\n' ;;
 esac
 exit 0
 EOF
@@ -81,13 +88,19 @@ if [ "\${1:-}" = "--print-target" ]; then printf '%s\n' "$SB/target"; exit 0; fi
   printf 'TEST_DATABASE_URL=%s\n' "\${TEST_DATABASE_URL:-}"
   printf 'REDIS_URL=%s\n' "\${REDIS_URL:-}"
   printf 'TEST_REDIS_PRIVATE_URL=%s\n' "\${TEST_REDIS_PRIVATE_URL:-}"
+  printf 'CONVEYOR_S3_ENDPOINT=%s\n' "\${CONVEYOR_S3_ENDPOINT:-}"
+  printf 'CONVEYOR_S3_ACCESS_KEY=%s\n' "\${CONVEYOR_S3_ACCESS_KEY:-}"
+  printf 'CONVEYOR_S3_SECRET_KEY=%s\n' "\${CONVEYOR_S3_SECRET_KEY:-}"
+  printf 'CONVEYOR_S3_BUCKET=%s\n' "\${CONVEYOR_S3_BUCKET:-}"
+  printf 'CONVEYOR_S3_BACKEND=%s\n' "\${CONVEYOR_S3_BACKEND:-}"
   printf 'CARGO_PROFILE_DEV_DEBUG=%s\n' "\${CARGO_PROFILE_DEV_DEBUG:-}"
   printf 'CARGO_PROFILE_TEST_DEBUG=%s\n' "\${CARGO_PROFILE_TEST_DEBUG:-}"
 } >> "$SB/guard-env.log"
 exit 0
 EOF
   printf '#!/usr/bin/env bash\nexit 0\n' > "$BIN/node"
-  chmod +x "$BIN/cargo" "$BIN/cargo-guard" "$BIN/node"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$BIN/curl"
+  chmod +x "$BIN/cargo" "$BIN/cargo-guard" "$BIN/node" "$BIN/curl"
 
   printf 'demo-pkg\n' > "$SB/affected.txt"
   printf '[package]\nname = "demo-pkg"\nversion = "0.0.0"\n' > "$REPO/crates/demo/Cargo.toml"
@@ -119,6 +132,7 @@ case "${1:-}" in
     echo "$n" > "$FAKE_DOCKER_COUNT"
     case "$*" in
       *postgres:19*) port=15432 ;;
+      *rustfs*) port=19000 ;;
       *)
         r="$(cat "$FAKE_DOCKER_REDIS_COUNT" 2>/dev/null || echo 0)"
         r=$((r + 1))
@@ -146,6 +160,8 @@ run_gate_affected() { # extra env assignments after `--`? simply reads globals s
       -u BASE -u HEAD -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       -u MERGE_GATE_NEXTEST -u NEXTEST_BIN -u GATE_NATIVE_SERVICES -u GATE_SERVICES_RUNTIME \
       -u TEST_DATABASE_URL -u REDIS_URL -u TEST_REDIS_PRIVATE_URL \
+      -u CONVEYOR_S3_ENDPOINT -u CONVEYOR_S3_ACCESS_KEY -u CONVEYOR_S3_SECRET_KEY -u CONVEYOR_S3_BUCKET \
+      -u CONVEYOR_S3_BACKEND \
       -u CARGO_PROFILE_DEV_DEBUG -u CARGO_PROFILE_TEST_DEBUG \
       PATH="$BIN:$PATH" \
       CARGO_GUARD="$BIN/cargo-guard" \
@@ -196,6 +212,122 @@ scenario_1() {
     && has "$SB/docker-cleanup" 'rm -f cid3' \
     && ok "GATELOCAL.1 services are stopped when the gate exits" \
     || bad "GATELOCAL.1 services were not torn down ($(tr '\n' ' ' < "$SB/docker-cleanup" 2>/dev/null || true))"
+  if has "$SB/docker-calls" 'rustfs' || grep -Eq '^CONVEYOR_S3_ENDPOINT=.+' "$SB/guard-env.log" 2>/dev/null; then
+    bad "GATELOCAL.1 started or exported S3 for a selection that does not need it"
+  else
+    ok "GATELOCAL.1 starts no RustFS when the selection does not run the S3 wire tests"
+  fi
+
+  # A conveyor-actions selection runs s3_wire/tool_job_storage: with caller DB/Redis only, the
+  # gate provisions RustFS, exports CONVEYOR_S3_* to the tests and removes the container.
+  printf 'conveyor-actions\n' > "$SB/affected.txt"
+  reset_fake_state
+  local caller_db="postgres://caller:secret@127.0.0.1:5999/caller"
+  local caller_redis="redis://127.0.0.1:5998/7"
+  rc=0
+  run_gate_affected TEST_DATABASE_URL="$caller_db" REDIS_URL="$caller_redis" || rc=$?
+  [ "$rc" -eq 0 ] && ok "GATELOCAL.1 conveyor-actions selection passes with provisioned RustFS" \
+    || { bad "GATELOCAL.1 conveyor-actions exit $rc"; cat "$SB/out.log"; }
+  has "$SB/docker-calls" 'rustfs/rustfs:1.1.0' \
+    && ok "GATELOCAL.1 conveyor-actions starts the RustFS S3 wire endpoint" \
+    || bad "GATELOCAL.1 conveyor-actions did not start RustFS"
+  grep -Eq '^CONVEYOR_S3_ENDPOINT=http://127\.0\.0\.1:[0-9]+$' "$SB/guard-env.log" \
+    && has "$SB/guard-env.log" 'CONVEYOR_S3_BUCKET=conveyor-documents' \
+    && ok "GATELOCAL.1 child tests receive CONVEYOR_S3_ENDPOINT and bucket for RustFS" \
+    || bad "GATELOCAL.1 child tests did not receive the RustFS S3 env"
+  has "$SB/docker-cleanup" 'rm -f gate-rustfs-' \
+    && ok "GATELOCAL.1 RustFS is stopped when the gate exits" \
+    || bad "GATELOCAL.1 RustFS was not torn down ($(tr '\n' ' ' < "$SB/docker-cleanup" 2>/dev/null || true))"
+
+  # Check 2's narrowed constant route can select the real `integration` target that carries
+  # the wire modules: the S3 decision must come from that exact selection
+  # (scripts/ci/shard_s3_profile.py), not only from the affected closure. Rebuild the history
+  # so a const moved 42 -> 99 while tests/all.rs still names MAX_ITEMS 42.
+  git -C "$REPO" checkout -q main
+  mkdir -p "$REPO/crates/conveyor-actions/src" "$REPO/crates/conveyor-actions/tests"
+  printf 'pub const MAX_ITEMS: usize = 42;\n' > "$REPO/crates/conveyor-actions/src/lib.rs"
+  printf 'mod s3_wire;\nmod tool_job_storage;\n#[test]\nfn wire() { assert_eq!(MAX_ITEMS, 42); }\n' \
+    > "$REPO/crates/conveyor-actions/tests/all.rs"
+  git -C "$REPO" add -A
+  git -C "$REPO" commit -q -m "const base"
+  git -C "$REPO" update-ref refs/remotes/origin/main HEAD
+  git -C "$REPO" checkout -q -b const-lane main
+  printf 'pub const MAX_ITEMS: usize = 99;\n' > "$REPO/crates/conveyor-actions/src/lib.rs"
+  git -C "$REPO" add -A
+  git -C "$REPO" commit -q -m "const head"
+  : > "$SB/affected.txt"
+  reset_fake_state
+  rc=0
+  run_gate_affected TEST_DATABASE_URL="$caller_db" REDIS_URL="$caller_redis" || rc=$?
+  [ "$rc" -eq 0 ] && ok "GATELOCAL.1 check-2 integration constant route passes with provisioned RustFS" \
+    || { bad "GATELOCAL.1 check-2 integration exit $rc"; tail -20 "$SB/out.log"; }
+  has "$SB/guard-env.log" 'CALL test -p conveyor-actions --test integration -- --test-threads=1' \
+    && ok "GATELOCAL.1 check-2 runs only the matched integration target" \
+    || bad "GATELOCAL.1 check-2 did not run only the matched integration target ($(grep '^CALL' "$SB/guard-env.log" 2>/dev/null || true))"
+  has "$SB/docker-calls" 'rustfs/rustfs:1.1.0' \
+    && has "$SB/guard-env.log" 'CONVEYOR_S3_ENDPOINT=http://127.0.0.1:19000' \
+    && ok "GATELOCAL.1 check-2 integration selection starts RustFS and exports CONVEYOR_S3_*" \
+    || bad "GATELOCAL.1 check-2 integration selection did not provision RustFS"
+  has "$SB/docker-cleanup" 'rm -f gate-rustfs-' \
+    && ok "GATELOCAL.1 check-2 RustFS is stopped when the gate exits" \
+    || bad "GATELOCAL.1 check-2 RustFS was not torn down"
+
+  # The shared predicate models the real Cargo shape: conveyor-actions' `integration` target
+  # carries the wire modules (autotests=false, tests/all.rs); another package's `integration`
+  # target does not, and another conveyor-actions target does not.
+  s3p="$TOP/scripts/ci/shard_s3_profile.py"
+  if printf '%s\n' '-p conveyor-actions --test integration' | python3 -I "$s3p"; then
+    ok "GATELOCAL.1 predicate: conveyor-actions --test integration needs S3"
+  else
+    bad "GATELOCAL.1 predicate missed conveyor-actions --test integration"
+  fi
+  if printf '%s\n' '-p conveyor-actions --test detached_handler' | python3 -I "$s3p"; then
+    bad "GATELOCAL.1 predicate over-selected S3 for an unrelated conveyor-actions target"
+  else
+    ok "GATELOCAL.1 predicate: another conveyor-actions target needs no S3"
+  fi
+  if printf '%s\n' '-p conveyor-api --test integration' | python3 -I "$s3p"; then
+    bad "GATELOCAL.1 predicate matched another package's integration target"
+  else
+    ok "GATELOCAL.1 predicate: another package's integration target needs no S3"
+  fi
+  if printf '%s\n' '-p conveyor-actions' | python3 -I "$s3p"; then
+    ok "GATELOCAL.1 predicate: whole conveyor-actions package needs S3"
+  else
+    bad "GATELOCAL.1 predicate missed the whole conveyor-actions package"
+  fi
+
+  # An incomplete caller S3 endpoint refuses by name before any compile, not inside Rust.
+  : > "$SB/affected.txt"
+  reset_fake_state
+  rc=0
+  run_gate_affected TEST_DATABASE_URL="$caller_db" REDIS_URL="$caller_redis" \
+    CONVEYOR_S3_ENDPOINT="http://127.0.0.1:19000" || rc=$?
+  [ "$rc" -ne 0 ] && has "$SB/out.log" 'is incomplete' \
+    && has "$SB/out.log" 'CONVEYOR_S3_ACCESS_KEY' \
+    && ok "GATELOCAL.1 incomplete caller S3 env refuses by name" \
+    || bad "GATELOCAL.1 incomplete caller S3 env was not refused by name (rc=$rc)"
+  if [ -s "$SB/guard-env.log" ]; then
+    bad "GATELOCAL.1 incomplete caller S3 env started a compile"
+  else
+    ok "GATELOCAL.1 incomplete caller S3 env refuses before compile"
+  fi
+
+  # Fallback route: when const_test_specs cannot map the matched files (metadata unavailable),
+  # check 2 runs the affected closure's packages; the S3 decision must follow that selection too.
+  printf 'conveyor-actions\n' > "$SB/affected.txt"
+  reset_fake_state
+  rc=0
+  run_gate_affected TEST_DATABASE_URL="$caller_db" REDIS_URL="$caller_redis" FAKE_METADATA_FAIL=1 || rc=$?
+  [ "$rc" -eq 0 ] && ok "GATELOCAL.1 check-2 fallback selection passes with provisioned RustFS" \
+    || { bad "GATELOCAL.1 check-2 fallback exit $rc"; tail -20 "$SB/out.log"; }
+  has "$SB/guard-env.log" 'CALL test -p conveyor-actions --lib --tests -- --test-threads=1' \
+    && ok "GATELOCAL.1 check-2 fallback runs the affected closure's package" \
+    || bad "GATELOCAL.1 check-2 fallback did not run the affected closure's package"
+  has "$SB/docker-calls" 'rustfs/rustfs:1.1.0' \
+    && has "$SB/guard-env.log" 'CONVEYOR_S3_ENDPOINT=http://127.0.0.1:19000' \
+    && ok "GATELOCAL.1 check-2 fallback selecting conveyor-actions provisions RustFS" \
+    || bad "GATELOCAL.1 check-2 fallback selection did not provision RustFS"
   sandbox_cleanup
 }
 
@@ -309,6 +441,30 @@ scenario_2() {
   else
     bad "GATELOCAL.2 partial-env (redis) invented TEST_REDIS_PRIVATE_URL"
   fi
+
+  # Caller S3 endpoint on a conveyor-actions selection is used unchanged; no RustFS starts.
+  printf 'conveyor-actions\n' > "$SB/affected.txt"
+  reset_fake_state
+  rc=0
+  run_gate_affected TEST_DATABASE_URL="$caller_db" REDIS_URL="$caller_redis" \
+    TEST_REDIS_PRIVATE_URL="$caller_priv" \
+    CONVEYOR_S3_ENDPOINT="http://s3.caller.example:9300" \
+    CONVEYOR_S3_ACCESS_KEY="caller-key" CONVEYOR_S3_SECRET_KEY="caller-secret" \
+    CONVEYOR_S3_BUCKET="caller-bucket" CONVEYOR_S3_BACKEND=memory || rc=$?
+  [ "$rc" -eq 0 ] && ok "GATELOCAL.2 conveyor-actions passes with caller S3" \
+    || { bad "GATELOCAL.2 caller-S3 gate exit $rc"; cat "$SB/out.log"; }
+  if [ -s "$SB/docker-calls" ]; then
+    bad "GATELOCAL.2 started a service runtime with caller S3 ($(tr '\n' ' ' < "$SB/docker-calls"))"
+  else
+    ok "GATELOCAL.2 starts no RustFS with caller S3"
+  fi
+  has "$SB/guard-env.log" 'CONVEYOR_S3_ENDPOINT=http://s3.caller.example:9300' \
+    && has "$SB/guard-env.log" 'CONVEYOR_S3_BUCKET=caller-bucket' \
+    && ok "GATELOCAL.2 keeps caller S3 env unchanged" \
+    || bad "GATELOCAL.2 changed or lost caller S3 env"
+  grep -qx 'CONVEYOR_S3_BACKEND=' "$SB/guard-env.log" \
+    && ok "GATELOCAL.2 clears an inherited CONVEYOR_S3_BACKEND beside the caller S3 endpoint" \
+    || bad "GATELOCAL.2 left CONVEYOR_S3_BACKEND set beside the caller S3 endpoint"
   sandbox_cleanup
 }
 
@@ -339,6 +495,32 @@ scenario_3() {
     bad "GATELOCAL.3 started a Docker container"
   else
     ok "GATELOCAL.3 started no container"
+  fi
+
+  # conveyor-actions needs the S3 wire endpoint: with caller DB/Redis but Docker unavailable and
+  # no caller S3, the gate refuses by name before any compile.
+  printf 'conveyor-actions\n' > "$SB/affected.txt"
+  reset_fake_state
+  rc=0
+  run_gate_affected FAKE_DOCKER_INFO_RC=1 \
+    TEST_DATABASE_URL="postgres://caller:secret@127.0.0.1:5999/caller" \
+    REDIS_URL="redis://127.0.0.1:5998/7" || rc=$?
+  [ "$rc" -ne 0 ] && ok "GATELOCAL.3 conveyor-actions refuses without Docker or caller S3" \
+    || bad "GATELOCAL.3 conveyor-actions must refuse without Docker or caller S3"
+  has "$SB/out.log" 'REFUSED check 2b' \
+    && has "$SB/out.log" 'S3-compatible endpoint' \
+    && has "$SB/out.log" 'CONVEYOR_S3_ENDPOINT' \
+    && ok "GATELOCAL.3 S3 refusal names the check, the endpoint and the variable" \
+    || bad "GATELOCAL.3 S3 refusal message: $(tail -5 "$SB/out.log" 2>/dev/null || true)"
+  if [ -s "$SB/guard-env.log" ]; then
+    bad "GATELOCAL.3 S3 refusal started a compile before refusing"
+  else
+    ok "GATELOCAL.3 S3 refusal does not start a compile"
+  fi
+  if grep -q '^run ' "$SB/docker-calls" 2>/dev/null; then
+    bad "GATELOCAL.3 S3 refusal started a Docker container"
+  else
+    ok "GATELOCAL.3 S3 refusal started no container"
   fi
   sandbox_cleanup
 }

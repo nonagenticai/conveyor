@@ -1045,11 +1045,12 @@ queue (distinct from the implemented `review.inbox` queue over `review_item`, an
 cross-project `review.artifacts` union over `document`, `delivery-manifest`, `review_item`/`run`
 and `run_annotation`) and per-object evaluation remain proposed (Honest status above). The design
 pack renders these surfaces as labelled previews; the Rust app implements the live destinations
-that have a route and a screen. The measurement is not a claim that every slice is closed: T18's
-wider L1–L4 delivery view (work-package route, architecture artefacts, `work.progress`) is open
-unit #3141, the seat-scoped conversation surface is open unit #3045, and PR #3266 (the wave-2
-completion lane) is unmerged; T6/T7/T14 (#3136), T13 (#3133), T1/T2 (#3140) and T20 closure
-evidence (#3142) remain open. Those claims stay open in this pack; nothing here closes them.
+that have a route and a screen. The measurement is not a claim that every slice is closed: the
+seat-scoped conversation surface is open unit #3045, while the wave-2 completion lane merged as
+PR #3266 (`6b56c67aa7`) closing T18 (#3141) and T6/T7/T14 (#3136), T13 (#3133), T1/T2 (#3140)
+and T20 closure evidence (#3142); the 2026-12-23 reconciliation (issue #3479) supersedes the
+T13/T14/T15/T20 closure reviews and keeps T12's, T6's and T7's measured residuals open. Those
+claims stay recorded in this pack; nothing here closes them.
 
 The V1 retention is concrete: capability packs, `strata_ingest`/`strata_rag` retrieval, hot
 work-package rows and cold digests, lesson promotion, the compiled-prompt pipeline and the S17–S21

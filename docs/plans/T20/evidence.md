@@ -42,9 +42,9 @@ head against the materialised snapshot `origin/design-pack-live@b0644595` (manif
 
 ## Unit evidence
 
-The plan's §8 build-order text lags the record. It was measured 2026-11-30 (`main@831e63929`) and
-says U4 is "claimed" and U7 "sequenced"; both merged on 2026-12-02. The table below is the
-measured state and the executed result.
+The plan's §8 build-order text was reconciled to the measured record by #3192 (2026-12-21): the
+earlier 2026-11-30 measurement (`main@831e63929`) had U4 "claimed" and U7 "sequenced", while both
+merged on 2026-12-02. The table below is the measured state and the executed result.
 
 | Unit | Scope (plan §8) | Issue / PR / merged commit | Migration | Scenario evidence in the tree | Status (executed result at the head) |
 |---|---|---|---|---|---|
@@ -130,9 +130,10 @@ the closure conditions the closure review carries:
    realisation claim is invented here.
 2. **Record reconciliation landed** — the plan §8/§12, seed `meta.issues`, T20→B7 benefit link and
    model-manifest wording reconciliation was delivered by #3192 and is recorded above.
-3. **Live project state** — the row stays `active`; the closure review carries the open items
-   above, and closure is carried by the open tranche rollup #1256. U6's tranche-review copy was
-   recorded via #3242 (issue #3193), and U5's walk proof landed via #3191.
+3. **Live project state** — the row stays `active`; the 2026-12-23 reconciliation (issue #3479)
+   records the 2026-12-21 closure-review open items discharged with closed carriers (#3191 walk
+   proof, #3192 record reconciliation, #3193 tranche-review copy via #3242), and closure is
+   carried by the open tranche rollup #1256 and the owner.
 4. **Executed-evidence status** — no executed evidence is missing for the T20 gate, U1–U4, U7 or
    the four `apps/web` U5 specs; those results are recorded in `docs/evidence/t20/closure/`.
 5. **U5's walk and `apps/web` Playwright execution.** The walk proof is recorded in

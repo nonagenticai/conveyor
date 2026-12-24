@@ -38,6 +38,7 @@ BIN="$SB/bin"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
   "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
+cp scripts/ci/shard_s3_profile.py "$REPO/scripts/ci/shard_s3_profile.py"
 # check 1b classifies the diff with the real `design` predicate (#3464), so the sandbox needs it.
 cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 # The gate writes its stamp on success (#2162); the sandbox must carry the writer it calls, or

@@ -284,16 +284,106 @@ test("@verify=GEMBA-TOUCH.3 the walk HUD keeps navigation and display controls r
   await tap(page, "KeyM");
   await waitUi(page, { modal: "building-map" });
   await waitNode(page, "map.plan");
-  const [x, y, width, height] = await nodeRect(page, "map.plan");
+  let plan = await nodeRect(page, "map.plan");
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const nextRect = await nodeRect(page, "map.plan");
+    if (nextRect.every((value, index) => value === plan[index])) break;
+    plan = nextRect;
+  }
+  const [x, y, width, height] = plan;
   const [avatarX, avatarZ] = (await state(page)).avatar;
-  const targetZ = avatarZ + 3;
-  await page.mouse.move(x + width * (avatarX + 16) / 32, y + height * (targetZ + 9) / 21.6);
+  // Aim for open floor by the west aisle, clear of the lift, the stairs and the Andon cord.
+  const targetX = avatarX - 6;
+  const targetZ = avatarZ + 2;
+  await page.mouse.move(x + width * (targetX + 16) / 32, y + height * (targetZ + 9) / 21.6);
   await page.waitForTimeout(140);
   await page.mouse.down();
   await page.waitForTimeout(140);
   await page.mouse.up();
   await waitUi(page, { modal: null });
   await expect.poll(async () => (await state(page)).avatar[1]).toBeGreaterThan(avatarZ + 1);
+});
+
+// @verify=BGG.2 (#3527): at 390 CSS pixels and 200 percent game zoom the HUD and the shell
+// dialogs stay inside the viewport, content remains reachable, and closing a dialog returns
+// focus to the control that opened it.
+test("@verify=BGG.2 the zoomed narrow viewport keeps dialogs reachable and returns focus", async ({ page }) => {
+  test.setTimeout(t(150_000));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openGame(page);
+  await expect(page.locator("#game-loading")).toBeHidden();
+
+  const inside = async (key: string): Promise<void> => {
+    await waitNode(page, key);
+    const [x, y, width, height] = await nodeRect(page, key);
+    expect(x, `${key} starts on screen`).toBeGreaterThanOrEqual(0);
+    expect(y, `${key} starts on screen`).toBeGreaterThanOrEqual(0);
+    expect(x + width, `${key} ends inside 390 px`).toBeLessThanOrEqual(390);
+    expect(y + height, `${key} ends inside 844 px`).toBeLessThanOrEqual(844);
+  };
+
+  for (const key of ["hud.directory", "hud.inbox", "hud.palette", "hud.settings", "hud.map"]) {
+    await inside(key);
+  }
+
+  await clickNode(page, "hud.settings");
+  await waitUi(page, { modal: "controls", focus: "controls.close" });
+  for (let step = 0; step < 10; step += 1) await clickNode(page, "hud.zoom-in");
+  await expect.poll(async () => (await snapshot(page)).texts["controls.display"]).toContain("200% zoom");
+  await inside("controls");
+  await expect.poll(async () => (await snapshot(page)).texts["controls.guide"]).toBe("Campus guide");
+  for (const key of ["hud.view", "hud.contrast", "hud.zoom-out", "hud.clean"]) {
+    const [, , width, height] = await nodeRect(page, key);
+    expect(width, `${key} keeps a 44 px target`).toBeGreaterThanOrEqual(44);
+    expect(height, `${key} keeps a 44 px target`).toBeGreaterThanOrEqual(44);
+  }
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
+  await expect.poll(async () => (await snapshot(page)).focus).toBe("hud.settings");
+
+  await clickNode(page, "hud.map");
+  await waitUi(page, { modal: "building-map", focus: "map.floors" });
+  await inside("building-map");
+  await inside("map.floors");
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
+  await expect.poll(async () => (await snapshot(page)).focus).toBe("hud.map");
+
+  await clickNode(page, "hud.inbox");
+  await waitUi(page, { modal: "inbox" });
+  await inside("inbox");
+  await inside("inbox.requests");
+  await inside("inbox.messages");
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
+  await expect.poll(async () => (await snapshot(page)).focus).toBe("hud.inbox");
+});
+
+// @verify=BGG.5 (#3527): Controls opens a notices modal listing the served notice paths and
+// closes back to Controls with focus restored.
+test("@verify=BGG.5 the notices button opens the notices modal and returns to Controls", async ({ page }) => {
+  test.setTimeout(t(90_000));
+  await openGame(page);
+  await clickNode(page, "hud.settings");
+  await waitUi(page, { modal: "controls", focus: "controls.close" });
+  await clickNode(page, "controls.notices");
+  await waitUi(page, { modal: "notices", focus: "notices.close" });
+  for (const key of [
+    "notices.open.manifest",
+    "notices.open.cesium",
+    "notices.open.demo",
+    "notices.open.barlow",
+    "notices.open.dmserif",
+  ]) {
+    await waitNode(page, key);
+  }
+  await expect.poll(async () => (await snapshot(page)).texts["notices.intro"]).toContain("SIL OFL");
+  await tap(page, "Escape");
+  await waitUi(page, { modal: "controls" });
+  await expect.poll(async () => (await snapshot(page)).focus).toBe("controls.notices");
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
 });
 
 test("P4.1 every widget family renders and accepts input", async ({ page }) => {

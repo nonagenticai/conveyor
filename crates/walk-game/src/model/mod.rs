@@ -25,6 +25,7 @@ pub mod seating;
 pub mod simulation;
 pub mod sky;
 pub mod skycube;
+pub mod targeting;
 pub mod traversal;
 
 /// The id of the canvas element the host page provides for the game.
