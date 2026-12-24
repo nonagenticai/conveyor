@@ -1,5 +1,5 @@
 {
   "schema": "design-pack-pin/v1",
-  "bundle": "472a5de788f219bd330c2f09bc829bb02a6f560f",
-  "reason": "ADR-0042 / 121-row design-pack bundle built from the live register; push this commit to refs/heads/design-pack-data before CI runs"
+  "bundle": "4a205e3633cd04ed4fc63a79fd34c974c79fcebe",
+  "reason": "ADR-0042 / 121-row design-pack bundle published to refs/heads/design-pack-data (2026-12-24 snapshot); carry adr-0042 + spec-d100 on the PR gates"
 }
