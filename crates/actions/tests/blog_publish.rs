@@ -1597,7 +1597,7 @@ async fn publish_pr_body_summarises_claim_sources_and_validation() {
         "Visual Management - Lean Enterprise Institute",
         url,
         "2026-12-17T08:58:40Z",
-        "# Visual Management\n\nThe status is visible at a glance.\n",
+        "# Visual Management\n\nThe status is visible at a glance. A bounded queue sets the pace of the line.\n",
     )
     .await;
     let captures = json!([{
