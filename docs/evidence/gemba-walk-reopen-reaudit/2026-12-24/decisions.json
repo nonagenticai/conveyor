@@ -1,0 +1,112 @@
+{
+  "items": [
+    {
+      "acceptance": [],
+      "body": "The GEMBA-WALK project (01a21af4-f064-79b3-b302-7d9d81f9d072) is recorded closed at version 3 since 2026-11-30T12:48Z, but its published closure review GW-A9 reads 'Decision pending \u2014 the closure requires a distinct seat \u2026 No approval is recorded here' (docs/design/docs/output-01a2275d-7b31-765b-abb0-76da467e57c3.html), the served meta.expected_outputs fell from the seed's 17 to [project-brief, evidence], and a live conformance P1 (demo_credit_missing GEMBA-WALK) names the accepted deliverable 01a21bf7-a565-7651-9e56-a7e97f517338 with no demo credit. The owner's direction of 2026-12-01 is 'claude sign and arrange': the reopen is signed at the owner's explicit instruction, not under the build-gate delegation. This decision authorises reopening the project through the governed path \u2014 projects.programme_meta sets viability=rework and restores the programme-owned expected_outputs from seed/programme.json, then projects.reopen with this decision as its reference \u2014 so the organisation UI and the game layer are delivered under a lawful project rather than a false closure. The live P1 is not reconciled away; it is recorded for F1's real demo credit.",
+      "created_at": "2026-12-01T16:57:24.949092Z",
+      "id": "01a2328a-2a42-7458-b60b-276d2ccd5d9a",
+      "key": "reopen_gemba_walk_the_pending_closure_review_and_the_owner_s_dir",
+      "kind": "adr",
+      "lens": {},
+      "links": {},
+      "meta": {},
+      "owner_user_id": null,
+      "phase_code": null,
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "revisions": [
+        {
+          "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "content_hash": "8e41f519cd5d11154030d0435f01fad7c70999fb0122d83bc302520234d218e4",
+          "created_at": "2026-12-04T14:53:24.200362Z",
+          "label": "status:archived",
+          "seq": 4,
+          "status": "superseded"
+        },
+        {
+          "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "content_hash": "35262d89acf5b6c099463a28a199c1abf4ba0da7838787ca23a62b1a7ea3954d",
+          "created_at": "2026-12-01T16:57:59.963023Z",
+          "label": "status:approved",
+          "seq": 3,
+          "status": "published"
+        },
+        {
+          "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "content_hash": "570c26038cee87b58699f84098f827292ba38d06205a27cc6aa36a089537b179",
+          "created_at": "2026-12-01T16:57:52.780652Z",
+          "label": "status:in_review",
+          "seq": 2,
+          "status": "draft"
+        },
+        {
+          "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "content_hash": "1c1505acdcf0b0dd3102d7e55126e62f9d9a39d7392578cc38579765e1e3d713",
+          "created_at": "2026-12-01T16:57:24.949092Z",
+          "label": "created",
+          "seq": 1,
+          "status": "draft"
+        }
+      ],
+      "status": "archived",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Reopen GEMBA-WALK \u2014 the pending closure review and the owner's direction of 2026-12-01",
+      "updated_at": "2026-12-04T14:53:24.200362Z",
+      "version": 4
+    },
+    {
+      "acceptance": [],
+      "body": "The reopen decision 01a2328a-2a42-7458-b60b-276d2ccd5d9a states that a live conformance P1 (demo_credit_missing GEMBA-WALK) names the accepted deliverable 01a21bf7-a565-7651-9e56-a7e97f517338 with no demo credit. That was the finding reproduced on 2026-11-30T16:14Z; it was resolved later the same day, at 2026-11-30T19:58:11Z, by the live demo credit 01a22e09-50ac-7aa1-8d8c-0361a1741861, which names the S4 deliverable and one evidence item naming review 01a227b6-2944-7dbd-9934-8b9cbf0b34f9. A fresh read-only snapshot of the live record taken on 2026-12-01 and audited with scripts/audit-programme-conformance.py reports 0 P0 and 0 P1, with no demo_credit_missing row. The reopen's rationale therefore stands on its remaining grounds \u2014 GW-A9's published decision is pending, and the served programme meta drifted from the seed's 17 expected_outputs to 2 \u2014 and this correction records that the P1 clause was stale at signing, not that the reopen is withdrawn. The correction is recorded as a separate decision; the reopen and its reason stand as written.",
+      "created_at": "2026-12-01T16:59:51.573872Z",
+      "id": "01a2328c-6706-71c3-a9d9-bf765184c4db",
+      "key": "correction_the_demo_credit_p1_was_resolved_before_the_gemba_walk",
+      "kind": "adr",
+      "lens": {},
+      "links": {},
+      "meta": {},
+      "owner_user_id": null,
+      "phase_code": null,
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "revisions": [
+        {
+          "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "content_hash": "5fa3c942d8bcba482860913c355a182a80fedb37fc1e4a843a9577931607c324",
+          "created_at": "2026-12-04T14:53:23.296241Z",
+          "label": "status:archived",
+          "seq": 4,
+          "status": "superseded"
+        },
+        {
+          "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "content_hash": "a0da60fa85ffe029f189dd8abd3d697513edf445474a7647bb57db6cc8978bf4",
+          "created_at": "2026-12-01T17:00:02.907381Z",
+          "label": "status:approved",
+          "seq": 3,
+          "status": "published"
+        },
+        {
+          "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "content_hash": "563158fcf0a19514829418b07aa98ab26d33467063cf2c643177065b1d25486e",
+          "created_at": "2026-12-01T16:59:58.804200Z",
+          "label": "status:in_review",
+          "seq": 2,
+          "status": "draft"
+        },
+        {
+          "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "content_hash": "41cc1be402a4a1f8cb742b4d272988d37cedafd1083efc4dfd57ede05ffd0cb6",
+          "created_at": "2026-12-01T16:59:51.573872Z",
+          "label": "created",
+          "seq": 1,
+          "status": "draft"
+        }
+      ],
+      "status": "archived",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Correction \u2014 the demo-credit P1 was resolved before the GEMBA-WALK reopen (2026-12-01)",
+      "updated_at": "2026-12-04T14:53:23.296241Z",
+      "version": 4
+    }
+  ]
+}
