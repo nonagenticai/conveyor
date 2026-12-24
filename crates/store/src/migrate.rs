@@ -1024,6 +1024,9 @@ mod tests {
                 // (0274_tool_row_timeout_backfill_general.sql; renumbered from 0272 over main's
                 // 0272 slot sync trigger and 0273 jeveration price at the 2026-12-24 merges).
                 (274, "tool row timeout backfill general".to_owned()),
+                // conveyor#3563: the capability_agent timeout bound moves with MAX_TIMEOUT_SECS
+                // to 1,500 s (0275_capability_agent_timeout_bound_1500.sql).
+                (275, "capability agent timeout bound 1500".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

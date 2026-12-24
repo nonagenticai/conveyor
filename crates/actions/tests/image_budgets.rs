@@ -8,7 +8,7 @@
 //! property below is `budget > ceiling` rather than a remembered number.
 //!
 //! The second test pins the budgets that deliberately do NOT move. Several of them are bounded by
-//! another schema (the tool version's `1..=1500` and the agent row's `timeout_secs 1..=1200`) or by
+//! another schema (the tool version's `1..=1500` and the agent row's `timeout_secs 1..=1500`) or by
 //! S09 §5.5's read/write rule; raising those here would make an action's budget unreachable and
 //! contradict the contract that caps the caller. A later "double everything" pass has to argue with
 //! this test instead of silently crossing those caps. The image action's 1,500 s budget covers the
