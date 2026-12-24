@@ -28,7 +28,7 @@ sanctioned `docs/design/scripts/publish-data.sh --data-only` path at current `or
 git fetch origin
 git worktree add --detach /private/tmp/3590-main origin/main
 (cd /private/tmp/3590-main && ~/.claude/scripts/cargo-guard.py build --locked --bin conveyor)
-cp /Users/georgedekker/Movies/nonagenticai/conveyor/target/claude/debug/conveyor /private/tmp/3590-bin/conveyor
+cp <repo>/target/claude/debug/conveyor /private/tmp/3590-bin/conveyor
 
 # Read-only database URL for the live primary through a local tunnel, plus APP_KEY etc.,
 # in a 0600 env file; then from /private/tmp/3590-main:

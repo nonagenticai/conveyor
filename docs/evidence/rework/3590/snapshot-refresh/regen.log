@@ -1,7 +1,7 @@
 == 3590-regen 2026-12-24T13:05:44Z ==
-worktree: /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/spec-v2-wave2
+worktree: <worktree>
 HEAD: cf9ef1f859 branch issue/3590-snapshot-refresh-records
--- operator transport: CONVEYOR_SSH_KEY=/Users/georgedekker/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99
+-- operator transport configured (key path and host omitted)
 -- probing transport with programme-record.py --check pm.get (T6)
 ok: transport live (pm.get returned a charter)
 == 1. install fresh design-pack-data bundle ==
@@ -213,7 +213,7 @@ wrote docs/evidence/study-snapshot-2026-12-24/figures.json and docs/evidence/stu
 == 7. choice analysis shortcut register ==
 register: 12 findings -> docs/evidence/choice-analysis
 == 8. PROGRAMME-PROGRESS.md ==
-build-programme-progress: wrote /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/spec-v2-wave2/docs/plans/PROGRAMME-PROGRESS.md — 82 projects, 18 tranches, 2219 outputs, 2812 standards artefacts, 160 open items
+build-programme-progress: wrote <worktree>/docs/plans/PROGRAMME-PROGRESS.md — 82 projects, 18 tranches, 2219 outputs, 2812 standards artefacts, 160 open items
 == 9. refresh evidence pack docs/evidence/rework/3590/snapshot-refresh ==
 wrote docs/evidence/rework/3590/snapshot-refresh
 == 10. post-regeneration checks ==
