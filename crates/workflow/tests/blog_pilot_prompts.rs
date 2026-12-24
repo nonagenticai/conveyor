@@ -181,7 +181,7 @@ fn researcher_prompts_name_claims_and_conveyor_claims() {
 #[test]
 fn researcher_and_outline_prompts_require_every_brief_artefact_covered() {
     for marker in [
-        "Cover EVERY brief artefact",
+        "Enumerate all brief artefacts and cover every brief artefact",
         "without the section suffix",
         "without any invented section or chapter locator",
         "never omit a brief artefact",
@@ -193,7 +193,7 @@ fn researcher_and_outline_prompts_require_every_brief_artefact_covered() {
         );
     }
     for marker in [
-        "Enumerate ALL candidate artefacts",
+        "Enumerate all candidate artefacts",
         "cover every brief artefact",
         "without the section suffix",
         "requirement-not-built",
@@ -205,7 +205,7 @@ fn researcher_and_outline_prompts_require_every_brief_artefact_covered() {
     }
     for marker in [
         "requirement-not-built",
-        "cover the brief's repo_path artefact claims",
+        "cover every brief repo_path artefact and its claim",
     ] {
         assert!(
             OUTLINE_SYSTEM.contains(marker),

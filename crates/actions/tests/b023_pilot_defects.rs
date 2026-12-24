@@ -1659,7 +1659,8 @@ async fn brief_spec_v2_compose_adds_omitted_repo_path_artefact() {
         });
     let spec_claim_text = spec_claim["text"].as_str().expect("claim text").to_owned();
     assert!(
-        spec_claim_text.starts_with("The adopted specification records:"),
+        spec_claim_text
+            .starts_with("The adopted specification records a requirement, not a built state:"),
         "the adopted SPEC_V2 claim carries requirement-not-built framing: {spec_claim_text}"
     );
     assert_eq!(
@@ -1780,7 +1781,7 @@ async fn brief_spec_v2_merge_adds_omitted_repo_path_artefact_with_adopted_metada
     assert!(
         spec_claim
             .text
-            .starts_with("The adopted specification records:"),
+            .starts_with("The adopted specification records a requirement, not a built state:"),
         "requirement-not-built framing is present: {}",
         spec_claim.text
     );
@@ -1916,7 +1917,7 @@ async fn brief_spec_v2_merge_adds_omitted_repo_path_artefact_with_adopted_metada
     assert!(
         upgraded_claim
             .text
-            .starts_with("The adopted specification records:"),
+            .starts_with("The adopted specification records a requirement, not a built state:"),
         "{}",
         upgraded_claim.text
     );

@@ -273,7 +273,9 @@ pub fn frame_repo_claim(claim: &str, metadata: &CaptureMetadata) -> String {
     }
     if metadata.status_is_requirement() {
         let status = metadata.status.as_deref().unwrap_or("adopted");
-        return format!("The {status} specification records: {claim}");
+        return format!(
+            "The {status} specification records a requirement, not a built state: {claim}"
+        );
     }
     if metadata.status_is_unbuilt() {
         let status = metadata.status.as_deref().unwrap_or("design");
