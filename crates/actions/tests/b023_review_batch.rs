@@ -724,9 +724,14 @@ async fn run5_shape_multi_beat_review_converges() {
     let requests: Vec<Value> = RUN5_BEATS
         .iter()
         .map(|beat| {
+            let beat = *beat;
             let fixer = FixerRequest {
-                failing_beat: (*beat).to_owned(),
-                replacement: fixed.beats[beat].clone(),
+                failing_beat: beat.to_owned(),
+                replacement: fixed
+                    .beats
+                    .get(beat)
+                    .cloned()
+                    .expect("the fixed beat exists"),
                 slice_claim_ids: vec!["c9cf4efe8a9c".to_owned()],
             };
             json!({"output": serde_json::to_string(&fixer).expect("fixer json")})
