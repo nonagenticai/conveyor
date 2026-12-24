@@ -18,8 +18,10 @@
 //! **BYO/third-party destinations.** A tenant-registered endpoint may be an ordinary
 //! OpenAI-compatible vendor with no job surface. When `POST /v1/jobs` answers 404/405/501, or
 //! 503 with error code `jobs_not_configured`, [`JobAttempt::Unsupported`] is returned and the
-//! caller falls back to its existing synchronous route. That is the one fallback here: every
-//! other error is reported exactly as the sync call would report it.
+//! caller falls back to its existing synchronous route. The same holds for a 2xx answer that is
+//! not a job submission — a catch-all endpoint that answers its own page or error object at
+//! every path carries no `id`, so it has no job surface either. That is the one fallback here:
+//! every other error is reported exactly as the sync call would report it.
 //!
 //! **The deadline is the caller's action budget.** Each leg (submit/poll/cancel) is bounded at
 //! [`LEG_TIMEOUT`]; the overall wait is bounded by `timeout_ms`. On expiry the job is cancelled
@@ -289,7 +291,9 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
                 .map(str::to_owned)
         }) {
         Some(id) => id,
-        None => return synthetic_failure("the async job submit answer carries no id"),
+        // A 2xx that is not a job submission is a catch-all endpoint with no job surface
+        // (an OpenAI-compatible vendor's generic JSON/HTML answer): take the sync route.
+        None => return JobAttempt::Unsupported,
     };
     let poll_url = join_endpoint(
         call.base,
@@ -661,6 +665,19 @@ mod tests {
         match run(call(&client, &stub.base, &input, 1_000)).await {
             JobAttempt::Unsupported => {}
             _ => panic!("a 404 on /v1/jobs is the sync-route fallback signal"),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_2xx_submit_without_a_job_id_is_unsupported() {
+        // A BYO catch-all endpoint answers 200 with its own JSON at every path; with no job
+        // `id` it has no job surface, so the caller must fall back to its sync route.
+        let stub = Stub::start(Box::new(|_| (200, r#"{"object":"ok"}"#.to_owned())));
+        let client = reqwest::Client::new();
+        let input = json!({"prompt": "x"});
+        match run(call(&client, &stub.base, &input, 1_000)).await {
+            JobAttempt::Unsupported => {}
+            _ => panic!("a 2xx submit answer without an id is the sync-route fallback signal"),
         }
     }
 

@@ -98,7 +98,7 @@ const DIALECTS: [&str; 5] = ["kling", "runway", "veo", "sora", "seedance"];
 const VIDEOS_PATH: &str = "/v1/videos";
 
 /// The action's declared budget (ms): the poll budget sits strictly inside it.
-const TIMEOUT_MS: u32 = 1_200_000;
+const TIMEOUT_MS: u32 = 1_500_000;
 
 /// The default total poll budget (18 min), strictly inside [`TIMEOUT_MS`].
 const DEFAULT_POLL_BUDGET_MS: u64 = 1_080_000;
