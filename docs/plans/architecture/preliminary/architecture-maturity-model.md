@@ -114,10 +114,11 @@ The measured baseline is ahead of the deck's illustrative baseline on eight of t
 dimensions (three at 3, five at 2) and equal on `operating_unit_participation` (1 = 1), so the
 milestone schedule is read against the measured baseline row-by-row, not against the illustrative
 numbers. The prepared input
-(`docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md`) is a template pending
-the real project and assessment ids and the Board's recorded decision; its milestones express
-targets above the measured baseline, and the live recording is **live-pending** until the
-Board-gated `architecture.maturity_plan` call runs in the tenant.
+(`docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md`) resolves the project
+id to ARCH-PRELIM (`01a29281-ea0a-765f-8ef6-2b5f0d015b7e`) and the assessment id to the retained
+baseline group (`01a1f2c2-3e8c-730f-906d-cd2baf65722a`), and stays pending the Board's recorded
+decision; its milestones express targets above the measured baseline, and the live recording is
+**live-pending** until the Board-gated `architecture.maturity_plan` call runs in the tenant.
 
 ## 5. Deconfliction with AS-06
 
@@ -152,7 +153,7 @@ Deconflicted position:
 | Runtime owner | `architect` (seeded role in `seed/organisation.json`; holds the maturity/skills grants and the destructive, approval-gated `architecture.assessments_remove` grant; `owner_role` defaults to `architect`; never a person or an approval) |
 | Test proving a dimension is required and driving `maturity_plan` | `crates/api/tests/architecture_capability.rs::a_maturity_assessment_needs_every_dimension` (201, node ids, `wbs_node` milestone rows with `meta.assessment_id`, unknown assessment refused with no node) |
 | Duplicate removal behavioural test | `crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin` (twin groups → one retained baseline; non-duplicate refused 409 `architecture_assessment_not_duplicate`) |
-| Prepared dated target plan (template, pending; live-pending) | `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (`status: pending`, `<project-id>` template input pending the real project/assessment ids, dated milestones above the measured baseline, no live claim; recording it requires the Board-gated `architecture.maturity_plan` call) |
+| Prepared dated target plan (prepared input, pending; live-pending) | `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (`status: pending`, resolves the project id to ARCH-PRELIM `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` and the assessment id to the retained baseline group `01a1f2c2-3e8c-730f-906d-cd2baf65722a`, dated milestones above the measured baseline, no live claim; the Board decision is pending and recording it requires the Board-gated `architecture.maturity_plan` call) |
 | Recorded baseline receipt | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`maturity_list`) |
 | Duplicate assessment defect | `docs/evidence/t9-live/README.md` (ART.16) |
 
@@ -160,9 +161,10 @@ Deconflicted position:
 removal path (`architecture.assessments_remove`), the `architect` grant and its local test exist
 in the code, while the live removal and receipt are pending deployment and the governed live act
 (live-pending; no live receipt is claimed). `architecture.maturity_plan` has a behavioural test,
-and a prepared dated target plan **template** exists at
-`docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (pending the real
-project/assessment ids, the Board decision and the live recording). The issue's live Then — "a
+and a prepared dated target plan **input** exists at
+`docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (resolving the
+ARCH-PRELIM project id and the retained baseline assessment id, pending the Board decision and
+the live recording). The issue's live Then — "a
 dated target plan is recorded" — is **live-pending, not satisfied**: no dated target plan has yet
 been recorded through the action; recording it requires the Board-gated
 `architecture.maturity_plan` call in the tenant.

@@ -113,8 +113,8 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - `architecture.*` actions: **45** declared in `crates/actions/src/architecture.rs` (artefacts,
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
   skills, assessments_remove, repository search).
-- Registry census: **1382 served actions** across 221 distinct family prefixes
-  (`check-registry-invariants.py --check`), **368 tables / 4590 columns**
+- Registry census: **1412 served actions** across 221 distinct family prefixes
+  (`check-registry-invariants.py --check`), **370 tables / 4611 columns**
   (`check-data-architecture.py --check`, 276 committed migrations through
   `0281_produce_qc_result.sql`).
 - `artifact_type` rows: **64** seeded in `crates/store/src/architecture.rs` `seed_standard_tx`
@@ -152,9 +152,14 @@ Source: `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` 
 
 `docs/plans/procedures/architecture-and-pm-procedures.md`: 14 procedure drafts
 `PR-ARCH-01…14`, 96 steps, 55 scenarios. All are drafts; no procedure row is published by the
-lane (T17 authoring route publishes them with a distinct approver). 13 of the 14 name
-"programme architect (R-H04)"; PR-ARCH-05 names programme manager (R-H03) only — a direct
-consequence of the absent role split.
+lane (T17 authoring route publishes them with a distinct approver). The owner seats follow the
+role split in `docs/plans/architecture/architecture-roles-and-capabilities.md` §2–§3:
+PR-ARCH-01/02/03/04/06/07/08/14 lead under `enterprise_architect` (line-management,
+`line-management-architecture-procedures.md`); PR-ARCH-05/09/10/11/12/13 under
+`programme manager` / `solution architect` / `programme architect` (change-management,
+`change-management-architecture-procedures.md`), with PR-ARCH-05 naming the programme manager
+(with programme/solution architect). `R-H03`/`R-H04` are the same roles by their earlier
+responsibility ids.
 
 Evidence/drafts for publication: `docs/evidence/governance-baseline/procedures-publication-prepared.md`,
 `docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md`.
@@ -400,9 +405,9 @@ and the pins moved.
   `diagram_development_process.sh` cover the 39 seeded diagram keys and 8 families.
 - **Migrations — 276 files, highest `0281_produce_qc_result.sql`**, ledger
   vector pin 281, next free 0282.
-- **Measured record — 368 tables / 4590 columns / 1382 served actions** across 221 family
-  prefixes; **18 service BDD documents with 73 `@verify` scenarios** under
-  `docs/plans/architecture/services/` (up from 14 documents / 57 scenarios).
+- **Measured record — 370 tables / 4611 columns / 1412 served actions** across 221 family
+  prefixes; **44 service BDD documents with 177 `@verify` scenarios** under
+  `docs/plans/architecture/services/` (session 24 recorded 18 documents / 73 scenarios).
 - **Gap register — 53 rows: 33 closed and 20 live-pending** (ADM-C-GAP-06 closed locally
   2026-12-23 by the organisation-context conceptual description); ADM-P-GAP-04/05 remain
   live-pending with the new seeded types.

@@ -28,9 +28,9 @@ cites in the realization matrix (§4) and service map (§5). The register's stat
 re-derived: it was read (`status`, `measured_status`, coverage `status`/`proof`).
 
 **Evidence rule.** Every statement is one of: a resolving path; a `file:line`; or a value read from
-a checked-in JSON at this worktree on 2026-12-22. Measured reads used here: `seed/programme.json`
-has 75 projects; `docs/design/data/actions.json` has 1382 action names at `version: 1`;
-`docs/design/data/issues.json` has 1,770 issues. No runtime probe, no live service call and no
+a checked-in JSON at this worktree on 2026-12-24. Measured reads used here: `seed/programme.json`
+has 75 projects; `docs/design/data/actions.json` has 1412 action names at `version: 1`;
+`docs/design/data/issues.json` has 1,840 issues. No runtime probe, no live service call and no
 private host, slug or credential appears. A resource that is "absent" means absent from the cited
 registry, not necessarily from the estate.
 

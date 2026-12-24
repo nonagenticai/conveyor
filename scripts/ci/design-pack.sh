@@ -863,6 +863,14 @@ DATA=(
   "bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.2"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.2"
+  # session 29 (2026-12-24): wire the orphan architecture harnesses — the TOGAF artifact
+  # taxonomy and mandatory metadata standard (META.1–2) and the twelve TOGAF artefact
+  # instances (TI.1–3). Static/offline with fail-closed negative fixtures.
+  "bash scripts/ci/tests/togaf_taxonomy_metadata.sh META.1"
+  "bash scripts/ci/tests/togaf_taxonomy_metadata.sh META.2"
+  "bash scripts/ci/tests/togaf_artefact_instances_evidence.sh"
+  # standards/claims harness green on the pinned 121-row snapshot (ADR-0042 row present).
+  "bash scripts/ci/tests/standards_artefact_claims.sh"
   # session 25 (2026-12-23): M0 merqi programme-registration acceptance (10 scenarios); its
   # build-docs scenario regenerates only when `build-docs.py --check` is not already green.
   "bash scripts/ci/tests/merqi_m0_registration.sh"

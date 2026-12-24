@@ -86,7 +86,7 @@ this repository does not reach the cluster (conveyor#803).
 | Change-management system architecture: system artefacts, non-functional requirements and architecture-runway enablers (PR-CMA-01/02 inputs, CMA-AS-1) | `system-architect` |
 | ArchiMate models and ADM diagram artefacts (model → render → typed artefact) | `archimate-modeller` |
 | Motivation/Strategy model authoring, strategy-set/campaign links and benefit traces under a declared allowlist | `strategy-architect` |
-| UML models and design diagrams (five diagram families) | `uml-modeller` |
+| UML models and design diagrams (8 diagram families / 25 element kinds) | `uml-modeller` |
 | BPMN 2.0 process diagrams and procedure drafts (human review gate) | `bpmn-modeller` |
 | Benefit profiles, baselines, transitions, realization | `benefits-manager` |
 | Project brief and analysis/architecture inception | `business-analyst` |
