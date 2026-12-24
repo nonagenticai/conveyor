@@ -461,6 +461,89 @@ pub async fn invite_admin(
     Ok(row.id)
 }
 
+/// The `app_user.id` of a tenant's first admin, for the signup removal lifecycle.
+///
+/// `membership` is FORCE RLS, so the read opens a tenant-scoped transaction.
+pub async fn first_admin_user(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<Option<Uuid>, PlatformError> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let user: Option<(Uuid,)> = sqlx::query_as(
+        "SELECT m.user_id
+           FROM membership m JOIN app_user u ON u.id = m.user_id
+          WHERE m.tenant_id = $1 AND m.role = 'admin'
+          ORDER BY u.created_at, u.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_optional(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(user.map(|(id,)| id))
+}
+
+/// The first human `app_user.id` bound to this email (the identity key), if any.
+pub async fn user_id_by_email(pool: &PgPool, email: &str) -> Result<Option<Uuid>, PlatformError> {
+    let user: Option<(Uuid,)> = sqlx::query_as(
+        "SELECT id FROM app_user
+          WHERE lower(email) = lower($1)
+          ORDER BY created_at, id
+          LIMIT 1",
+    )
+    .bind(email)
+    .fetch_optional(pool)
+    .await?;
+    Ok(user.map(|(id,)| id))
+}
+
+/// Delete one user's membership in one tenant (FORCE RLS: scoped transaction).
+///
+/// Returns how many membership rows went; zero is the idempotent re-run.
+pub async fn delete_membership(
+    pool: &PgPool,
+    tenant: TenantId,
+    user_id: Uuid,
+) -> Result<u64, PlatformError> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let done = sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id = $2")
+        .bind(tenant.as_uuid())
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(done.rows_affected())
+}
+
+/// Delete one `app_user` row through the narrow `SECURITY DEFINER` helper (0242); `false`
+/// means the row was already absent (idempotent retry).
+///
+/// `conveyor_runtime` holds no DELETE grant on `tenant`/`app_user` by design; the helper is
+/// the one controlled path the signup removal lifecycle uses. A foreign key held by another
+/// row surfaces as [`PlatformError::Database`] — the removal step records the failure instead
+/// of silently deleting a user another tenant still names.
+pub async fn delete_user(pool: &PgPool, user_id: Uuid) -> Result<bool, PlatformError> {
+    let deleted: bool = sqlx::query_scalar("SELECT platform_delete_user($1)")
+        .bind(user_id)
+        .fetch_one(pool)
+        .await?;
+    Ok(deleted)
+}
+
+/// Delete one tenant row through the narrow `SECURITY DEFINER` helper (0242); `false` means
+/// the row was already absent (idempotent retry).
+///
+/// `tenant` has no RLS. Callers delete the tenant's memberships first: `membership_tenant_fk`
+/// has no cascade, so a live membership surfaces as [`PlatformError::Database`] and the step
+/// is recorded failed rather than forcing a cascade.
+pub async fn delete_tenant(pool: &PgPool, tenant: TenantId) -> Result<bool, PlatformError> {
+    let deleted: bool = sqlx::query_scalar("SELECT platform_delete_tenant($1)")
+        .bind(tenant.as_uuid())
+        .fetch_one(pool)
+        .await?;
+    Ok(deleted)
+}
+
 /// The email of a tenant's first admin, for a provisioning retry.
 pub async fn first_admin_email(
     pool: &PgPool,

@@ -1014,6 +1014,9 @@ mod tests {
                 // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
                 // slot sync (0272_slot_sync_secret_trigger.sql).
                 (272, "slot sync secret trigger".to_owned()),
+                // conveyor#2441 P5: signup removal lifecycle SECURITY DEFINER delete helpers
+                // (0273_tenant_removal.sql; renumbered from 0242 over main's later migrations).
+                (273, "tenant removal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
