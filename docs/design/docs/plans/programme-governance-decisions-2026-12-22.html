@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Programme governance decisions — 2026-12-22 · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/programme-governance-decisions-2026-12-22.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="programme-governance-decisions--2026-12-22">Programme governance decisions — 2026-12-22</h1>
+<ul>
+<li>Issue: #3398</li>
+<li>Owner: owner (conveyor programme owner)</li>
+<li>Recorded: 2026-12-22</li>
+<li>Baseline: <code>origin/main@16997d2dbfa583831074a3f9f121219beb259b65</code>; live design-pack snapshot generated <code>2026-12-21T08:18:20Z</code> (<code>git_sha</code> <code>6f9428ac72bdeaf2eb153f92f6740631bf70af45</code>), measured 2026-12-22.</li>
+<li>Status: recorded by the owner; the live acts below are pending operator execution. The snapshot is report-only evidence — <code>bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.2</code> reports <code>pending-live</code> and exits 3 until the refreshed snapshot observes every decision, and never attests a live state it did not observe.</li>
+</ul>
+<h2 id="issue-ledger">Issue ledger</h2>
+<p>The decisions below answer the 2026-12-22 programme-structure audit recorded on issue #3398: tranche 15 is <code>authorised</code> with no review (<code>review_missing</code>), tranches 16 and 17 are <code>planned</code> while carrying units, closed tranches 0–14 still carry 49 active projects, and T18/T20 were used as tranche numbers although both are project keys (T18 project in tranche 4, T20 project in tranche 10).</p>
+<h2 id="decisions">Decisions</h2>
+<h3 id="d1--tranche-15-review--continue">D1 — Tranche 15 review = continue</h3>
+<ul>
+<li>Owner: owner (2026-12-22)</li>
+<li>Decision: the tranche 15 review is <strong>continue</strong>.</li>
+<li>Live-app operator act: record the review through <code>tranches.review</code> on tranche 15 (<code>01a249bc-72cf-700f-b323-eea5181a52b1</code>) with <code>{"decision":"continue"}</code>. The act requires:
+<ol type="1">
+<li>a published <code>tranche-review</code> document composed with <code>documents.compose</code> and published with <code>documents.publish</code> on P0 project <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code> (category <code>tranche-review</code>, unit <code>tranche-15</code>);</li>
+<li>an approval gate opened with <code>approvals.request</code> for gate <code>tranches.review</code>, action <code>tranches.review</code>, target <code>tranche/01a249bc-72cf-700f-b323-eea5181a52b1/review</code>, decided <code>approve</code> by the distinct approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) through <code>approvals.decide</code> under delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>;</li>
+<li>the pinned evidence object carrying a 40-character <code>snapshot_sha</code> plus the programme baselines, benefit status and risk register citations;</li>
+<li>the action invocation through <code>python3 scripts/programme-record.py --action tranches.review --input '{"id":"01a249bc-72cf-700f-b323-eea5181a52b1","decision":"continue","document_id":"&lt;doc-id&gt;","delegation_ref":"01a2021d-cca2-757c-bfc2-21bd4e4b6d85","evidence":{...}}' --approval-id &lt;approval-id&gt; --evidence &lt;evidence-path&gt;</code>. The <code>continue</code> review closes tranche 15 and authorises tranche 16 in the same write; <code>tranches.review</code> refuses a second review of a closed tranche.</li>
+</ol></li>
+<li>Snapshot evidence expected: tranche 15 has a recorded <code>continue</code> review and no <code>review_missing</code> flag.</li>
+</ul>
+<h3 id="d2--tranches-16-and-17-authorised">D2 — Tranches 16 and 17 authorised</h3>
+<ul>
+<li>Owner: owner (2026-12-22)</li>
+<li>Decision: tranches 16 and 17 are <strong>authorised</strong>.</li>
+<li>Live-app operator act:
+<ol type="1">
+<li>tranche 16 (<code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code>) becomes <code>authorised</code> in the same write as the tranche 15 <code>tranches.review</code> <code>continue</code> decision above;</li>
+<li>tranche 17 (<code>01a29281-cf55-7e8a-82bb-903f1b6a28e5</code>) is authorised by the governed <code>tranches.review</code> <code>continue</code> path on tranche 16: compose/publish a <code>tranche-review</code> document (unit <code>tranche-16</code>), request and decide the <code>approvals.request</code>/<code>approvals.decide</code> gate with target <code>tranche/01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6/review</code>, then invoke <code>tranches.review</code> on tranche 16 with <code>decision: continue</code> through <code>python3 scripts/programme-record.py --action tranches.review ...</code>; that review closes tranche 16 and authorises tranche 17 in the same write;</li>
+<li>if a <code>continue</code> review exists without the authorisation link, repair the link with <code>tranches.authorise</code> and <code>{"review_id":"&lt;continue-review-id&gt;"}</code> (it never manufactures a review). The live journal <code>docs/evidence/architecture-buildout/t17-activation/journal.md</code> already records the tranche 16 <code>continue</code> review closing tranche 16 and authorising tranche 17 on 2026-12-21; the operator verifies the current rows with <code>tranches.list</code> before any repeat, because a closed tranche has one review.</li>
+</ol></li>
+<li>Snapshot evidence expected: tranches 16 and 17 are both <code>authorised</code> (or <code>closed</code> where already reviewed through the governed path).</li>
+</ul>
+<h3 id="d3--reopen-closed-tranches-114-that-still-carry-active-projects">D3 — Reopen closed tranches 1–14 that still carry active projects</h3>
+<ul>
+<li>Owner: owner (2026-12-22)</li>
+<li>Decision: <strong>reopen</strong> the closed tranches that still carry <strong>active projects</strong> (tranches 1–14 per the owner decision; the 2026-12-21 snapshot also shows tranche 0 <code>closed</code> with 5 active projects — 15 closed tranches carry 49 active projects in total).</li>
+<li>Live-app operator act: the deployed action registry has no <code>tranches.reopen</code>; <code>tranches.update</code> edits plan fields (name, entry/exit criteria, baseline_ref, review_at) only and cannot change state, <code>tranches.review</code> refuses a closed tranche with <code>409 tranche_not_reviewable</code>, and <code>tranches.resume</code> moves only <code>paused</code> → <code>in_review</code>. The served operator acts are:
+<ol type="1">
+<li><code>projects.programme_meta</code> with <code>{"id":"&lt;project-id&gt;","meta":{"tranche":&lt;authorised-tranche&gt;}}</code> (and its <code>If-Match</code> version precondition) for each active project in a closed tranche, to rescope it into an authorised tranche; and</li>
+<li>creating/authorising extension or successor tranches with <code>tranches.create</code> and <code>tranches.review</code> where the closed tranche's active work belongs to new scope;</li>
+<li>the recorded reopen of the closed tranche row itself requires a new reviewed action or an approved owner change request — writing the live database directly is out of scope (#3398), so the tranche state remains pending-live until that governed act exists or lands.</li>
+</ol></li>
+<li>Snapshot evidence expected: no <code>closed</code> tranche carries active projects in the refreshed snapshot (every such tranche is reopened/rescoped or carries zero active projects).</li>
+</ul>
+<h3 id="d4--extension-tranches-for-the-extended-t18t20-scope-andor-rescope-branches">D4 — Extension tranches for the extended T18/T20 scope (and/or rescope branches)</h3>
+<ul>
+<li>Owner: owner (2026-12-22)</li>
+<li>Decision: T18 and T20 are project keys that were used as tranche numbers (T18 project in tranche 4, T20 project in tranche 10); the owner ruled the scope was extended after the initial spec, so <strong>extension tranches</strong> are added for the extended <strong>T18</strong> / <strong>T20</strong> scope and/or the owning branches are rescoped; they are <strong>not</strong> remapped to T4/T10.</li>
+<li>Live-app operator act:
+<ol type="1">
+<li><code>tranches.create</code> on programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code> with the extension tranche numbers after the current plan — the open units already cite Programme Tranche 18 and Tranche 20 — e.g. <code>{"programme_id":"01a1d039-0d24-7d16-ae52-4841e96ccfac","number":18,"name":"Tranche 18 — T18 extended scope",...}</code> and the matching tranche for T20, which creates each extension tranche <code>planned</code>; authorise it through the governed <code>tranches.review</code> <code>continue</code> path on its predecessor (or <code>tranches.authorise</code> repair);</li>
+<li><code>projects.programme_meta</code> with <code>{"id":"01a20c80-b734-748a-b299-879ea19be681","meta":{"tranche":18}}</code> for project T18 and <code>{"id":"01a249bc-6380-7de8-bf09-8367397aa880","meta":{"tranche":20}}</code> for project T20 (and/or rescope the owning branch in the repository on its lane).</li>
+</ol></li>
+<li>Snapshot evidence expected: extension tranche row(s) numbered after 17 exist in the refreshed snapshot.</li>
+</ul>
+<h3 id="d5--refresh-the-design-pack-snapshot-after-recording-3350">D5 — Refresh the design-pack snapshot after recording (#3350)</h3>
+<ul>
+<li>Owner: owner (2026-12-22)</li>
+<li>Decision: <strong>refresh</strong> the design-pack <strong>snapshot</strong> after recording the decisions above (#3350), so the served tranche/review rows and the progress dossier reflect the recorded acts.</li>
+<li>Live-app operator act: build a fresh bundle from the live primary with <code>CONVEYOR_BIN=&lt;main-built conveyor&gt; SNAPSHOT_DATABASE_URL=&lt;read-only-live-url&gt; BUNDLE_DIR=&lt;fresh-bundle-dir&gt; docs/design/scripts/publish-data.sh --data-only</code>, push it to <code>refs/heads/design-pack-data</code> with <code>git push --force-with-lease=refs/heads/design-pack-data:&lt;sha&gt; origin &lt;bundle-commit&gt;:refs/heads/design-pack-data</code>, dispatch <code>gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data</code>, and refresh the derived records with <code>python3 scripts/verify-claims.py --build</code>, <code>python3 scripts/verify-claims.py --projects</code> and <code>python3 scripts/build-programme-progress.py</code> (the exact sequence is the #3350 plan).</li>
+<li>Snapshot evidence expected: the snapshot stamp (<code>msp.json</code> <code>generated_at</code>, or the <code>PROGRAMME-PROGRESS.md</code> snapshot stamp) is dated on/after 2026-12-22 and the decisions above are observed in it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/programme-governance-decisions-2026-12-22.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

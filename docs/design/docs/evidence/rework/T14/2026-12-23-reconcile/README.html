@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T14 closure-review reconciliation — live act pack (issue #3479, 2026-12-23) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T14/2026-12-23-reconcile/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t14-closure-review-reconciliation--live-act-pack-issue-3479-2026-12-23">T14 closure-review reconciliation — live act pack (issue #3479, 2026-12-23)</h1>
+<p>Supersedes the published T14 closure review <code>01a27589-416b-77e3-9804-95e8ea3dd433</code> (2026-12-14) with the body in <code>closure-review.md</code>. Project row <code>01a1d039-0d37-7896-adfb-fa7bd2279dfd</code> (T14 Estate toolkits). Verdicts and evidence: <code>evidence.md</code>.</p>
+<p>No live call has been executed from this pack. The placeholders in <code>request-publish-input.json</code>, <code>gate-request-input.json</code>, <code>gate-decide-input.json</code> and <code>publish-input.json</code> are replaced from the preceding act's output: <code>&lt;compose-document-id&gt;</code> from <code>compose.out</code> (<code>id</code>), and <code>&lt;gate-request-approval-id&gt;</code> from <code>gate-request.out</code> (<code>id</code>).</p>
+<h2 id="act-order">Act order</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Act</th>
+<th>Action</th>
+<th>Input</th>
+<th>Actor</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Compose draft</td>
+<td><code>documents.compose</code></td>
+<td><code>compose-input.json</code></td>
+<td><code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code></td>
+<td>document id <code>&lt;compose-document-id&gt;</code> (<code>compose.out</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Request publish</td>
+<td><code>documents.request_publish</code> If-Match 1</td>
+<td><code>request-publish-input.json</code> (substitute id)</td>
+<td><code>georgiedekker</code></td>
+<td><code>publish_requested_at</code> (<code>request-publish.out</code>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Publish gate</td>
+<td><code>approvals.request</code>, gate <code>documents.publish</code>, target <code>document/&lt;compose-document-id&gt;</code></td>
+<td><code>gate-request-input.json</code> (substitute id)</td>
+<td><code>georgiedekker</code></td>
+<td>pending approval <code>&lt;gate-request-approval-id&gt;</code> (<code>gate-request.out</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Gate decision</td>
+<td><code>approvals.decide</code> approve, delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td>
+<td><code>gate-decide-input.json</code> (substitute approval id) via the <code>conveyor-approver</code> user token over HTTP</td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (distinct from requester)</td>
+<td>approved, <code>decided_by_kind: rule</code> (<code>gate-decide.out</code>)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Publish</td>
+<td><code>documents.publish</code> If-Match 1, <code>publish: true</code></td>
+<td><code>publish-input.json</code> (substitute id)</td>
+<td><code>georgiedekker</code></td>
+<td><code>active</code>, <code>publishable: true</code> (<code>publish.out</code>)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Read back</td>
+<td><code>documents.get</code></td>
+<td><code>{"id":"&lt;compose-document-id&gt;"}</code></td>
+<td>operator read</td>
+<td>body/title/category/unit/gate and <code>published_at</code> (<code>documents-get.json</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="notes">Notes</h2>
+<ul>
+<li><code>compose-input.json</code> carries <code>publishable: true</code> as the target state. Under the current <code>documents.compose</code> contract a compose that asks for <code>publishable: true</code> is refused with <code>409 publish_requires_gate</code> (<code>crates/actions/src/documents/actions.rs:628</code>): compose the draft without the field (as the T12 and T20 packs did), then let <code>documents.publish</code> move the row public under the approved gate; the read-back then shows <code>publishable: true</code>.</li>
+<li>The body in <code>compose-input.json</code> is the final body: no <code>documents.update</code> step is required.</li>
+<li>The gate decision is recorded under the published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (rule decision by <code>conveyor-approver</code>, distinct from the requester).</li>
+</ul>
+<h2 id="executed-results-2026-12-23-issue-3479">Executed results (2026-12-23, issue #3479)</h2>
+<p>The six acts above were executed on the live record through <code>scripts/programme-record.py</code> (pod operator transport) and the <code>conveyor-approver</code> user token over HTTP under the published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>:</p>
+<ul>
+<li>composed document id <code>01a2a33e-6e40-7522-9d21-00a70d3f9b07</code> (version 1; the compose payload omitted <code>publishable</code>, which <code>documents.compose</code> refuses);</li>
+<li>publish gate approval <code>01a2a33e-8ee3-767f-b90c-90bb6104cb51</code> — approved (<code>decided_by_kind: rule</code>, approver <code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>);</li>
+<li>published <code>2026-12-23T14:12:00.639485Z</code>; read-backs in <code>documents-get.json</code>, <code>gate-readback.json</code>, and the act outputs <code>compose.out</code>, <code>request-publish.out</code>, <code>gate-request.out</code>, <code>gate-decide.out</code>, <code>publish.out</code> beside this file.</li>
+</ul>
+<p>The superseding closure-review page is now the latest published closure review for T14 in the refreshed snapshot.</p>
+<h2 id="post-publication-note-2026-12-24-issue-3479">Post-publication note (2026-12-24, issue #3479)</h2>
+<p>The published superseding review (<code>01a2a33e-6e40-7522-9d21-00a70d3f9b07</code>, composed and published 2026-12-23T14:12Z) states the toolkit set as it stood at composition: 14 published toolkits, three drafts (<code>youtube</code>, <code>jeveration</code>, <code>erp</code>), and the 278-row / 165 zero-use report. <code>erp</code> was published by #3461 (merged 2026-12-24T02:21Z, <code>fbab627ead</code>), so the current record is 15 published / 2 draft (<code>jeveration</code>, <code>youtube</code>) and the 2026-12-21 zero-use report is 408 rows / 295 zero-use (<code>docs/evidence/t14/toolkit-catalogue.json</code>, <code>docs/evidence/t14/live/2026-12-21/02b-zero-use-after.json</code>, and <code>evidence.md</code> above). The published document is immutable; a superseding T14 closure review restating the 15/2 toolkit set and the 408/295 zero-use measurement is the follow-up, and it is not claimed as executed here.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T14/2026-12-23-reconcile/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S13 — Process execution lifecycle — step table · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b39-9056-75be-b585-f664eb018910.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s13--process-execution-lifecycle--step-table">S13 — Process execution lifecycle — step table</h1>
+<h2 id="metadata">Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>process_execution_lifecycle</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<p>This instance is a <code>process_flow</code> (BPMN 2.0) artefact for process key <code>process_execution_lifecycle</code> in unit <code>S13</code>. It was produced by converter <code>bpmn@1</code> from source asset <code>01a23b38-817c-7ab3-a198-166aefdd2f19</code> under authoring key <code>s13-process_flow-process-execution-lifecycle-v1</code>, with process id <code>01a23b38-8196-7994-9081-01ad0af3a0c5</code> recorded on the instance. The fields above are the live metadata of the instance; the step table under Entries is the record of its flow, because the renderer is <code>none</code> and no BPMN-to-image renderer exists.</p>
+<h2 id="entries">Entries</h2>
+<p>The step table records the 13 steps of <code>process_execution_lifecycle</code> in sequence-flow order, from step 1 (<code>Load the run, the step and its SOP; write run_step</code>) to step 13 (<code>Move the card BLOCKED and start the coach root run</code>). Each row gives the step number, the step name, its kind (<code>computed</code>, <code>gate</code>) and the action text, rendered from the ingested BPMN model in sequence-flow order.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Kind</th>
+<th>Action text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Load the run, the step and its SOP; write run_step</td>
+<td>computed</td>
+<td>Load the run, the step and its SOP; write run_step</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Which step kind?</td>
+<td>gate</td>
+<td>Which step kind?</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Run the agent task as agent.run with the bound process agent</td>
+<td>computed</td>
+<td>Run the agent task as agent.run with the bound process agent</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Run the registered computed action through the tool agent</td>
+<td>computed</td>
+<td>Run the registered computed action through the tool agent</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Open the approval for the gate step and park the run</td>
+<td>computed</td>
+<td>Open the approval for the gate step and park the run</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Start the child run and poll it</td>
+<td>computed</td>
+<td>Start the child run and poll it</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Output or gate outcome ready?</td>
+<td>gate</td>
+<td>Output or gate outcome ready?</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Judge the output against the SOP inspection (laya, eval or checker)</td>
+<td>computed</td>
+<td>Judge the output against the SOP inspection (laya, eval or checker)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Verdict?</td>
+<td>gate</td>
+<td>Verdict?</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Rejects below the SOP max_rejects?</td>
+<td>gate</td>
+<td>Rejects below the SOP max_rejects?</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Park the step on the outage and re-enqueue it; count no reject</td>
+<td>computed</td>
+<td>Park the step on the outage and re-enqueue it; count no reject</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Re-run the same step kind with the judge's reason added</td>
+<td>computed</td>
+<td>Re-run the same step kind with the judge's reason added</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Move the card BLOCKED and start the coach root run</td>
+<td>computed</td>
+<td>Move the card BLOCKED and start the coach root run</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<p>No typed link row is recorded for this instance in the live body. The instance is a process flow for process key <code>process_execution_lifecycle</code> in unit <code>S13</code>, produced by converter <code>bpmn@1</code> from source asset <code>01a23b38-817c-7ab3-a198-166aefdd2f19</code> under authoring key <code>s13-process_flow-process-execution-lifecycle-v1</code>; its traceable references are those named in Metadata and the source BPMN document named under Document.</p>
+<h2 id="document">Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/process_execution_lifecycle.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p>It renders the steps of <code>process_execution_lifecycle</code> for unit <code>S13</code> in sequence-flow order from that BPMN source, so the table and the ingested XML together form the record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b39-9056-75be-b585-f664eb018910.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

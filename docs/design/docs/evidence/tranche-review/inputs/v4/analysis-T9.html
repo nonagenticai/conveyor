@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Analysis — T9 TOGAF ADM capability (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T9.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-analysis--t9-togaf-adm-capability-retrospective-2026-11-28">Architecture Analysis — T9 TOGAF ADM capability (retrospective, 2026-11-28)</h1>
+<h2 id="current-state">Current state</h2>
+<p>The typed artefact repository, the phase-gated lifecycle, contracts, compliance and waivers, board and governance, maturity and skills, the architecture project type and the retrospective assembly. The data the design owns is catalogued in the Data Entity/Data Component Catalog: artefact, baseline, compliance review, contract, gate, output, project, tranche.</p>
+<h2 id="options-considered">Options considered</h2>
+<p>The Driver/Goal/Objective Catalog records the options the slice settled: D1 One typed artefact standard and repository; D2 An executable refusal at the gate; D3 Contracts carry a live or superseded state and an approval; D4 One level per review; D5 Every waiver names an owner and a review date; D6 Exactly one change or kata; D7 One stated precedence for status; D8 Dated assessments with named dimensions. The rejected alternative is consistently a second implementation — a second store, registry or write path — because the gate is read from the single record this slice already owns.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>T9-R1: The plan fragment and the measured status are never reconciled — The row records meta.plan_status: draft against meta.measured_status: built, and the plan path docs/SPEC_V2.md#12 is a draft fragment rather than a standalone plan file; the charter, the evidence Gap and the Phase-G review all carry that difference as open rather than resolved. A reader can therefore mistake the draft plan for an accepted one.</li>
+<li>T9-R2: The phase gate's refusal is declared but has no measured runtime run — The gate in the project meta and the seven approved A–D artefacts are exercised in the record, but no runtime run of the /design/adm surface or of adm.spec.ts is in the facts, and the Business Capability Map records that no runtime run of the phase gates is recorded. A production phase could therefore pass a gate that has never refused anything outside this pack's checker.</li>
+</ul>
+<h2 id="dependency-map">Dependency map</h2>
+<p>T1, T3, P0 → T9. T9 supplies: Sponsoring group; Architecture Board (conveyor-architecture-board); Programme architect (conveyor-e2e); Programme approver (conveyor-approver); Tranche-4 delivery teams. The typed dependency table is in the definition-of-ready document; the live <code>meta.depends_on</code> carries ['T1', 'T3', 'P0'].</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/analysis-T9.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

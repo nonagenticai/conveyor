@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M4 acceptance — a qualified lead becomes one evidence-backed handover record · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M4/acceptance/handover.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m4-acceptance--a-qualified-lead-becomes-one-evidence-backed-handover-record">M4 acceptance — a qualified lead becomes one evidence-backed handover record</h1>
+<p>Source: <code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code> (M4.3) and <code>docs/plans/merqi/V2-ROADMAP.md</code> Wave D D4 / ruling 26.</p>
+<h2 id="design">Design</h2>
+<ul>
+<li><strong>Qualification (<code>lead.qualify</code>)</strong> takes a lead or <code>crm_lead</code> card and weighted criteria (<code>key</code>, <code>weight</code> 1–100, <code>passed</code>, non-empty <code>evidence</code>). At least one criterion, unique non-blank keys, threshold 0–100 (default 60). The score is deterministic: <code>floor(100 * sum(weight where passed) / sum(weight))</code>. The band is <code>qualified</code> iff <code>score &gt;= threshold</code>, otherwise <code>unqualified</code>. Each call appends one <code>lead_qualification</code> row snapshotting the score, threshold, band, criteria, evidence, normalised address, source and consent state. A suppressed address is refused <code>409 lead_suppressed</code> with no row. <code>lead.qualification_get</code> returns the latest qualification for a card.</li>
+<li><strong>Handover (<code>lead.handover</code>)</strong> requires a qualification in the <code>qualified</code> band, current <code>consent_to_contact = true</code>, and an address not on <code>email_suppression</code> (re-checked at handover). The owner must be an active tenant member (<code>422 owner_not_member</code> otherwise). The first handover writes one immutable <code>lead_handover</code> row (unique per tenant + card), merges handover fields into the card meta, adds an evidence comment and appends a <code>card.updated</code> event in one transaction. A repeat call returns the existing record with <code>deduplicated: true</code> and writes nothing. <code>lead.handover_get</code> and <code>lead.handover_list</code> read the records.</li>
+<li><strong>Boundary:</strong> manual sales handover only. No outbound email, no conversational SDR, no pricing, proposals or contracts, no external CRM sync and no external transport. Consent is recorded at <code>lead.capture</code> (<code>consent_to_contact</code>, default false) or read from <code>crm_lead</code> custom fields; suppression uses the same normalised address as <code>email.send</code>.</li>
+<li><strong>Schema:</strong> migration <code>0212_lead_qualification_handover.sql</code> adds both tables with RLS ENABLE + FORCE and <code>tenant_isolation</code> policies; <code>scripts/grants-runtime.sql</code> revokes UPDATE/DELETE so both are append-only for <code>conveyor_runtime</code>; <code>crates/store/src/migrate.rs</code> records the ledger entry.</li>
+</ul>
+<h2 id="acceptance--gherkin">Acceptance — Gherkin</h2>
+<pre class="gherkin"><code>Feature: a qualified lead becomes one evidence-backed handover record
+
+  @verify=LEAD-QUAL.1
+  Scenario: qualification scores weighted criteria and returns score, band and evidence
+    Given a lead card captured with an address and a source
+    When lead.qualify runs with weighted criteria and a threshold
+    Then the score is the weighted percentage of passed weight
+    And the band is qualified iff the score meets the threshold
+    And one lead_qualification row snapshots the criteria and evidence
+
+  @verify=LEAD-QUAL.2
+  Scenario: qualification refuses an invalid rule and writes no row
+    Given a lead card
+    When lead.qualify runs with empty criteria, a duplicate key, a zero weight, missing evidence or an out-of-range threshold
+    Then the action is refused with 422
+    And no lead_qualification row is written
+
+  @verify=LEAD-QUAL.3
+  Scenario: qualification refuses a suppressed address and writes no row
+    Given a lead card whose normalised address is in email_suppression
+    When lead.qualify runs
+    Then the action is refused with 409 lead_suppressed
+    And no lead_qualification row is written
+
+  @verify=LEAD-HAND.1
+  Scenario: a qualified consented lead becomes exactly one handover record with card evidence
+    Given a qualified lead with consent_to_contact true and an active owner
+    When lead.handover runs
+    Then one lead_handover row carries the score, band, evidence, source, address and owner
+    And the card meta and a card comment name the score, evidence, source and owner
+
+  @verify=LEAD-HAND.2
+  Scenario: handover refusals leave no rows and no card change
+    Given a lead that is unqualified, unconsented, suppressed or paired with a non-member owner
+    When lead.handover runs for each case
+    Then each call is refused with the named 409 or 422 error
+    And zero lead_handover rows exist and the card is unchanged
+
+  @verify=LEAD-HAND.3
+  Scenario: a repeat handover returns the existing record
+    Given a lead already handed over
+    When lead.handover runs again for the same card
+    Then the existing handover is returned with deduplicated true
+    And no second row or card mutation is written
+
+  @verify=LEAD-HAND.4
+  Scenario: handover makes no outbound send
+    Given a qualified consented lead
+    When lead.handover runs
+    Then no email send or message row is written
+
+  @verify=LEAD-HAND.5
+  Scenario: two tenants are isolated for qualification and handover
+    Given tenant A and tenant C each have a lead card
+    When tenant A tries to qualify, hand over or read tenant C&#39;s card, qualification or handover
+    Then each attempt is refused or returns not found
+    And tenant C&#39;s rows are unchanged
+
+  @verify=LEAD-HAND.6
+  Scenario: lead.capture records consent and defaults false
+    Given a capture call with consent_to_contact true and one without the field
+    When lead.capture runs for each
+    Then the first card meta records consent_to_contact true
+    And the second card meta records consent_to_contact false</code></pre>
+<h2 id="verify-lines">Verify lines</h2>
+<ul>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::qualification_scores_weighted_criteria</code> — LEAD-QUAL.1</li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::qualification_refuses_invalid_rule</code> — LEAD-QUAL.2</li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::qualification_refuses_suppressed_address</code> — LEAD-QUAL.3</li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence</code> — LEAD-HAND.1</li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::handover_refusals_leave_no_rows_or_card_change</code> — LEAD-HAND.2</li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::handover_is_idempotent</code> — LEAD-HAND.3</li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::handover_makes_no_outbound_send</code> — LEAD-HAND.4</li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::lead_handover_is_tenant_isolated</code> — LEAD-HAND.5</li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs::capture_records_consent</code> — LEAD-HAND.6</li>
+</ul>
+<h2 id="status-and-evidence">Status and evidence</h2>
+<ul>
+<li>Unit issue: #2916.</li>
+<li>Code, migration, tests and generated artefacts are on the issue branch; the exact-head gate evidence is recorded in the issue's Definition of done table and the PR body.</li>
+<li>Post-merge live proof: deployment-gated — capture a consented lead, qualify it, hand it over to an active tenant owner and read it back via <code>lead.handover_get</code>; prove an unconsented or suppressed lead is refused. Recorded in the issue comment once the merged image is live.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M4/acceptance/handover.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Autonomy and RACI coverage — what conveyor already configures · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/autonomy-governance-coverage.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="autonomy-and-raci-coverage--what-conveyor-already-configures">Autonomy and RACI coverage — what conveyor already configures</h1>
+<p>The owner asked whether conveyor is already sufficiently able to configure RACI for each agent or area of work, and whether the growth application's autonomy-governance surface is already covered. This note answers with measured primitives only. It decides nothing; it bounds D4's "reopen only on evidence", D5's card model and M6's re-scope.</p>
+<h2 id="baseline">Baseline</h2>
+<h3 id="raci">RACI</h3>
+<ul>
+<li>Actions: <code>raci.assign</code>, <code>raci.revoke</code>, <code>raci.list</code>, <code>raci.matrix</code> (<code>crates/actions/src/raci.rs</code>).</li>
+<li>Table: <code>raci_assignment(id, tenant_id, subject_kind, subject_id, letter, position_id, meta, version)</code> (<code>migrations/0121_organisation_raci.sql</code>).</li>
+<li>Subject kinds: <code>capability</code>, <code>department</code>, <code>programme</code>, <code>project</code>, <code>work_package</code> (<code>crates/store/src/raci.rs</code>). There is no <code>agent</code>, <code>user</code>, <code>process</code> or <code>portfolio</code> subject.</li>
+<li>An assignment names a <strong>position</strong>, not a person or agent. <code>position.holder_user_id</code> points at an <code>app_user</code> whose kind is <code>human</code>, <code>agent</code> or <code>service</code>; <code>position.binding_id</code> points at a <code>job_binding</code>, which names a <code>capability_agent</code> (<code>migrations/0119_organisation_position.sql</code>, <code>migrations/0040_organisation.sql</code>).</li>
+<li>Rules: exactly one <code>A</code> per subject; an <code>R</code> requires an <code>A</code>; the same seat cannot be both <code>A</code> and <code>R</code>; a sole-holder tenant has an exception. The letters are accountability metadata, not gates — only an <code>approval</code> row decides (<code>docs/SPEC_V2.md</code> §4.7).</li>
+<li><code>positions.update</code> has no <code>binding_id</code> field: an agent executor binding can be set at <code>positions.create</code> but not changed afterwards (<code>crates/actions/src/positions.rs</code>).</li>
+<li>Surfaces: <code>/organisation/raci</code>, <code>/organisation/chart</code>, <code>/organisation/positions/:id</code> in <code>apps/web</code>; the walk RACI spec exists. <code>benefits.accountable_seat</code> resolves a benefit through the RACI <code>A</code> or the change-chain approve seat (<code>crates/actions/src/spine/mod.rs</code>).</li>
+</ul>
+<h3 id="authority-policy-and-approvals">Authority, policy and approvals</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Dimensions</th>
+<th>Actions / files</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RBAC role scopes</td>
+<td>tenant × role × scope</td>
+<td><code>roles.policy_get/set/reset</code>; <code>tenant_role_scope</code></td>
+</tr>
+<tr>
+<td>Meta-role authority</td>
+<td>tenant × fixed meta-role (<code>pm</code>, <code>coach</code>, <code>kata</code>, <code>delivery</code>, <code>ops</code>) × action, with <code>stored</code> / <code>compiled_default</code> / <code>ungoverned</code> source</td>
+<td><code>job_authorities.get/set</code>; <code>crates/store/src/job_authority.rs</code></td>
+</tr>
+<tr>
+<td>Seat authority</td>
+<td>position × action × decision class, optional <code>max_effect</code></td>
+<td><code>authority.grant/revoke/list/resolve</code>; <code>position_authority</code></td>
+</tr>
+<tr>
+<td>Delegation</td>
+<td>position × class × user × window</td>
+<td><code>positions.delegate/revoke_delegation</code>; <code>positions.escalate_for</code></td>
+</tr>
+<tr>
+<td>Action approval policy</td>
+<td>tenant × action; required/waived, self-approval, approver kind, conditions, expiry, required decisions</td>
+<td><code>approval_policies.list/get/set</code>; <code>approval_policy</code></td>
+</tr>
+<tr>
+<td>Decision policy</td>
+<td>tenant × case kind × gate; <code>fire_when</code>, threshold, fail policy, action</td>
+<td><code>decision_policies.create/update/list</code>; <code>refinements.publish/list</code>; <code>decision_options.*</code>; <code>laya_configs.*</code></td>
+</tr>
+<tr>
+<td>Agent allowlist</td>
+<td>tenant × capability agent × action</td>
+<td><code>capability_agents.create/update/get/list</code>; <code>allowed_actions</code></td>
+</tr>
+<tr>
+<td>Job binding authority</td>
+<td>tenant × job binding × action (narrows only)</td>
+<td><code>job_bindings.*</code>; <code>meta.authority</code></td>
+</tr>
+<tr>
+<td>Release grants</td>
+<td>tenant × job release: <code>grants[]</code> and <code>limits</code></td>
+<td><code>job_releases.publish/list/retire</code></td>
+</tr>
+<tr>
+<td>Tool ceiling</td>
+<td>tenant × binding / run × toolkit</td>
+<td><code>tool_bindings.*</code>; <code>tool_calls.list</code></td>
+</tr>
+</tbody>
+</table>
+<p>Enforcement order at the invoke boundary: RBAC scope → seat authority (grant, then delegation) → run budget → job-binding meta-role/authority → destructive approval gate (<code>crates/actions/src/invoke.rs</code>, <code>crates/actions/src/control/approvals.rs</code>).</p>
+<p>Approvals: <code>approvals.request/decide/list</code>; <code>approval</code> parents on run, card or project, a <code>gate</code> name, a status (<code>pending → approved / rejected / expired / voided</code>), <code>required_decisions</code>, and an immutable <code>approval_decision</code>; expiry job <code>approval.expire</code>; requester-cannot-decide (<code>403 requester_cannot_decide</code>); human-only gates (<code>403 human_only_gate</code>); OPS dual control. The queue is filtered by parent object or status, not by approver or agent.</p>
+<h3 id="cards-boards-and-programmes">Cards, boards and programmes</h3>
+<ul>
+<li>A card always has a <code>card_type_id</code>; a <code>card_type</code> is <code>code</code>, <code>label</code>, <code>definition</code> and is <strong>seed/import only</strong> — <code>card_types.list</code> is the only card-type action (<code>card_types.rs</code>, <code>migrations/0002_domain.sql</code>).</li>
+<li>Custom fields are <strong>board-scoped</strong> and scalar (<code>text|number|date|select|checkbox</code>); <code>custom_fields.create/update/delete/set_value/clear_value</code>.</li>
+<li><code>card.meta</code> is a 16 KiB object accepted by <code>cards.create</code>; <code>cards.update</code> cannot change it, and no public action patches it.</li>
+<li>A card has one <code>parent_card_id</code> on the same board, or a generic <code>trace_link</code> (<code>traces|realises|derives|satisfies|conflicts</code>, scope <code>governance:write</code>). There is no typed card-to-card relation and no child read.</li>
+<li>A board belongs to a project (<code>board.project_id NOT NULL</code>) and is created with the project from a board template; there is no <code>boards.create</code> and no campaign entity. A lane has a free name and one of five kinds (<code>intake|active|waiting|done|archive</code>); WIP is soft for <code>cards.move</code>.</li>
+<li>The programme has <code>owner_user_id</code> and a portfolio, but no type, template, SRO, BCM or sponsor column; SRO/BCM/sponsoring group are jobs and seats. A WBS <code>work_package</code> must name a card.</li>
+<li>There is <strong>no contact, company/account, opportunity, deal, pipeline or lead table, action or card type</strong>. The nearest records are project stakeholders and programme stakeholder profiles.</li>
+</ul>
+<h2 id="target">Target</h2>
+<p>The growth surface claimed in D3 — effective autonomy, tenant-editable capability matrix, policy history, approval queue and lifecycle — and RACI per agent or area of work.</p>
+<h2 id="gaps-and-work-packages">Gaps and work packages</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Verdict</th>
+<th>Evidence</th>
+<th>Gap / owning project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RACI per area of work</td>
+<td><strong>Covered</strong></td>
+<td>four actions, five subject kinds, seat-addressed; one <code>A</code> per subject; console and walk screens</td>
+<td>none</td>
+</tr>
+<tr>
+<td>RACI per agent</td>
+<td><strong>Partial</strong></td>
+<td>agent only through the seat it holds or is bound to; no agent subject kind; <code>positions.update</code> cannot change <code>binding_id</code></td>
+<td>G1: decide in M2 whether seat-addressed accountability is sufficient; add an agent linkage only if M1 measures a used growth fact that needs it</td>
+</tr>
+<tr>
+<td>Approval queue and lifecycle</td>
+<td><strong>Covered</strong></td>
+<td><code>approvals.*</code>, policies, statuses, expiry, dual control, <code>/approvals</code>, walk approvals screen</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Tenant-editable capability matrix</td>
+<td><strong>Partial / different</strong></td>
+<td><code>job_authorities.*</code> is tenant × five fixed meta-roles × action; <code>authority.*</code> is seat × action; <code>capability_agents.allowed_actions</code> is agent × action; no capability × autonomy-level matrix</td>
+<td>G2: M2 maps growth's matrix semantics to these layers and designs a derived read only if M1 proves the use</td>
+</tr>
+<tr>
+<td>Policy history</td>
+<td><strong>Partial</strong></td>
+<td><code>audit.list</code>, <code>events.list</code>, <code>ladder.list</code> give a derivable change log; <code>approval_policy</code> has no version column and no list-versions action; <code>decision_policy</code> is updated in place with a <code>version</code></td>
+<td>G3: M2/M6 design a policy-version read only if M1 proves the need</td>
+</tr>
+<tr>
+<td>Effective autonomy</td>
+<td><strong>Absent as a concept</strong></td>
+<td>no autonomy vocabulary, level or per-agent/per-capability read in the census, crates or migrations; nearest are <code>authority.resolve</code>, <code>job_authorities.get</code>, <code>capability_agents.get</code></td>
+<td>G4: M2 decides whether a derived "effective authority" read is worth building; no new table unless M1 proves a used fact</td>
+</tr>
+<tr>
+<td>Typed lead card and links</td>
+<td><strong>Partial</strong></td>
+<td>card type exists but is seed-only; board-scoped scalar custom fields; one same-board parent or generic <code>trace_link</code>; no card-type change; no child read</td>
+<td>G5: M2 designs the lead card's typed fields, its contact/company links and the card-type authoring path; M3 builds it</td>
+</tr>
+<tr>
+<td>CRM entities</td>
+<td><strong>Absent</strong></td>
+<td>no contact/company/opportunity/deal/lead/pipeline/campaign table, action or card type</td>
+<td>G6: D5's native typed-card model; M2 design, M3/M4 build</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verdict for the owner.</strong> The claim is <strong>partly true, not sufficient as stated</strong>. RACI per area of work and the approval queue are genuinely covered. RACI per agent is only indirect, and the growth autonomy surface — effective autonomy, a capability × autonomy matrix and policy-value history — is absent or semantically different. It cannot be dismissed as "already in conveyor"; the M2 design must state what it maps, what it leaves to the existing resolution actions, and what it builds.</p>
+<p>No work package is created in M0. M1 measures which growth facts are actually used; M2 designs; M6 carries only the governance gap the evidence confirms, and retires if none is confirmed.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>decisions/D4-fresh-build-posture.md</code>, <code>decisions/D5-marketing-sales-operating-model.md</code></li>
+<li><code>decisions/D3-twenty-and-growth.md</code></li>
+<li><code>briefs/M1-as-is-analysis.md</code>, <code>briefs/M2-target-architecture.md</code>, <code>briefs/M6-growth-and-twenty.md</code></li>
+<li><code>docs/SPEC_V2.md</code> §4.7, §5.4, §7.1–§7.3</li>
+<li><code>docs/plans/T20-org-charts-and-chain-of-command.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
