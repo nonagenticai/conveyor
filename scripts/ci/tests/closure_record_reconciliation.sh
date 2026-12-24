@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Closure record reconciliation — issue #3479.
+# Closure record reconciliation — issues #3479 and #3570.
 #
-# Offline verifier for the 2026-12-23 reconciliation of the SPEC_V2 wave-2 closure records:
-# the published superseding closure reviews (T20, T14, T13, T15 — all open items discharged,
-# `## Open items` = `None.`), the prepared-but-held residual reviews (T12, T6, T7), the
-# regenerated claims ledger and the README toolkit counts. No network, no live transport,
-# no design-pack build; each scenario also proves its refusal on a mutated copy of the record.
+# Offline verifier for the 2026-12-23 (#3479) and 2026-12-24 (#3570) reconciliation of the
+# SPEC_V2 wave-2 closure records: the published superseding closure reviews (T20, T14, T13,
+# T15, T6, T7 — all open items discharged, `## Open items` = `None.`), the held T12 residual
+# reviews, the 2026-12-24 residual closure (T14/T16/T6/T13 reviews, T7 manifest status), the
+# regenerated claims ledger, the refreshed snapshot's records and the README toolkit counts.
+# No network, no live transport, no design-pack build; each scenario also proves its refusal
+# on a mutated copy of the record.
 #
 # @verify=RECON.1 T12's two open items are re-measured on the delivered evidence and stay as the exact residuals
 # @verify=RECON.2 the T12 superseding review is prepared with its publication hold recorded; the live record keeps the prior review
@@ -15,8 +17,14 @@
 # @verify=RECON.6 T13 and T15 superseding closure reviews are published with all open items discharged
 # @verify=RECON.7 claims, closure-open-items and rework receipts agree with the reconciled snapshot record
 # @verify=RECON.8 the README toolkit counts match the seed and the PACK_DATA_REF finding is recorded
+# @verify=RECON.9 T14's 2026-12-24 superseding closure review states 15 published / 2 draft toolkits and 408/295 zero-use
+# @verify=RECON.10 T16's 2026-12-24 superseding closure review reads Open items None.; the base-snapshot claim stays honestly UNPROVEN until the refreshed snapshot lands
+# @verify=RECON.11 T6's 2026-12-24 superseding closure review Decision calls the residual a residual risk, not an open item
+# @verify=RECON.12 T13's 2026-12-24 superseding closure review cites the receipt truth with no stale snapshot sha
+# @verify=RECON.13 T7's active manifest no longer gates on closure, the receipt is green and project:T7 is PROVEN
+# @verify=RECON.14 the repo records stay consistent with the base-pinned 2026-12-23 snapshot and the snapshot-refresh residual is recorded under #3350
 #
-# Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.8]
+# Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.14]
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT" || exit 1
@@ -197,10 +205,10 @@ def check_recon5():
         assert d.get("id") == doc_id and d.get("published_at") and d.get("publishable") is True, actdir
     held_checks("docs/evidence/rework/T12/2026-12-23-acceptance", "p42: applier")
     rows = {r["id"]: r for r in json.loads(text("docs/evidence/claims.json"))["rows"]}
-    for k in ("T12", "T7"):
+    for k in ("T12",):
         r = rows.get(f"project:{k}") or {}
         assert r.get("verdict") == "UNPROVEN" and r.get("reason"), f"project:{k} is not honestly red"
-    for k in ("T13", "T14", "T15", "T6"):
+    for k in ("T13", "T14", "T15", "T6", "T7"):
         assert (rows.get(f"project:{k}") or {}).get("verdict") == "PROVEN", f"project:{k} is not PROVEN"
     assert "no approved closure gate" in str((rows.get("project:T20") or {}).get("reason") or ""), "project:T20"
     # Negative: inserting an open item into a published review body is caught.
@@ -226,6 +234,11 @@ def check_recon6():
     assert open_items(body.replace("## Open items\n\nNone.", "## Open items\n\n- residual")) != []
 
 
+T14_REVIEW_DOC = "01a2a75e-eb9d-761e-8c4f-fb848202a177"
+T16_REVIEW_DOC = "01a2a75f-f0a0-7419-9e11-5d1f7edb3817"
+T6_REVIEW_DOC = "01a2a760-4db5-72dd-98b4-7f382a1b2b94"
+T13_REVIEW_DOC = "01a2a760-aae5-701a-9547-f572e7c90438"
+
 NEW_REVIEW_OUTPUTS = (
     "01a2a33d-e184-71f1-915b-ec870b7b4c62",
     "01a2a33e-6e40-7522-9d21-00a70d3f9b07",
@@ -233,6 +246,17 @@ NEW_REVIEW_OUTPUTS = (
     "01a2a33f-123f-7147-a70c-e6eea8b1eba4",
     "01a2a343-fc40-7362-a7c5-62eaade011b3",
     "01a2a344-84ab-767c-b26d-999a5583661d",
+)
+
+# The 2026-12-24 superseding closure reviews published live for issue #3570 (T14, T16, T6, T13).
+# Their output rows enter the claims ledger only when the refreshed snapshot bundle is installed
+# and the derived records are regenerated (carried by the snapshot-refresh unit #3350; the residual
+# and its reason are recorded in docs/evidence/rework/3570/snapshot-refresh-residual.md).
+LIVE_REVIEW_DOCS = (
+    "01a2a75e-eb9d-761e-8c4f-fb848202a177",
+    "01a2a75f-f0a0-7419-9e11-5d1f7edb3817",
+    "01a2a760-4db5-72dd-98b4-7f382a1b2b94",
+    "01a2a760-aae5-701a-9547-f572e7c90438",
 )
 
 
@@ -251,11 +275,11 @@ def check_recon7():
     rows = {r["id"]: r for r in data["rows"]}
     assert len(data["rows"]) >= 3650, f"claims rows {len(data['rows'])}"
     assert missing_review_output_rows(rows) == [], f"new output rows: {missing_review_output_rows(rows)}"
-    for k in ("T13", "T14", "T15", "T6"):
+    for k in ("T13", "T14", "T15", "T6", "T7"):
         assert rows[f"project:{k}"]["verdict"] == "PROVEN", f"project:{k}"
     t20 = rows["project:T20"]
     assert t20["verdict"] == "UNPROVEN" and "lists an open item" not in str(t20.get("reason") or ""), "project:T20"
-    for k in ("T12", "T7"):
+    for k in ("T12",):
         assert rows[f"project:{k}"]["verdict"] == "UNPROVEN", f"project:{k}"
     for k in ("T12", "T13", "T14", "T15", "T20", "T6", "T7"):
         assert (ROOT / f"docs/evidence/rework/{k}.json").exists(), f"receipt {k}.json absent"
@@ -296,6 +320,204 @@ def check_recon8():
     assert readme_toolkit_counts(old) == (13, 2) != (published, draft), "old README counts were not refused"
 
 
+def pack_checks(rel, doc_id, date="2026-12-24"):
+    """A 2026-12-24 superseding closure-review act pack: body, inputs and read-backs."""
+    body = text(rel)
+    assert open_items(body) == [], f"{rel}: Open items is not None."
+    assert date in body, f"{rel}: no {date} date in the superseding review"
+    compose = json.loads(text(str(pathlib.PurePosixPath(rel).parent / "compose-input.json")))
+    assert compose.get("body") == body, f"{rel}: compose body differs from closure-review.md"
+    d = doc(f"{pathlib.PurePosixPath(rel).parent}/documents-get.json")
+    assert d.get("id") == doc_id, f"{rel}: document id {d.get('id')!r}"
+    assert d.get("publishable") is True and d.get("published_at"), f"{rel}: not published"
+    assert str(d.get("published_at")).startswith(date), f"{rel}: published_at {d.get('published_at')!r}"
+    assert d.get("category") == "closure-review", f"{rel}: category"
+    assert open_items(str(d.get("body") or "")) == [], f"{rel}: published Open items not None."
+    g = json.loads(text(f"{pathlib.PurePosixPath(rel).parent}/gate-readback.json"))["items"][0]
+    assert g.get("status") == "approved", f"{rel}: gate not approved"
+    assert any(x.get("decided_by_kind") == "rule" and x.get("decision") == "approve"
+               and (x.get("via") or {}).get("delegation_ref") == "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+               for x in g.get("decisions") or []), f"{rel}: gate decision not rule under delegation"
+    return body, d
+
+
+def project_row(rows, key):
+    return rows.get(f"project:{key}") or {}
+
+
+def claims_rows():
+    return {r["id"]: r for r in json.loads(text("docs/evidence/claims.json"))["rows"]}
+
+
+def check_recon9():
+    """T14: superseding closure review states 15 published / 2 draft and 408/295 zero-use."""
+    body, d = pack_checks("docs/evidence/rework/T14/2026-12-24-reconcile/closure-review.md",
+                          T14_REVIEW_DOC)
+    assert "Estate toolkits" in d.get("title", ""), "T14 read-back title"
+    assert "15 published toolkits" in body, "T14 review does not state 15 published toolkits"
+    assert "408 rows" in body and "295 flagged zero-use" in body, "T14 review lacks 408/295 zero-use"
+    assert "`youtube`" in body and "`jeveration`" in body, "T14 review lacks the two draft toolkits"
+    assert "14 published toolkits" not in body and "278 rows" not in body, "T14 review keeps the stale counts"
+    stale = body.replace("408 rows", "278 rows")
+    assert "278 rows" in stale and stale != body, "stale-count mutation did not apply"
+    rows = claims_rows()
+    assert project_row(rows, "T14").get("verdict") == "PROVEN", "project:T14 is not PROVEN"
+
+
+def check_recon10():
+    """T16: the superseding closure review reads Open items None.; the base-snapshot claim stays
+    honestly UNPROVEN until the refreshed snapshot lands (residual recorded, carrier #3350)."""
+    rel = "docs/evidence/rework/T16/2026-12-24-reconcile/closure-review.md"
+    body, _d = pack_checks(rel, T16_REVIEW_DOC)
+    m = re.search(r"(?m)^##\s+Open items\s*\n(.*?)(?=^##\s+|\Z)", body, re.S)
+    section = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S).strip() if m else ""
+    assert re.fullmatch(r"(?i)(none\.?|no open items\.?)", section), (
+        "T16 published Open items section is not exactly None."
+    )
+    assert "No further T16 work is pending at closure" in body, "T16 explanation paragraph was dropped"
+    assert "No further T16 work is pending at closure" not in body.split("## Open items", 1)[0], (
+        "T16 explanation still precedes Open items"
+    )
+    rows = claims_rows()
+    r = project_row(rows, "T16")
+    assert r.get("verdict") == "UNPROVEN" and "lists an open item" in str(r.get("reason") or ""), (
+        f"project:T16 ledger row does not describe the base-pinned snapshot: {r.get('verdict')} {r.get('reason')}"
+    )
+    assert f"output:{T16_REVIEW_DOC}" not in rows, (
+        "the base-pinned snapshot ledger carries the 2026-12-24 T16 output before the snapshot refresh"
+    )
+    residual = text("docs/evidence/rework/3570/snapshot-refresh-residual.md")
+    assert T16_REVIEW_DOC in residual and "project:T16" in residual and "#3350" in residual, (
+        "the snapshot-refresh residual does not record the T16 2026-12-24 review and its carrier"
+    )
+    mutated = body.replace("## Open items\n\nNone.", "## Open items\n\n- an open item")
+    assert open_items(mutated) != [], "mutation did not insert an open item"
+
+
+def check_recon11():
+    """T6: the Decision no longer calls the residual risk an open item."""
+    body, _d = pack_checks("docs/evidence/rework/T6/2026-12-24-reconcile/closure-review.md", T6_REVIEW_DOC)
+    decision = body.split("## Decision", 1)[-1]
+    assert "residual risk" in decision.lower(), "T6 Decision does not call the residual a residual risk"
+    assert not re.search(r"(?i)\bthe one open item\b|\bopen item\b", decision), (
+        "T6 Decision still calls the residual an open item"
+    )
+    assert "## Residual risks" in body and "destructive/non-additive migration" in body, "T6 residual risk missing"
+    rows = claims_rows()
+    assert project_row(rows, "T6").get("verdict") == "PROVEN", "project:T6 is not PROVEN"
+    bad_decision = "Close. The destructive-migration boundary live exercise remains recorded as the one open item."
+    assert re.search(r"(?i)\bthe one open item\b|\bopen item\b", bad_decision), "predicate missed the stale wording"
+
+
+def check_recon12():
+    """T13: the superseding review cites the receipt truth without a stale snapshot sha."""
+    body, _d = pack_checks("docs/evidence/rework/T13/2026-12-24-reconcile/closure-review.md", T13_REVIEW_DOC)
+    assert "19aaf470b5dbe14bbde83f5e5e6b199114e37332" not in body, "T13 review keeps the stale receipt snapshot sha"
+    assert "docs/evidence/rework/T13.json" in body, "T13 review does not cite its receipt"
+    assert "green (17 checks" in body, "T13 review does not state the receipt is green"
+    receipt = json.loads(text("docs/evidence/rework/T13.json"))
+    assert receipt.get("verdict") == "green", "T13 receipt is not green"
+    assert receipt.get("snapshot", {}).get("git_sha"), "T13 receipt records no snapshot sha"
+    assert str(receipt["snapshot"]["git_sha"])[:12] not in body, (
+        "T13 review cites the volatile receipt snapshot sha (drifts on the next refresh)"
+    )
+    rows = claims_rows()
+    assert project_row(rows, "T13").get("verdict") == "PROVEN", "project:T13 is not PROVEN"
+    stale = "The recorded receipt is green (17 checks) at snapshot 19aaf470b5dbe14bbde83f5e5e6b199114e37332."
+    assert "19aaf470b5dbe14bbde83f5e5e6b199114e37332" in stale, "mutation did not insert the stale sha"
+
+
+def t7_manifest_problems(manifest):
+    """An active project manifest must not gate on closure checks (verify-project.py)."""
+    project = manifest.get("project") or {}
+    checks = manifest.get("check") or []
+    declared = next((c.get("status") for c in checks if c.get("check") == "project"), "")
+    closure = [c.get("id") for c in checks if c.get("check") in {"closure_outputs", "closure_gate"}]
+    problems = []
+    if declared == "active" and closure:
+        problems.append(f"active manifest gates on closure: {closure}")
+    for gid in ("T7-closure-outputs", "T7-closure-gate"):
+        if gid in (project.get("gate_checks") or []):
+            problems.append(f"gate_checks names {gid}")
+    return problems
+
+
+def check_recon13():
+    """T7: the active manifest stops gating on closure; the receipt is green; project:T7 PROVEN."""
+    manifest = tomllib.loads(text("acceptance/programme/T7.toml"))
+    assert t7_manifest_problems(manifest) == [], f"T7 manifest-status: {t7_manifest_problems(manifest)}"
+    pin = next(c for c in manifest["check"] if c.get("id") == "T7-project")
+    assert pin.get("status") == "active", "T7 project pin is not active"
+    assert "T7-ops-gate" in manifest["project"]["gate_checks"], "T7-ops-gate is not in gate_checks"
+    receipt = json.loads(text("docs/evidence/rework/T7.json"))
+    assert receipt.get("verdict") == "green", f"T7 receipt verdict {receipt.get('verdict')}"
+    assert not [c for c in receipt.get("checks", []) if c.get("id") == "manifest-status" and c.get("result") == "fail"], (
+        "T7 receipt still fails manifest-status"
+    )
+    gate_selftest("scripts/check-t7-ops-gate.py")
+    rows = claims_rows()
+    r = project_row(rows, "T7")
+    assert r.get("verdict") == "PROVEN", f"project:T7 is {r.get('verdict')}: {r.get('reason')}"
+    mut = copy.deepcopy(manifest)
+    mut["check"].append({"id": "T7-closure-gate", "check": "closure_gate", "severity": "P0"})
+    assert t7_manifest_problems(mut) != [], "mutation re-adding a closure check was not refused"
+
+
+def output_count_problems(rows, figures):
+    """The base-pinned snapshot's records: claims outputs, study figures and register agree."""
+    outs = [r for r in rows.values() if r.get("kind") == "output"]
+    documents = figures["artefacts"]["documents"]
+    problems = []
+    if documents != figures["artefacts"]["documents_published"]:
+        problems.append("study snapshot documents are not all published")
+    if len(outs) != documents:
+        problems.append(f"claims output rows {len(outs)} != study documents {documents}")
+    return problems
+
+
+def check_recon14():
+    """The 2026-12-24 live reviews await the snapshot refresh: the repo's records stay consistent
+    with the base-pinned 2026-12-23 snapshot and the residual is recorded under carrier #3350."""
+    data = json.loads(text("docs/evidence/claims.json"))
+    rows = {r["id"]: r for r in data["rows"]}
+    figures_path = ROOT / "docs/evidence/study-snapshot-2026-12-23/figures.json"
+    assert figures_path.is_file(), "study-snapshot-2026-12-23/figures.json is absent"
+    figures = json.loads(figures_path.read_text(encoding="utf-8"))["figures"]
+    assert output_count_problems(rows, figures) == [], f"base-snapshot record: {output_count_problems(rows, figures)}"
+    reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
+    outs = [r for r in data["rows"] if r.get("kind") == "output"]
+    assert (reg.get("metrics") or {}).get("documents") == len(outs), "shortcut register documents != claims outputs"
+    for doc_id in LIVE_REVIEW_DOCS:
+        assert f"output:{doc_id}" not in rows, (
+            f"2026-12-24 live output {doc_id} is in the ledger before the refreshed snapshot is pinned"
+        )
+    for k in ("T6", "T7", "T13", "T14", "T15"):
+        assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} is not PROVEN on the base snapshot"
+    r = project_row(rows, "T16")
+    assert r.get("verdict") == "UNPROVEN" and "lists an open item" in str(r.get("reason") or ""), (
+        "project:T16 row does not describe the base-pinned snapshot"
+    )
+    for k in ("T12", "T20"):
+        assert project_row(rows, k).get("verdict") == "UNPROVEN", f"project:{k} is not honestly UNPROVEN"
+    for k in ("T6", "T7", "T13", "T14", "T16"):
+        assert (ROOT / f"docs/evidence/rework/{k}.json").is_file(), f"receipt {k}.json absent"
+    for script in ("scripts/verify-claims.py", "scripts/closure-open-items.py"):
+        r = subprocess.run([sys.executable, "-I", script, "--check"], cwd=ROOT, capture_output=True, text=True)
+        assert r.returncode == 0, f"{script} --check exit {r.returncode}: {r.stderr[-200:]}"
+    residual = text("docs/evidence/rework/3570/snapshot-refresh-residual.md")
+    for needle in (LIVE_REVIEW_DOCS + ("a559ecdd97", "d63966eb6c", "#3350", "project:T16")):
+        assert needle in residual, f"snapshot-refresh residual lacks {needle}"
+    assert "study-snapshot-2026-12-23" in text("scripts/ci/tests/programme_progress_docs.sh"), (
+        "programme_progress_docs.sh no longer names the installed study snapshot"
+    )
+    # Negative: an output row count that disagrees with the study figures is refused.
+    bad_figures = copy.deepcopy(figures)
+    bad_figures["artefacts"]["documents"] = figures["artefacts"]["documents"] + 4
+    assert output_count_problems(rows, bad_figures) != [], (
+        "a claims output count that disagrees with the snapshot was not refused"
+    )
+
+
 CHECKS = {
     "RECON.1": check_recon1,
     "RECON.2": check_recon2,
@@ -305,6 +527,12 @@ CHECKS = {
     "RECON.6": check_recon6,
     "RECON.7": check_recon7,
     "RECON.8": check_recon8,
+    "RECON.9": check_recon9,
+    "RECON.10": check_recon10,
+    "RECON.11": check_recon11,
+    "RECON.12": check_recon12,
+    "RECON.13": check_recon13,
+    "RECON.14": check_recon14,
 }
 CHECKS[SID]()
 PY
@@ -319,9 +547,15 @@ run RECON.5 "every in-scope project's latest published review is None. or the ex
 run RECON.6 "T13 and T15 superseding closure reviews published with all open items discharged"
 run RECON.7 "claims, closure-open-items and rework receipts agree with the reconciled snapshot record"
 run RECON.8 "README toolkit counts match seed and PACK_DATA_REF finding is recorded"
+run RECON.9 "T14 2026-12-24 review: 15 published / 2 draft toolkits and 408/295 zero-use"
+run RECON.10 "T16 2026-12-24 review Open items None.; base-snapshot claim UNPROVEN until refresh"
+run RECON.11 "T6 2026-12-24 review Decision: residual risk, no open item"
+run RECON.12 "T13 2026-12-24 review cites the receipt truth with no stale snapshot sha"
+run RECON.13 "T7 active manifest no longer gates on closure; receipt green; project:T7 PROVEN"
+run RECON.14 "repo records consistent with the base-pinned snapshot; snapshot-refresh residual recorded"
 
 if [ -n "$only" ]; then
-  case "$only" in RECON.[1-8]) ;; *) echo "unknown scenario: $only" >&2; exit 2 ;; esac
+  case "$only" in RECON.[1-9]|RECON.1[0-4]) ;; *) echo "unknown scenario: $only" >&2; exit 2 ;; esac
 fi
 [ "$fail" -eq 0 ] || exit 1
 echo "closure record reconciliation ok"

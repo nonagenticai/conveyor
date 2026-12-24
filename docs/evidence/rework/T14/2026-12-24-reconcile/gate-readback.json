@@ -1,0 +1,41 @@
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-24T09:25:52.574230Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-24T09:25:56.828052Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver: publish the T14 closure-review residual closure output recording the 2026-12-24 reconciliation (issue #3570).",
+          "via": {
+            "channel": "web",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the T14 closure-review residual closure output 01a2a75e-eb9d-761e-8c4f-fb848202a177 recording the 2026-12-24 reconciliation (issue #3570).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2a75f-08b9-78e3-b463-f9d0a46cc3c1",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "proposed_input": {
+        "id": "01a2a75e-eb9d-761e-8c4f-fb848202a177",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2a75e-eb9d-761e-8c4f-fb848202a177",
+      "version": 2
+    }
+  ]
+}
