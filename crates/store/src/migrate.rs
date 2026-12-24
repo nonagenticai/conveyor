@@ -1093,7 +1093,6 @@ mod tests {
                 // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
                 // (0271_tool_row_timeout_backfill_rls.sql).
                 (271, "tool row timeout backfill rls".to_owned()),
-                AD
                 // R16-A of the research capability (conveyor#3423): mapping validity interval
                 // and licence/display class (0272_research_terminology_mapping_metadata.sql).
                 (272, "research terminology mapping metadata".to_owned()),
