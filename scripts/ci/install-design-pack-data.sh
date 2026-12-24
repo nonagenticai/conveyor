@@ -25,7 +25,9 @@
 #   - the ref carries no docs/design/docs half (never a silent data-only mixed pack);
 #   - a manifest entry's file is absent from the bundle (data or docs);
 #   - a file's sha256 (or byte length) does not match its manifest entry;
-#   - a file under docs/design/data or docs/design/docs is not listed in the manifest.
+#   - a file under docs/design/data is not listed in the manifest.
+# Unlisted files under docs/design/docs are source-derived pages carried by a full
+# `design-pack-live` pin tag (#3569); they are ignored, never installed.
 #
 # What is installed: every verified data file except the tracked inputs `actions.json` and
 # `issues.json` (the branch's own), every verified docs page the manifest names, and a manifest
@@ -177,19 +179,21 @@ for path in unlisted:
 if unlisted:
     sys.exit(1)
 
+# #3569: the publisher tags a full `design-pack-live` commit as
+# `design-pack-data-at/<main-sha>`, so its docs half also carries the source-derived pages. Only
+# the manifest-listed database pages are installed here (and the build regenerates the rest); an
+# unlisted docs page is ignored, never copied. Unlisted data files stay refused above.
 unlisted_docs = [
     path.relative_to(docs).as_posix()
     for path in sorted(docs.rglob("*"))
     if path.is_file() and path.relative_to(docs).as_posix() not in docs_installed
 ]
-for path in unlisted_docs:
+if unlisted_docs:
     print(
-        f"install-design-pack-data: ../docs/{path}: is published under docs/design/docs but not "
-        "listed in manifest.json",
+        f"install-design-pack-data: ignoring {len(unlisted_docs)} source-derived docs "
+        "file(s) not listed in manifest.json",
         file=sys.stderr,
     )
-if unlisted_docs:
-    sys.exit(1)
 
 # The installed index: the bundle's header and both halves' entries, plus the carried tree's
 # entries for every path this bundle does not replace. A carried output page the bundle no longer
