@@ -915,6 +915,25 @@ async fn transcribe_runs_as_an_async_job_when_the_host_offers_one() {
     .expect("the job transcription");
 
     assert_eq!(outcome.status, 200, "{}", outcome.body);
+    {
+        // The job stores the rich `/api/transcribe` body; `media.transcribe` speaks the OpenAI
+        // dialect, whose default answer is `{text, usage}` — the same shape the sync route gives.
+        let output = &outcome.body["output"];
+        assert_eq!(output["text"], "hello from the transcript", "{output}");
+        assert_eq!(
+            output["usage"],
+            json!({"type": "duration", "seconds": 1.5}),
+            "{output}"
+        );
+        for dropped in [
+            "backend", "model", "language", "duration", "segments", "srt",
+        ] {
+            assert!(
+                output.get(dropped).is_none(),
+                "the job answer must be the minimal OpenAI json shape, not the rich response: {output}"
+            );
+        }
+    }
     assert_eq!(
         *paths.lock().unwrap_or_else(|poison| poison.into_inner()),
         vec!["POST /v1/jobs".to_owned(), "GET /v1/jobs/job-2".to_owned()],

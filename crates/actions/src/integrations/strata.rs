@@ -34,7 +34,7 @@ pub const RAG_TIMEOUT_ENV: &str = "CONVEYOR_STRATA_RAG_TIMEOUT_MS";
 /// The tenant secret that holds the upstream bearer token.
 pub const RAG_TOKEN_SECRET: &str = "strata_rag.token";
 
-/// The default per-call timeout. A query embeds and reranks on the mini2 text host, whose
+/// The default per-call timeout. A query embeds and reranks on the GPU text host, whose
 /// worst case is 60 s GPU-lock wait + 300 s idle-park wake + ~60 s inference = 420 s, and the
 /// strata providers wait 540 s; 600 s sits above both with margin. 10 s could not cover a
 /// cold wake.

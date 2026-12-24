@@ -207,6 +207,24 @@ pub(crate) fn upload_filename(content_type: &str) -> &'static str {
     }
 }
 
+/// Project a stored transcription job answer to the minimal OpenAI `json` body the synchronous
+/// `/v1/audio/transcriptions` route answers by default (`{text, usage}`). The ASR job stores the
+/// richer `/api/transcribe` `TranscriptionResponse` (`backend`, `model`, `language`, `duration`,
+/// `segments`, `srt`, `usage`), so `media.transcribe` — whose host contract is the OpenAI
+/// dialect — must see the same shape over the job path as over the sync path. `None` when the
+/// body is not a JSON object carrying `text` (an error or unexpected body passes through).
+pub(crate) fn openai_transcription_body(body: &[u8]) -> Option<Vec<u8>> {
+    let value: Value = serde_json::from_slice(body).ok()?;
+    let object = value.as_object()?;
+    let text = object.get("text")?.clone();
+    let mut out = serde_json::Map::new();
+    out.insert("text".to_owned(), text);
+    if let Some(usage) = object.get("usage") {
+        out.insert("usage".to_owned(), usage.clone());
+    }
+    serde_json::to_vec(&Value::Object(out)).ok()
+}
+
 /// Submit one job and wait for its terminal answer within `timeout_ms`.
 pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
     let deadline = Instant::now() + Duration::from_millis(u64::from(call.timeout_ms));
@@ -360,12 +378,12 @@ mod tests {
     #[test]
     fn join_endpoint_deduplicates_a_base_ending_in_v1() {
         assert_eq!(
-            join_endpoint("http://asr.internal:9201/v1", JOBS_PATH),
-            "http://asr.internal:9201/v1/jobs"
+            join_endpoint("http://jobs.example:9201/v1", JOBS_PATH),
+            "http://jobs.example:9201/v1/jobs"
         );
         assert_eq!(
-            join_endpoint("http://asr.internal:9201", JOBS_PATH),
-            "http://asr.internal:9201/v1/jobs"
+            join_endpoint("http://jobs.example:9201", JOBS_PATH),
+            "http://jobs.example:9201/v1/jobs"
         );
     }
 
@@ -432,6 +450,39 @@ mod tests {
     fn escape_segment_encodes_path_metacharacters() {
         assert_eq!(escape_segment("abc-123_x.y"), "abc-123_x.y");
         assert_eq!(escape_segment("../a b"), "..%2Fa%20b");
+    }
+
+    #[test]
+    fn a_transcription_job_answer_projects_to_the_openai_json_shape() {
+        let rich = json!({
+            "backend": "whisper-rs",
+            "model": "ggml-large-v3-turbo-q5_0",
+            "language": "en",
+            "duration": 1.5,
+            "text": "hello",
+            "segments": [{"id": 0, "start": 0.0, "end": 1.5, "text": "hello", "words": []}],
+            "srt": null,
+            "usage": {"type": "duration", "seconds": 1.5}
+        });
+        let projected = openai_transcription_body(rich.to_string().as_bytes())
+            .expect("a TranscriptionResponse projects");
+        let value: Value = serde_json::from_slice(&projected).expect("valid JSON");
+        assert_eq!(
+            value,
+            json!({"text": "hello", "usage": {"type": "duration", "seconds": 1.5}}),
+            "only the OpenAI json members survive"
+        );
+        assert!(
+            openai_transcription_body(br#"{"text":"hi"}"#)
+                .and_then(|body| serde_json::from_slice::<Value>(&body).ok())
+                == Some(json!({"text": "hi"})),
+            "a body without usage keeps text only"
+        );
+        assert!(
+            openai_transcription_body(br#"{"error":{"message":"bad"}}"#).is_none(),
+            "a body without text passes through untouched"
+        );
+        assert!(openai_transcription_body(b"not json").is_none());
     }
 
     // --- a hand-rolled HTTP stub (no extra dependencies) for the poll loop ---

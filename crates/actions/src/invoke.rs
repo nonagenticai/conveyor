@@ -4749,7 +4749,17 @@ async fn invoke_external(
                 status,
                 body,
                 retry_after,
-            } => Ok(Ok((status, bytes::Bytes::from(body), retry_after))),
+            } => {
+                // `media.transcribe` speaks the OpenAI transcription dialect, whose default
+                // answer is `{text, usage}`; the ASR job stores the richer TranscriptionResponse,
+                // so project a successful job answer to the shape the sync route answers.
+                let body = if call.name == "media.transcribe" && status.is_success() {
+                    crate::integrations::jobs::openai_transcription_body(&body).unwrap_or(body)
+                } else {
+                    body
+                };
+                Ok(Ok((status, bytes::Bytes::from(body), retry_after)))
+            }
             crate::integrations::jobs::JobAttempt::Timeout => Err(()),
             crate::integrations::jobs::JobAttempt::Unsupported => {
                 send_sync_request(
