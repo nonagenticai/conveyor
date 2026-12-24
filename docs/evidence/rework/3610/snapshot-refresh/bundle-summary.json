@@ -1,0 +1,17 @@
+{
+  "binary_source": "origin/main e4cf308a0d36703257601af4cb2479f18fb95129 via ~/.claude/scripts/cargo-guard.py build --locked --bin conveyor in /private/tmp/3610-main; binary sha256 0fbecced9b71c2ef74c7c14ef5e0c9bb9b4913b3f67599aeac9f6741b0ce7938",
+  "built_at": "2026-12-24T21:10:57Z",
+  "bundle_commit": "17b17c4c6d95654f2860947aed115ffb9c149cbf",
+  "docs_pages": 2221,
+  "generated_at": "2026-12-24T15:24:35.500425+00:00",
+  "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+  "governed_assets": 315,
+  "manifest_sha256": "777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820",
+  "migration": {
+    "description": "tenant removal",
+    "version": 277
+  },
+  "outputs": 2220,
+  "projects": 82,
+  "schema": "design-pack-snapshot-refresh/v1"
+}

@@ -3745,6 +3745,15 @@
           {
             "kind": "computed",
             "name": "waiver_status"
+          },
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "architecture-governance-log",
+              "scope": "programme"
+            }
           }
         ]
       },
