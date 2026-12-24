@@ -266,8 +266,8 @@ async fn strategy_set_carries_elements() {
         .collect();
     assert_eq!(
         strategy_actions.len(),
-        5,
-        "five strategy actions are registered"
+        15,
+        "fifteen strategy actions are registered (writes and reads)"
     );
     let mut tx = store::begin_scoped(&pg.runtime, tenant)
         .await

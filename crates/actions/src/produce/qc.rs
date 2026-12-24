@@ -471,7 +471,15 @@ async fn produce_qc(
         });
     }
 
-    let report = pure::evaluate(&evidence, &input.requirements.into());
+    let report = if input.jobs.is_empty() {
+        pure::Report {
+            verdict: pure::Verdict::Pass,
+            findings: Vec::new(),
+            evidence: Vec::new(),
+        }
+    } else {
+        pure::evaluate(&evidence, &input.requirements.into())
+    };
     let mut out_findings: Vec<QcFindingOut> = report
         .findings
         .into_iter()

@@ -143,7 +143,7 @@ async fn campaign_anchors(
          VALUES ($1, $2, 'Performance project', $3) RETURNING id",
     )
     .bind(seeded.tenant_id)
-    .bind(format!("CPERF-{}", &suffix[..8]))
+    .bind(format!("CPERF-{}", &suffix[24..]))
     .bind(programme_id)
     .fetch_one(&pg.super_pool)
     .await
@@ -1195,7 +1195,7 @@ async fn direct_produce_qc_invocation_is_persisted_and_read_tenant_scoped() {
         .await
         .expect("scope the qc read");
     let rows =
-        conveyor_store::qc_read::list_direct_qc_results_tx(&mut *tx, tenant, Some(project_id), 10)
+        conveyor_store::qc_read::list_direct_qc_results_tx(&mut tx, tenant, Some(project_id), 10)
             .await
             .expect("read the direct qc results");
     tx.commit().await.expect("commit the qc read");
@@ -1248,7 +1248,7 @@ async fn direct_produce_qc_invocation_is_persisted_and_read_tenant_scoped() {
         .await
         .expect("scope the deck qc read");
     let rows =
-        conveyor_store::qc_read::list_direct_qc_results_tx(&mut *tx, tenant, Some(project_id), 10)
+        conveyor_store::qc_read::list_direct_qc_results_tx(&mut tx, tenant, Some(project_id), 10)
             .await
             .expect("read the direct deck qc results");
     tx.commit().await.expect("commit the deck qc read");
@@ -1319,7 +1319,7 @@ async fn direct_produce_qc_invocation_is_persisted_and_read_tenant_scoped() {
         .await
         .expect("scope the other tenant");
     let other_rows = conveyor_store::qc_read::list_direct_qc_results_tx(
-        &mut *tx,
+        &mut tx,
         other_tenant,
         Some(project_id),
         10,

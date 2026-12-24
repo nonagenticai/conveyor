@@ -110,6 +110,7 @@ pub struct CampaignListIn {
 /// The diagnostic has no caller-supplied metric or summary: every figure is measured at read
 /// time from the tenant's lead/handover/usage rows, so no number can be invented by a caller.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CampaignDiagnoseIn {
     /// The campaign measured.
     pub campaign_id: Uuid,

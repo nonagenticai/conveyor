@@ -271,7 +271,7 @@
     "POST /api/actions/campaign.budget_set/invocations": "f8ba3d413a3294bbb92dc81f902585134678af806114ddaf6df1e0ff0d32e5bf",
     "POST /api/actions/campaign.close/invocations": "f011d5c2244a2d9d079ff23f269d686f205398962cc3fa8140af39763df8e3d7",
     "POST /api/actions/campaign.create/invocations": "0e43361e229b6feb2c87705ea88e5e24f325b07582337c8a88bbbf767fa45b33",
-    "POST /api/actions/campaign.diagnose/invocations": "df15bb58e1f41750c78a555d38c948cfb488661d67b4e04274ee1bbe1e540588",
+    "POST /api/actions/campaign.diagnose/invocations": "465d8233f00295ca8bcf96a0506ad9bb38b01c0544bd819b042cb385f9645f94",
     "POST /api/actions/campaign.diagnostics_get/invocations": "2270e336514bb9eb29e06f5f361c37b5984cb2b55c56017a93da7b66f254390b",
     "POST /api/actions/campaign.diagnostics_list/invocations": "a94a455eae9567055c8b3a538f3b60b6f3bb33d65964d0f75f12945f46f7d8ef",
     "POST /api/actions/campaign.get/invocations": "5bda056a0f5cdbb0e104eb51b73dcaa4f0d9f68bbbf6abc3278ffffd5b8593d0",
