@@ -162,8 +162,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t7-ops-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-24T09:27:52.722495+00:00",
-          "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3"
+          "generated_at": "2026-12-24T15:24:35.500425+00:00",
+          "git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d"
         },
         "source_files": {},
         "test_files": {
@@ -209,15 +209,15 @@
   ],
   "failures": [],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-24T13:06:51.935044+00:00",
+  "generated_at": "2026-12-24T15:48:22.419856+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",
   "project": "T7",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-24T09:27:52.722495+00:00",
-    "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3",
+    "generated_at": "2026-12-24T15:24:35.500425+00:00",
+    "git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d",
     "path": "docs/design/data"
   },
   "verdict": "green",

@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-24 (design-pack-data bundle 4a205e3633)
+# Study snapshot — 2026-12-24 (design-pack-data bundle 720e0aae4d)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,15 +13,15 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-24** installed design-pack-data bundle
-**4a205e3633** (`generated_at` **2026-12-24T09:27:52.722495+00:00**, `git_sha`
-**266bb7ac392a68036c5d448cc03b604bf4a7c1c3**; bundle manifest `generated_at`
-2026-12-24T09:27:52.722495+00:00 / `git_sha` 266bb7ac392a68036c5d448cc03b604bf4a7c1c3, migration
-**271** `tool row timeout backfill rls`, tenant `nonagentic`). No database URL, host name or secret is
+**720e0aae4d** (`generated_at` **2026-12-24T15:24:35.500425+00:00**, `git_sha`
+**e74eb6e876f4d313402bce74d144a8e381eee86d**; bundle manifest `generated_at`
+2026-12-24T15:24:35.500425+00:00 / `git_sha` e74eb6e876f4d313402bce74d144a8e381eee86d, migration
+**273** `jeveration price`, tenant `nonagentic`). No database URL, host name or secret is
 recorded here, and there were no supplementary live reads (`supplementary_live_reads: null`).
 
 The record now carries:
 
-- **2,219 documents** (all published: 2,219 of 2,219); **315 governed assets**.
+- **2,220 documents** (all published: 2,220 of 2,220); **315 governed assets**.
 - **18 live tranches (numbers 0–17): 16 closed / 2 authorised**, **18 reviews (15 continue, 1 pause, 1 stop, 1 close)**.
 - **82 projects** (10 closed / 67 active / 2 paused / 2 draft / 1 archived), against **75 projects in the committed seed**.
 - **319 architecture contracts: 151 live, 167 superseded and 168 delivery contracts**, with **174** compliance reviews (99 live contracts without a compliance review).
@@ -34,8 +34,8 @@ The record now carries:
   `closure-review` closure outputs. **5 streams, 90 cells, 18 tranches and 21 unassigned projects**.
 
 Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-23`):
-- `artefacts.documents`: 2215 → 2219
-- `artefacts.documents_published`: 2215 → 2219
+- `artefacts.documents`: 2215 → 2220
+- `artefacts.documents_published`: 2215 → 2220
 - `artefacts.governed_assets`: 313 → 315
 - `contracts.projects_without_live_contract`: 28 → 29
 - `contracts.projects_without_live_contract_keys`: ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRELIM', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'S06a', 'W1', 'WEBSITE-PROSPECTS'] → ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRELIM', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'PROCESS-FLOW-PROBE-2026-12-24', 'S06a', 'W1', 'WEBSITE-PROSPECTS']

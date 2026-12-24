@@ -1,0 +1,17 @@
+{
+  "binary_source": "origin/main e74eb6e876f4d313402bce74d144a8e381eee86d via ~/.claude/scripts/cargo-guard.py build --locked --bin conveyor in /private/tmp/3610-main; binary sha256 b57e7cbeb6e43e502d87e95d2d32ea359bbe68c45f04040d4447b6d06fa831e7",
+  "built_at": "2026-12-24T15:55:53Z",
+  "bundle_commit": "720e0aae4d393773c1e5fbb25f8afbaa0f6a8740",
+  "docs_pages": 2221,
+  "generated_at": "2026-12-24T15:24:35.500425+00:00",
+  "git_sha": "e74eb6e876f4d313402bce74d144a8e381eee86d",
+  "governed_assets": 315,
+  "manifest_sha256": "ca825357b9f097adbbb54faf95a5d75ce8260fb87793061eed6b840bb906cdca",
+  "migration": {
+    "description": "jeveration price",
+    "version": 273
+  },
+  "outputs": 2220,
+  "projects": 82,
+  "schema": "design-pack-snapshot-refresh/v1"
+}
