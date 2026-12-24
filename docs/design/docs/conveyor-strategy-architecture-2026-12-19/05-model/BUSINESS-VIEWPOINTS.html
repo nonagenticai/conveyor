@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DRAFT — Business-layer viewpoints (conveyor Phase B) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="draft--business-layer-viewpoints-conveyor-phase-b">DRAFT — Business-layer viewpoints (conveyor Phase B)</h1>
+<p><strong>Status:</strong> DRAFT model, owner-decided 2026-12-19 (<code>P-BA-01…P-BA-08</code>; <code>../DECISION-REGISTER.md</code> §2a); mirrors <code>docs/architecture/conveyor-strategy/models/business_hld.archimate.json</code> (162 elements, 314 relationships, 5 views; Phase B model, not published, no content_hash). Mermaid node ids drop the hyphen (<code>BA-01</code> -&gt; <code>ba01</code>); every label starts with its canonical ID. Relationship labels are the model kind; the model direction is <code>source -&gt; target</code> (<code>realization</code> realizer -&gt; realized; <code>serving</code> provider -&gt; consumer; <code>assignment</code> holder -&gt; held; <code>access</code> user -&gt; object; <code>triggering</code> predecessor -&gt; successor; <code>composition</code> whole -&gt; part; <code>flow</code> sequence).</p>
+<p><strong>Source:</strong> <code>BUSINESS-ARCHITECTURE.md</code>; <code>00-decisions/02</code> §3, §3b, §4B; <code>SPEC V2 §0.1</code>, <code>§4.7</code>, <code>§8.1</code>, <code>§8.3</code>, <code>§10.3</code>; <code>prior §3.10</code>; <code>service-catalogue</code>; <code>capability-model</code>.</p>
+<p><strong>Legend.</strong> Business layer: actor, role, process, function, service, object. Strategy reference slice: capabilities C-01..C-10, C-12..C-22 (C-11 DEFERRED and absent), value streams VS-01..VS-03, stages ST-01..ST-14 (ST-14 deferred).</p>
+<h3 id="a-business-capability-map-by-the-7-canonical-domains-00-decisions02-3-3a-21-active-c-11-sales-deferred-absent"><strong>(a) Business capability map by the 7 canonical domains</strong> (<code>00-decisions/02</code> §3, §3a; 21 active; C-11 Sales DEFERRED, absent).</h3>
+<pre class="mermaid"><code>flowchart LR
+  subgraph deliveryoperationsDeliveryoperations[&quot;delivery_operations (Delivery &amp; operations)&quot;]
+  c03[&quot;C-03 Project delivery&quot;]
+  c04[&quot;C-04 Work-package completion&quot;]
+  c09[&quot;C-09 Software delivery and operations&quot;]
+  end
+  subgraph marketcontentMarketcontent[&quot;market_content (Market &amp; content)&quot;]
+  c10[&quot;C-10 Marketing&quot;]
+  c12[&quot;C-12 Content production&quot;]
+  c13[&quot;C-13 Content analysis&quot;]
+  c14[&quot;C-14 Website review and redesign&quot;]
+  c15[&quot;C-15 Web presence&quot;]
+  end
+  subgraph measurementdataMeasurementdata[&quot;measurement_data (Measurement &amp; data)&quot;]
+  c07[&quot;C-07 Measurement and improvement&quot;]
+  c16[&quot;C-16 Knowledge and memory&quot;]
+  c22[&quot;C-22 Data architecture and ownership&quot;]
+  end
+  subgraph organisationgovernanceOrganisationgovernance[&quot;organisation_governance (Organisation &amp; governance)&quot;]
+  c05[&quot;C-05 Decision forums&quot;]
+  c06[&quot;C-06 Accountability assignment (RACI)&quot;]
+  end
+  subgraph platformtoolsPlatformtools[&quot;platform_tools (Platform &amp; tools)&quot;]
+  c08[&quot;C-08 Tool governance&quot;]
+  c17[&quot;C-17 Agent integration&quot;]
+  end
+  subgraph programmebenefitsProgrammebenefits[&quot;programme_benefits (Programme &amp; benefits)&quot;]
+  c01[&quot;C-01 Portfolio and programme management&quot;]
+  c21[&quot;C-21 Benefits realisation management&quot;]
+  end
+  subgraph strategyarchitectureStrategyarchitecture[&quot;strategy_architecture (Strategy &amp; architecture)&quot;]
+  c02[&quot;C-02 Enterprise architecture design (ADM)&quot;]
+  c18[&quot;C-18 Strategy and motivation modelling&quot;]
+  c19[&quot;C-19 Architecture governance and compliance&quot;]
+  c20[&quot;C-20 Capability-based planning&quot;]
+  end</code></pre>
+<h3 id="b-business-service--capability-realization-business-architecturemd-6-21-active-bs-bs-11-deferredexcluded-arrows-are-service--realization--capability"><strong>(b) Business service → capability realization</strong> (<code>BUSINESS-ARCHITECTURE.md</code> §6; 21 active BS; BS-11 deferred/excluded). Arrows are <code>service -[realization]-&gt; capability</code>.</h3>
+<pre class="mermaid"><code>flowchart LR
+  subgraph Businessservices[&quot;Business services&quot;]
+  bs01[&quot;BS-01 Portfolio and programme management&quot;]
+  bs02[&quot;BS-02 Enterprise architecture design (ADM)&quot;]
+  bs03[&quot;BS-03 Project delivery&quot;]
+  bs04[&quot;BS-04 Work-package completion&quot;]
+  bs05[&quot;BS-05 Decision forums&quot;]
+  bs06[&quot;BS-06 Accountability assignment (RACI)&quot;]
+  bs07[&quot;BS-07 Measurement and improvement&quot;]
+  bs08[&quot;BS-08 Tool governance&quot;]
+  bs09[&quot;BS-09 Software delivery and operations&quot;]
+  bs10[&quot;BS-10 Marketing&quot;]
+  bs12[&quot;BS-12 Content production&quot;]
+  bs13[&quot;BS-13 Content analysis&quot;]
+  bs14[&quot;BS-14 Website review and redesign&quot;]
+  bs15[&quot;BS-15 Web presence&quot;]
+  bs16[&quot;BS-16 Knowledge and memory&quot;]
+  bs17[&quot;BS-17 Agent integration&quot;]
+  bs18[&quot;BS-18 Strategy and motivation modelling&quot;]
+  bs19[&quot;BS-19 Architecture governance and compliance&quot;]
+  bs20[&quot;BS-20 Capability-based planning&quot;]
+  bs21[&quot;BS-21 Benefits realisation management&quot;]
+  bs22[&quot;BS-22 Data architecture and ownership&quot;]
+  end
+  subgraph Capabilities[&quot;Capabilities&quot;]
+  c01[&quot;C-01 Portfolio and programme management&quot;]
+  c02[&quot;C-02 Enterprise architecture design (ADM)&quot;]
+  c03[&quot;C-03 Project delivery&quot;]
+  c04[&quot;C-04 Work-package completion&quot;]
+  c05[&quot;C-05 Decision forums&quot;]
+  c06[&quot;C-06 Accountability assignment (RACI)&quot;]
+  c07[&quot;C-07 Measurement and improvement&quot;]
+  c08[&quot;C-08 Tool governance&quot;]
+  c09[&quot;C-09 Software delivery and operations&quot;]
+  c10[&quot;C-10 Marketing&quot;]
+  c12[&quot;C-12 Content production&quot;]
+  c13[&quot;C-13 Content analysis&quot;]
+  c14[&quot;C-14 Website review and redesign&quot;]
+  c15[&quot;C-15 Web presence&quot;]
+  c16[&quot;C-16 Knowledge and memory&quot;]
+  c17[&quot;C-17 Agent integration&quot;]
+  c18[&quot;C-18 Strategy and motivation modelling&quot;]
+  c19[&quot;C-19 Architecture governance and compliance&quot;]
+  c20[&quot;C-20 Capability-based planning&quot;]
+  c21[&quot;C-21 Benefits realisation management&quot;]
+  c22[&quot;C-22 Data architecture and ownership&quot;]
+  end
+  bs01 --&gt;|realization| c01
+  bs02 --&gt;|realization| c02
+  bs03 --&gt;|realization| c03
+  bs04 --&gt;|realization| c04
+  bs05 --&gt;|realization| c05
+  bs06 --&gt;|realization| c06
+  bs07 --&gt;|realization| c07
+  bs08 --&gt;|realization| c08
+  bs09 --&gt;|realization| c09
+  bs10 --&gt;|realization| c10
+  bs12 --&gt;|realization| c12
+  bs13 --&gt;|realization| c13
+  bs14 --&gt;|realization| c14
+  bs15 --&gt;|realization| c15
+  bs16 --&gt;|realization| c16
+  bs17 --&gt;|realization| c17
+  bs18 --&gt;|realization| c18
+  bs19 --&gt;|realization| c19
+  bs20 --&gt;|realization| c20
+  bs21 --&gt;|realization| c21
+  bs22 --&gt;|realization| c22</code></pre>
+<h3 id="c-business-actor--business-role-assignment-business-architecturemd-3-ba-01ba-11-grounded-from-sh-01sh-08-tenants-governance-bodies-and-the-owner-external-systems-are-not-business-actors-arrows-are-actor--assignment--role"><strong>(c) Business actor → business role assignment</strong> (<code>BUSINESS-ARCHITECTURE.md</code> §3; BA-01..BA-11 grounded from SH-01..SH-08, tenants, governance bodies and the owner; external systems are not business actors). Arrows are <code>actor -[assignment]-&gt; role</code>.</h3>
+<pre class="mermaid"><code>flowchart LR
+  subgraph Businessactors[&quot;Business actors&quot;]
+  ba01[&quot;BA-01 Tenant nonagentic&quot;]
+  ba02[&quot;BA-02 Tenant AHTAPol&quot;]
+  ba03[&quot;BA-03 Tenant w2v&quot;]
+  ba04[&quot;BA-04 Programme owner (the owner)&quot;]
+  ba05[&quot;BA-05 Sponsoring group&quot;]
+  ba06[&quot;BA-06 Programme Board&quot;]
+  ba07[&quot;BA-07 Architecture Board&quot;]
+  ba08[&quot;BA-08 Programme office / PMO and governance seats&quot;]
+  ba09[&quot;BA-09 Delivery teams and agent sessions&quot;]
+  ba10[&quot;BA-10 Operations / on-call&quot;]
+  ba11[&quot;BA-11 Marketing/sales staff and product-application audiences&quot;]
+  end
+  subgraph Businessroles[&quot;Business roles&quot;]
+  br01[&quot;BR-01 SRO (sponsoring group)&quot;]
+  br02[&quot;BR-02 Business change manager (BCM)&quot;]
+  br03[&quot;BR-03 Programme manager&quot;]
+  br04[&quot;BR-04 Programme architect&quot;]
+  br05[&quot;BR-05 PMO lead&quot;]
+  br06[&quot;BR-06 Quality manager&quot;]
+  br07[&quot;BR-07 Project manager&quot;]
+  br08[&quot;BR-08 Kanban coach&quot;]
+  br09[&quot;BR-09 Kata owner&quot;]
+  br10[&quot;BR-10 Operations / on-call engineer&quot;]
+  br11[&quot;BR-11 Implementer / bound job&quot;]
+  br12[&quot;BR-12 Accountable seat (RACI A)&quot;]
+  br13[&quot;BR-13 Position holder / tenant seat holder&quot;]
+  br14[&quot;BR-14 Independent approver (dual control)&quot;]
+  br15[&quot;BR-15 Meeting chair&quot;]
+  br16[&quot;BR-16 Architecture Board chair&quot;]
+  br17[&quot;BR-17 Architecture Board member&quot;]
+  br18[&quot;BR-18 Benefit owner&quot;]
+  br19[&quot;BR-19 Data owner / steward&quot;]
+  br20[&quot;BR-20 Toolkit owner (per service)&quot;]
+  br21[&quot;BR-21 Knowledge owner&quot;]
+  br22[&quot;BR-22 Channel owner / A1 agent-integration seat&quot;]
+  br23[&quot;BR-23 Release manager / release gate&quot;]
+  br24[&quot;BR-24 Development job&quot;]
+  br25[&quot;BR-25 Strategy architect (PROPOSED, C-U7 skill)&quot;]
+  br26[&quot;BR-26 M4 marketing accountable seat&quot;]
+  br27[&quot;BR-27 Content production seats (M5A/M5T/M5V/ASSET)&quot;]
+  br28[&quot;BR-28 Content analysis seat (M5B)&quot;]
+  br29[&quot;BR-29 Website review seat (M5C)&quot;]
+  br30[&quot;BR-30 Web presence seat (W1)&quot;]
+  br31[&quot;BR-31 Sponsoring Group seat&quot;]
+  br32[&quot;BR-32 Programme Board seat&quot;]
+  br33[&quot;BR-33 PM job (meta-job)&quot;]
+  br34[&quot;BR-34 Asset owner (waiver accepting owner)&quot;]
+  br35[&quot;BR-35 Incident commander&quot;]
+  br36[&quot;BR-36 Solution architect&quot;]
+  br37[&quot;BR-37 Business analyst&quot;]
+  br38[&quot;BR-38 Owner (decision record signatory)&quot;]
+  end
+  ba01 --&gt;|assignment| br13
+  ba02 --&gt;|assignment| br13
+  ba03 --&gt;|assignment| br13
+  ba04 --&gt;|assignment| br38
+  ba05 --&gt;|assignment| br01
+  ba05 --&gt;|assignment| br02
+  ba05 --&gt;|assignment| br31
+  ba06 --&gt;|assignment| br32
+  ba07 --&gt;|assignment| br16
+  ba07 --&gt;|assignment| br17
+  ba07 --&gt;|assignment| br34
+  ba08 --&gt;|assignment| br02
+  ba08 --&gt;|assignment| br03
+  ba08 --&gt;|assignment| br04
+  ba08 --&gt;|assignment| br05
+  ba08 --&gt;|assignment| br06
+  ba08 --&gt;|assignment| br19
+  ba08 --&gt;|assignment| br25
+  ba09 --&gt;|assignment| br11
+  ba09 --&gt;|assignment| br14
+  ba09 --&gt;|assignment| br24
+  ba09 --&gt;|assignment| br36
+  ba09 --&gt;|assignment| br37
+  ba10 --&gt;|assignment| br10
+  ba10 --&gt;|assignment| br23
+  ba10 --&gt;|assignment| br35
+  ba11 --&gt;|assignment| br26
+  ba11 --&gt;|assignment| br27
+  ba11 --&gt;|assignment| br28
+  ba11 --&gt;|assignment| br29
+  ba11 --&gt;|assignment| br30</code></pre>
+<h3 id="d-functional-decomposition-business-functions-realize-capabilities-bf---c-and-business-processes-realize-services-bp---bs-business-architecturemd-7-8"><strong>(d) Functional decomposition</strong>: business functions realize capabilities (BF -&gt; C) and business processes realize services (BP -&gt; BS). (<code>BUSINESS-ARCHITECTURE.md</code> §7, §8).</h3>
+<pre class="mermaid"><code>flowchart LR
+  subgraph Businessfunctions[&quot;Business functions&quot;]
+  bf01[&quot;BF-01 Strategy and architecture design&quot;]
+  bf02[&quot;BF-02 Architecture governance and compliance&quot;]
+  bf03[&quot;BF-03 Programme, portfolio and capability planning&quot;]
+  bf04[&quot;BF-04 Benefits realisation management&quot;]
+  bf05[&quot;BF-05 Project delivery management&quot;]
+  bf06[&quot;BF-06 Work-package delivery&quot;]
+  bf07[&quot;BF-07 Decision and accountability management&quot;]
+  bf08[&quot;BF-08 Measurement and improvement&quot;]
+  bf09[&quot;BF-09 Tool governance&quot;]
+  bf10[&quot;BF-10 Software delivery and operations&quot;]
+  bf11[&quot;BF-11 Marketing and market content&quot;]
+  bf12[&quot;BF-12 Knowledge and memory&quot;]
+  bf13[&quot;BF-13 Agent integration&quot;]
+  bf14[&quot;BF-14 Data architecture and ownership&quot;]
+  end
+  subgraph Capabilities[&quot;Capabilities&quot;]
+  c01[&quot;C-01 Portfolio and programme management&quot;]
+  c02[&quot;C-02 Enterprise architecture design (ADM)&quot;]
+  c03[&quot;C-03 Project delivery&quot;]
+  c04[&quot;C-04 Work-package completion&quot;]
+  c05[&quot;C-05 Decision forums&quot;]
+  c06[&quot;C-06 Accountability assignment (RACI)&quot;]
+  c07[&quot;C-07 Measurement and improvement&quot;]
+  c08[&quot;C-08 Tool governance&quot;]
+  c09[&quot;C-09 Software delivery and operations&quot;]
+  c10[&quot;C-10 Marketing&quot;]
+  c12[&quot;C-12 Content production&quot;]
+  c13[&quot;C-13 Content analysis&quot;]
+  c14[&quot;C-14 Website review and redesign&quot;]
+  c15[&quot;C-15 Web presence&quot;]
+  c16[&quot;C-16 Knowledge and memory&quot;]
+  c17[&quot;C-17 Agent integration&quot;]
+  c18[&quot;C-18 Strategy and motivation modelling&quot;]
+  c19[&quot;C-19 Architecture governance and compliance&quot;]
+  c20[&quot;C-20 Capability-based planning&quot;]
+  c21[&quot;C-21 Benefits realisation management&quot;]
+  c22[&quot;C-22 Data architecture and ownership&quot;]
+  end
+  subgraph Businessprocesses[&quot;Business processes&quot;]
+  bp01[&quot;BP-01 Strategy, portfolio and tranche definition&quot;]
+  bp02[&quot;BP-02 Architecture development (ADM) cycle&quot;]
+  bp03[&quot;BP-03 Architecture governance, compliance and waiver&quot;]
+  bp04[&quot;BP-04 Capability-based planning and portfolio review&quot;]
+  bp05[&quot;BP-05 Project chartering, baseline and closure&quot;]
+  bp06[&quot;BP-06 Delivery-item completion&quot;]
+  bp07[&quot;BP-07 Software delivery, release and rollback&quot;]
+  bp08[&quot;BP-08 Decision forum sitting&quot;]
+  bp09[&quot;BP-09 Position, authority and RACI assignment&quot;]
+  bp10[&quot;BP-10 Tranche review and continuation decision&quot;]
+  bp11[&quot;BP-11 Benefits baseline, transition and realisation&quot;]
+  bp12[&quot;BP-12 Measurement, coach and kata improvement loop&quot;]
+  bp13[&quot;BP-13 Tool governance and broker invocation&quot;]
+  bp14[&quot;BP-14 Knowledge query, lesson and memory promotion&quot;]
+  bp15[&quot;BP-15 Strategy and brand set authoring and approval&quot;]
+  bp16[&quot;BP-16 Campaign, content, publication and lead qualification&quot;]
+  bp17[&quot;BP-17 Incident, runbook and postmortem response&quot;]
+  bp18[&quot;BP-18 Agent task execution through MCP&quot;]
+  bp19[&quot;BP-19 Data architecture and ownership governance&quot;]
+  end
+  subgraph Businessservices[&quot;Business services&quot;]
+  bs01[&quot;BS-01 Portfolio and programme management&quot;]
+  bs02[&quot;BS-02 Enterprise architecture design (ADM)&quot;]
+  bs03[&quot;BS-03 Project delivery&quot;]
+  bs04[&quot;BS-04 Work-package completion&quot;]
+  bs05[&quot;BS-05 Decision forums&quot;]
+  bs06[&quot;BS-06 Accountability assignment (RACI)&quot;]
+  bs07[&quot;BS-07 Measurement and improvement&quot;]
+  bs08[&quot;BS-08 Tool governance&quot;]
+  bs09[&quot;BS-09 Software delivery and operations&quot;]
+  bs10[&quot;BS-10 Marketing&quot;]
+  bs12[&quot;BS-12 Content production&quot;]
+  bs13[&quot;BS-13 Content analysis&quot;]
+  bs14[&quot;BS-14 Website review and redesign&quot;]
+  bs15[&quot;BS-15 Web presence&quot;]
+  bs16[&quot;BS-16 Knowledge and memory&quot;]
+  bs17[&quot;BS-17 Agent integration&quot;]
+  bs18[&quot;BS-18 Strategy and motivation modelling&quot;]
+  bs19[&quot;BS-19 Architecture governance and compliance&quot;]
+  bs20[&quot;BS-20 Capability-based planning&quot;]
+  bs21[&quot;BS-21 Benefits realisation management&quot;]
+  bs22[&quot;BS-22 Data architecture and ownership&quot;]
+  end
+  bf01 --&gt;|realization| c02
+  bf01 --&gt;|realization| c18
+  bf02 --&gt;|realization| c19
+  bf03 --&gt;|realization| c01
+  bf03 --&gt;|realization| c20
+  bf04 --&gt;|realization| c21
+  bf05 --&gt;|realization| c03
+  bf06 --&gt;|realization| c04
+  bf07 --&gt;|realization| c05
+  bf07 --&gt;|realization| c06
+  bf08 --&gt;|realization| c07
+  bf09 --&gt;|realization| c08
+  bf10 --&gt;|realization| c09
+  bf11 --&gt;|realization| c10
+  bf11 --&gt;|realization| c12
+  bf11 --&gt;|realization| c13
+  bf11 --&gt;|realization| c14
+  bf11 --&gt;|realization| c15
+  bf12 --&gt;|realization| c16
+  bf13 --&gt;|realization| c17
+  bf14 --&gt;|realization| c22
+  bp01 --&gt;|realization| bs01
+  bp01 --&gt;|realization| bs20
+  bp01 --&gt;|realization| bs21
+  bp02 --&gt;|realization| bs02
+  bp02 --&gt;|realization| bs18
+  bp03 --&gt;|realization| bs19
+  bp04 --&gt;|realization| bs20
+  bp04 --&gt;|realization| bs01
+  bp05 --&gt;|realization| bs03
+  bp06 --&gt;|realization| bs04
+  bp07 --&gt;|realization| bs09
+  bp08 --&gt;|realization| bs05
+  bp09 --&gt;|realization| bs06
+  bp10 --&gt;|realization| bs01
+  bp10 --&gt;|realization| bs21
+  bp11 --&gt;|realization| bs21
+  bp12 --&gt;|realization| bs07
+  bp13 --&gt;|realization| bs08
+  bp14 --&gt;|realization| bs16
+  bp15 --&gt;|realization| bs10
+  bp15 --&gt;|realization| bs18
+  bp16 --&gt;|realization| bs10
+  bp16 --&gt;|realization| bs12
+  bp16 --&gt;|realization| bs13
+  bp16 --&gt;|realization| bs14
+  bp16 --&gt;|realization| bs15
+  bp17 --&gt;|realization| bs09
+  bp18 --&gt;|realization| bs17
+  bp19 --&gt;|realization| bs22
+  bs01 --&gt;|realization| c01
+  bs02 --&gt;|realization| c02
+  bs03 --&gt;|realization| c03
+  bs04 --&gt;|realization| c04
+  bs05 --&gt;|realization| c05
+  bs06 --&gt;|realization| c06
+  bs07 --&gt;|realization| c07
+  bs08 --&gt;|realization| c08
+  bs09 --&gt;|realization| c09
+  bs10 --&gt;|realization| c10
+  bs12 --&gt;|realization| c12
+  bs13 --&gt;|realization| c13
+  bs14 --&gt;|realization| c14
+  bs15 --&gt;|realization| c15
+  bs16 --&gt;|realization| c16
+  bs17 --&gt;|realization| c17
+  bs18 --&gt;|realization| c18
+  bs19 --&gt;|realization| c19
+  bs20 --&gt;|realization| c20
+  bs21 --&gt;|realization| c21
+  bs22 --&gt;|realization| c22</code></pre>
+<h3 id="e-value-streamsstages--business-processes-vs-composes-st-st-flows-bp-realizes-st-business-architecturemd-5-8-st-14-sales-and-its-processes-are-deferred-no-active-process-maps-to-st-14"><strong>(e) Value streams/stages → business processes</strong>: VS composes ST; ST flows; BP realizes ST (<code>BUSINESS-ARCHITECTURE.md</code> §5, §8). ST-14 Sales and its processes are DEFERRED; no active process maps to ST-14.</h3>
+<pre class="mermaid"><code>flowchart LR
+  subgraph Valuestreamsandstages[&quot;Value streams and stages&quot;]
+  vs01[&quot;VS-01 Concept-to-realized-benefit&quot;]
+  vs02[&quot;VS-02 Telemetry-to-configuration improvement (CMMI-5 loop)&quot;]
+  vs03[&quot;VS-03 Brief-to-published campaign/site&quot;]
+  st01[&quot;ST-01 Strategy&quot;]
+  st02[&quot;ST-02 Tactical architecture&quot;]
+  st03[&quot;ST-03 Project execution&quot;]
+  st04[&quot;ST-04 Work-package completion&quot;]
+  st05[&quot;ST-05 Detect/escalate&quot;]
+  st06[&quot;ST-06 Diagnose&quot;]
+  st07[&quot;ST-07 Change&quot;]
+  st08[&quot;ST-08 Measure &amp; adopt&quot;]
+  st09[&quot;ST-09 Strategy + brand set&quot;]
+  st10[&quot;ST-10 Prospecting/reconnaissance&quot;]
+  st11[&quot;ST-11 Content plan &amp; production&quot;]
+  st12[&quot;ST-12 Placement &amp; demand&quot;]
+  st13[&quot;ST-13 Lead qualification &amp; handover&quot;]
+  st14[&quot;ST-14 Sales (deferred)&quot;]
+  end
+  subgraph Businessprocesses[&quot;Business processes&quot;]
+  bp01[&quot;BP-01 Strategy, portfolio and tranche definition&quot;]
+  bp02[&quot;BP-02 Architecture development (ADM) cycle&quot;]
+  bp03[&quot;BP-03 Architecture governance, compliance and waiver&quot;]
+  bp04[&quot;BP-04 Capability-based planning and portfolio review&quot;]
+  bp05[&quot;BP-05 Project chartering, baseline and closure&quot;]
+  bp06[&quot;BP-06 Delivery-item completion&quot;]
+  bp07[&quot;BP-07 Software delivery, release and rollback&quot;]
+  bp08[&quot;BP-08 Decision forum sitting&quot;]
+  bp09[&quot;BP-09 Position, authority and RACI assignment&quot;]
+  bp10[&quot;BP-10 Tranche review and continuation decision&quot;]
+  bp11[&quot;BP-11 Benefits baseline, transition and realisation&quot;]
+  bp12[&quot;BP-12 Measurement, coach and kata improvement loop&quot;]
+  bp13[&quot;BP-13 Tool governance and broker invocation&quot;]
+  bp14[&quot;BP-14 Knowledge query, lesson and memory promotion&quot;]
+  bp15[&quot;BP-15 Strategy and brand set authoring and approval&quot;]
+  bp16[&quot;BP-16 Campaign, content, publication and lead qualification&quot;]
+  bp17[&quot;BP-17 Incident, runbook and postmortem response&quot;]
+  bp18[&quot;BP-18 Agent task execution through MCP&quot;]
+  bp19[&quot;BP-19 Data architecture and ownership governance&quot;]
+  end
+  vs01 --&gt;|composition| st01
+  vs01 --&gt;|composition| st02
+  vs01 --&gt;|composition| st03
+  vs01 --&gt;|composition| st04
+  vs02 --&gt;|composition| st05
+  vs02 --&gt;|composition| st06
+  vs02 --&gt;|composition| st07
+  vs02 --&gt;|composition| st08
+  vs03 --&gt;|composition| st09
+  vs03 --&gt;|composition| st10
+  vs03 --&gt;|composition| st11
+  vs03 --&gt;|composition| st12
+  vs03 --&gt;|composition| st13
+  vs03 --&gt;|composition| st14
+  st01 --&gt;|flow| st02
+  st02 --&gt;|flow| st03
+  st03 --&gt;|flow| st04
+  st05 --&gt;|flow| st06
+  st06 --&gt;|flow| st07
+  st07 --&gt;|flow| st08
+  st09 --&gt;|flow| st10
+  st10 --&gt;|flow| st11
+  st11 --&gt;|flow| st12
+  st12 --&gt;|flow| st13
+  st13 --&gt;|flow| st14
+  bp01 --&gt;|realization| st01
+  bp02 --&gt;|realization| st02
+  bp03 --&gt;|realization| st02
+  bp04 --&gt;|realization| st01
+  bp04 --&gt;|realization| st02
+  bp05 --&gt;|realization| st03
+  bp06 --&gt;|realization| st04
+  bp07 --&gt;|realization| st04
+  bp07 --&gt;|realization| st07
+  bp08 --&gt;|realization| st03
+  bp09 --&gt;|realization| st03
+  bp10 --&gt;|realization| st01
+  bp11 --&gt;|realization| st01
+  bp11 --&gt;|realization| st04
+  bp12 --&gt;|realization| st05
+  bp12 --&gt;|realization| st06
+  bp12 --&gt;|realization| st07
+  bp12 --&gt;|realization| st08
+  bp13 --&gt;|realization| st04
+  bp14 --&gt;|realization| st04
+  bp14 --&gt;|realization| st06
+  bp15 --&gt;|realization| st09
+  bp16 --&gt;|realization| st09
+  bp16 --&gt;|realization| st10
+  bp16 --&gt;|realization| st11
+  bp16 --&gt;|realization| st12
+  bp16 --&gt;|realization| st13
+  bp17 --&gt;|realization| st07
+  bp18 --&gt;|realization| st04
+  bp19 --&gt;|realization| st02
+  bp19 --&gt;|realization| st08</code></pre>
+<h3 id="f-business-processes--business-objects-access-business-architecturemd-8-9-arrows-are-process--access--object-business-objects-are-held-in-the-existing-record-tables-no-second-store"><strong>(f) Business processes → business objects (access)</strong> (<code>BUSINESS-ARCHITECTURE.md</code> §8, §9). Arrows are <code>process -[access]-&gt; object</code>. Business objects are held in the existing record tables (no second store).</h3>
+<pre class="mermaid"><code>flowchart LR
+  subgraph Businessprocesses[&quot;Business processes&quot;]
+  bp01[&quot;BP-01 Strategy, portfolio and tranche definition&quot;]
+  bp02[&quot;BP-02 Architecture development (ADM) cycle&quot;]
+  bp03[&quot;BP-03 Architecture governance, compliance and waiver&quot;]
+  bp04[&quot;BP-04 Capability-based planning and portfolio review&quot;]
+  bp05[&quot;BP-05 Project chartering, baseline and closure&quot;]
+  bp06[&quot;BP-06 Delivery-item completion&quot;]
+  bp07[&quot;BP-07 Software delivery, release and rollback&quot;]
+  bp08[&quot;BP-08 Decision forum sitting&quot;]
+  bp09[&quot;BP-09 Position, authority and RACI assignment&quot;]
+  bp10[&quot;BP-10 Tranche review and continuation decision&quot;]
+  bp11[&quot;BP-11 Benefits baseline, transition and realisation&quot;]
+  bp12[&quot;BP-12 Measurement, coach and kata improvement loop&quot;]
+  bp13[&quot;BP-13 Tool governance and broker invocation&quot;]
+  bp14[&quot;BP-14 Knowledge query, lesson and memory promotion&quot;]
+  bp15[&quot;BP-15 Strategy and brand set authoring and approval&quot;]
+  bp16[&quot;BP-16 Campaign, content, publication and lead qualification&quot;]
+  bp17[&quot;BP-17 Incident, runbook and postmortem response&quot;]
+  bp18[&quot;BP-18 Agent task execution through MCP&quot;]
+  bp19[&quot;BP-19 Data architecture and ownership governance&quot;]
+  end
+  subgraph Businessobjects[&quot;Business objects&quot;]
+  bo01[&quot;BO-01 Portfolio, programme and tranche&quot;]
+  bo02[&quot;BO-02 WBS, baseline, register and dependency&quot;]
+  bo03[&quot;BO-03 Benefit profile, link and transition&quot;]
+  bo04[&quot;BO-04 Work-package specification and card&quot;]
+  bo05[&quot;BO-05 Run, step and approval&quot;]
+  bo06[&quot;BO-06 Evidence and proof&quot;]
+  bo07[&quot;BO-07 Architecture artifact&quot;]
+  bo08[&quot;BO-08 Architecture contract, compliance review and waiver&quot;]
+  bo09[&quot;BO-09 Model, element, relationship and view&quot;]
+  bo10[&quot;BO-10 Governance body, meeting and decision&quot;]
+  bo11[&quot;BO-11 Position, authority, delegation and RACI&quot;]
+  bo12[&quot;BO-12 Capability, domain and value-stream catalogue&quot;]
+  bo13[&quot;BO-13 Strategy set, claim and brand identity&quot;]
+  bo14[&quot;BO-14 Campaign, lead and sales transition&quot;]
+  bo15[&quot;BO-15 Tool, toolkit, binding and tool call&quot;]
+  bo16[&quot;BO-16 Procedure, knowledge pack and lesson&quot;]
+  bo17[&quot;BO-17 Document and content asset&quot;]
+  bo18[&quot;BO-18 Data entity catalogue and ownership record&quot;]
+  bo19[&quot;BO-19 Governed programme definition document&quot;]
+  bo20[&quot;BO-20 Incident and runbook record&quot;]
+  bo21[&quot;BO-21 Metric, eval and benchmark record&quot;]
+  end
+  bp01 --&gt;|access| bo01
+  bp01 --&gt;|access| bo03
+  bp01 --&gt;|access| bo19
+  bp01 --&gt;|access| bo12
+  bp02 --&gt;|access| bo07
+  bp02 --&gt;|access| bo08
+  bp02 --&gt;|access| bo09
+  bp02 --&gt;|access| bo12
+  bp02 --&gt;|access| bo18
+  bp03 --&gt;|access| bo07
+  bp03 --&gt;|access| bo08
+  bp03 --&gt;|access| bo10
+  bp04 --&gt;|access| bo12
+  bp04 --&gt;|access| bo01
+  bp04 --&gt;|access| bo03
+  bp05 --&gt;|access| bo02
+  bp05 --&gt;|access| bo01
+  bp06 --&gt;|access| bo04
+  bp06 --&gt;|access| bo05
+  bp06 --&gt;|access| bo06
+  bp07 --&gt;|access| bo04
+  bp07 --&gt;|access| bo05
+  bp07 --&gt;|access| bo06
+  bp08 --&gt;|access| bo10
+  bp08 --&gt;|access| bo11
+  bp09 --&gt;|access| bo11
+  bp10 --&gt;|access| bo01
+  bp10 --&gt;|access| bo03
+  bp10 --&gt;|access| bo02
+  bp11 --&gt;|access| bo03
+  bp11 --&gt;|access| bo19
+  bp11 --&gt;|access| bo21
+  bp12 --&gt;|access| bo21
+  bp12 --&gt;|access| bo06
+  bp13 --&gt;|access| bo15
+  bp13 --&gt;|access| bo06
+  bp14 --&gt;|access| bo16
+  bp14 --&gt;|access| bo17
+  bp15 --&gt;|access| bo13
+  bp16 --&gt;|access| bo13
+  bp16 --&gt;|access| bo14
+  bp16 --&gt;|access| bo17
+  bp17 --&gt;|access| bo20
+  bp17 --&gt;|access| bo06
+  bp18 --&gt;|access| bo05
+  bp18 --&gt;|access| bo06
+  bp19 --&gt;|access| bo18</code></pre>
+<h3 id="g-role--business-process-assignment-accountability-at-the-process-surface-business-architecturemd-3-8-arrows-are-role--assignment--process-unknown-raci-ci-cells-remain-gap-in-the-document"><strong>(g) Role → business process assignment (accountability at the process surface)</strong> (<code>BUSINESS-ARCHITECTURE.md</code> §3, §8). Arrows are <code>role -[assignment]-&gt; process</code>. Unknown RACI C/I cells remain GAP in the document.</h3>
+<pre class="mermaid"><code>flowchart LR
+  subgraph Businessroles[&quot;Business roles&quot;]
+  br01[&quot;BR-01 SRO (sponsoring group)&quot;]
+  br02[&quot;BR-02 Business change manager (BCM)&quot;]
+  br03[&quot;BR-03 Programme manager&quot;]
+  br04[&quot;BR-04 Programme architect&quot;]
+  br05[&quot;BR-05 PMO lead&quot;]
+  br06[&quot;BR-06 Quality manager&quot;]
+  br07[&quot;BR-07 Project manager&quot;]
+  br08[&quot;BR-08 Kanban coach&quot;]
+  br09[&quot;BR-09 Kata owner&quot;]
+  br10[&quot;BR-10 Operations / on-call engineer&quot;]
+  br11[&quot;BR-11 Implementer / bound job&quot;]
+  br12[&quot;BR-12 Accountable seat (RACI A)&quot;]
+  br13[&quot;BR-13 Position holder / tenant seat holder&quot;]
+  br14[&quot;BR-14 Independent approver (dual control)&quot;]
+  br15[&quot;BR-15 Meeting chair&quot;]
+  br16[&quot;BR-16 Architecture Board chair&quot;]
+  br17[&quot;BR-17 Architecture Board member&quot;]
+  br18[&quot;BR-18 Benefit owner&quot;]
+  br19[&quot;BR-19 Data owner / steward&quot;]
+  br20[&quot;BR-20 Toolkit owner (per service)&quot;]
+  br21[&quot;BR-21 Knowledge owner&quot;]
+  br22[&quot;BR-22 Channel owner / A1 agent-integration seat&quot;]
+  br23[&quot;BR-23 Release manager / release gate&quot;]
+  br24[&quot;BR-24 Development job&quot;]
+  br25[&quot;BR-25 Strategy architect (PROPOSED, C-U7 skill)&quot;]
+  br26[&quot;BR-26 M4 marketing accountable seat&quot;]
+  br27[&quot;BR-27 Content production seats (M5A/M5T/M5V/ASSET)&quot;]
+  br28[&quot;BR-28 Content analysis seat (M5B)&quot;]
+  br29[&quot;BR-29 Website review seat (M5C)&quot;]
+  br30[&quot;BR-30 Web presence seat (W1)&quot;]
+  br31[&quot;BR-31 Sponsoring Group seat&quot;]
+  br32[&quot;BR-32 Programme Board seat&quot;]
+  br33[&quot;BR-33 PM job (meta-job)&quot;]
+  br34[&quot;BR-34 Asset owner (waiver accepting owner)&quot;]
+  br35[&quot;BR-35 Incident commander&quot;]
+  br36[&quot;BR-36 Solution architect&quot;]
+  br37[&quot;BR-37 Business analyst&quot;]
+  br38[&quot;BR-38 Owner (decision record signatory)&quot;]
+  end
+  subgraph Businessprocesses[&quot;Business processes&quot;]
+  bp01[&quot;BP-01 Strategy, portfolio and tranche definition&quot;]
+  bp02[&quot;BP-02 Architecture development (ADM) cycle&quot;]
+  bp03[&quot;BP-03 Architecture governance, compliance and waiver&quot;]
+  bp04[&quot;BP-04 Capability-based planning and portfolio review&quot;]
+  bp05[&quot;BP-05 Project chartering, baseline and closure&quot;]
+  bp06[&quot;BP-06 Delivery-item completion&quot;]
+  bp07[&quot;BP-07 Software delivery, release and rollback&quot;]
+  bp08[&quot;BP-08 Decision forum sitting&quot;]
+  bp09[&quot;BP-09 Position, authority and RACI assignment&quot;]
+  bp10[&quot;BP-10 Tranche review and continuation decision&quot;]
+  bp11[&quot;BP-11 Benefits baseline, transition and realisation&quot;]
+  bp12[&quot;BP-12 Measurement, coach and kata improvement loop&quot;]
+  bp13[&quot;BP-13 Tool governance and broker invocation&quot;]
+  bp14[&quot;BP-14 Knowledge query, lesson and memory promotion&quot;]
+  bp15[&quot;BP-15 Strategy and brand set authoring and approval&quot;]
+  bp16[&quot;BP-16 Campaign, content, publication and lead qualification&quot;]
+  bp17[&quot;BP-17 Incident, runbook and postmortem response&quot;]
+  bp18[&quot;BP-18 Agent task execution through MCP&quot;]
+  bp19[&quot;BP-19 Data architecture and ownership governance&quot;]
+  end
+  br01 --&gt;|assignment| bp01
+  br01 --&gt;|assignment| bp10
+  br02 --&gt;|assignment| bp11
+  br02 --&gt;|assignment| bp10
+  br02 --&gt;|assignment| bp01
+  br03 --&gt;|assignment| bp01
+  br03 --&gt;|assignment| bp04
+  br03 --&gt;|assignment| bp10
+  br04 --&gt;|assignment| bp02
+  br04 --&gt;|assignment| bp03
+  br04 --&gt;|assignment| bp04
+  br04 --&gt;|assignment| bp15
+  br04 --&gt;|assignment| bp19
+  br05 --&gt;|assignment| bp02
+  br06 --&gt;|assignment| bp12
+  br07 --&gt;|assignment| bp05
+  br08 --&gt;|assignment| bp12
+  br09 --&gt;|assignment| bp12
+  br10 --&gt;|assignment| bp17
+  br10 --&gt;|assignment| bp07
+  br11 --&gt;|assignment| bp06
+  br12 --&gt;|assignment| bp09
+  br12 --&gt;|assignment| bp08
+  br13 --&gt;|assignment| bp09
+  br14 --&gt;|assignment| bp03
+  br14 --&gt;|assignment| bp06
+  br15 --&gt;|assignment| bp08
+  br16 --&gt;|assignment| bp03
+  br16 --&gt;|assignment| bp08
+  br17 --&gt;|assignment| bp03
+  br17 --&gt;|assignment| bp08
+  br18 --&gt;|assignment| bp11
+  br19 --&gt;|assignment| bp19
+  br20 --&gt;|assignment| bp13
+  br21 --&gt;|assignment| bp14
+  br22 --&gt;|assignment| bp18
+  br23 --&gt;|assignment| bp07
+  br24 --&gt;|assignment| bp07
+  br25 --&gt;|assignment| bp02
+  br25 --&gt;|assignment| bp15
+  br26 --&gt;|assignment| bp15
+  br26 --&gt;|assignment| bp16
+  br27 --&gt;|assignment| bp16
+  br28 --&gt;|assignment| bp16
+  br29 --&gt;|assignment| bp16
+  br30 --&gt;|assignment| bp16
+  br31 --&gt;|assignment| bp01
+  br31 --&gt;|assignment| bp10
+  br32 --&gt;|assignment| bp01
+  br32 --&gt;|assignment| bp10
+  br33 --&gt;|assignment| bp05
+  br34 --&gt;|assignment| bp03
+  br35 --&gt;|assignment| bp17
+  br36 --&gt;|assignment| bp02
+  br37 --&gt;|assignment| bp01
+  br37 --&gt;|assignment| bp02
+  br38 --&gt;|assignment| bp01
+  br38 --&gt;|assignment| bp10</code></pre>
+<h3 id="h-business-services--consumer-actors-serving-business-architecturemd-6-arrows-are-service--serving--actor-provider---consumer-bs-17-serves-the-external-agent-platform-r-e01-an-external-system-not-modelled-as-a-business-actor-so-no-serving-edge-is-drawn-for-it"><strong>(h) Business services → consumer actors (serving)</strong> (<code>BUSINESS-ARCHITECTURE.md</code> §6). Arrows are <code>service -[serving]-&gt; actor</code> (provider -&gt; consumer). BS-17 serves the external agent platform (R-E01), an external system not modelled as a business actor, so no serving edge is drawn for it.</h3>
+<pre class="mermaid"><code>flowchart LR
+  subgraph Businessservices[&quot;Business services&quot;]
+  bs01[&quot;BS-01 Portfolio and programme management&quot;]
+  bs02[&quot;BS-02 Enterprise architecture design (ADM)&quot;]
+  bs03[&quot;BS-03 Project delivery&quot;]
+  bs04[&quot;BS-04 Work-package completion&quot;]
+  bs05[&quot;BS-05 Decision forums&quot;]
+  bs06[&quot;BS-06 Accountability assignment (RACI)&quot;]
+  bs07[&quot;BS-07 Measurement and improvement&quot;]
+  bs08[&quot;BS-08 Tool governance&quot;]
+  bs09[&quot;BS-09 Software delivery and operations&quot;]
+  bs10[&quot;BS-10 Marketing&quot;]
+  bs12[&quot;BS-12 Content production&quot;]
+  bs13[&quot;BS-13 Content analysis&quot;]
+  bs14[&quot;BS-14 Website review and redesign&quot;]
+  bs15[&quot;BS-15 Web presence&quot;]
+  bs16[&quot;BS-16 Knowledge and memory&quot;]
+  bs17[&quot;BS-17 Agent integration&quot;]
+  bs18[&quot;BS-18 Strategy and motivation modelling&quot;]
+  bs19[&quot;BS-19 Architecture governance and compliance&quot;]
+  bs20[&quot;BS-20 Capability-based planning&quot;]
+  bs21[&quot;BS-21 Benefits realisation management&quot;]
+  bs22[&quot;BS-22 Data architecture and ownership&quot;]
+  end
+  subgraph Consumers[&quot;Consumers&quot;]
+  ba01[&quot;BA-01 Tenant nonagentic&quot;]
+  ba02[&quot;BA-02 Tenant AHTAPol&quot;]
+  ba03[&quot;BA-03 Tenant w2v&quot;]
+  ba04[&quot;BA-04 Programme owner (the owner)&quot;]
+  ba05[&quot;BA-05 Sponsoring group&quot;]
+  ba06[&quot;BA-06 Programme Board&quot;]
+  ba07[&quot;BA-07 Architecture Board&quot;]
+  ba08[&quot;BA-08 Programme office / PMO and governance seats&quot;]
+  ba09[&quot;BA-09 Delivery teams and agent sessions&quot;]
+  ba10[&quot;BA-10 Operations / on-call&quot;]
+  ba11[&quot;BA-11 Marketing/sales staff and product-application audiences&quot;]
+  end
+  bs01 --&gt;|serving| ba04
+  bs01 --&gt;|serving| ba05
+  bs01 --&gt;|serving| ba08
+  bs02 --&gt;|serving| ba07
+  bs02 --&gt;|serving| ba08
+  bs03 --&gt;|serving| ba08
+  bs03 --&gt;|serving| ba09
+  bs04 --&gt;|serving| ba09
+  bs05 --&gt;|serving| ba06
+  bs05 --&gt;|serving| ba07
+  bs05 --&gt;|serving| ba08
+  bs06 --&gt;|serving| ba08
+  bs07 --&gt;|serving| ba08
+  bs07 --&gt;|serving| ba09
+  bs08 --&gt;|serving| ba08
+  bs08 --&gt;|serving| ba09
+  bs09 --&gt;|serving| ba09
+  bs09 --&gt;|serving| ba10
+  bs10 --&gt;|serving| ba11
+  bs12 --&gt;|serving| ba11
+  bs13 --&gt;|serving| ba11
+  bs14 --&gt;|serving| ba11
+  bs15 --&gt;|serving| ba11
+  bs16 --&gt;|serving| ba08
+  bs16 --&gt;|serving| ba09
+  bs18 --&gt;|serving| ba07
+  bs18 --&gt;|serving| ba08
+  bs19 --&gt;|serving| ba07
+  bs19 --&gt;|serving| ba08
+  bs20 --&gt;|serving| ba04
+  bs20 --&gt;|serving| ba05
+  bs20 --&gt;|serving| ba08
+  bs21 --&gt;|serving| ba04
+  bs21 --&gt;|serving| ba05
+  bs21 --&gt;|serving| ba08
+  bs22 --&gt;|serving| ba07
+  bs22 --&gt;|serving| ba08</code></pre>
+<hr />
+<p><strong>Related files.</strong> Profile-legal model and bindings: <code>docs/architecture/conveyor-strategy/</code> (manifest, <code>models/business_hld.archimate.json</code>, <code>artefacts/business_capability_map.json</code>; four unbound draft views listed in the project README). Check: <code>python3 scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY</code>. Motivation/Strategy model and existing 6 viewpoints: <code>05-model/conveyor-target.archimate.json</code>, <code>05-model/VIEWPOINTS.md</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

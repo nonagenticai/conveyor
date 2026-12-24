@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Acceptance criteria — T19 Decision forums (meetings) (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T19-acceptance-criteria.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="acceptance-criteria--t19-decision-forums-meetings-retrospective-2026-11-28">Acceptance criteria — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="scenarios">Scenarios</h2>
+<p>AC1 Given the T19 record, when <code>T19-baseline</code> runs, then the scope baseline is approved; the close gate reads the approved row. AC2 Given the T19 record, when <code>T19-charter</code> runs, then the charter asset exists and the charter gate is approved. AC3 Given the T19 record, when <code>T19-closure-outputs</code> runs, then the declared closure outputs are declared and published. AC4 Given the T19 record, when <code>T19-contract</code> runs, then a live board-approved delivery contract exists. AC5 Given the T19 record, when <code>T19-review</code> runs, then the Phase-G review cites a published standing delegation. AC6 Given the T19 record, when <code>T19-closure-gate</code> runs, then the closure gate was decided by an approver other than its requester. AC7 Given the T19 record, when <code>T19-waivers</code> runs, then no active waiver is expired or owned by its reviewer. AC8 Given the T19 record, when <code>T19-pi-cadence</code> runs, then the project's PI has a cadence row and a backlog-refinement row. AC9 Given the T19 record, when <code>T19-pi-plan</code> runs, then the tranche-4 PI plan is published. AC10 Given the T19 record, when <code>T19-pi-objectives</code> runs, then the tranche-4 PI objectives are published. AC11 Given the T19 record, when <code>T19-wsjf</code> runs, then every WBS node carries the four WSJF inputs. AC12 Given the T19 record, when <code>T19-demo-credits</code> runs, then every accepted deliverable has a demo credit. AC13 Given the T19 record, when <code>T19-lessons</code> runs, then the tranche retro produced at least one lesson. AC14 Given the T19 record, when <code>T19-product</code> runs, then no open P0 product finding remains for the project. AC15 Given the T19 record, when <code>T19-artefact-standard</code> runs, then every mandatory standard artefact this project owns is evidenced. AC16 Given the T19 record, when <code>T19-rework</code> runs, then no unresolved P0/P1 rework package remains for the project.</p>
+<h2 id="verify-commands">Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project T19 --snapshot &lt;snap&gt;/data</code></li>
+<li><code>python3 scripts/rework-content-check.py --project T19 --content docs/evidence/rework/tranche-4/rework-content-T19.json --snapshot &lt;snap&gt;/data</code></li>
+<li><code>python3 scripts/promote-record.py --check</code></li>
+</ul>
+<h2 id="results">Results</h2>
+<p>At the 2026-11-28 live audit, T19 Decision forums (meetings) carries <strong>15 open packages</strong> of the v4 standard: std-delivery-acceptance-criteria-t19, std-delivery-definition-of-done-t19, std-delivery-definition-of-ready-t19, std-delivery-user-stories-t19, std-pmp-change-control-t19, std-pmp-project-baseline-t19, std-pmp-project-registers-t19, std-pmp-project-wbs-t19, std-togaf-architecture-artifact-instance-01a20cdd-e71f-7d06-8ca5-701ff6b7d69e, std-togaf-architecture-artifact-instance-01a20cde-0f97-7f74-afd8-7cd74e0990e3, std-togaf-architecture-artifact-instance-01a20cde-371c-7d85-ae2d-780453958bef, std-togaf-architecture-artifact-instance-01a20cde-5f86-7720-9a16-36a964ef255d, std-togaf-architecture-artifact-instance-01a20cde-86d7-7257-a45e-b4731ab423a4, std-togaf-architecture-artifact-instance-01a20cde-adbf-7626-9b2b-58faf7164755, std-togaf-architecture-artifact-instance-01a20cde-d6bd-7cfe-88ad-42a1e6db30a7. Each criterion above is the gate check the receipt runs; the results are read from <code>docs/evidence/rework/T19.json</code> at the rehearsal snapshot, never asserted here before that run.</p>
+<h2 id="status">Status</h2>
+<p>Rework pending. The live row is <code>closed</code> at version 2 with viability <code>None</code>; the toml expects <code>closed</code>. The rework reopens the row, records the lifecycle set, and re-closes through the instrument under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T19-acceptance-criteria.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

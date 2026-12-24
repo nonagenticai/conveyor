@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 U6 tranche-review copy — live act journal (conveyor#3193) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/tranche-review/live/journal.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-u6-tranche-review-copy--live-act-journal-conveyor3193">T20 U6 tranche-review copy — live act journal (conveyor#3193)</h1>
+<p>Transport: <code>scripts/programme-record.py</code> (ssh + <code>conveyor admin action invoke --tenant nonagentic</code>) to the deployed pod <code>CONVEYOR_GIT_SHA ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42</code>; the gate decision went through the human-actor route (<code>scripts/decide-gates.py</code>, the designated approver <code>conveyor-approver</code>) and no credential is recorded. No <code>tranches.review</code> call was made.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Target / id</th>
+<th>Result</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>documents.compose</code></td>
+<td>P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, <code>tranche-review</code>, unit <code>tranche-10</code></td>
+<td>draft document <code>01a29783-8ccc-722c-acdf-0780c3a02efe</code> (version 1, publishable false)</td>
+<td><code>01-document-compose.txt</code>, <code>01-document-compose.json</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>documents.publish</code></td>
+<td><code>document/01a29783-8ccc-722c-acdf-0780c3a02efe</code>, If-Match 1</td>
+<td>refused 409 <code>approval_required</code> — no approving decision yet</td>
+<td><code>02-document-publish-before-approval.txt</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>approvals.request</code></td>
+<td>gate <code>documents.publish</code>, target <code>document/01a29783-8ccc-722c-acdf-0780c3a02efe</code></td>
+<td>approval <code>01a29783-daca-7f58-8443-c2f6a30c669a</code> requested by the service actor</td>
+<td><code>03-approval-request.txt</code>, <code>03-approval-request.json</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>approvals.decide</code> (HTTP, human-actor route)</td>
+<td>approval <code>01a29783-daca-7f58-8443-c2f6a30c669a</code></td>
+<td>approved by <code>conveyor-approver</code></td>
+<td><code>04-approval-decision.json</code>, <code>04-approval-decision.txt</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>documents.publish</code></td>
+<td><code>document/01a29783-8ccc-722c-acdf-0780c3a02efe</code>, If-Match 1</td>
+<td>published <code>2026-12-21T07:33:40.948556Z</code>, status active, publishable true, meta.gate <code>01a29783-daca-7f58-8443-c2f6a30c669a</code></td>
+<td><code>05-document-publish.txt</code>, <code>05-document-publish.json</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>documents.get</code></td>
+<td><code>01a29783-8ccc-722c-acdf-0780c3a02efe</code></td>
+<td>read-back: active + published, category <code>tranche-review</code>, T20 membership, B-LOOP/B-LOOP-SOLE table</td>
+<td><code>document-get.json</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>tranches.list</code> / <code>tranches.review_list</code></td>
+<td>programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code></td>
+<td>tranche 10 unchanged (<code>closed</code>, v5) and the 17 reviews unchanged (the 2026-11-30 row included)</td>
+<td><code>tranches-list.json</code>, <code>tranches-review-list.json</code>, before/after files</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/tranche-review/live/journal.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

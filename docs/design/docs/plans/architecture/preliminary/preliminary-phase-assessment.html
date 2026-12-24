@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Preliminary Phase assessment — the conveyor and Claude Code (agents/skills) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/preliminary/preliminary-phase-assessment.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="preliminary-phase-assessment--the-conveyor-and-claude-code-agentsskills">Preliminary Phase assessment — the conveyor and Claude Code (agents/skills)</h1>
+<p><strong>Executed 2026-12-19</strong> (TOGAF ADM Preliminary Phase, owner direction). Measured against <code>origin/main</code> <code>12ce8da82f</code> and the #3100 package on <code>origin/issue/3100-archimate-architecture-docs</code> (PR #3123, not yet on main). Every fact below is read from the named file or receipt; an item without evidence is recorded as a gap, never a score.</p>
+<h2 id="1-scope-and-method">1. Scope and method</h2>
+<p>Two subjects, three surfaces:</p>
+<table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Surface</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>the conveyor</strong></td>
+<td>repo / product / runtime</td>
+<td>the architecture capability instruments (T9: tables, actions, tests, seed) and the conveyor runtime agent layer (<code>capability_agent</code>, <code>job_catalogue</code>, <code>job_binding</code>, <code>job_authority</code>, <code>seed/role-*.json</code>)</td>
+</tr>
+<tr>
+<td><strong>Claude Code (agents/skills)</strong></td>
+<td>harness</td>
+<td>repo <code>.claude/skills</code> (30) and <code>.claude/agents</code> (4); global <code>~/.claude/skills</code> (~126) and <code>~/.claude/agents</code> (51); hooks</td>
+</tr>
+</tbody>
+</table>
+<p>Six read-only assessments were run in parallel on disjoint scopes — capability as-built, Claude Code harness skills/agents, conveyor runtime agent layer, enterprise and decided baseline, work coming next, governance state — and integrated here. Sources: <code>docs/plans/T9-architecture-capability.md</code> §4.2–§4.4; <code>docs/plans/P0-programme-definition.md</code> §3.14; <code>docs/SPEC_V2.md</code> §8.1; the #3100 package (<code>ARCHITECTURE-VISION.md</code>, <code>BUSINESS-ARCHITECTURE.md</code>, <code>DECISION-REGISTER.md</code> §1a/§2a/§2b, <code>03-sources/06-framework-application.md</code>, <code>TRACEABILITY.md</code>, <code>UNITS.md</code>); <code>docs/evidence/t9-live/</code>; <code>docs/evidence/audit-2904/</code>; <code>docs/plans/inception/agent-layer/</code>.</p>
+<h2 id="2-the-six-preliminary-foundations--current-state">2. The six Preliminary foundations — current state</h2>
+<p>The six things <code>SPEC_V2.md</code> §8.1 and <code>docs/plans/P0-programme-definition.md</code> §3.14 establish before architecture work starts.</p>
+<table>
+<thead>
+<tr>
+<th>Foundation</th>
+<th>Conveyor repo (instruments)</th>
+<th>Claude Code harness</th>
+<th>Conveyor runtime agent layer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Principles catalogue</strong></td>
+<td>BUILT: <code>architecture_artifact(type='principles_catalog')</code>, entries, Board approval. PF-1 v5 <code>AP-01…AP-20</code> decided 2026-12-19 (R-01/R-02); P0 model still carries <code>p1…p10</code> (<code>docs/architecture/p0/models/preliminary_psa.archimate.json</code>) — 20-entry v5 model/views/receipts not authored</td>
+<td>no principles-authoring skill; <code>programme-architect</code> and <code>standards-author</code> cite principles</td>
+<td>no runtime role owns principles; no seeded grant names <code>principles_catalog</code></td>
+</tr>
+<tr>
+<td><strong>2. Tailored ADM profile</strong></td>
+<td>BUILT: <code>adm_profile</code> (<code>migrations/0054_architecture.sql:48-72</code>), <code>architecture.profile_get</code>/<code>profile_tailor</code>; live adopted profile <code>conveyor-software-delivery</code> v3, adopted 2026-11-19, board decision <code>01a1f2c8-…</code>, phase set preliminary–h, contract kinds a→SoAW, f→delivery_contract, g→statement_of_intent, h→request_for_architecture (<code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> profile_get)</td>
+<td>no profile skill</td>
+<td>no runtime role owns profile tailoring</td>
+</tr>
+<tr>
+<td><strong>3. Artefact standard + repository</strong></td>
+<td>BUILT: <code>artifact_type</code> (38 seeded rows <code>crates/store/src/architecture.rs</code> <code>seed_standard_tx</code>), <code>architecture_artifact*</code> tables, 11 <code>architecture.artifacts_*</code> actions + <code>types_create</code> + <code>repository_search</code> (44 <code>architecture.*</code> actions in all); tests <code>crates/api/tests/architecture_artifacts.rs</code>. <strong>Taxonomy + mandatory metadata standard ABSENT</strong> (Table B #6 → #3114)</td>
+<td><code>archimate-modeller</code>, <code>uml-modeller</code>, <code>bpmn-modeller</code>, <code>standards-author</code> author to the standard; no taxonomy/metadata owner skill</td>
+<td><code>architect</code> and <code>solution_architect</code> carry artefact/contract grants</td>
+</tr>
+<tr>
+<td><strong>4. Architecture Board</strong></td>
+<td>BUILT: <code>governance_body(kind='architecture_board')</code> (<code>migrations/0054_architecture.sql:75-101</code>), <code>architecture.board_open|get|list|decide|sit_open|sit_decide</code>. Live row <code>conveyor-architecture-board</code> active v2 with charter, commissioning authority, decision limits, members (<code>docs/evidence/audit-2904/t4-board-decide.out</code>)</td>
+<td>no Board-operation skill; <code>programme-architect</code> names the Board as approver</td>
+<td>Board is a <code>governance_body</code> row, <strong>not a runtime role or binding</strong>; the only board-named job is governance-only <code>board</code> (Programme Board, <code>seed/programme-definition.json</code>) with no link. <strong>Design Board ABSENT</strong> (schema kind only)</td>
+</tr>
+<tr>
+<td><strong>5. Governance, compliance, contracts, waivers</strong></td>
+<td>BUILT: <code>architecture_contract</code> (4 kinds, <code>migrations/0054_architecture.sql:103-142</code>), <code>architecture_compliance_review</code> (6 levels, <code>:247-279</code>), <code>architecture_waiver</code> (<code>:281-306</code>); actions <code>contracts_*</code>, <code>reviews_*</code>, <code>waivers_*</code>; live: 23 reviews, four contract kinds live. <strong>Gaps:</strong> no live waiver receipt; <code>waivers_close</code>/<code>waivers_renew</code> UNPROVEN in <code>docs/evidence/claims.json</code>; <strong>PDCA cycle absent</strong>; no procedure covers reviews/waivers/phase advance/Board; Design Board absent; six categories not yet mapped (Table B #4/#5 → #3118)</td>
+<td>global skills <code>compliance-exceptions-waivers</code>, <code>governance-management</code>, <code>governance-policies</code>, <code>risk-management</code>; no repo skill for the architecture waiver/compliance cycle</td>
+<td>no runtime role named owner of review/waiver; <code>quality_manager</code> reads compliance and escalates waivers</td>
+</tr>
+<tr>
+<td><strong>6. Maturity + Skills Framework + capability project plan</strong></td>
+<td>INSTRUMENTS BUILT: <code>architecture_maturity</code> (9 dims 0–5), <code>architecture_skill_assessment</code> (7 categories), <code>architecture.maturity_assess|maturity_plan|maturity_list</code>, <code>skills_assess|skills_list</code>. <strong>Recorded baseline exists</strong> in <code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (maturity stage "under development (baseline 2026-11-19)", scores 1–3; 6 roles × 7 categories) — but the reconstructed T9 maturity-assessment document says "No measured score is claimed by this rework" and the receipt carries a <strong>duplicate maturity group</strong> (ART.16). Model/milestones/paths authoring → #3113; <strong>capability project plan absent</strong></td>
+<td>no maturity or Skills Framework skill; <code>strategy-architect</code> absent (C-U7)</td>
+<td><code>architecture_maturity</code>/<code>architecture_skill_assessment</code> have no owner column, <code>role</code>/<code>job_key</code> are free text with no FK to <code>job_catalogue</code>; no runtime role owns the assessment</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decided and delivered by this session's claims:</strong> maturity model and Skills Framework (<code>architecture-maturity-model.md</code>, <code>architecture-skills-framework.md</code> — #3113); governance baseline (#3118); TOGAF taxonomy and metadata standard (#3114); RCDA practice (#3112). The four issues are claimed on <code>issue/3113-arch-maturity-skills</code>, <code>issue/3118-governance-integration</code>, <code>issue/3114-togaf-taxonomy-metadata</code>, <code>issue/3112-rcda-practice</code>; the other seven #3100 follow-ups (#3111, #3115–#3117, #3119–#3121) remain <code>status:ready</code>.</p>
+<h2 id="3-the-enterprise--as-is-and-decided-baseline">3. The enterprise — as-is and decided baseline</h2>
+<p><strong>Owner decisions 2026-12-19 (signed, decision and adoption date 2026-12-19):</strong> R-01…R-17 (principles PF-1 v5 <code>AP-01…AP-20</code>; capability catalogue <code>C-01…C-22</code> — 22 defined, 21 active, C-11 deferred; data architecture <code>0226</code>–<code>0228</code>; no seed import (R-14); trace meta column (R-17)); P-BA-01…P-BA-08 (Business layer; RACI seats; KPI set; Board charter/Design Board/compliance categories/waiver cycle/contract chain; RCDA; 3 <code>artifact_type</code> rows via DB/migration); Table B #1–#10 and Table C (all adopted as follow-ups). The decision record lives in the #3100 package (<code>DECISION-REGISTER.md</code> §1a/§2a/§2b/§3); Board approval of the artefacts remains under C-19 / <code>SPEC_V2 §8.1</code> and no Board approval row is claimed.</p>
+<p><strong>Capability catalogue (7 L1 domains, 21 active):</strong> strategy_architecture <code>C-18/C-02/C-19/C-20</code>; programme_benefits <code>C-01/C-21</code>; organisation_governance <code>C-05/C-06</code>; delivery_operations <code>C-03/C-04/C-09</code>; market_content <code>C-10…C-15</code> (C-11 deferred); measurement_data <code>C-07/C-16/C-22</code>; platform_tools <code>C-08/C-17</code>. Value streams <code>VS-01…VS-03</code> with stages <code>ST-01…ST-14</code>; courses of action <code>COA-01…COA-07</code> (model-only).</p>
+<p><strong>ADM phase coverage (package <code>ARCHITECTURE-VISION.md</code> §8):</strong> Preliminary Partial (principles covered; tailored profile content, terminology register, capability project plan absent); A Partial; B Decided 2026-12-19; C Data Covered (strongest); <strong>D Technology GAP/thin</strong>; E Partial (two COA schemes unreconciled); F Covered; G Partial (G-07: 100 of 151 live contracts carry no compliance review, measured 2026-12-16); H Partial (one table row only).</p>
+<p><strong>Open gaps carried (not resolved here):</strong> G-01…G-07 in the package (<code>ARCHITECTURE-VISION.md</code> §3), G-01…G-13 in the programme gap closure (<code>docs/plans/architecture/future-state.md:34,313-325</code>; also <code>plateau-plan.md:131</code>), and GAP-01…GAP-14 (<code>TRACEABILITY.md</code>); P0 model still <code>p1…p10</code> with stale row id (v5 20-entry model absent); the 14 canonical delivery units (P-U1, P-U2, P-U3, C-U0…C-U9, DU4) are unsplit into issue contracts; Phase D and E are thin; no live <code>models.*</code> publish; the programme-architecture page still cites PF-1 as SPEC §3 P1–P11 "adopted unchanged".</p>
+<h2 id="4-work-coming-next--the-sequenced-plan">4. Work coming next — the sequenced plan</h2>
+<p><strong>Wave 0 — land the decision package.</strong> Merge PR #3123 (<code>Closes #3100</code>) so <code>docs/conveyor-strategy-architecture-2026-12-19/</code> exists on main; clear the #3122 gate-evidence refight.</p>
+<p><strong>Wave 1 — Preliminary follow-ups (T9, all <code>status:ready</code>; this session claims the four Preliminary-owned):</strong> #3113 (maturity + Skills Framework), #3118 (governance/risk: Board charter, Design Board, compliance categories, waiver/PDCA, contract chain), #3114 (TOGAF artefact taxonomy</p>
+<ul>
+<li>mandatory metadata), #3112 (RCDA cycle + runway). Still unclaimed: #3111 (Business layer in C-U9/C-U6 — touches <code>crates/store/src/architecture.rs</code> as #3114 does, sequence or keep additive), #3115 (plateau profile — touches <code>crates/domain/src/profile/archimate.rs</code> as #3111), #3116 (Table C artefacts), #3117 (DB-is-truth refactor — overlaps C-U1/C-U0/DU4), #3119 (OUT catalogue + edges; must land before C-U9 publishes), #3120 (R-03 P# report refactor), #3121 (KPI set + heat-map + Goal/Objective/Service view).</li>
+</ul>
+<p><strong>Waves 2–5 — the 14 canonical units (from <code>UNITS.md</code>):</strong> W1 P-U1, C-U1, C-U2, C-U3; W2 C-U0 (after P-U1) → P-U2; C-U9 (after C-U1, C-U2, C-U3, P-U1); C-U4 (after C-U2, C-U1, C-U9); W3 C-U5 (after C-U4), C-U7 (after C-U5), C-U8 (after C-U3/C-U4/C-U5), P-U3 (after P-U2); W4 C-U6 (after C-U7) and DU4 (later release). Migrations: <code>0226</code>=C-U4, <code>0227</code>=C-U1, <code>0228</code>=DU4; re-check <code>migrations/README.md</code> at pickup (main ends <code>0225</code>). File conflicts: C-U1→C-U4 share <code>migrate.rs</code>; #3114/#3111 share <code>crates/store/src/architecture.rs</code>; #3115/#3111 share <code>crates/domain/src/profile/archimate.rs</code>.</p>
+<p><strong>Residual programme work (tracked, not units):</strong> P0 model <code>p1…p10</code> → <code>ap-01…ap-20</code> (P-U1/P-U2/P-U3); OUT catalogue and the GAP-01…11/14 disconnected families (#3119); Phase D/GAP thin and Phase E COA reconciliation; closure debt 327 items over 117 reviews (303 carried by 41 issues, owners #3042/#3064–#3069); claims ledger at <code>docs/evidence/claims.json</code> (3,565 rows: 3,120 PROVEN, 427 UNPROVEN, 17 HONEST-EMPTY, 1 MISSING; the 2026-12-16 <code>PROGRAMME-PROGRESS.md</code> snapshot was 3,342 rows: 2,990 PROVEN / 324 UNPROVEN / 17 HONEST-EMPTY / 8 MISSING / 3 FALSE).</p>
+<h2 id="5-what-this-session-lands">5. What this session lands</h2>
+<p>The preliminary-phase deliverables are written through the four claimed follow-up lanes (one issue = one branch = one PR, <code>Closes #&lt;n&gt;</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Branch</th>
+<th>Deliverable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3113</td>
+<td><code>issue/3113-arch-maturity-skills</code></td>
+<td><code>architecture-maturity-model.md</code> (9 dims, 0–5, baseline, Stage 1/Stage 2, AS-06 deconfliction), <code>architecture-skills-framework.md</code> (7 categories, baseline, stage mapping, role paths), this assessment</td>
+</tr>
+<tr>
+<td>#3114</td>
+<td><code>issue/3114-togaf-taxonomy-metadata</code></td>
+<td><code>artifact-taxonomy-and-metadata.md</code> — the TOGAF artifact chart as the required inventory, metadata standard</td>
+</tr>
+<tr>
+<td>#3118</td>
+<td><code>issue/3118-governance-integration</code></td>
+<td><code>governance-baseline.md</code> — Board charter, Design Board, six compliance categories, waiver/PDCA, contract chain, risk integration</td>
+</tr>
+<tr>
+<td>#3112</td>
+<td><code>issue/3112-rcda-practice</code></td>
+<td><code>rcda-practice.md</code> — RCDA decision cycle procedure map and architecture runway practice</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/preliminary/preliminary-phase-assessment.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

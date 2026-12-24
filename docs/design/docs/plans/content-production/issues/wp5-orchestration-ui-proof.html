@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>wp5-orchestration-ui-proof · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/content-production/issues/wp5-orchestration-ui-proof.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><blockquote>
+<p>Live issue: #2945 — the live GitHub issue body is authoritative; this file preserves the design baseline.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Land the versioned prompt and checklist pack with fresh-agent roles, the seeded <code>content_publication</code> card type and <code>content.publication</code> workflow, the workbench read actions and screen, and prove the deterministic vertical slice end to end, so the content core is operable through the conveyor workflow and workbench.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li>Plan: <code>docs/plans/content-production.md</code> § Requirements R12–R13, R20; § Target design § Roles, prompts and workflow; § Milestones M1–M3.</li>
+<li>Inception: <code>docs/plans/inception/CONTENT/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code> § Requirements, § Aggregates, tables and actions, § Decisions AD7, AD11, AD12.</li>
+<li>Queue: <code>docs/plans/content-production/issue-map.md</code> (design lane) — WP5 absorbs U3, U15, U16 and U17.</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15 (design #2914 / PR #2927; WP1 registers the CONTENT row)</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td><code>docs/plans/inception/CONTENT/00-project-brief.md</code> and <code>docs/plans/content-production.md</code></td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>A · PSA/HLD — adds the content_publication card type, content.publication workflow, workbench reads and prompt/checklist seed assets (AD11, AD12)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — closes the gap that no content card type, workflow, fresh-agent roles or workbench screen exists; enables CONTENT.13</td>
+</tr>
+</tbody>
+</table>
+<h2 id="claim">Claim</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branch</td>
+<td>—</td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Session</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Updated</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Adopted-from</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/content-production.md</code> § Target design § Roles, prompts and workflow, § Milestones</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td><code>docs/plans/inception/CONTENT/02-architecture-design.md</code> § Aggregates, tables and actions</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Register</td>
+<td><code>docs/architecture/content/manifest.json</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Issue map</td>
+<td><code>docs/plans/content-production/issue-map.md</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/workflow/src/engine.rs</code> (workflow engine, <code>foreach</code>, gates, loops)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>seed/catalogue.json</code>, <code>seed/role-agents.json</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>seed/processes/workflows/catalogue.yaml</code>, <code>seed/processes/types/blog_article.yaml</code> (type pattern)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>agent.run</code>, <code>prompt_recipes.*</code>, <code>capability_agents.*</code>, <code>inference.chat</code>, <code>workflows.*</code>, <code>workflow_runs.start</code>, <code>runs.*</code>, <code>feedback.create</code></td>
+<td>main@ea4b8d2f7b (<code>docs/design/data/actions.json</code>)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/web/src/screens/</code> (existing screen pattern), <code>apps/web/e2e/</code> (Playwright specs)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Seed</td>
+<td><code>seed/prompts/content-production/</code>, <code>seed/processes/types/content_publication.yaml</code></td>
+<td>to create (this WP)</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/content_roles.rs::prompt_pack_and_fresh_roles</code>, <code>content_workflow.rs::card_type_and_workflow_seeded</code>, <code>content_workbench.rs::page_list_and_get_actions</code>, <code>content_e2e.rs::deterministic_vertical_slice</code></td>
+<td>to create (this WP)</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2914 (closed, PR #2927), #2927 (merged), #1290, #2439, #2945</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code: <code>main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6</code>, measured 2026-12-16.</li>
+<li>Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blobs to the design merge sha when this issue is created after #2914 merges.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 prompt/checklist pack and fresh-agent roles</td>
+<td>ABSENT</td>
+<td>no content-production prompt pack under <code>seed/</code>; <code>seed/role-agents.json</code>, <code>prompt_recipes.*</code> and <code>agent.run</code> exist at baseline</td>
+</tr>
+<tr>
+<td>P2 <code>content_publication</code> card type and <code>content.publication</code> workflow</td>
+<td>ABSENT</td>
+<td>no <code>content_publication</code> in <code>seed/catalogue.json</code>; no type under <code>seed/processes/types/</code>; no matching key in <code>seed/processes/workflows/catalogue.yaml</code></td>
+</tr>
+<tr>
+<td>P3 workbench read actions and screen</td>
+<td>ABSENT</td>
+<td>no <code>content.page_list</code> or <code>content.page_get</code> in <code>docs/design/data/actions.json</code>; no content screen under <code>apps/web/src/screens/</code></td>
+</tr>
+<tr>
+<td>P4 end-to-end deterministic vertical slice</td>
+<td>ABSENT</td>
+<td>no <code>crates/actions/tests/content_e2e.rs</code>; the pipeline actions land in WP1–WP4</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a content operator, I want fresh-agent roles, a seeded content workflow and a workbench that expose spec, checks, QA and delivery state through actions, so that the content pipeline runs one audited path from brief to PR without a hand-built console.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--versioned-prompt-and-checklist-pack-with-fresh-agent-roles">P1 — Versioned prompt and checklist pack with fresh-agent roles</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Roles, prompts and workflow; unit U3; requirement R12. Requirement: add the versioned prompt and checklist pack pinned by <code>checklist_version</code> and the fresh-agent roles (content researcher, grounding auditor, copy editor, visual designer, benchmark records, writer, visual QA, verifier), installed through <code>prompt_recipes.*</code> and <code>seed/role-agents.json</code>, each declaring purpose, input and output schemas, strict allowed actions and refusal rules.</p>
+<pre class="gherkin"><code>Feature: fresh-agent roles run from a versioned prompt and checklist pack
+
+  @verify=contentwp5.1
+  Scenario: the versioned prompt and checklist pack installs fresh-agent roles
+    Given the proposed versioned prompt assets and checklist pack under seed/prompts/content-production/ (to create)
+    When the pack is installed through prompt_recipes.* and seed/role-agents.json
+    Then each fresh-agent role declares purpose, input and output schemas, a strict allowed-action list and refusal rules
+    And the pack records a checklist_version and deterministic findings carry the same checklist version
+    And deterministic failures are never overridden by model prose, a critique quotes its finding text or screenshot region, and the rewrite loop is at most three attempts on failing parts only</code></pre>
+<p>Verify: <code>crates/actions/tests/content_roles.rs::prompt_pack_and_fresh_roles</code> — contentwp5.1 (to create in this WP)</p>
+<h3 id="p2--seeded-content_publication-card-type-and-contentpublication-workflow">P2 — Seeded <code>content_publication</code> card type and <code>content.publication</code> workflow</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Roles, prompts and workflow; unit U15; requirements R12–R13. Requirement: seed the <code>content_publication</code> card type and <code>content.publication</code> workflow in the existing workflow engine using <code>foreach</code> fan-out, condition and gate nodes and a bounded loop, with generated manifest and drift tests updated and builder/certifier separation preserved.</p>
+<pre class="gherkin"><code>Feature: the content_publication card type and content.publication workflow are seeded
+
+  @verify=contentwp5.2
+  Scenario: the content_publication card type and content.publication workflow are seeded
+    Given seed/catalogue.json, seed/processes/types/ and seed/processes/workflows/catalogue.yaml
+    When the content_publication card type and content.publication workflow are added
+    Then seed/catalogue.json carries content_publication, seed/processes/types/content_publication.yaml defines READY, DOING, QA and DONE SOPs and a process agent with strict allowed actions
+    And seed/processes/workflows/catalogue.yaml carries content.publication using foreach, condition and gate nodes and a bounded loop with loopMaximum 3
+    And the generated process manifest and drift tests are updated and green
+
+  @verify=contentwp5.3
+  Scenario: the content.publication workflow runs a fixture brief with bounded loops and separation of duties
+    Given a fixture content brief and the existing workflow engine
+    When content.publication runs through brief, evidence, figures, checks, QA, critique and delivery stages
+    Then a deterministic check failure blocks and a fresh editor critique loops at most three attempts on failing parts only, re-rendering and re-checking each attempt
+    And builder and certifier are distinct principals and an executed workflow run records every stage with no prose override of a deterministic finding</code></pre>
+<p>Verify: <code>crates/actions/tests/content_workflow.rs::card_type_and_workflow_seeded</code> — contentwp5.2 (to create in this WP) Verify: <code>crates/actions/tests/content_workflow.rs::bounded_loop_deterministic_block</code> — contentwp5.3 (to create in this WP)</p>
+<h3 id="p3--content-workbench-read-actions-and-screen">P3 — Content workbench read actions and screen</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Roles, prompts and workflow (Workbench UI); unit U16; requirement R13. Requirement: add proposed read actions <code>content.page_list</code> and <code>content.page_get</code> and the workbench screen under <code>apps/web/src/screens/</code> showing spec status, check findings, QA artifacts and delivery state or PR link, with controls coming only from <code>GET /api/actions</code>, no hand-written API routes and no fixtures.</p>
+<pre class="gherkin"><code>Feature: the content workbench reads status through actions only
+
+  @verify=contentwp5.4
+  Scenario: workbench read actions return content status from documents and delivery state
+    Given stored content specs, check findings, QA reports and delivery state for the tenant
+    When content.page_list and content.page_get are invoked
+    Then page_list returns the tenant content page summaries and page_get returns spec status, check findings, QA artifact references and delivery state or PR link
+    And the reads return tenant-scoped data only and refuse a page from another tenant
+
+  @verify=contentwp5.5
+  Scenario: the content workbench screen renders status from actions only
+    Given the web application and the action catalogue from GET /api/actions
+    When the content workbench screen loads
+    Then it shows spec status, check findings, QA artifacts and delivery state or PR link from content.page_list and content.page_get
+    And every control comes from GET /api/actions with no hand-written API route and no fixture data in the screen</code></pre>
+<p>Verify: <code>crates/actions/tests/content_workbench.rs::page_list_and_get_actions</code> — contentwp5.4 (to create in this WP) Verify: <code>apps/web/e2e/content-workbench.spec.ts::renders_status_from_actions</code> — contentwp5.5 (to create in this WP)</p>
+<h3 id="p4--end-to-end-deterministic-vertical-slice-proof">P4 — End-to-end deterministic vertical slice proof</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Milestones M1–M2, § Acceptance criteria CONTENT.13; unit U17; requirement R20. Requirement: prove the deterministic vertical slice (M1) end to end from fixture brief and pinned evidence through adapter contract fixture, renders, deterministic checks, QA, build/verify and one PR with plan sha, hashes and commands recorded, and prove the M2 orchestration slice, with gate refusals demonstrated and no merge performed.</p>
+<pre class="gherkin"><code>Feature: the deterministic pipeline is proven end to end with gate refusals
+
+  @verify=contentwp5.6
+  Scenario: the M1 deterministic vertical slice runs end to end without an LLM workflow
+    Given a fixture content brief, pinned evidence and the homepage_manifest_v1 adapter contract fixture
+    When the deterministic pipeline runs without an LLM workflow
+    Then the rendered source, figures, deterministic checks, QA report, build/verify report and one PR are recorded with plan sha, hashes and commands
+    And gate refusals are demonstrated for a missing caveat, a stale figure, a failed QA and a failing verify
+    And no merge is performed
+
+  @verify=contentwp5.7
+  Scenario: the M2 orchestration slice proves the workflow, newsletter refusal and video hand-off
+    Given the seeded content.publication workflow and fixture channel briefs
+    When the orchestration slice runs
+    Then a correction supersedes a brief claim before delivery, the newsletter send refuses without a distinct approval, the video-input pack hands off without rendering and the workbench renders status from actions only
+    And the recorded run cites the M1 and M2 units with no unverified channel action and no merge performed</code></pre>
+<p>Verify: <code>crates/actions/tests/content_e2e.rs::deterministic_vertical_slice</code> — contentwp5.6 (to create in this WP) Verify: <code>crates/actions/tests/content_e2e.rs::orchestration_slice_proof</code> — contentwp5.7 (to create in this WP)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#2914</td>
+<td>design issue defining CONTENT and the issue map; closed by merged design PR #2927</td>
+<td>closed</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1290</td>
+<td>programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2439</td>
+<td>projects clone, draft, child ordering and deliverable CRUD — related platform surface (plan Dependencies)</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<p>WP5 depends on WP1, WP2, WP3 and WP4 on the issue map; no numeric <code>blocked-by</code> is claimed in this draft, and numeric ids are filled from the created issue numbers at creation after design PR #2914 merges. Shared registry files (<code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code>, registry/parity tests) are sequenced through the WP order; no parallel issue is opened for the same WP or files.</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — no numeric <code>blocked-by</code> in the draft; lands <code>seed/prompts/content-production/</code>, <code>seed/processes/types/content_publication.yaml</code>, <code>seed/catalogue.json</code>, <code>seed/processes/workflows/catalogue.yaml</code>, <code>seed/role-agents.json</code>, new workbench reads, the <code>apps/web/src/screens/</code> content screen and tests <code>content_roles.rs</code>, <code>content_workflow.rs</code>, <code>content_workbench.rs</code>, <code>content_e2e.rs</code>; registry files are sequenced last through the WP order.</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome fixed is the prompt/checklist pack and roles, the seeded card type and workflow, the workbench reads/screen and the end-to-end proof; prompt wording, screen layout and fixture shapes are settled at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — closes the named gaps that no versioned prompt/checklist pack or fresh roles, no <code>content_publication</code> card type or workflow, no workbench reads/screen and no end-to-end proof exist (R12, R13, R20; CONTENT.13).</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — baseline <code>main@ea4b8d2f7b</code> measured 2026-12-16; files named: <code>crates/workflow/src/engine.rs</code>, <code>seed/catalogue.json</code>, <code>seed/processes/workflows/catalogue.yaml</code>, <code>seed/role-agents.json</code>, <code>apps/web/src/screens/</code>, new workbench read modules and the four test files.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one issue, one branch, one PR for the four absorbed units (U3, U15, U16, U17); sequenced last so the proof exercises the landed WP1–WP4 actions.</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — seven scenarios <code>contentwp5.1</code>–<code>contentwp5.7</code>, each with a <code>Verify:</code> route: planned <code>content_roles.rs</code>, <code>content_workflow.rs</code>, <code>content_workbench.rs</code> and <code>content_e2e.rs</code> targets plus <code>apps/web/e2e/content-workbench.spec.ts::renders_status_from_actions</code>.</label></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contentwp5.1</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp5.2</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp5.3</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp5.4</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp5.5</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp5.6</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp5.7</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>M3 optional depth: i18n catalog mode, vision-based <code>content.visual_review</code> and parallel workflow branches each require their own measured need and decision.</li>
+<li>Implementing the WP1–WP4 actions; a hand-written API route; fixture data inside the workbench screen; a workflow-engine rewrite (uses the existing <code>foreach</code>, gates and bounded loop).</li>
+<li>Re-scoping BLOG-PROGRAMME or the merqi content rows; auto-merge or auto-send; old-system shutdown/parity, 348-flow retirement, old-ledger import, 218-item parity and local compiling Cargo.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>No — the unit lands behind the repo gate (<code>preflight.yml</code> compile/lint verdict and the PR's <code>ci-public</code> suite); no deployment is required.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Vision-based legibility review: does <code>inference.chat</code> accept image input through documents?</td>
+<td>solution-architect</td>
+<td>Ship deterministic legibility checks in M1/M2; optional <code>content.visual_review</code> only in M3 when the capability is verified supported (AD7)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Parallel workflow branches: is the serial engine the measured blocker?</td>
+<td>solution-architect</td>
+<td>Use existing <code>foreach</code> and resumable stages; add a parallel node only if measurement shows the serial engine is the blocker (AD12)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/content-production/issues/wp5-orchestration-ui-proof.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

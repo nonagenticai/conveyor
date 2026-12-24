@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tenant services contract v1 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/contracts/tenant-services/v1/contract.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tenant-services-contract-v1">Tenant services contract v1</h1>
+<p>Authority for catalogue keys, formats, fields, settings, probes, DTOs and destination-policy vectors. <code>catalogue.json</code> and <code>destination-policy.json</code> are the machine-readable contract.</p>
+<h2 id="byo-rule">BYO rule</h2>
+<p>Every canonical service is BYO. There is no platform model fallback, no environment default for model services, and no <code>byo_mode</code>, <code>local_allowed</code> or <code>platform_only</code> switch. A missing model row is the typed state <code>unconfigured</code>. A missing <code>strata_rag</code> or <code>strata_ingest</code> override row uses the deployment's <code>standard_dependency</code>. Strata overrides are optional base/token pairs.</p>
+<p>Canonical keys, in catalogue order: <code>llm_small</code>, <code>llm_medium</code>, <code>llm_large</code>, <code>decision_model</code>, <code>embedding</code>, <code>reranker</code>, <code>vlm</code>, <code>ocr</code>, <code>asr</code>, <code>tts</code>, <code>image_gen</code>, <code>video_gen</code>, <code>unlimited_svg</code>, <code>jeveration</code>, <code>docling</code>, <code>strata_rag</code>, <code>strata_ingest</code>.</p>
+<p>LLM tiers are independent registrations: each has its own <code>provider</code>, <code>api_format</code>, <code>destination_url</code>, <code>model</code> and <code>token</code>. <code>decision_model</code> is provider-neutral; <code>systemone_jev</code> is a format (<code>POST {base}/v1/systemone</code>, Bearer, default model <code>jev-latest</code>). Chat decision formats render state+question+criteria to strict JSON and parse the verdict. An outage stays an outage and is never converted to a reject verdict.</p>
+<p>Token scope: a tenant override destination URL must be paired with a tenant token; the deployment/minted bundle token is sent only to the deployment standard-dependency URL. A token-only override uses the deployment URL. Never send platform-minted credentials to a tenant-chosen host.</p>
+<h2 id="dto-json-shapes">DTO JSON shapes</h2>
+<p>Write body (conveyor <code>set</code> body; HTTP <code>PUT /api/services/{service}</code>):</p>
+<pre class="json"><code>{
+  &quot;destination_url&quot;: &quot;https://provider.example/v1&quot;,
+  &quot;provider&quot;: &quot;acme&quot;,
+  &quot;api_format&quot;: &quot;openai_chat&quot;,
+  &quot;model&quot;: &quot;model-name&quot;,
+  &quot;token&quot;: &quot;write-only-secret&quot;,
+  &quot;clear_token&quot;: false,
+  &quot;settings&quot;: {&quot;dimensions&quot;: 1024}
+}</code></pre>
+<p>Unknown fields are refused. Per-service <code>required_fields</code>, <code>optional_fields</code>, <code>settings_schema</code>, <code>closed_field_values</code> and <code>formats</code> in <code>catalogue.json</code> are the validation authority. <code>settings</code> is closed (<code>additional_properties: false</code>). <code>model</code> defaults to <code>jev-latest</code> for <code>decision_model</code> + <code>systemone_jev</code> when omitted/blank. For strata a PUT must carry at least one of <code>destination_url</code> or <code>token</code>; DELETE removes the override and restores <code>standard_dependency</code>.</p>
+<p>Read object (<code>GET /api/services/{service}</code>, each <code>GET /api/services</code> array item, write/delete reply):</p>
+<pre class="json"><code>{
+  &quot;service&quot;: &quot;llm_medium&quot;,
+  &quot;source&quot;: &quot;tenant&quot;,
+  &quot;destination_url&quot;: &quot;https://provider.example/v1&quot;,
+  &quot;provider&quot;: &quot;acme&quot;,
+  &quot;api_format&quot;: &quot;openai_chat&quot;,
+  &quot;model&quot;: &quot;model-name&quot;,
+  &quot;token_present&quot;: true,
+  &quot;settings&quot;: {}
+}</code></pre>
+<p><code>source</code> is <code>tenant</code>, <code>standard_dependency</code> (strata only) or <code>unconfigured</code>. List shape: <code>{"services":[ServiceView, ...]}</code> in catalogue order. No response has a token field.</p>
+<p>Test body (<code>POST /api/services/{service}/test</code>, conveyor <code>service_endpoint.test</code> body):</p>
+<pre class="json"><code>{
+  &quot;destination_url&quot;: &quot;https://draft.example/v1&quot;,
+  &quot;token&quot;: &quot;draft-secret&quot;,
+  &quot;provider&quot;: &quot;acme&quot;,
+  &quot;api_format&quot;: &quot;openai_chat&quot;,
+  &quot;model&quot;: &quot;model-name&quot;,
+  &quot;settings&quot;: {}
+}</code></pre>
+<p>Every test field is an optional draft override; omitted fields use the stored registration. A draft token is never persisted or echoed. Probe result:</p>
+<pre class="json"><code>{
+  &quot;service&quot;: &quot;llm_medium&quot;,
+  &quot;source&quot;: &quot;tenant&quot;,
+  &quot;destination_url&quot;: &quot;https://provider.example/v1&quot;,
+  &quot;state&quot;: &quot;reachable&quot;,
+  &quot;http_status&quot;: 200,
+  &quot;status_class&quot;: &quot;2xx&quot;,
+  &quot;latency_ms&quot;: 42,
+  &quot;detail&quot;: null
+}</code></pre>
+<p>Probe <code>source</code> adds <code>draft</code> when a draft was used. Probe states: <code>reachable</code> (2xx), <code>unauthorized</code> (401/403), <code>unexpected_status</code> (other status, including unfollowed 3xx), <code>unreachable</code> (DNS/connect/TLS/timeout), <code>destination_not_allowed</code> (policy refusal), <code>unconfigured</code>.</p>
+<p>Errors are RFC 9457 problem details with content type <code>application/problem+json</code>: <code>{"type":"&lt;code&gt;","title":"&lt;HTTP status reason&gt;","status":422,"detail":"&lt;message&gt;","errors":[{"field":"...","code":"...","detail":"..."}]}</code>. <code>type</code> carries the contract code below, <code>detail</code> the human message, and <code>errors[].code</code> the field code; <code>errors</code>, <code>instance</code> and <code>request_id</code> are optional (<code>instance</code>/<code>request_id</code> may be null). Codes: <code>unknown_service</code>, <code>missing_required_field</code>, <code>token_required</code>, <code>invalid_field</code>, <code>invalid_format</code>, <code>unknown_setting</code>, <code>invalid_setting</code>, <code>clear_token_conflict</code>, <code>destination_not_allowed</code>, <code>unconfigured</code> (503 on invocation), <code>forbidden</code>.</p>
+<h2 id="token-semantics">Token semantics</h2>
+<p><code>token</code> is write-only: no read, probe, log or event carries it; reads expose <code>token_present</code>. Omitted, <code>null</code> or blank <code>token</code> preserves the stored token. <code>clear_token: true</code> deletes it and cannot be combined with a non-blank <code>token</code>. When <code>token</code> is in <code>required_fields</code>, a first save must supply a non-blank token; later blank/omitted saves preserve it. Slot sync uses field name <code>api_key</code>; omitting <code>api_key</code> keeps the slot's stored secret.</p>
+<h2 id="probe-mapping">Probe mapping</h2>
+<p>Probe is <code>GET</code> with no redirect following and the format's token header when a token exists. Base URL path rule: append the format path to <code>destination_url</code> after trimming a trailing <code>/</code>. If the base already ends with the path's first segment (for example <code>/v1</code> for <code>/v1/chat/completions</code>, <code>/v1beta</code> for Google, or <code>/api</code> for inference_router), do not repeat that segment.</p>
+<table>
+<thead>
+<tr>
+<th>Service/format</th>
+<th>Probe path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>openai_chat</code>, <code>openai_embeddings</code>, <code>anthropic_messages</code></td>
+<td><code>/v1/models</code></td>
+</tr>
+<tr>
+<td><code>google_generate_content</code></td>
+<td><code>/v1beta/models</code></td>
+</tr>
+<tr>
+<td><code>systemone_jev</code>, <code>inference_router</code>, native/local, <code>jeveration</code>, <code>docling</code>, strata</td>
+<td><code>/health</code></td>
+</tr>
+<tr>
+<td><code>unlimited_svg</code> (<code>/api/svg</code>)</td>
+<td><code>/health/ready</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>cohere_rerank</code>, <code>/v1/ocr</code>, <code>/v1/audio/transcriptions</code>, <code>/api/tts/synthesize</code>, <code>/v1/images/generations</code> and <code>/v1/videos</code> are native/local and use <code>/health</code>. Request paths and auth headers are in <code>catalogue.json</code> <code>format_definitions</code>.</p>
+<p>Tier mappings: conveyor <code>callers</code> -&gt; <code>llm_medium</code>; conveyor <code>judge</code>/<code>ladder</code> -&gt; <code>decision_model</code>; agent <code>qualify</code> -&gt; <code>llm_small</code>, <code>generator</code> -&gt; <code>llm_medium</code>, <code>gates</code> -&gt; <code>decision_model</code>; care-bus-agents <code>qualify</code> -&gt; <code>llm_small</code>, <code>research</code> -&gt; <code>llm_medium</code>, <code>research_write</code> -&gt; <code>llm_large</code>, <code>gates</code> -&gt; <code>decision_model</code>. Slot sync: <code>embedding</code> -&gt; <code>strata_rag.embed</code>; <code>reranker</code> -&gt; <code>strata_rag.rerank</code>; <code>llm_medium</code> -&gt; <code>strata_rag.chat</code>; <code>ocr</code> -&gt; <code>strata_ingest.ocr</code>; <code>vlm</code> -&gt; <code>strata_ingest.vision</code>; <code>asr</code> -&gt; <code>strata_ingest.transcribe</code>.</p>
+<h2 id="api-and-roles">API and roles</h2>
+<p>Conveyor keeps <code>service_endpoint.list</code>, <code>get</code>, <code>set</code>, <code>delete</code>, <code>test</code> with the DTOs above; <code>list</code> takes no input, <code>get</code>/<code>delete</code> take <code>{service}</code>, <code>set</code> takes <code>{service}</code> + write body, <code>test</code> takes <code>{service}</code> + test body. Conveyor roles: read <code>tenants:read</code>, write <code>tenants:write</code>.</p>
+<p>Agent and care-bus-agents expose <code>GET /api/services</code>, <code>GET /api/services/{service}</code>, <code>PUT /api/services/{service}</code>, <code>DELETE /api/services/{service}</code> and <code>POST /api/services/{service}/test</code>. Roles: agent read/write <code>tenant_admin</code>; care-bus read/write <code>TenantAdmin</code>; conveyor read <code>tenants:read</code>, write <code>tenants:write</code>. Test, PUT and DELETE use the write role. In every app this is tenant-scoped.</p>
+<h2 id="destination-policy">Destination policy</h2>
+<p><code>destination-policy.json</code> is authority; HTTP is refused (HTTPS only). Allowed: public unicast, RFC1918, Tailscale <code>192.0.2.10/10</code>, IPv6 ULA, <code>*.internal</code>, <code>api.nonagentic.ai</code>. Refused: loopback, link-local/metadata <code>169.254.0.0/16</code> and <code>fe80::/10</code>, <code>fd00:ec2::254</code>, unspecified, multicast, credentials in URL, and redirects. DNS is resolved, every address checked and the connection pinned to a checked address at connect, so a rebinding re-resolution is refused before the socket. This guard is separate from the webhook and source guards; do not reuse or weaken either.</p>
+<h2 id="sha-256-pin">SHA-256 pin</h2>
+<p>Copy both JSON files byte-for-byte into <code>docs/contracts/tenant-services/v1/</code> in conveyor, agent and care-bus-agents. Each repo's contract test pins the exact bytes with SHA-256 and fails on any difference; no reformatting or newline conversion is allowed. A contract change updates the files and pins in all three repos together.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catalogue.json</code></td>
+<td><code>55917435d05f837bea30ecc2d882777dba11350bf2733b7aaddc6b71e1575d61</code></td>
+</tr>
+<tr>
+<td><code>destination-policy.json</code></td>
+<td><code>bf1d9082552955492bfe56c9337a523827de2ac1bf3d7702491f6e7170f729b4</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/contracts/tenant-services/v1/contract.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

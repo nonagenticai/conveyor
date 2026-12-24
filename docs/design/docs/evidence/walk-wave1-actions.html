@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The design room's action surface — unit #2381 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-wave1-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-design-rooms-action-surface--unit-2381-evidence">The design room's action surface — unit #2381 evidence</h1>
+<p>Head of record: <code>issue/2381-wave1-catalog</code>. Baseline <code>origin/main@90532f9dfc</code> (2026-12-12). Scenario ids: <code>W1.1</code>–<code>W1.5</code> in the unit issue.</p>
+<h2 id="the-defect-measured">The defect, measured</h2>
+<p>The six governance/design routes carried one primary write or none (<code>ScreenSpec.write</code>) while the parity client (<code>apps/walk/src/destinations/{architecture,adm,models,requirements}.js</code>) offers sixteen controls plus the per-view generate row action: the design workflow — advance a phase, validate a model, record a review — was unreachable from the game's design room.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>data/screens.json</code></strong> — the six routes declare their parity actions in the schema's order, additively (the #2352 Jobs precedent: the write form and the action row coexist):
+<ul>
+<li><code>/design/adm</code> — the seven architecture controls: advance, artefact, contract, review, board, maturity, tailor.</li>
+<li><code>/design/models</code> — <code>models.create</code>, <code>models.import_xmi</code> (empty prefill).</li>
+<li><code>/design/models/:model_id</code> — <code>models.update</code>, <code>models.validate</code>, <code>models.publish</code>, each prefilled with the route's <code>$model_id</code>; the <code>model_views.list</code> read carries the row action <code>model_views.generate</code> (<code>field = id</code>, <code>key = view_id</code>).</li>
+<li><code>/design/requirements</code> — <code>requirements.create</code>.</li>
+<li><code>/design/requirements/:id</code> — <code>requirements.update</code>, <code>requirements.transition</code>, <code>requirements.compare</code>, each prefilled with the route's <code>$id</code>.</li>
+<li><code>/architecture</code> — no action: the parity client is read-only there (every <code>ctx.hasAction</code> gates a read), and the catalog must not invent a control.</li>
+</ul></li>
+<li><strong><code>screens.rs</code> / <code>state.rs</code></strong> — the precondition channel the schema already names: <code>RowActionSpec</code> gains <code>if_match_key</code>; <code>ActionFormState</code> carries the resolved <code>if_match</code>; a screen action resolves the held version from the read row the action is about, a row action from the clicked row, and <code>action_submit</code> sends it as the invocation's <code>If-Match</code>. The version-guarded actions (<code>models.update/publish</code>, <code>requirements.update</code>, <code>model_views.generate</code>) declare <code>"if_match_key": "version"</code>; <code>models.validate</code>, <code>requirements.transition</code> and <code>requirements.compare</code> are not gated and declare none. Without this, those four actions were catalogued but would answer <code>412</code> live.</li>
+<li><strong><code>tests/wave1_catalog.rs</code></strong> — <code>@verify=W1.1</code>, the native catalog contract: routes load, order and labels match parity, the detail routes' prefills are present, the row action sits on the views read with its field/key and version channel, the version-guarded actions declare their <code>if_match_key</code>, and <code>/architecture</code> carries none.</li>
+<li><strong><code>e2e/wave1.spec.ts</code></strong> — <code>@verify=W1.2</code>–<code>W1.5</code>: the detail route's control carries its model id, the row action carries the clicked view row's id, an ungranted design action draws nothing and issues nothing, and the signed-out demo draws no design control and makes no <code>/api</code> request.</li>
+<li><strong><code>e2e/playwright.config.ts</code></strong> — the interaction project's match gains <code>wave1</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Head measured: <code>e36a9d8d22</code>. Runs at that head: <code>preflight.yml</code> <a href="https://github.com/nonagenticai/conveyor/actions/runs/49075379941">49075379941</a> <strong>success</strong>; the push run <a href="https://github.com/nonagenticai/conveyor/actions/runs/49075379652">49075379652</a> (<code>bevy.yml</code>, paths-filtered) <strong>native success · wasm success · e2e (render/boot smoke) success</strong>; the interaction dispatch <a href="https://github.com/nonagenticai/conveyor/actions/runs/49075393030">49075393030</a> (<code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=W1\.</code>) ran exactly the four W1 specs — <strong>4 passed (9.6 min)</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W1.1</td>
+<td>PASS — the tagged native test <code>crates/walk-game/tests/wave1_catalog.rs</code> in the native job; <code>python3 scripts/build-walk-coverage.py --check --game</code> reports routes 68, actions 916, gaps 0</td>
+</tr>
+<tr>
+<td>W1.2</td>
+<td>PASS 3.5 min — models.validate described under its own name, submits the route's <code>model_id</code>, no precondition sent</td>
+</tr>
+<tr>
+<td>W1.3</td>
+<td>PASS 3.6 min — the clicked view row's id rides as <code>view_id</code>, its held version as <code>If-Match: 7</code></td>
+</tr>
+<tr>
+<td>W1.4</td>
+<td>PASS 1.8 min — on <code>/design/adm</code> without <code>architecture.profile_tailor</code>, no control is drawn and no describe/invoke names it</td>
+</tr>
+<tr>
+<td>W1.5</td>
+<td>PASS 33.5s — the signed-out demo draws none of the seven controls and makes zero <code>/api</code> requests</td>
+</tr>
+</tbody>
+</table>
+<p>Non-compiling local gates: <code>cargo fmt --all -- --check</code> 0 · <code>cargo metadata --locked</code> 0 · <code>bash scripts/ci/tests/walk_game_e2e.sh</code> 0 · <code>git diff --check</code> 0 · coverage instrument 0 gaps.</p>
+<h2 id="known-boundary-recorded-not-hidden">Known boundary, recorded not hidden</h2>
+<ul>
+<li>The version-guarded actions now send <code>If-Match</code> resolved from the record's held version (the read row for a screen action, the clicked row for a row action), matching the parity client's <code>ifMatch</code>. The e2e answers <code>200</code> to every invocation and asserts the <code>If-Match</code> header the client sends (W1.3 requires the clicked view's version; W1.2 asserts validation sends none), so the version channel is proved without a live server.</li>
+<li>The detail routes keep their existing <code>write</code> (Edit) and add their ordered actions, exactly as <code>/jobs</code> did in #2352; the renderer draws both the write form and the action row.</li>
+</ul>
+<h2 id="deployed-receipt-post-merge-not-an-acceptance-id">Deployed receipt (post-merge, not an acceptance id)</h2>
+<p>After the image publishes: signed in on <code>game.nonagentic.ai</code>, <code>/design/adm</code> draws the seven controls, <code>/design/models/m-1</code> draws Validate/Publish with the model prefilled, the views table draws Generate per row, and signed out the room draws no design control with no <code>/api</code> traffic.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-wave1-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

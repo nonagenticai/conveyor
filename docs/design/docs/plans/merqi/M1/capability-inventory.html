@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M1 — content and production capability inventory · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M1/capability-inventory.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m1--content-and-production-capability-inventory">M1 — content and production capability inventory</h1>
+<p>Baseline: <code>main@8eb0b4ddbb</code>, measured 2026-12-10. Authority for what is registered is the compiled registry dump <code>docs/design/data/actions.json</code> (version 1); authority for what is applied is the committed blueprint data <code>crates/produce/blueprints/</code> with its manifest type in <code>crates/produce/src/manifest.rs</code>. The w2v orchestrator is a read-only input (D4); its sources are cited as <code>w2v-orchestrator:&lt;relative path&gt;</code>, the repository named by public role per <code>docs/plans/05-W2V-ABSORPTION.md</code>'s convention. No count below is quoted from a plan.</p>
+<h2 id="1-scope-and-measured-baseline">1. Scope and measured baseline</h2>
+<ul>
+<li>The dump lists <strong>856</strong> actions; <strong>50</strong> are in the six content and production families: <code>produce.*</code> 9, <code>media.*</code> 19, <code>analyse.*</code> 9, <code>decks.*</code> 1, <code>youtube.*</code> 10, <code>webscraper.*</code> 2.</li>
+<li><code>crates/produce/src/manifest.rs</code> embeds the <strong>sixteen</strong> blueprints (<code>BLUEPRINT_JSON: [&amp;str; 16]</code>); <code>crates/produce/blueprints/unresolved.json</code> is measured <code>[]</code> — every blueprint phase names a registered action.</li>
+<li>The sixteen blueprints carry <strong>70</strong> phases binding <strong>27</strong> distinct actions: 26 of the six families plus <code>media_discovery.search</code> (outside the six).</li>
+<li><strong>24</strong> six-family actions are registered but bound by no blueprint phase. The measured state column says <code>applied</code> with the binding phases, or <code>no blueprint phase binds it</code>.</li>
+<li>Row kinds: <code>action</code>, <code>blueprint</code>, <code>unresolved-ledger</code>, <code>licensing</code>, <code>metering</code>, <code>w2v-reference</code>. Dispositions are in <code>docs/plans/merqi/M1/disposition-register.md</code>; each row below has exactly one.</li>
+</ul>
+<h2 id="2-actions--the-six-content-and-production-families-50-rows">2. Actions — the six content and production families (50 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Capability</th>
+<th>Kind</th>
+<th>Source</th>
+<th>Measured state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI-A01</td>
+<td><code>analyse.app</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/app.rs:20</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): app_review/capture</td>
+</tr>
+<tr>
+<td>CI-A02</td>
+<td><code>analyse.assess</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/assess.rs:27</code></td>
+<td>registered (dump); applied by 5 blueprint phase(s): app_review/analyse, cro_audit/analyse, growth_bundle/analyse, seo_audit/analyse, website_review/analyse</td>
+</tr>
+<tr>
+<td>CI-A03</td>
+<td><code>analyse.brand</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/brand.rs:19</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): marketing_scorecard/gather</td>
+</tr>
+<tr>
+<td>CI-A04</td>
+<td><code>analyse.content</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/content.rs:19</code></td>
+<td>registered (dump); applied by 2 blueprint phase(s): growth_bundle/score, marketing_scorecard/score</td>
+</tr>
+<tr>
+<td>CI-A05</td>
+<td><code>analyse.extract_frames</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/frames.rs:38</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): audit_video/extract_frames</td>
+</tr>
+<tr>
+<td>CI-A06</td>
+<td><code>analyse.inspect</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/inspect.rs:43</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): app_review/inspect</td>
+</tr>
+<tr>
+<td>CI-A07</td>
+<td><code>analyse.report</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/report.rs:19</code></td>
+<td>registered (dump); applied by 7 blueprint phase(s): app_review/report, audit_video/report, cro_audit/report, growth_bundle/report, marketing_scorecard/report, seo_audit/report, website_review/report</td>
+</tr>
+<tr>
+<td>CI-A08</td>
+<td><code>analyse.site</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/actions.rs:16</code></td>
+<td>registered (dump); applied by 6 blueprint phase(s): cro_audit/crawl, growth_bundle/crawl, seo_audit/crawl, web_design/capture, web_design_v2/capture, website_review/capture</td>
+</tr>
+<tr>
+<td>CI-A09</td>
+<td><code>analyse.video</code></td>
+<td>action</td>
+<td><code>crates/actions/src/analysis/video.rs:16</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): audit_video/vision_verification</td>
+</tr>
+<tr>
+<td>CI-A10</td>
+<td><code>decks.render</code></td>
+<td>action</td>
+<td><code>crates/actions/src/deck.rs:51</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): lesson/slides</td>
+</tr>
+<tr>
+<td>CI-A11</td>
+<td><code>media.analyze_audio</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:61</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A12</td>
+<td><code>media.analyze_video</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:59</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A13</td>
+<td><code>media.capabilities</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:41</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A14</td>
+<td><code>media.captions</code></td>
+<td>action</td>
+<td><code>crates/actions/src/captions.rs:40</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A15</td>
+<td><code>media.compile_video</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:51</code></td>
+<td>registered (dump); applied by 7 blueprint phase(s): action_reel/render, course/per_lesson_compilation, course/stitch, demo_video/render, generic/render, lesson/compile, promo/render</td>
+</tr>
+<tr>
+<td>CI-A16</td>
+<td><code>media.concat_audio</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:55</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): audiobook/compile</td>
+</tr>
+<tr>
+<td>CI-A17</td>
+<td><code>media.generate_deck</code></td>
+<td>action</td>
+<td><code>crates/actions/src/deck.rs:54</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A18</td>
+<td><code>media.generate_image</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:118</code></td>
+<td>registered (dump); applied by 2 blueprint phase(s): generic/stills, lesson/stills</td>
+</tr>
+<tr>
+<td>CI-A19</td>
+<td><code>media.generate_svg</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:122</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A20</td>
+<td><code>media.generate_video</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:127</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A21</td>
+<td><code>media.mux_video</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media_mux.rs:42</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A22</td>
+<td><code>media.ocr</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:63</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): audit_video/ocr</td>
+</tr>
+<tr>
+<td>CI-A23</td>
+<td><code>media.probe_video</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:57</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A24</td>
+<td><code>media.produce_video</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:65</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): generic/generated_video</td>
+</tr>
+<tr>
+<td>CI-A25</td>
+<td><code>media.record_browser</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:67</code></td>
+<td>registered (dump); applied by 4 blueprint phase(s): demo_video/screen_capture, generic/site_capture, generic/motion_graphics, lesson/record</td>
+</tr>
+<tr>
+<td>CI-A26</td>
+<td><code>media.render_html</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:49</code></td>
+<td>registered (dump); applied by 2 blueprint phase(s): web_design/screenshot, web_design_v2/screenshot</td>
+</tr>
+<tr>
+<td>CI-A27</td>
+<td><code>media.run_gherkin</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:85</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A28</td>
+<td><code>media.thumbnail</code></td>
+<td>action</td>
+<td><code>crates/actions/src/media.rs:53</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): course/thumbnail</td>
+</tr>
+<tr>
+<td>CI-A29</td>
+<td><code>media.transcribe</code></td>
+<td>action</td>
+<td><code>crates/actions/src/integrations/audio.rs:251</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A30</td>
+<td><code>produce.brief</code></td>
+<td>action</td>
+<td><code>crates/actions/src/produce/brief.rs:65</code></td>
+<td>registered (dump); applied by 4 blueprint phase(s): action_reel/brief, demo_video/brief, generic/brief, promo/brief</td>
+</tr>
+<tr>
+<td>CI-A31</td>
+<td><code>produce.deliver</code></td>
+<td>action</td>
+<td><code>crates/actions/src/produce/deliver.rs:86</code></td>
+<td>registered (dump); applied by 2 blueprint phase(s): web_design/deliver, web_design_v2/deliver</td>
+</tr>
+<tr>
+<td>CI-A32</td>
+<td><code>produce.qc</code></td>
+<td>action</td>
+<td><code>crates/actions/src/produce/qc.rs:177</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A33</td>
+<td><code>produce.redesign</code></td>
+<td>action</td>
+<td><code>crates/actions/src/produce/redesign.rs:97</code></td>
+<td>registered (dump); applied by 2 blueprint phase(s): web_design/redesign, web_design_v2/redesign</td>
+</tr>
+<tr>
+<td>CI-A34</td>
+<td><code>produce.script</code></td>
+<td>action</td>
+<td><code>crates/actions/src/produce/script.rs:82</code></td>
+<td>registered (dump); applied by 5 blueprint phase(s): audiobook/script, course/outline, generic/script, lesson/script, promo/script</td>
+</tr>
+<tr>
+<td>CI-A35</td>
+<td><code>produce.speech</code></td>
+<td>action</td>
+<td><code>crates/actions/src/integrations/audio.rs:205</code></td>
+<td>registered (dump); applied by 4 blueprint phase(s): audiobook/narration, demo_video/narration, generic/narration, lesson/narration</td>
+</tr>
+<tr>
+<td>CI-A36</td>
+<td><code>produce.still</code></td>
+<td>action</td>
+<td><code>crates/actions/src/produce/still.rs:89</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A37</td>
+<td><code>produce.storyboard</code></td>
+<td>action</td>
+<td><code>crates/actions/src/produce/storyboard.rs:86</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): generic/storyboard</td>
+</tr>
+<tr>
+<td>CI-A38</td>
+<td><code>produce.walkthrough</code></td>
+<td>action</td>
+<td><code>crates/actions/src/produce/walkthrough.rs:62</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A39</td>
+<td><code>webscraper.scrape_bulk</code></td>
+<td>action</td>
+<td><code>crates/actions/src/integrations/research.rs:247</code></td>
+<td>registered (dump); applied by 3 blueprint phase(s): action_reel/source_ingest, generic/source_ingest, promo/source_ingest</td>
+</tr>
+<tr>
+<td>CI-A40</td>
+<td><code>webscraper.scrape_url</code></td>
+<td>action</td>
+<td><code>crates/actions/src/integrations/research.rs:236</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A41</td>
+<td><code>youtube.client_get</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:86</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A42</td>
+<td><code>youtube.client_set</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:84</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A43</td>
+<td><code>youtube.connect</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:92</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A44</td>
+<td><code>youtube.consent_url</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:90</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A45</td>
+<td><code>youtube.disconnect</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:96</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A46</td>
+<td><code>youtube.privacy</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:100</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A47</td>
+<td><code>youtube.retract</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:102</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A48</td>
+<td><code>youtube.status</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:94</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A49</td>
+<td><code>youtube.token_import</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:88</code></td>
+<td>registered (dump); no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A50</td>
+<td><code>youtube.upload</code></td>
+<td>action</td>
+<td><code>crates/actions/src/youtube.rs:98</code></td>
+<td>registered (dump); applied by 1 blueprint phase(s): demo_video/publish</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-blueprints-and-their-unresolved-phases-17-rows">3. Blueprints and their unresolved phases (17 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Capability</th>
+<th>Kind</th>
+<th>Source</th>
+<th>Measured state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI-B01</td>
+<td>blueprint <code>action_reel</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/action_reel.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>4 phases, all resolved: brief→produce.brief, source_ingest→webscraper.scrape_bulk, asset_search→media_discovery.search, render→media.compile_video</td>
+</tr>
+<tr>
+<td>CI-B02</td>
+<td>blueprint <code>app_review</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/app_review.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>4 phases, all resolved: capture→analyse.app, inspect→analyse.inspect, analyse→analyse.assess, report→analyse.report</td>
+</tr>
+<tr>
+<td>CI-B03</td>
+<td>blueprint <code>audiobook</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/audiobook.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>3 phases, all resolved: script→produce.script, narration→produce.speech, compile→media.concat_audio</td>
+</tr>
+<tr>
+<td>CI-B04</td>
+<td>blueprint <code>audit_video</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/audit_video.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>4 phases, all resolved: extract_frames→analyse.extract_frames, ocr→media.ocr, vision_verification→analyse.video, report→analyse.report</td>
+</tr>
+<tr>
+<td>CI-B05</td>
+<td>blueprint <code>course</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/course.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>4 phases, all resolved: outline→produce.script, per_lesson_compilation→media.compile_video, stitch→media.compile_video, thumbnail→media.thumbnail</td>
+</tr>
+<tr>
+<td>CI-B06</td>
+<td>blueprint <code>cro_audit</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/cro_audit.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>3 phases, all resolved: crawl→analyse.site, analyse→analyse.assess, report→analyse.report</td>
+</tr>
+<tr>
+<td>CI-B07</td>
+<td>blueprint <code>demo_video</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/demo_video.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>5 phases, all resolved: brief→produce.brief, screen_capture→media.record_browser, narration→produce.speech, render→media.compile_video, publish→youtube.upload</td>
+</tr>
+<tr>
+<td>CI-B08</td>
+<td>blueprint <code>generic</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/generic.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>11 phases, all resolved: brief→produce.brief, source_ingest→webscraper.scrape_bulk, script→produce.script, storyboard→produce.storyboard, asset_search→media_discovery.search, site_capture→media.record_browser, stills→media.generate_image, generated_video→media.produce_video, motion_graphics→media.record_browser, narration→produce.speech, render→media.compile_video</td>
+</tr>
+<tr>
+<td>CI-B09</td>
+<td>blueprint <code>growth_bundle</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/growth_bundle.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>4 phases, all resolved: crawl→analyse.site, analyse→analyse.assess, score→analyse.content, report→analyse.report</td>
+</tr>
+<tr>
+<td>CI-B10</td>
+<td>blueprint <code>lesson</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/lesson.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>6 phases, all resolved: script→produce.script, slides→decks.render, stills→media.generate_image, narration→produce.speech, record→media.record_browser, compile→media.compile_video</td>
+</tr>
+<tr>
+<td>CI-B11</td>
+<td>blueprint <code>marketing_scorecard</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/marketing_scorecard.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>3 phases, all resolved: gather→analyse.brand, score→analyse.content, report→analyse.report</td>
+</tr>
+<tr>
+<td>CI-B12</td>
+<td>blueprint <code>promo</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/promo.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>5 phases, all resolved: brief→produce.brief, script→produce.script, source_ingest→webscraper.scrape_bulk, asset_search→media_discovery.search, render→media.compile_video</td>
+</tr>
+<tr>
+<td>CI-B13</td>
+<td>blueprint <code>seo_audit</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/seo_audit.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>3 phases, all resolved: crawl→analyse.site, analyse→analyse.assess, report→analyse.report</td>
+</tr>
+<tr>
+<td>CI-B14</td>
+<td>blueprint <code>web_design</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/web_design.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>4 phases, all resolved: capture→analyse.site, redesign→produce.redesign, screenshot→media.render_html, deliver→produce.deliver</td>
+</tr>
+<tr>
+<td>CI-B15</td>
+<td>blueprint <code>web_design_v2</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/web_design_v2.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>4 phases, all resolved: capture→analyse.site, redesign→produce.redesign, screenshot→media.render_html, deliver→produce.deliver</td>
+</tr>
+<tr>
+<td>CI-B16</td>
+<td>blueprint <code>website_review</code></td>
+<td>blueprint</td>
+<td><code>crates/produce/blueprints/website_review.json</code> + <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code></td>
+<td>3 phases, all resolved: capture→analyse.site, analyse→analyse.assess, report→analyse.report</td>
+</tr>
+<tr>
+<td>CI-B17</td>
+<td>the unresolved-phase ledger <code>unresolved.json</code></td>
+<td>unresolved-ledger</td>
+<td><code>crates/produce/blueprints/unresolved.json</code> + <code>crates/produce/tests/manifest.rs:124</code></td>
+<td>measured <code>[]</code> at baseline 8eb0b4ddbb: no blueprint phase names an unregistered action</td>
+</tr>
+</tbody>
+</table>
+<p>The unresolved ledger is the only place a phase without an action may be declared; it is empty at this baseline and pinned by <code>crates/produce/tests/manifest.rs:124</code> (<code>unresolved_phases_are_declared</code>). A phase that lands or a blueprint that changes updates the ledger in the same commit.</p>
+<h2 id="4-stills-and-audio-licensing-and-metering-10-rows">4. Stills and audio: licensing and metering (10 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Capability</th>
+<th>Kind</th>
+<th>Source</th>
+<th>Measured state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI-C01</td>
+<td>audio licence credential (<code>produce.speech</code>)</td>
+<td>licensing</td>
+<td><code>crates/actions/src/integrations/audio.rs:58</code> (<code>LICENCE_TOKEN_SECRET</code>)</td>
+<td>registered; the host gate resolves the tenant from the sealed <code>licence.token</code> envelope (docstring, measured #410)</td>
+</tr>
+<tr>
+<td>CI-C02</td>
+<td>transcription licence gate (<code>media.transcribe</code>)</td>
+<td>licensing</td>
+<td><code>crates/actions/src/integrations/audio.rs:251</code></td>
+<td>registered; the host rejects an anonymous call with <code>401 INVALID_TOKEN</code> (docstring, measured #410)</td>
+</tr>
+<tr>
+<td>CI-C03</td>
+<td>stills credential posture (<code>media.generate_image</code>)</td>
+<td>licensing</td>
+<td><code>crates/actions/src/integrations/imagegen.rs:16</code></td>
+<td>registered; the image host mounts no licence gate and is reachable only inside the cluster (<code>auth: None</code>)</td>
+</tr>
+<tr>
+<td>CI-C04</td>
+<td>SVG generation metering (<code>media.generate_svg</code>)</td>
+<td>metering</td>
+<td><code>crates/actions/src/media.rs:122</code> + <code>crates/actions/src/integrations/svggen.rs:122</code></td>
+<td>registered; declared <code>captures_usage: true</code></td>
+</tr>
+<tr>
+<td>CI-C05</td>
+<td>the usage-capture declaration</td>
+<td>metering</td>
+<td><code>crates/actions/src/spec.rs:972</code> (<code>ActionSpec::captures_usage</code>)</td>
+<td>measured: every <code>captures_usage</code> action adds the run budget gate before dispatch</td>
+</tr>
+<tr>
+<td>CI-C06</td>
+<td>the run spend-budget gate</td>
+<td>metering</td>
+<td><code>crates/actions/src/invoke.rs:1061</code> (<code>enforce_run_budget</code>)</td>
+<td>measured: a capturing action is refused without a declared budget (D45)</td>
+</tr>
+<tr>
+<td>CI-C07</td>
+<td>licence mint and read</td>
+<td>licensing</td>
+<td><code>crates/actions/src/handlers.rs:961</code> (<code>licences.get</code>)</td>
+<td>registered; the M5T mint chain is <code>POST /licenses/...</code> with the conveyor app key (<code>docs/plans/merqi/M5T/tool-estate-spec.md</code> §7)</td>
+</tr>
+<tr>
+<td>CI-C08</td>
+<td>per-tenant service endpoint and credential order</td>
+<td>licensing</td>
+<td><code>crates/actions/src/service_endpoint/mod.rs:231</code> (<code>service_endpoint.set</code>), <code>:329</code> (<code>get</code>), <code>:350</code> (<code>list</code>), <code>:398</code> (<code>delete</code>)</td>
+<td>registered; precedence tenant row → environment → <code>unconfigured</code>; credential run alias → tenant <code>&lt;service&gt;.token</code> → action secret → none (<code>tool-estate-spec.md</code> §2, §5)</td>
+</tr>
+<tr>
+<td>CI-C09</td>
+<td>metering read surfaces</td>
+<td>metering</td>
+<td><code>crates/actions/src/inference/usage.rs:15</code> (<code>inference_usage.report</code>), <code>crates/actions/src/integrations/external.rs:276</code> (<code>billing.rollup</code>), <code>crates/actions/src/metrics/mod.rs:1144</code> (<code>billing.summary</code>), <code>:658</code> (<code>metrics.usage</code>)</td>
+<td>registered (all four actions in the dump)</td>
+</tr>
+<tr>
+<td>CI-C10</td>
+<td>the tts/asr/image-gen platform exposure</td>
+<td>licensing</td>
+<td><code>docs/plans/merqi/M5T/tool-estate-spec.md:§7</code></td>
+<td>designed: <code>/image-gen/</code> bound to the conveyor app; <code>/tts/</code> and <code>/asr/</code> tuples widen; the live exposure is not re-measured in this unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-w2v-reference-surfaces-30-rows">5. w2v reference surfaces (30 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Capability</th>
+<th>Kind</th>
+<th>Source</th>
+<th>Measured state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI-D01</td>
+<td>orchestrator project-type registry (16 project types)</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/services/blueprints/registry.py:BlueprintRegistry</code></td>
+<td>measured: 16 registered types — action_reel, app_review, audiobook, course, demo_video, generic, growth_bundle, lesson, promo, showcase, web_design, web_design_v2, website_review, seo_audit, cro_audit, marketing_scorecard</td>
+</tr>
+<tr>
+<td>CI-D02</td>
+<td>orchestrator DAG blueprint and deliverable wiring</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/services/blueprints/base.py:DAGBlueprint</code></td>
+<td>measured: ordered StageSpec list per project type; deliverable probe OBJECT_STORE or DESIGN_JOB</td>
+</tr>
+<tr>
+<td>CI-D03</td>
+<td>orchestrator stage implementation tree</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/services/stages/base.py:StageHandler</code></td>
+<td>measured: 18 stage directories; 16 are blueprint dirs holding 141 <code>.py</code> files; 46 files carry the 9 shared primitive names (narrate 9, compile 8, slides 7, script 7, record 7, scan 3, critique 2, stitch 2, thumbnail 1)</td>
+</tr>
+<tr>
+<td>CI-D04</td>
+<td>planning presets (5 named authoring starting points)</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/services/planning/presets.py:_BUILTIN_BASELINE</code> + <code>presets/*.yaml</code></td>
+<td>measured: default, launch_film_punchy, explainer_calm, demo_forward, founder_story; style knobs only, no conveyor preset exists</td>
+</tr>
+<tr>
+<td>CI-D05</td>
+<td>prompt templates (21 files)</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:templates/scripts/base_prompt.md</code></td>
+<td>measured: analysis 1, editing 1, scripts 17, storyline 2</td>
+</tr>
+<tr>
+<td>CI-D06</td>
+<td>runs lifecycle and SSE</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/api/routes/runs/</code> + <code>src/database/models.py:1025</code> (<code>runs</code>), <code>:1191</code> (<code>stage_outputs</code>), <code>:1344</code> (<code>stage_step_results</code>)</td>
+<td>measured: lifecycle, events, stages and usage routes; conveyor carries runs.* (7 actions)</td>
+</tr>
+<tr>
+<td>CI-D07</td>
+<td>usage metering (<code>run_usage</code>)</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/database/models.py:1415</code> (<code>run_usage</code>) + <code>src/services/llm/metering.py</code></td>
+<td>measured: one row per call with <code>cost_usd</code>; the conveyor equivalent is <code>captures_usage</code> + <code>inference_usage.report</code></td>
+</tr>
+<tr>
+<td>CI-D08</td>
+<td>storyboard surface</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/database/models.py:1615</code> (<code>storyboards</code>), <code>:1716</code> (<code>storyboard_panels</code>), <code>:2199</code> (<code>storyboard_branches</code>)</td>
+<td>measured; conveyor carries <code>storyboards.*</code> (11 actions) and <code>produce.storyboard</code></td>
+</tr>
+<tr>
+<td>CI-D09</td>
+<td>timecoded annotations</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/database/models.py:1373</code> (<code>annotations</code>) + <code>src/api/routes/annotations.py</code></td>
+<td>measured; conveyor carries <code>annotations.*</code> (5 actions)</td>
+</tr>
+<tr>
+<td>CI-D10</td>
+<td>review inbox</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/api/routes/review_inbox.py:router</code></td>
+<td>measured; conveyor carries <code>review.*</code> (6 actions)</td>
+</tr>
+<tr>
+<td>CI-D11</td>
+<td>music and sound assets</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/database/models.py:675</code> (<code>tenant_sound_assets</code>) + <code>src/services/stages/sound_catalog.py</code></td>
+<td>measured; conveyor carries <code>music.*</code> (3 actions)</td>
+</tr>
+<tr>
+<td>CI-D12</td>
+<td>captions</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/services/captions.py:build_srt</code></td>
+<td>measured; conveyor carries <code>media.captions</code></td>
+</tr>
+<tr>
+<td>CI-D13</td>
+<td>YouTube publish</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/api/routes/youtube.py:router</code></td>
+<td>measured; conveyor carries <code>youtube.*</code> (10 actions)</td>
+</tr>
+<tr>
+<td>CI-D14</td>
+<td>deliverables</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/database/models.py:980</code> (<code>deliverables</code>) + <code>src/api/routes/deliverables.py</code></td>
+<td>measured; conveyor carries documents.* and <code>produce.deliver</code></td>
+</tr>
+<tr>
+<td>CI-D15</td>
+<td>tenancy, admin and per-tenant licensing</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/database/models.py:71</code> (<code>tenants</code>), <code>:425</code> (<code>tenant_api_keys</code>), <code>:488</code> (<code>tenant_connections</code>)</td>
+<td>measured; conveyor carries tenants.*, <code>licences.get</code>, <code>service_endpoint.*</code></td>
+</tr>
+<tr>
+<td>CI-D16</td>
+<td>site-analysis service (external role)</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded as absorbed to <code>crates/analysis</code> and <code>analyse.*</code> (<code>docs/plans/05-W2V-ABSORPTION.md</code> §2); the service repository is not an input to this unit</td>
+</tr>
+<tr>
+<td>CI-D17</td>
+<td>browser and ffmpeg producer services (external role)</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded as absorbed to <code>apps/media</code> and <code>media.*</code> (05 §2); not an input to this unit</td>
+</tr>
+<tr>
+<td>CI-D18</td>
+<td>slide/deck service (external role)</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded as absorbed to <code>decks.render</code>/<code>media.generate_deck</code> (05 §2, §7); not an input to this unit</td>
+</tr>
+<tr>
+<td>CI-D19</td>
+<td>content service (external role)</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded as absorbed to <code>produce.script</code> (05 §2, §7); not an input to this unit</td>
+</tr>
+<tr>
+<td>CI-D20</td>
+<td>the Studio SPA</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded out of the programme (05 §2; <code>docs/plans/06-TOOL-PROVENANCE.md</code>); absent from the orchestrator input</td>
+</tr>
+<tr>
+<td>CI-D21</td>
+<td>app-inspection service</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>owner ruling 2026-11-15: deferred outright, never worked live (<code>docs/plans/04-TOOL-ESTATE-INVENTORY.md</code> §7.1; 05 §2)</td>
+</tr>
+<tr>
+<td>CI-D22</td>
+<td>image/video generation fan-out service</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded out at the model-server boundary (05 §2, §5); the model hosts stay external HTTP</td>
+</tr>
+<tr>
+<td>CI-D23</td>
+<td>video-publish operation (w2v)</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded out: no measured consumer (05 §2); conveyor <code>youtube.*</code> carries publish</td>
+</tr>
+<tr>
+<td>CI-D24</td>
+<td>website-redesign service</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded out: subsumed by the site-analysis family's redesign output (05 §2); conveyor <code>produce.redesign</code> carries the capability</td>
+</tr>
+<tr>
+<td>CI-D25</td>
+<td>six predecessor microservices</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>archived before this programme: analyzer, brand, critique, review, narrative, script (05 §2)</td>
+</tr>
+<tr>
+<td>CI-D26</td>
+<td>shared Python library of the w2v stack</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded dissolved: its functions land in existing crates; no destination of its own (05 §2)</td>
+</tr>
+<tr>
+<td>CI-D27</td>
+<td>the orchestrator service itself (scheduler, run store, API)</td>
+<td>w2v-reference</td>
+<td><code>w2v-orchestrator:src/services/blueprints/registry.py:BlueprintRegistry</code> + <code>src/api/routes/runs/_shared.py:router</code></td>
+<td>measured as a service; out per D2 and 04 §6: its role becomes procedures and project types, not a second scheduler</td>
+</tr>
+<tr>
+<td>CI-D28</td>
+<td>thin speech fan-out service</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded out at the model-server boundary (05 §2, §5); conveyor <code>produce.speech</code> carries synthesis</td>
+</tr>
+<tr>
+<td>CI-D29</td>
+<td>video measurement service (frame extraction, OCR, audio measurement)</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded as absorbed to <code>apps/media</code> and <code>media.analyze_video</code>/<code>media.analyze_audio</code>/<code>media.ocr</code> (05 §2); not an input to this unit</td>
+</tr>
+<tr>
+<td>CI-D30</td>
+<td>video assembly producer (external role)</td>
+<td>w2v-reference</td>
+<td>unverified</td>
+<td>recorded as absorbed to <code>media.produce_video</code> (05 §2); not an input to this unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-what-this-unit-did-not-measure">6. What this unit did not measure</h2>
+<ul>
+<li>The sales, marketing, growth and CRM sources — later M1 units (<code>M0/briefs/M1-as-is-analysis.md</code> §First unit). None of their surfaces is claimed here.</li>
+<li>The external w2v services (analysis, browser/ffmpeg producers, deck, content, SPA, app-inspection) — they are not inputs to this unit; their rows carry <code>unverified</code> and cite the absorption record only.</li>
+<li>Live platform exposure of <code>/tts/</code> and <code>/asr/</code> — the design is <code>M5T/tool-estate-spec.md</code> §7; the live binding is not re-measured here.</li>
+<li>Usage or row-count evidence for any surface. No runtime log or database row was read in this unit, so no usage claim is made and no disposition rests on one. Registered state is a registry fact, not a use fact.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M1/capability-inventory.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

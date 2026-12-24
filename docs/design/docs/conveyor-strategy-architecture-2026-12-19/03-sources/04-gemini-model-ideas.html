@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Source — Gemini-drafted ArchiMate model ideas for conveyor · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/03-sources/04-gemini-model-ideas.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="source--gemini-drafted-archimate-model-ideas-for-conveyor">Source — Gemini-drafted ArchiMate model ideas for conveyor</h1>
+<blockquote>
+<p><strong>CRITIQUED STIMULUS — not the model.</strong> Uses kinds/relationships outside the repo profile (<code>constraint</code>, <code>restricts</code>, reversed realizations). The legal analysis is <code>01-prior/02</code> §2; the target model is <code>05-model/</code>.</p>
+</blockquote>
+<p>Captured verbatim from the owner's message (2026-12-19). This is <strong>proposal material only</strong> — model elements, relationships and mappings should be verified against the ArchiMate 3.2 metamodel and the actual conveyor SPEC_V2 / code before being treated as fact.</p>
+<h2 id="1-motivation-layer-mermaid-flowchart">1. Motivation layer (Mermaid flowchart)</h2>
+<pre class="mermaid"><code>flowchart TB
+    %% Styling for ArchiMate Motivation Layer (Purple/Lavender)
+    classDef stakeholder fill:#E6D8F5,stroke:#6A3D9A,stroke-width:2px,color:#111;
+    classDef driver fill:#E6D8F5,stroke:#6A3D9A,stroke-dasharray: 5 5,stroke-width:1.5px,color:#111;
+    classDef assessment fill:#F2EBF9,stroke:#6A3D9A,stroke-width:1.5px,color:#111;
+    classDef goal fill:#D5B8F0,stroke:#542788,stroke-width:2px,color:#111;
+    classDef outcome fill:#C59CE8,stroke:#542788,stroke-width:2px,color:#111;
+    classDef principle fill:#DFC6F5,stroke:#542788,stroke-width:1.5px,color:#111;
+    classDef requirement fill:#EBD9FA,stroke:#542788,stroke-width:1.5px,color:#111;
+
+    subgraph Stakeholders
+        S1[&quot;«Stakeholder»&lt;br/&gt;Platform Owner &amp; Tenants&lt;br/&gt;(nonagentic, merqi.nl, raisemytickets, w2v, AHTAPol)&quot;]:::stakeholder
+        S2[&quot;«Stakeholder»&lt;br/&gt;Governance &amp; Operational Seats&lt;br/&gt;(SRO, BCM, Architecture Board, On-Call)&quot;]:::stakeholder
+    end
+
+    subgraph Drivers_Assessments[&quot;Drivers &amp; Assessments&quot;]
+        D1[&quot;«Driver»&lt;br/&gt;End-to-End Autonomous&lt;br/&gt;Product &amp; Org Execution&quot;]:::driver
+        D2[&quot;«Driver»&lt;br/&gt;Auditability, Quality &amp;&lt;br/&gt;CMMI-5 Continuous Improvement&quot;]:::driver
+        A1[&quot;«Assessment»&lt;br/&gt;Field Gap: AI frameworks model&lt;br/&gt;chat, not governed orgs/gates&lt;br/&gt;&amp; n8n matrix sprawl (348 flows)&quot;]:::assessment
+    end
+
+    subgraph Goals_Outcomes[&quot;Goals &amp; Outcomes&quot;]
+        G1[&quot;«Goal»&lt;br/&gt;Operate as a Self-Contained,&lt;br/&gt;Multi-Tenant AI Organisation&quot;]:::goal
+        G2[&quot;«Goal»&lt;br/&gt;Self-Develop &amp; Self-Operate&lt;br/&gt;Under Own Governance Gates&quot;]:::goal
+        G3[&quot;«Goal»&lt;br/&gt;Automate Pull-Based Marketing,&lt;br/&gt;Sales &amp; Multi-Media Content&quot;]:::goal
+
+        O1[&quot;«Outcome»&lt;br/&gt;Measurable Benefit Realization&lt;br/&gt;Against Frozen Baselines (MSP)&quot;]:::outcome
+        O2[&quot;«Outcome»&lt;br/&gt;Single Auditable Decision Ledger&lt;br/&gt;(Zero Shadow Stores)&quot;]:::outcome
+    end
+
+    subgraph Principles_Requirements[&quot;Architectural Principles &amp; Constraints&quot;]
+        P1[&quot;«Principle»&lt;br/&gt;P1/D33: One Record Per Fact;&lt;br/&gt;Conveyor Owns Whole Model&quot;]:::principle
+        P2[&quot;«Principle»&lt;br/&gt;P2/D30: Decision Ladder&lt;br/&gt;(Rule -&gt; Laya -&gt; Gen -&gt; Human)&quot;]:::principle
+        P3[&quot;«Principle»&lt;br/&gt;P3/P4: Card + Action + Evidence;&lt;br/&gt;Executor Never Approves Own Work&quot;]:::principle
+        P4[&quot;«Principle»&lt;br/&gt;P5/D85: Measurement Before&lt;br/&gt;Adoption (Frozen Instruments)&quot;]:::principle
+        P5[&quot;«Principle»&lt;br/&gt;P11/D50: Tenant Configuration&lt;br/&gt;Over Hard-Coded Policy&quot;]:::principle
+
+        R1[&quot;«Requirement»&lt;br/&gt;BDD Story, Gherkin @verify,&lt;br/&gt;INVEST DoR &amp; Evidence DoD (D69)&quot;]:::requirement
+        C1[&quot;«Constraint»&lt;br/&gt;Non-Goals: No Video Render (D84),&lt;br/&gt;No Agent Runtime Absorption (D81),&lt;br/&gt;No Shared Web Harness Ownership (D82)&quot;]:::requirement
+    end
+
+    %% Relationships
+    S1 --&gt;|associated| D1
+    S2 --&gt;|associated| D2
+    D1 --&gt;|associated| A1
+    D2 --&gt;|associated| A1
+
+    D1 --&gt;|influences| G1
+    D1 --&gt;|influences| G3
+    D2 --&gt;|influences| G2
+
+    G1 --&gt;|realizes| O2
+    G2 --&gt;|realizes| O1
+    G3 --&gt;|realizes| O1
+
+    P1 --&gt;|influences| G1
+    P2 --&gt;|influences| G2
+    P3 --&gt;|influences| G2
+    P4 --&gt;|influences| G2
+    P5 --&gt;|influences| G1
+
+    R1 --&gt;|realizes| P3
+    C1 --&gt;|restricts| G1
+    C1 --&gt;|restricts| G3</code></pre>
+<h2 id="2-strategy-layer-mermaid-flowchart-lr">2. Strategy layer (Mermaid flowchart LR)</h2>
+<pre class="mermaid"><code>flowchart LR
+    %% Styling for ArchiMate Strategy Layer (Warm Beige/Amber)
+    classDef resource fill:#F5E6C4,stroke:#B8860B,stroke-width:2px,color:#111;
+    classDef capability fill:#F9E0A2,stroke:#B8860B,stroke-width:2px,color:#111;
+    classDef valuestream fill:#F2D08A,stroke:#996515,stroke-width:2px,color:#111;
+    classDef coa fill:#FCEBB6,stroke:#B8860B,stroke-dasharray: 4 4,stroke-width:1.5px,color:#111;
+    classDef outcome fill:#C59CE8,stroke:#542788,stroke-width:2px,color:#111;
+
+    subgraph Resources[&quot;Resources (Assets Owned/Controlled)&quot;]
+        RES1[&quot;«Resource»&lt;br/&gt;Organisational &amp; Work Catalogue&lt;br/&gt;(Positions, Releases, RACI, Cards)&quot;]:::resource
+        RES2[&quot;«Resource»&lt;br/&gt;Procedural &amp; Domain Knowledge&lt;br/&gt;(PDDL Procedures, Strata Packs, MinIO)&quot;]:::resource
+        RES3[&quot;«Resource»&lt;br/&gt;Inference &amp; Decision Substrate&lt;br/&gt;(Laya System-1, Inference-Router, Evals)&quot;]:::resource
+        RES4[&quot;«Resource»&lt;br/&gt;Governed Tool Broker &amp; Fleet&lt;br/&gt;(Coding, Media/w2v, K8s, BYO OpenAPI/MCP)&quot;]:::resource
+        RES5[&quot;«Resource»&lt;br/&gt;3 Interaction Surfaces&lt;br/&gt;(Leptos Web, Bevy Walk, /mcp)&quot;]:::resource
+    end
+
+    subgraph Capabilities[&quot;Core Capabilities (§0.2 &amp; §6)&quot;]
+        CAP1[&quot;«Capability»&lt;br/&gt;Organisational &amp; Forum Governance&lt;br/&gt;(Line/Change Chains, RACI, Meetings)&quot;]:::capability
+        CAP2[&quot;«Capability»&lt;br/&gt;Programme, Architecture &amp; PM&lt;br/&gt;(MSP Benefits, TOGAF ADM, SAFe PI)&quot;]:::capability
+        CAP3[&quot;«Capability»&lt;br/&gt;Self-Sustaining Software Delivery&lt;br/&gt;&amp; Operations (Dev Projects, K8s Runbooks)&quot;]:::capability
+        CAP4[&quot;«Capability»&lt;br/&gt;Pull-Based Marketing, Sales&lt;br/&gt;&amp; Multi-Media Authoring (Text/Still/Audio/Web)&quot;]:::capability
+        CAP5[&quot;«Capability»&lt;br/&gt;Flow Protection &amp; CMMI-5 Loop&lt;br/&gt;(Kanban Coach, 6-Gets Kata, Telemetry)&quot;]:::capability
+    end
+
+    subgraph CoursesOfAction[&quot;Courses of Action (Strategic Initiatives)&quot;]
+        COA1[&quot;«Course of Action»&lt;br/&gt;Implement T0-T3 + T13 Spine First&lt;br/&gt;(Org + Tool Broker Foundation)&quot;]:::coa
+        COA2[&quot;«Course of Action»&lt;br/&gt;Rewrite Legacy KAG &amp; w2v Fleet&lt;br/&gt;in Rust Monorepo (D54/D58)&quot;]:::coa
+        COA3[&quot;«Course of Action»&lt;br/&gt;Enforce Closed Triage/Remedy Sets&lt;br/&gt;&amp; Single-Card Recursion Guards (D31)&quot;]:::coa
+    end
+
+    subgraph ValueStreams[&quot;Primary Value Streams (§0.1 &amp; §9.4)&quot;]
+        VS1[&quot;«Value Stream»&lt;br/&gt;1. Concept-to-Realized-Benefit&lt;br/&gt;(Strategy -&gt; ADM -&gt; WBS -&gt; Card -&gt; Benefit)&quot;]:::valuestream
+        VS2[&quot;«Value Stream»&lt;br/&gt;2. Telemetry-to-Configuration Improvement&lt;br/&gt;(Alert -&gt; Coach -&gt; Kata -&gt; Dev -&gt; Eval -&gt; Adopt)&quot;]:::valuestream
+        VS3[&quot;«Value Stream»&lt;br/&gt;3. Brief-to-Published-Campaign/Site&lt;br/&gt;(Intake -&gt; Draft -&gt; QC -&gt; Gated Publish)&quot;]:::valuestream
+    end
+
+    OUT[&quot;«Outcome»&lt;br/&gt;Realized Tenant &amp; Self-Build Outcomes&quot;]:::outcome
+
+    %% Resource -&gt; Capability (Assignment/Realization)
+    RES1 --&gt;|assigned to| CAP1
+    RES1 --&gt;|assigned to| CAP2
+    RES2 --&gt;|assigned to| CAP2
+    RES2 --&gt;|assigned to| CAP4
+    RES3 --&gt;|assigned to| CAP5
+    RES4 --&gt;|assigned to| CAP3
+    RES4 --&gt;|assigned to| CAP4
+    RES5 --&gt;|assigned to| CAP1
+
+    %% Course of Action -&gt; Capability / Value Stream
+    COA1 --&gt;|realizes| CAP1
+    COA1 --&gt;|realizes| CAP3
+    COA2 --&gt;|realizes| CAP4
+    COA3 --&gt;|realizes| CAP5
+
+    %% Capability -&gt; Value Stream (Serves)
+    CAP1 --&gt;|serves| VS1
+    CAP2 --&gt;|serves| VS1
+    CAP3 --&gt;|serves| VS1
+    CAP5 --&gt;|serves| VS2
+    CAP3 --&gt;|serves| VS2
+    CAP4 --&gt;|serves| VS3
+    CAP1 --&gt;|serves| VS3
+
+    %% Value Stream -&gt; Outcome
+    VS1 --&gt;|realizes| OUT
+    VS2 --&gt;|realizes| OUT
+    VS3 --&gt;|realizes| OUT</code></pre>
+<h2 id="3-archimate-element--mapping-reference-table-as-supplied">3. ArchiMate element &amp; mapping reference table (as supplied)</h2>
+<table>
+<thead>
+<tr>
+<th>ArchiMate Layer</th>
+<th>ArchiMate Element</th>
+<th>SPEC V2 Mapping</th>
+<th>Key Spec Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Motivation</td>
+<td>Stakeholder</td>
+<td>Tenant Owner, SRO, BCM, Architecture Board, On-Call Engineer, External Customer</td>
+<td>§0.4, §4.7, §8.1, §8.3</td>
+</tr>
+<tr>
+<td>Motivation</td>
+<td>Driver</td>
+<td>Self-contained multi-agent execution; CMMI-5 measurement-driven improvement; zero shadow state</td>
+<td>§0, §1.2, §2</td>
+</tr>
+<tr>
+<td>Motivation</td>
+<td>Assessment</td>
+<td>Existing agent frameworks lack org/gates; legacy n8n had 348 workflows &amp; 35 uncovered error exits</td>
+<td>§1.3, §1.4</td>
+</tr>
+<tr>
+<td>Motivation</td>
+<td>Goal / Outcome</td>
+<td>End-to-end outcome delivery; measurable post-transition benefit realization; single decision ledger</td>
+<td>§0.1, §8.3, §13</td>
+</tr>
+<tr>
+<td>Motivation</td>
+<td>Principle</td>
+<td>P1 One record per fact; P2 Rule→Laya→Gen→Human; P4 Dual control; P5 Measure before adopt; P11 Config over code</td>
+<td>§3, §15.1 (D28–D87)</td>
+</tr>
+<tr>
+<td>Motivation</td>
+<td>Requirement / Constraint</td>
+<td>D69 BDD/Gherkin/INVEST/DoD standard; D81 Agent platform is MCP consumer only; D84 Video render deferred</td>
+<td>§0.6, §5.8, §15.1</td>
+</tr>
+<tr>
+<td>Strategy</td>
+<td>Resource</td>
+<td>Position/Job Catalogue, PDDL Procedures, Laya System-1, Inference-Router, Tool Broker, MinIO, Strata RAG, 3 UI Surfaces</td>
+<td>§0.3, §4, §7, §10.1, §11</td>
+</tr>
+<tr>
+<td>Strategy</td>
+<td>Capability</td>
+<td>Organisational Governance, Programme/ADM Management, Software Delivery &amp; Ops, Content/Marketing Authoring, Coach/Kata Improvement</td>
+<td>§0.2, §6, §8</td>
+</tr>
+<tr>
+<td>Strategy</td>
+<td>Value Stream</td>
+<td>1) Strategy-to-Work-Package Outcome Chain; 2) Coach-to-Kata CMMI-5 Loop; 3) Tenant Asset &amp; Campaign Publishing</td>
+<td>§0.1, §5.7, §9.4</td>
+</tr>
+<tr>
+<td>Strategy</td>
+<td>Course of Action</td>
+<td>T0–T3 + T13 Spine-First Rollout; Rust Monorepo Rewrite (apps/media, legacy KAG); Earned Auto-Merge Policy</td>
+<td>§9.1, §11.2, §12</td>
+</tr>
+</tbody>
+</table>
+<h3 id="notes-supplied-alongside-the-table-verbatim-gist">Notes supplied alongside the table (verbatim gist)</h3>
+<ul>
+<li><strong>Business Capability vs. AI Capability (§8.2):</strong> map <code>business_capability</code> to the ArchiMate Capability element; map conveyor's internal AI <code>capability</code> + <code>procedure</code> + <code>job_release</code> to Resource (or down in the Application/Business layer as Application Component / Business Process), matching SPEC V2 §8.2's strict distinction.</li>
+<li><strong>Value Stream Stages (§0.1):</strong> Value Stream 1 can be decomposed into four nested ArchiMate Value Stream stages matching §0.1: Strategy (MSP) → Tactical Architecture (TOGAF ADM) → Operational Project (PMP/SAFe) → Work-Package Execution (Card/Run/Evidence).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/03-sources/04-gemini-model-ideas.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

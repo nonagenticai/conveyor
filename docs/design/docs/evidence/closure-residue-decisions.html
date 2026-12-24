@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure residue decisions (issue #2233: the T9/T10/T13, S06/S18 and T19/S16 residue) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-residue-decisions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-residue-decisions-issue-2233-the-t9t10t13-s06s18-and-t19s16-residue">Closure residue decisions (issue #2233: the T9/T10/T13, S06/S18 and T19/S16 residue)</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-11</p>
+<ul>
+<li><strong>Delivery:</strong> the #2233 closure-residue unit; the live halves are recorded NEEDS-LIVE in <code>docs/evidence/live-legs-2237.md</code> and are never claimed here</li>
+<li><strong>Scope:</strong> the four decisions the residue turns on — the design pack's write surface, the broker as the only job path, the S18 turn budget, and the v1-p116-1 closure</li>
+<li><strong>Checks:</strong> <code>scripts/ci/tests/closure_residue_decisions.sh</code> (the pack-write decision and this record's four headings); <code>scripts/ci/tests/gate_text.sh</code> (<code>@verify=RESA.1</code>); <code>scripts/ci/tests/seed_status_drift.sh</code> (<code>@verify=RESA.3</code>)</li>
+</ul>
+<h2 id="context">Context</h2>
+<p>#2233 closes the residue left by the T9/T10/T13, S06/S18 and T19/S16 lanes. Four questions recur across that residue: what the design pack is allowed to be, whether a second job path exists, what the S18 turn budget is after the lever probe, and whether v1-p116-1 is resolved. Each is decided here so no plan default or standing delegation alone carries it.</p>
+<h2 id="decisions">Decisions</h2>
+<h3 id="d-res-1--the-design-pack-is-read-only">D-RES-1 — the design pack is read-only</h3>
+<p>The design pack is read-only: it is a build output served for reading, never a write surface. The app screen remains the only write surface — every mutation goes through the app's own action routes, and no unit writes a design-pack artefact as a side channel. A change to a pack artefact reaches the tree through the app screen and a regeneration, not through a direct edit of the served pack.</p>
+<h3 id="d-res-2--the-broker-is-the-only-job-path">D-RES-2 — the broker is the only job path</h3>
+<p>External actions remain engine/API actions. The broker is the only job path: a destination is reached through the broker's dispatch (<code>Authority::Internal</code>), and the broker's destination is refused to a direct HTTP/MCP caller with the typed <code>403 internal_action</code> — the <code>ToolDestination</code> arm in <code>crates/actions/src/invoke.rs</code> refuses a non-internal authority before the source row is read. There is no second job path and <code>tools.dispatch</code> is never a second call surface.</p>
+<h3 id="d-res-3--the-s18-turn-budget-is-accepted-at-20-turns">D-RES-3 — the S18 turn budget is accepted at 20 turns</h3>
+<p>The 2026-12-08 S18 verified50 tools run recorded <code>resolved 15, unresolved 1, withheld 34</code>: the 34 <code>no_attempt</code> cases are recorded, mostly <code>agent.turn_limit</code> (the agent used its 20 of 20 turns without a usable patch; <code>max_iterations: 20</code>). The decision is <strong><code>accept</code></strong>: the <code>20-turn</code> budget stands, and the 34 <code>no_attempt</code> cases are recorded rather than silently dropped. Widening the budget needs a new benchmark run and a fresh pre-registered threshold; it is not a default change.</p>
+<h3 id="d-res-4--v1-p116-1-is-delivered-by-the-tool-request-route">D-RES-4 — v1-p116-1 is delivered by the tool-request route</h3>
+<p>v1-p116-1 (a missing operation dead-ends instead of opening a tool request) is resolved by commit <code>fa0ba44ac</code> and the test <code>crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published</code>. A missing operation now opens a tool-request card naming the operation, the step and the procedure instead of refusing <code>422 sop.cannot_grant_tool</code>; publishing the tool rebinds the step; procedures validate stays a read. The finding's sub-items — the card, the rebinding, the retryability and the read-only validation — are all covered by that test.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>No decision here claims a live run, an approval signature or a grading node; the live legs stay NEEDS-LIVE in <code>docs/evidence/live-legs-2237.md</code>.</li>
+<li>D-RES-1 and D-RES-2 fix the write and dispatch surfaces; a future change to either needs its own decision and its own test.</li>
+<li>D-RES-3 holds the turn budget at 20; the lever is re-decided only by a fresh benchmark run.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-residue-decisions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

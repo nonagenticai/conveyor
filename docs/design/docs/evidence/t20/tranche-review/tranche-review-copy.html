@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 U6 — tranche-review copy of T12's re-run: the accountable seat per benefit · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/tranche-review/tranche-review-copy.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-u6--tranche-review-copy-of-t12s-re-run-the-accountable-seat-per-benefit">T20 U6 — tranche-review copy of T12's re-run: the accountable seat per benefit</h1>
+<p>Recorded 2026-12-21 for conveyor#3193. This is the repository copy of the live <code>tranche-review</code> addendum published as document <code>01a29783-8ccc-722c-acdf-0780c3a02efe</code> (project P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, unit <code>tranche-10</code>, category <code>tranche-review</code>, status active, published <code>2026-12-21T07:33:40.948556Z</code>, version 1; publish gate <code>01a29783-daca-7f58-8443-c2f6a30c669a</code> decided by the designated approver <code>conveyor-approver</code> through the human-actor route). It records T20's tranche-10 membership and the tranche-review copy of T12's re-run; it records no tranche decision and changes no existing review row.</p>
+<h2 id="the-t12-re-run--the-loops-benefits-name-their-accountable-seat">The T12 re-run — the loop's benefits name their accountable seat</h2>
+<p>T20's organisation chart is in place (positions, the two chains, RACI and the change-chain escalation), so T12's organisation-loop acceptance re-ran with it (<code>docs/plans/T12/evidence.md</code> §"T20 re-run — the loop's benefits name their accountable seat").</p>
+<ul>
+<li><strong>Executed tests.</strong> <code>apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance</code> and <code>apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance_one_human</code>.</li>
+<li><strong>Executed command and receipt.</strong> CI run <code>50740124212</code> (<code>ci</code>, event <code>merge_group</code>, conclusion <code>success</code>, head SHA <code>ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42</code>, job <code>checks-shard (3)</code>; <code>cargo nextest run --profile ci --no-tests=fail --color never --locked (ci-public.yml checks-shard 3 of 4; nextest 0.9.150)</code>) — per-test lines:
+<ul>
+<li><code>PASS [   2.728s] (1137/1453) conveyor-server::organisation_loop architecture_and_benefits_acceptance_one_human</code></li>
+<li><code>PASS [   6.933s] (1140/1453) conveyor-server::organisation_loop architecture_and_benefits_acceptance</code> The run executed at <code>ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42</code>, the unit's base <code>origin/main</code>; this unit changes no Rust source, manifest or build input, so the tested Rust tree is the delivery tree. The structured receipt is <code>docs/evidence/t20/tranche-review/t12-rerun-receipt.json</code> and <code>docs/evidence/t20/tranche-review/ci-run-50740124212.json</code>.</li>
+</ul></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Accountable seat</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>B-LOOP</code> — the loop's operational improvement</td>
+<td>the programme's accountable seat, held by <code>dev:alice</code></td>
+<td><code>raci</code> — the programme's <code>A</code></td>
+</tr>
+<tr>
+<td><code>B-LOOP-SOLE</code> — the one-human tenant's benefit</td>
+<td>the sole human's change-chain seat</td>
+<td><code>chain</code>, depth 0 — the seat itself holds <code>approve</code></td>
+</tr>
+</tbody>
+</table>
+<p>The live half was <strong>not exercised in this re-run</strong> (owner ruling 2026-11-24): this re-run is the harness acceptance, claims no live benefit delta and does not close T12 or issue #88. The live half was exercised later (issue #1471, PR #1638); its readings are recorded under <strong>Correction (2026-12-11)</strong> in <code>docs/plans/T12/evidence.md</code>.</p>
+<p>The benefit remains <strong>unmeasured</strong> (<code>B7</code> stays unmeasured): T20 supplies the accountable-seat resolution instrument only; no baseline, target, measurement, measurement date, benefit owner or realization claim is asserted here.</p>
+<h2 id="t20s-tranche-10-membership-and-the-existing-tranche-10-record">T20's tranche-10 membership and the existing tranche-10 record</h2>
+<ul>
+<li><strong>T20 membership.</strong> <code>seed/programme.json</code> carries T20 at <code>meta.tranche: 10</code>; <code>seed/programme-definition.json</code>'s tranche-10 exit text names S12, T5 and T20. The live T20 project row is <code>01a249bc-6380-7de8-bf09-8367397aa880</code> (active, ADM phase G).</li>
+<li><strong>Existing tranche-10 review (unchanged).</strong> Tranche 10 (<code>01a1e9e1-28de-7da4-a03d-3147cb34a775</code>) is <code>closed</code> (version 5); its exit criteria name S12 and T5 only (unchanged; updating the live row is left to the owner's change-control path). Its 2026-11-30 review <code>01a22b81-b988-7e56-9e59-663baf15b359</code> (decision <code>continue</code>, reviewed <code>2026-11-30T08:10:51.635984Z</code>, version 1) is unchanged, as is the published tranche-10 review document <code>01a275b0-2610-775b-a8b8-403254fd28e1</code>.</li>
+<li><strong>No forged decision.</strong> No new tranche decision, re-review, owner or Board approval is written on a person's behalf. The only approval recorded here is the <code>documents.publish</code> gate <code>01a29783-daca-7f58-8443-c2f6a30c669a</code> for <code>document/01a29783-8ccc-722c-acdf-0780c3a02efe</code>, decided by <code>conveyor-approver</code> through the human-actor route (owner direction 2026-11-30). A re-review remains the sponsoring group's act through <code>tranches.review</code> with its distinct approver; <code>review_tranche_tx</code> refuses a second review of a closed tranche (<code>TrancheNotReviewable</code>).</li>
+</ul>
+<h2 id="receipts-and-read-back">Receipts and read-back</h2>
+<ul>
+<li>Repository copy: this file. Live read-back: <code>live/document-get.json</code>.</li>
+<li>Structured receipt: <code>t12-rerun-receipt.json</code>; CI evidence: <code>ci-run-50740124212.json</code>.</li>
+<li>Live acts: <code>live/01-document-compose.txt</code>, <code>live/02-document-publish-before-approval.txt</code>, <code>live/03-approval-request.txt</code>, <code>live/04-approval-decision.json</code>, <code>live/05-document-publish.txt</code>, and the before/after read-backs (<code>live/tranches-list.json</code>, <code>live/tranches-review-list.json</code>, <code>live/document-tranche10-before.json</code>, <code>live/document-tranche10-after.json</code>).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/tranche-review/tranche-review-copy.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
