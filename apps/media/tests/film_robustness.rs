@@ -343,3 +343,131 @@ async fn film_handles_silent_master_gif_and_short_clips() {
 
     let _ = std::fs::remove_dir_all(config.work_dir.parent().unwrap_or(&config.work_dir));
 }
+
+/// #3587 — a clip window shorter than its narration-driven segment must fill the segment and the
+/// master must keep the declared plan duration, so a multi-chapter film probes at 30 fps.
+// @verify=TLPAD.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn short_clip_windows_pad_to_segment_duration_and_exact_plan_duration() {
+    if !(process::available("ffmpeg") && process::available("ffprobe")) {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the short-window film case");
+        return;
+    }
+    let config = scratch("short-window");
+    let inputs = config.work_dir.join("inputs");
+    make_clip(&inputs.join("short.mp4"), "0x1e6fd9", 0.5).await;
+
+    let one_second = TICKS_PER_SECOND;
+    let half_second = TICKS_PER_SECOND / 2;
+    let settings = Settings {
+        width: 1280,
+        height: 720,
+        fps: 30,
+        sample_rate: 48_000,
+        name: Some("short-window.mp4".to_owned()),
+        caption_mode: CaptionMode::Cue,
+        master_lufs: -14.0,
+        true_peak_db: -1.0,
+    };
+    let edl = || Edl {
+        tracks: vec![Track {
+            kind: TrackKind::Video,
+            muted: false,
+            hidden: false,
+            clips: vec![clip("inputs/short.mp4", half_second)],
+        }],
+        captions: vec![],
+    };
+    let first = edl();
+    let second = edl();
+    let first_key = Plan::segment_key(&settings, &first).expect("first key");
+    let second_key = Plan::segment_key(&settings, &second).expect("second key");
+    let plan = Plan {
+        schema: Some("studio.render-plan/1".to_owned()),
+        settings: settings.clone(),
+        sources: vec![SourceRef {
+            name: "inputs/short.mp4".to_owned(),
+            document_id: None,
+            sha256: None,
+        }],
+        segments: vec![
+            Segment {
+                index: 0,
+                start_ticks: 0,
+                end_ticks: one_second,
+                key: first_key,
+                cached_input: None,
+                transition_in: None,
+                edl: first,
+            },
+            Segment {
+                index: 1,
+                start_ticks: one_second,
+                end_ticks: 2 * one_second,
+                key: second_key,
+                cached_input: None,
+                transition_in: None,
+                edl: second,
+            },
+        ],
+    };
+    let plan_bytes = serde_json::to_vec(&plan).expect("plan serialises");
+    let plan_sha = {
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(&plan_bytes);
+        digest
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    };
+    std::fs::write(inputs.join("plan"), &plan_bytes).expect("write plan input");
+    let params = json!({
+        "plan": {"document_id": "00000000-0000-4000-8000-000000000358", "sha256": plan_sha},
+        "settings": {"name": "short-window.mp4"},
+        "quality": "final",
+    });
+    timeline::render_timeline(&params, &config)
+        .await
+        .expect("the short-window film renders");
+
+    let output = config.out_dir.join("short-window.mp4");
+    let probed = probe(&output).await;
+    let streams = probed["streams"].as_array().expect("ffprobe streams");
+    let video = streams
+        .iter()
+        .find(|stream| stream["codec_type"] == json!("video"))
+        .unwrap_or_else(|| panic!("a video stream: {probed}"));
+    let rate = video["avg_frame_rate"]
+        .as_str()
+        .unwrap_or_default()
+        .split('/')
+        .filter_map(|part| part.parse::<f64>().ok())
+        .collect::<Vec<_>>();
+    let fps = if rate.len() == 2 && rate[1] > 0.0 {
+        rate[0] / rate[1]
+    } else {
+        0.0
+    };
+    assert!(
+        (fps - 30.0).abs() <= 0.01,
+        "the film is constant 30 fps, found {fps}: {probed}"
+    );
+    let duration: f64 = probed["format"]["duration"]
+        .as_str()
+        .expect("the container duration")
+        .parse()
+        .expect("a numeric duration");
+    assert!(
+        (duration - 2.0).abs() <= 1.0 / 30.0 + 1e-6,
+        "the film lasts {duration} s, expected the declared 2.0 s ±1 frame: {probed}"
+    );
+    assert!(
+        frame_decodes(&output, 0.9).await,
+        "the short clip window holds its last frame through the first segment"
+    );
+    assert!(
+        frame_decodes(&output, 1.9).await,
+        "the short clip window holds its last frame through the second segment"
+    );
+    let _ = std::fs::remove_dir_all(config.work_dir.parent().unwrap_or(&config.work_dir));
+}
