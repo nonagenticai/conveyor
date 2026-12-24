@@ -83,17 +83,17 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-17-raci.md",
-      "sha256": "3e045fb07facb857167d7a1dcf0bd75edc7bcc08f4b39e2ad785648b6a45c31e",
+      "sha256": "7fff7a9117aea3b24103a8c0df36b6f0aaac77d983c9f592ea7f72b7d4d9d51b",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
-      "sha256": "f0dc29586ff5aca9790d0436ab288ae84429816df2f7bca94a1c3d1016be1a1b",
+      "sha256": "960cfd21a202867d7c920be06dde7c20aec24618cbbe08e9ee43fa1ff5736bd3",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-19-queues.md",
-      "sha256": "2b2b6c2bbb3098a0a16fbdbb6add5ac6b5c6960b354a709c76bf3ab75666374a",
+      "sha256": "a8f57a9551f712694147a9ab4c28cda59c559fa191d5a17219b2c0692db44b01",
       "scenarios": 4
     },
     {
@@ -103,22 +103,22 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md",
-      "sha256": "4b1e582d35c22346d377f1a8f6a9844b17662a4e85ab5a6b16bdd8f4c1f143ba",
+      "sha256": "91a4d532e6c51cdd6620f92660ee0b55a0b1cf3a320c1969221a14e7e8fb4261",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-22-coach.md",
-      "sha256": "6ee65cf9aa425534f18135af3ec03a2311e4935ce927e7cb166109425caa0a40",
+      "sha256": "e0a595bcbbcab330196e109ccb761cc98969e71aa22cd47286073b7df1023fa0",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-23-kata.md",
-      "sha256": "75586fdab61f7cc770fb853e0719a6119b6d7b81affbcd507ce75ca8451e44c7",
+      "sha256": "0e5a7566051c2ee1f361330b2cd7340862e29d3d28b0067244a474ac3925e4b1",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-24-lessons.md",
-      "sha256": "64c070aa4eec726f1f1dc4e50c4f0cb517900b7c6defedeef2adbb35446bdc26",
+      "sha256": "3be4d2374e495a4c4e01e35d0eacb42a9d000a2e4823b58b844b1979790c58b9",
       "scenarios": 4
     },
     {
@@ -153,47 +153,47 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "sha256": "c6271afddc865d8b05ae467c9277798d999369a7ebca061ca453a383205f8e9f",
+      "sha256": "6a0e060ccc9d544ca2d157fe2d516d94a46628cb5bc4520548416a99630e044d",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-32-blog.md",
-      "sha256": "12410c4986cf9eea5b8b02eba65cd32bb85ca215395761982c91f1d94d709de0",
+      "sha256": "bb3844d5263a240f103533ac23f1c15174af9763ddf76660634f28daaf2f9cc1",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "sha256": "fe4e8b53b48626b60f5c2ba26abf673ecfa2f71e7a9487d9b5539bacb86057c8",
+      "sha256": "581c36dae3be481501ae482121d8e92a92834e3427e07b57f8e37cfe1afa7e13",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-34-production.md",
-      "sha256": "914a0efa534d4a1beb697d836f9b70183b37a01b5e354ed64d212b078b39b037",
+      "sha256": "493823fea15c29652cb6d9ea065892ab8f32cfd69a9753eb63cccd60517232b8",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-35-media-and-studio.md",
-      "sha256": "9c78426f68f55a2969bd906df2cd94c16691723b233edb32f3e9ad0ca061e660",
+      "sha256": "d347e16b6af931518dedf27748dc91d2e0bb3745f80b4f2a145e84d7dd3696a7",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-36-documents.md",
-      "sha256": "a8cefeec6c42cc41513507d38490d7c0412d70233d68e811997549f122cd6f64",
+      "sha256": "43ed960829c72bb97ef43dcd55a24e8cedf347cbeadad02711063e4aa6bb26fa",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md",
-      "sha256": "ce4ace0c33a3036bfe373c348eaa5f15c404e9dd7a0c7564cf7bb601a43192bc",
+      "sha256": "6b9723aae02fffbb6db3f499077998f9a55e561c91e101bdc3590a9cbb2c09ef",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-38-analysis.md",
-      "sha256": "d5545f6f59ffd8a1fe45a1dbe7a7e8b51d35a25fff2a2d5d52a2e20cca47144b",
+      "sha256": "7562b7735f2fca9afb0f26a88a84db1bd0bd2198634e74bc1c400da59af72c20",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-39-web-design-and-scrape.md",
-      "sha256": "8618f65b8622a6413933127a3d4a5861988748b13ba454d074dbe77598c90fed",
+      "sha256": "6c44f010dd799d6d7e1cecbcd5df88a04e590b78c23e376d79a27290c288ecea",
       "scenarios": 4
     },
     {
