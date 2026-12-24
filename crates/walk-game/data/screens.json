@@ -6204,6 +6204,21 @@
           "input": {}
         },
         {
+          "action": "research.rights_set",
+          "label": "Record rights grant",
+          "input": {}
+        },
+        {
+          "action": "research.rights_get",
+          "label": "List rights grants",
+          "input": {}
+        },
+        {
+          "action": "research.rights_check",
+          "label": "Check a use basis",
+          "input": {}
+        },
+        {
           "action": "research.evidence_capture",
           "label": "Capture evidence",
           "input": {}

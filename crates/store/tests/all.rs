@@ -178,6 +178,8 @@ mod research_r17_org;
 mod research_r17_profiles;
 #[path = "research_r19.rs"]
 mod research_r19;
+#[path = "research_rights.rs"]
+mod research_rights;
 #[path = "research_screening.rs"]
 mod research_screening;
 #[path = "research_search.rs"]

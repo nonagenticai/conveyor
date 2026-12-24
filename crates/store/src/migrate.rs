@@ -1120,6 +1120,9 @@ mod tests {
                 // slot-synced `<service>.token` secret enqueues slot sync
                 // (0278_slot_sync_secret_trigger.sql).
                 (278, "slot sync secret trigger".to_owned()),
+                // R20-A (conveyor#3423): per-(action x use_basis) content-rights grants
+                // (0279_research_rights_grant.sql).
+                (279, "research rights grant".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

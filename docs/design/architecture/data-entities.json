@@ -10281,6 +10281,36 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "attribution",
+      "definition": "The attribution text a content use must carry when a rights snapshot or grant requires attribution.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "link_only",
+      "definition": "Whether a content-rights snapshot or grant puts the subject in a link-only zone: the gated display use is allowed and every other use basis is refused.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_rights_grant",
+      "definition": "The research_rights_grant table stores one append-only per-(action x use_basis) content-rights grant of a tenant for a tenant-wide, research_source or research_evidence subject: the basis (store, display, export, analysis_input, redistribute, provider_send, model_inference, translation), whether the use is granted, and the territory, attribution, expiry and link-only constraints (R20-A, #3423). Append-only: a changed grant is a new row and the latest row per (subject, action, use_basis) wins.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "territory",
+      "definition": "The territory codes a content-rights snapshot or grant constrains a use to (empty = unconstrained).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "use_basis",
+      "definition": "One content use basis of the closed rights vocabulary: store, display, export, analysis_input, redistribute, provider_send, model_inference or translation.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "research_profile",
       "definition": "The `research_profile` table stores the tenant research profile identity: the field-neutral kernel's versioned solution profile (vocabulary, schemas, gates, role mappings, templates, terminology bindings, interpretation ceiling and retention policy) and its lifecycle (#3423).",
       "owner": "conveyor-knowledge-data-owner",
@@ -64246,6 +64276,219 @@
           "constraints": [],
           "definition": "Last lifecycle change instant of the protocol version.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_rights_grant",
+      "context": "knowledge",
+      "created_in": "0279_research_rights_grant.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_rights_grant table stores one append-only per-(action x use_basis) content-rights grant of a tenant for a tenant-wide, research_source or research_evidence subject: the basis (store, display, export, analysis_input, redistribute, provider_send, model_inference, translation), whether the use is granted, and the territory, attribution, expiry and link-only constraints (R20-A, #3423). Append-only: a changed grant is a new row and the latest row per (subject, action, use_basis) wins.",
+      "glossary_term": "research_rights_grant",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the rights grant row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Owning tenant; forced-RLS isolation key.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ((subject_kind = 'tenant') = (subject_id IS NULL))",
+            "check: (subject_kind IN ('tenant', 'source', 'evidence'))"
+          ],
+          "definition": "The subject the grant speaks for: 'tenant', 'source' or 'evidence'.",
+          "glossary_term": "subject_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((subject_kind = 'tenant') = (subject_id IS NULL))"
+          ],
+          "definition": "The research_source or research_evidence id; null for a tenant-wide grant.",
+          "glossary_term": "subject_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (char_length(action) BETWEEN 1 AND 64)"
+          ],
+          "definition": "The action the grant is scoped to, or * for every action.",
+          "glossary_term": "action",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "use_basis",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (use_basis IN ('store', 'display', 'export', 'analysis_input', 'redistribute', 'provider_send', 'model_inference', 'translation'))"
+          ],
+          "definition": "The content use basis the grant evaluates: store, display, export, analysis_input, redistribute, provider_send, model_inference or translation.",
+          "glossary_term": "use_basis",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "allowed",
+          "type": "boolean",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Whether the use is granted (false records an explicit refusal).",
+          "glossary_term": "allowed",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "territory",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(territory) = 'array')"
+          ],
+          "definition": "Territory codes the grant constrains the use to (empty array = unconstrained).",
+          "glossary_term": "territory",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "attribution",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The attribution text the use must carry, when any.",
+          "glossary_term": "attribution",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The instant after which the grant refuses every use, when any.",
+          "glossary_term": "expires_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "link_only",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "Whether the grant puts the subject in a link-only zone (display only).",
+          "glossary_term": "link_only",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free-text note recorded with the grant.",
+          "glossary_term": "note",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The app_user who recorded the grant.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the grant row was recorded.",
+          "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

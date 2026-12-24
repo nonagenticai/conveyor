@@ -802,6 +802,8 @@ mod research_r19;
 mod research_r20;
 #[path = "research_repo_capture.rs"]
 mod research_repo_capture;
+#[path = "research_rights.rs"]
+mod research_rights;
 #[path = "research_search.rs"]
 mod research_search;
 #[path = "research_tools.rs"]

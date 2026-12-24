@@ -156,7 +156,10 @@ BEGIN
         'research_search_strategy', 'research_extraction_proposal', 'research_appraisal_draft',
         -- R9-A of the research capability (0255): a strategy claim's citation of an accepted
         -- research claim or evidence row is a fact; a change is a new citation.
-        'strategy_claim_research'
+        'strategy_claim_research',
+        -- R20-A of the research capability (0279): a rights grant is an append-only override
+        -- row; a changed grant is a new row and the latest one wins.
+        'research_rights_grant'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

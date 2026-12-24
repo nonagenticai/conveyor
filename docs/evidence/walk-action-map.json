@@ -2407,7 +2407,10 @@
         "research.observation_list",
         "research.observation_propose",
         "research.observation_reject",
-        "research.observation_supersede"
+        "research.observation_supersede",
+        "research.rights_check",
+        "research.rights_get",
+        "research.rights_set"
       ]
     },
     {

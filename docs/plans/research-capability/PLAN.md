@@ -521,7 +521,7 @@ existing contract; no new building level.
 
 **Acceptance.**
 - `@verify=R10.1` every research action is reachable and schema-rendered in the walk parity
-  instrument — every `research.*` action (98 at R20-L) is named explicitly in the seven research
+  instrument — every `research.*` action (100 at R20-A) is named explicitly in the seven research
   screens of `crates/walk-game/data/screens.json` (asserted natively by
   `crates/walk-game/tests/research_catalog.rs` and statically by
   `python3 scripts/build-walk-coverage.py --check --game`, gaps 0).
@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 9): in progress on `lane/research-capability`, local commits only.** Implemented this session: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-9 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1278,14 +1278,35 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-A — rights as (action × use_basis) (S1, `@verify=R20.1`)
 
-- `crates/store/src/research_rights.rs`: typed grant evaluation over a `use_basis` vocabulary
-  (`store`, `display`, `export`, `analysis_input`, `redistribute`, `provider_send`,
-  `model_inference`, `translation`), plus territory, attribution, expiry and `link_only` zone
-  checks; `merge_rights_snapshot` preserved; existing predicates delegate to the new evaluator.
-- New table `research_rights_grant` (+ RLS/grants in `scripts/grants-runtime.sql`) and actions
-  `research.rights_set`, `research.rights_get`, `research.rights_check`; capture, analysis
-  input, export, display and any provider-bound call evaluate the grant per use basis.
-- Tests: `crates/store/tests/research_rights.rs`, `crates/actions/tests/research_rights.rs`.
+**Implemented (session 10, migration `0279_research_rights_grant.sql`).**
+
+- `crates/store/src/research_rights.rs`: `USE_BASES` (`store`, `display`, `export`,
+  `analysis_input`, `redistribute`, `provider_send`, `model_inference`, `translation`) and
+  `evaluate_use(rights, action, use_basis, &UseCheck { territory, attribution, at })` — an
+  explicit per-basis flag (`use_bases.<basis>` or top-level key) falls back to the legacy flags;
+  `territories`/`territory` (with `*`/`world`), `expires_at`/`valid_until`, `attribution_required`
+  (or `attribution: "required"`) on the six publishing/sending bases, and `link_only`/`zone:
+  "link_only"` (only `display` allowed) are honoured, each with a machine reason (`denied`,
+  `expired`, `territory`, `attribution_required`, `link_only`, `unknown_use_basis`). The existing
+  predicates (`store_allowed`, `display_allowed`, `export_allowed`, `analysis_input_allowed`,
+  `redistribute_allowed`, `merge_rights_snapshot`) are preserved and delegate to it; new
+  `provider_send_allowed`, `model_inference_allowed`, `translation_allowed`.
+- `research_rights_grant` (append-only trigger, forced RLS, `scripts/grants-runtime.sql`): the
+  per-subject override layer — tenant/source/evidence subject, action or `*`, use basis, allowed,
+  territory, attribution, expires_at, link_only. `grant_set_tx` validates vocabularies and that
+  the subject exists (`NotFound` 404); `grant_list_tx`; `apply_grants` folds the winning grants
+  (subject exact action > subject wildcard > tenant exact action > tenant wildcard, latest row
+  first) into an effective snapshot; `evaluate_subject_use_tx` is the database-backed evaluator.
+- Actions `research.rights_set` (write), `research.rights_get`, `research.rights_check` (read);
+  enforcement sites `ensure_analysis_input_rights_tx` (`analysis_input`),
+  `ensure_draft_evidence_rights_tx` and `ensure_document_source_rights_tx` (`model_inference`,
+  `analysis_input`, `display`) and the evidence-capture source store check evaluate their basis
+  through `evaluate_subject_use_tx`; display/export/capture predicates delegate to the evaluator.
+- Walk catalog: the three actions are named on the `/research/evidence` screen
+  (`screens.json`, `research_catalog.rs`, walk-action-map grant); census re-frozen (1,374
+  actions); `data-entities.json` catalogue + glossary entries; claims/residuals.
+- Tests: `crates/store/tests/research_rights.rs` (evaluator rules, grant priority/validation,
+  append-only), `crates/actions/tests/research_rights.rs` (check/set/get round trip).
 
 ### R20-B — screening blinding aggregates (S2, `@verify=R20.2`)
 

@@ -1167,6 +1167,24 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "research.rights_check": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "research.rights_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "research.rights_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "research.screen_adjudicate": {
       "class": "unclassified",
       "reason": "no probe recorded",

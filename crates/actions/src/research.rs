@@ -3761,10 +3761,23 @@ async fn research_evidence_capture(
         let source = store::research_source::source_get_tx(&mut *tx, ctx.tenant, source_id)
             .await
             .map_err(|error| source_error(error, action))?;
-        if !store::research_rights::store_allowed(&source.rights) {
+        let verdict = store::research_rights::evaluate_subject_use_tx(
+            &mut *tx,
+            ctx.tenant,
+            "source",
+            Some(source_id),
+            &source.rights,
+            action,
+            "store",
+            &store::research_rights::UseCheck::default(),
+        )
+        .await
+        .map_err(|error| rights_grant_error(error, action))?;
+        if !verdict.allowed {
             return Err(rights_denied(format!(
                 "{action}: the rights snapshot of research source {source_id} forbids storing \
-                 this evidence (store: false)"
+                 this evidence ({})",
+                verdict.reason.unwrap_or("denied")
             )));
         }
     }
@@ -6396,10 +6409,23 @@ async fn ensure_analysis_input_rights_tx(
         let row = store::research_evidence::evidence_get_tx(&mut *conn, tenant, evidence_id)
             .await
             .map_err(|error| evidence_error(error, action))?;
-        if !store::research_rights::analysis_input_allowed(&row.rights) {
+        let verdict = store::research_rights::evaluate_subject_use_tx(
+            &mut *conn,
+            tenant,
+            "evidence",
+            Some(row.id),
+            &row.rights,
+            action,
+            "analysis_input",
+            &store::research_rights::UseCheck::default(),
+        )
+        .await
+        .map_err(|error| rights_grant_error(error, action))?;
+        if !verdict.allowed {
             return Err(rights_denied(format!(
-                "{action}: the rights snapshot of evidence {} forbids use as an analysis input",
-                row.id
+                "{action}: the rights snapshot of evidence {} forbids use as an analysis input ({})",
+                row.id,
+                verdict.reason.unwrap_or("denied")
             )));
         }
     }
@@ -6425,17 +6451,26 @@ async fn ensure_draft_evidence_rights_tx(
         let row = store::research_evidence::evidence_get_tx(&mut *conn, tenant, *evidence_id)
             .await
             .map_err(|error| evidence_error(error, action))?;
-        if !store::research_rights::analysis_input_allowed(&row.rights) {
-            return Err(rights_denied(format!(
-                "{action}: the rights snapshot of evidence {} forbids use as an analysis input",
-                row.id
-            )));
-        }
-        if !store::research_rights::display_allowed(&row.rights) {
-            return Err(rights_denied(format!(
-                "{action}: the rights snapshot of evidence {} forbids display",
-                row.id
-            )));
+        for basis in ["model_inference", "analysis_input", "display"] {
+            let verdict = store::research_rights::evaluate_subject_use_tx(
+                &mut *conn,
+                tenant,
+                "evidence",
+                Some(row.id),
+                &row.rights,
+                action,
+                basis,
+                &store::research_rights::UseCheck::default(),
+            )
+            .await
+            .map_err(|error| rights_grant_error(error, action))?;
+            if !verdict.allowed {
+                return Err(rights_denied(format!(
+                    "{action}: the rights snapshot of evidence {} forbids {basis} ({})",
+                    row.id,
+                    verdict.reason.unwrap_or("denied")
+                )));
+            }
         }
     }
     Ok(())
@@ -6483,15 +6518,25 @@ async fn ensure_document_source_rights_tx(
     .await
     .map_err(|error| store_error(error, action))?;
     for (id, rights) in rows {
-        if !store::research_rights::analysis_input_allowed(&rights) {
-            return Err(rights_denied(format!(
-                "{action}: the rights snapshot of research source {id} forbids use as an analysis input"
-            )));
-        }
-        if !store::research_rights::display_allowed(&rights) {
-            return Err(rights_denied(format!(
-                "{action}: the rights snapshot of research source {id} forbids display"
-            )));
+        for basis in ["model_inference", "analysis_input", "display"] {
+            let verdict = store::research_rights::evaluate_subject_use_tx(
+                &mut *conn,
+                tenant,
+                "source",
+                Some(id),
+                &rights,
+                action,
+                basis,
+                &store::research_rights::UseCheck::default(),
+            )
+            .await
+            .map_err(|error| rights_grant_error(error, action))?;
+            if !verdict.allowed {
+                return Err(rights_denied(format!(
+                    "{action}: the rights snapshot of research source {id} forbids {basis} ({})",
+                    verdict.reason.unwrap_or("denied")
+                )));
+            }
         }
     }
     Ok(())
@@ -15798,5 +15843,356 @@ async fn research_search_runs(
             .map_err(|error| search_run_error(error, action))?;
     Ok(SearchRunListOut {
         runs: rows.iter().map(search_run_summary_view).collect(),
+    })
+}
+
+// ── R20-A — content-rights grants and the (action × use_basis) check ─────────────────────
+
+fn rights_grant_error(
+    error: store::research_rights::ResearchRightsError,
+    action: &str,
+) -> ActionError {
+    use store::research_rights::ResearchRightsError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("rights", "invalid_value", detail),
+    }
+}
+
+/// `research.rights_set` input — record one append-only (action × use_basis) rights grant for a
+/// tenant, a research source or an evidence row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RightsSetIn {
+    /// `tenant | source | evidence` (default `tenant`).
+    #[serde(default)]
+    pub subject_kind: Option<String>,
+    /// The research source or evidence id; absent for a tenant-wide grant.
+    #[serde(default)]
+    pub subject_id: Option<Uuid>,
+    /// The action the grant is scoped to (`*` = every action; default `*`).
+    #[serde(default)]
+    pub action: Option<String>,
+    /// One of `store | display | export | analysis_input | redistribute | provider_send |
+    /// model_inference | translation`.
+    pub use_basis: String,
+    /// Whether the use is granted (`false` records an explicit refusal).
+    pub allowed: bool,
+    /// Territory codes the grant constrains the use to (empty = unconstrained).
+    #[serde(default)]
+    pub territory: Vec<String>,
+    /// The attribution text the use must carry, when any.
+    #[serde(default)]
+    pub attribution: Option<String>,
+    /// The grant's expiry (RFC 3339 timestamp, when any).
+    #[serde(default)]
+    pub expires_at: Option<String>,
+    /// Whether the grant puts the subject in a link-only zone.
+    #[serde(default)]
+    pub link_only: Option<bool>,
+    /// Free-text note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// One recorded rights grant row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RightsGrantOut {
+    /// Row id.
+    pub id: Uuid,
+    /// `tenant | source | evidence`.
+    pub subject_kind: String,
+    /// The subject id; absent for a tenant-wide grant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject_id: Option<Uuid>,
+    /// The action the grant is scoped to (`*` = every action).
+    pub action: String,
+    /// The use basis.
+    pub use_basis: String,
+    /// Whether the use is granted.
+    pub allowed: bool,
+    /// Territory codes the grant constrains the use to.
+    pub territory: Vec<String>,
+    /// The attribution text the use must carry, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attribution: Option<String>,
+    /// The grant's expiry, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<String>,
+    /// Whether the grant puts the subject in a link-only zone.
+    pub link_only: bool,
+    /// Free-text note.
+    pub note: String,
+    /// The actor who recorded the grant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Uuid>,
+    /// When it was recorded.
+    pub created_at: String,
+}
+
+fn rights_grant_view(row: &store::research_rights::ResearchRightsGrantRow) -> RightsGrantOut {
+    let territory = row
+        .territory
+        .as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    RightsGrantOut {
+        id: row.id,
+        subject_kind: row.subject_kind.clone(),
+        subject_id: row.subject_id,
+        action: row.action.clone(),
+        use_basis: row.use_basis.clone(),
+        allowed: row.allowed,
+        territory,
+        attribution: row.attribution.clone(),
+        expires_at: row.expires_at.map(|instant| instant.to_rfc3339()),
+        link_only: row.link_only,
+        note: row.note.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at.to_rfc3339(),
+    }
+}
+
+fn parse_rfc3339_field(field: &str, raw: &str) -> Result<DateTime<Utc>, ActionError> {
+    DateTime::parse_from_rfc3339(raw.trim())
+        .map(|instant| instant.with_timezone(&Utc))
+        .map_err(|_| invalid(field, "invalid_value", "must be an RFC 3339 timestamp"))
+}
+
+/// Record an append-only (action × use_basis) content-rights grant for a tenant, a research
+/// source or an evidence row. A changed grant is a new row; the latest row per (subject, action,
+/// use_basis) wins, a subject row beats a tenant row and an exact action beats `*`.
+#[crate::action(
+    name = "research.rights_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_rights_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RightsSetIn,
+) -> Result<RightsGrantOut, ActionError> {
+    let action = "research.rights_set";
+    let subject_kind = input.subject_kind.unwrap_or_else(|| "tenant".to_owned());
+    let expires_at = match input.expires_at.as_deref() {
+        Some(raw) => Some(parse_rfc3339_field("expires_at", raw)?),
+        None => None,
+    };
+    let row = store::research_rights::grant_set_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_rights::NewResearchRightsGrant {
+            subject_kind,
+            subject_id: input.subject_id,
+            action: input.action.unwrap_or_else(|| "*".to_owned()),
+            use_basis: input.use_basis,
+            allowed: input.allowed,
+            territory: input.territory,
+            attribution: input.attribution,
+            expires_at,
+            link_only: input.link_only.unwrap_or(false),
+            note: input.note.unwrap_or_default(),
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| rights_grant_error(error, action))?;
+    Ok(rights_grant_view(&row))
+}
+
+/// `research.rights_get` input — list the tenant's rights grants, optionally for one subject.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RightsGetIn {
+    /// `tenant | source | evidence` (optional; narrows the list).
+    #[serde(default)]
+    pub subject_kind: Option<String>,
+    /// The research source or evidence id (optional; narrows the list).
+    #[serde(default)]
+    pub subject_id: Option<Uuid>,
+}
+
+/// `research.rights_get` output — the grants newest first.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RightsGetOut {
+    /// The recorded grants, newest first.
+    pub grants: Vec<RightsGrantOut>,
+}
+
+/// List the tenant's recorded rights grants, newest first, optionally narrowed to one subject.
+#[crate::action(
+    name = "research.rights_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_rights_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RightsGetIn,
+) -> Result<RightsGetOut, ActionError> {
+    let action = "research.rights_get";
+    if input.subject_id.is_some()
+        && input
+            .subject_kind
+            .as_deref()
+            .map(|kind| kind == "tenant")
+            .unwrap_or(false)
+    {
+        return Err(invalid(
+            "subject_id",
+            "invalid_value",
+            "a tenant grant has no subject_id",
+        ));
+    }
+    let rows = store::research_rights::grant_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.subject_kind.as_deref(),
+        input.subject_id,
+    )
+    .await
+    .map_err(|error| rights_grant_error(error, action))?;
+    Ok(RightsGetOut {
+        grants: rows.iter().map(rights_grant_view).collect(),
+    })
+}
+
+/// `research.rights_check` input — evaluate one (action × use_basis) use against a rights
+/// snapshot and the stored grant rows of a subject (when one is named).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RightsCheckIn {
+    /// `tenant | source | evidence` of the subject whose grants apply (optional).
+    #[serde(default)]
+    pub subject_kind: Option<String>,
+    /// The research source or evidence id whose grants apply (optional).
+    #[serde(default)]
+    pub subject_id: Option<Uuid>,
+    /// The rights snapshot to evaluate; defaults to the empty snapshot (no explicit denial).
+    #[serde(default)]
+    pub rights: Option<Value>,
+    /// The action being evaluated (`*` by default).
+    #[serde(default)]
+    pub action: Option<String>,
+    /// The use basis being evaluated.
+    pub use_basis: String,
+    /// The territory code of the use, when known.
+    #[serde(default)]
+    pub territory: Option<String>,
+    /// The attribution text the caller will carry, when any.
+    #[serde(default)]
+    pub attribution: Option<String>,
+    /// The instant to evaluate expiry against (RFC 3339; now when absent).
+    #[serde(default)]
+    pub at: Option<String>,
+}
+
+/// `research.rights_check` output — the verdict, its machine reason and the attribution /
+/// link-only facts the caller needs.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RightsCheckOut {
+    /// Whether the use is allowed.
+    pub allowed: bool,
+    /// The machine reason when refused (`denied | expired | territory | attribution_required |
+    /// link_only | unknown_use_basis`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// The action that was evaluated.
+    pub action: String,
+    /// The use basis that was evaluated.
+    pub use_basis: String,
+    /// Whether the snapshot or grant requires attribution for this use.
+    pub attribution_required: bool,
+    /// The attribution text recorded with the snapshot or grant, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attribution: Option<String>,
+    /// Whether the snapshot is in a link-only zone.
+    pub link_only: bool,
+}
+
+/// Evaluate one (action × use_basis) use of a rights snapshot (overlaid with the stored grants
+/// of the named subject): each use is allowed or refused on its own basis, with territory,
+/// attribution, expiry and link-only honoured (R20-A).
+#[crate::action(
+    name = "research.rights_check",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_rights_check(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RightsCheckIn,
+) -> Result<RightsCheckOut, ActionError> {
+    let action = "research.rights_check";
+    let check_action = input.action.unwrap_or_else(|| "*".to_owned());
+    let at = match input.at.as_deref() {
+        Some(raw) => Some(parse_rfc3339_field("at", raw)?),
+        None => None,
+    };
+    let check = store::research_rights::UseCheck {
+        territory: input.territory.as_deref(),
+        attribution: input.attribution.as_deref(),
+        at,
+    };
+    let snapshot = input.rights.unwrap_or_else(|| json!({}));
+    let verdict = match input.subject_kind.as_deref() {
+        Some(subject_kind) => {
+            if subject_kind != "tenant" && input.subject_id.is_none() {
+                return Err(invalid(
+                    "subject_id",
+                    "invalid_value",
+                    "a source or evidence subject requires its id",
+                ));
+            }
+            store::research_rights::evaluate_subject_use_tx(
+                &mut *tx,
+                ctx.tenant,
+                subject_kind,
+                input.subject_id,
+                &snapshot,
+                &check_action,
+                &input.use_basis,
+                &check,
+            )
+            .await
+            .map_err(|error| rights_grant_error(error, action))?
+        }
+        None => {
+            store::research_rights::evaluate_use(&snapshot, &check_action, &input.use_basis, &check)
+        }
+    };
+    Ok(RightsCheckOut {
+        allowed: verdict.allowed,
+        reason: verdict.reason.map(str::to_owned),
+        action: check_action,
+        use_basis: verdict.use_basis,
+        attribution_required: verdict.attribution_required,
+        attribution: verdict.attribution,
+        link_only: verdict.link_only,
     })
 }

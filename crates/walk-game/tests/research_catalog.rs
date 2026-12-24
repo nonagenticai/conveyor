@@ -15,7 +15,7 @@ const RESEARCH_PATHS: [&str; 6] = [
 
 const BUSINESS_PATH: &str = "/research/business";
 
-const RESEARCH_ACTIONS: [&str; 97] = [
+const RESEARCH_ACTIONS: [&str; 100] = [
     "research.analysis_get",
     "research.analysis_run",
     "research.analysis_spec",
@@ -90,6 +90,9 @@ const RESEARCH_ACTIONS: [&str; 97] = [
     "research.protocol_version",
     "research.quarantine_list",
     "research.reliability_compute",
+    "research.rights_check",
+    "research.rights_get",
+    "research.rights_set",
     "research.repo_capture",
     "research.repo_read",
     "research.repo_snapshot",

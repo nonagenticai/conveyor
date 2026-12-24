@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-24",
-    "git_sha": "49c8d0da1f28f73e93bc7438db0656501c8b0c00",
+    "git_sha": "c2142093fc21420376975b6b111074a978387b52",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 90,
-    "actions": 1371,
-    "attrs": 1255,
+    "actions": 1374,
+    "attrs": 1258,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
-    "actions_sha256": "52d7db16745160d5c3d4ccde85d8e971dd65b0697e1ef655eef915d7aa8d4bad",
-    "actions_json_sha256": "26796a5a4e32c59685be1c14bf0952379a4529eb209e70efe43a8afcc0d4e629",
+    "actions_sha256": "ab1235789349a5d5c4f4fe8d74269bf76e2b49e64b31d135e5f215ff558f8095",
+    "actions_json_sha256": "ba876b43b798bf0523620a8836cf043e202c7d8e8c448fc649aca61d3b484d53",
     "scope_map_entries": 87
   },
   "routes": [
@@ -17217,6 +17217,51 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.rights_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.rights_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.rights_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
       ],
       "metadata_complete": true,
       "status": "absent"

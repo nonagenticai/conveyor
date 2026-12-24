@@ -152,7 +152,12 @@ retention/rights policy).
    `research.output_compile` (`409 rights_denied`); an explicit `export: false` or `display:
    false`, or the `restricted` display class, refuses `research.output_export` (`409
    rights_denied`); a restricted-class record stays readable on the gated `research:read` API
-   and carries its rights snapshot.
+   and carries its rights snapshot. R20-A evaluates each use on its own basis (R20.1):
+   `store`, `display`, `export`, `analysis_input`, `redistribute`, `provider_send`,
+   `model_inference`, `translation`, with territory, attribution, expiry and link-only
+   honoured; an append-only `research_rights_grant` row (subject × action × use_basis) is the
+   override layer, recorded with `research.rights_set` and evaluated by `research.rights_check`
+   (see `research.rights_get` for the current grants).
 7. **The ceiling is configuration.** Interpretation ceilings, auto-exclusion and approval policies
    are tenant rows; the default is human.
 8. **No second store.** Search/graph projections rebuild from conveyor rows; no graph database and
