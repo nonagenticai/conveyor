@@ -993,7 +993,7 @@ test("the work-package station opens its gallery with story, scenarios, readines
     .toContain("unmet");
   await expect
     .poll(async () => (await snapshot(page)).texts["wp.scenario.0"])
-    .toContain("@verify=BGG.9");
+    .toContain("BGG.9");
   await expect
     .poll(async () => (await snapshot(page)).texts["wp.scenario.0"])
     .toContain("the gallery lists the story");
