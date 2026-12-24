@@ -1,5 +1,76 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-24, session 12 — audit-test backfill + deep validation to PR-ready)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, local commits
+only (no push, no PR, no GitHub mutation). `origin/main` merged twice this session: first
+`0501b79945` then `003ba7b132` (main's `0273_jeveration_price.sql` renumbered to `0292` on the
+lane; migrations are now `0272`–`0292`; next free `0293`). Owner decisions for this session:
+write the audit-2..13 blind tests then deep-validate everything; fix everything until green;
+re-record all three receipts (served-spec lock, GEMBA-WALK, T2).
+
+**Landed commits (in order):**
+- `e5219cd365` merge origin/main `0501b79945` (no new migrations).
+- `e8ac2ae2b6` R20-AUDIT test backfill + first compile fixes: pinned publication policy (a laxer
+  re-pin cannot drop gates), assigned-but-undecided seat is a reviewer seat, `source_resolve`
+  display leak, output evidence rights behind indirect analysis inputs, human-only
+  screen unblind/adjudicate, unblinded visibility, profile rights defaults on
+  search_run/source_capture/import_create, generated-draft document source rights,
+  protocol-version lock serialisation, concurrent source_resolve; `canonical_counts`/
+  `canonical_counts_hash` defined; `AssertSqlSafe`; `EconomicSample.run`.
+- `78847e4575` store deep-validation fixes: migration `0291` restores the 0252 output guard
+  tuple (publication fields move only on `compiled -> published`); runtime grant on the 0281
+  withdrawal/succession columns; corpus-pin query joins `research_protocol`; `run_list_tx`
+  selects `use_mode`; fixture updates (templates, corpus amendment, observation gate approval,
+  seeded authority counts 3->5, packs 8->10, methods 15->22); clippy fixes.
+- `0fee7a9716` action deep-validation fixes: `research.analysis_run` dispatches the seven
+  R20-H/J in-process methods; verified-output fixture counts; rights_check snapshot scoped to
+  the evaluator contract; raw-arm OR expectation (ln 2.25); source_capture 200; machine-
+  principal screening test via a granted mcp channel.
+- `e1cd7ede1f` served-spec.lock.json regenerated (1448 operations).
+- `f556469429` served-spec.lock.json regenerated after the second merge (1454 operations).
+- `b6b239b0b9` T2 decision-ladder receipt re-recorded (22/22); `c51bd6d3e6` GEMBA-WALK receipt
+  re-recorded (55/55); `f2ff288079` design-pack data truth (claims evidence objects on the 117
+  lane action rows, coverage, 82-project dossier, 1391-action census); `2b96843834` merge
+  origin/main `003ba7b132` (migration renumbered 0273->0292, conflicts resolved/regenerated);
+  `cb47e0d255` post-merge claims/coverage/project receipts (T2/T4/T16 gate receipts re-recorded,
+  T14 content-block digests updated); README/closure-record draft count (16 published, 2 draft).
+
+**Validated this session (local, deep):**
+- Compile: `cargo-guard check -p conveyor-store -p conveyor-actions -p conveyor-scientific
+  --tests` clean; clippy `-D warnings` clean on store, actions, scientific (all targets);
+  server binary built from the merged tree (lane actions present: 1391 registry actions).
+- Postgres 19 suites: store `research_*` 157/157, `organisation` 16, `process_seed` 25;
+  actions `research_*` 114/114, `estate_toolkits` 15, `t14_live_receipts` 9,
+  `estate_toolkit_drafts` 2, `strategy_capability` 8, `registry` 54, `process_catalogue` 2,
+  `work_package_gate_chain` 11, `parity_http_mcp` 4; `scripts/prove-s3.sh` S3 wire 3/3 +
+  `tool_job_storage` 1.
+- Receipts: served-spec.lock.json 1454 ops (`--check` OK); GEMBA-WALK `--run` exit 0, 55/55
+  (shell 3/3, node 7/7, walk Playwright 341 passed/1 skipped) and `--check` OK; T2 `--run`/
+  `--check` OK; T4 coach/T16 sop `--run`/`--check` OK; T14 toolkit-gate `--check` OK; T2/T4/T16
+  project receipts re-recorded; design-pack data list (`--design-check`) green.
+- Static gates green at HEAD: fmt, migration ledger (288), registry invariants 1391, data
+  architecture 368/4599, governance, agent wiring (+ self-test), walk coverage 90/1391 (0
+  gaps), grounding, ui-parity, claims `--check`, `test_verify_claims` 57/57,
+  claims27/CLM, programme_progress_docs all, shortcut_rollup all 14, early-gate.
+
+**What remains:** the single PR, owner-gated only.
+
+**Environment notes (measured this session):**
+- The shared `target/claude` was rebuilt by peer sessions mid-session, so a freshly built
+  `conveyor` binary was overwritten by another worktree's build 10 minutes later. Build, copy the
+  binary privately and verify `--print-openapi | grep research.protocol_list` before running it.
+- Ports 55432/56379/8930/8932 were held by peer sessions' stacks; the walk suite ran against a
+  private stack on 55434/56380/8931 with `WALK_API=http://127.0.0.1:8931` (the GEMBA playwright
+  config keeps `BASE_URL` unset and starts `dev-server.mjs` on 8932, proxying to WALK_API).
+- The design-pack data bundle must be materialised from the pin
+  (`fetch-design-pack.sh` + `install-design-pack-pin.sh` + `build-design-pack.sh --no-fetch`)
+  after a merge; `verify-project.py` needs CONVEYOR_SSH_KEY for the charter checks, so gate
+  receipts are re-recorded with the gate scripts' `--run` and project receipt content blocks are
+  refreshed from each gate's `--binding` digests.
+
+---
+
 ## Session handoff (2026-12-24, session 11 — R20 closed: G/H/I/J/K/M/N/O, audit-14 test, static-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree,

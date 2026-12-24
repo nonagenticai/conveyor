@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 11): R20 CLOSED on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287), R20-G (`@verify=R20.7`, migration 0288), R20-K (`@verify=R20.11`, migration 0289), R20-H (`@verify=R20.8`, migration 0290), R20-J (`@verify=R20.10`, migration 0290). All 18 R20 slices implemented; deep validation queued. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 12): R20 CLOSED and DEEP-VALIDATED on `lane/research-capability`, local commits only.** Session 12: audit-2..13 test backfill, compile/clippy clean, all research Postgres suites green, served-spec lock 1454 ops, GEMBA-WALK/T2/T4/T16/T14 receipts re-recorded, design-pack data green, origin/main merged twice (migration 0273->0292). The single PR remains owner-gated. **Session 11 status:** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287), R20-G (`@verify=R20.7`, migration 0288), R20-K (`@verify=R20.11`, migration 0289), R20-H (`@verify=R20.8`, migration 0290), R20-J (`@verify=R20.10`, migration 0290). All 18 R20 slices implemented; deep validation queued. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1685,11 +1685,18 @@ in this slice (each with the code change recorded here; tests queued for deep va
 
 Session 10 wrote deterministic tests for part of the audit set (stale protocol-lock approval,
 fail-closed profile validators, 0277 observation/claim gate guards, duplicate corpus member,
-indirect observation analysis-input rights — see `NEXT-SESSION.md` session-10 handoff). The
-remaining audit behaviours (audit-2 pinned publication policy, audit-3 unblinding seat union,
-audit-4/6/7 source_resolve and unblinding rules, audit-8 profile rights defaults, audit-10..13
-races/advisory lock, audit-14 idempotent source_capture, audit-5 output evidence collection
-and document source rights) are still to be covered when the suites compile and run.
+indirect observation analysis-input rights — see `NEXT-SESSION.md` session-10 handoff).
+Session 12 completed the backfill and deep-validated it: audit-2 pinned publication policy
+(`research_output::pinned_publication_policy_survives_a_later_laxer_pin`), audit-3 unblinding
+seat union (`research_r19::an_assigned_seat_that_has_not_decided_cannot_unblind_its_own_item`),
+audit-4/6/7 `source_resolve` display leak and human-only unblind/adjudicate plus unblinded
+visibility (`research_r20` actions), audit-5 output evidence collection behind indirect
+analysis inputs (`research_output::output_evidence_rights_include_evidence_behind_indirect_analysis_inputs`),
+audit-8 profile rights defaults on `search_run`/`source_capture`/`import_create`, audit-9
+generated-draft document source rights, audit-10..13 protocol-version lock serialisation
+(`research_r19::screening_mutations_serialise_on_the_protocol_version_row`) and concurrent
+`source_resolve`, audit-14 idempotent `source_capture`. All suites compile and pass (store
+`research_*` 157/157, actions `research_*` 114/114); see `NEXT-SESSION.md` session-12 handoff.
 
 ### R20 file-ownership map
 
