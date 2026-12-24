@@ -82,6 +82,10 @@ for token in (
         problems.append(f"alarm job lost/predates {token!r}")
 
 # the sweep job: trusted arc-small, merge_group only, minimal job-scoped permissions, run id argv
+# @verify=QAL.1.1 unsets QUEUE_SWEEP_ENABLED -> the sweep job is skipped, no arc-small runner
+# @verify=QAL.1.2 QUEUE_SWEEP_ENABLED is 'true' -> the sweep job runs queue_sweep.py as before
+# @verify=QAL.2.1 dropping the QUEUE_SWEEP_ENABLED gate fails this wiring test by name
+# @verify=QAL.2.2 the sweep trigger, concurrency and alarm assertions stay pinned
 for token in (
     "runs-on: arc-small",
     "timeout-minutes: 10",
