@@ -163,13 +163,9 @@ fi
 PGDIR=""
 RLOG=""
 MON=""
-GATE_S3_CONTAINER=""
 cleanup() {
   rc=$?
   [ -n "$MON" ] && kill "$MON" 2>/dev/null || true
-  if [ -n "${GATE_S3_CONTAINER:-}" ]; then
-    docker rm -f "$GATE_S3_CONTAINER" >/dev/null 2>&1 || true
-  fi
   if [ -n "$PGDIR" ]; then
     "$PGBIN/pg_ctl" -D "$PGDIR" -m immediate stop >/dev/null 2>&1 || true
     rm -rf "$PGDIR"
@@ -245,81 +241,10 @@ export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 export NEXTEST_BIN="${NEXTEST_BIN:-$(command -v cargo-nextest || true)}"
 export GATE_LOCAL_NEXTEST="${GATE_LOCAL_NEXTEST:-1}"
 
-# Optional S3 (RustFS) for gate S3 wire tests, mirroring .github/workflows/ci-public.yml.
-# #3332: like gate-services.sh, pick a FREE loopback port and a unique container name
-# (gate-rustfs-$$) instead of probing fixed 127.0.0.1:9000 — on m4 port 9000 is held by Docker
-# Desktop, which skipped S3 and failed check 2b's s3_wire deterministically. Best effort: any
-# failure prints a clear message and the gate continues without S3.
-if [ -z "${CONVEYOR_S3_ENDPOINT:-}" ] && command -v docker >/dev/null 2>&1; then
-  s3_image="${GATE_SERVICES_RUSTFS_IMAGE:-mirror.gcr.io/rustfs/rustfs:1.1.0}"
-  s3_name="gate-rustfs-$$"
-  s3_port=""
-  if [ -n "${GATE_DIR:-}" ] && [ -f "$GATE_DIR/scripts/ci/gate-services.sh" ]; then
-    . "$GATE_DIR/scripts/ci/gate-services.sh"
-    s3_port="$(_gate_services_free_ports 1 2>/dev/null || true)"
-  fi
-  if [ -z "$s3_port" ] && [ -n "${PYTHON3:-}" ]; then
-    s3_port="$("$PYTHON3" -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()' 2>/dev/null || true)"
-  fi
-  s3_reason=""
-  case "$s3_port" in
-    ''|*[!0-9]*|8000) s3_reason="cannot select a free port" ;;
-  esac
-  if [ -z "$s3_reason" ] && ! command -v curl >/dev/null 2>&1; then
-    s3_reason="curl missing"
-  fi
-  if [ -n "$s3_reason" ]; then
-    echo "gate-remote: S3 unavailable: $s3_reason; continuing without S3" >&2
-  else
-    s3_endpoint="http://127.0.0.1:${s3_port}"
-    # base64("0123456789abcdef0123456789abcdef") — the CI workflow's fixed 32-byte SSE-S3 key.
-    s3_sse_key="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
-    if ! docker image inspect "$s3_image" >/dev/null 2>&1; then
-      docker pull "$s3_image" >/dev/null 2>&1 || true
-    fi
-    if ! docker run -d --rm --name "$s3_name" \
-        -e RUSTFS_ACCESS_KEY=conveyor \
-        -e RUSTFS_SECRET_KEY=conveyor-dev-secret \
-        -e "RUSTFS_SSE_S3_MASTER_KEY=$s3_sse_key" \
-        -p "127.0.0.1:${s3_port}:9000" "$s3_image" >/dev/null 2>&1; then
-      echo "gate-remote: S3 unavailable: could not start RustFS container; continuing without S3" >&2
-    else
-      GATE_S3_CONTAINER="$s3_name"
-      s3_healthy=0
-      n=0
-      while [ "$n" -lt 120 ]; do
-        if curl -fsS -o /dev/null --max-time 2 "$s3_endpoint/health"; then s3_healthy=1; break; fi
-        n=$((n + 1))
-        sleep 0.5
-      done
-      s3_aliased=0
-      if [ "$s3_healthy" = 1 ]; then
-        n=0
-        while [ "$n" -lt 120 ]; do
-          if docker exec "$GATE_S3_CONTAINER" rc alias set ci-proof http://127.0.0.1:9000 \
-               conveyor conveyor-dev-secret >/dev/null 2>&1; then
-            s3_aliased=1
-            break
-          fi
-          n=$((n + 1))
-          sleep 0.5
-        done
-      fi
-      if [ "$s3_healthy" = 1 ] && [ "$s3_aliased" = 1 ] \
-         && docker exec "$GATE_S3_CONTAINER" rc bucket create ci-proof/conveyor-documents >/dev/null 2>&1; then
-        export CONVEYOR_S3_ENDPOINT="$s3_endpoint"
-        export CONVEYOR_S3_ACCESS_KEY=conveyor
-        export CONVEYOR_S3_SECRET_KEY=conveyor-dev-secret
-        export CONVEYOR_S3_BUCKET=conveyor-documents
-        echo "gate-remote: S3 ready at $s3_endpoint (RustFS $GATE_S3_CONTAINER)"
-      else
-        echo "gate-remote: S3 unavailable: RustFS health/alias/bucket failed; continuing without S3" >&2
-        docker rm -f "$GATE_S3_CONTAINER" >/dev/null 2>&1 || true
-        GATE_S3_CONTAINER=""
-      fi
-    fi
-  fi
-fi
+# The S3 wire endpoint is owned by gate-affected.sh below: it decides from the diff's exact
+# test selection (scripts/ci/shard_s3_profile.py) whether the S3 wire proof runs, then starts
+# RustFS through gate-services.sh or refuses by name. The runner starts no RustFS of its own, so
+# a selection that needs no S3 pays nothing and there is one provisioning path, not two.
 
 LOG="$LOG_DIR/${REPO_NAME}-${HEAD_SHA:0:12}-$(date +%s).log"
 echo "gate-remote: host=$(hostname) head=${HEAD_SHA:0:12} base=${BASE_SHA:0:12} log=$LOG"

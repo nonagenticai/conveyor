@@ -46,6 +46,8 @@ pub(crate) fn sync(
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
     avatar: Query<&Transform, With<Avatar>>,
+    windows: Query<&Window>,
+    scale: Res<UiScale>,
     mut stack: ResMut<ModalStack>,
     mut state: ResMut<MapState>,
     mut walk: ResMut<ClickWalk>,
@@ -55,12 +57,14 @@ pub(crate) fn sync(
         if stack.is_open(KEY) {
             modal::close_modal(&mut commands, &mut stack, KEY);
         } else if stack.top().is_none() {
+            let compact = style::compact_viewport(&windows, &scale);
             state.view = Some(open(
                 &mut commands,
                 tokens,
                 &mut stack,
                 &building.0,
                 active.level,
+                compact,
             ));
         }
     }
@@ -92,7 +96,16 @@ pub(crate) fn sync(
     } else {
         None
     };
-    let content = show_floor(&mut commands, tokens, view.parent, &building.0, level, here);
+    let compact = style::compact_viewport(&windows, &scale);
+    let content = show_floor(
+        &mut commands,
+        tokens,
+        view.parent,
+        &building.0,
+        level,
+        here,
+        compact,
+    );
     view.content = Some((view.floor, content));
 }
 
@@ -102,6 +115,7 @@ fn open(
     stack: &mut ModalStack,
     building: &Building,
     active: u32,
+    compact: bool,
 ) -> MapView {
     let dialog = modal::open_modal(
         commands,
@@ -115,7 +129,19 @@ fn open(
     );
     let row = commands
         .spawn(Node {
-            align_items: AlignItems::FlexStart,
+            // On a narrow viewport or at 200 percent zoom the floor list stacks above the
+            // plan instead of squeezing both columns (#3527 BGG.2).
+            flex_direction: if compact {
+                FlexDirection::Column
+            } else {
+                FlexDirection::Row
+            },
+            align_items: if compact {
+                AlignItems::Stretch
+            } else {
+                AlignItems::FlexStart
+            },
+            row_gap: Val::Px(tokens.space[1]),
             ..style::row_node(tokens)
         })
         .id();
@@ -128,8 +154,26 @@ fn open(
         row_gap: Val::Px(tokens.space[1]),
         ..default()
     };
-    let section = commands.spawn(column(Val::Percent(25.0), 0.0)).id();
-    let parent = commands.spawn(column(Val::Px(0.0), 1.0)).id();
+    let section = commands
+        .spawn(column(
+            if compact {
+                Val::Percent(100.0)
+            } else {
+                Val::Percent(25.0)
+            },
+            0.0,
+        ))
+        .id();
+    let parent = commands
+        .spawn(column(
+            if compact {
+                Val::Percent(100.0)
+            } else {
+                Val::Px(0.0)
+            },
+            if compact { 0.0 } else { 1.0 },
+        ))
+        .id();
     commands.entity(row).add_children(&[section, parent]);
     style::spawn_line(commands, section, tokens, TextRole::Label, "Floors");
     let rows = building
@@ -156,7 +200,7 @@ fn open(
                 .levels
                 .iter()
                 .position(|level| level.index == active),
-            max_height: 395.0,
+            max_height: if compact { 160.0 } else { 395.0 },
         },
     );
     commands.entity(floors).insert(AutoFocus);
@@ -207,6 +251,7 @@ fn show_floor(
     building: &Building,
     level: &Level,
     here: Option<Vec3>,
+    compact: bool,
 ) -> Entity {
     let content = commands
         .spawn(Node {
@@ -261,7 +306,11 @@ fn show_floor(
             UiKey::new("map.plan"),
             Node {
                 width: Val::Percent(100.0),
-                max_width: Val::Vh(61.0),
+                max_width: if compact {
+                    Val::Vh(45.0)
+                } else {
+                    Val::Vh(61.0)
+                },
                 aspect_ratio: Some(SLAB_W / SLAB_D),
                 align_self: AlignSelf::Center,
                 flex_shrink: 0.0,

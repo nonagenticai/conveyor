@@ -19,10 +19,13 @@ plateau: capability
 T12's loop is constructed and proven in the server harness: request → PM → delivery jobs → coach
 interruption → kata → development project → deploy/live verify → operations incident → lesson, with
 every transition audited and the loop within budget, and one benefit baselined before its
-transition and read by the acceptance harness. The project's **acceptance is open on two recorded
-items** after the 2026-12-20 acceptance decision (issue #3132): the rollback exercise receipt and
-the live benefit-clause verdict; T12 was reopened `active` on 2026-12-20 and is not claimed met.
-The four recorded open items were each measured under **Acceptance decision (2026-12-20)** below.
+transition and read by the acceptance harness. The project's **acceptance is open on two measured
+residuals** after the 2026-12-23 re-measure (issue #3479) of the closed-carrier evidence: the
+production rollback exercise through the deployment repository and GitOps remains GATED, and no
+T12/BCM acceptance verdict on the live benefit delta is recorded. T12 was reopened `active` on
+2026-12-20 (issue #3132) and stays `active`; it is not claimed met. The four 2026-12-20 open items
+and the two-item re-measure are recorded under **Acceptance decision (2026-12-20)** and
+**Acceptance decision (2026-12-23)** below.
 
 ## Evidence
 
@@ -108,6 +111,27 @@ measured on the recorded evidence:
 verdict). The live project row is `active` (version 18, `meta.reopen_decision_ref
 01a2757d-d272-74c5-ba5e-0c063c799f5b`); the published closure review
 `01a2936f-6c0c-75c1-938f-500d92eed3ac` records the same decision and the same two open items.
+Both carrier issues #3136 and #3134 closed on 2026-12-21 when PR #3266 merged; their delivered
+evidence is re-measured under **Acceptance decision (2026-12-23)** below.
+
+## Acceptance decision (2026-12-23, re-measure for issue #3479)
+
+Recorded as a rule decision under the published standing delegation
+`01a2757d-d272-74c5-ba5e-0c063c799f5b` (`conveyor-approver` `01a1e8a7-8b23-76a9-9114-aafb95f7a545`,
+distinct from the requester); evidence pack
+`docs/evidence/rework/T12/2026-12-23-acceptance/`. The two items the 2026-12-20 decision recorded
+open, now that their carriers closed, were re-measured on the merged delivery evidence:
+
+| Open item (2026-12-20) | Measured outcome | Evidence | State |
+|---|---|---|---|
+| The rollback exercise receipt does not record the command run and the production rollback through the deployment repository and GitOps remains GATED | Discharged half: `docs/evidence/t6/production-deploy-rollback.json` (executed 2026-12-21T07:46:15Z) records the executed `rollback_exercise` step read back from `development_projects.get`: deployment `t6-drill-rollback` (`nonagentic-ops`), `deployed_digest` `sha256:1feb267939588a2e9807cc3be413d508043361094ad2df854547f38f225e0d89` → `restored_digest` `sha256:f63574efc28b5ccbdf6457cee50d0aee6e42f8f7fb27c5abfb6003ae6ce1b61d`, `migration_generation` 233, `health_status` 200 with `health_observed` serving the restored digest at 2026-12-21T07:45:46Z on `http://127.0.0.1:18083/health`, `read_back.ops_rollback` target `nonagentic-ops/deployment/t6-drill-rollback/rollback/previous` with check `pod_template_restored` ok, and the failed live-verify command `bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.2` (exit 1); `development_projects.rollback` drives `ops.k8s_rollback` and re-probes `/health` (`crates/actions/src/development.rs`), proved by `crates/actions/tests/development_project.rs::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation` and `::a_production_rollback_restores_the_prior_digest_and_observes_200` without `GitHubStub`/`ops_rollback_stub` (`docs/evidence/t6/README.md`, `docs/plans/T6/closure-review.md`). Residual: the drill ran on the disposable `t6-drill` workload through conveyor's applier; the production rollback exercise through the deployment repository and GitOps is not exercised and `docs/evidence/receipts/2094/P4-runtime-rollback.md` (`p42: applier`) remains GATED | `docs/evidence/t6/production-deploy-rollback.json`; `docs/evidence/t6/README.md`; `docs/plans/T6/closure-review.md`; `docs/evidence/receipts/2094/P4-runtime-rollback.md` | PARTIALLY discharged — residual open |
+| The T12 benefit clause: the B-LOOP baseline is withdrawn (post 34.51 h against the 15 h target, benefit row draft) and the T12/BCM owners' acceptance verdict on the live benefit delta is not recorded | Discharged half: the 2026-12-21 T10 live window (`docs/plans/T10/evidence.md` § Live window execution — 2026-12-21, P2.2/P2.4) records B-LOOP `01a24254-95b3-7965-a84b-7db46e35d455` as `realized` (version 4, updated 2026-12-21T07:54:05Z), register row `01a29795-a76a-7584-b1b9-afb82570befa`, `benefit_profile` gate `01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c` approved 2026-12-21T07:52:11Z by the human `conveyor-approver` (`01a1e8a7-8b23-76a9-9114-aafb95f7a545`, via web, note "BCM/SRO approval of benefit profile B-LOOP"), readings baseline 10.0 h (measurement `01a24254-aa61-79ae-83fe-5e9671069ca9`) and post 34.51 h (measurement `01a249be-43e0-7fd6-b9b7-e87836dadb71`, transition `01a249be-4bfd-74b8-8bc5-4aaa434d58d6`), target 15.0 h (`docs/evidence/t10/live/benefits-list.json`, `approvals.json`, `msp.json`); B8 `01a21af9-cfcd-73ab-8eff-39cab33f7525` and B7 `01a20c80-c0c3-7788-9cc2-bb18a102a2f7` also carry approved `benefit_profile` gates (`01a29797-6661-74f1-badc-3b0f061fb831`, `01a29797-42f6-7339-99bc-7233ef3dc8fd`). Residual: the approval is of the benefit profile, not an acceptance verdict on the live delta; the Correction (2026-12-11) still withdraws the 10.0 h baseline as unsupported, the live row still cites `docs/plans/T12/evidence.md` as its baseline source (which does not carry that reading), the post 34.51 h misses the 15 h target, and no T12/BCM acceptance verdict on the live benefit delta is recorded | **Correction (2026-12-11)** above; `docs/evidence/t10/live/benefits-list.json`, `approvals.json`, `msp.json`; `docs/plans/T10/evidence.md` § Live window execution | PARTIALLY discharged — residual open |
+
+**Decision: acceptance remains open; T12 stays `active`.** The 2026-12-20 discharge of P7's live
+half, the conveyor-side `429 tool_budget_exceeded` spend gate and the ADR 0032 budget binding
+stands. The superseding closure review is
+`docs/evidence/rework/T12/2026-12-23-acceptance/closure-review.md` (live-act pack in the same
+directory; the 2026-12-20 review `01a2936f-6c0c-75c1-938f-500d92eed3ac` is superseded by it once published; publication is currently held pending the snapshot-pin/ledger sequence (issue #3479)).
 
 ## Links
 
@@ -116,16 +140,22 @@ verdict). The live project row is `active` (version 18, `meta.reopen_decision_re
 - `docs/evidence/t12-live-953ee444.md` — the live run's receipt (issue #1471, PR #1638).
 - `docs/evidence/rework/T12/2026-12-20-closure/` — the 2026-12-20 acceptance decision's acts,
   read-backs and evidence.
+- `docs/evidence/rework/T12/2026-12-23-acceptance/` — the 2026-12-23 acceptance re-measure's
+  evidence, superseding closure review, live-act pack and conditional close plan.
+- `docs/evidence/t6/production-deploy-rollback.json`, `docs/evidence/t6/README.md` — the
+  2026-12-21 production deploy/live-verify/rollback drill receipt and commands.
+- `docs/evidence/t10/live/benefits-list.json`, `approvals.json`, `msp.json` — the 2026-12-21
+  T10 live window read-backs (B-LOOP realized, `benefit_profile` gate approved).
 - Issue #88 (open); PR #670; `docs/evidence/v2-coverage.md`.
 
 ## Gap
 
-The acceptance is open on two recorded items and this document does not claim it:
+The acceptance is open on two measured residuals and this document does not claim it:
 
-- the rollback exercise receipt does not record the command run and the production rollback
-  through the deployment repository and GitOps remains GATED (carried by #3136);
-- the live benefit clause has no recorded acceptance verdict: the B-LOOP baseline is withdrawn and
-  the measured post of 34.51 h misses the 15 h target (carried by #3134).
+- the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route
+- No T12/BCM acceptance verdict on the live benefit delta is recorded: B-LOOP is realized under the approved benefit_profile gate 01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c with baseline 10.0 h and post 34.51 h against the 15 h target, but the live row still carries the withdrawn 10.0 h baseline (sourced to docs/plans/T12/evidence.md, which does not contain it) and the delta is not claimed
 
-The P7 live half and the conveyor-side spend gate with the ADR 0032 budget binding are discharged
-under **Acceptance decision (2026-12-20)**.
+The P7 live half, the conveyor-side spend gate with the ADR 0032 budget binding, the T10 live
+window benefit readings and the 2026-12-21 rollback drill are recorded above; neither residual is
+waived. Both 2026-12-20 carrier issues (#3136, #3134) closed on 2026-12-21 and are not open
+carriers.

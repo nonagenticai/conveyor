@@ -191,7 +191,11 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
                 pg,
                 seeded,
                 &format!("captured source {k}"),
-                format!("Chapter 4. Source {k} sets the pace.\n").as_bytes(),
+                format!(
+                    "Chapter 4. Source {k} sets the pace.\nClaim {}: the bounded queue sets the pace.\n",
+                    k - 1
+                )
+                .as_bytes(),
             )
             .await,
         );

@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "target": "document/<document id from compose.out>",
+  "proposed_input": {
+    "id": "<document id from compose.out>",
+    "publish": true
+  },
+  "description": "Publish the T12 closure-review output recording the 2026-12-23 acceptance re-measure of the closed-carrier evidence (issue #3479): the acceptance remains open on two measured residuals."
+}
