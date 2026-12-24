@@ -10,7 +10,10 @@
 use std::path::{Path, PathBuf};
 
 use conveyor_domain::Artefact;
-use conveyor_domain::runner::{CONTRACT, Input, Instruction, Limits, Output, RunResult, Status};
+use conveyor_domain::runner::{
+    ARTEFACT_NAME_RULE, CONTRACT, ContractError, Input, Instruction, Limits, Output, RunResult,
+    Status, artefact_name_is_well_formed,
+};
 
 /// Where the checked-in schemas live, relative to this crate.
 fn schema_dir() -> PathBuf {
@@ -103,6 +106,70 @@ fn an_instruction_round_trips_byte_identically() {
     let parsed: Instruction = serde_json::from_str(&json).expect("parse");
     assert_eq!(original, parsed);
     assert_eq!(json, serde_json::to_string(&parsed).expect("re-serialise"));
+}
+
+/// @verify=artefact-name.instruction
+///
+/// The database CHECK `runner_artefact_name_format` accepts `^[a-z][a-z0-9_.-]{0,63}$`; the
+/// runner/v1 contract refuses an output name outside it before a dispatch can mint an
+/// instruction the upload route could never store (the live 22 `P7.png`-style 500s).
+#[test]
+fn an_output_name_outside_the_artefact_format_is_refused() {
+    assert!(artefact_name_is_well_formed("a"));
+    assert!(artefact_name_is_well_formed("film.mp4"));
+    assert!(artefact_name_is_well_formed("segment-0.mp4"));
+    assert!(artefact_name_is_well_formed(&"a".repeat(64)));
+    assert_eq!(ARTEFACT_NAME_RULE, "^[a-z][a-z0-9_.-]{0,63}$");
+    let too_long = "a".repeat(65);
+    for bad in [
+        "P7.png",
+        "Film.mp4",
+        "-x.mp4",
+        ".hidden",
+        "a/b",
+        "café.png",
+        "has space.png",
+        too_long.as_str(),
+    ] {
+        assert!(
+            !artefact_name_is_well_formed(bad),
+            "{bad:?} must be refused"
+        );
+        let mut i = instruction();
+        i.outputs[0].name = bad.to_owned();
+        assert_eq!(
+            i.validate(),
+            Err(ContractError::BadOutputName(bad.to_owned())),
+            "an instruction declaring {bad:?} is refused"
+        );
+    }
+    let mut i = instruction();
+    i.outputs[0].name = "P7.png".to_owned();
+    let mut r = RunResult {
+        schema: CONTRACT.to_owned(),
+        job_id: i.job_id,
+        attempt: i.attempt,
+        status: Status::Succeeded,
+        error: None,
+        artefacts: vec![Artefact {
+            name: "P7.png".to_owned(),
+            sha256: sha('b'),
+            bytes: 1024,
+            content_type: "image/png".to_owned(),
+        }],
+        metrics: serde_json::json!({}),
+        result: None,
+        started_at: chrono::DateTime::from_timestamp(1_762_999_000, 0).expect("timestamp"),
+        finished_at: chrono::DateTime::from_timestamp(1_762_999_030, 0).expect("timestamp"),
+    };
+    assert_eq!(
+        r.validate(&i),
+        Err(ContractError::BadOutputName("P7.png".to_owned()))
+    );
+    // A well-formed declared name validates as before.
+    i.outputs[0].name = "page".to_owned();
+    r.artefacts[0].name = "page".to_owned();
+    r.validate(&i).expect("a valid name still validates");
 }
 
 #[test]
