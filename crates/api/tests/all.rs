@@ -160,6 +160,8 @@ mod model_render;
 mod notifications;
 #[path = "ops_incident.rs"]
 mod ops_incident;
+#[path = "platform_members.rs"]
+mod platform_members;
 #[path = "platform_portal_admin.rs"]
 mod platform_portal_admin;
 #[path = "platform_provisioning.rs"]
