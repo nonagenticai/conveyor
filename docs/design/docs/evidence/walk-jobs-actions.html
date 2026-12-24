@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The Jobs action surface — unit #2352 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-jobs-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-jobs-action-surface--unit-2352-evidence">The Jobs action surface — unit #2352 evidence</h1>
+<p>Head of record: <code>issue/2352-jobs-actions</code>. Baseline <code>origin/main@b7b66ef1ef</code> (2026-12-12). Scenario ids: <code>JOBS.1</code>–<code>JOBS.6</code> in the unit issue.</p>
+<h2 id="the-defect-measured">The defect, measured</h2>
+<p>A destination carried one write (<code>ScreenSpec.write</code>) and a console over the manifest: <code>/jobs</code> could publish a release and nothing else, while the parity client (<code>apps/walk/src/destinations/ jobs.js</code>) runs the whole workflow — publish, create a binding, and start a run from the binding's own row.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>screens.rs</code></strong> — <code>ScreenSpec.actions: Vec&lt;ActionSpec&gt;</code> (in catalog order) and <code>ReadSpec.row_actions: Vec&lt;RowActionSpec&gt;</code>; <code>ActionSpec</code> (already the board's type) gained the resolved <code>input</code>; <code>RowActionSpec { action, label, field, key, input, destructive }</code> binds a row field to an input key. Native test <code>the_jobs_actions_parse_in_order</code>.</li>
+<li><strong><code>state.rs</code></strong> — <code>ActionFormState</code>, <code>action_open</code>/<code>action_submit</code>/<code>action_state</code>/<code>action_close</code> and <code>row_action_open</code>: the prefill resolves against the screen's read outputs exactly as a read input does; live gates on <code>runtime::granted</code> and describes asynchronously; the demo answers from its store; <code>snapshot()</code> publishes <code>action: {action, state, outcome}</code>.</li>
+<li><strong><code>screen.rs</code></strong> — the ordered action row (<code>dest.action.&lt;slug&gt;</code>), the open action's form (fields from describe, the resolved prefill <strong>seeded</strong> so a required id the player never types validates), and the per-read row-action cells (<code>dest.row.&lt;read&gt;.&lt;cell&gt;.&lt;row&gt;.&lt;slug&gt;</code>).</li>
+<li><strong><code>table.rs</code></strong> — the optional row-action cell: one control per entry per row, activating a callback with <code>(row_index, action_index)</code>.</li>
+<li><strong><code>plugin.rs</code></strong> — the action form's submit is consumed and routed to <code>state::action_submit</code>.</li>
+<li><strong><code>data/screens.json</code></strong> — <code>/jobs</code> declares Publish release then Create binding, and the bindings read carries the per-binding Start run.</li>
+<li><strong><code>e2e/playwright.config.ts</code></strong> — the interaction project's match now includes <code>jobs</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Head measured: <code>b8ab210f44</code>. Run <a href="https://github.com/nonagenticai/conveyor/actions/runs/48969243570">48969243570</a> (<code>bevy.yml</code>, <code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=(JOBS|DEMO|GATE|TENANT)</code>): jobs <strong>native success · wasm success · e2e success</strong> — 20 passed (58.8 min).</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JOBS.1</td>
+<td>PASS — the tagged integration test <code>crates/walk-game/tests/jobs_actions.rs</code> in the native job; the coverage instrument reports 0 gaps</td>
+</tr>
+<tr>
+<td>JOBS.2</td>
+<td>PASS 2.2 min — the granted action draws; the ungranted screen action and the ungranted row action (<code>runs.create</code>) draw none and issue no request</td>
+</tr>
+<tr>
+<td>JOBS.3</td>
+<td>PASS 6.2 min — the form describes and the invocation carries the catalogue row's <code>job_id</code></td>
+</tr>
+<tr>
+<td>JOBS.4</td>
+<td>PASS 5.0 min — each binding row draws Start run; the second row's invocation carries <code>binding-b</code></td>
+</tr>
+<tr>
+<td>JOBS.5</td>
+<td>PASS 2.4 min — Publish release left of Create binding, both above the row action</td>
+</tr>
+<tr>
+<td>JOBS.2/5</td>
+<td>the row action is grant-filtered like a screen action (<code>action_available</code>), and the table header reserves the action column</td>
+</tr>
+<tr>
+<td>JOBS.6</td>
+<td>PASS 3.8 min — signed out the demo publishes in memory (one new row) with zero <code>/api</code></td>
+</tr>
+</tbody>
+</table>
+<p>Regression set at the same head: DEMO.1–DEMO.6, GATE.1–GATE.6 and TENANT.1–TENANT.3 all PASS.</p>
+<p>Non-compiling local gates: <code>cargo fmt --all -- --check</code> 0 · <code>cargo metadata --locked</code> 0 · <code>python3 scripts/build-walk-coverage.py --check --game</code> 0 (routes 67, actions 878, gaps 0).</p>
+<h2 id="defects-the-loop-caught-before-the-pr">Defects the loop caught before the PR</h2>
+<ol start="0" type="1">
+<li>The final audit returned NO on the grant gate: row actions were never filtered by the manifest, so an ungranted Start run drew a button whose click no-oped; the fix filters the cells exactly as the screen actions are filtered (JOBS.2 now asserts it). The same review caught the form's missing close control, the table header not reserving the action column, and <code>spawn_actions</code> not running when only a row-opened form existed.</li>
+<li><code>ActionSpec</code> already existed for board actions — the schema reuses it (no duplicate type).</li>
+<li><code>shell/lab.rs</code>'s <code>TableSpec</code> literal missed the two new fields (wasm E0063).</li>
+<li>A clippy <code>question_mark</code> suggest in the prefill resolver.</li>
+<li><code>spawn_actions</code> returned before drawing the open form when the screen had no screen-level actions — a row-opened action drew no form.</li>
+<li>The action form's resolved prefill was merged only at submit, so a required row id failed the widget's validation and the form never submitted; the prefill now seeds the fields.</li>
+<li>The e2e row keys are five segments (read, cell, row, slug) and JOBS.2/JOBS.5 needed a catalogue row for the dependent bindings read to resolve; the screen-action order is horizontal.</li>
+</ol>
+<h2 id="deployed-receipt-post-merge-not-an-acceptance-id">Deployed receipt (post-merge, not an acceptance id)</h2>
+<p>After the image publishes: signed in as a tenant on <code>game.nonagentic.ai</code>, <code>/jobs</code> draws Publish release, Create binding and a per-binding Start run; signed out, the demo's publish still round-trips in memory with no <code>/api</code> traffic.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-jobs-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

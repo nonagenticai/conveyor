@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure follow-up — #572 typed-evidence console acceptance and web workflow · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-followup-572.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-follow-up--572-typed-evidence-console-acceptance-and-web-workflow">Closure follow-up — #572 typed-evidence console acceptance and web workflow</h1>
+<p>Closure-followup evidence for closed issue <strong>#572</strong> ("v1-ui-1: typed evidence in the console's destructive flow"), recorded by <strong>#3363</strong>. Facts were recovered read-only on 2026-12-22 from the closed issue record, GitHub run history and the committed tree; no run id, head or result is invented.</p>
+<h2 id="source-issue-and-merge">Source issue and merge</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue</td>
+<td>#572 "v1-ui-1: typed evidence in the console's destructive flow" (closed)</td>
+<td>GitHub issue record</td>
+</tr>
+<tr>
+<td>PR</td>
+<td>#720 "#572 — the console attaches the gate's typed evidence"</td>
+<td>PR #720</td>
+</tr>
+<tr>
+<td>PR head</td>
+<td><code>154e7fbb409cfcaf34ce3bed5420d57d231de1ad</code></td>
+<td>PR #720 <code>headRefOid</code></td>
+</tr>
+<tr>
+<td>Merged</td>
+<td>2026-11-25T09:01:16Z, merge commit <code>14061e61581dcb75e7846451fd890075823d1d6c</code></td>
+<td>PR #720 <code>mergedAt</code> / <code>mergeCommit</code></td>
+</tr>
+<tr>
+<td>PR #720 web check</td>
+<td><code>FAILURE</code> (all other checks <code>SUCCESS</code>)</td>
+<td>PR #720 status check rollup</td>
+</tr>
+<tr>
+<td>PR #720 local gate</td>
+<td><code>bash scripts/ci/gate.sh</code> → exit 0 (<code>gate: OK</code>) at <code>154e7fbb</code>; <code>npx playwright test operations.spec.ts destructive.spec.ts</code> → 9 passed</td>
+<td>#572 handoff comment, 2026-11-25T08:25:56Z</td>
+</tr>
+<tr>
+<td>Named spec</td>
+<td><code>apps/web/e2e/operations.spec.ts:89:1</code> — <code>a destructive gate records the evidence the operator attached</code></td>
+<td>committed spec at <code>main@fcc615abf6</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="green-web-workflow-run">Green <code>web</code> workflow run</h2>
+<p>Run <strong>50999130615</strong> is a genuine <code>web</code> workflow success at a head carrying #572's changes (<code>154e7fbb</code> merged as <code>14061e61</code>; GitHub compare <code>14061e61...fcc615abf6</code> is <code>ahead</code> by 1103, <code>behind_by</code> 0). Its Playwright suite step actually ran; unlike the issue's cited run <code>51005964031</code> at <code>feff3528</code> (a non-UI merge-group change whose <code>the whole Playwright suite</code> step is skipped), it proves the named spec.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workflow</td>
+<td><code>web</code></td>
+<td><code>.github/workflows/web.yml</code></td>
+</tr>
+<tr>
+<td>Run id</td>
+<td><code>50999130615</code></td>
+<td>GitHub run history</td>
+</tr>
+<tr>
+<td>Head sha</td>
+<td><code>fcc615abf6591f9a8b242b48d4b94cf2a16abc4d</code> (<code>main</code>, 2026-12-22T07:16:10Z)</td>
+<td>run history; GitHub compare from #572 merge</td>
+</tr>
+<tr>
+<td>Event / ref</td>
+<td><code>merge_group</code> · <code>gh-readonly-queue/main/pr-3347-e046987f4c22cd410ccdf73d13a770e2dbcc37ae</code></td>
+<td>run history</td>
+</tr>
+<tr>
+<td>Window</td>
+<td>2026-12-22T07:20:30Z – 2026-12-22T08:00:39Z</td>
+<td>run history</td>
+</tr>
+<tr>
+<td>Conclusion</td>
+<td><strong>success</strong></td>
+<td>run history</td>
+</tr>
+<tr>
+<td>Job</td>
+<td><code>web-gate</code> completed <strong>success</strong></td>
+<td>run history</td>
+</tr>
+<tr>
+<td>Suite step</td>
+<td><code>the whole Playwright suite</code> completed <strong>success</strong></td>
+<td>run history</td>
+</tr>
+<tr>
+<td>Named spec result</td>
+<td><code>✓ 281 e2e/operations.spec.ts:89:1 › a destructive gate records the evidence the operator attached (2.5s)</code></td>
+<td>run log, 2026-12-22T07:50:36Z</td>
+</tr>
+<tr>
+<td>Suite result</td>
+<td><code>608 passed (18.7m)</code>, <code>1 skipped</code>, <code>the web suite passed</code></td>
+<td>run log, 2026-12-22T08:00:36–08:00:37Z</td>
+</tr>
+<tr>
+<td>URL</td>
+<td><a href="https://github.com/nonagenticai/conveyor/actions/runs/50999130615">https://github.com/nonagenticai/conveyor/actions/runs/50999130615</a></td>
+<td>run history</td>
+</tr>
+</tbody>
+</table>
+<h2 id="local-gate-scriptscigatesh">Local gate <code>scripts/ci/gate.sh</code></h2>
+<p>The #572 delivery handoff records <code>bash scripts/ci/gate.sh</code> → exit 0 (<code>gate: OK</code>) at the PR head <code>154e7fbb409cfcaf34ce3bed5420d57d231de1ad</code>, together with the focused Playwright run of <code>operations.spec.ts</code> and <code>destructive.spec.ts</code> passing 9 tests. The PR's <code>web</code> check concluded <code>FAILURE</code> at that head; the green <code>web</code> result above was then recorded at the later main head <code>fcc615abf6591f9a8b242b48d4b94cf2a16abc4d</code> that carries the same #572 change (GitHub compare <code>14061e61...fcc615abf6</code>: ahead 1103, behind_by 0). Both recorded heads predate or include the #572 merge <code>14061e61581dcb75e7846451fd890075823d1d6c</code>.</p>
+<p><strong>Split heads, stated explicitly:</strong> the <code>gate.sh</code> exit 0 record exists only at the PR head <code>154e7fbb</code>; no <code>gate.sh</code> run is recorded at the follow-up head <code>fcc615abf6</code>. The <code>web</code> workflow is green at <code>fcc615abf6</code> and not at <code>154e7fbb</code>. The delivery standard's INVEST <strong>Negotiable</strong> clause (<code>docs/plans/03-DELIVERY.md</code>: "outcome fixed, implementation settled at delivery") permits the follow-up head: #572's outcome (the console attaches the gate's typed evidence and the named <code>operations.spec.ts</code> spec passes) is fixed, and both heads carry the merged #572 change (<code>14061e61</code>), so the green <code>web</code> run at the follow-up head verifies the same named spec that the PR-head <code>web</code> check did not.</p>
+<h2 id="missing-facts">Missing facts</h2>
+<p>None. The web workflow run id, its head sha, the named Playwright spec and test result, and the <code>gate.sh</code> exit 0 result are all recovered from recorded evidence.</p>
+<h2 id="status">Status</h2>
+<p><code>@verify=CF-572.1</code> — <strong>met</strong>: <code>docs/evidence/closure-followup-572.md</code> records the green <code>web</code> workflow run <code>50999130615</code> at <code>fcc615abf6591f9a8b242b48d4b94cf2a16abc4d</code> with <code>apps/web/e2e/operations.spec.ts</code> and the named test passing, and the recorded <code>bash scripts/ci/gate.sh</code> exit 0 (<code>gate: OK</code>) result at the PR head <code>154e7fbb</code>. The evidence states the split heads explicitly — <code>gate.sh</code> at <code>154e7fbb</code>, the green <code>web</code> run at the later follow-up head <code>fcc615abf6</code> carrying the same merged change (compare ahead 1103, behind_by 0) — and why the INVEST Negotiable clause (outcome fixed, implementation settled at delivery) permits the follow-up head.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-followup-572.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

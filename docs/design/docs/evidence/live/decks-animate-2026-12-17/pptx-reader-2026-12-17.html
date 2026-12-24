@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>PowerPoint compatibility receipt — LibreOffice Impress GUI playback (2026-12-17) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/live/decks-animate-2026-12-17/pptx-reader-2026-12-17.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="powerpoint-compatibility-receipt--libreoffice-impress-gui-playback-2026-12-17">PowerPoint compatibility receipt — LibreOffice Impress GUI playback (2026-12-17)</h1>
+<p>Unit: conveyor#2961 RUP-SHORTCUT.9 (owner decision D4) · scenario <code>DECKS.READER.1</code> for #1976.</p>
+<ul>
+<li><strong>Fixture:</strong> <code>docs/evidence/live/decks-animate-2026-12-17/sample.pptx</code> — sha256 <code>0d51a14cd66fa167a320718d5cdb528371123fa9ceb8bd8861fccbbb8c517df8</code>, 26,604 bytes, 5 slides, produced by <code>crates/deck/examples/dump_animated_pptx.rs</code> (cargo-guard build, 2026-12-17).</li>
+<li><strong>Reader:</strong> LibreOffice Impress <strong>26.8.3.1</strong> (build <code>861effc5289d539f15c4c18d1ba8579ffd78728b</code>), <code>/Applications/LibreOffice.app</code>, real GUI process (<code>SdXImpressDocument</code>), not headless.</li>
+<li><strong>How driven:</strong> the GUI Impress process was started with <code>SAL_DISABLEGL=1 /Applications/LibreOffice.app/Contents/MacOS/soffice -env:UserInstallation=file:///tmp/ir2961-lo-uno5 --norestore --nologo --accept='socket,host=127.0.0.1,port=2002;urp;StarOffice.ComponentContext' docs/evidence/live/decks-animate-2026-12-17/sample.pptx</code>, then a Java UNO client connected to the socket, read the loaded <code>DrawPages</code>/animation trees, set page 1, called <code>XPresentation2.start()</code>, attached <code>XSlideShowListener</code>, and stepped <code>XSlideShowController.gotoNextEffect()</code> through the deck. Raw observation transcript: <code>/tmp/ir2961-java/playprobe4.out</code> (model dump: <code>/tmp/ir2961-java/modelprobe.out</code>).</li>
+<li><strong>Environment note:</strong> the default OpenGL transitioner crashed 26.8.3.1 on this host (<code>OGLTransitionerImpl::initWindowFromSlideShowView</code> → <code>libepoxy</code> SIGABRT; crash report <code>~/Library/Logs/DiagnosticReports/soffice-2026-12-17-092012.ips</code>). With <code>SAL_DISABLEGL=1</code> the same deck played in the real GUI slideshow. The stale <code>.~lock.sample.pptx#</code> from the crashed attempt was removed before the successful run and after closing the reader.</li>
+</ul>
+<h2 id="what-impress-loaded">What Impress loaded</h2>
+<table>
+<thead>
+<tr>
+<th>Slide</th>
+<th>Written transition</th>
+<th>Loaded effect (Impress)</th>
+<th>Type/subtype</th>
+<th>Duration</th>
+<th>Direction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>fade 500 ms</td>
+<td>DISSOLVE (31)</td>
+<td>37 / 101</td>
+<td>0.5 s</td>
+<td>true</td>
+</tr>
+<tr>
+<td>2</td>
+<td>wipe left 750 ms</td>
+<td>FADE_FROM_RIGHT (3)</td>
+<td>1 / 1</td>
+<td>0.75 s</td>
+<td>false</td>
+</tr>
+<tr>
+<td>3</td>
+<td>push left 750 ms</td>
+<td>ROLL_FROM_LEFT (11)</td>
+<td>35 / 97</td>
+<td>0.75 s</td>
+<td>true</td>
+</tr>
+<tr>
+<td>4</td>
+<td>dissolve 750 ms</td>
+<td>DISSOLVE (31)</td>
+<td>40 / 0</td>
+<td>0.75 s</td>
+<td>true</td>
+</tr>
+<tr>
+<td>5</td>
+<td>uncover right 750 ms</td>
+<td><strong>NONE (0)</strong></td>
+<td>0 / 0</td>
+<td>0.75 s</td>
+<td>true</td>
+</tr>
+</tbody>
+</table>
+<p>Entrance animation trees loaded by Impress (slides 2 and 3):</p>
+<ul>
+<li>Slide 2: on-click group with Title <code>Visibility</code> + <code>TransitionFilter</code> 0.5 s (fade); at begin 0.6 s Body <code>Visibility</code> + <code>TransitionFilter</code> 0.6 s + <code>Animate</code> attr <code>Y</code> values <code>[y+0.08, y]</code> (rise).</li>
+<li>Slide 3: on-click group with Title <code>AnimateSet Visibility</code> (appear) and Body <code>Visibility</code> + <code>TransitionFilter</code> 0.5 s (wipe), both at begin 0.0.</li>
+</ul>
+<h2 id="observed-playback">Observed playback</h2>
+<p>The fullscreen slideshow ran (<code>isRunning=true</code>, <code>isFullScreen=true</code>, <code>slideCount=5</code>) and visited slide indexes 0 → 1 → 2 → 3 → 4 → end.</p>
+<p>Listener events (<code>XSlideShowListener</code>/<code>XAnimationListener</code>), milliseconds from presentation start:</p>
+<ul>
+<li><code>slideTransitionStarted</code> at 5132, 8093, 9117 and 10128 ms (three distinct non-NONE transition effects for slides 2, 3, 4; slide 5's loaded effect was NONE, so its transition event carries no effect).</li>
+<li>Slide 2 entrances: <code>beginEvent</code> Title 2 <code>AnimateSet Visibility</code> 6728 ms and <code>TransitionFilter</code> 0.5 s 6734 ms; <code>endEvent</code> 6787/7242 ms. Body 3 group begins at 0.6 s: <code>AnimateSet</code> 7316 ms, <code>TransitionFilter</code> 0.6 s 7320 ms, <code>Animate Y [y+0.08, y]</code> 7326 ms; all end 7584–7619 ms, followed by <code>slideAnimationsEnded</code> 7619 ms.</li>
+<li>Slide 3 entrances: Title 2 and Body 3 <code>AnimateSet Visibility</code> begin 8958/8960 ms, Body 3 <code>TransitionFilter</code> 0.5 s begins 8963 ms; all end 8965–8997 ms with <code>slideAnimationsEnded</code> 8997 ms.</li>
+<li><code>slideEnded reverse=false</code> at 5128, 8087, 9113, 10125, 11733 ms; presentation ended (<code>running=false</code>) after the final <code>gotoNextEffect</code>.</li>
+</ul>
+<p><strong>Honest limits:</strong> <code>screencapture -x</code> failed with <code>could not create image from display</code> and <code>osascript</code> System Events was denied assistive access (<code>-25211</code>), so no pixel screenshots were captured; playback was observed through the real GUI Impress slideshow controller and its listener events. Impress loaded the last slide's <code>uncover</code> transition as <code>NONE</code>, so that one transition did not play in this reader. The full structured record, including every listener event and the loaded animation node tree, is in <code>pptx-reader-2026-12-17.json</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/live/decks-animate-2026-12-17/pptx-reader-2026-12-17.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

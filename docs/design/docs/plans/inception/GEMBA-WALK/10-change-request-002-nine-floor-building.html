@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>GEMBA-WALK — Change request 002: the nine-floor building and the two-client model · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gemba-walk--change-request-002-the-nine-floor-building-and-the-two-client-model">GEMBA-WALK — Change request 002: the nine-floor building and the two-client model</h1>
+<h2 id="change-requests">Change requests</h2>
+<p>Change the accepted delivery architecture for the Gemba Walk from <strong>a candidate-primary, single-floor walk with seat presets and a canvas-2D renderer</strong>, to <strong>a permanent second UI beside the operator app, set in a nine-level building, with role assumption, the andon cord and a 3D renderer selected by measurement</strong>. One image, one service, one API, one principal set and one action registry remain.</p>
+<p>The owner's direction of 2026-12-01 is the driver: the game is a second UI for a different audience with the same core feature set; it is not a primacy candidate; and it will be 3D like the mock. The delivered canvas world reads as a first draft.</p>
+<p>This request changes ADR 0021's primacy decisions, ADR 0023's renderer selection, the spec's experience and roles model, the ECS record, the plan's stages and operating model, and the inception set. It does <strong>not</strong> change the action registry, the data model, the host and identity decisions (ADR 0024), the <code>apps/web</code> client, or the no-new-backend rule.</p>
+<h2 id="2-why-the-accepted-design-no-longer-meets-the-direction">2. Why the accepted design no longer meets the direction</h2>
+<table>
+<thead>
+<tr>
+<th>Accepted position</th>
+<th>Source</th>
+<th>Why it falls short</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the walk is a <strong>candidate primary UI</strong>; the owner decides primacy at P6</td>
+<td>ADR 0021 decisions 2 and 7; plan §1, §14</td>
+<td>the owner has fixed two permanent UIs for different audiences; a primacy gate encodes an intent that has been withdrawn and invites a freeze/retirement the owner does not want</td>
+</tr>
+<tr>
+<td>the world is <strong>one floor of wings</strong>; seats are four view presets</td>
+<td>spec §2, §3; ECS §3</td>
+<td>the game is a nine-level building (Strategic 2/1, Tactical 2/1, Operations 2/1, Basements −1/−2/−3) with the Kata tower; the player assumes any role in the tenant's configuration, and the fixed core roles include staff, change-management, Kanban Coach and Kata</td>
+</tr>
+<tr>
+<td>the renderer is <strong>canvas-2D</strong>, selected on a six-room flat scene</td>
+<td>ADR 0023</td>
+<td>a painter's projection has no depth buffer; floors, lift shafts and occlusion across nine levels are exactly where it fails, and the delivered world reads as a draft</td>
+</tr>
+<tr>
+<td>the mock is a local artefact, not a repository input</td>
+<td>plan §2</td>
+<td>the committed design-pack page <code>docs/design/game.html</code> is now the nine-floor reference; it carries lifts, roles, andon and the 56-route census</td>
+</tr>
+<tr>
+<td>the andon cord and presence are not in the client</td>
+<td>spec (absent)</td>
+<td><code>andon.engage</code>/<code>andon.release</code> already exist and are the product's flow-stop; presence has no stream yet and must be an honest gate</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-options-considered">3. Options considered</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Shape</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Keep the single-floor walk and refine it</strong></td>
+<td>canvas-2D, wings, seat presets</td>
+<td>Rejected. It does not deliver the owner's building, roles or andon, and the rendering approach does not scale to nine levels. The canvas adapter stays as the baseline and fallback.</td>
+</tr>
+<tr>
+<td><strong>B. Adopt the Bevy renderer immediately</strong></td>
+<td><code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code> in a wasm app</td>
+<td>Rejected without measurement. A multi-megabyte wasm and longer CI builds buy PBR/shadows/glTF the flat-shaded direction does not need, and the DOM already owns the work surface. It remains the measured alternative in ADR 0026.</td>
+</tr>
+<tr>
+<td><strong>C. Nine-floor building on the existing simulation, with a 3D adapter behind the port, selected by a nine-floor spike; two permanent clients</strong></td>
+<td><code>bevy_ecs</code> simulation unchanged; the <code>WorldView</code> port carries 3D scene nodes; WebGL2 adapter recommended, canvas-2D baseline retained, Bevy-render measured; ADR 0025 fixes the two-client model</td>
+<td><strong>Chosen.</strong> It delivers the building, roles and andon without a backend fork; the port keeps the renderer reversible; the simulation and its determinism tests are untouched.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-impact">4. Impact</h2>
+<h3 id="41-scope">4.1 Scope</h3>
+<ul>
+<li><strong>The spec</strong> (GEMBA-WALK-SPEC §1–§6, §8, §13–§15): two permanent clients; the nine-floor building map with every census route on a home room; role assumption; the andon contract; the 3D renderer direction; the completeness gate replacing the primacy gate.</li>
+<li><strong>The ECS record</strong> (GEMBA-WALK-ECS §1, §3–§14): floors, vertical links, andon cords, role and presence components, the vertical schedule and the 3D <code>FrameView</code>, plus the new tests.</li>
+<li><strong>The plan</strong>: two-client objective; P6 relabelled the completeness gate; P7 added (B1 world, B2 roles, B3 andon, B4 basements, B5 presence gated, B6 the 3D adapter and spike); §14 rewritten as the two-client operating model.</li>
+<li><strong>The inception set</strong>: brief, analysis, architecture design, MSP, SAFe, SoAW v3, governance; this request.</li>
+<li><strong>The design pack</strong>: <code>docs/design/game.html</code> replaced by the nine-floor page; <code>check-game.cjs</code> re-based to the page's own invariants, with the retired project-room markers recorded as a client gap.</li>
+<li><strong>Out of scope remains</strong>: any new table/action/event/read route; a second realm, deployment or port; the primacy decision; the backend features the building needs (presence, strategy, cluster and hardware reads) — they are honest gates and the next-session inventory's subject.</li>
+</ul>
+<h3 id="42-schedule">4.2 Schedule</h3>
+<p>No calendar change. The stage order gains P7 after P6: the building is delivered as new issues after the completeness gate. The renderer spike (ADR 0026) runs first inside P7; the canvas baseline remains shippable until the selection lands.</p>
+<h3 id="43-cost">4.3 Cost</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runtime</td>
+<td>none: the same image, service, database and hosts; no new backend</td>
+</tr>
+<tr>
+<td>Renderer</td>
+<td>one 3D adapter module behind the port; the canvas baseline retained; a nine-floor spike in CI</td>
+</tr>
+<tr>
+<td>Build/CI</td>
+<td>the existing walk workflow; no new runner class; a Bevy-render selection would add a wasm build (deferred to ADR 0026)</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>per-floor scene tests (stairs, lifts, cross-floor picking, floor unload); the andon and role tests</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>none beyond the existing game host</td>
+</tr>
+</tbody>
+</table>
+<h3 id="44-benefit">4.4 Benefit</h3>
+<p>B-WALK-1 remains the project's enabling benefit; this change does not claim a measured benefit. The observable outcome is restated as two live UIs serving different audiences, with the game complete against the census.</p>
+<h3 id="45-risk">4.5 Risk</h3>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Posture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the 3D renderer misses the budgets</td>
+<td>the nine-floor spike measures canvas-2D, WebGL2 and Bevy-render; the canvas baseline stays</td>
+</tr>
+<tr>
+<td>the nine-floor scene exceeds the per-floor entity budget</td>
+<td>per-floor load/unload; the spike sets the renderer budget</td>
+</tr>
+<tr>
+<td>presence, strategy and cluster/hardware reads have no backend</td>
+<td>honest gates; the next-session inventory names the need</td>
+</tr>
+<tr>
+<td>the mock no longer demonstrates the retired project-room features</td>
+<td>recorded in the plan §2; the client's destinations still owe them through the parity matrix</td>
+</tr>
+</tbody>
+</table>
+<h3 id="46-affected-contracts-and-decisions">4.6 Affected contracts and decisions</h3>
+<ul>
+<li>ADR 0021 decisions 2 and 7 are superseded in part by ADR 0025; ADR 0024 stands.</li>
+<li>ADR 0023 is superseded in part by ADR 0026.</li>
+<li>SPEC_V2 §10.5.11's primacy framing is read through ADR 0025; D65 continues to measure <code>apps/web</code>.</li>
+<li>The SoAW moves to version 3; the delivery contract is re-created under it.</li>
+<li>The plan's stage gates and §14 change; the census and the action registry do not.</li>
+</ul>
+<h2 id="5-decisions">5. Decisions</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td>Two permanent clients, one contract; no primacy, no retirement</td>
+<td>ADR 0025 (accepted 2026-12-01 on the owner's direction)</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>The world is the nine-level building; roles are assumed from the tenant; the andon cord uses the existing actions</td>
+<td>SPEC §2–§4.1; ADR 0025</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>The renderer must be 3D; the adapter is selected by the nine-floor spike (WebGL2 recommended, canvas-2D baseline, Bevy-render measured)</td>
+<td>ADR 0026 (proposed)</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>The design-pack mock is the nine-floor page; the pack checker holds its invariants; the retired markers are a recorded client gap</td>
+<td>this unit (#1193)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-implementation-order">6. Implementation order</h2>
+<ol type="1">
+<li>This unit (#1193): the mock replaced and live; the spec, ECS, plan and inception updated; ADR 0025/0026 and this request authored; the pack gates green.</li>
+<li>After P6 (the completeness gate): P7 B1 world, B2 roles, B3 andon, B4 basements, B5 presence (gated), B6 the 3D adapter and its ADR 0026 spike.</li>
+<li>The next session's inventory names the backend features the building needs; each is a slice, not a walk-only change.</li>
+</ol>
+<h2 id="7-acceptance-evidence">7. Acceptance evidence</h2>
+<ul>
+<li><code>shasum -a 256 docs/design/game.html</code> equals the owner's file (<code>e21a8b7913910db2dd0309a3635ffe327fe2e3cb5b9e837ee309efee8d3e25f8</code>).</li>
+<li><code>node docs/design/scripts/check-game.cjs</code> passes on the nine-floor page.</li>
+<li>The spec, ECS and plan carry the building, roles, andon and renderer direction (the greps on #1193's DoD).</li>
+<li>The live pack serves the new mock (deployment-gated).</li>
+<li>The P7 gates are evidence for the building itself; this request is accepted on the documents and the mock, not on a built world.</li>
+</ul>
+<h2 id="8-rollback">8. Rollback</h2>
+<p>The change is additive: <code>git revert</code> of the mock and the Markdown restores the previous pack page and record; the plan's P7 work is not started until P6. There is no data migration, no backend change and no client retirement to unwind.</p>
+<h2 id="9-links">9. Links</h2>
+<ul>
+<li>ADR 0025: <code>docs/decisions/0025-two-client-uis.md</code> · ADR 0026: <code>docs/decisions/0026-nine-floor-renderer.md</code></li>
+<li>CR-WALK-001: <code>08-change-request-001-host-and-identity.md</code></li>
+<li>Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> §2, §3, §4.1, §5, §6.3, §13</li>
+<li>Architecture description: <code>docs/design/GEMBA-WALK-ECS.md</code> §3–§7, §13</li>
+<li>Plan: <code>docs/plans/GEMBA-WALK.md</code> §1, §3, §5, §7, §9, §14</li>
+<li>Mock: <code>docs/design/game.html</code></li>
+<li>Issue: #1193</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

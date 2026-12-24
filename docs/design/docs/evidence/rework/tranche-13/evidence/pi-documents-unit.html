@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>PI documents carry the tranche unit · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/pi-documents-unit.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="pi-documents-carry-the-tranche-unit">PI documents carry the tranche unit</h1>
+<p>The tr7 blocker was a PI document composed without <code>unit</code>, which renders as <code>unit: null</code> and reds <code>pi_plan</code> and <code>pi_objectives</code> for the member. This lane measured it directly:</p>
+<pre><code>compose plan          -&gt; {&quot;id&quot;:&quot;01a22320-52ca-7043-a528-2b33434dd03d&quot;,&quot;category&quot;:&quot;pi-plan&quot;,&quot;unit&quot;:&quot;tranche-13&quot;}
+compose objectives    -&gt; {&quot;id&quot;:&quot;01a22320-5382-7505-a6ef-ccf61929c0be&quot;,&quot;category&quot;:&quot;pi-objectives&quot;,&quot;unit&quot;:&quot;tranche-13&quot;}</code></pre>
+<p>The fresh snapshot's <code>docs/outputs.js</code> carries both rows with <code>unit: tranche-13</code> and <code>project_key: P0</code>; the readiness assertion selects them by that pair and prints <code>tranche-13 readiness: ok</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-13/evidence/pi-documents-unit.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

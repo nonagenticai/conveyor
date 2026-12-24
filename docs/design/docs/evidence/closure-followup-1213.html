@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure follow-up — #1213 governance-log fixpoint · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-followup-1213.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-follow-up--1213-governance-log-fixpoint">Closure follow-up — #1213 governance-log fixpoint</h1>
+<p>Closure-followup evidence for closed issue <strong>#1213</strong> ("architecture: waivers are first-class, discouraged, and visible in the governance log"), recorded by <strong>#3367</strong>. Static-provable facts were measured read-only on 2026-12-22; the live fixpoint sequence is not runnable under static-only validation and is recorded as missing, not invented.</p>
+<h2 id="source-issue-and-merge">Source issue and merge</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue</td>
+<td>#1213 (closed) — the unchecked DoD row is line 182: <code>- [ ] The fixpoint runs: audit → publish → build-docs → publish → re-audit.</code></td>
+<td>closed #1213 record</td>
+</tr>
+<tr>
+<td>PR</td>
+<td>#1230 "#1213 architecture: waivers are readable, time-boxed and evidenced in the governance log"</td>
+<td>PR #1230</td>
+</tr>
+<tr>
+<td>PR head</td>
+<td><code>e8c1cedfb5dfd67168e17bd3c2c9e1c6cf75115f</code></td>
+<td>PR #1230 <code>headRefOid</code></td>
+</tr>
+<tr>
+<td>Merged</td>
+<td>2026-12-02T11:11:04Z, merge commit <code>ff17be3f2a81c403f73fcc58eb4a9445d1498f74</code></td>
+<td>PR #1230 <code>mergedAt</code> / <code>mergeCommit</code></td>
+</tr>
+<tr>
+<td>Fixpoint scripts</td>
+<td><code>scripts/audit-programme-conformance.py</code>, <code>scripts/publish-record.py</code>, <code>docs/design/scripts/publish-standards.sh</code>, <code>docs/design/scripts/build-docs.py</code>, <code>scripts/generate-standards.py</code></td>
+<td>committed tree</td>
+</tr>
+</tbody>
+</table>
+<h2 id="static-provable-state-measured-2026-12-22">Static-provable state (measured 2026-12-22)</h2>
+<p>Measured in the worktree at head <code>03f7eeb2cdd0d07272472eb83dd9d3de35eac31f</code> (a merge of <code>origin/main</code> <code>0dac9c8864d3883ff3784bea8bc9f2ce9a45bdb9</code> plus the lane commits).</p>
+<h3 id="the-category-check">The category check</h3>
+<p>Measured earlier on this lane, the named check exited 1 on the tree's snapshot:</p>
+<pre><code>$ python3 scripts/generate-standards.py --check-category architecture-governance-log
+check-category architecture-governance-log: std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac: composition refused (UNKNOWN_SUBJECT): the snapshot carries no capability with key or id &#39;01a1d039-0d24-7d16-ae52-4841e96ccfac&#39;
+exit 1</code></pre>
+<p>The static cause in the committed code:</p>
+<ul>
+<li><code>scripts/generate-standards.py:build_subjects()</code> synthesizes one <code>capability</code> subject whose <code>id</code> and <code>key</code> are the programme id <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>.</li>
+<li><code>scripts/compose-artefact-bodies.py:pick_subject()</code> handled only <code>programme</code>, <code>tranche</code> and <code>project</code>; a <code>capability</code> subject fell through to <code>return None</code>, and <code>compose()</code> aborted <code>UNKNOWN_SUBJECT</code>.</li>
+</ul>
+<p><strong>Static fix applied in this lane (2026-12-22):</strong> <code>pick_subject()</code> now carries a <code>capability</code> branch that mirrors the generator's synthesized subject (id/key = programme id, title "Architecture capability — <programme name>") and <code>--subject-kind</code> accepts <code>capability</code>; <code>scripts/ci/test_compose_artefact_bodies.py</code> covers the capability composition and the unknown capability refusal. At the fixed head the category check passes on the tree's snapshot:</p>
+<pre><code>$ python3 scripts/generate-standards.py --check-category architecture-governance-log
+check-category architecture-governance-log: ok (1 instance(s))
+exit 0</code></pre>
+<h3 id="published-record-on-design-pack-live-read-only-github-api">Published record on <code>design-pack-live</code> (read-only GitHub API)</h3>
+<p>Read from ref <code>design-pack-live</code> at <code>f2bd2d99bce6a4073fd2fc4b360fc864fda162d2</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Published page</td>
+<td><code>docs/design/docs/standards/std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac.html</code> (4,936 bytes; title "Architecture Governance Log — Architecture capability — conveyor buildout"; Waivers section reads "None recorded — 0 waivers for this capability")</td>
+</tr>
+<tr>
+<td>Published record</td>
+<td><code>docs/design/data/standards.json</code>: <code>generated_at</code> 2026-12-21T08:18:20Z, <code>git_sha</code> <code>6f9428ac72bdeaf2eb153f92f6740631bf70af45</code></td>
+</tr>
+<tr>
+<td>Governance-log artefact</td>
+<td><code>std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, <code>package_key</code> <code>...:PLATFORM</code>, <strong>status <code>partial</code></strong>, <code>due_state</code> <code>due</code></td>
+</tr>
+<tr>
+<td>Section states</td>
+<td><code>Decisions</code> evidenced; <code>Reviews</code> evidenced; <code>Waivers</code> <strong>absent</strong> — missing <code>No row or document satisfies 'Waivers'</code></td>
+</tr>
+</tbody>
+</table>
+<p>So the published record does not currently satisfy the category's evidenced requirement.</p>
+<h2 id="missing-live-evidence--cf-12131-is-blocked">Missing live evidence — CF-1213.1 is blocked</h2>
+<p>The required fixpoint sequence <strong>audit → publish → build-docs → publish → re-audit</strong> against a live published record was not run and cannot be run in static-only validation (the publish path needs the live database snapshot/<code>conveyor</code> binary and the leased <code>design-pack-live</code> ref update; the fix also needs the capability composer/publisher extension above). Missing:</p>
+<ol type="1">
+<li>Every step's output and sha for the fixpoint: audit (<code>scripts/audit-programme-conformance.py</code>) exit 0, publish (<code>scripts/publish-record.py</code> / <code>docs/design/scripts/publish-standards.sh</code>) exit 0, build-docs (<code>docs/design/scripts/build-docs.py</code>) exit 0, second publish exit 0, and re-audit exit 0 reporting the <code>architecture-governance-log</code> package resolved.</li>
+<li>A published governance-log document on <code>design-pack-live</code> at a head carrying the capability publisher fix (the <code>pick_subject()</code> capability branch committed on this lane, which makes <code>python3 scripts/generate-standards.py --check-category architecture-governance-log</code> exit 0 on the static snapshot), with the step outputs/shas recorded here.</li>
+<li>The live deployed revision/digest and snapshot the fixpoint ran against.</li>
+</ol>
+<h2 id="status">Status</h2>
+<p><code>@verify=CF-1213.1</code> — <strong>BLOCKED</strong>: the earlier static check-category refusal, the published record's partial state and the static capability fix in <code>pick_subject()</code> are recorded; the live audit → publish → build-docs → publish → re-audit fixpoint outputs and shas are missing and cannot be produced statically.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-followup-1213.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>C1 — Measurement and improvement (the CMMI-5 loop) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/maturity/C1-measurement-and-improvement.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="c1--measurement-and-improvement-the-cmmi-5-loop">C1 — Measurement and improvement (the CMMI-5 loop)</h1>
+<h2 id="1-objective">1. Objective</h2>
+<p>Make the conveyor's own configuration — roles, jobs, processes, procedures, prompts and tools — a measured subject, and run the CMMI-5 improvement shape as a <strong>standing programme capability</strong>, not an occasional campaign (SPEC_V2 §0.5, D85–D86): a process-performance baseline, a causal analysis on the measured deviation, a versioned configuration change, and an adoption decision recorded against the measurement. C1 adds no second instrument and no second metrics store; it makes the existing instruments (<code>eval*</code>, <code>benchmark*</code>, <code>kata</code>, <code>metrics.*</code>) carry the loop continuously and report it from rows.</p>
+<h2 id="2-starting-state">2. Starting state</h2>
+<p>Measured 2026-12-13 from <code>docs/plans/slices/S18-kata-improvement.md</code>, <code>docs/plans/slices/S20-eval-hillclimb.md</code>, and the subject table at <code>docs/design/STUDIO-SPEC.md:633</code> ("Evaluation from every object"). The instruments exist at the row and action level; this document does not claim any of them is proven live.</p>
+<table>
+<thead>
+<tr>
+<th>Instrument</th>
+<th>Rows</th>
+<th>Actions</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Benchmark harness</td>
+<td><code>benchmark_suite</code>, <code>benchmark_instance</code>, <code>benchmark_run</code>, <code>benchmark_case</code> (<code>migrations/0025_s17_benchmark.sql</code>)</td>
+<td><code>benchmark_runs.start|get|list|compare|promote|cancel|trend</code> (<code>crates/actions/src/benchmark/</code>)</td>
+<td>exact McNemar in <code>crates/domain/src/benchmark/mcnemar.rs</code>; <code>promote</code> writes <code>benchmark_suite.baseline_run_id</code></td>
+</tr>
+<tr>
+<td>Eval builder</td>
+<td><code>eval</code>, <code>eval_version</code>, <code>eval_case</code>, <code>eval_metric</code>, <code>eval_run</code>, <code>eval_case_result</code> (<code>migrations/0026_s19_eval.sql</code>)</td>
+<td><code>evals.*</code>, <code>eval_runs.*</code>, <code>eval.audit.run</code>, <code>eval.grade</code> (<code>crates/actions/src/eval/</code>)</td>
+<td>locked split and digest; read-time noise floor</td>
+</tr>
+<tr>
+<td>Eval hillclimb</td>
+<td><code>eval_climb</code> (<code>0026</code>; <code>narrative_md</code> in <code>migrations/0029_s20_eval_climb_report.sql</code>)</td>
+<td><code>eval_climbs.start|get|list|round|compare|stop</code>, <code>eval_runs.regrade</code></td>
+<td>one round returns to the caller; held-out keep/revert</td>
+</tr>
+<tr>
+<td>Kata loop</td>
+<td><code>kata</code>, <code>kata_get</code>, <code>kata_measurement</code> (<code>migrations/0066_kata.sql</code>); <code>kata_adoption</code>, <code>kata_revert</code> (<code>migrations/0067_kata_gate.sql</code>); <code>kata_candidate</code>, <code>kata_propagation</code> (<code>migrations/0094_kata_union.sql</code>)</td>
+<td><code>kata.open|observe|analyse|hypothesise|propose|measure|adopt|get|list|close|propagate|standardise|stretch|sustain</code> (<code>crates/actions/src/kata.rs</code>)</td>
+<td>instrument kinds <code>eval</code>, <code>benchmark</code>, <code>contract</code> (<code>migrations/0116_kata_contract_instrument.sql</code>); <code>target_surface ∈ procedure|prompt|knowledge|tool|job_config|code</code></td>
+</tr>
+<tr>
+<td>Metrics</td>
+<td><code>metric_threshold</code>, <code>metric_reconciliation</code> (<code>migrations/0059_metrics.sql</code>)</td>
+<td><code>metrics.flow|job|predictability|programme|usage|maturity|threshold_get|threshold_update|reconcile|reconciliation</code> (<code>crates/actions/src/metrics/mod.rs</code>)</td>
+<td><strong>no metric is stored</strong> (D37); every value is computed at read time</td>
+</tr>
+<tr>
+<td>Decision ledger</td>
+<td><code>decision</code>, <code>decision_option</code>, <code>decision_policy</code> (<code>migrations/0046_decision_ladder.sql</code>)</td>
+<td><code>decisions.*</code>, <code>ladder.*</code></td>
+<td>one decision store (§10.1)</td>
+</tr>
+<tr>
+<td>Run evidence</td>
+<td><code>run</code>, <code>run_step</code> (<code>migrations/0002_domain.sql</code>)</td>
+<td><code>runs.*</code></td>
+<td>the outcome the loop reads</td>
+</tr>
+</tbody>
+</table>
+<p>The subject table already names what a tenant measures — knowledge extraction, retrieval, procedural knowledge, memory, scope policies and job outcomes (<code>docs/design/STUDIO-SPEC.md:638</code>). Those are the configuration subjects C1 must baseline; they are not yet a standing programme.</p>
+<p>The gap, stated precisely: the loop is per instrument and per kata. There is no standing cadence that (a) records a named process-performance baseline per configuration subject, (b) opens a causal analysis when a metrics or instrument deviation crosses its band, (c) evaluates a configuration change on a held-out instrument, and (d) records the adoption as a decision with the before/after pair — for every subject, without a person remembering to start it. <code>seed/programme.json</code> now carries the C1 row (tranche 15) from the envelope registration #2450; the sections below are its definition, not a proposal for a row that does not exist.</p>
+<h2 id="3-the-cmmi-5-shape">3. The CMMI-5 shape</h2>
+<p>Four elements, each mapped to an existing row. C1 wires them; it does not re-implement them.</p>
+<table>
+<thead>
+<tr>
+<th>CMMI-5 element</th>
+<th>Existing row / action</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Process-performance baseline</td>
+<td>a promoted <code>benchmark_run</code> (<code>benchmark_suite.baseline_run_id</code>), an <code>eval_run</code> with <code>variant='baseline'</code>, and a <code>kata</code> measurement at a pinned instrument version; the metrics read at a pinned <code>metric_threshold</code> version</td>
+<td><code>0025</code>, <code>0026</code>, <code>0066</code>, <code>0059</code></td>
+</tr>
+<tr>
+<td>Causal analysis on the deviation</td>
+<td><code>kata.analyse</code> → <code>kata_get.get_key='analyse'</code>; <code>kata.problem</code> jsonb; status <code>analysed</code></td>
+<td><code>0066</code>, <code>0094</code>, <code>crates/actions/src/kata.rs</code></td>
+</tr>
+<tr>
+<td>Versioned configuration change</td>
+<td><code>kata.propose</code> writes <code>kata_candidate</code> with a <code>target_surface</code> naming the changed subject; the version is applied through <code>procedures.update</code>, <code>processes.update</code>, <code>jobs.update</code>/<code>job_bindings.*</code>, <code>prompt_recipes.*</code> or <code>tools.*</code></td>
+<td><code>0066</code>, <code>0094</code></td>
+</tr>
+<tr>
+<td>Adoption decision with before/after evidence</td>
+<td><code>kata.measure</code> (held-out, <code>split='test'</code> CHECK) + <code>kata.adopt</code> behind an approved gate decided by a different human; <code>kata_adoption</code>; a <code>decision</code> row</td>
+<td><code>0066</code>, <code>0067</code>, <code>crates/actions/src/kata.rs::kata_adopt</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two guardrails are already closed and C1 inherits them: a kata cannot approve its own adoption (<code>kata_self_approval</code>), and an instrument change creates a new version and voids its sign-offs (SPEC_V2 §9.3).</p>
+<h2 id="4-scope">4. Scope</h2>
+<p><strong>In.</strong></p>
+<ul>
+<li>Configuration subjects: roles (<code>job_catalogue</code>/<code>job_release</code>), jobs (<code>job</code>/<code>job_binding</code>), processes (<code>process_map</code>), procedures (<code>procedure</code>), prompts (<code>prompt</code>), tools (<code>tool</code>).</li>
+<li>A process-performance baseline per subject, naming the instrument version, the held-out split, the noise band and the threshold version.</li>
+<li>The causal-analysis record on a measured deviation, reusing <code>kata.analyse</code> + <code>kata_get</code> + <code>kata.problem</code>.</li>
+<li>The versioned configuration change and its evaluation on a held-out instrument.</li>
+<li>The adoption decision with a before/after pair, recorded as a <code>decision</code> and gated by <code>kata.adopt</code>.</li>
+<li>A standing trigger: a metrics or instrument deviation crossing its recorded band opens the loop.</li>
+</ul>
+<p><strong>Out.</strong></p>
+<ul>
+<li>A second metrics store, a second decision store, or a stored metric (D37; §10.1).</li>
+<li>A new model vendor, a second instrument implementation, or a second executor (S18/S20 decisions: one McNemar, one instrument, one runtime).</li>
+<li>Video and render production (D7; §0.6).</li>
+<li>CMMI appraisal or certification (see §11).</li>
+</ul>
+<h2 id="5-deliverables">5. Deliverables</h2>
+<p><strong>C1-D1 — Standing process-performance baseline.</strong> For each of the six subjects a baseline record names the instrument (eval version, benchmark suite or contract), the held-out split and its digest, the noise band, the threshold version, and the pinned configuration refs. It is written before any change. <em>Acceptance:</em> a change whose subject has no baseline is refused; the baseline names an instrument version and a noise band; the metrics read behind it name the <code>metric_threshold</code> version they used.</p>
+<p><strong>C1-D2 — Causal analysis on a measured deviation.</strong> When a metrics read or an instrument comparison crosses its recorded band, C1 opens a causal analysis that records the deviation, the instrument version, the observed signal and a falsifiable hypothesis. The candidate cannot precede the hypothesis. <em>Acceptance:</em> <code>kata.open</code>/<code>kata.analyse</code>/<code>kata.hypothesise</code> carry the deviation and the instrument; a candidate proposed before the hypothesis is refused; the observe/analyse Get separation holds.</p>
+<p><strong>C1-D3 — Versioned configuration-change evaluation.</strong> A change to any subject is versioned and measured on the held-out instrument against the baseline. The comparison refuses a non-comparable pair (different version, split or grader) and reports a paired delta with exact McNemar and the noise band; a measured regression restores the pre-change version. <em>Acceptance:</em> the evaluation pins the before and after versions and the instrument version; <code>compare</code> returns <code>409 not_comparable</code> across instruments or splits; a regression records the revert.</p>
+<p><strong>C1-D4 — Adoption decision with before/after evidence.</strong> The adoption is a <code>kata.adopt</code> behind an approved gate decided by a different human, with the measurement attached and a <code>decision</code> row recording the choice; the programme read model reports adopted / reverted / inconclusive counts per subject from rows, not prose. <em>Acceptance:</em> <code>kata_self_approval</code> is refused; an adoption without a before/after pair is refused; the per-subject loop state is a read model over <code>kata</code>/<code>kata_measurement</code>/<code>decision</code>.</p>
+<p>Each deliverable is one unit with its own issue, lane and PR at build; C1 is the standing project, not a single feature.</p>
+<h2 id="6-data-model">6. Data model</h2>
+<p><strong>Reuse, no new store.</strong> <code>eval</code>/<code>eval_version</code>/<code>eval_case</code>/<code>eval_metric</code>/<code>eval_run</code>/ <code>eval_case_result</code>/<code>eval_climb</code>; <code>benchmark_suite</code>/<code>benchmark_instance</code>/<code>benchmark_run</code>/ <code>benchmark_case</code>; <code>kata</code>/<code>kata_get</code>/<code>kata_measurement</code>/<code>kata_candidate</code>/<code>kata_propagation</code>/ <code>kata_adoption</code>/<code>kata_revert</code>; <code>run</code>/<code>run_step</code>; <code>decision</code>; <code>metric_threshold</code>/ <code>metric_reconciliation</code>. There is <strong>no <code>metric</code> table and no stored metric</strong>: the metrics are computed at read time from these ledgers (D37).</p>
+<p><strong>Proposed (not built; the name is the plan's).</strong> <code>improvement_baseline</code> — one row per (tenant, configuration subject kind + ref, instrument version) carrying the baseline measurement, the noise band, the held-out split digest, the pinned configuration refs and the <code>metric_threshold</code> version. It is proposed because today a baseline is per instrument (a promoted benchmark run, an eval baseline run) and per kata, and no single row names <em>the process-performance baseline of this configuration subject</em>. <strong>C1-D1 must first prove the live schema cannot express it by composition; if it can, C1 adds no row.</strong> Any migration that adds it is forward-only and numbered from <code>ls migrations/</code> at build, never assumed.</p>
+<h2 id="7-actions">7. Actions</h2>
+<p><strong>Existing families only.</strong> <code>metrics.*</code>, <code>eval.*</code>, <code>evals.*</code>, <code>eval_runs.*</code>, <code>eval_climbs.*</code>, <code>benchmark_runs.*</code>, <code>kata.*</code>, <code>procedures.*</code>, <code>processes.*</code>, <code>jobs.*</code>, <code>job_bindings.*</code>, <code>prompt_recipes.*</code>, <code>prompt_audits.*</code>, <code>tools.*</code>, <code>decisions.*</code>, <code>ladder.*</code>, <code>approvals.*</code>.</p>
+<p><strong>Proposed names (planned; no handler claimed).</strong> <code>improvements.baseline_upsert</code>, <code>improvements.baseline_get</code>, <code>improvements.baseline_list</code> — only if C1-D1 proves the proposed row is needed. They would declare existing scopes (<code>evals:read</code>/<code>evals:write</code> or <code>kata:read</code>/ <code>kata:write</code>) and add no private path.</p>
+<p>The loop is a <strong>consumer of the public action registry</strong> (S18 decision 1, S20): a C1 job invokes the same actions a person does; it never reads a held-out case, writes a case verdict, or runs a second executor.</p>
+<h2 id="8-programme">8. Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td>C1 — Measurement and improvement (the CMMI-5 loop)</td>
+</tr>
+<tr>
+<td>Tranche</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Kind</td>
+<td>standing project — its exit is a measured loop, not a feature (SPEC_V2 §12)</td>
+</tr>
+<tr>
+<td>Benefits enabling</td>
+<td>B1, B3, B7</td>
+</tr>
+<tr>
+<td>ADM</td>
+<td>Preliminary phase / plateau HLD</td>
+</tr>
+<tr>
+<td>Spec</td>
+<td>§0.5, §9.3, §9.4, §12 C1; D85–D86</td>
+</tr>
+</tbody>
+</table>
+<p>C1 is benefits-enabling, not a benefit: it measures the configuration that produces B1, B3 and B7; the BCM owns the profiles and the SRO accepts them (<code>docs/design/Program_Architecture_and_Benefits_Realization.md:63</code>). B7 is named <code>Deliberated cross-department decisions</code> in <code>docs/plans/T19-decision-forums.md:349</code>; B1 and B3 are identified by profile id, with their labels read from the live benefits map at registration. The ADM Preliminary phase fixes the artefact standard and the baseline; the HLD plateau carries this design (<code>docs/design/Program_Architecture_and_Benefits_Realization.md:102</code>).</p>
+<h2 id="9-dependencies">9. Dependencies</h2>
+<ul>
+<li><strong>T11</strong> — metrics, metering and maturity: the read models and the versioned <code>metric_threshold</code> the C1 baselines read.</li>
+<li><strong>S17</strong> — benchmark harness: suite, run, exact McNemar, promote.</li>
+<li><strong>S18</strong> — kata continuous improvement: the improvement job and the trend.</li>
+<li><strong>S19</strong> — eval builder: version, split, metrics, noise floor.</li>
+<li><strong>S20</strong> — eval hillclimb: round, compare, keep/revert.</li>
+<li><strong>S21</strong> — message construction and prompt budget: the prompt instrument.</li>
+<li><strong>T5</strong> — the kata on the V2 spine: <code>kata.*</code>, the six Gets, the held-out measurement, the adoption gate.</li>
+<li><strong>T12</strong> — the one-organisation acceptance loop; C1's findings feed it and every project's kata (SPEC_V2 §12).</li>
+</ul>
+<p>C1 starts after T11 and S17–S21 (SPEC_V2 §12). It is not blocked by T12; T12 consumes it.</p>
+<h2 id="10-acceptance">10. Acceptance</h2>
+<p>The project gate, verbatim from SPEC_V2 §12 C1:</p>
+<blockquote>
+<p>a configuration change names its instrument, held-out case and noise band; a measured deviation opens a causal analysis whose conclusion is a versioned change; adoption is a decision with before/after evidence; a change without an instrument is refused</p>
+</blockquote>
+<p>Verify at build, per deliverable: the four C1-D acceptance lines above, each as a test named at its unit's issue. No test is claimed to pass here.</p>
+<h2 id="11-not-claimed">11. Not claimed</h2>
+<ul>
+<li><strong>No CMMI appraisal and no certification.</strong> C1 implements the CMMI-5 <em>shape</em> (D86); it does not claim a SCAMPI appraisal, a maturity-level rating or any certification.</li>
+<li>No instrument is claimed proven live; existence is at the row and action level, cited above.</li>
+<li>No second metrics store, model vendor, or video/render capability.</li>
+<li>No tranche authorisation: registering C1 does not authorise tranche 15 or any unit; a human decides every gate.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/maturity/C1-measurement-and-improvement.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

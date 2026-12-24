@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T13 — Tool platform: evidence · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T13/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t13--tool-platform-evidence">T13 — Tool platform: evidence</h1>
+<h2 id="claim">Claim</h2>
+<p>The tool platform's declared acceptance is exercised against real systems: the MinIO/S3 wire tests run un-ignored against a real S3-compatible endpoint with SSE-S3 AES256 and the T13 gate refuses an ignored mapped test and binds the executed wire proof; <code>coding_jobs.*</code>, <code>coding_workspaces.*</code> and <code>coding_github.call</code> are reachable only through <code>tools.call</code> under a binding; the job storage adapter resolves the tenant's sealed MinIO credential profile with no process-env fallback and no encryption-disable escape; and <code>tools.usage</code> reports per-tool success rate, p95 latency, error classes with counts and total cost from the <code>tool_call</code> ledger over the window.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Wire proof: <code>crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4</code>, <code>::the_job_storage_adapter_round_trips_under_the_tenant_prefix</code>, <code>crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process</code> (un-ignored; child half <code>tool_job_storage::the_child_process_reads_the_job_object</code> stays reachable only through the parent re-exec), <code>::every_sealed_write_requests_sse_s3_aes256</code>.</li>
+<li><code>scripts/prove-s3.sh</code> starts RustFS with <code>RUSTFS_SSE_S3_MASTER_KEY</code>, creates the bucket, refuses <code>CONVEYOR_S3_BACKEND=memory</code>, runs <code>s3_wire</code> and <code>tool_job_storage</code> un-ignored and prints <code>S3_WIRE_PROVEN</code>; <code>.github/workflows/ci-public.yml</code> asks <code>scripts/ci/shard_s3_profile.py</code> which shards' nextest plan selects <code>s3_wire</code> or <code>tool_job_storage</code> (full four-shard plan: shards 2 and 3; affected plans are followed too) and starts the same RustFS endpoint only there. The executed receipt is <code>docs/evidence/rework/T13/s3-wire-proof.json</code>, bound by the gate's content binding and by <code>docs/evidence/rework/T13.json</code>.</li>
+<li>Broker-only coding path: <code>crates/actions/src/integrations/external.rs::is_coding_destination</code> names all 28 actions; <code>crates/actions/src/invoke.rs::precheck</code> and <code>invoke_imported</code> refuse a direct HTTP/MCP/run-context call <code>403 internal_action</code> before any backend request or ledger row. Tests: <code>crates/actions/tests/coding_jobs.rs::every_coding_external_action_refuses_a_direct_call</code>, <code>::a_granted_agent_reaches_coding_through_the_broker</code>, <code>crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker</code>, <code>::one_call_is_one_ledger_row</code>; <code>crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly</code>.</li>
+<li>Sealed credential profile: <code>crates/actions/src/integrations/objects.rs::MinioProfile</code> / <code>MINIO_PROFILE_SECRET</code> (<code>minio.profile</code>), <code>crates/actions/src/storage.rs::open_for_tenant</code>, <code>crates/actions/src/storage_actions.rs</code> (<code>storage.put</code>/<code>storage.get</code>). Tests: <code>crates/actions/tests/tool_platform.rs::a_job_storage_uses_the_tenants_sealed_minio_profile</code>, <code>::an_absent_or_unreadable_minio_profile_is_storage_unavailable</code>, <code>::a_job_round_trips_a_tenant_prefixed_object</code>, <code>::the_compiled_prompt_carries_no_s3_key</code>, <code>::a_call_uses_the_bindings_sealed_credential</code>, <code>::a_binding_without_a_credential_cannot_call_a_credentialed_toolkit</code>, <code>crates/actions/tests/tool_store.rs::no_endpoint_refuses_instead_of_falling_back_to_memory</code>, <code>s3_wire.rs::every_sealed_write_requests_sse_s3_aes256</code>.</li>
+<li>Per-tool metrics: <code>crates/actions/src/toolkits/usage.rs</code> (<code>ToolUsage</code> success rate, p95 latency, error classes with counts, total cost; zero-use rows carry empty metrics) and <code>crates/store/src/tool.rs::usage_since</code> (windowed, non-refused <code>tool_call</code> aggregation). Tests: <code>crates/actions/tests/estate_toolkits.rs::tools_usage_reports_per_tool_metrics_from_the_ledger</code>, <code>::tools_usage_window_refused_and_zero_use_stay_truthful</code>, <code>::the_zero_use_report_flags_only_uncalled_tools</code>, <code>crates/actions/tests/tool_platform.rs::tools_retire_unbinds_a_zero_use_toolkit</code>.</li>
+<li>Gate: <code>scripts/check-t13-tool-platform-gate.py</code> maps the five declared clauses (16 tests, including the S3 wire round trip), refuses <code>#[ignore]</code> on a mapped test through the shared <code>gate_evidence.ignored_test_problems</code> helper, and validates the wire proof receipt. It also binds the six reconciled 2026-12-23 open-item clauses (14 tests) as <code>RECONCILED_CLAUSES</code> without altering the content-bound digest of the five declared clauses. Issue #3133; harness <code>scripts/ci/tests/t13_tool_platform_proof.sh</code>; audit <code>scripts/ci/tests/test_audit_t13.py</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p><code>bash scripts/ci/tests/t13_tool_platform_proof.sh &lt;T13P1.1|T13P1.2|T13P2.1|T13P2.2|T13P3.1|T13P3.2|T13P4.1|T13P4.2&gt;</code> runs the offline verifier; <code>python3 -I scripts/check-t13-tool-platform-gate.py --self-test</code> and <code>--check</code> validate the gate binding and the content-bound receipt; <code>python3 -I scripts/ci/tests/test_audit_t13.py</code> runs the audit fixtures. The named Rust targets run in the PR's <code>preflight</code>/<code>ci-public</code>; <code>scripts/prove-s3.sh</code> is the real-S3 endpoint run.</p>
+<h2 id="reconciliation--2026-12-23-issue-3479">Reconciliation — 2026-12-23 (issue #3479)</h2>
+<p>The published closure review output <code>01a27588-da9c-7408-9b5b-875e6cea6ccd</code> (2026-12-14) left items open; each is discharged on merged evidence at main@2389a9f0e0. The verdict table with file and id references is <code>docs/evidence/rework/T13/2026-12-23-reconcile/evidence.md</code>; the superseding closure review is <code>docs/plans/T13/closure-review.md</code>.</p>
+<ul>
+<li><code>v1-p116-1</code> — <code>crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published</code>.</li>
+<li><code>v1-p111-1</code> — <code>tool_bindings.create|update|retire|list</code> in <code>crates/actions/src/toolkits/bindings.rs</code>; <code>crates/actions/tests/tool_bindings.rs::the_production_path_writes_a_binding</code> (<code>@verify=TOOL.13</code>); <code>crates/actions/tests/tool_platform.rs::a_registered_binding_writer_creates_the_grant</code>.</li>
+<li><code>v1-p1110-1</code> — <code>crates/actions/tests/tool_store.rs::no_endpoint_refuses_instead_of_falling_back_to_memory</code>; <code>crates/actions/tests/storage_actions.rs::a_job_object_round_trips_through_the_actions_and_a_cross_tenant_name_is_refused</code>; <code>docs/evidence/rework/T13/s3-wire-proof.json</code>.</li>
+<li>Destructive execution — <code>crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate</code>.</li>
+<li>Kag-era toolkit and V1 external-action migration live calls — <code>docs/evidence/t14/live/2026-11-26/01-probe.json</code>, <code>14-call-coding.json</code>, <code>14-call-retrieval.json</code>; <code>crates/actions/tests/toolkit_publish_live.rs::coding_and_kagera_toolkits_publish_with_probes</code>, <code>crates/actions/tests/tool_v1_migration.rs::a_v1_external_action_migrates_and_runs_live</code>.</li>
+<li>Sub-features — <code>v1-w4a-5</code> (<code>tool_platform.rs::a_call_over_the_tool_timeout_is_pending_and_resumes</code>); <code>v1-p111-3</code> (<code>tool_platform.rs::a_declared_redact_field_is_replaced</code>, <code>crates/actions/src/toolkits/manifest.rs::a_redact_only_change_moves_the_content_hash</code>); <code>v1-p118-2</code> (<code>tool_authoring.rs::a_published_tool_carries_its_idempotency_and_output_schema</code>); <code>v1-w4a-6</code> (<code>byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited</code>, <code>::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped</code>, <code>tool_byo_publication.rs::a_byo_toolkit_publishes_or_is_waived</code>, <code>tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling</code>).</li>
+</ul>
+<p>Open items after reconciliation: None. The live project row remains <code>active</code> at version 18 (<code>docs/evidence/rework/T13/2026-12-16-projects-get.json</code>); the 2026-12-21 design-pack snapshot records <code>provenance.commit</code> <code>9f38514dae2516c9ba2775143f66f22aeb95dd2f</code> on all 43 T13 outputs. Issue #3133 still reads <code>OPEN</code> with <code>status:claimed</code> in the snapshot issue registry; the wave-2 delivery merge is <code>6b56c67aa7</code> (PR #3266).</p>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>docs/SPEC_V2.md</code> §11.3, §11.9, §11.10, §12 row T13</li>
+<li><code>acceptance/programme/T13.toml</code>; <code>docs/evidence/rework/T13.json</code>; <code>docs/evidence/rework/T13/s3-wire-proof.json</code></li>
+<li><code>docs/plans/T13/closure-review.md</code>; <code>docs/evidence/rework/T13/2026-12-23-reconcile/</code></li>
+<li>Issue #3133; historical T13 units #76, #2893.</li>
+</ul>
+<h2 id="gap">Gap</h2>
+<p>No live deployment is claimed: the wire proof runs against a throwaway RustFS endpoint and the sealed credential profile is tenant data created through the existing platform path. Live MinIO cluster deployment remains a separate operational act, out of this package's scope. Open items from the superseded closure review: None.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T13/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

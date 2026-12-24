@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Data-management units filed from the data maturity roadmap — 2026-12-15 · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-12-15-data-maturity-issues.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="data-management-units-filed-from-the-data-maturity-roadmap--2026-12-15">Data-management units filed from the data maturity roadmap — 2026-12-15</h1>
+<ul>
+<li>Baseline: <code>main@cb09be41de</code></li>
+<li>Plan of record: <code>docs/plans/architecture/data-maturity-roadmap.md</code> (unit #2778)</li>
+<li>Rollup parent: #2415 (T15 — tranche rollup; linked with the typed <code>sub_issue_id</code>)</li>
+<li>Labels: <code>unit</code>, <code>T9</code>, the state label per issue (<code>status:ready</code>; U2 <code>status:blocked</code> on #2781), and the <code>C2</code> project label added 2026-12-15 with the C2 registration (#2787)</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>Issue</th>
+<th>(DoR) check</th>
+<th>(DoR) result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1 metadata management</td>
+<td>#2781</td>
+<td><code>python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2781</code></td>
+<td>exit 0 — ready</td>
+</tr>
+<tr>
+<td>U2 data governance</td>
+<td>#2782</td>
+<td><code>python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2782</code></td>
+<td>exit 0 — ready (status:blocked, blocker #2781 open)</td>
+</tr>
+<tr>
+<td>U3 data lineage</td>
+<td>#2783</td>
+<td><code>python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2783</code></td>
+<td>exit 0 — ready</td>
+</tr>
+<tr>
+<td>U4 master data management</td>
+<td>#2784</td>
+<td><code>python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2784</code></td>
+<td>exit 0 — ready</td>
+</tr>
+<tr>
+<td>U5 application surface</td>
+<td>#2796</td>
+<td><code>python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2796</code></td>
+<td>exit 0 — ready (acceptance-blocked by #2781–#2784)</td>
+</tr>
+</tbody>
+</table>
+<p>Notes: the T15 milestone does not exist in the repository's milestone list (milestones run T0–T14), so no milestone was set and none was created; the T15 rollup #2415 carries no <code>T15</code> label (its title is the tranche rollup and M5A–M5C units are parented there), so the units are linked to #2415 by title and precedent. No T15-label rollup query matched, which is reported rather than guessed at.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-12-15-data-maturity-issues.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
