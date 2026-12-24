@@ -3,15 +3,230 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-24T08:08:08Z"
+    "generated_at": "2026-12-24T08:42:48Z"
   },
   "issues": [
+    {
+      "number": 3561,
+      "title": "ci: the PR body contract template, checker and body-edit trigger agree",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3561",
+      "updatedAt": "2026-12-24T08:27:30Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor contributor, I want the PR template, the contract checker and the CI trigger to agree on the same body contract, so that a correctly filled PR body passes pr-contract and a body-only gap can be seen and fixed without guessing or pushing code.",
+        "scenarios": [
+          {
+            "key": "PRC.1.1",
+            "name": "A Closes line placed after the story paragraph is not compared as story text",
+            "part": "P1",
+            "given": [
+              "a PR body whose User story section holds the issue story followed by a Closes #N. line"
+            ],
+            "when": [
+              "pr_contract.py compares the PR story with the issue story"
+            ],
+            "then": [
+              "no `the PR's User story does not match the issue's` gap is reported"
+            ]
+          },
+          {
+            "key": "PRC.2.1",
+            "name": "A DoD row written from the template names a Verify command the checker compares correctly",
+            "part": "P2",
+            "given": [
+              "a PR body whose Definition of done table follows the template header"
+            ],
+            "when": [
+              "pr_contract.py runs verify_consistency_gaps against the issue's declared Verify commands"
+            ],
+            "then": [
+              "the row is compared against the Verify cell or skipped, never against the Result cell"
+            ]
+          },
+          {
+            "key": "PRC.2.2",
+            "name": "A template-shaped Small row is not a restatement",
+            "part": "P2",
+            "given": [
+              "a PR body whose Definition of ready Small row follows the template"
+            ],
+            "when": [
+              "issue_contract.invest_gaps runs with table mode"
+            ],
+            "then": [
+              "no `the DoR row for Small is the template's restatement, not evidence` gap is reported"
+            ]
+          },
+          {
+            "key": "PRC.3.1",
+            "name": "Editing only the PR body re-evaluates pr-contract on the live body",
+            "part": "P3",
+            "given": [
+              "a PR whose pull_request ci run is completed or in flight"
+            ],
+            "when": [
+              "the author edits the PR body"
+            ],
+            "then": [
+              "a pr-contract evaluation runs against the edited body without cancelling the in-flight suite",
+              "the required checks aggregate reflects the new pr-contract result"
+            ]
+          },
+          {
+            "key": "PRC.4.1",
+            "name": "A failing pr-contract publishes its missing list",
+            "part": "P4",
+            "given": [
+              "a PR body that fails pr_contract.py"
+            ],
+            "when": [
+              "the pr-contract job runs"
+            ],
+            "then": [
+              "the step summary carries the `not carried \u2014 missing:` list and an error annotation names it"
+            ]
+          },
+          {
+            "key": "PRC.4.2",
+            "name": "The local wrapper reports the same gaps without a push",
+            "part": "P4",
+            "given": [
+              "an open PR with a body-contract defect"
+            ],
+            "when": [
+              "scripts/ci/pr_body_check.sh <pr> runs locally"
+            ],
+            "then": [
+              "it exits non-zero and prints the same missing list the CI job prints"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `scripts/ci/pr_contract.py`, `scripts/ci/issue_contract.py`, `.github/pull_request_template.md`, `.github/workflows/ci-public.yml`, `scripts/ci/pr_body_check.sh` and `scripts/ci/tests/pr_contract.sh`; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcomes are fixed (story boundary, template/checker agreement, body-edit re-run, visible gaps and local wrapper); the workflow shape (separate body workflow vs `edited` concurrency group) settles at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the PR-body contract red class measured on #3558, #3540, #3537, #3525, which reds the required `checks` aggregate.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@63ccb837e001`; each checker function, template section and workflow trigger is named with its blob sha.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; four parts in the PR-body contract path.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "four parts carry six `@verify` scenarios with local `pr_contract.sh` cases and one wrapper command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PRC.1.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/pr_contract.sh"
+          },
+          {
+            "scenario": "PRC.2.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/pr_contract.sh"
+          },
+          {
+            "scenario": "PRC.2.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/pr_contract.sh"
+          },
+          {
+            "scenario": "PRC.3.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/pr_contract.sh"
+          },
+          {
+            "scenario": "PRC.4.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/pr_contract.sh"
+          },
+          {
+            "scenario": "PRC.4.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "scripts/ci/pr_body_check.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PRC.1.1",
+            "route": "harness"
+          },
+          {
+            "id": "PRC.2.1",
+            "route": "harness"
+          },
+          {
+            "id": "PRC.2.2",
+            "route": "harness"
+          },
+          {
+            "id": "PRC.3.1",
+            "route": "harness"
+          },
+          {
+            "id": "PRC.4.1",
+            "route": "harness"
+          },
+          {
+            "id": "PRC.4.2",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `PRC.1.1` has no evidence",
+          "the DoD row for `PRC.2.1` has no evidence",
+          "the DoD row for `PRC.2.2` has no evidence",
+          "the DoD row for `PRC.3.1` has no evidence",
+          "the DoD row for `PRC.4.1` has no evidence",
+          "the DoD row for `PRC.4.2` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3554,
       "title": "fix: produce.demo_film chain and leg budgets for the real v2 film",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3554",
-      "updatedAt": "2026-12-24T07:17:26Z",
+      "updatedAt": "2026-12-24T08:27:16Z",
       "labels": [
         {
           "name": "unit",
@@ -92,7 +307,7 @@
         "dod": [
           {
             "scenario": "DFB-1.1",
-            "evidence": "pending",
+            "evidence": "PASS \u2014 gate-affected check 2b at this SHA (conveyor-actions lib 563 passed, integration 1522+1521 passed)",
             "evidenced": true,
             "verify": "crates/actions/tests/demo_film.rs::the_budget_covers_the_real_animated_slides_and_render"
           }
@@ -535,17 +750,13 @@
     {
       "number": 3548,
       "title": "ci: lane truth ignores merged work and closing a unit needs a merged PR",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3548",
-      "updatedAt": "2026-12-24T07:19:34Z",
+      "updatedAt": "2026-12-24T08:19:31Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -752,7 +963,7 @@
       "title": "walk: the Bevy game shows flow/activity/queues, searches the tenant, and saves the assumed role",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3547",
-      "updatedAt": "2026-12-24T07:25:27Z",
+      "updatedAt": "2026-12-24T08:23:31Z",
       "labels": [
         {
           "name": "unit",
@@ -857,20 +1068,20 @@
         "dod": [
           {
             "scenario": "BGG.6",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/bevy_game_shell_gaps.sh BGG.6` passed at `b4bfcde929`; preflight 51538690934 and bevy dispatch 51538697787 (native, wasm, e2e) succeeded at `b4bfcde929`; Chrome `the activity journal opens from the HUD with connection state, queues and event links` passed",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_shell_gaps.sh BGG.6"
           },
           {
             "scenario": "BGG.7",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/bevy_game_shell_gaps.sh BGG.7` passed at `b4bfcde929`; preflight 51538690934 and bevy dispatch 51538697787 (native, wasm, e2e) succeeded at `b4bfcde929`; Chrome `the Search screen sends one search.query and links the records that have pages` passed",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_shell_gaps.sh BGG.7"
           },
           {
             "scenario": "BGG.8",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/bevy_game_shell_gaps.sh BGG.8` passed at `b4bfcde929`; preflight 51538690934 and bevy dispatch 51538697787 (native, wasm, e2e) succeeded at `b4bfcde929`; Chrome `a player assumes a configured role and the saved viewpoint returns on reload` passed",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/bevy_game_shell_gaps.sh BGG.8"
           }
         ],
@@ -890,12 +1101,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `BGG.6` has no evidence",
-          "the DoD row for `BGG.7` has no evidence",
-          "the DoD row for `BGG.8` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -1115,7 +1322,7 @@
       "title": "fix(tenant-services): conveyor follow-ups \u2014 slot-sync skip/drift, strata_ingest token rule, probe header",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3533",
-      "updatedAt": "2026-12-24T07:45:24Z",
+      "updatedAt": "2026-12-24T08:16:34Z",
       "labels": [
         {
           "name": "unit",
@@ -1314,61 +1521,61 @@
         "dod": [
           {
             "scenario": "TSFU.1.1",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (5) job 159288078262: `PASS conveyor-actions::integration service_endpoint_slot_sync_followup::platform_internal_destination_is_skipped_not_pushed`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_slot_sync_followup.rs::platform_internal_destination_is_skipped_not_pushed"
           },
           {
             "scenario": "TSFU.1.2",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (8) job 159288078261: `PASS conveyor-actions::integration service_endpoint_slot_sync_followup::non_public_destination_is_skipped_public_syncs`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_slot_sync_followup.rs::non_public_destination_is_skipped_public_syncs"
           },
           {
             "scenario": "TSFU.1.3",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (4) job 159288078273: `PASS conveyor-actions::integration service_endpoint_slot_sync_followup::unsupported_chat_format_is_skipped_not_pushed`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_slot_sync_followup.rs::unsupported_chat_format_is_skipped_not_pushed"
           },
           {
             "scenario": "TSFU.1.4",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (1) job 159288078237: `PASS conveyor-actions::integration service_endpoint_slot_sync_followup::resolved_private_destination_is_skipped`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_slot_sync_followup.rs::resolved_private_destination_is_skipped"
           },
           {
             "scenario": "TSFU.2.1",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (3) job 159288078302: `PASS conveyor-actions::integration service_endpoint_slot_sync_followup::secret_change_enqueues_slot_sync`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_slot_sync_followup.rs::secret_change_enqueues_slot_sync"
           },
           {
             "scenario": "TSFU.2.2",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (2) job 159288078248: `PASS conveyor-actions::integration service_endpoint_slot_sync_followup::state_without_strata_registration_resends_api_key`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_slot_sync_followup.rs::state_without_strata_registration_resends_api_key"
           },
           {
             "scenario": "TSFU.3.1",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (6) job 159288078311: `PASS conveyor-actions::integration service_endpoint_slot_sync_followup::external_strata_ingest_uses_uniform_dependency_rule`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_slot_sync_followup.rs::external_strata_ingest_uses_uniform_dependency_rule"
           },
           {
             "scenario": "TSFU.3.2",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (7) job 159288078264: `PASS conveyor-actions::integration service_endpoint_slot_sync_followup::external_strata_ingest_tenant_url_requires_tenant_token`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_slot_sync_followup.rs::external_strata_ingest_tenant_url_requires_tenant_token"
           },
           {
             "scenario": "TSFU.4.1",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (1) job 159288078237: `PASS conveyor-actions::integration service_endpoint_probe::anthropic_probe_sends_version_header`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_probe.rs::anthropic_probe_sends_version_header"
           },
           {
             "scenario": "TSFU.4.2",
-            "evidence": "pending PR head",
+            "evidence": "`c4e9e9cc79` \u2014 PASS in PR #3558 ci run 51538812517 checks-shard (7) job 159288078264: `PASS conveyor-actions::integration service_endpoint_truthfulness::model_row_without_api_format_is_refused`",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_truthfulness.rs::model_row_without_api_format_is_refused"
           }
@@ -2217,9 +2424,9 @@
     {
       "number": 3527,
       "title": "walk: the Bevy game closes its remaining reference-gap slices (targeting, narrow screens, notebook, character depth, notices)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3527",
-      "updatedAt": "2026-12-24T07:36:45Z",
+      "updatedAt": "2026-12-24T08:40:32Z",
       "labels": [
         {
           "name": "unit",
@@ -5078,9 +5285,9 @@
     {
       "number": 3479,
       "title": "record: reconcile the wave-2 closure reviews and acceptance records \u2014 discharge closed carriers, keep honest residuals",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3479",
-      "updatedAt": "2026-12-24T08:06:58Z",
+      "updatedAt": "2026-12-24T08:36:11Z",
       "labels": [
         {
           "name": "unit",
@@ -16118,17 +16325,13 @@
     {
       "number": 3369,
       "title": "closure follow-up: enforce PR-merge-commit equality for closure receipt merge_sha (closed #1480)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3369",
-      "updatedAt": "2026-12-22T17:05:00Z",
+      "updatedAt": "2026-12-24T08:31:46Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -16190,8 +16393,8 @@
         "dod": [
           {
             "scenario": "CF-1480.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "main@4ac3287709 \u2014 merged CI run [51381459652](https://github.com/nonagenticai/conveyor/actions/runs/51381459652) (merge_group, head 4ac3287709): `checks-shard (2)` `PASS [ 3.989s] ( 203/1091) conveyor-actions::integration development_closure_receipt::a_merge_sha_that_is_not_the_pr_merge_commit_is_refused`, summary 1091 tests run: 1091 passed; shards 1\u20138 and `checks` aggregate success; test landed via PR #3435 (4ac3287709)",
+            "evidenced": true,
             "verify": "crates/actions/tests/development_closure_receipt.rs::a_merge_sha_that_is_not_the_pr_merge_commit_is_refused"
           }
         ],
@@ -16203,10 +16406,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CF-1480.1` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -206556,17 +206757,13 @@
     {
       "number": 1480,
       "title": "record: a closure receipt resolves its run, merge, digest and live check",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1480",
-      "updatedAt": "2026-12-22T21:35:08Z",
+      "updatedAt": "2026-12-24T08:31:55Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:needs-human",
-          "color": "5319E7"
         },
         {
           "name": "T0",
