@@ -514,10 +514,26 @@ class Claims(unittest.TestCase):
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
-        # Recorded by `verify-claims.py --build` against the whole published record.
-        # Re-measured 2026-12-22 on design-pack-data ba0a0ec5a5 (built at 19aaf470b5): 2,215
-        # outputs (the tranche-16 review published after the previous record, ledger rebuilt).
-        self.assertEqual(len(rows), 2215, "the published output set changed without a re-record")
+        # The output set is derived from the published index (#3523): the design-pack build runs
+        # `verify-claims.py --intake-missing-outputs` before this test, so the working-tree
+        # ledger carries one derived UNPROVEN row per published output even while the committed
+        # ledger still trails a fresh database bundle. Exact set equality is asserted by
+        # `test_every_published_output_has_a_ledger_row` when the index is installed; a
+        # hard-coded count would have to be moved on every new published output.
+        self.assertTrue(rows, "the ledger carries no output rows")
+        if OUTPUTS.exists():
+            module = load_verify_claims()
+            index = module.parse_outputs(OUTPUTS.read_text(encoding="utf-8"))
+            published = {item["id"] for item in (index or {}).get("outputs", [])}
+            recorded = {row["subject"] for row in rows}
+            superseded = {
+                source.removeprefix("output:") for source in module.reauth_source_ids(ledger())
+            }
+            self.assertTrue(
+                published - superseded <= recorded,
+                "a published output has no ledger row; run verify-claims.py "
+                "--intake-missing-outputs",
+            )
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -576,6 +592,243 @@ class Claims(unittest.TestCase):
                 row["verdict"] = "UNPROVEN"
         self.assertEqual(
             module.missing_published_outputs(mutated, stale), [f"output:{source}"]
+        )
+
+    # DPPUB.1: the published-output intake derives UNPROVEN rows and leaves existing rows alone.
+    def test_missing_output_rows_are_derived_unproven_and_recorded(self) -> None:
+        module = load_verify_claims()
+        existing = {
+            "id": "output:existing",
+            "kind": "output",
+            "subject": "existing",
+            "title": "Existing output",
+            "category": "closure-review",
+            "source": "published outputs index",
+            "claim": "the closure-review 'Existing output' is true of the live record",
+            "probe": "read the page",
+            "claimed_status": "built",
+            "verdict": "PROVEN",
+            "reason": "the page is proven",
+            "evidence": {"sha256": "a" * 64, "recorded_at": "2026-12-22T00:00:00+00:00"},
+            "verified_by": "browser-tester",
+            "remediation_issue": None,
+        }
+        existing_category = {
+            "id": "output-category:closure-review",
+            "kind": "output-category",
+            "subject": "closure-review",
+            "title": "1 closure-review outputs",
+            "category": "closure-review",
+            "source": "published outputs index",
+            "claim": "a stratified sample of the closure-review outputs is substantive",
+            "probe": "a stratified sample per category",
+            "claimed_status": "built",
+            "verdict": "PROVEN",
+            "reason": "the category sample is proven",
+            "evidence": {"sha256": "b" * 64, "recorded_at": "2026-12-22T00:00:00+00:00"},
+            "verified_by": "browser-tester",
+            "remediation_issue": "#2997",
+        }
+        ledger_doc = {
+            "version": 1,
+            "schema": "claims/v1",
+            "evidence_window_days": 30,
+            "rows": [existing, existing_category],
+        }
+        index = {
+            "schema": "design-outputs/v1",
+            "outputs": [
+                {
+                    "id": "existing",
+                    "title": "Existing output",
+                    "category": "closure-review",
+                    "path": "docs/output-existing.html",
+                },
+                {
+                    "id": "new-output",
+                    "title": "New review",
+                    "category": "closure-review",
+                    "path": "docs/output-new-output.html",
+                },
+                {
+                    "id": "new-cat-output",
+                    "title": "First plan",
+                    "category": "programme-plan",
+                    "path": "docs/output-new-cat-output.html",
+                },
+            ],
+        }
+        added = module.intake_missing_outputs(ledger_doc, index)
+        self.assertEqual(
+            sorted(row["id"] for row in added),
+            [
+                "output-category:programme-plan",
+                "output:new-cat-output",
+                "output:new-output",
+            ],
+        )
+        rows = {row["id"]: row for row in ledger_doc["rows"]}
+        self.assertEqual(
+            json.dumps(rows["output:existing"], sort_keys=True),
+            json.dumps(existing, sort_keys=True),
+        )
+        for row_id in (
+            "output:new-output",
+            "output:new-cat-output",
+            "output-category:programme-plan",
+        ):
+            row = rows[row_id]
+            self.assertEqual(row["verdict"], "UNPROVEN", row_id)
+            self.assertEqual(row["reason"], "no probe recorded", row_id)
+            self.assertEqual(row["remediation_issue"], "#2997", row_id)
+            self.assertEqual(row["claimed_status"], "unrecorded", row_id)
+            self.assertIsNone(row["evidence"], row_id)
+            self.assertIsNone(row["verified_by"], row_id)
+        self.assertEqual(rows["output:new-output"]["title"], "New review")
+        self.assertEqual(rows["output:new-output"]["category"], "closure-review")
+        self.assertEqual(rows["output:new-cat-output"]["category"], "programme-plan")
+        # Idempotent: a second run adds nothing.
+        self.assertEqual(module.intake_missing_outputs(ledger_doc, index), [])
+        self.assertEqual(len(ledger_doc["rows"]), 5)
+
+        # CLI path: writes through write_ledger and reports the count; the second run is a no-op.
+        root = fake_root(
+            {
+                "version": 1,
+                "schema": "claims/v1",
+                "evidence_window_days": 30,
+                "rows": [existing, existing_category],
+            }
+        )
+        index_path = root / "outputs.js"
+        index_path.write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps(index) + ";\n", encoding="utf-8"
+        )
+        first = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "scripts/verify-claims.py",
+                "--intake-missing-outputs",
+                "--outputs-file",
+                str(index_path),
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertIn("intake recorded 3 derived UNPROVEN row(s)", first.stdout)
+        stored = json.loads((root / "docs/evidence/claims.json").read_text(encoding="utf-8"))
+        stored_rows = {row["id"]: row for row in stored["rows"]}
+        self.assertEqual(stored_rows["output:new-output"]["verdict"], "UNPROVEN")
+        self.assertEqual(stored_rows["output:new-output"]["remediation_issue"], "#2997")
+        self.assertEqual(
+            json.dumps(stored_rows["output:existing"], sort_keys=True),
+            json.dumps(existing, sort_keys=True),
+        )
+        second = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "scripts/verify-claims.py",
+                "--intake-missing-outputs",
+                "--outputs-file",
+                str(index_path),
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertIn("intake recorded 0 derived UNPROVEN row(s)", second.stdout)
+
+    # DPPUB.2: the build and precheck run the intake after fetch/materialise and before readers.
+    def test_build_runs_claims_intake_before_the_ledger_is_read(self) -> None:
+        build = (ROOT / "scripts/ci/build-design-pack.sh").read_text(encoding="utf-8")
+        fetch_at = build.index("scripts/ci/fetch-design-pack.sh")
+        intake_at = build.index("scripts/verify-claims.py --intake-missing-outputs")
+        coverage_at = build.index("scripts/build-coverage.py")
+        self.assertLess(fetch_at, intake_at, "the intake runs after the fetch")
+        self.assertLess(intake_at, coverage_at, "the intake runs before coverage reads the ledger")
+        pack = (ROOT / "scripts/ci/design-pack.sh").read_text(encoding="utf-8")
+        precheck = pack.index("--precheck)")
+        materialise_at = pack.index("materialise_snapshot", precheck)
+        precheck_intake = pack.index("verify-claims.py --intake-missing-outputs", materialise_at)
+        run_list_at = pack.index("run_list precheck", precheck)
+        self.assertLess(materialise_at, precheck_intake)
+        self.assertLess(precheck_intake, run_list_at)
+        result = run("bash", "scripts/ci/design-pack.sh", "--self-test")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("design-pack self-test: passed=", result.stdout)
+
+    # DPPUB.3: --check stays strict and a whole-ledger prune is refused, never silently refilled.
+    def test_check_stays_strict_and_a_pruned_ledger_is_not_refilled(self) -> None:
+        module = load_verify_claims()
+        index = {
+            "schema": "design-outputs/v1",
+            "outputs": [
+                {
+                    "id": "published-only",
+                    "title": "Published only",
+                    "category": "closure-review",
+                    "path": "docs/output-published-only.html",
+                }
+            ],
+        }
+        path = pathlib.Path(tempfile.mkdtemp(prefix="claims-index-")) / "outputs.js"
+        path.write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps(index) + ";\n", encoding="utf-8"
+        )
+        refused = run(
+            sys.executable, "-I", "scripts/verify-claims.py", "--check", "--outputs-file", path
+        )
+        self.assertEqual(refused.returncode, 1, refused.stdout + refused.stderr)
+        self.assertIn("output:published-only", refused.stderr)
+        self.assertIn("have no claim row", refused.stderr)
+        pruned = {
+            "version": 1,
+            "schema": "claims/v1",
+            "evidence_window_days": 30,
+            "rows": [
+                {
+                    "id": "action:fixture",
+                    "kind": "action",
+                    "subject": "fixture",
+                    "verdict": "UNPROVEN",
+                    "reason": "fixture",
+                    "remediation_issue": "#2997",
+                }
+            ],
+        }
+        with self.assertRaises(module.ClaimError) as caught:
+            module.intake_missing_outputs(pruned, index)
+        self.assertIn("refusing to refill a pruned ledger", str(caught.exception))
+        self.assertIn("--build", str(caught.exception))
+        self.assertEqual([row["id"] for row in pruned["rows"]], ["action:fixture"])
+        root = fake_root(pruned)
+        index_path = root / "outputs.js"
+        index_path.write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps(index) + ";\n", encoding="utf-8"
+        )
+        before = (root / "docs/evidence/claims.json").read_text(encoding="utf-8")
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "scripts/verify-claims.py",
+                "--intake-missing-outputs",
+                "--outputs-file",
+                str(index_path),
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("refusing to refill a pruned ledger", result.stderr)
+        self.assertEqual(
+            (root / "docs/evidence/claims.json").read_text(encoding="utf-8"), before
         )
 
     # @verify=CLAIMS27.1
