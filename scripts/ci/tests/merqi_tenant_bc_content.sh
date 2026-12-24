@@ -148,6 +148,7 @@ STRATEGY_ACTIONS = [
     "strategy.segment_set",
     "strategy.set_create",
     "strategy.set_get",
+    "strategy.set_list",
 ]
 # The five strategy actions the tenant B/C content packages were authored against; the shared
 # strategy.* family grew in session 23 (ICP/artefacts), so packages are required to map these

@@ -39,7 +39,7 @@ python3 -I scripts/seed-adr-register.py --check
 #     schema migration is needed for the decisions rows.
 ```
 
-## 1. Seed the live row — LIVE-PENDING
+## 1. Seed the live row — EXECUTED 2026-12-23 (created=2 updated=7 unchanged=102 transitions=4)
 
 Transport choice: the transport the seed script documents, with an actor id for `--local-bin`;
 no approval is invented.
@@ -77,7 +77,7 @@ Do not hard-code one count: read the `decisions.list` precondition first and ass
 created/updated/unchanged/transitions match the absent and mismatched keys you actually saw. If
 the live record differs (e.g. prompt-lane already seeded spec-d100), record the observed counts.
 
-## 2. Read-back — LIVE-PENDING
+## 2. Read-back — EXECUTED 2026-12-23 (121 rows: adr-0041 6f4632…, adr-0042 77cc60d0…, spec-d100 880035c3…)
 
 Read `decisions.list` back and assert:
 
@@ -88,7 +88,7 @@ Read `decisions.list` back and assert:
 - the register has **121 rows** (119 current + adr-0042 + spec-d100); every pre-existing row keeps
   its id, and every row not in the 7 updated spec rows keeps its `meta.content_sha256`.
 
-## 3. Idempotent re-run — LIVE-PENDING
+## 3. Idempotent re-run — EXECUTED 2026-12-23 (created=0 updated=0 unchanged=111 transitions=0)
 
 Re-run the same `--apply` command. Expected:
 
@@ -99,7 +99,7 @@ apply: created=0 updated=0 unchanged=111 transitions=0
 `apply_register` skips `decisions.update` when `meta.content_sha256` is unchanged and
 `advance_to_approved` returns for a row already `approved`, so the second apply writes nothing.
 
-## 4. Pack refresh and read-back — LIVE-PENDING (operator)
+## 4. Pack refresh and read-back — PARTIAL: bundle 472a5de788f2 pushed to staging then rolled back to d63966eb6c; post-merge dispatch pending
 
 The published pack is generated from the live record; it is never fabricated or spec-edited.
 There is a **publisher deadlock to respect**: `publish-data.sh --data-only` refuses unless HEAD is
@@ -109,7 +109,7 @@ on `origin/main`, and dispatching `design-pack-publish.yml` on main fails until 
 gates read the `design-pack-data` ref, so the **pre-merge operator act is the staging push** to
 that ref; the leased publisher dispatch runs **after PR #3449 merges**.
 
-### 4a. Build the data-only bundle from the live record
+### 4a. Build the data-only bundle from the live record — EXECUTED 2026-12-23 (bundle `472a5de788f2`)
 
 Use a detached `origin/main` checkout (e.g. `/tmp/c4-main-snapshot` at the current origin/main)
 with a binary built from this lane or main, and a read-only tunnel to the live primary:
@@ -128,9 +128,13 @@ CONVEYOR_BIN=<branch-built conveyor> SNAPSHOT_DATABASE_URL=<read-only live url> 
 
 `refs/heads/design-pack-data` is a staging ref (the protected live ref is `design-pack-live`),
 and the PR's `install-design-pack-data.sh` installs only its hash-verified bundle (the PR's own
-tracked `actions.json`/`issues.json` stay authoritative). It currently points at the prompt-lane
-bundle `bf709b61bf` (119 adr rows, adr-0041 staged, no adr-0042/spec-d100); the post-seed 121-row
-bundle replaces it with the force-with-lease push below. Do not dispatch the publisher on main
+tracked `actions.json`/`issues.json` stay authoritative). It pointed at the prompt-lane bundle `bf709b61bf` and was advanced to `d63966eb6c` (119 adr rows,
+adr-0041 staged, no adr-0042/spec-d100) by the prompt lane. The post-seed 121-row bundle
+`472a5de788f2` was force-with-lease pushed, then **rolled back** to `d63966eb6c` because the
+concurrent PR #3471 branch installs the staging branch as its no-tag bootstrap and its policy
+job failed `adr_orphan_row adr-0042` while `docs/decisions/0042-c1-d1-improvement-baseline.md` is
+not yet on `main`. Re-push the bundle after the decision sources are on main (or PR #3471 is
+closed) and before PR #3449 CI / the post-merge publisher; do not dispatch the publisher on main
 yet (it would fail on main's missing 0041/0042 sources).
 
 ```bash
@@ -184,9 +188,14 @@ intermediate state (prompt-lane adr-0041 staged — the current `design-pack-dat
 and the executed 121-row state with exact fail-closed assertions, so the refreshed snapshot does
 not red CI.
 
-## 5. Live-pending reds today (measured 2026-12-23, offline)
+## 5. Post-execution state (measured 2026-12-24, offline on the local 121-row snapshot)
 
-Before the live apply and pack refresh:
+The live apply is executed; with the 121-row bundle `472a5de788f2` installed locally as
+`docs/design/data`, `check-registers.py --snapshot docs/design/data --only adr` reports 0 findings
+(121 adr rows), `register_review.sh`, `seed_adr_register.sh docs/design/data`, `record_hygiene.sh`
+and `d100_live_register.sh` all exit 0 (see README §3). The staging ref is rolled back to the
+119-row head `d63966eb6c`, so CI reading the staging bootstrap stays on the pre-seed state until
+the 121-row bundle is re-pushed. For the historical record, before the live apply and pack refresh:
 
 - On the current published 119-row `design-pack-data` bundle (`bf709b61bf`, adr-0041 staged),
   `check-registers --check` reports **1** P1 finding `adr_missing_row adr-0042` (the bundle still
@@ -203,7 +212,7 @@ Before the live apply and pack refresh:
 
 ## What is not done here
 
-- No live write of any kind (no `decisions.create`, `decisions.update`,
-  `decisions.transition`, `--apply`, or pack publish).
+- The live write did run (decisions.create/update/transition via `--apply`, 121 rows); no pack
+  publish to `design-pack-live` and no post-merge publisher dispatch has run.
 - No owner disposition, no `approved_by`, no SRO or approval row.
 - No edit to `docs/design/data/**`; the pack is refreshed from the live record in step 4.
