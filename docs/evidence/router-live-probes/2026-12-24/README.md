@@ -45,7 +45,7 @@ The deferred live probes of conveyor#626, run against the **deployed** inference
   fixtures (`a_shed_503_carries_retry_after`, `an_upstream_429_is_a_503_with_its_own_retry_after`,
   `a_pinned_upstream_503_is_paced_even_without_a_hint`), and the probe script's 503+`Retry-After`
   classification is proven against a loopback stub by
-  `bash scripts/ci/tests/router_live_probes.sh R626.P3` — including a control stub that omits
+  `bash scripts/ci/tests/router_live_probes.sh R626.P3.4` — including a control stub that omits
   `Retry-After`, which must make the probe fail. The live 502 path above records the no-pacing
   case.
 - **Copilot and scientific client retries** are proven by their deterministic stub-server tests

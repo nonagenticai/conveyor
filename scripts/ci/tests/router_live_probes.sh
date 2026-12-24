@@ -6,22 +6,22 @@
 # and records every request body. The probe script must send the documented knobs and classify
 # each answer correctly; a control stub that drops Retry-After must make the 503 probe fail.
 #
-#   @verify=R626.P1 the probe sends stop/top_p/presence_penalty/parallel_tool_calls/
+#   @verify=R626.P1.3 the probe sends stop/top_p/presence_penalty/parallel_tool_calls/
 #                chat_template_kwargs and the null-content replay, and logs the stop-bounded cut
-#   @verify=R626.P2 the probe exercises the omitted/""/gemma sentinels as 200 pgx-local and the
+#   @verify=R626.P2.3 the probe exercises the omitted/""/gemma sentinels as 200 pgx-local and the
 #                undeclared model as 404 unknown_model
-#   @verify=R626.P3 the probe accepts a 503 carrying Retry-After and rejects one without it;
+#   @verify=R626.P3.4 the probe accepts a 503 carrying Retry-After and rejects one without it;
 #                the pinned upstream 502 carries no Retry-After
 #
 # Offline: loopback only, no network, no gh, no clock.
-# Usage: bash scripts/ci/tests/router_live_probes.sh [R626.P1|R626.P2|R626.P3]
+# Usage: bash scripts/ci/tests/router_live_probes.sh [R626.P1.3|R626.P2.3|R626.P3.4]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 only="${1:-}"
 case "$only" in
-  ""|R626.P1|R626.P2|R626.P3) ;;
-  *) echo "router_live_probes.sh: unknown scenario $only (want R626.P1|R626.P2|R626.P3)" >&2; exit 2 ;;
+  ""|R626.P1.3|R626.P2.3|R626.P3.4) ;;
+  *) echo "router_live_probes.sh: unknown scenario $only (want R626.P1.3|R626.P2.3|R626.P3.4)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -155,7 +155,7 @@ ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
 # --------------------------------------------------------------------------- R626.P1
-if wants R626.P1; then
+if wants R626.P1.3; then
   start_stub p1
   if run_probe "$tmp/p1.out" R626.P1.stop R626.P1.knobs R626.P1.null && \
      [ "$(grep -c 'verdict: PASS' "$tmp/p1.out")" = 3 ] && \
@@ -171,14 +171,14 @@ if wants R626.P1; then
        any(m.get("content") is None for m in reqs[2]["body"].get("messages", [])) and
        all(r["auth_present"] for r in reqs)
      '; then
-    ok "R626.P1 the probe sends stop/top_p/null-replay and logs the stop-bounded cut"
+    ok "R626.P1.3 the probe sends stop/top_p/null-replay and logs the stop-bounded cut"
   else
-    bad "R626.P1 probe contract (see $tmp/p1.out)"
+    bad "R626.P1.3 probe contract (see $tmp/p1.out)"
   fi
 fi
 
 # --------------------------------------------------------------------------- R626.P2
-if wants R626.P2; then
+if wants R626.P2.3; then
   start_stub p2
   if run_probe "$tmp/p2.out" R626.P2.sentinels R626.P2.unknown && \
      [ "$(grep -c 'verdict: PASS' "$tmp/p2.out")" = 2 ] && \
@@ -190,14 +190,14 @@ if wants R626.P2; then
        reqs[2]["body"].get("model") == "gemma" and
        reqs[3]["body"].get("model") == "claude-sonnet-5-5"
      '; then
-    ok "R626.P2 the probe exercises the omitted/empty/gemma sentinels and the 404 unknown model"
+    ok "R626.P2.3 the probe exercises the omitted/empty/gemma sentinels and the 404 unknown model"
   else
-    bad "R626.P2 probe contract (see $tmp/p2.out)"
+    bad "R626.P2.3 probe contract (see $tmp/p2.out)"
   fi
 fi
 
 # --------------------------------------------------------------------------- R626.P3
-if wants R626.P3; then
+if wants R626.P3.4; then
   start_stub p3
   p3_ok=1
   run_probe "$tmp/p3.out" R626.P3.retry_after R626.P3.upstream502 || p3_ok=0
@@ -210,9 +210,9 @@ if wants R626.P3; then
   fi
   grep -q 'verdict: FAIL' "$tmp/p3ctrl.out" || p3_ok=0
   if [ "$p3_ok" = 1 ]; then
-    ok "R626.P3 the probe accepts a 503 with Retry-After, rejects one without it, and logs the 502 without Retry-After"
+    ok "R626.P3.4 the probe accepts a 503 with Retry-After, rejects one without it, and logs the 502 without Retry-After"
   else
-    bad "R626.P3 probe contract (see $tmp/p3.out and $tmp/p3ctrl.out)"
+    bad "R626.P3.4 probe contract (see $tmp/p3.out and $tmp/p3ctrl.out)"
   fi
 fi
 
