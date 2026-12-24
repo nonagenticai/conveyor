@@ -431,3 +431,189 @@ async fn rate_meta_pools_logit_and_freeman_tukey_with_heterogeneity() {
     );
     let _ = (&fixture.pg, &fixture.seeded);
 }
+
+/// R20.8 — evidence-synthesis depth: meta-regression with covariates plus Egger and PET-PEESE
+/// diagnostics, and the REML/Hartung-Knapp pooling with prediction intervals.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn meta_regression_and_hk_pooling_are_deterministic() {
+    let fixture = Fixture::new().await;
+    let studies = json!([
+        {"effect_size": 0.2, "standard_error": 0.1, "sample_size": 100},
+        {"effect_size": 0.4, "standard_error": 0.2, "sample_size": 100},
+        {"effect_size": 0.6, "standard_error": 0.1, "sample_size": 100},
+        {"effect_size": 0.8, "standard_error": 0.2, "sample_size": 100}
+    ]);
+    let (_run, regression) = fixture
+        .run(
+            "meta_regression",
+            json!({
+                "studies": studies,
+                "covariates": [[0.0], [1.0], [2.0], [3.0]],
+            }),
+        )
+        .await;
+    assert_close(&regression["intercept"], 0.2, "meta_regression intercept");
+    assert_close(&regression["slopes"][0], 0.2, "meta_regression slope");
+    assert_close(&regression["residual_q"], 0.0, "meta_regression residual Q");
+    assert!(regression["egger"]["p_value"].as_f64().is_some());
+    assert!(
+        regression["pet_peese"]["peese_intercept"]
+            .as_f64()
+            .is_some_and(f64::is_finite),
+        "PEESE intercept is finite: {}",
+        regression["pet_peese"]
+    );
+
+    // REML/HK inside meta_analysis.
+    let identical = json!([
+        {"effect_size": 0.5, "standard_error": 0.1, "sample_size": 100},
+        {"effect_size": 0.5, "standard_error": 0.1, "sample_size": 100},
+        {"effect_size": 0.5, "standard_error": 0.1, "sample_size": 100}
+    ]);
+    let (_run, analysis) = fixture
+        .run(
+            "meta_analysis",
+            json!({"studies": identical, "method": "random", "estimator": "hk"}),
+        )
+        .await;
+    assert_close(&analysis["pooled_effect"], 0.5, "hk pooled effect");
+    assert_close(&analysis["tau2_reml"], 0.0, "zero-heterogeneity REML tau2");
+    assert_eq!(
+        analysis["prediction_interval"].as_array().map(Vec::len),
+        Some(2)
+    );
+    let lower = analysis["prediction_interval"][0]
+        .as_f64()
+        .expect("pi lower");
+    let upper = analysis["prediction_interval"][1]
+        .as_f64()
+        .expect("pi upper");
+    assert!(
+        lower <= 0.5 && 0.5 <= upper,
+        "prediction interval covers pooled"
+    );
+    let _ = (&fixture.pg, &fixture.seeded);
+}
+
+/// R20.8 — raw-arm inputs with zero-cell handling for odds ratios, relative risks and risk
+/// differences, pooled with REML/HK.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn raw_arm_meta_handles_zero_cells() {
+    let fixture = Fixture::new().await;
+    let studies = json!([
+        {"events_treatment": 0.0, "n_treatment": 50.0, "events_control": 5.0, "n_control": 50.0},
+        {"events_treatment": 10.0, "n_treatment": 50.0, "events_control": 5.0, "n_control": 50.0}
+    ]);
+    let (_run, or_meta) = fixture
+        .run("raw_arm_meta", json!({"studies": studies, "measure": "or"}))
+        .await;
+    assert_eq!(or_meta["continuity_corrected"], json!(1));
+    assert_eq!(or_meta["effects"].as_array().map(Vec::len), Some(2));
+    assert_close(
+        &or_meta["effects"][1]["effect"],
+        (0.45f64).ln(),
+        "second study log odds ratio",
+    );
+    assert_eq!(
+        or_meta["prediction_interval"].as_array().map(Vec::len),
+        Some(2)
+    );
+    let hk_pooled = or_meta["hk_pooled"].as_f64().expect("hk pooled");
+    let hk_lower = or_meta["hk_ci_lower"].as_f64().expect("hk lower");
+    let hk_upper = or_meta["hk_ci_upper"].as_f64().expect("hk upper");
+    assert!(hk_lower <= hk_pooled && hk_pooled <= hk_upper);
+
+    let (_run, rd_meta) = fixture
+        .run("raw_arm_meta", json!({"studies": studies, "measure": "rd"}))
+        .await;
+    assert_eq!(rd_meta["continuity_corrected"], json!(0));
+    let (_run, rr_meta) = fixture
+        .run("raw_arm_meta", json!({"studies": studies, "measure": "rr"}))
+        .await;
+    assert_eq!(rr_meta["measure"], json!("rr"));
+    let _ = (&fixture.pg, &fixture.seeded);
+}
+
+/// R20.10 — survival fit (Kaplan-Meier, median, RMST), partitioned survival and the economic
+/// models EVPI, CEAC and CEAF.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn survival_and_economic_models_are_deterministic() {
+    let fixture = Fixture::new().await;
+    let (_run, fit) = fixture
+        .run(
+            "survival_fit",
+            json!({
+                "times": [1.0, 2.0, 3.0, 4.0],
+                "events": [true, true, false, true],
+                "horizon": 4.0
+            }),
+        )
+        .await;
+    assert_close(&fit["median_survival"], 2.0, "median survival");
+    assert_close(&fit["rmst"], 2.75, "restricted mean survival time");
+    assert_eq!(fit["curve"].as_array().map(Vec::len), Some(3));
+    assert_close(&fit["curve"][0]["survival"], 0.75, "S(1)");
+
+    let (_run, partitioned) = fixture
+        .run(
+            "partitioned_survival",
+            json!({
+                "survival_a": [1.0, 0.5],
+                "survival_b": [1.0, 0.4],
+                "cost_a": [100.0, 100.0],
+                "cost_b": [80.0, 80.0],
+                "utility_a": [0.9, 0.8],
+                "utility_b": [0.8, 0.7],
+                "discount_rate": 0.0
+            }),
+        )
+        .await;
+    assert_close(&partitioned["cost_a"], 150.0, "partitioned cost a");
+    assert_close(&partitioned["cost_b"], 112.0, "partitioned cost b");
+    assert_close(&partitioned["qaly_a"], 1.3, "partitioned qaly a");
+    assert_close(&partitioned["qaly_b"], 1.08, "partitioned qaly b");
+    assert_close(&partitioned["icer"], 172.727273, "partitioned ICER");
+
+    // Run-major samples: [A1, B1, A2, B2].
+    let samples = json!([
+        {"run": 0, "strategy": "A", "cost": 100.0, "qaly": 1.0},
+        {"run": 0, "strategy": "B", "cost": 120.0, "qaly": 1.0},
+        {"run": 1, "strategy": "A", "cost": 100.0, "qaly": 1.0},
+        {"run": 1, "strategy": "B", "cost": 120.0, "qaly": 1.3}
+    ]);
+    let (_run, ep) = fixture
+        .run("evpi", json!({"samples": samples, "wtp": 200.0}))
+        .await;
+    assert_close(&ep["evpi"], 10.0, "EVPI at wtp 200");
+    let (_run, curve) = fixture
+        .run(
+            "ceac",
+            json!({"samples": samples, "thresholds": [0.0, 200.0]}),
+        )
+        .await;
+    let at_200 = curve["curves"][1].as_array().expect("ceac at 200");
+    let b_probability = at_200
+        .iter()
+        .find(|row| row["strategy"] == json!("B"))
+        .and_then(|row| row["probability"].as_f64())
+        .expect("B probability");
+    assert_close(
+        &json!(b_probability),
+        0.5,
+        "CEAC P(B cost-effective) at 200",
+    );
+    let (_run, frontier) = fixture
+        .run(
+            "ceaf",
+            json!({"samples": samples, "thresholds": [0.0, 200.0]}),
+        )
+        .await;
+    assert_eq!(frontier["frontier"][0]["strategy"], json!("A"));
+    assert_eq!(frontier["frontier"][1]["strategy"], json!("B"));
+    assert_close(
+        &frontier["frontier"][1]["probability"],
+        0.5,
+        "CEAF P at 200",
+    );
+    let _ = (&fixture.pg, &fixture.seeded);
+}

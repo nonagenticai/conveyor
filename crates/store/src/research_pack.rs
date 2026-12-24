@@ -142,7 +142,7 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
                     "methods": [
                         "meta_analysis", "confidence_interval", "trend", "experiment",
                         "evidence_snapshot", "formal_translate", "formal_verify", "lean4_check",
-                        "lean4_prove"
+                        "lean4_prove", "meta_regression", "raw_arm_meta"
                     ],
                     "frameworks": ["grade"],
                     "schemas": ["evidence_extraction", "outcome_measure"],
@@ -202,7 +202,8 @@ pub fn research_pack_spec(key: &str) -> Option<ResearchPackSpec> {
                 "provides": {
                     "methods": [
                         "cost_effectiveness", "budget_impact", "rate_meta",
-                        "probabilistic_analysis", "decision_tree", "markov_cohort"
+                        "probabilistic_analysis", "decision_tree", "markov_cohort",
+                        "survival_fit", "partitioned_survival", "evpi", "ceac", "ceaf"
                     ],
                     "frameworks": ["perspective", "discounting", "budget_impact"],
                     "schemas": ["economic_model_inputs"],

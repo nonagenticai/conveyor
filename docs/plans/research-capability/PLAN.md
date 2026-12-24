@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287), R20-G (`@verify=R20.7`, migration 0288), R20-K (`@verify=R20.11`, migration 0289). Queued: R20-H, J. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287), R20-G (`@verify=R20.7`, migration 0288), R20-K (`@verify=R20.11`, migration 0289), R20-H (`@verify=R20.8`, migration 0290), R20-J (`@verify=R20.10`, migration 0290). All 18 R20 slices implemented; deep validation queued. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1416,9 +1416,20 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-H — evidence-synthesis depth (S8, `@verify=R20.8`)
 
-- `research_analysis.rs` + `conveyor_scientific::stats`: raw-arm inputs and measures, REML/HK,
-  prediction intervals, subgroup/meta-regression, Egger/PET-PEESE, zero-cell handling; method
-  vocabulary extended in migration; deterministic fixtures in `research_analysis_engines.rs`.
+**Implemented (session 11, migration `0290_research_synthesis_survival_methods.sql`).**
+
+- `apps/scientific/src/stats.rs`: `reml_tau2` (REML iterative estimator), `hartung_knapp`
+  (HK–Sidik–Jonkman interval with `t_{k-1}`), `prediction_interval` (`t_{k-2}` over
+  `tau^2 + se^2`), `egger_test` (weighted regression of `y/se` on precision), `pet_peese`
+  (PET slope on `se`, PEESE intercept on variance), `raw_arm_effect` for `or | rr | rd` with
+  0.5 continuity correction on a zero cell (reported as `continuity_corrected`), and
+  `meta_regression` (WLS with covariates, residual Q, coefficient standard errors).
+- Method vocabulary +2: `meta_regression`, `raw_arm_meta`; `meta_analysis` gains an optional
+  `estimator` (`dl | reml | hk`) and reports `tau2_reml` and `prediction_interval`; both new
+  methods are provided by the `evidence-synthesis` pack and are numeric-tolerance methods.
+- Tests: `crates/actions/tests/research_analysis_engines.rs`
+  (`meta_regression_and_hk_pooling_are_deterministic`,
+  `raw_arm_meta_handles_zero_cells`).
 
 ### R20-I — terminology release pinning (S9, `@verify=R20.9`)
 
@@ -1442,8 +1453,18 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-J — survival and economic models (S10, `@verify=R20.10`)
 
-- `research_analysis.rs`: `survival_fit`, `partitioned_survival`, `evpi`, `ceac`, `ceaf`
-  methods; migration method CHECK; fixtures in `research_analysis_engines.rs`.
+**Implemented (session 11, migration `0290_research_synthesis_survival_methods.sql`).**
+
+- `apps/scientific/src/stats.rs`: `survival_fit` (Kaplan–Meier curve, median survival, RMST
+  to a horizon), `partitioned_survival` (per-cycle survival proportions, costs, utilities,
+  discounting, ICER), `evpi` (`E[max NMB] - max E[NMB]` over sampled runs), `ceac` (probability
+  each strategy is cost-effective per threshold), `ceaf` (frontier: highest expected NMB and
+  its probability per threshold); samples carry a `run` id pairing the draws.
+- Method vocabulary +5: `survival_fit`, `partitioned_survival`, `evpi`, `ceac`, `ceaf`; all
+  are added to `ECONOMIC_MODEL_METHODS` (profile `economic_model` inputs required) and to the
+  `health-economics` pack.
+- Tests: `crates/actions/tests/research_analysis_engines.rs`
+  (`survival_and_economic_models_are_deterministic`).
 
 ### R20-K — country/field source packs and surveillance (S11, `@verify=R20.11`)
 

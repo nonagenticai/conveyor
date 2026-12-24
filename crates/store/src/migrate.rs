@@ -1154,6 +1154,10 @@ mod tests {
                 // R20-K (conveyor#3423): the source authority-verification level and the
                 // append-only surveillance check record (0289_research_source_surveillance.sql).
                 (289, "research source surveillance".to_owned()),
+                // R20-H + R20-J (conveyor#3423): the evidence-synthesis depth and the
+                // survival/economic method vocabulary
+                // (0290_research_synthesis_survival_methods.sql).
+                (290, "research synthesis survival methods".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

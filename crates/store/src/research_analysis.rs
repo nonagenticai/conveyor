@@ -28,7 +28,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 /// The closed analysis-method vocabulary — the migration's CHECK.
-pub const ANALYSIS_METHODS: [&str; 15] = [
+pub const ANALYSIS_METHODS: [&str; 22] = [
     "meta_analysis",
     "confidence_interval",
     "trend",
@@ -44,6 +44,13 @@ pub const ANALYSIS_METHODS: [&str; 15] = [
     "budget_impact",
     "rate_meta",
     "probabilistic_analysis",
+    "meta_regression",
+    "raw_arm_meta",
+    "survival_fit",
+    "partitioned_survival",
+    "evpi",
+    "ceac",
+    "ceaf",
 ];
 
 /// The closed executor-kind vocabulary — the migration's CHECK.
@@ -348,7 +355,14 @@ pub fn default_tolerance(method: &str) -> Tolerance {
         | "cost_effectiveness"
         | "budget_impact"
         | "rate_meta"
-        | "probabilistic_analysis" => Tolerance {
+        | "probabilistic_analysis"
+        | "meta_regression"
+        | "raw_arm_meta"
+        | "survival_fit"
+        | "partitioned_survival"
+        | "evpi"
+        | "ceac"
+        | "ceaf" => Tolerance {
             relative: 1e-9,
             absolute: 1e-12,
         },

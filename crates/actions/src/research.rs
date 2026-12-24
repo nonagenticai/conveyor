@@ -203,13 +203,18 @@ const SOURCE_KINDS: [&str; 28] = [
 
 /// The analysis methods that model economic outcomes and therefore carry the pinned profile's
 /// `economic_model` input requirement (R16-B).
-const ECONOMIC_MODEL_METHODS: [&str; 6] = [
+const ECONOMIC_MODEL_METHODS: [&str; 11] = [
     "decision_tree",
     "markov_cohort",
     "cost_effectiveness",
     "budget_impact",
     "rate_meta",
     "probabilistic_analysis",
+    "survival_fit",
+    "partitioned_survival",
+    "evpi",
+    "ceac",
+    "ceaf",
 ];
 
 // ── views ────────────────────────────────────────────────────────────────────────────────
@@ -7278,6 +7283,9 @@ struct MetaAnalysisParams {
     method: Option<String>,
     #[serde(default)]
     confidence_level: Option<f64>,
+    /// `dl` (default DerSimonian-Laird), `reml` (REML tau^2) or `hk` (REML + Hartung-Knapp).
+    #[serde(default)]
+    estimator: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -8912,6 +8920,224 @@ fn run_rate_meta(parameters: &Value) -> Result<Value, ActionError> {
 
 /// Run one statistics method in-process through the `conveyor_scientific::stats` library. The
 /// result is deterministic: it carries no timing or other wall-clock field.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MetaRegressionParams {
+    studies: Vec<MetaStudyParam>,
+    covariates: Vec<Vec<f64>>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawArmParam {
+    events_treatment: f64,
+    n_treatment: f64,
+    events_control: f64,
+    n_control: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawArmMetaParams {
+    studies: Vec<RawArmParam>,
+    measure: String,
+    #[serde(default)]
+    confidence_level: Option<f64>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SurvivalFitParams {
+    times: Vec<f64>,
+    events: Vec<bool>,
+    #[serde(default)]
+    horizon: Option<f64>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EconomicSampleParam {
+    strategy: String,
+    cost: f64,
+    qaly: f64,
+    #[serde(default)]
+    run: Option<usize>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EvpiParams {
+    samples: Vec<EconomicSampleParam>,
+    wtp: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CeacParams {
+    samples: Vec<EconomicSampleParam>,
+    thresholds: Vec<f64>,
+}
+
+fn economic_samples(
+    params: &[EconomicSampleParam],
+) -> Vec<conveyor_scientific::stats::EconomicSample> {
+    params
+        .iter()
+        .map(|sample| conveyor_scientific::stats::EconomicSample {
+            strategy: sample.strategy.clone(),
+            cost: sample.cost,
+            qaly: sample.qaly,
+        })
+        .collect()
+}
+
+fn run_meta_regression(parameters: &Value) -> Result<Value, ActionError> {
+    let params: MetaRegressionParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("meta_regression parameters: {error}")))?;
+    let studies: Vec<conveyor_scientific::stats::Study> = params
+        .studies
+        .iter()
+        .map(|study| conveyor_scientific::stats::Study {
+            effect_size: study.effect_size,
+            standard_error: study.standard_error,
+            sample_size: study.sample_size,
+        })
+        .collect();
+    let result = conveyor_scientific::stats::meta_regression(&studies, &params.covariates)
+        .ok_or_else(|| {
+            bad_parameter(
+                "meta_regression needs at least two more studies than covariates and a non-singular design",
+            )
+        })?;
+    let egger = conveyor_scientific::stats::egger_test(&studies).map(|egger| {
+        json!({
+            "intercept": egger.intercept,
+            "slope": egger.slope,
+            "se_intercept": egger.se_intercept,
+            "t": egger.t,
+            "p_value": egger.p_value,
+        })
+    });
+    let pet_peese = conveyor_scientific::stats::pet_peese(&studies).map(
+        |(pet_intercept, pet_slope, peese_intercept)| {
+            json!({
+                "pet_intercept": pet_intercept,
+                "pet_slope": pet_slope,
+                "peese_intercept": peese_intercept,
+            })
+        },
+    );
+    Ok(json!({
+        "intercept": result.intercept,
+        "slopes": result.slopes,
+        "standard_errors": result.standard_errors,
+        "residual_q": result.residual_q,
+        "residual_df": result.residual_df,
+        "egger": egger,
+        "pet_peese": pet_peese,
+    }))
+}
+
+fn run_raw_arm_meta(parameters: &Value) -> Result<Value, ActionError> {
+    let params: RawArmMetaParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("raw_arm_meta parameters: {error}")))?;
+    let confidence_level = params.confidence_level.unwrap_or(0.95);
+    if !(confidence_level > 0.0 && confidence_level < 1.0) {
+        return Err(bad_parameter(
+            "confidence_level must be between 0 and 1 (exclusive)",
+        ));
+    }
+    let mut effects = Vec::new();
+    let mut studies = Vec::new();
+    let mut corrected = 0usize;
+    for study in &params.studies {
+        let raw = conveyor_scientific::stats::RawArmStudy {
+            events_treatment: study.events_treatment,
+            n_treatment: study.n_treatment,
+            events_control: study.events_control,
+            n_control: study.n_control,
+        };
+        let effect = conveyor_scientific::stats::raw_arm_effect(&raw, &params.measure)
+            .ok_or_else(|| bad_parameter("a raw-arm study has invalid events or totals"))?;
+        if effect.continuity_corrected {
+            corrected += 1;
+        }
+        effects.push(json!({
+            "effect": effect.effect,
+            "standard_error": effect.standard_error,
+            "continuity_corrected": effect.continuity_corrected,
+        }));
+        studies.push(conveyor_scientific::stats::Study {
+            effect_size: effect.effect,
+            standard_error: effect.standard_error,
+            sample_size: (study.n_treatment + study.n_control).round() as i64,
+        });
+    }
+    if studies.len() < 2 {
+        return Err(bad_parameter("studies must contain at least 2 entries"));
+    }
+    let pooled = conveyor_scientific::stats::meta_analysis(&studies, true, confidence_level);
+    let tau2 = conveyor_scientific::stats::reml_tau2(&studies);
+    let (hk_pooled, hk_lower, hk_upper) =
+        conveyor_scientific::stats::hartung_knapp(&studies, tau2, confidence_level);
+    let (pi_lower, pi_upper) = conveyor_scientific::stats::prediction_interval(
+        pooled.pooled_effect,
+        pooled.pooled_se,
+        tau2,
+        studies.len(),
+        confidence_level,
+    );
+    Ok(json!({
+        "measure": params.measure,
+        "effects": effects,
+        "continuity_corrected": corrected,
+        "pooled_effect": pooled.pooled_effect,
+        "pooled_se": pooled.pooled_se,
+        "ci_lower": pooled.ci_lower,
+        "ci_upper": pooled.ci_upper,
+        "tau2_reml": tau2,
+        "hk_pooled": hk_pooled,
+        "hk_ci_lower": hk_lower,
+        "hk_ci_upper": hk_upper,
+        "prediction_interval": [pi_lower, pi_upper],
+    }))
+}
+
+fn run_survival_fit(parameters: &Value) -> Result<Value, ActionError> {
+    let params: SurvivalFitParams = serde_json::from_value(parameters.clone())
+        .map_err(|error| bad_parameter(format!("survival_fit parameters: {error}")))?;
+    let fit =
+        conveyor_scientific::stats::survival_fit(&params.times, &params.events, params.horizon)
+            .ok_or_else(|| {
+                bad_parameter("survival_fit needs times and events of equal non-negative length")
+            })?;
+    Ok(json!({
+        "curve": fit
+            .curve
+            .iter()
+            .map(|point| json!({"time": point.time, "survival": point.survival}))
+            .collect::<Vec<_>>(),
+        "median_survival": fit.median_survival,
+        "rmst": fit.rmst,
+    }))
+}
+
+fn run_partitioned_survival(parameters: &Value) -> Result<Value, ActionError> {
+    let input: conveyor_scientific::stats::PartitionedSurvivalInput =
+        serde_json::from_value(parameters.clone())
+            .map_err(|error| bad_parameter(format!("partitioned_survival parameters: {error}")))?;
+    let result = conveyor_scientific::stats::partitioned_survival(&input)
+        .ok_or_else(|| bad_parameter("partitioned_survival needs equal-length per-cycle arrays and a non-negative discount_rate"))?;
+    Ok(json!({
+        "cost_a": result.cost_a,
+        "qaly_a": result.qaly_a,
+        "cost_b": result.cost_b,
+        "qaly_b": result.qaly_b,
+        "icer": result.icer,
+    }))
+}
+
+/// Run one in-process statistics method behind `research.analysis_run`.
 fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, ActionError> {
     use conveyor_scientific::stats::{IntervalMethod, Study, TimeSeriesPoint, TrendTest};
     match method {
@@ -8954,15 +9180,42 @@ fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, Actio
                 method_name == "random",
                 confidence_level,
             );
+            let estimator = params.estimator.as_deref().unwrap_or("dl");
+            if !["dl", "reml", "hk"].contains(&estimator) {
+                return Err(bad_parameter("estimator must be 'dl', 'reml' or 'hk'"));
+            }
+            let tau2 = conveyor_scientific::stats::reml_tau2(&studies);
+            let (hk_pooled, hk_lower, hk_upper) =
+                conveyor_scientific::stats::hartung_knapp(&studies, tau2, confidence_level);
+            let (pi_lower, pi_upper) = conveyor_scientific::stats::prediction_interval(
+                result.pooled_effect,
+                result.pooled_se,
+                tau2,
+                studies.len(),
+                confidence_level,
+            );
+            let pooled_effect = if estimator == "hk" {
+                hk_pooled
+            } else {
+                result.pooled_effect
+            };
+            let (ci_lower, ci_upper) = if estimator == "hk" {
+                (hk_lower, hk_upper)
+            } else {
+                (result.ci_lower, result.ci_upper)
+            };
             Ok(json!({
-                "pooled_effect": result.pooled_effect,
+                "pooled_effect": pooled_effect,
                 "pooled_se": result.pooled_se,
-                "ci_lower": result.ci_lower,
-                "ci_upper": result.ci_upper,
+                "ci_lower": ci_lower,
+                "ci_upper": ci_upper,
                 "heterogeneity_q": result.heterogeneity_q,
                 "heterogeneity_i_squared": result.heterogeneity_i_squared,
                 "confidence_level": confidence_level,
                 "method": method_name,
+                "estimator": estimator,
+                "tau2_reml": tau2,
+                "prediction_interval": [pi_lower, pi_upper],
                 "study_weights": result.study_weights,
             }))
         }
@@ -9050,6 +9303,53 @@ fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, Actio
         "budget_impact" => run_budget_impact(parameters),
         "rate_meta" => run_rate_meta(parameters),
         "probabilistic_analysis" => run_probabilistic_analysis(parameters),
+        "meta_regression" => run_meta_regression(parameters),
+        "raw_arm_meta" => run_raw_arm_meta(parameters),
+        "survival_fit" => run_survival_fit(parameters),
+        "partitioned_survival" => run_partitioned_survival(parameters),
+        "evpi" => {
+            let params: EvpiParams = serde_json::from_value(parameters.clone())
+                .map_err(|error| bad_parameter(format!("evpi parameters: {error}")))?;
+            if !params.wtp.is_finite() || params.wtp < 0.0 {
+                return Err(bad_parameter("wtp must be a finite non-negative number"));
+            }
+            let samples = economic_samples(&params.samples);
+            conveyor_scientific::stats::evpi(&samples, params.wtp)
+                .map(|value| json!({"evpi": value, "wtp": params.wtp}))
+                .ok_or_else(|| bad_parameter("evpi needs at least one sample and a finite wtp"))
+        }
+        "ceac" => {
+            let params: CeacParams = serde_json::from_value(parameters.clone())
+                .map_err(|error| bad_parameter(format!("ceac parameters: {error}")))?;
+            let samples = economic_samples(&params.samples);
+            let curves = conveyor_scientific::stats::ceac(&samples, &params.thresholds);
+            Ok(json!({
+                "thresholds": params.thresholds,
+                "curves": curves
+                    .into_iter()
+                    .map(|curve| curve
+                        .into_iter()
+                        .map(|(strategy, probability)| json!({"strategy": strategy, "probability": probability}))
+                        .collect::<Vec<_>>())
+                    .collect::<Vec<_>>(),
+            }))
+        }
+        "ceaf" => {
+            let params: CeacParams = serde_json::from_value(parameters.clone())
+                .map_err(|error| bad_parameter(format!("ceaf parameters: {error}")))?;
+            let samples = economic_samples(&params.samples);
+            let frontier = conveyor_scientific::stats::ceaf(&samples, &params.thresholds);
+            Ok(json!({
+                "frontier": frontier
+                    .into_iter()
+                    .map(|(threshold, strategy, probability)| json!({
+                        "threshold": threshold,
+                        "strategy": strategy,
+                        "probability": probability,
+                    }))
+                    .collect::<Vec<_>>(),
+            }))
+        }
         _ => Err(ActionError::internal()),
     }
 }
