@@ -1011,6 +1011,9 @@ mod tests {
                 // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
                 // (0271_tool_row_timeout_backfill_rls.sql).
                 (271, "tool row timeout backfill rls".to_owned()),
+                // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
+                // slot sync (0272_slot_sync_secret_trigger.sql).
+                (272, "slot sync secret trigger".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

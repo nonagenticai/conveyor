@@ -642,7 +642,10 @@ fn spawn(
         spawn_actions(commands, root, tokens, spec, forms, preserved);
     }
 
-    if is_storyboard(&spec.path) {
+    if spec.path == "/search" {
+        // The Search destination (#3547 BGG.7): one typed search.query read, grouped by arm.
+        super::search::spawn(commands, root, tokens);
+    } else if is_storyboard(&spec.path) {
         // The storyboard destination (conveyor#1839): the board library and one board's
         // ordered panels and voice-over. The catalog still owns the two reads
         // (`storyboards.list`, `storyboards.get`); this path only decides what a settled read

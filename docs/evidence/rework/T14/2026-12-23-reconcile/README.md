@@ -63,3 +63,5 @@ published by #3461 (merged 2026-12-24T02:21Z, `fbab627ead`), so the current reco
 and `evidence.md` above). The published document is immutable; a superseding T14 closure review
 restating the 15/2 toolkit set and the 408/295 zero-use measurement is the follow-up, and it is
 not claimed as executed here.
+
+Post-publication (2026-12-24): superseded by 01a2a75e-eb9d-761e-8c4f-fb848202a177 in 2026-12-24-reconcile/
