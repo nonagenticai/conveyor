@@ -382,7 +382,7 @@ async fn grants_and_unknown_owner_app_or_plan_exit_codes() {
         outcome.stdout
     );
     assert!(
-        outcome.stdout.contains("grant platform    : skipped"),
+        outcome.stdout.contains("grant platform  : skipped"),
         "stdout={}",
         outcome.stdout
     );
