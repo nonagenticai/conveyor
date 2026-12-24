@@ -2,6 +2,65 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Flow, connection, activity and queues · 2026-12-24
+
+The HUD's location plate now shows who is signed in, the active tenant and whether the stream is
+Live, Idle or in error, and an **Activity** button opens the tenant journal and its queue shortcuts.
+
+- [The HUD connection line](../../../../crates/walk-game/src/shell/hud.rs) follows
+  [the runtime's presence](../../../../crates/walk-game/src/platform/runtime.rs) as the stream
+  opens, fails or reconnects.
+- [The activity journal](../../../../crates/walk-game/src/shell/journal.rs) reads `events.list`,
+  `approvals.list` and `meetings.list` only when the manifest grants them, maps events to their
+  [governed routes](../../../../crates/walk-game/src/model/journal.rs) (`/runs/…`, `/card/…`,
+  `/meetings/…`, `/projects/…`, `/approvals`), discards late replies on a session or tenant
+  change, and offers one control to the pending approval and meeting queues.
+- The fixture check in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) drives the HUD
+  connection line, the journal rows, the queue counts and a record link.
+
+**Still open** The local API returns 502, so authenticated live tenant workflows and the real
+stream reconnect path remain unverified. Physical phones remain open.
+
+## Tenant search on the Search screen · 2026-12-24
+
+The `/search` screen now takes a query, sends one `search.query` read and groups the hits by arm.
+
+- [The search contract](../../../../crates/walk-game/src/model/search.rs) trims and bounds the
+  query (at most 200 characters), builds the optional arm/kind/status filters, groups hits in the
+  fixed arm order without client re-ranking, and gives only a requirement and a card a record
+  route.
+- [The search panel](../../../../crates/walk-game/src/destinations/search.rs) is wired into
+  [the destination screen](../../../../crates/walk-game/src/destinations/screen.rs) and
+  [its catalog row](../../../../crates/walk-game/data/screens.json); an empty query is a local
+  notice and sends nothing, and a refusal shows the server's words verbatim.
+- The fixture check in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) asserts the
+  single request body, the group headings and the record links.
+
+**Still open** The owner decision keeps the static operator-surface catalogue in the design pack
+and action discovery in the action console. The local API returned 502, so live tenant search
+results remain unverified.
+
+## Role selection and saved viewpoint · 2026-12-24
+
+A player with the roster reads granted can assume a configured role from the HUD and return to
+the saved floor, room and camera mode after a reload.
+
+- [The role roster](../../../../crates/walk-game/src/model/role.rs) merges `departments.list` and
+  `positions.list` without duplicates and maps a role name to its authored default floor;
+  [the role panel](../../../../crates/walk-game/src/shell/role.rs) assumes or releases it without
+  touching any permission.
+- [The preferences](../../../../crates/walk-game/src/model/prefs.rs) serialise the assumed role,
+  last floor and room and camera mode under `conveyor.walk.prefs.v1` in localStorage; a deep link
+  wins over the saved place and absent or throwing storage renders the defaults.
+- [The shell](../../../../crates/walk-game/src/shell/mod.rs) restores the viewpoint after boot and
+  saves later changes; the player's nameplate carries the assumed role through
+  [the world labels](../../../../crates/walk-game/src/world/labels.rs). The fixture check in
+  [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) assumes Finance, observes the manifest
+  unchanged, reloads at the bare address and finds the role and floor restored.
+
+**Still open** The server's action manifest and authorization are unchanged by assumption by
+design; a live tenant role roster and physical phones remain unverified (local API 502).
+
 ## Clickable notices modal · 2026-12-23
 
 Open **Controls** and activate **Notices**. A nested modal lists the look asset manifest, the
@@ -383,8 +442,8 @@ The [Chrome scenarios](../../../../crates/walk-game/e2e/navigation.world.spec.ts
 | Visible colleague cues and targeting | The mock highlights one visible colleague and shows their name and role. Bevy scores nearby colleagues and stations through one shared [targeting ranker](../../../../crates/walk-game/src/model/targeting.rs) by range, facing and static visibility (`clear_reach`) with a stable key tie-break; the keyboard prompt and pointer pick call the same resolver. First person excludes colleagues behind the walker and hides the player label. The nearby conversation target gets a name and role. Inspection isolates a station. Outside interaction range overlapping plates give priority to nearer colleagues. A closer shoulder camera frames the pair during conversation. Nameplates check static clearance to the camera, including lift door positions. Colleague labels hide on stairs and while riding. The active speaker has priority over the player marker. Nameplates and the reticle compensate for interface zoom. | Check partial obstructions on physical devices and keep the prompt and pointer action consistent; the shared resolver and its native tests cover the static sightline. |
 | Transit wayfinding | Bevy has physical stairs, a working passenger lift and an in-car stop selector. Its HUD can call the lift and open the selector. Physical signs identify the stair destinations and the lift floor. Guided visits show the destination during the ride. The mock also names both stair landings and shows the destination during a ride and on arrival. Its minimap depicts stairs, cabin footprints and Andon. Bevy's minimap shows stairs and lift symbols, with a live heading, route pin, colleague markers and an Andon marker where available. The north-up map names both stair endpoints and the lift target, shows camera direction and estimates remaining distance for the active leg. On the current floor the floor plan's Lift and Andon markers are buttons that walk there, and a legend line names the landmarks. | Verify the landmark actions on physical touch devices and at 200 percent zoom. |
 | Dedicated Kata lift | The specification calls for a second lift serving the Kata tower. Both the mock's physical walk and Bevy have one modeled passenger car. The Kata offices and workbenches are reachable by the normal lift, stairs or shortcuts. | Configure and ride an independent Kata car between its supported stops. Verify door, occupancy, collision and arrival state for both cars. Treat this as a specification gap. |
-| Flow and activity at a glance | The mock has a persistent flow state, latest event and Activity journal. Bevy has the physical Andon, its state/history panel and an inbox. Stream state is available on the platform diagnostic surface. The HUD has no tenant activity journal, flow/connection indicator, or dedicated meeting queue shortcut. | Show current flow and connection state to the signed-in user and open a permission-scoped journal with links to governed records. Provide a clear shortcut to pending meetings and approvals. |
-| Company finder and operator index | Bevy's palette finds authored colleagues by name or role alongside floors, rooms, commands and destinations. The mock searches people, work packages, artefacts and Kata records and separately indexes the route/action census. Bevy's `/search` screen points to the action console for `search.query`. | Submit a ranked tenant search in the game and open results at stable record routes. Use the existing action console for action discovery. Decide whether the static operator-surface catalogue belongs in the game or stays in the design pack. |
+| Flow and activity at a glance | Bevy has the physical Andon, its state/history panel and an inbox. The HUD now shows the principal, active tenant and stream state, and an Activity button opens a permission-scoped tenant journal with links to governed record routes and one-control shortcuts to the pending approval and meeting queues. | Verify the journal and queues on a live tenant and physical devices; the local API returns 502. |
+| Company finder and operator index | Bevy's palette finds authored colleagues, rooms, floors and commands. The `/search` screen now submits one ranked `search.query` read, groups results by arm and links requirements and cards to their record routes; catalogue entries and other governed-asset kinds stay plain. The static operator-surface catalogue stays in the design pack and action discovery stays in the action console. | Verify live tenant search results and ranking presentation with the API reachable; check physical devices at narrow widths. |
 | Campus guide and credits | The Controls menu covers movement, camera, inputs, zoom and contrast, and a Campus guide section now outlines routes, workstations, roles and the distribution notices (look manifest, character model licence, repository NOTICE, fonts). The mock additionally describes campus navigation and links to source and notices; Bevy has no clickable notices modal and no mock archive. | Verify the guide text at 390 CSS pixels and link an in-game notices modal if the owner wants a clickable surface. |
 
 Implementation anchors include [world input and seating](../../../../crates/walk-game/src/world/input.rs), [nameplates](../../../../crates/walk-game/src/world/labels.rs), [travel state](../../../../crates/walk-game/src/world/travel.rs), [floor map](../../../../crates/walk-game/src/shell/map.rs), [minimap](../../../../crates/walk-game/src/shell/radar.rs), and [platform session and stream](../../../../crates/walk-game/src/platform/runtime.rs).
@@ -394,7 +453,7 @@ Implementation anchors include [world input and seating](../../../../crates/walk
 | Gap | Current Bevy behavior | Acceptance for a later implementation |
 | --- | --- | --- |
 | Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Design the production path around authenticated presence. |
-| Role selection and saved viewpoint | The mock can assume a configured role from a roster, show the role in the HUD and visit its floor and desk. Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. Signing in selects a tenant, and the world starts on O1 or the linked floor. | Choose a configured role as a view preference, clearly see what it changes, and restore it between visits. Validate that the action manifest and server authorization are identical before and after the choice. |
+| Role selection and saved viewpoint | Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. A player with the roster reads can now assume a configured department or position role as a view preset: the HUD and the player's nameplate show it, the walker moves to the role's authored floor, and the role, floor, room and camera mode are restored from `conveyor.walk.prefs.v1` on reload. The action manifest and authorization are untouched. | Verify the live tenant roster and physical-device reload behaviour; the local API returns 502. |
 | Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. It has no shared player conversation surface. | Add a tenant-scoped conversation path only where the server contract supports it. Keep current colleague threads and approval requests independently accessible. |
 | Tenant-driven floor population | The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy reads the job and position estate but renders authored room codes, including seeded work-package rooms. | Create each supported record and reconcile the associated station from authoritative data. Keep position, room IDs and deep links stable across refreshes and avoid duplicates after retry. |
 
