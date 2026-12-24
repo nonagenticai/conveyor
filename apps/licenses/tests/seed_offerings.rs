@@ -20,6 +20,9 @@ const APPS: [&str; 6] = [
     "agent",
 ];
 
+/// `(app key, code, name, markup_pct, notes, access_cadence)`.
+type OfferingQueryRow = (String, String, String, Option<f64>, Option<String>, String);
+
 async fn seeded(omit: Option<&str>) -> common::TestDb {
     let db = common::fresh().await;
     db::migrate(&db.pool).await.expect("migrate");
@@ -56,7 +59,7 @@ async fn fresh_seed_creates_the_declared_offerings() {
     assert_eq!(payload["upserted"], 6);
     assert_eq!(payload["missing"], 0);
 
-    let rows: Vec<(String, String, String, Option<f64>, Option<String>, String)> = sqlx::query_as(
+    let rows: Vec<OfferingQueryRow> = sqlx::query_as(
         "SELECT a.key, o.code, o.name, o.markup_pct::float8, o.notes, o.access_cadence
            FROM offering o JOIN app a ON a.id = o.app_id
           ORDER BY a.key",

@@ -21,6 +21,25 @@ use uuid::Uuid;
 
 const TENANT: &str = "01a1ff14-338d-7293-93ea-28e5e17ac4b0";
 
+/// `(code, rate_limit_rpm, rate_limit_burst, quota_monthly, token_budget_monthly, region_id)`.
+type PlanQueryRow = (
+    String,
+    Option<i32>,
+    Option<i32>,
+    Option<i32>,
+    Option<i32>,
+    Option<Uuid>,
+);
+
+/// `(id, status, bundle_id, provisioned_by, metering_provisioned_at)`.
+type LicenceQueryRow = (
+    Uuid,
+    String,
+    Option<Uuid>,
+    Option<String>,
+    Option<chrono::DateTime<chrono::Utc>>,
+);
+
 // ---------------------------------------------------------------------------------------------
 // The billing stub: records every push and answers 200.
 // ---------------------------------------------------------------------------------------------
@@ -218,14 +237,7 @@ async fn fresh_provision_creates_catalogue_bundle_licence_and_meters() {
     assert_eq!(issuers, vec!["platform".to_owned()]);
 
     // plan standard
-    let (plan_code, rpm, burst, quota, budget, region): (
-        String,
-        Option<i32>,
-        Option<i32>,
-        Option<i32>,
-        Option<i32>,
-        Option<Uuid>,
-    ) = sqlx::query_as(
+    let (plan_code, rpm, burst, quota, budget, region): PlanQueryRow = sqlx::query_as(
         "SELECT code, rate_limit_rpm, rate_limit_burst, quota_monthly, token_budget_monthly, region_id
            FROM plan WHERE app_id = $1 AND code = 'standard'",
     )
@@ -274,13 +286,7 @@ async fn fresh_provision_creates_catalogue_bundle_licence_and_meters() {
     .expect("tenant_bundle count");
     assert_eq!(holds, 1);
 
-    let licences: Vec<(
-        Uuid,
-        String,
-        Option<Uuid>,
-        Option<String>,
-        Option<chrono::DateTime<chrono::Utc>>,
-    )> = sqlx::query_as(
+    let licences: Vec<LicenceQueryRow> = sqlx::query_as(
         "SELECT id, status, bundle_id, metadata->>'provisioned_by', metering_provisioned_at
                FROM license WHERE tenant_id = $1 AND app_id = $2",
     )
