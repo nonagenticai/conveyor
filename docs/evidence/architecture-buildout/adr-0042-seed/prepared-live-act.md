@@ -124,39 +124,54 @@ CONVEYOR_BIN=<branch-built conveyor> SNAPSHOT_DATABASE_URL=<read-only live url> 
 #           SHA and the exact push/dispatch lines.
 ```
 
-### 4b. Pre-merge operator staging push (unblocks PR #3449 CI)
+### 4b. Pre-merge operator staging push — PR gates read the tracked pin (session 29)
 
-`refs/heads/design-pack-data` is a staging ref (the protected live ref is `design-pack-live`),
-and the PR's `install-design-pack-data.sh` installs only its hash-verified bundle (the PR's own
-tracked `actions.json`/`issues.json` stay authoritative). It pointed at the prompt-lane bundle `bf709b61bf` and was advanced to `d63966eb6c` (119 adr rows,
-adr-0041 staged, no adr-0042/spec-d100) by the prompt lane. The post-seed 121-row bundle
-`472a5de788f2` was force-with-lease pushed, then **rolled back** to `d63966eb6c` because the
-concurrent PR #3471 branch installs the staging branch as its no-tag bootstrap and its policy
-job failed `adr_orphan_row adr-0042` while `docs/decisions/0042-c1-d1-improvement-baseline.md` is
-not yet on `main`. Re-push the bundle after the decision sources are on main (or PR #3471 is
-closed) and before PR #3449 CI / the post-merge publisher; do not dispatch the publisher on main
-yet (it would fail on main's missing 0041/0042 sources).
+`refs/heads/design-pack-data` is a staging ref (the protected live ref is `design-pack-live`).
+Since #3463 PR gates install the immutable `design-pack-data-at/<main-sha>` tag at/below their
+base, never the mutable staging ref; the tag `design-pack-data-at/f126073c62` (bundle
+`546c5200cd`) still carries 119 ADR rows and lacks adr-0042. A register-advancing PR therefore
+pins its bundle commit in the tracked file `docs/evidence/design-pack/pin.json`
+(`schema: design-pack-pin/v1`, `bundle: 472a5de788f219bd330c2f09bc829bb02a6f560f`, the 121-row
+bundle from 4a). `scripts/ci/resolve-design-pack-data.sh` reads that file before the base-tag
+walk and accepts the pinned commit only when it is reachable from (or equal to)
+`refs/heads/design-pack-data` — the freshly fetched remote-tracking ref or a local branch ref;
+a malformed pin, an unknown commit or an unreachable one fails closed (exit 1). In the lane the
+pin file was added in session 29 (`77a41025bf`).
+
+**Pre-merge operator act (GitHub write — next session):** push the pinned bundle commit to the
+staging ref, force-with-lease on the observed sha, so CI's fetch of
+`refs/heads/design-pack-data` contains it:
 
 ```bash
-# current remote sha first:
 git ls-remote origin refs/heads/design-pack-data
-# push the bundle commit printed in 4a (force-with-lease the observed sha):
-git -C <on-main-checkout> push origin "<bundle-commit>:refs/heads/design-pack-data" \
+# observed d63966eb6c… (119 rows) at session 29; push the pinned 121-row bundle commit:
+git push origin "472a5de788f219bd330c2f09bc829bb02a6f560f:refs/heads/design-pack-data" \
   --force-with-lease=refs/heads/design-pack-data:<sha-from-ls-remote>
 ```
 
-Then let PR #3449 CI re-run (or ask the PR session to re-run it); `policy` and `design-data`
-install the new bundle and `check-registers` sees adr-0041 and adr-0042.
+Locally the same act is mirrored without a push: `git update-ref refs/heads/design-pack-data
+472a5de788f219bd330c2f09bc829bb02a6f560f`; then `bash scripts/ci/resolve-design-pack-data.sh`
+prints the pinned commit and `PACK_DATA_PIN=1 bash scripts/ci/design-pack.sh --data` installs it
+(the installer still hash-verifies the bundle manifest and refuses branch refs; a PR without the
+pin file keeps the base-tag path unchanged). With the bundle reachable, PR #3449 CI's `policy`,
+`design-data` and `design-pack` install the 121-row bundle (adr-0041 + adr-0042 + spec-d100).
 
 ### 4c. Post-merge leased publisher dispatch
 
-After PR #3449 merges to main (sources + claims ledger on main):
+After PR #3449 merges to main (sources + claims ledger on main) and the pinned 121-row bundle
+is on `refs/heads/design-pack-data` (4b):
 
 ```bash
 gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main \
   -f data_ref=refs/heads/design-pack-data
 python3 scripts/ci/check-study-freshness.py --live
 ```
+
+The publisher installs the staging bundle on main (now carrying `docs/decisions/0042-*.md`, so
+`adr_orphan_row` no longer fires), rebuilds the source-derived half, publishes
+`design-pack-live` (121 ADR rows, governed assets 313 → 315) and tags
+`design-pack-data-at/<main-sha>`; after that a follow-up can drop the pin file from the lane
+because the base tag carries the row.
 
 ### 4d. Read-back and verification
 
