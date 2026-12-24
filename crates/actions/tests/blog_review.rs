@@ -678,6 +678,98 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
     assert_eq!(whole.code, "review_slice_whole_dossier", "{whole:?}");
 }
 
+/// `@verify=B023TGT.1` — a `sources.external_uncited` check finding names its article section in
+/// the message; `blog.review_target` routes the fixer to that beat (`classical` or `evidence`)
+/// instead of refusing `review_target_underivable`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_maps_external_uncited_to_its_section_beat() {
+    let fixture = fixture().await;
+    let mut beat_slices = std::collections::BTreeMap::new();
+    for beat in ["classical", "evidence"] {
+        let created = call(
+            &fixture,
+            "documents.compose",
+            json!({
+                "title": format!("slice {beat}"),
+                "body": format!("[meta]\nslug = \"target\"\ntitle = \"slice {beat}\"\n"),
+            }),
+        )
+        .await
+        .expect("the slice document is stored");
+        assert_eq!(created.status, 201, "{}", created.body);
+        beat_slices.insert(
+            beat.to_owned(),
+            created.body["output"]["id"]
+                .as_str()
+                .expect("document id")
+                .to_owned(),
+        );
+    }
+    let sections = conveyor_blog::ArticleSections {
+        order: vec!["classical".to_owned(), "evidence".to_owned()],
+        beats: std::collections::BTreeMap::from([
+            (
+                "classical".to_owned(),
+                "The classical account makes an uncited assertion.".to_owned(),
+            ),
+            (
+                "evidence".to_owned(),
+                "The evidence sentence makes another uncited assertion.".to_owned(),
+            ),
+        ]),
+    };
+    let editor_pass = json!({
+        "row": "evidence",
+        "verdict": "pass",
+        "quote": "The evidence sentence makes another uncited assertion.",
+        "reason": "pass"
+    });
+    for (section, sentence) in [
+        (
+            "classical",
+            "The classical account makes an uncited assertion.",
+        ),
+        (
+            "evidence",
+            "The evidence sentence makes another uncited assertion.",
+        ),
+    ] {
+        let target = call(
+            &fixture,
+            "blog.review_target",
+            json!({
+                "verdict": editor_pass.clone(),
+                "convergence": {"ok": true, "failing": [], "resolved": 1},
+                "check": {
+                    "slug": "target",
+                    "ok": false,
+                    "findings": [{
+                        "rule": "sources.external_uncited",
+                        "level": "error",
+                        "slug": "target",
+                        "message": format!("blog/target.html: section '{section}' makes an external assertion without a citation to a dossier source claim: {sentence}")
+                    }],
+                    "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+                },
+                "sections": sections.clone(),
+                "beat_slices": beat_slices.clone()
+            }),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!("sources.external_uncited for section {section} must derive: {} — {}", error.code, error.detail)
+        });
+        assert_eq!(target.status, 200, "{}", target.body);
+        assert_eq!(
+            target.body["output"]["beat"],
+            json!(section),
+            "the finding's section is the fixer target: {}",
+            target.body
+        );
+        assert_eq!(target.body["output"]["source"], json!("check_finding"));
+    }
+}
+
 /// `@verify=BRC.2` — a clean check and passing editor never pass the re-check while the re-run
 /// fact-verification convergence still fails a sentence; the loop names the sentence and reason
 /// and reaches its terminal decision after three attempts.

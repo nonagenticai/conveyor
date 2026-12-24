@@ -992,6 +992,150 @@ async fn merge_refuses_external_claim_unsupported_by_capture() {
     );
 }
 
+/// `@verify=B023SUB.2` — the measured B-023 retry thin attribution claim gets the captured
+/// definition sentence deterministically in compose and merge, while a faithful paraphrase keeps
+/// its single claim.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compose_and_merge_add_captured_definition_for_thin_claim() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023sub2", "alice", "Alice").await;
+    let capture_id = store_capture(&pg, &seeded, REAL_LEI_CAPTURE, LEAN_URL).await;
+    let thin = "Visual Management is a term defined in the Lean Enterprise Institute lexicon.";
+    let plan = json!([{
+        "id": "research-1",
+        "question": "RQ-8:context",
+        "source_ids": ["imai-gemba-kaizen"],
+        "artefact_ids": [],
+        "sources": "imai-gemba-kaizen",
+        "artefacts": ""
+    }]);
+    let model = json!({
+        "source_id": "imai-gemba-kaizen",
+        "kind": "secondary",
+        "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+        "claims": [{"text": thin, "locator": LEAN_URL}]
+    });
+    let composed = call_no_github(
+        &pg,
+        &seeded,
+        "blog.research_compose",
+        json!({
+            "items": [{"output": model.to_string()}],
+            "plan": plan.clone(),
+            "sources": ["imai-gemba-kaizen"]
+        }),
+    )
+    .await
+    .expect("compose accepts the thin attribution claim");
+    assert_eq!(composed.status, 200, "{}", composed.body);
+    let research = composed.body["output"]["research"].clone();
+    let claims = research[0]["claims"].as_array().expect("composed claims");
+    assert_eq!(
+        claims.len(),
+        2,
+        "the thin claim and the captured definition are both present: {claims:?}"
+    );
+    assert_eq!(claims[0]["text"], json!(thin));
+    let definition = claims[1]["text"].as_str().expect("definition text");
+    assert!(
+        definition.starts_with("The placement in plain view"),
+        "the appended claim is the captured definition sentence: {definition:?}"
+    );
+    assert_eq!(claims[1]["locator"], json!(LEAN_URL));
+
+    let merged = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": research,
+            "meta": {"slug": "visual-management-visible-without-asking", "title": "Visual management visible without asking"}
+        }),
+    )
+    .await
+    .expect("the composed research merges");
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    let dossier = Dossier::parse_toml(toml).expect("dossier parses");
+    let source = dossier.source.first().expect("source");
+    assert_eq!(source.claim.len(), 2, "{toml}");
+    assert_eq!(source.claim[0].text, thin);
+    assert!(
+        source.claim[1]
+            .text
+            .starts_with("The placement in plain view"),
+        "{toml}"
+    );
+    assert_eq!(source.claim[1].url.as_deref(), Some(LEAN_URL));
+
+    // A direct merge (without compose) carries the same deterministic addition.
+    let direct = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "imai-gemba-kaizen",
+                "kind": "secondary",
+                "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+                "claims": [{"text": thin, "locator": LEAN_URL}]
+            }],
+            "meta": {"slug": "thin-direct-merge", "title": "Thin direct merge"}
+        }),
+    )
+    .await
+    .expect("a direct thin merge adds the definition");
+    assert_eq!(direct.status, 201, "{}", direct.body);
+    let direct_toml = direct.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    let direct_dossier = Dossier::parse_toml(direct_toml).expect("dossier parses");
+    let direct_source = direct_dossier.source.first().expect("source");
+    assert_eq!(direct_source.claim.len(), 2, "{direct_toml}");
+    assert!(
+        direct_source
+            .claim
+            .iter()
+            .any(|claim| claim.text.starts_with("The placement in plain view")),
+        "{direct_toml}"
+    );
+
+    // A faithful paraphrase keeps one claim; no duplicate definition is appended.
+    let faithful = "The Lean Enterprise Institute's published lexicon defines visual management as the placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved.";
+    let faithful_model = json!({
+        "source_id": "imai-gemba-kaizen",
+        "kind": "secondary",
+        "capture": {"document_id": capture_id.to_string(), "url": LEAN_URL},
+        "claims": [{"text": faithful, "locator": LEAN_URL}]
+    });
+    let composed_faithful = call_no_github(
+        &pg,
+        &seeded,
+        "blog.research_compose",
+        json!({
+            "items": [{"output": faithful_model.to_string()}],
+            "plan": plan,
+            "sources": ["imai-gemba-kaizen"]
+        }),
+    )
+    .await
+    .expect("compose accepts the faithful paraphrase");
+    assert_eq!(composed_faithful.status, 200, "{}", composed_faithful.body);
+    let faithful_claims = composed_faithful.body["output"]["research"][0]["claims"]
+        .as_array()
+        .expect("faithful claims");
+    assert_eq!(
+        faithful_claims.len(),
+        1,
+        "a faithful paraphrase needs no duplicate claim: {faithful_claims:?}"
+    );
+    assert_eq!(faithful_claims[0]["text"], json!(faithful));
+}
+
 /// `@verify=B023CMP.3` — the run-01a2a119 artefact-only shape (claims holding only the captured
 /// lean.org definition, two repo_path artefacts carrying design-doc claims in `artefact.claim`,
 /// and no `conveyor_claims`) composes into canonical research and merges through

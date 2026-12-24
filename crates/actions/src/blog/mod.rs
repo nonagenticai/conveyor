@@ -1632,9 +1632,15 @@ async fn blog_dossier_merge(
         }
 
         let mut effective_claims: Vec<ClaimIn> = reference.claims.clone();
-        if effective_claims.is_empty()
-            && let Some(text) = conveyor_blog::evidence::capture_claim_text(&capture_body)
-        {
+        let supplied_claim_texts: Vec<String> = reference
+            .claims
+            .iter()
+            .map(|claim| claim.text.clone())
+            .collect();
+        if let Some(text) = conveyor_blog::evidence::missing_capture_claim_text(
+            &supplied_claim_texts,
+            &capture_body,
+        ) {
             let locator = url.clone().unwrap_or_else(|| "captured source".to_owned());
             effective_claims.push(ClaimIn { text, locator });
         }
@@ -4341,6 +4347,7 @@ fn is_citation_rule(rule: &str) -> bool {
         conveyor_blog::contract::rules::SOURCES_DECLARED_NOT_CITED
             | conveyor_blog::contract::rules::SOURCES_CITED_NOT_DECLARED
             | conveyor_blog::contract::rules::SOURCES_CITATION_OUTSIDE_SPAN
+            | conveyor_blog::contract::rules::SOURCES_EXTERNAL_UNCITED
     )
 }
 
@@ -4774,7 +4781,8 @@ fn derive_review_target(
                         .to_owned(),
                 ));
             };
-            let Some(beat) = conveyor_blog::beat_for_check_rule(&finding.rule) else {
+            let Some(beat) = conveyor_blog::beat_for_check_finding(&finding.rule, &finding.message)
+            else {
                 return Err(bad(
                     "review_target_underivable",
                     format!(
@@ -4783,7 +4791,7 @@ fn derive_review_target(
                     ),
                 ));
             };
-            if !sections.beats.contains_key(beat) {
+            if !sections.beats.contains_key(&beat) {
                 return Err(bad(
                     "review_target_underivable",
                     format!(
@@ -4795,7 +4803,7 @@ fn derive_review_target(
             if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
                 let frozen_claim = sections
                     .beats
-                    .get(beat)
+                    .get(&beat)
                     .cloned()
                     .unwrap_or_else(|| finding.message.clone());
                 return Err(frozen_claim_target_error(
@@ -4814,7 +4822,7 @@ fn derive_review_target(
                 reason = format!("{reason} {guidance}");
             }
             Ok(DerivedTarget {
-                beat: beat.to_owned(),
+                beat,
                 source: "check_finding",
                 evidence: finding.message.clone(),
                 reason,
@@ -5707,51 +5715,56 @@ async fn normalize_research_captures_tx(
                 ),
             ));
         }
-        // Deterministic fallback when a capture arrived with no source claim: extract one
-        // verbatim claim sentence from the stored capture body so every typed capture handed to
-        // merge carries a source claim. Repository-path claims already partitioned into
-        // `conveyor_claims` stay conveyor claims; the capture still supplies its own source claim.
-        let claims_empty = object
+        // Deterministic substantive-claim guard for the stored capture body: when no supplied
+        // source claim draws substantive content from the capture (empty claims, or a thin
+        // attribution claim such as the live LEI lexicon sentence), append the capture's most
+        // substantive sentence verbatim with the capture URL locator. Repository-path claims
+        // already partitioned into `conveyor_claims` stay conveyor claims; the capture still
+        // supplies its own source claim.
+        let mut claim_values = object
             .get("claims")
             .and_then(Value::as_array)
-            .is_none_or(Vec::is_empty);
-        if claims_empty {
-            let capture_body = if document.object_key.is_some() {
-                let loaded = crate::documents::actions::fetch_bytes(
-                    &mut *tx,
-                    tenant,
-                    document.id,
-                    "blog.research_compose",
-                )
-                .await
-                .map_err(|error| {
-                    if error.status == 404 {
-                        ActionError::new(
-                            422,
-                            "source_uncaptured",
-                            format!(
-                                "research source '{source_id}' capture document {} has no readable bytes",
-                                document.id
-                            ),
-                        )
-                    } else {
-                        error
-                    }
-                })?;
-                String::from_utf8_lossy(&loaded.bytes).into_owned()
-            } else {
-                document.body.clone().unwrap_or_default()
-            };
-            if let Some(text) = conveyor_blog::evidence::capture_claim_text(&capture_body) {
-                let locator = final_url
-                    .clone()
-                    .or_else(|| stored_url.clone())
-                    .unwrap_or_else(|| "captured source".to_owned());
-                object.insert(
-                    "claims".to_owned(),
-                    json!([{"text": text, "locator": locator}]),
-                );
-            }
+            .cloned()
+            .unwrap_or_default();
+        let claim_texts: Vec<String> = claim_values
+            .iter()
+            .filter_map(|claim| claim.get("text").and_then(Value::as_str).map(str::to_owned))
+            .collect();
+        let capture_body = if document.object_key.is_some() {
+            let loaded = crate::documents::actions::fetch_bytes(
+                &mut *tx,
+                tenant,
+                document.id,
+                "blog.research_compose",
+            )
+            .await
+            .map_err(|error| {
+                if error.status == 404 {
+                    ActionError::new(
+                        422,
+                        "source_uncaptured",
+                        format!(
+                            "research source '{source_id}' capture document {} has no readable bytes",
+                            document.id
+                        ),
+                    )
+                } else {
+                    error
+                }
+            })?;
+            String::from_utf8_lossy(&loaded.bytes).into_owned()
+        } else {
+            document.body.clone().unwrap_or_default()
+        };
+        if let Some(text) =
+            conveyor_blog::evidence::missing_capture_claim_text(&claim_texts, &capture_body)
+        {
+            let locator = final_url
+                .clone()
+                .or_else(|| stored_url.clone())
+                .unwrap_or_else(|| "captured source".to_owned());
+            claim_values.push(json!({"text": text, "locator": locator}));
+            object.insert("claims".to_owned(), Value::Array(claim_values));
         }
     }
     Ok(research)
