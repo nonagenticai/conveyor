@@ -11,13 +11,13 @@
     "mode": "local-only; no commit, push, GitHub write, migration or live write executed"
   },
   "migration": {
-    "path": "migrations/0276_drop_business_capability.sql",
-    "version": 245,
+    "path": "migrations/0277_drop_business_capability.sql",
+    "version": 277,
     "description": "drop business capability",
     "kind": "contract (non-additive)",
     "statements": ["DROP TABLE business_capability;"],
     "cascade": false,
-    "renumbering": "issue planned 0228; next free id at pickup was 0273; moved to 0274 at the 2026-12-23 merge, to 0275 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql, and to 0276 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql",
+    "renumbering": "issue planned 0228; next free id at pickup was 0273; moved to 0274 at the 2026-12-23 merge, to 0275 at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql, to 0276 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0277 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
     "dependencies_in_schema": "only inbound FK is the self-parent FK in 0145; its indexes, RLS policy, constraints, comment and grants fall with the table; no view or other table references it",
     "historical_migrations_untouched": [
       "migrations/0145_safe_work_items.sql",
@@ -26,12 +26,12 @@
   },
   "ledger": {
     "file": "crates/store/src/migrate.rs",
-    "entry_version": 245,
+    "entry_version": 277,
     "entry_description": "drop business capability",
     "check": {
       "command": "python3 scripts/check-migration-ledger.py --check",
       "exit_code": 0,
-      "migrations_matched": 241
+      "migrations_matched": 277
     }
   },
   "catalogue": {

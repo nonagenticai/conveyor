@@ -32,10 +32,10 @@
         "component_diagram",
         "sequence_diagram"
       ],
-      "reason": "The subject is software structure and ordered behaviour \u2014 six unit components over the existing conveyor actions/executor/documents/store, their external services (ASR, narrative model, object storage), and one sequence per unit \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard now seeds component_diagram and sequence_diagram at C/HLD (crates/store/src/architecture.rs seed_standard_tx, migration 0277), and the component view and six unit sequence views are bound to those keys.",
+      "reason": "The subject is software structure and ordered behaviour \u2014 six unit components over the existing conveyor actions/executor/documents/store, their external services (ASR, narrative model, object storage), and one sequence per unit \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard now seeds component_diagram and sequence_diagram at C/HLD (crates/store/src/architecture.rs seed_standard_tx, migration 0279), and the component view and six unit sequence views are bound to those keys.",
       "sources": [
         "crates/store/src/architecture.rs \u2014 seed_standard_tx carries component_diagram and sequence_diagram at C/HLD (non-mandatory)",
-        "migrations/0278_architecture_standard_diagram_types.sql \u2014 the component_diagram and sequence_diagram artifact_type rows",
+        "migrations/0279_architecture_standard_diagram_types.sql \u2014 the component_diagram and sequence_diagram artifact_type rows",
         "the uml-modeller skill, the seeded-key table"
       ]
     },
@@ -50,6 +50,6 @@
     }
   },
   "notes": [
-    "The UML model is bound to the seeded component_diagram and sequence_diagram standard rows (migration 0277); the bindings are offline source-of-record drafts, live apply and approval pending."
+    "The UML model is bound to the seeded component_diagram and sequence_diagram standard rows (migration 0279); the bindings are offline source-of-record drafts, live apply and approval pending."
   ]
 }

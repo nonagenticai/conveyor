@@ -180,8 +180,8 @@
           "name": "PDCA review calendar",
           "table": "architecture_review_calendar",
           "migrations": [
-            "migrations/0272_waiver_review_calendar.sql",
-            "migrations/0275_waiver_review_calendar_tenant_fk.sql"
+            "migrations/0273_waiver_review_calendar.sql",
+            "migrations/0276_waiver_review_calendar_tenant_fk.sql"
           ],
           "pdca_stages": [
             "plan",
@@ -201,7 +201,7 @@
             "architecture.waivers_close advances it to act as completed"
           ],
           "read": "list_review_calendar_tx; governance.dashboard commitments kind waiver_reassessment",
-          "source": "migrations/0272_waiver_review_calendar.sql; migrations/0275_waiver_review_calendar_tenant_fk.sql; docs/plans/architecture/preliminary/governance-baseline.md §4; crates/store/src/architecture.rs",
+          "source": "migrations/0273_waiver_review_calendar.sql; migrations/0276_waiver_review_calendar_tenant_fk.sql; docs/plans/architecture/preliminary/governance-baseline.md §4; crates/store/src/architecture.rs",
           "description": "Stored PDCA review calendar row per waiver with next_review_at, pdca_stage plan | do | check | act, cadence, owner, reviewer and lifecycle status; waiver lifecycle drives plan, do, check and act."
         },
         "position": 8

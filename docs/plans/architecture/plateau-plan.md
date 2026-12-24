@@ -127,7 +127,7 @@ seed itself names no programme plateau. The Board ratifies or re-cuts the groupi
 Views: business — 3 industries, 14 departments, 61 jobs (21 active), 17 business services
 (BS-10/BS-11 have served action families; M3/M4 measure 0/0/0) (`current-state.md` §2);
 application — 10 apps, 25 crates, 1412 actions across 221 family prefixes, two executor kinds
-(§3); data — the aggregate groups and 276 migration files, 370 tables in 13 bounded contexts, 151
+(§3); data — the aggregate groups and 277 migration files, 370 tables in 13 bounded contexts, 151
 table sightings (32 projects) / 441 action declarations (34 projects) / 57 module sightings (34
 projects), 36 zero-measured rows (§4); technology — one binary on `:8930`, PostgreSQL 19, Redis, MinIO,
 TS-01…TS-09 (§5); gaps G-01…G-13 (§6). Projects: none — this is the baseline every seed row is read against. DoD: the as-is claims

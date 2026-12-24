@@ -6,7 +6,7 @@
   "model": "studio-content-tools.uml.json",
   "view": "view-redesign-sequence",
   "title": "STUDIO \u2014 produce.redesign typed-output path",
-  "purpose": "The ordered produce.redesign path: the tenant operator's Web design pane (/studio/design) invokes produce.redesign, the action handler calls the inference transport and records the typed output in the document store. Bound to the seeded sequence_diagram row (migration 0277).",
+  "purpose": "The ordered produce.redesign path: the tenant operator's Web design pane (/studio/design) invokes produce.redesign, the action handler calls the inference transport and records the typed output in the document store. Bound to the seeded sequence_diagram row (migration 0279).",
   "scope": "STUDIO \u2014 the produce.redesign typed-output sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

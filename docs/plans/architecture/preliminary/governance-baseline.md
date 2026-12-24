@@ -33,7 +33,7 @@ prepared live proof is
 (status pending).
 
 **Revision 2026-12-21 (#3153 P3):** §4 and §7 record the stored waiver/PDCA review calendar
-(`architecture_review_calendar`, migration `0272_waiver_review_calendar.sql`), its
+(`architecture_review_calendar`, migration `0273_waiver_review_calendar.sql`), its
 waiver-lifecycle wiring and dashboard read, and the prepared live waiver evidence as pending;
 no live waiver receipt is claimed.
 
@@ -145,7 +145,7 @@ approved **Architecture Board** decision about the review when the risk is high 
 | **Act** | Close the waiver (`waivers_close`, calendar stage `act`) or renew it when the deviation continues; escalate to the Board where the decision limit applies; require remediation where the deviation is not accepted. |
 
 **Stored review calendar (as built, #3153 P3).** Migration
-`0272_waiver_review_calendar.sql` adds the tenant-scoped `architecture_review_calendar` table
+`0273_waiver_review_calendar.sql` adds the tenant-scoped `architecture_review_calendar` table
 (ENABLE + FORCE RLS, tenant policy): one row per waiver linkage (`waiver_id`), `next_review_at`,
 `pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`,
 `status` (`scheduled | active | completed | cancelled`), `version` and timestamps. The waiver
@@ -234,7 +234,7 @@ risk register; no parallel governance or risk store is created.
   prepared in [`design-board-charter.md`](design-board-charter.md) (status prepared/live-pending)
   and recording the row is an owner/Board act.
 - No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN. The review calendar is
-  stored (`architecture_review_calendar`, migration `0272_waiver_review_calendar.sql`) and the
+  stored (`architecture_review_calendar`, migration `0273_waiver_review_calendar.sql`) and the
   waiver cycle is exercised locally, but the live proof is pending in
   [`../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`](../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md)
   (status pending; live-pending; no live receipt).

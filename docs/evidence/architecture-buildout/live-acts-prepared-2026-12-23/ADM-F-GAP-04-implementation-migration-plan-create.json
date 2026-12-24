@@ -95,8 +95,8 @@
           "content_change": "catalogue entry removed (295 tables)",
           "doc_spec_change": "SPEC §8.2/D79 already amended; framework_targets.rs, seed/output-standard.json concept business_capability, safe_work_items.rs and check-data-architecture.py re-pointed",
           "acceptance_check": "migration apply; check-data-architecture --check; framework_targets test + output-standard concept check; rollback plan backward_compatible=false",
-          "status": "sequenced in 03 §6 phase 4; landing id 0276 (see MIG-07); rollback plan docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json",
-          "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; migrations/0276_drop_business_capability.sql",
+          "status": "sequenced in 03 §6 phase 4; landing id 0277 (see MIG-07); rollback plan docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; migrations/0277_drop_business_capability.sql",
           "description": "0228 DROP business_capability; catalogue entry removed (295 tables)"
         },
         "position": 4
@@ -200,13 +200,13 @@
         "axis_b": "",
         "value": {
           "category": "migration",
-          "migration_id": "0280",
-          "file": "migrations/0280_capability_domain_vocabulary.sql",
+          "migration_id": "0281",
+          "file": "migrations/0281_capability_domain_vocabulary.sql",
           "unit": "C-U1 (absorbs DU2)",
           "name": "capability domain vocabulary",
-          "description": "Migration migrations/0280_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (280, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, to 0277, then to 0278 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sqls",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (280, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, to 0277, then to 0278 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sqls",
-          "source": "migrations/0280_capability_domain_vocabulary.sql; crates/store/src/migrate.rs",
+          "description": "Migration migrations/0281_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (281, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, then to 0277, and to 0278 at the 2026-12-23 merge over main's 0269_tool_timeout_bound_1500.sql, to 0280 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0281 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (281, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, then to 0277, and to 0278 at the 2026-12-23 merge over main's 0269_tool_timeout_bound_1500.sql, to 0280 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0281 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+          "source": "migrations/0281_capability_domain_vocabulary.sql; crates/store/src/migrate.rs",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },
         "position": 10
@@ -216,13 +216,13 @@
         "axis_b": "",
         "value": {
           "category": "migration",
-          "migration_id": "0272",
-          "file": "migrations/0272_waiver_review_calendar.sql",
+          "migration_id": "0273",
+          "file": "migrations/0273_waiver_review_calendar.sql",
           "unit": "conveyor#3153",
           "name": "waiver review calendar",
-          "description": "Migration migrations/0272_waiver_review_calendar.sql (conveyor#3153): present in migrations/ and pinned in the migrate.rs vector as (272, waiver review calendar); renumbered from 0235 then 0241 to 0269 and then to 0270 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql over main's 0269_tool_timeout_bound_1500.sql",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (272, waiver review calendar); renumbered from 0235 then 0241 to 0269 and then to 0270 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql over main's 0269_tool_timeout_bound_1500.sql",
-          "source": "migrations/0272_waiver_review_calendar.sql; crates/store/src/migrate.rs",
+          "description": "Migration migrations/0273_waiver_review_calendar.sql (conveyor#3153): present in migrations/ and pinned in the migrate.rs vector as (273, waiver review calendar); renumbered from 0235 then 0241 to 0269 and to 0270 at the 2026-12-23 merge, to 0272 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0273 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (273, waiver review calendar); renumbered from 0235 then 0241 to 0269 and to 0270 at the 2026-12-23 merge, to 0272 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0273 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+          "source": "migrations/0273_waiver_review_calendar.sql; crates/store/src/migrate.rs",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },
         "position": 11
@@ -232,13 +232,13 @@
         "axis_b": "",
         "value": {
           "category": "migration",
-          "migration_id": "0273",
-          "file": "migrations/0273_strategy_architecture_join.sql",
+          "migration_id": "0274",
+          "file": "migrations/0274_strategy_architecture_join.sql",
           "unit": "C-U4 (absorbs DU1)",
           "name": "strategy architecture join",
-          "description": "Migration migrations/0273_strategy_architecture_join.sql (C-U4 (absorbs DU1)): present in migrations/ and pinned in the migrate.rs vector as (273, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270, then to 0271 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (273, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270, then to 0271 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
-          "source": "migrations/0273_strategy_architecture_join.sql; crates/store/src/migrate.rs",
+          "description": "Migration migrations/0274_strategy_architecture_join.sql (C-U4 (absorbs DU1)): present in migrations/ and pinned in the migrate.rs vector as (274, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270 and to 0271 at the 2026-12-23 merge, to 0273 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0274 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (274, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270 and to 0271 at the 2026-12-23 merge, to 0273 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0274 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+          "source": "migrations/0274_strategy_architecture_join.sql; crates/store/src/migrate.rs",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },
         "position": 12
@@ -248,13 +248,13 @@
         "axis_b": "",
         "value": {
           "category": "migration",
-          "migration_id": "0274",
-          "file": "migrations/0274_phase_b_business_artifact_types.sql",
+          "migration_id": "0275",
+          "file": "migrations/0275_phase_b_business_artifact_types.sql",
           "unit": "#3111 WP-14 BA1.3",
           "name": "phase b business artifact types",
-          "description": "Migration migrations/0274_phase_b_business_artifact_types.sql (#3111 WP-14 BA1.3): present in migrations/ and pinned in the migrate.rs vector as (274, phase b business artifact types)",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (274, phase b business artifact types)",
-          "source": "migrations/0274_phase_b_business_artifact_types.sql; crates/store/src/migrate.rs",
+          "description": "Migration migrations/0275_phase_b_business_artifact_types.sql (#3111 WP-14 BA1.3): present in migrations/ and pinned in the migrate.rs vector as (275, phase b business artifact types)",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (275, phase b business artifact types)",
+          "source": "migrations/0275_phase_b_business_artifact_types.sql; crates/store/src/migrate.rs",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },
         "position": 13
@@ -264,13 +264,13 @@
         "axis_b": "",
         "value": {
           "category": "migration",
-          "migration_id": "0275",
-          "file": "migrations/0275_waiver_review_calendar_tenant_fk.sql",
+          "migration_id": "0276",
+          "file": "migrations/0276_waiver_review_calendar_tenant_fk.sql",
           "unit": "#3339 WFK.1–WFK.2",
           "name": "waiver review calendar tenant fk",
-          "description": "Migration migrations/0275_waiver_review_calendar_tenant_fk.sql (#3339 WFK.1–WFK.2): present in migrations/ and pinned in the migrate.rs vector as (275, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272, then to 0273 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (275, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272, then to 0273 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql",
-          "source": "migrations/0275_waiver_review_calendar_tenant_fk.sql; crates/store/src/migrate.rs",
+          "description": "Migration migrations/0276_waiver_review_calendar_tenant_fk.sql (#3339 WFK.1–WFK.2): present in migrations/ and pinned in the migrate.rs vector as (276, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272 and to 0273 at the 2026-12-23 merge, to 0275 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0276 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (276, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272 and to 0273 at the 2026-12-23 merge, to 0275 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0276 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+          "source": "migrations/0276_waiver_review_calendar_tenant_fk.sql; crates/store/src/migrate.rs",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },
         "position": 14
@@ -280,13 +280,13 @@
         "axis_b": "",
         "value": {
           "category": "migration",
-          "migration_id": "0276",
-          "file": "migrations/0276_drop_business_capability.sql",
+          "migration_id": "0277",
+          "file": "migrations/0277_drop_business_capability.sql",
           "unit": "DU4 / R-15",
           "name": "drop business capability",
-          "description": "Migration migrations/0276_drop_business_capability.sql (DU4 / R-15): present in migrations/ and pinned in the migrate.rs vector as (276, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0273, then to 0274 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; not executed",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (276, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0273, then to 0274 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; not executed",
-          "source": "migrations/0276_drop_business_capability.sql; crates/store/src/migrate.rs; migrations/README.md",
+          "description": "Migration migrations/0277_drop_business_capability.sql (DU4 / R-15): present in migrations/ and pinned in the migrate.rs vector as (277, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0273 and to 0274 at the 2026-12-23 merge, to 0276 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0277 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; not executed",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (277, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0273 and to 0274 at the 2026-12-23 merge, to 0276 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0277 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; not executed",
+          "source": "migrations/0277_drop_business_capability.sql; crates/store/src/migrate.rs; migrations/README.md",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },
         "position": 15
@@ -296,13 +296,13 @@
         "axis_b": "",
         "value": {
           "category": "migration",
-          "migration_id": "0277",
-          "file": "migrations/0277_phase_d_technology_artifact_types.sql",
+          "migration_id": "0278",
+          "file": "migrations/0278_phase_d_technology_artifact_types.sql",
           "unit": "#3157 follow-up (session 18)",
           "name": "phase d technology artifact types",
-          "description": "Migration migrations/0277_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (277, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and then to 0275 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0281_produce_qc_result.sql (276 committed migration files, vector ends 281; next free 0282)",
-          "state": "present in migrations/ and pinned in the migrate.rs vector as (277, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and then to 0275 at the 2026-12-23 merge and at the 2026-12-24 merge over main's 0270_tool_row_timeout_backfill.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0281_produce_qc_result.sql (276 committed migration files, vector ends 281; next free 0282)",
-          "source": "migrations/0277_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
+          "description": "Migration migrations/0278_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (278, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and to 0275 at the 2026-12-23 merge, to 0277 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0278 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0282_produce_qc_result.sql (277 committed migration files, vector ends 282; next free 0283)",
+          "state": "present in migrations/ and pinned in the migrate.rs vector as (278, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0274 and to 0275 at the 2026-12-23 merge, to 0277 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0278 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0282_produce_qc_result.sql (277 committed migration files, vector ends 282; next free 0283)",
+          "source": "migrations/0278_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
           "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
         },
         "position": 16

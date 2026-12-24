@@ -118,9 +118,9 @@
         "value": {
           "gap": "Capability catalogue drift: the 17-capability static capability-model.md and the 0187 capability merge disagree with D79/§8.2.",
           "evidence": "01-prior/02 §5 G-09",
-          "disposition": "One capability definition with two usages; C-U0 reconciles docs and re-points scripts/tests; C-U1 changes the domain vocabulary (migration 0280_capability_domain_vocabulary.sql present on the lane).",
+          "disposition": "One capability definition with two usages; C-U0 reconciles docs and re-points scripts/tests; C-U1 changes the domain vocabulary (migration 0281_capability_domain_vocabulary.sql present on the lane).",
           "status": "DECIDED — C-U1 migration present (0232); C-U0 pending",
-          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3d, §5; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; migrations/0280_capability_domain_vocabulary.sql"
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3d, §5; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; migrations/0281_capability_domain_vocabulary.sql"
         },
         "position": 8
       },

@@ -6,7 +6,7 @@
   "model": "studio-content-tools.uml.json",
   "view": "view-studio-components",
   "title": "STUDIO \u2014 Content studio component surface",
-  "purpose": "The /studio route family over the existing content actions: the Studio panes, web app, API server (action invocation, job-artefact and document routes), action engine, store, media executor, object storage and audio model host, drawn as a UML 2.5.1 component surface at C/HLD. Bound to the seeded component_diagram row (migration 0277).",
+  "purpose": "The /studio route family over the existing content actions: the Studio panes, web app, API server (action invocation, job-artefact and document routes), action engine, store, media executor, object storage and audio model host, drawn as a UML 2.5.1 component surface at C/HLD. Bound to the seeded component_diagram row (migration 0279).",
   "scope": "STUDIO \u2014 the content studio component surface (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

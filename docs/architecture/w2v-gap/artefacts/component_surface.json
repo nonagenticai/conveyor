@@ -6,7 +6,7 @@
   "model": "models/w2v-gap.uml.json",
   "view": "view-w2v-gap-components",
   "title": "W2V-GAP \u2014 Six units and the conveyor surface they reuse",
-  "purpose": "The six unowned w2v gap units as one UML 2.5.1 component surface over the existing conveyor actions, media executor, documents, store and object storage, with their external services (ASR model host and narrative model). Bound to the seeded component_diagram row (migration 0277).",
+  "purpose": "The six unowned w2v gap units as one UML 2.5.1 component surface over the existing conveyor actions, media executor, documents, store and object storage, with their external services (ASR model host and narrative model). Bound to the seeded component_diagram row (migration 0279).",
   "scope": "W2V-GAP \u2014 the six-unit component surface (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

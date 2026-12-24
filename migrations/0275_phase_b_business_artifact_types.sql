@@ -1,4 +1,4 @@
--- 0274_phase_b_business_artifact_types.sql — conveyor#3111 (WP-14, BA1.3): the three missing
+-- 0275_phase_b_business_artifact_types.sql — conveyor#3111 (WP-14, BA1.3): the three missing
 -- Phase B Business-layer `artifact_type` rows (P-BA-08, owner-decided 2026-12-19).
 --
 -- The artefact standard carries only `business_capability_map` for the Phase B Business layer.

@@ -6,7 +6,7 @@
   "model": "models/w2v-gap.uml.json",
   "view": "view-music-sequence",
   "title": "W2V-GAP \u2014 U2 music upload, attach and ducking compile",
-  "purpose": "The primary ordered interaction of U2: the tenant operator or reviewer's Music pane invokes the music upload/attach handler, which records through the store and runs the ducking compile job on the media executor against object storage. Bound to the seeded sequence_diagram row (migration 0277).",
+  "purpose": "The primary ordered interaction of U2: the tenant operator or reviewer's Music pane invokes the music upload/attach handler, which records through the store and runs the ducking compile job on the media executor against object storage. Bound to the seeded sequence_diagram row (migration 0279).",
   "scope": "W2V-GAP \u2014 the U2 music upload, attach and ducking compile sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

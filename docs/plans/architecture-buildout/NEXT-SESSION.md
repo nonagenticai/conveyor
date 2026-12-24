@@ -9,13 +9,14 @@ the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
 > **State 2026-12-24 (session 28, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` was merged twice: `4a736587e2` (merge `3ac1bab42d`, 11 commits incl. #3538 RLS
+> `origin/main` was merged three times: `4a736587e2` (merge `3ac1bab42d`, 11 commits incl. #3538 RLS
 > backfill 0271, #3523/#3537 claims self-heal, #3508 FR retirement, #3530 speech catalogue,
-> #3361 closure follow-up) and `a7116cb9d8` (merge `0df641d4d3`, 9 commits incl. #3555/#3535/
-> #3553/#3552/#3517/#3551/#3540/#3559; no migration changes). Main's `0267`–`0271` keep their
-> numbers; the lane block is
-> `0272`–`0281` (**276** migration files, highest `0281_produce_qc_result.sql`, vector pin 281,
-> next free **0282**; verified by applying all 276 on a fresh PG19 database + `--dev-seed`).
+> #3361 closure follow-up), `a7116cb9d8` (merge `0df641d4d3`, 9 commits incl. #3555/#3535/
+> #3553/#3552/#3517/#3551/#3540/#3559; no migration changes) and `bc1645d175` (main's
+> `0272_slot_sync_secret_trigger.sql` takes 0272 and shifted the lane block +1). Main's
+> `0267`–`0272` keep their numbers; the lane block is
+> `0273`–`0282` (**277** migration files, highest `0282_produce_qc_result.sql`, vector pin 282,
+> next free **0283**).
 > Data architecture 370 tables / 4611 columns / 28 core / 13 contexts / 1752 glossary terms /
 > 357 force-RLS. **1412 actions** / 221 families; `served-spec.lock.json` 1469 operations;
 > walk census 88 routes; claims ledger **3807 rows** (3120 PROVEN, 684 UNPROVEN, 2 HONEST-EMPTY,
@@ -33,7 +34,7 @@ architecture capability is the most important part of the conveyor, followed by 
 > `svc-12.4` proof binding, `data.crosswalk_set`; GTM `strategy.set_list` + picker,
 > `gtm.measurement_list|get` / `gtm.run_step_list|get` + `/marketing` panels, sequence/discovery
 > reads, M4.1 discovery procedure, `gtm.loop` template, M3 list reads + `/sales`, `produce.qc`
-> deck-output QC + direct-result persistence (`0281_produce_qc_result.sql`), campaign QC direct
+> deck-output QC + direct-result persistence (`0282_produce_qc_result.sql`), campaign QC direct
 > results.
 > **Validated locally at session-28 HEAD `a1f28ddc17` / audit-fix commit `4d01eddc3d`, refreshed after merge `0df641d4d3` (all local; no GitHub writes):** fmt 0; workspace clippy 0; 276 migrations + seeds on fresh PG19; 301 integration tests across 19 modules passed 0 failed; GEMBA-WALK 55/55 exit 0; full web Playwright suite 644 tests exercised with every unique test passing; proof/claims/ADM/package/data-architecture/model/coverage/docs harnesses green; validator-deep round-1 findings fixed. Full evidence in `STATE.md` session-28 entry.
 > **Next (pushing session — not done here; no GitHub writes this session):** FF-push the lane to

@@ -252,7 +252,7 @@ fn pinned_standards_and_claims_resolve() {
     // migration after one release with no reader, and no concept requires it.
     assert!(
         drops_table(&sql, "business_capability"),
-        "the retired business_capability table must be dropped by migration 0276"
+        "the retired business_capability table must be dropped by migration 0277"
     );
     for concept in concepts {
         if concept["status"].as_str() == Some("implemented") {

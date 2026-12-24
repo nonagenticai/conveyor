@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # conveyor#3339 — WFK.1–WFK.2: the architecture review calendar's waiver FK is tenant-composite
-# (migration 0275, renumbered from the issue's planned 0240 at pickup).
+# (migration 0276, renumbered from the issue's planned 0240 at pickup).
 #
 # Run from anywhere in the repository:
 #   bash scripts/ci/tests/arch_waiver_calendar_fk.sh WFK.1
@@ -11,17 +11,17 @@
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=WFK.1 migration 0275_waiver_review_calendar_tenant_fk.sql adds
+# @verify=WFK.1 migration 0276_waiver_review_calendar_tenant_fk.sql adds
 #                 `architecture_waiver_tenant_id_key UNIQUE (tenant_id, id)`, drops the
-#                 0272 single-column `architecture_review_calendar_waiver_fk` and re-adds it as
+#                 0273 single-column `architecture_review_calendar_waiver_fk` and re-adds it as
 #                 `FOREIGN KEY (tenant_id, waiver_id) REFERENCES architecture_waiver (tenant_id,
 #                 id) ON DELETE CASCADE`; it is expand-only (no table/column/data drop or
-#                 backfill), 0272 is unedited, and `check-data-architecture.py --root . --check`
+#                 backfill), 0273 is unedited, and `check-data-architecture.py --root . --check`
 #                 passes with the composite FK in the catalogue. The negative fixture (old
 #                 single-column FK) is refused.
-# @verify=WFK.2 crates/store/src/migrate.rs records (275, "waiver review calendar tenant fk"),
-#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 276
-#                 committed migrations and 0281 is the highest recorded migration.
+# @verify=WFK.2 crates/store/src/migrate.rs records (276, "waiver review calendar tenant fk"),
+#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 277
+#                 committed migrations and 0282 is the highest recorded migration.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -42,8 +42,8 @@ tag = sys.argv[1]
 ROOT = Path.cwd()
 ERRORS = []
 
-MIG = "migrations/0275_waiver_review_calendar_tenant_fk.sql"
-OLD = "migrations/0272_waiver_review_calendar.sql"
+MIG = "migrations/0276_waiver_review_calendar_tenant_fk.sql"
+OLD = "migrations/0273_waiver_review_calendar.sql"
 LEDGER = "crates/store/src/migrate.rs"
 
 
@@ -90,12 +90,12 @@ if not mig:
 else:
     for problem in migration_errors(mig):
         error(f"{MIG}: {problem}")
-    if "0275_waiver_review_calendar_tenant_fk" not in mig and "conveyor#3339" not in mig:
+    if "0276_waiver_review_calendar_tenant_fk" not in mig and "conveyor#3339" not in mig:
         error(f"{MIG}: does not name its issue/slice")
 
 old = read(OLD)
 if "FOREIGN KEY (waiver_id)\n        REFERENCES architecture_waiver (id) ON DELETE CASCADE" not in old:
-    error(f"{OLD} was edited: the forward-only 0272 single-column FK is no longer intact")
+    error(f"{OLD} was edited: the forward-only 0273 single-column FK is no longer intact")
 
 if tag == "WFK.1":
     # Negative fixture: the old single-column FK must be refused by the same rule.
@@ -118,11 +118,11 @@ if tag == "WFK.1":
 
 elif tag == "WFK.2":
     ledger = read(LEDGER)
-    if '(275, "waiver review calendar tenant fk".to_owned())' not in ledger:
-        error(f"{LEDGER} lacks the 0275 ledger entry")
+    if '(276, "waiver review calendar tenant fk".to_owned())' not in ledger:
+        error(f"{LEDGER} lacks the 0276 ledger entry")
     versions = [int(v) for v in re.findall(r"\(\s*(\d+),\s*\"[^\"]+\"\.to_owned\(\)\s*\)", ledger)]
-    if not versions or max(versions) != 281:
-        error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 281")
+    if not versions or max(versions) != 282:
+        error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 282")
     code = subprocess.run(
         ["python3", "-I", "scripts/check-migration-ledger.py", "--check"],
         cwd=ROOT,
@@ -131,8 +131,8 @@ elif tag == "WFK.2":
     )
     if code.returncode != 0:
         error("check-migration-ledger.py --check failed: " + (code.stdout + code.stderr).strip()[:400])
-    if "276 migrations match the ledger" not in (code.stdout + code.stderr):
-        error("ledger check did not report 276 migrations: " + (code.stdout + code.stderr).strip()[:200])
+    if "277 migrations match the ledger" not in (code.stdout + code.stderr):
+        error("ledger check did not report 277 migrations: " + (code.stdout + code.stderr).strip()[:200])
 
 else:
     print(f"FAIL: {tag} unknown scenario")

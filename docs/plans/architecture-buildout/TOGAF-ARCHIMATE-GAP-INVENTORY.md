@@ -25,12 +25,12 @@ classification is one of:
 |---|---|---|
 | ArchiMate 3.2 element kinds | **all 61** registry concepts in the profile across 8 layers (the 29-kind deferral lifted by owner decision 2026-12-22) | `built` |
 | ArchiMate 3.2 relationship legality | 11 relationship kinds; the ArchiMate 3.2 registry relationship matrix transcribed (`RELATIONSHIP_MATRIX`, 11,443 allowed triples over the 61 × 11 × 61 grid, `relationship_allowed`; ruleset version 2) | `built` |
-| ArchiMate views / viewpoints | 2 view kinds (`diagram`, `archimate_view`); the 25 registry viewpoints catalogued (`crates/domain/src/profile/viewpoints.rs`, snapshot `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/`, all 25 mapped to seeded conveyor keys — 0 GAP, the 13 formerly open viewpoints seeded by migration 0278), 5 authored strategy viewpoints in `archimate-modeller`, pinned by `crates/domain/tests/profile_viewpoints.rs` | `built` |
+| ArchiMate views / viewpoints | 2 view kinds (`diagram`, `archimate_view`); the 25 registry viewpoints catalogued (`crates/domain/src/profile/viewpoints.rs`, snapshot `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/`, all 25 mapped to seeded conveyor keys — 0 GAP, the 13 formerly open viewpoints seeded by migration 0279), 5 authored strategy viewpoints in `archimate-modeller`, pinned by `crates/domain/tests/profile_viewpoints.rs` | `built` |
 | ArchiMate exchange | `models.export_xmi`, `models.import_xmi`, `models.export_bpmn` (`crates/actions/src/model/exchange.rs`) | `built` |
 | TOGAF ADM phases Preliminary…H | phase gate, `architecture.phases_advance`, phase artefacts, tailored profile (`architecture.profile_tailor`) | `built` |
 | TOGAF governance | Architecture Board, 4 contract kinds, 6 compliance levels, waivers + PDCA review calendar, iterations, maturity (9 dims), skills framework (7 cats), repository search | `built` |
-| TOGAF artefact standard | 64 seeded `artifact_type` rows (`crates/store/src/architecture.rs`, `seed_standard_tx`; six Phase D types added by migration 0277 on 2026-12-22, 17 diagram/Preliminary rows added by migration 0278 on 2026-12-23), mandatory metadata standard + taxonomy | `built` |
-| ADM phase content (A/B/C/D/E/F/G/H/Preliminary) | authored (#3157): phase D/E/H/A artefacts (2026-12-22 session 19), F/G/Preliminary/C artefacts (2026-12-22 session 20) and Phase B capability/view content (2026-12-22 session 21) with **53 recorded GAP rows — 33 closed (2 by migration 0277; 30 by authored content 2026-12-22; ADM-C-GAP-06 closed locally 2026-12-23) and 20 live-pending** (D-04, E-09, H-01, H-02, H-04, A-01, A-06, F-03, F-04, G-05, G-06, G-07, ADM-P-GAP-04…07, C-05, C-07, ADM-B-GAP-02, ADM-B-GAP-04) | `built` content / `live-pending` rows |
+| TOGAF artefact standard | 64 seeded `artifact_type` rows (`crates/store/src/architecture.rs`, `seed_standard_tx`; six Phase D types added by migration 0278 on 2026-12-22, 17 diagram/Preliminary rows added by migration 0279 on 2026-12-23), mandatory metadata standard + taxonomy | `built` |
+| ADM phase content (A/B/C/D/E/F/G/H/Preliminary) | authored (#3157): phase D/E/H/A artefacts (2026-12-22 session 19), F/G/Preliminary/C artefacts (2026-12-22 session 20) and Phase B capability/view content (2026-12-22 session 21) with **53 recorded GAP rows — 33 closed (2 by migration 0278; 30 by authored content 2026-12-22; ADM-C-GAP-06 closed locally 2026-12-23) and 20 live-pending** (D-04, E-09, H-01, H-02, H-04, A-01, A-06, F-03, F-04, G-05, G-06, G-07, ADM-P-GAP-04…07, C-05, C-07, ADM-B-GAP-02, ADM-B-GAP-04) | `built` content / `live-pending` rows |
 | Architecture procedures | 14 procedure drafts `PR-ARCH-01…14` (96 steps, 55 scenarios) in `docs/plans/procedures/architecture-and-pm-procedures.md` | authored drafts / `live-pending` publication |
 | ArchiMate model content | 143-element programme target model; 156-element programme strategy model; 164-element business model; 37-element CONVEYOR-TECHNOLOGY Phase D model (17 relationships, 3 bound Phase D views, 2026-12-22); 5 bound views | `built` / model publish `live-pending` |
 | **Architecture role split & capabilities** | six active bound architecture roles — `strategic_architect`, `enterprise_architect`, `domain_architect`, `programme_architect`, `system_architect`, `solution_architect`; line-management and change-management capability packs with their own procedures and artefact standards (LMA-AS-1 / CMA-AS-1) | **`built`** — role split `e7dcfc43d1`, runtime activation session 18 (§4) |
@@ -96,7 +96,7 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 ### 2.3 Views, viewpoints, exchange, render
 
 - View kinds: `diagram`, `archimate_view` (`archimate.rs:216`); no ArchiMate named diagram kinds.
-- Viewpoints: all 25 ArchiMate 3.2 registry viewpoints are catalogued (`crates/domain/src/profile/viewpoints.rs`) and name a seeded conveyor key, 0 GAP (the 13 formerly open keys were seeded by migration 0278). The `archimate-modeller` skill's `### Viewpoints` tables carry the 5 strategy
+- Viewpoints: all 25 ArchiMate 3.2 registry viewpoints are catalogued (`crates/domain/src/profile/viewpoints.rs`) and name a seeded conveyor key, 0 GAP (the 13 formerly open keys were seeded by migration 0279). The `archimate-modeller` skill's `### Viewpoints` tables carry the 5 strategy
   viewpoint keys (`stakeholder_map`, `driver_goal_objective`, `business_capability_map`,
   `value_stream_map`, `benefits_diagram`), the three Phase D technology-layer keys
   (`platform_decomposition`, `processing`, `environments_locations`), and the authored edge rows for the 13 new standard viewpoints; every edge row is checked
@@ -115,8 +115,8 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
   skills, assessments_remove, repository search).
 - Registry census: **1412 served actions** across 221 distinct family prefixes
   (`check-registry-invariants.py --check`), **370 tables / 4611 columns**
-  (`check-data-architecture.py --check`, 276 committed migrations through
-  `0281_produce_qc_result.sql`).
+  (`check-data-architecture.py --check`, 277 committed migrations through
+  `0282_produce_qc_result.sql`).
 - `artifact_type` rows: **64** seeded in `crates/store/src/architecture.rs` `seed_standard_tx`
   (18 mandatory across Preliminary…H; 46 optional across Preliminary and phases A–D).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
@@ -125,7 +125,7 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - Compliance levels: 6 (`COMPLIANCE_LEVELS`, `crates/domain/src/architecture.rs`;
   `migrations/0054_architecture.sql:247-279`).
 - Waiver + PDCA review calendar: `migrations/0054_architecture.sql:281-306`,
-  `0272_waiver_review_calendar.sql`, `0275_waiver_review_calendar_tenant_fk.sql`.
+  `0273_waiver_review_calendar.sql`, `0276_waiver_review_calendar_tenant_fk.sql`.
 - Architecture Board: `governance_body(kind='architecture_board')`, actions `board_*` /
   `board_sit_*`.
 
@@ -138,15 +138,15 @@ Source: `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` 
 |---|---|---|
 | Preliminary | principles catalogue AP-01…AP-33, profile, tailored ADM profile, 34-term terminology register, architecture capability project plan (§8) | `ADM-P-GAP-01…03` closed 2026-12-22; `ADM-P-GAP-04…07` open live-pending |
 | A Architecture Vision | Statement of Architecture Work (prepared), `stakeholder_map` (8 entries, 11 authored influence edges), `requirements_catalog` (22 entries, RQ types assigned), `driver_goal_objective` (12 entries), `solution_concept` (8 entries) | `ADM-A-GAP-02…05, 07` closed 2026-12-22; `ADM-A-GAP-01, 06` open live-pending |
-| B Business Architecture | capability model, value streams, 64-row artefact standard (#3111/#3151; six Phase D types added 2026-12-22; 17 diagram/Preliminary rows added by migration 0278 on 2026-12-23) | — |
+| B Business Architecture | capability model, value streams, 64-row artefact standard (#3111/#3151; six Phase D types added 2026-12-22; 17 diagram/Preliminary rows added by migration 0279 on 2026-12-23) | — |
 | C Data & Application Architecture | data entity catalogue, application matrices; prepared `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) views with the committed-HEAD `f316a34613` measured state (§9) | `ADM-C-GAP-01…04` closed 2026-12-22; `ADM-C-GAP-05…07` open live-pending |
-| D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20), `technology_portfolio` (30), `application_technology_matrix` (17 cells), `system_technology_matrix` (13 cells); six Phase D `artifact_type` rows seeded by migration 0277 (2026-12-22); migration 0278 (2026-12-23) seeds the thirteen ArchiMate 3.2 standard-viewpoint rows across phases a/b/c/d/preliminary (including the Technology `physical` viewpoint), two UML diagram types at c/hld and two Preliminary catalogs; `CONVEYOR-TECHNOLOGY` model `docs/architecture/conveyor-technology/` (37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations`; session 19 2026-12-22) | `ADM-D-GAP-01`/`02` closed (types seeded); `ADM-D-GAP-03` closed 2026-12-22 (technology model authored); `ADM-D-GAP-04` (live artefact row/approval pending) open |
+| D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20), `technology_portfolio` (30), `application_technology_matrix` (17 cells), `system_technology_matrix` (13 cells); six Phase D `artifact_type` rows seeded by migration 0278 (2026-12-22); migration 0279 (2026-12-23) seeds the thirteen ArchiMate 3.2 standard-viewpoint rows across phases a/b/c/d/preliminary (including the Technology `physical` viewpoint), two UML diagram types at c/hld and two Preliminary catalogs; `CONVEYOR-TECHNOLOGY` model `docs/architecture/conveyor-technology/` (37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations`; session 19 2026-12-22) | `ADM-D-GAP-01`/`02` closed (types seeded); `ADM-D-GAP-03` closed 2026-12-22 (technology model authored); `ADM-D-GAP-04` (live artefact row/approval pending) open |
 | E Opportunities & Solutions | COA reconciliation (6 closed dispositions), `gap_analysis` (12), `candidate_solutions` (7, 24 realization edges), `project_context_diagram` (14 entries), `benefits_diagram` (14 entries) | `ADM-E-GAP-01…08` closed 2026-12-22; `ADM-E-GAP-09` open live-pending |
-| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger ends `0281_produce_qc_result.sql` (276 committed migrations; §9) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
+| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger ends `0282_produce_qc_result.sql` (277 committed migrations; §9) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
 | G Implementation Governance | prepared `compliance_review` catalogue (13 entries: six compliance levels, review record, waiver, PDCA calendar, gate refusals, governance baseline, prepared #3185 acts, contract chain) (§7) | `ADM-G-GAP-01…04` closed 2026-12-22; `ADM-G-GAP-05…07` open live-pending (incl. G-07 live coverage 100 of 153) |
 | H Architecture Change Management | 7 change triggers, `CHG-01`, `request_for_architecture` prepared, Lean Canvas (9 blocks, 7 sourced) | `ADM-H-GAP-03` closed 2026-12-22; `ADM-H-GAP-01, 02, 04` open live-pending |
 
-**53 GAP rows are recorded across the nine ADM phases (Preliminary, A–H) — 33 closed and 20 live-pending** (2 closed by migration 0277: D-01/02; 30 closed by authored content 2026-12-22: D-03, E-01…08, H-03, A-02…05, A-07, F-01/02, G-01…04, ADM-P-GAP-01…03, C-01…04, B-01, B-03; C-06 closed locally 2026-12-23 by a documentation change; the 20 open — A-01, A-06, C-05, C-07, D-04, E-09, F-03/04, G-05…07, H-01, H-02, H-04, ADM-P-GAP-04…07, ADM-B-GAP-02, ADM-B-GAP-04 — are owner/Board live acts; §9).
+**53 GAP rows are recorded across the nine ADM phases (Preliminary, A–H) — 33 closed and 20 live-pending** (2 closed by migration 0278: D-01/02; 30 closed by authored content 2026-12-22: D-03, E-01…08, H-03, A-02…05, A-07, F-01/02, G-01…04, ADM-P-GAP-01…03, C-01…04, B-01, B-03; C-06 closed locally 2026-12-23 by a documentation change; the 20 open — A-01, A-06, C-05, C-07, D-04, E-09, F-03/04, G-05…07, H-01, H-02, H-04, ADM-P-GAP-04…07, ADM-B-GAP-02, ADM-B-GAP-04 — are owner/Board live acts; §9).
 
 ### 3.3 Procedures
 
@@ -227,7 +227,7 @@ Owner decision 2026-12-22 lifted the 2026-12-19 deferral; session 18 built all t
    before) were **re-authored under the matrix on 2026-12-22 (session 19, owner decision)**;
    the former `LEGACY_PERMISSIVE_MODELS` exemption is removed and 0 illegal edges remain in the
    124 committed model files (`LEGACY-MODEL-REAUTHOR-2026-12-22.md`).
-3. **Phase D artefact types** — migration `0277_phase_d_technology_artifact_types.sql` and
+3. **Phase D artefact types** — migration `0278_phase_d_technology_artifact_types.sql` and
    `seed_standard_tx` add the six types (41→47; `916ead0796`); ADM-D-GAP-01/02 closed.
 
 Remaining live-pending at session 18 (superseded by the session-20 gap register in §6): publish
@@ -387,8 +387,8 @@ Re-measured at lane HEAD `3a262b510d` (session-24 commits `fd9c713b03`, `03309ce
 `e100c32c6c`, `3a262b510d` and the local session-24 work): the architecture diagram standard
 and the pins moved.
 
-- **Seeded artifact standard — 64 rows (47 before migration 0278).** Migration
-  `0278_architecture_standard_diagram_types.sql` and `seed_standard_tx` add 17 rows: two UML
+- **Seeded artifact standard — 64 rows (47 before migration 0279).** Migration
+  `0279_architecture_standard_diagram_types.sql` and `seed_standard_tx` add 17 rows: two UML
   2.5.1 diagram types (`component_diagram`, `package_diagram`), thirteen ArchiMate 3.2 standard
   viewpoints (`organization`, `business_process_cooperation`, `product`,
   `application_cooperation`, `application_structure`, `application_usage`, `service_realization`,
@@ -403,8 +403,8 @@ and the pins moved.
   `state_machine` and `deployment` (and their 15 element kinds), taking the profile from 10
   kinds / 5 families to 25 kinds / 8 families; `diagram-development-procedures.md` and
   `diagram_development_process.sh` cover the 39 seeded diagram keys and 8 families.
-- **Migrations — 276 files, highest `0281_produce_qc_result.sql`**, ledger
-  vector pin 281, next free 0282.
+- **Migrations — 277 files, highest `0282_produce_qc_result.sql`**, ledger
+  vector pin 282, next free 0283.
 - **Measured record — 370 tables / 4611 columns / 1412 served actions** across 221 family
   prefixes; **44 service BDD documents with 177 `@verify` scenarios** under
   `docs/plans/architecture/services/` (session 24 recorded 18 documents / 73 scenarios).

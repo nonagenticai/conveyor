@@ -6,7 +6,7 @@
   "model": "studio-content-tools.uml.json",
   "view": "view-decks-render-sequence",
   "title": "STUDIO \u2014 decks.render run",
-  "purpose": "The ordered decks.render run from the tenant operator's Decks pane (/studio/decks) through the web client and API server to the decks.render handler and the conveyor_deck renderer, returning direct bytes. Bound to the seeded sequence_diagram row (migration 0277).",
+  "purpose": "The ordered decks.render run from the tenant operator's Decks pane (/studio/decks) through the web client and API server to the decks.render handler and the conveyor_deck renderer, returning direct bytes. Bound to the seeded sequence_diagram row (migration 0279).",
   "scope": "STUDIO \u2014 the decks.render direct-bytes sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",
