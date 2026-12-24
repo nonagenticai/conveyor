@@ -1612,11 +1612,15 @@ class WriteProofs(unittest.TestCase):
         # (decks.slide_preview bound, blog.publish publish class, benefits.realization_plan and
         # development_projects.deploy/live_verify bound to their executed tests):
         # 602 bindings and 146 residuals reproduce.
+        # Re-measured 2026-12-24 after the research-capability lane binds its 51 research/strategy
+        # write actions to their execution tests and classifies 14 parity-sample-only research
+        # writes as residuals:
+        # 653 bindings and 160 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("602 bindings and 146 residuals reproduce", generated.stdout)
+        self.assertIn("653 bindings and 160 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

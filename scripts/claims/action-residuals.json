@@ -717,37 +717,7 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "research.analysis_decide": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.analysis_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.analysis_run": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.analysis_spec": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.appraisal_judge": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.appraise_draft": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -765,37 +735,7 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.claim_accept": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.claim_link_evidence": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.claim_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.claim_propose": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.claim_reject": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.claim_supersede": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -813,31 +753,7 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.corpus_add": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.corpus_create": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.corpus_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.corpus_seal": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.dedupe_cluster": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -849,25 +765,7 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.dedupe_resolve": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.dedupe_run": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.dedupe_runs": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.evidence_capture": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -880,12 +778,6 @@
       "review_at": "2027-01-12"
     },
     "research.evidence_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.evidence_snapshot": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -909,18 +801,6 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.extract_propose": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.extraction_accept": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.flow": {
       "class": "unclassified",
       "reason": "no probe recorded",
@@ -933,12 +813,6 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.guideline_register": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.hash_profile_get": {
       "class": "unclassified",
       "reason": "no probe recorded",
@@ -946,12 +820,6 @@
       "review_at": "2027-01-12"
     },
     "research.hash_profile_verify": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.import_create": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -970,12 +838,6 @@
       "review_at": "2027-01-12"
     },
     "research.manifest_build": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.mapping_accept": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -1005,24 +867,6 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.mapping_propose": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.object_add": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.object_create": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.object_get": {
       "class": "unclassified",
       "reason": "no probe recorded",
@@ -1035,49 +879,7 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.object_revise": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.observation_accept": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.observation_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.observation_propose": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.observation_reject": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.observation_supersede": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.output_compile": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.output_export": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -1095,43 +897,7 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.output_prepare": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.output_publish": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.output_signoff": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.output_supersede": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.output_withdraw": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.pack_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.pack_install": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -1143,37 +909,7 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.profile_activate": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.profile_create": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.profile_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.profile_pin": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.profile_version": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.protocol_create": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -1191,25 +927,7 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.protocol_lock": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.protocol_version": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.provenance_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.provenance_set": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -1227,12 +945,6 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.repo_capture": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.rights_check": {
       "class": "unclassified",
       "reason": "no probe recorded",
@@ -1245,37 +957,7 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.rights_set": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.screen_adjudicate": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.screen_assign": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.screen_complete": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.screen_conflicts": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.screen_decide": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -1293,37 +975,13 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.screen_policy_set": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.screen_queue": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.screen_score": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.screen_stages": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.screen_unblind": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.search_run": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -1341,49 +999,13 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.search_strategy": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.snapshot_verify": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "research.source_capture": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "research.source_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.source_register": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.source_resolve": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.surveillance_check": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "research.verification_run": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -1539,12 +1161,6 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "strategy.brand_fact_cite_research": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "strategy.brand_fact_research": {
       "class": "unclassified",
       "reason": "no probe recorded",
@@ -1552,12 +1168,6 @@
       "review_at": "2027-01-12"
     },
     "strategy.claim_by_research": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "strategy.claim_cite_research": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
