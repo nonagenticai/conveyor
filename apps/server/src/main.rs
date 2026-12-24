@@ -973,6 +973,7 @@ async fn record_worker(root: Option<PathBuf>) -> Result<(), RunError> {
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn migrate(
     dev_seed: bool,
     seed_catalogue: bool,
