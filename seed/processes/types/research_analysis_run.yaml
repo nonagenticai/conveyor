@@ -36,7 +36,7 @@ sops:
     definition_of_done: {checks: [spec_hashed_and_run_recorded, manifest_built_and_verified]}
     acceptance_criteria:
       - {name: spec_hashed_and_run_recorded, text: "The analysis is a content-addressed spec (research.analysis_spec: method, estimand, parameters, input ids, hash) and an append-only run (research.analysis_run) recording engine and version, seed, tolerances and the result document; identical inputs and parameters produce the same manifest hash, a changed parameter a new spec hash and run."}
-      - {name: manifest_built_and_verified, text: "The reproducibility manifest is assembled from rows through research.manifest_build (protocol, corpus and profile versions, source retrieval metadata, content hashes, tool and inference records, actors) and verified with research.snapshot_verify. A result document whose hash does not match the manifest fails verification."}
+      - {name: manifest_built_and_verified, text: "The reproducibility manifest is assembled from rows through research.manifest_build (protocol, corpus and profile versions, source retrieval metadata, content hashes, the engine invocation records; timestamps and actors are excluded, and no tool_call/inference_call projection is recorded) and verified with research.snapshot_verify. A result document whose hash does not match the manifest fails verification."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [draft_artifact_id]
 

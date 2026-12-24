@@ -86,7 +86,8 @@ green; compile-time validation deferred (see `NEXT-SESSION.md`).** Re-scope take
   refusal + the 0248 trigger) and returns its pinned member hash list, and adding to a sealed
   corpus opens the next version from the sealed member set.
 - The dedicated scopes `research:read` (open read) and `research:write` (member) were introduced
-  now; R1's five actions moved off `governance:*`. `Scope::ALL` is 86.
+  now; R1's five actions moved off `governance:*`. `Scope::ALL` is 87 today (86 when R2 added the
+  pair; `crates/actions/src/spec.rs` asserts the current count).
 - `research.protocol_lock` is a two-step approval gate: it opens `research.protocol.lock` on the
   target `research_protocol_version/<id>` (human-only, like the strategy gates) and
   `apply_research_gate_effect_tx` inside `approvals.decide` freezes the version, superseding the
@@ -492,9 +493,9 @@ review lifecycle; no HTTP client couples the two apps).
 
 **Status (2026-12-22): implemented on `lane/research-capability`, committed locally; static gates
 green; compile/browser validation deferred (see `NEXT-SESSION.md`).** Owner decisions at pickup:
-six top-level console routes (not a tabbed `/research`); a new **research room** on existing floor
-T1 (no new building level); all 77 `research.*` actions named explicitly in the walk screen
-catalog — none left to the generic console. Re-scope: the research room is a ninth room in
+six top-level console routes at R10 (not a tabbed `/research`; seven with the R16 `/research/business`); a new **research room** on existing floor
+T1 (no new building level); all `research.*` actions named explicitly in the walk screen
+catalog (77 at R10; 98 at R20-L) — none left to the generic console. Re-scope: the research room is a ninth room in
 `ROOMS` (`scripts/build-walk-coverage.py`), the walk-world home room on T1
 (`crates/walk-world/data/building.json`), a game room on level 3 (T1) in
 `crates/walk-game/data/building.json`, six rooms on T1 in `apps/web/src/status.rs` (`BUILDING`) and
@@ -520,8 +521,8 @@ existing contract; no new building level.
 
 **Acceptance.**
 - `@verify=R10.1` every research action is reachable and schema-rendered in the walk parity
-  instrument — all 77 `research.*` actions are named explicitly in the six research screens of
-  `crates/walk-game/data/screens.json` (asserted natively by
+  instrument — every `research.*` action (98 at R20-L) is named explicitly in the seven research
+  screens of `crates/walk-game/data/screens.json` (asserted natively by
   `crates/walk-game/tests/research_catalog.rs` and statically by
   `python3 scripts/build-walk-coverage.py --check --game`, gaps 0).
 - `@verify=R10.2` a claim trace renders claim → evidence → source → document hash in the web UI —
@@ -616,7 +617,7 @@ the object revise gate); consumer activation is one idempotent tenant command.
   `research.evidence_snapshot_list`, `research.dedupe_run`, `research.dedupe_runs`,
   `research.object_revise`; walk-game `screens.json` / `research_catalog.rs` name all 84
   research actions (77 → 84), `apps/walk` destinations and `apps/web` research screens gain the
-  new controls, census re-frozen (actions 1278); `SCIENTIFIC-COMPAT.md` rows `stages`,
+  new controls, census re-frozen (actions 1278 at R12); `SCIENTIFIC-COMPAT.md` rows `stages`,
   `research-objects`, `evidence-snapshots` and `deduplication-runs` move to `covered`; store and
   action tests `@verify=R12.3`.
 
@@ -872,8 +873,8 @@ verified by clippy only (test binaries not run — deep-validation session).**
 - **R16-A — kernel store** (migration `0265_research_vocabularies.sql`: source-kind CHECK widened
   to the 28-kind union of all four profiles, screening decision CHECK adds `uncertain`; `0266`:
   method CHECK adds `probabilistic_analysis`, appraisal framework CHECK adds `etd` and
-  `model_structure`; `0270`: `research_terminology_mapping` gains `effective_from`, `effective_to`,
-  `licence_class`, `display_class` with interval/display-class checks; `0271`: `job_catalogue`
+  `model_structure`; `0272`: `research_terminology_mapping` gains `effective_from`, `effective_to`,
+  `licence_class`, `display_class` with interval/display-class checks; `0273`: `job_catalogue`
   unique per `(tenant_id, industry_id, job_key)`). `research_profile.rs` gains the pure profile
   validators (`check_source_kind`, `check_claim_kind`, `check_interpretation_state`,
   `validate_question_fields`, `validate_eligibility_fields`, `validate_outcome_fields`,

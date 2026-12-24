@@ -3,7 +3,7 @@
 Owner direction (2026-12-22): the `apps/scientific` evidence-review family is **kept and
 enhanced**, never retired. The research capability (`crates/store/src/research_*.rs`,
 `crates/actions/src/research.rs`, migrations 0247 onward — lane migrations 0247–0266 and
-0270–0273) is the tenant-scoped kernel for new
+0272–0276, then 0277 onward for R20) is the tenant-scoped kernel for new
 work; `apps/scientific` stays the scientific compute + evidence-review HTTP surface and must
 remain compatible with it.
 
@@ -55,7 +55,7 @@ route family is now `covered` or `app-only by design`.
 | `conflicts` | list conflicts, unblind, adjudicate | `research.screen_conflicts`, `research.screen_unblind`, `research.screen_adjudicate` | covered | Consensus reconciles; adjudication by an unblinded non-reviewer seat. |
 | `imports` | record imports | `research.import_create` | covered | R9-B: one transactional import batch over `research_source` — valid records become `research_source` rows, invalid records sit in `research_import_record` with a closed-set quarantine reason. |
 | `records` | imported record list/get | `research.import_get` | covered | R9-B: every submitted record is a `research_import_record` (imported with its `research_source_id`, or quarantined with its raw payload and hash). |
-| `quarantine` | rejected import records | `research.quarantine_list` | covered | R9-B: quarantine is a record status (`research_import_record.status = 'quarantined'`, reasons `missing_title | missing_identifier | invalid_identifier | duplicate_in_batch | denied_identifier | invalid_record`); the research action denylist refuses a denied identifier in an input first. |
+| `quarantine` | rejected import records | `research.quarantine_list` | covered | R9-B: quarantine is a record status (`research_import_record.status = 'quarantined'`, reasons `missing_title | missing_identifier | invalid_identifier | duplicate_in_batch | denied_identifier | invalid_record | rights_denied`); the research action denylist refuses a denied identifier in an input first. |
 | `corpus-versions` | create/list corpus versions and members | `research.corpus_create`, `research.corpus_add`, `research.corpus_seal`, `research.corpus_get` | covered | Sealed versions have hash-pinned members and refuse writes. |
 | `research-objects` | create/list/revise research objects | `research.evidence_capture`, `research.evidence_get`, `research.evidence_list`, `research.observation_propose`, `research.observation_supersede`, `research.object_revise` | covered | R12: `research.object_revise` supersedes an accepted observation or claim with an accepted successor through the existing human-only supersession gate (`research.observation.supersede` / `research.claim.supersede`) and writes nothing until the gate is decided; evidence rows stay append-only. |
 | `acceptances` | decide/list acceptance of evidence objects | `research.claim_accept`, `research.observation_accept`, `research.claim_reject`, `research.observation_reject` | covered | Human-only approval gates (`research.claim.accept`, `research.observation.accept`). |

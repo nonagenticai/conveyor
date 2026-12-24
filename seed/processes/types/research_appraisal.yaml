@@ -1,7 +1,7 @@
 # research_appraisal — Research appraisal (appraisal phase of the research project type; R12 of the
 # research capability, conveyor#3423; schema: seed/processes/README.md).
 #
-# the appraisal card records RoB/GRADE/AGREE/applicability drafts as proposals and leaves the judgement to a human. A machine draft is a proposal;
+# the appraisal card records RoB/GRADE/AGREE/applicability/ETD/model-structure drafts as proposals and leaves the judgement to a human. A machine draft is a proposal;
 # acceptance is an approval row (the kernel's human-only gates), and the card requests
 # the gate — it never writes the approval itself.
 card_type: research_appraisal

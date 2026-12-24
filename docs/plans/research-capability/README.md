@@ -202,7 +202,7 @@ installable into any tenant):
   (`409 position_vacant`).
 - **Project type `research`**: phases `protocol → corpus → screening → extraction → appraisal →
   synthesis → analysis → publication → close`; gates: protocol lock, screening completion,
-  extraction acceptance, appraisal judgement, publication. R12 ships one card type per phase
+  extraction acceptance, appraisal judgement (the R20-P acceptance gates), publication. R12 ships one card type per phase
   (`research_protocol` … `research_publication`, card types 87 → 95), the eight research phase
   process type files
   `seed/processes/types/research_{protocol,corpus_curation,screening,extraction,appraisal,synthesis,analysis_run,publication}.yaml`
@@ -220,8 +220,8 @@ FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append
    automation policy; a version is immutable once locked.
    Actions: `research.protocol_create`, `research.protocol_version`, `research.protocol_lock`,
    `research.protocol_get`, `research.protocol_list`.
-2. **`research_corpus` / `research_corpus_member`** — a corpus is a versioned set of source
-   records/document versions; sealing a version pins the member hashes.
+2. **`research_corpus` / `research_corpus_member` / `research_corpus_version`** — a corpus is a
+   versioned set of source records/document versions; sealing a version pins the member hashes.
    Actions: `research.corpus_create`, `research.corpus_add`, `research.corpus_seal`,
    `research.corpus_get`.
 3. **`research_source`** (bibliographic record: DOI/PMID/arXiv/ISBN in `meta`, title, authors, year,
@@ -251,7 +251,8 @@ FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append
    `research.observation_reject`, `research.observation_list`, `research.observation_supersede`
    (gate).
 6. **`research_claim` / `research_claim_evidence`** — a typed assertion (finding, recommendation,
-   interpretation, mapping, hypothesis) with text, kind, protocol_version_id, state
+   interpretation, mapping, hypothesis) with `statement` (the claim text), kind,
+   protocol_version_id, state
    `proposed|accepted|rejected|superseded`, `interpretation_state` (`machine_proposed |
    non_authoritative_summary | authoritative`, nullable) and acceptance approval; evidence links
    (`supports|refutes|context`). Claims are append-only once accepted; correction supersedes.
@@ -261,7 +262,7 @@ FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append
    (claim → evidence → source → document → hash, both directions).
 7. **`research_analysis_spec` / `research_analysis_run`** — spec (input ids: corpus/observations;
    method; estimand; parameters jsonb; hash) and run (spec_id, executor/tool calls, engine + version,
-   seed, tolerances, result document/artefact id, manifest jsonb).
+   seed, tolerances, result document id (`result_document_id`), manifest jsonb).
    Actions: `research.analysis_spec`, `research.analysis_run` (the statistics methods run
    in-process through `conveyor_scientific::stats`, recording engine `conveyor-scientific`;
    `formal_translate`, `formal_verify`, `lean4_check` and `lean4_prove` invoke
@@ -317,8 +318,11 @@ composites where a typed absence is needed):**
 | `research.search_strategy` | build and record a search strategy (databases, queries, dates, hit counts) for PRISMA identification |
 | `research.extract_propose` | schema-constrained extraction proposals with evidence spans (LLM draft; never accepted without a human/approval) |
 | `research.screen_score` | record a screening prioritisation proposal from a caller-supplied `score`, optional `rank` and `scorer` (the kernel computes no ranking; never auto-excludes by default) |
-| `research.appraise_draft` | RoB/GRADE/AGREE/applicability draft judgements (proposal only) |
+| `research.appraise_draft` | RoB/GRADE/AGREE/applicability/ETD/model-structure draft judgements (proposal only) |
 | `research.citation_verify` | resolve a DOI/citation, check retraction/status; typed `verified|unresolved|retracted|unavailable` |
+| `research.repo_capture` | snapshot a repository (or read one filesystem file) into a hash-pinned document with source evidence |
+| `research.guideline_register` | register an ordinary (non-canonical) legal guideline in the guideline registry (human-gated) |
+| `research.output_signoff` | record one declared role's sign-off over a compiled output (human-only sign-off gate) |
 | `research.manifest_build` | assemble the reproducibility manifest from the spec/run rows, the pinned ledger context and the run's recorded `action_invocation` ids; reports a mismatch, never overwrites |
 | `research.snapshot_verify` | verify a snapshot/output hash and member hashes (`409 snapshot_hash_mismatch` on drift) |
 | `research.dedupe_cluster` | record caller-supplied candidate duplicate clusters (members, `score`, `matched_on`; the kernel computes no similarity) over a protocol version's sources; human resolves survivorship via `research.dedupe_resolve` |
@@ -389,7 +393,8 @@ returns `409 snapshot_hash_mismatch` on drift; `manifest_build` reports `matches
   with their approval state), the `market-research` capability pack and the enriched
   `business-research` profile (marketing/sales question and outcome fields, `experiment_outcome`
   extraction schema). R15-D adds the brand-fact citation link `strategy_brand_fact_research`
-  (append-only; `strategy.brand_fact_cite_research` / `strategy.brand_fact_research`) modelled
+  (append-only; `strategy.brand_fact_cite_research` / `strategy.brand_fact_research` /
+  `strategy.brand_fact_by_research`) modelled
   on `strategy_claim_research`.
 - **Blog** — **not** part of the research capability (owner decision 2026-12-22): blogs, videos
   and other artefacts are *outputs* of research; the blog evidence ledger (0167) stays the blog's
@@ -446,7 +451,7 @@ returns `409 snapshot_hash_mismatch` on drift; `manifest_build` reports `matches
 
 ## 5. Delivery plan
 
-`PLAN.md` orders the work into slices R1–R18. R13 adds the capability-pack layer, the search
+`PLAN.md` orders the work into slices R1–R20. R13 adds the capability-pack layer, the search
 run loop, four wider analysis engines and the complete profile schemas; R14–R15 add the consumer,
 AHTAPol, legal and kernel-correctness depth; R16 closes the confirmed audit gaps across all four
 domains (profile vocabulary enforcement and rights, AHTAPol economic-model/PSA/sign-off/templates,

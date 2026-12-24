@@ -44,14 +44,15 @@ use crate::research_source::{NewResearchSource, source_register_tx};
 /// The bundle manifest schema recorded by [`export_bundle_manifest`].
 pub const EXPORT_BUNDLE_SCHEMA: &str = "conveyor.research.export_bundle/1";
 
-/// The closed quarantine-reason vocabulary (the 0256 CHECK).
-pub const QUARANTINE_REASONS: [&str; 6] = [
+/// The closed quarantine-reason vocabulary (the 0256 CHECK widened by 0276).
+pub const QUARANTINE_REASONS: [&str; 7] = [
     "missing_title",
     "missing_identifier",
     "invalid_identifier",
     "duplicate_in_batch",
     "denied_identifier",
     "invalid_record",
+    "rights_denied",
 ];
 
 /// The closed source-kind vocabulary (the `research_source` CHECK, 0265): the union of the
