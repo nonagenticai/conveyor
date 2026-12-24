@@ -14,7 +14,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 const TRANCHES_MIGRATION: &str =
-    include_str!("../../../migrations/0273_project_tranche_membership_backfill.sql");
+    include_str!("../../../migrations/0274_project_tranche_membership_backfill.sql");
 
 fn sqlstate(error: &sqlx::Error) -> Option<String> {
     match error {

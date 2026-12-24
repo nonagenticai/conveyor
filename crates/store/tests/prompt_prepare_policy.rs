@@ -37,15 +37,15 @@ fn one_section_recipe(key: &str, prepare: Value) -> NewPrompt {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn migration_0274_adds_the_prepare_column_with_an_empty_object_default() {
+async fn migration_0275_adds_the_prepare_column_with_an_empty_object_default() {
     let db = support::TestDb::fresh().await;
 
     let migration: Option<i64> =
-        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE version = 274")
+        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE version = 275")
             .fetch_optional(&db.super_pool)
             .await
             .expect("read the migration ledger");
-    assert_eq!(migration, Some(274), "migration 0274 is applied");
+    assert_eq!(migration, Some(275), "migration 0275 is applied");
 
     let column: Option<(String, Option<String>, String)> = sqlx::query_as(
         "SELECT column_name, column_default, is_nullable

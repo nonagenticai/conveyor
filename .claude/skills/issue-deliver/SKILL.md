@@ -16,9 +16,12 @@ a PR before `issue-verify` has signed the head off.
 ## Steps
 
 1. **Read the issue** — acceptance commands, scope, blockers, and the latest `<!-- handoff -->`
-   comment. If the issue is `status:blocked`, stop and name the blocker — and confirm it is an
-   owned, dated register row (or a coach card), with the PMO opening one when it is absent; a
-   blocker with no owner and no `review_at` is not managed.
+   comment. If the issue is `status:blocked`, stop and name the blocker: the body carries a plain
+   line starting `Blocker: #N` naming an **open** issue, and an owned, dated register row (or a
+   coach card) exists — the PMO opens one when it is absent. When you set `status:blocked` on an
+   issue, write that `Blocker: #N` line in the same edit; a blocker with no owner and no
+   `review_at` is not managed, and a `status:blocked` label without the plain line is a label
+   contract defect (`board.py` reports it).
 2. **Work only in the issue's worktree** (`.worktrees/issue-N`). Never commit in the shared root
    checkout (a hook denies it). The commit, push, pre-push check and failure-triage contract is
    `conveyor-git` — load it before the first delivery commit and before every delivery push.

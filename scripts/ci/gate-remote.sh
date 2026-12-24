@@ -195,6 +195,13 @@ if [ -n "$UNREACHABLE" ]; then
   echo "gate-remote: cannot reach $UNREACHABLE over ssh (exit 255); skipping it in the host pool" >&2
 fi
 
+# #3570: the gate host has no origin; push the immutable design-pack-data-at/* pin tags the
+# publisher writes so resolve-design-pack-data.sh finds the base's tag by first-parent ancestry.
+# Fetch them BEFORE the transfer clone below: the clone copies the repo's refs, so an
+# origin-only pin tag is carried on the first run rather than only after a failed push left
+# the fetched tags behind in the shared checkout.
+git fetch -q origin "+refs/tags/design-pack-data-at/*:refs/tags/design-pack-data-at/*" 2>/dev/null || true
+
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gate-remote.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -232,6 +239,9 @@ DPD="$(git rev-parse --verify --quiet refs/remotes/origin/design-pack-data^{comm
 if [ -n "$DPD" ]; then
   refspecs+=("+$DPD:refs/heads/design-pack-data")
 fi
+for _pin in $(git for-each-ref --format='%(refname)' 'refs/tags/design-pack-data-at/*'); do
+  refspecs+=("+$_pin:$_pin")
+done
 
 LIVE=""
 for h in $REACHABLE; do

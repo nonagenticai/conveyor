@@ -1,15 +1,6 @@
 {
   "checks": [
     {
-      "check": null,
-      "description": "an active project does not gate on closure",
-      "detail": "the manifest declares an active project but gates on T7-closure-outputs, T7-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
-      "id": "manifest-status",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
       "check": "project",
       "description": "T7's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project T7 is active",
@@ -207,38 +198,18 @@
       "stdout": "t7-ops-gate: 3 clauses and 11 tests are mapped and bound\n"
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
-      "id": "T7-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a22856-94c3-7ca6-9b3a-d341c12ecc26 decided by a distinct approver",
-      "id": "T7-closure-gate",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T7-project, T7-baseline, T7-charter, T7-contract, T7-review, T7-waivers, T7-pi-cadence, T7-pi-plan, T7-pi-objectives, T7-wsjf, T7-demo-credits, T7-lessons, T7-product, T7-artefact-standard, T7-rework, T7-closure-outputs, T7-closure-gate, T7-ops-gate",
+      "detail": "gate discharged by executable checks: T7-project, T7-baseline, T7-charter, T7-contract, T7-review, T7-waivers, T7-pi-cadence, T7-pi-plan, T7-pi-objectives, T7-wsjf, T7-demo-credits, T7-lessons, T7-product, T7-artefact-standard, T7-rework, T7-ops-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "manifest-status (P0): the manifest declares an active project but gates on T7-closure-outputs, T7-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks"
-  ],
+  "failures": [],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-24T06:32:45.566523+00:00",
+  "generated_at": "2026-12-24T09:41:26.750784+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",
@@ -249,6 +220,6 @@
     "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

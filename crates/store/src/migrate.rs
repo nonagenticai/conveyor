@@ -1014,17 +1014,22 @@ mod tests {
                 // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
                 // slot sync (0272_slot_sync_secret_trigger.sql).
                 (272, "slot sync secret trigger".to_owned()),
+                // Owner decision 2026-12-22: price the Jeveration image surface at $0.04 per
+                // image, mirroring the `image_gen` gpt-image-1 unit rate in 0047
+                // (0273_jeveration_price.sql; renumbered from 0269 over main's 0269-0272 at the
+                // 2026-12-24 merge).
+                (273, "jeveration price".to_owned()),
                 // Prompt-management follow-up: active `project_tranche_membership` rows
                 // backfilled from pre-existing `project.tranche_id` assignments
-                // (0273_project_tranche_membership_backfill.sql).
-                (273, "project tranche membership backfill".to_owned()),
-                // Prompt preparation policy (0274_prompt_prepare_policy.sql).
-                (274, "prompt prepare policy".to_owned()),
-                // Prompt compaction inference-call role (0275_prompt_compaction_call_role.sql).
-                (275, "prompt compaction call role".to_owned()),
+                // (0274_project_tranche_membership_backfill.sql).
+                (274, "project tranche membership backfill".to_owned()),
+                // Prompt preparation policy (0275_prompt_prepare_policy.sql).
+                (275, "prompt prepare policy".to_owned()),
+                // Prompt compaction inference-call role (0276_prompt_compaction_call_role.sql).
+                (276, "prompt compaction call role".to_owned()),
                 // Signup removal lifecycle SECURITY DEFINER delete helpers
-                // (0276_tenant_removal.sql).
-                (276, "tenant removal".to_owned()),
+                // (0277_tenant_removal.sql).
+                (277, "tenant removal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

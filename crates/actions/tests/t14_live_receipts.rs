@@ -114,6 +114,7 @@ fn expected_external_tool(key: &str) -> Option<&'static str> {
         "unlimited_svg" => "unlimited_svg.generate",
         "lean4" => "lean4.check",
         "github" => "github.issues_get",
+        "jeveration" => "jeveration.text_to_image",
         _ => return None,
     })
 }
@@ -437,6 +438,54 @@ fn external_success_problems(answer: &Value, key: &str, problems: &mut Vec<Strin
                 );
             }
         }
+        "jeveration" => {
+            if !ok_str(answer, "image_b64") {
+                external_add(
+                    problems,
+                    key,
+                    "destination answer has no base64 rendered image",
+                );
+            }
+            for field in ["width", "height"] {
+                if !ok_pos_int(answer, field) {
+                    external_add(
+                        problems,
+                        key,
+                        format!("destination answer has no positive {field}"),
+                    );
+                }
+            }
+            match answer.get("document") {
+                Some(document) if document.is_object() => {
+                    if document.get("content_type").and_then(Value::as_str) != Some("image/png") {
+                        external_add(
+                            problems,
+                            key,
+                            "destination answer has no stored image/png document",
+                        );
+                    }
+                    if !ok_str(document, "id") {
+                        external_add(
+                            problems,
+                            key,
+                            "destination answer has no stored document id",
+                        );
+                    }
+                }
+                _ => external_add(
+                    problems,
+                    key,
+                    "destination answer has no stored image document",
+                ),
+            }
+            if !answer
+                .get("seed")
+                .and_then(Value::as_i64)
+                .is_some_and(|seed| seed >= 0)
+            {
+                external_add(problems, key, "destination answer has no non-negative seed");
+            }
+        }
         _ => external_add(
             problems,
             key,
@@ -610,6 +659,33 @@ fn external_request_problems(
         "lean4" => {
             if !ok_str(payload, "source") {
                 external_add(problems, key, "recorded request carries no Lean source");
+            }
+        }
+        "jeveration" => {
+            if !ok_str(payload, "prompt") {
+                external_add(problems, key, "recorded request carries no image prompt");
+            }
+            if let Some(seed) = payload.get("seed") {
+                match seed.as_i64() {
+                    Some(seed) if seed >= 0 => {
+                        if let Some(answer_seed) = answer.get("seed").and_then(Value::as_i64)
+                            && answer_seed != seed
+                        {
+                            external_add(
+                                problems,
+                                key,
+                                format!(
+                                    "recorded request seed {seed} does not match answer seed {answer_seed}"
+                                ),
+                            );
+                        }
+                    }
+                    _ => external_add(
+                        problems,
+                        key,
+                        "recorded request seed is not a non-negative integer",
+                    ),
+                }
             }
         }
         "github" => {
