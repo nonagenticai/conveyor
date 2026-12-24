@@ -941,6 +941,8 @@ else
 fi
 
 # ── #3561 PRC.2.1/2.2 — template DoD Verify column and the Small row ─────────────────────────
+# @verify=PRC.2.1
+# @verify=PRC.2.2
 # A full contract-valid issue at created 2026-12-15 (ROUTE_SINCE): the Verify comparison and
 # the filled-evidence rule both apply.
 prc_issue="$tmp/prc21-issue.md"
