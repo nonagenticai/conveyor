@@ -17,8 +17,9 @@
 use crate::support;
 
 use std::collections::HashMap;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -29,7 +30,6 @@ use axum::{Json, Router};
 use base64::Engine as _;
 use conveyor_domain::TenantId;
 use conveyor_store::signup;
-use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use uuid::Uuid;
@@ -51,9 +51,21 @@ fn read_json(rel: &str) -> Value {
 
 // ── runtime-generated test JWKS and service-token doors ───────────────────────────────────
 
-/// Generate a throwaway RSA key with the host `openssl` and return `(private PEM, JWK n)`.
-/// No key material is committed: the key exists only for the two signup door tests.
-fn generate_test_key() -> (String, String) {
+/// A throwaway RSA key living only under the process temp dir; removed on drop.
+struct TestKey {
+    dir: PathBuf,
+    key_path: PathBuf,
+}
+
+impl Drop for TestKey {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// Generate a throwaway RSA key with the host `openssl` and return `(key, JWK n)`.
+/// No key material is committed: the key exists only for the signup door tests.
+fn generate_test_key() -> (TestKey, String) {
     let dir = std::env::temp_dir().join(format!("conveyor-tenant-rollup-{}", Uuid::now_v7()));
     std::fs::create_dir_all(&dir).expect("create temp key dir");
     let key_path = dir.join("jwks-test-key.pem");
@@ -74,7 +86,6 @@ fn generate_test_key() -> (String, String) {
         "openssl genpkey failed: {}",
         String::from_utf8_lossy(&generated.stderr)
     );
-    let pem = std::fs::read_to_string(&key_path).expect("read generated key");
     let modulus = Command::new("openssl")
         .arg("rsa")
         .arg("-in")
@@ -82,7 +93,6 @@ fn generate_test_key() -> (String, String) {
         .args(["-noout", "-modulus"])
         .output()
         .expect("run openssl rsa -modulus");
-    let _ = std::fs::remove_dir_all(&dir);
     assert!(
         modulus.status.success(),
         "openssl rsa -modulus failed: {}",
@@ -104,7 +114,7 @@ fn generate_test_key() -> (String, String) {
         .map(|index| u8::from_str_radix(&hex[index..index + 2], 16).expect("hex pair"))
         .collect();
     let n = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes);
-    (pem, n)
+    (TestKey { dir, key_path }, n)
 }
 
 async fn jwks_certs(State(body): State<Arc<Value>>) -> Json<Value> {
@@ -139,9 +149,14 @@ async fn start_jwks_stub(jwk_n: &str) -> String {
     format!("http://{addr}")
 }
 
-fn service_token(pem: &str, issuer: &str, azp: &str, role: &str) -> String {
-    let mut header = Header::new(Algorithm::RS256);
-    header.kid = Some(TEST_JWK_KID.to_owned());
+fn b64url(bytes: &[u8]) -> String {
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
+}
+
+/// Sign an RS256 service token with the runtime-generated key via `openssl dgst -sign`,
+/// so the test needs no extra JWT crate and the real service-token verifier checks it.
+fn service_token(key: &TestKey, issuer: &str, azp: &str, role: &str) -> String {
+    let header = json!({"alg": "RS256", "typ": "JWT", "kid": TEST_JWK_KID});
     let claims = json!({
         "iss": issuer,
         "sub": format!("svc-{azp}"),
@@ -150,8 +165,32 @@ fn service_token(pem: &str, issuer: &str, azp: &str, role: &str) -> String {
         "exp": (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp(),
         "realm_access": { "roles": [role] }
     });
-    let key = EncodingKey::from_rsa_pem(pem.as_bytes()).expect("test RSA key");
-    encode(&header, &claims, &key).expect("sign the test service token")
+    let signing_input = format!(
+        "{}.{}",
+        b64url(header.to_string().as_bytes()),
+        b64url(claims.to_string().as_bytes())
+    );
+    let mut child = Command::new("openssl")
+        .args(["dgst", "-sha256", "-sign"])
+        .arg(&key.key_path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn openssl dgst -sign");
+    child
+        .stdin
+        .take()
+        .expect("openssl stdin")
+        .write_all(signing_input.as_bytes())
+        .expect("write the signing input");
+    let output = child.wait_with_output().expect("openssl dgst -sign output");
+    assert!(
+        output.status.success(),
+        "openssl dgst -sign failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    format!("{signing_input}.{}", b64url(&output.stdout))
 }
 
 // ── provisioning upstream stub ────────────────────────────────────────────────────────────
@@ -490,7 +529,7 @@ async fn rup_tenant_2_five_consumer_calls_and_honest_gaps() {
 /// recorded through the real decision door.
 #[tokio::test]
 async fn rup_tenant_3_bound_telegram_approver_decides_and_unbound_sender_refused() {
-    let (pem, jwk_n) = generate_test_key();
+    let (key, jwk_n) = generate_test_key();
     let jwks_base = start_jwks_stub(&jwk_n).await;
     let issuer = format!("{jwks_base}/realms/secure-apps");
     let pg = support::Pg::fresh().await;
@@ -498,9 +537,9 @@ async fn rup_tenant_3_bound_telegram_approver_decides_and_unbound_sender_refused
     let (stub_base, _tenant_id, _stub) = start_provision_stub(false).await;
     let running =
         support::Running::start_with_config(rollup_config(&pg, &stub_base, &jwks_base)).await;
-    let intake = service_token(&pem, &issuer, "fr-signup-intake", "fr-signup-intake");
+    let intake = service_token(&key, &issuer, "fr-signup-intake", "fr-signup-intake");
     let decider = service_token(
-        &pem,
+        &key,
         &issuer,
         "chat-bridge-signup-decider-fr",
         "fr-signup-decide",
@@ -615,7 +654,7 @@ async fn rup_tenant_3_bound_telegram_approver_decides_and_unbound_sender_refused
 /// request is already_decided and provisions nothing.
 #[tokio::test]
 async fn rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token() {
-    let (pem, jwk_n) = generate_test_key();
+    let (key, jwk_n) = generate_test_key();
     let jwks_base = start_jwks_stub(&jwk_n).await;
     let issuer = format!("{jwks_base}/realms/secure-apps");
     let pg = support::Pg::fresh().await;
@@ -625,9 +664,9 @@ async fn rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_tok
     let (stub_base, provisioning_tenant_id, stub) = start_provision_stub(true).await;
     let running =
         support::Running::start_with_config(rollup_config(&pg, &stub_base, &jwks_base)).await;
-    let intake = service_token(&pem, &issuer, "fr-signup-intake", "fr-signup-intake");
+    let intake = service_token(&key, &issuer, "fr-signup-intake", "fr-signup-intake");
     let decider = service_token(
-        &pem,
+        &key,
         &issuer,
         "chat-bridge-signup-decider-fr",
         "fr-signup-decide",
