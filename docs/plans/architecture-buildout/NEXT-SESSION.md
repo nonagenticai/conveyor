@@ -8,38 +8,43 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-23 (session 27, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` is `f118b11c87`; the lane `lane/architecture-buildout` is 401 commits ahead, 0
-> behind (HEAD at the session-27 final ledger commit). The peer session
-> `land-conveyor-worktree-prs` FF-pushed the lane to `origin/issue/3151-architecture-model-chain`
-> (PR #3449 now carries it, non-draft, auto-merge armed). After `f118b11c87` added main's applied
-> `0269_tool_timeout_bound_1500.sql`, merge `29e7ae44c1` renumbered the lane's block to
-> `0270`–`0278` (273 migrations, highest `0280_capability_domain_vocabulary.sql`, next free 0279)
-> and `edda31876c` aligned the ADM package, prepared payloads, data-architecture docs/diagrams,
-> procedures action count and affected harnesses; served-spec.lock kept main's post-#3501
-> values (tools.call 162e57…, tools.resume ebb84a…), confirmed by a fresh merged-tree server
-> binary (1458 operations, --check OK). Session 27 (no push / GitHub / live writes from this session): proof
-> pipeline refreshed to **44 sources / 177 scenarios** (45 binding files; contracts 176 / 1 gap;
-> verdicts 2 proven, 174 extraction-wall, 1 spec-mismatch, 0 contradicted; `svc-12.4` the one
-> named gap; `svc-31.2` re-measured and its stale contradicted witness retired); `origin/main`
-> merged seven times (`0fdb51c32f`, `04748a1b3e`, `7015218a71`, `2c86bfbc41`, `1ce39fff6d`,
-> `0b85cd0257`, `f118b11c87`); merged runtime counts **1401 actions** (1296 internal / 105
-> external), data architecture 369 tables / 4600 columns, walk census 88 routes / 1401 actions,
-> claims 3,790 rows (3090 PROVEN); workspace clippy 0; fresh PG19 + Redis migrations + seeds;
-> Playwright full suite pre-merge 640 passed / 2 failed (both portfolio flake specs hardened in
-> `1e9f7ad9cf`) and merged-bundle targeted board+tools+portfolio **60 passed / 0 failed**; static
-> checkers, proof, claims/coverage, ADM/package, data-architecture and migration harnesses green;
-> all four rework gate-evidence files (T16, T2, T4, GEMBA-WALK) re-recorded locally and their
-> `--check` validators exit 0; final `gate-affected.sh` exit 1 only at check 1b (snapshot-only
-> ADR-0041/0042 rows — the same operator blocker). **Next:** the pushing session FF-pushes this
-> renumbered head to `origin/issue/3151-architecture-model-chain`, updates the PR #3449 body
-> (Resume HEAD, 177-scenario proof counts, 273 migrations / 0278 highest, ADR-0042 wording, DoD
-> rows), then preflight/web-gate CI verdicts and the PR merge. **External blocker:** the operator
-> live act — seed `adr-0042` + `spec-d100` and refresh `refs/heads/design-pack-data` to 121 rows +
-> publish (runbook `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`) — is
-> required before required contexts `design-pack` / `checks` (plus `policy`, `design-data`) can be
-> green. The wave-1 rows below are historical; PR #3449 carries the whole T17 architecture
-> buildout.
+> **State 2026-12-24 (session 28, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> `origin/main` was merged at `4a736587e2` (merge `3ac1bab42d`, 11 commits incl. #3538 RLS
+> backfill 0271, #3523/#3537 claims self-heal, #3508 FR retirement, #3530 speech catalogue,
+> #3361 closure follow-up). Main's `0267`–`0271` keep their numbers; the lane block is
+> `0272`–`0281` (**276** migration files, highest `0281_produce_qc_result.sql`, vector pin 281,
+> next free **0282**; verified by applying all 276 on a fresh PG19 database + `--dev-seed`).
+> Data architecture 370 tables / 4611 columns / 28 core / 13 contexts / 1752 glossary terms /
+> 357 force-RLS. **1412 actions** / 221 families; `served-spec.lock.json` 1469 operations;
+> walk census 88 routes; claims ledger **3801 rows** (3103 PROVEN, 698 gaps; derived output
+> rows self-heal from the installed index per #3523/#3537), 311 residuals; proof 44 sources /
+> 177 scenarios (2 proved, 174 extraction-wall, 1 spec-mismatch, 0 contradicted); `svc-12.4`
+> binding names `ops.k8s_scale`.
+> **Live ADR seed (owner-authorized) executed:** `seed-adr-register.py --apply` created 2 /
+> updated 7 / unchanged 102 / transitions 4; read-back 121 rows (`adr-0042` approved v3
+> `77cc60d0…`, `spec-d100` `880035c3…`); idempotent re-run zero writes. The 121-row bundle
+> `472a5de788f2` was staged on `refs/heads/design-pack-data` and then rolled back to
+> `d63966eb6c` by the PR #3471 `adr_orphan_row adr-0042` policy until decision sources are on
+> main; local 121-row snapshot read-backs green.
+> **Buildable scope added (session 28, local only):** six architecture role allowlists (§7.1),
+> `svc-12.4` proof binding, `data.crosswalk_set`; GTM `strategy.set_list` + picker,
+> `gtm.measurement_list|get` / `gtm.run_step_list|get` + `/marketing` panels, sequence/discovery
+> reads, M4.1 discovery procedure, `gtm.loop` template, M3 list reads + `/sales`, `produce.qc`
+> deck-output QC + direct-result persistence (`0281_produce_qc_result.sql`), campaign QC direct
+> results.
+> **Validated locally at session-28 HEAD `a1f28ddc17` / audit-fix commit `4d01eddc3d` (all local; no GitHub writes):** fmt 0; workspace clippy 0; 276 migrations + seeds on fresh PG19; 301 integration tests across 19 modules passed 0 failed; GEMBA-WALK 55/55 exit 0; full web Playwright suite 644 tests exercised with every unique test passing; proof/claims/ADM/package/data-architecture/model/coverage/docs harnesses green; validator-deep round-1 findings fixed. Full evidence in `STATE.md` session-28 entry.
+> **Next (pushing session — not done here; no GitHub writes this session):** FF-push the lane to
+> `origin/issue/3151-architecture-model-chain`, update PR #3449 body (Resume HEAD, counts above,
+> ADR-0042 wording, DoD rows — draft at `/tmp/s28-pr-3449-body-update.md`), then preflight/web-gate
+> verdicts and the PR merge. **External blocker:** required contexts `design-pack` / `checks`
+> (plus `policy`, `design-data`) stay red until the live seed is on main and the operator
+> re-pushes the 121-row `design-pack-data` bundle + dispatches `design-pack-publish`
+> (`data_ref=refs/heads/design-pack-data`, runbook
+> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md`); PR CI pins
+> `design-pack-live` `e17e5f33` (2,209 outputs / 311 assets) and reports `adr_missing_row`
+> `adr-0041/0042` on this branch's decision sources; `PROGRAMME-PROGRESS.md` and the study
+> snapshot are kept matching `e17e5f33`, and a post-merge publisher must re-measure them to
+> 2,215 / 315 on the 121-row bundle.
 
 ## Scope boundary — the standard's own evolution
 
