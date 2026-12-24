@@ -404,16 +404,26 @@ pub async fn register_service_endpoint(
     .execute(&db.super_pool)
     .await
     .expect("drop the https-only shape for a loopback stub row");
+    // conveyor#3533 P4 makes `api_format` required for model services; fixture rows used to
+    // leave it NULL and relied on the removed `inference_router` fallback. Stamp the format the
+    // fallback used so these fixtures stay valid registrations with the same coverage.
+    let api_format = match service {
+        "llm_small" | "llm_medium" | "llm_large" => Some("inference_router"),
+        "decision_model" => Some("systemone_jev"),
+        _ => None,
+    };
     sqlx::query(
-        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
-         VALUES ($1, $2, $3)
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, api_format)
+         VALUES ($1, $2, $3, $4)
          ON CONFLICT (tenant_id, service) DO UPDATE
             SET destination_url = excluded.destination_url,
+                api_format = COALESCE(tenant_service_endpoint.api_format, excluded.api_format),
                 updated_at = now()",
     )
     .bind(tenant_id)
     .bind(service)
     .bind(destination)
+    .bind(api_format)
     .execute(&db.super_pool)
     .await
     .expect("register the tenant service endpoint");

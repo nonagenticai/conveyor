@@ -1055,45 +1055,49 @@ mod tests {
                 // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
                 // (0271_tool_row_timeout_backfill_rls.sql).
                 (271, "tool row timeout backfill rls".to_owned()),
+                // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
+                // slot sync (0272_slot_sync_secret_trigger.sql).
+                (272, "slot sync secret trigger".to_owned()),
                 // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
-                // (0272_waiver_review_calendar.sql; renumbered over main's
-                // 0271_tool_row_timeout_backfill_rls.sql at the 2026-12-24 second merge;
+                // (0273_waiver_review_calendar.sql; renumbered over main's
+                // 0271_tool_row_timeout_backfill_rls.sql at the 2026-12-24 second merge and
+                // shifted again over main's 0272_slot_sync_secret_trigger.sql at the third;
                 // originally 0269 at the 2026-12-23 merge).
-                (272, "waiver review calendar".to_owned()),
+                (273, "waiver review calendar".to_owned()),
                 // conveyor#3159 (C-U4, absorbs DU1): tenant-composite scope anchors on
-                // `model`, `strategy_set` and `campaign` (0273_strategy_architecture_join.sql).
-                (273, "strategy architecture join".to_owned()),
+                // `model`, `strategy_set` and `campaign` (0274_strategy_architecture_join.sql).
+                (274, "strategy architecture join".to_owned()),
                 // conveyor#3111 (WP-14, BA1.3): the three Phase B Business-layer artifact_type
                 // rows — business_footprint, functional_decomposition, value_stream_stages
-                // (0274_phase_b_business_artifact_types.sql).
-                (274, "phase b business artifact types".to_owned()),
+                // (0275_phase_b_business_artifact_types.sql).
+                (275, "phase b business artifact types".to_owned()),
                 // conveyor#3339 (WFK.1–WFK.2): the architecture review calendar's waiver
                 // reference becomes a tenant-composite FK
-                // (0275_waiver_review_calendar_tenant_fk.sql).
-                (275, "waiver review calendar tenant fk".to_owned()),
+                // (0276_waiver_review_calendar_tenant_fk.sql).
+                (276, "waiver review calendar tenant fk".to_owned()),
                 // conveyor#3165 (DU4, R-15): the retired duplicate `business_capability` table
                 // is dropped by a contract migration after one release with no reader; the
                 // merged `capability` aggregate is the one capability definition
-                // (0276_drop_business_capability.sql).
-                (276, "drop business capability".to_owned()),
+                // (0277_drop_business_capability.sql).
+                (277, "drop business capability".to_owned()),
                 // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
-                // 0277_phase_d_technology_artifact_types.sql).
-                (277, "phase d technology artifact types".to_owned()),
+                // 0278_phase_d_technology_artifact_types.sql).
+                (278, "phase d technology artifact types".to_owned()),
                 // WP-2 / WP-3 seeds: the two remaining UML diagram families, the thirteen
                 // ArchiMate 3.2 standard viewpoints and the two Preliminary catalog types
-                // (0278_architecture_standard_diagram_types.sql).
-                (278, "architecture standard diagram types".to_owned()),
+                // (0279_architecture_standard_diagram_types.sql).
+                (279, "architecture standard diagram types".to_owned()),
                 // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
                 // runtime owner role on both assessment tables
-                // (0279_skill_assessment_links.sql).
-                (279, "skill assessment links".to_owned()),
+                // (0280_skill_assessment_links.sql).
+                (280, "skill assessment links".to_owned()),
                 // conveyor#3151 (C-U1, absorbs DU2): the seven tenant-editable default capability
                 // domains and the 9→7 remap
-                // (0280_capability_domain_vocabulary.sql).
-                (280, "capability domain vocabulary".to_owned()),
+                // (0281_capability_domain_vocabulary.sql).
+                (281, "capability domain vocabulary".to_owned()),
                 // GTM G3: the append-only tenant-scoped read model for direct `produce.qc`
-                // invocation verdicts/findings/evidence (0281_produce_qc_result.sql).
-                (281, "produce qc result".to_owned()),
+                // invocation verdicts/findings/evidence (0282_produce_qc_result.sql).
+                (282, "produce qc result".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

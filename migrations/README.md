@@ -74,15 +74,16 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | `issue/3501-image-broker-timeout` | `0269`–`0269` | `0269_tool_timeout_bound_1500.sql` |
 | `issue/3532-image-row-timeout-backfill` | `0270`–`0270` | `0270_tool_row_timeout_backfill.sql` |
 | `issue/3538-image-row-timeout-rls-backfill` | `0271`–`0271` | `0271_tool_row_timeout_backfill_rls.sql` |
-| `lane/architecture-buildout` | `0272`–`0281` | `0272_waiver_review_calendar.sql`, `0273_strategy_architecture_join.sql`, `0274_phase_b_business_artifact_types.sql`, `0275_waiver_review_calendar_tenant_fk.sql`, `0276_drop_business_capability.sql`, `0277_phase_d_technology_artifact_types.sql`, `0278_architecture_standard_diagram_types.sql`, `0279_skill_assessment_links.sql`, `0280_capability_domain_vocabulary.sql`, `0281_produce_qc_result.sql` (`0278`–`0279` renumbered from the lane's `0267`–`0268` at the 2026-12-23 merge; the lane's whole block shifted two numbers at the 2026-12-24 merges over main's new 0270 and 0271 rows; `0281` adds the direct `produce.qc` result read model) |
+| `issue/3533-tenant-services-followups` | `0272`–`0272` | `0272_slot_sync_secret_trigger.sql` |
+| `lane/architecture-buildout` | `0273`–`0282` | `0273_waiver_review_calendar.sql`, `0274_strategy_architecture_join.sql`, `0275_phase_b_business_artifact_types.sql`, `0276_waiver_review_calendar_tenant_fk.sql`, `0277_drop_business_capability.sql`, `0278_phase_d_technology_artifact_types.sql`, `0279_architecture_standard_diagram_types.sql`, `0280_skill_assessment_links.sql`, `0281_capability_domain_vocabulary.sql`, `0282_produce_qc_result.sql` (`0278`–`0279` renumbered from the lane's `0267`–`0268` at the 2026-12-23 merge; the lane's whole block shifted over main's new 0270, 0271 and 0272 rows at the 2026-12-24 merges; `0282` adds the direct `produce.qc` result read model) |
 
-The next free number after the reserved blocks is `0282`.
+The next free number after the reserved blocks is `0283`.
 
 ### Observed unmerged migrations pending renumber
 
 The table below records collisions observed on 2026-12-22 on other active lane branches. These
 ranges are **not** reserved blocks: they overlap each other and they pre-date this rule, and each
-owning lane is pending its own renumber into the next free block above `0281` when it integrates.
+owning lane is pending its own renumber into the next free block above `0283` when it integrates.
 Only the **Reserved blocks** table above claims numbers.
 
 | Lane branch | Observed unmerged range | State |
@@ -91,5 +92,5 @@ Only the **Reserved blocks** table above claims numbers.
 | `lane/research-capability` | `0243`–`0245` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0281_produce_qc_result.sql`; the next free number is
-`0282`.
+The latest migration is `0282_produce_qc_result.sql`; the next free number is
+`0283`.
