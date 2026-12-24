@@ -1258,6 +1258,28 @@ def main() -> int:
     dor_total = 0
     dor_log = os.path.join(tempfile.mkdtemp(prefix="dor-override-"), "overrides.log")
 
+    # The fake rebinds the hook module's OWN `subprocess` name — not the shared module object —
+    # so the cap parser's git calls (cap.subprocess) are untouched and only verdict()'s board.py
+    # call is faked. It carries the real exception types so `except (OSError, subprocess.-
+    # SubprocessError)` inside verdict() binds correctly. Defined before the DoR matrix so the
+    # unreadable case and the F1 regressions share one seam and the suite never runs the real
+    # board.py (no network, no generated docs/design/data/msp.json dependency).
+    class _FakeCP:
+        def __init__(self, returncode, stdout=""):
+            self.returncode = returncode
+            self.stdout = stdout
+            self.stderr = ""
+
+    class _FakeSubprocess:
+        SubprocessError = subprocess.SubprocessError
+        TimeoutExpired = subprocess.TimeoutExpired
+
+        def __init__(self, run_impl):
+            self._run_impl = run_impl
+
+        def run(self, *args, **kwargs):
+            return self._run_impl(*args, **kwargs)
+
     def dor_decide(command, record):
         saved = {key: os.environ.get(key) for key in ("DOR_VERDICT_JSON", "DOR_OVERRIDE_LOG")}
         os.environ.pop("DOR_VERDICT_JSON", None)
@@ -1288,7 +1310,6 @@ def main() -> int:
             False,
         ),
         ("dor-ready-allow", "git switch -c issue/1927-x", {"ready": True, "gaps": []}, True),
-        ("dor-unreadable-allow", "git switch -c issue/1927-x", None, True),
         ("dor-other-branch-allow", "git switch -c fix/thing", not_ready, True),
         (
             "dor-heredoc-allow",
@@ -1303,13 +1324,66 @@ def main() -> int:
             True,
         ),
     ]
-    for name, command, record, expect_allow in dor_cases:
-        ok, _ = dor_decide(command, record)
-        verdict = "PASS" if ok == expect_allow else "FAIL"
-        if verdict == "FAIL":
-            failures += 1
-        dor_total += 1
-        print(f"{verdict:4} {name:34} allow={ok}")
+    dor_unexpected_calls = []
+    saved_dor_subprocess = unready_guard.subprocess
+    unready_guard.subprocess = _FakeSubprocess(
+        lambda *a, **k: (dor_unexpected_calls.append(a), _FakeCP(2))[1]
+    )
+    try:
+        for name, command, record, expect_allow in dor_cases:
+            ok, _ = dor_decide(command, record)
+            verdict = "PASS" if ok == expect_allow else "FAIL"
+            if verdict == "FAIL":
+                failures += 1
+            dor_total += 1
+            print(f"{verdict:4} {name:34} allow={ok}")
+    finally:
+        unready_guard.subprocess = saved_dor_subprocess
+    if dor_unexpected_calls:
+        failures += 1
+        print(f"FAIL {'dor-matrix-no-real-board':34} calls={len(dor_unexpected_calls)}")
+
+    # The unreadable verdict case is hermetic: DOR_VERDICT_JSON is unset and the hook's own
+    # subprocess seam returns the broken-instrument exit 2. Pre-fix this case drove the real
+    # board.py against live issue #1927 and a generated msp.json, so it failed on a checkout
+    # without the built design snapshot and passed for the wrong reason when one existed.
+    def dor_unreadable_decide():
+        calls = []
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_log
+        unready_guard.subprocess = _FakeSubprocess(
+            lambda *a, **k: (calls.append(a), _FakeCP(2))[1]
+        )
+        try:
+            return unready_guard.decide("git switch -c issue/1927-x", ROOT), calls
+        finally:
+            unready_guard.subprocess = saved_dor_subprocess
+
+    (unreadable_ok, unreadable_reason), unreadable_calls = dor_unreadable_decide()
+    unreadable_audit = [
+        line
+        for line in (
+            [json.loads(row) for row in open(dor_log, encoding="utf-8") if row.strip()]
+            if os.path.exists(dor_log)
+            else []
+        )
+        if line.get("source") == "DOR_UNREADABLE"
+    ]
+    hermetic_unreadable = (
+        unreadable_ok
+        and "unreadable" in unreadable_reason
+        and "fail open" in unreadable_reason
+        and len(unreadable_calls) == 1
+        and len(unreadable_audit) == 1
+    )
+    dor_total += 1
+    print(f"{'PASS' if hermetic_unreadable else 'FAIL':4} {'dor-unreadable-allow':34} allow={unreadable_ok}")
+    if not hermetic_unreadable:
+        failures += 1
+        print(
+            f"     reason={unreadable_reason.splitlines()[0][:80]!r} "
+            f"calls={len(unreadable_calls)} audit={len(unreadable_audit)}"
+        )
     _, reason = dor_decide("git switch -c issue/1927-x", not_ready)
     repair_named = "ready_repair.py --repo nonagenticai/conveyor --issue 1927" in reason
     dor_total += 1
@@ -1356,26 +1430,6 @@ def main() -> int:
     # @verify=DORF3.1 a type-confused or missing `ready` is never admitted as "is ready"
     # @verify=DORF5.1 an oversized pin is discarded, audited, and board.py stays the authority
     # @verify=DORPIN.2 a non-dict pin is logged with the DOR_VERDICT_JSON tag and fails open visibly
-
-    # The fake rebinds the hook module's OWN `subprocess` name — not the shared module object —
-    # so the cap parser's git calls (cap.subprocess) are untouched and only verdict()'s board.py
-    # call is faked. It carries the real exception types so `except (OSError, subprocess.-
-    # SubprocessError)` inside verdict() binds correctly.
-    class _FakeCP:
-        def __init__(self, returncode, stdout=""):
-            self.returncode = returncode
-            self.stdout = stdout
-            self.stderr = ""
-
-    class _FakeSubprocess:
-        SubprocessError = subprocess.SubprocessError
-        TimeoutExpired = subprocess.TimeoutExpired
-
-        def __init__(self, run_impl):
-            self._run_impl = run_impl
-
-        def run(self, *args, **kwargs):
-            return self._run_impl(*args, **kwargs)
 
     dor_fail_log = os.path.join(tempfile.mkdtemp(prefix="dor-fail-"), "audit.log")
     saved_env = {key: os.environ.get(key) for key in ("DOR_VERDICT_JSON", "DOR_OVERRIDE_LOG")}

@@ -69,9 +69,15 @@ line per absorbed unit. "One plan = one issue" is the same rule at plan granular
   every `unit` issue created on/after 2026-12-23 carries a `Package` row —
   `Package: #<n>` naming the open unit/work package it joins, or
   `Package: none — <reason>` when none fits. `board.py --contract` refuses a missing declaration
-  and refuses `none` when the new body's referenced repository paths overlap an open unit's scope,
-  naming that unit to join. The measured failure this prevents: 237 units created against 244
-  closed in the seven days to 2026-12-01 — the queue at equilibrium, not draining.
+  and refuses `none` when the new body's declared deliverable scope overlaps an open unit's scope,
+  naming that unit to join. Scope is the Code/Test/Workflow/Script/Hook/Template/Migration/Seed/
+  Config/Harness/Tool rows of the `## References` table, minus markdown documents and the shared
+  automation roots (`.github/`, `.claude/`, `.githooks/`, `.ci/`, `docs/`) and the shared gate
+  runner entry points (`scripts/ci/gate.sh`, `scripts/ci/gate-affected.sh`,
+  `scripts/ci/gate-remote-runner.sh`, `scripts/ci/preflight-affected-tests.sh`) every unit cites —
+  the contract doc and the gate command are references, not scope (conveyor#3564). The measured
+  failure this prevents: 237 units created against 244 closed in the seven days to 2026-12-01 —
+  the queue at equilibrium, not draining.
 - ⭐ **The programme issue carries rollups, not units (owner direction, 2026-12-02).** #784's
   direct sub-issues are a small set of `rollup` issues — the tranche rollups (`T0`–`T13`), the
   GEMBA-WALK rollup, the asset-authoring register rollup and the programme rollup. Every unit is a
