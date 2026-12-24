@@ -73,13 +73,14 @@ fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
     // The tool version's own timeout is 1..=1,500 s (migrations/0269), and the broker carries the
     // same bound: a 50-step image_gen render (measured 647 s, host ceiling 900 s) is reachable on
     // the toolkit path with the same 1,500 s budget as the direct action path.
-    assert_eq!(budget("tools.call"), 1_500_000);
-    assert_eq!(budget("tools.resume"), 1_500_000);
+    // tools.call/resume sit 60 s above the 1,500 s nested action budget (#3563).
+    assert_eq!(budget("tools.call"), 1_560_000);
+    assert_eq!(budget("tools.resume"), 1_560_000);
     assert_eq!(TOOL_TIMEOUT_SECS_CAP, 1_500);
     // S10 §5.5's accepted bound: the copilot's model call is 60 s.
     assert_eq!(budget("completions.create"), 60_000);
-    // The agent row's `timeout_secs` is 1..=1200 (owner ruling 2026-11-29); the workflow loop's
-    // `inference.chat` stays at that cap, so its caller's own timeout remains reachable.
+    // The agent row's `timeout_secs` cap is now 1500 (#3563); the workflow loop's
+    // `inference.chat` keeps its own 1200 s budget, so its caller's timeout remains reachable.
     assert_eq!(budget("inference.chat"), 1_200_000);
     // S09 §5.5: an external read is 5 s, a dispatch is 30 s.
     assert_eq!(budget("retrieval.query"), 5_000);

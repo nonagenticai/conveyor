@@ -1410,7 +1410,10 @@ async fn tool_authoring_draft(
             output_schema: operation.output_schema,
             effect: operation.effect,
             idempotency: operation.idempotency,
-            timeout_secs: operation.timeout_secs.unwrap_or(30).clamp(1, 300),
+            timeout_secs: operation
+                .timeout_secs
+                .unwrap_or(30)
+                .clamp(1, crate::toolkits::manifest::TOOL_TIMEOUT_SECS_CAP),
             redact: operation.redact.unwrap_or_default(),
             egress: operation.egress.unwrap_or_default(),
         })

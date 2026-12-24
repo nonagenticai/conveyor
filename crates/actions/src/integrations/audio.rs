@@ -136,7 +136,7 @@ pub struct Pronunciation {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SpeechIn {
-    /// What to narrate. The route's own cap is 10,000 characters.
+    /// What to narrate. The synchronous route caps it at 2,400 characters.
     pub text: String,
     /// A voice pack of the served checkpoint; absent means the service's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -460,7 +460,8 @@ fn speech_input() -> Schema {
         "properties": {
             "text": {
                 "type": "string",
-                "description": "What to narrate. The route caps it at 10,000 characters."
+                "maxLength": 2400,
+                "description": "What to narrate (at most 2,400 characters for a synchronous call; the host caps its 210 s request budget there)."
             },
             "voice": {
                 "type": "string",
@@ -542,9 +543,10 @@ fn speech() -> ActionSpec {
         scopes: Cow::Borrowed(&[Scope::CapabilitiesWrite]),
         // A replay with the same key returns the first clip — one synthesis, one charge.
         idempotent: true,
-        // Long narration is chunked by the service; a 10,000-character ask is minutes of audio.
         // The host is shared with the image renders and the transcriptions, so the budget absorbs
-        // the queue ahead of the ask as well as the ask itself.
+        // the queue ahead of the ask as well as the ask itself. Sync text is capped at 2,400
+        // characters (the host's 210 s budget covers ~2,400 chars at the measured 33-37 chars/s);
+        // longer narration uses the host's async job path.
         timeout_ms: 1_200_000,
         // Synthesis costs the tenant money and deletes nothing (§11.4).
         effect: Effect::Spend,

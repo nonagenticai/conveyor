@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 pub const MAX_ITERATIONS: i32 = 32;
 
 /// The slice's ceiling on `capability_agent.timeout_secs`.
-pub const MAX_TIMEOUT_SECS: i32 = 1200;
+pub const MAX_TIMEOUT_SECS: i32 = 1500;
 
 /// A capability's lifecycle. `retired` is terminal: a retired capability is history, and a new
 /// capability that reuses the code would silently inherit its runs.
@@ -133,7 +133,7 @@ pub enum CapabilityError {
     /// `max_iterations` is outside `1..=32`.
     #[error("max_iterations must be between 1 and {MAX_ITERATIONS}, got {0}")]
     IterationsOutOfRange(i32),
-    /// `timeout_secs` is outside `1..=MAX_TIMEOUT_SECS` (1200 s since 2026-11-29).
+    /// `timeout_secs` is outside `1..=MAX_TIMEOUT_SECS` (1500 s since 2026-12-24; was 1200 s from 2026-11-29).
     #[error("timeout_secs must be between 1 and {MAX_TIMEOUT_SECS}, got {0}")]
     TimeoutOutOfRange(i32),
     /// `prompt_ref` is not `<name>@<version>`.

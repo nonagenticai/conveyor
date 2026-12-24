@@ -62,9 +62,10 @@ use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::service_endpoint::registry;
 use crate::service_endpoint::service::normalise;
 
-/// The generation legs share the target actions' 1,200 s budget: the slowest provider (the video
-/// submit + poll) declares it, and the studio may not outlive the action it selects.
-pub(crate) const TIMEOUT_MS: u32 = 1_200_000;
+/// The generation legs run inside the 1,500 s studio action budget; the image host's worst case
+/// is 120 s GPU lock wait + 300 s idle-park wake + 900 s engine = 1320 s, so this client waits
+/// 1380 s (1320 + 60 s margin) and the action keeps 120 s above it.
+pub(crate) const TIMEOUT_MS: u32 = 1_380_000;
 
 /// The image host's OpenAI-compatible route (see `integrations/imagegen.rs`).
 const IMAGES_PATH: &str = "/v1/images/generations";

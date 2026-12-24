@@ -108,7 +108,7 @@ fn ocr() -> ActionSpec {
         output: SchemaRef::Compiled(passthrough_output),
         scopes: Cow::Borrowed(&[Scope::DocumentsRead, Scope::ModelWrite]),
         idempotent: false,
-        timeout_ms: 120_000,
+        timeout_ms: 1_200_000,
         effect: Effect::Spend,
         confirm: Confirm::None,
         tenancy: Tenancy::Tenant,
