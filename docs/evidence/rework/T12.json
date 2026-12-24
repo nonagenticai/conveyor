@@ -3,7 +3,7 @@
     {
       "check": null,
       "description": "the acceptance manifest declares no open acceptance items",
-      "detail": "the acceptance manifest declares open acceptance: the rollback exercise receipt does not record the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136)",
+      "detail": "the acceptance manifest declares open acceptance: the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route",
       "id": "acceptance-open",
       "kind": "manifest",
       "result": "fail",
@@ -11,7 +11,7 @@
     },
     {
       "check": "project",
-      "description": "T12's live project row is recorded; reopened active on 2026-12-20 while the acceptance remains open on two recorded items",
+      "description": "T12's live project row is recorded; reopened active on 2026-12-20 and kept active on 2026-12-23 while the acceptance remains open on two measured residuals",
       "detail": "project T12 is active",
       "id": "T12-project",
       "kind": "snapshot",
@@ -172,12 +172,12 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t12-loop-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-21T08:18:20Z",
-          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
+          "generated_at": "2026-12-23T14:18:40.584036+00:00",
+          "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6"
         },
         "source_files": {},
         "test_files": {
-          "apps/server/tests/organisation_loop.rs": "sha256:46819b89c3974a82a926de3d3731e36055814990c38b84d728d738cede3d2b30"
+          "apps/server/tests/organisation_loop.rs": "sha256:44339674d94b895113cad76b4ca6a0f6809b36134d7a113af2fd8fbca054c088"
         },
         "tests_passed": [
           "apps/server/tests/organisation_loop.rs::request_to_pm",
@@ -194,7 +194,7 @@
           "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance_one_human"
         ]
       },
-      "description": "the named tests exercise the declared gate clause by clause: the acceptance harness drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions, all audited and within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area; the four recorded open acceptance items stay recorded",
+      "description": "the named tests exercise the declared gate clause by clause: the acceptance harness drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions, all audited and within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area; the two recorded residual acceptance items stay recorded, with no closed-issue carrier",
       "detail": "exit 0",
       "exit": 0,
       "id": "T12-loop-gate",
@@ -215,18 +215,18 @@
     }
   ],
   "failures": [
-    "acceptance-open (P0): the acceptance manifest declares open acceptance: the rollback exercise receipt does not record the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136)"
+    "acceptance-open (P0): the acceptance manifest declares open acceptance: the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route"
   ],
-  "gate": "T12 is built and measured built in the harness: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions. Its acceptance \u2014 `SPEC_V2` \u00a712: 'one tenant runs request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' \u2014 remains open on two recorded items: the rollback exercise receipt does not record the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136); the live benefit clause has no recorded acceptance verdict: the B-LOOP baseline is withdrawn and the measured post of 34.51 h misses the 15 h target (carried by #3134). The 2026-12-20 acceptance decision (issue #3132) discharged P7's live half (live receipt 2026-12-04 to 2026-12-06) and the conveyor-side `429 tool_budget_exceeded` spend gate with the ADR 0032 budget binding, and reopened T12. This text states the delivered capability and the open acceptance; it does not claim the acceptance met.",
-  "generated_at": "2026-12-21T09:05:42.219519+00:00",
+  "gate": "T12 is built and measured built in the harness: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions. Its acceptance \u2014 `SPEC_V2` \u00a712: 'one tenant runs request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' \u2014 remains open on two recorded residual items after the 2026-12-23 re-measure of the closed-carrier evidence (docs/evidence/t6/production-deploy-rollback.json, docs/evidence/t10/live/): the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route. No T12/BCM acceptance verdict on the live benefit delta is recorded: B-LOOP is realized under the approved benefit_profile gate 01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c with baseline 10.0 h and post 34.51 h against the 15 h target, but the live row still carries the withdrawn 10.0 h baseline (sourced to docs/plans/T12/evidence.md, which does not contain it) and the delta is not claimed. The 2026-12-20 acceptance decision (issue #3132) discharged P7's live half (live receipt 2026-12-04 to 2026-12-06) and the conveyor-side `429 tool_budget_exceeded` spend gate with the ADR 0032 budget binding, and reopened T12; the 2026-12-23 re-measure (issue #3479) on the closed-carrier evidence keeps T12 active on these two residuals. This text states the delivered capability and the open acceptance; it does not claim the acceptance met.",
+  "generated_at": "2026-12-24T06:32:19.394017+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T12.toml",
   "name": "One organisation loop",
   "project": "T12",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T08:18:20Z",
-    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
+    "generated_at": "2026-12-23T14:18:40.584036+00:00",
+    "git_sha": "2389a9f0e0f096227887f3befdd169557f41d6c6",
     "path": "docs/design/data"
   },
   "verdict": "red",

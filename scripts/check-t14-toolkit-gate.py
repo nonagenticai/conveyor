@@ -8,8 +8,11 @@
     outage unbinds new runs and in-flight runs finish
 
 This script binds every clause of that gate to the named tests in the repository that prove it
-and to the checked-in live receipts under `docs/evidence/t14/live/`. It can also prove that a
-recorded test run belongs to the current HEAD and the current test files.
+and to the checked-in live receipts under `docs/evidence/t14/live/` (including the
+deployed-engine scientific probe/call record `2026-12-11/scientific_processor.json`, the
+structured scale receipts and the catalogue/drafts records). It can also prove that a recorded
+test run belongs to the current HEAD and the current test files. Reconciled with the #3136
+evidence on 2026-12-23 (issue #3479).
 
 Modes:
   --self-test  assert every manifest gate clause maps to named existing tests, every named test
@@ -1244,6 +1247,53 @@ def receipt_problems() -> list[str]:
         call = None
     if not isinstance(call, dict) or call.get("pooled_effect") is None:
         problems.append("the scientific live-call receipt carries no pooled effect answer")
+    # #3136 reconciliation (2026-12-23): the deployed-engine repetition of the scientific
+    # publish, probe, live call and scale cycle, not only the 2026-11-26 branch-binary run.
+    deployed_scientific = LIVE / "2026-12-11" / "scientific_processor.json"
+    try:
+        deployed_record = read_json(deployed_scientific)
+    except (FileNotFoundError, json.JSONDecodeError):
+        deployed_record = None
+    if not isinstance(deployed_record, dict):
+        problems.append(
+            "the deployed-engine scientific receipt "
+            "docs/evidence/t14/live/2026-12-11/scientific_processor.json is missing or not JSON"
+        )
+    else:
+        probe_rows = (
+            deployed_record.get("probe", {}).get("toolkits")
+            if isinstance(deployed_record.get("probe"), dict)
+            else None
+        )
+        if not isinstance(probe_rows, list) or not any(
+            isinstance(row, dict)
+            and row.get("key") == "scientific"
+            and row.get("probe") == "live"
+            for row in probe_rows
+        ):
+            problems.append(
+                "the 2026-12-11 deployed scientific receipt records no live scientific probe"
+            )
+        deployed_call = deployed_record.get("call")
+        if not isinstance(deployed_call, dict) or deployed_call.get("pooled_effect") is None:
+            problems.append(
+                "the 2026-12-11 deployed scientific receipt records no live call answer "
+                "(pooled_effect)"
+            )
+        publish_rows = (
+            deployed_record.get("publish", {}).get("toolkits")
+            if isinstance(deployed_record.get("publish"), dict)
+            else None
+        )
+        if not isinstance(publish_rows, list) or not any(
+            isinstance(row, dict)
+            and row.get("key") == "scientific"
+            and row.get("status") == "published"
+            for row in publish_rows
+        ):
+            problems.append(
+                "the 2026-12-11 deployed scientific receipt records no published scientific toolkit"
+            )
 
     # Clause 3: the newest checked-in zero-use report covers every published toolkit/tool version.
     usage_path = _newest_dated_file("02b-zero-use-after.json")

@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "target": "document/01a2a344-84ab-767c-b26d-999a5583661d",
+  "proposed_input": {
+    "id": "01a2a344-84ab-767c-b26d-999a5583661d",
+    "publish": true
+  },
+  "description": "Publish the T7 closure-review reconciliation output 01a2a344-84ab-767c-b26d-999a5583661d recording the 2026-12-23 reconciliation of the prior published review (issue #3479)."
+}
