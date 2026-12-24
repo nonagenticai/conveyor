@@ -224,11 +224,11 @@
     },
     {
       "subject": "erp",
-      "status": "draft",
+      "status": "published",
       "toolkit": "erp",
-      "governing_decision": "conveyor#3355 declares the internal governance ERP toolkit draft until a dated live serve-route receipt exists",
-      "carried_by": "seed/toolkits/erp.json (draft, destination internal; erp.*)",
-      "evidence": "seed/toolkits/erp.json:1; crates/actions/src/toolkits/manifest.rs"
+      "governing_decision": "conveyor#3355 declares the internal governance ERP toolkit; conveyor#3461 publishes it with its dated 2026-12-23 serve-route tools.call receipt",
+      "carried_by": "seed/toolkits/erp.json (published, destination internal; erp.*)",
+      "evidence": "seed/toolkits/erp.json:9; docs/evidence/t14/live/2026-12-23/14-call-erp.json; crates/actions/tests/erp_toolkit.rs::committed_serve_route_receipt_is_accepted_for_the_published_erp_toolkit"
     },
     {
       "subject": "research_capability",
@@ -236,7 +236,6 @@
       "toolkit": "research",
       "governing_decision": "conveyor#3423 R8 (research capability tools; PLAN.md \u00a7 R8)",
       "carried_by": "seed/toolkits/research.json (draft; 13 research_* tools)",
-      "evidence": "seed/toolkits/research.json; docs/plans/research-capability/PLAN.md \u00a7 R8, \u00a7 R15"
-    }
+      "evidence": "seed/toolkits/research.json; docs/plans/research-capability/PLAN.md \u00a7 R8, \u00a7 R15"    }
   ]
 }

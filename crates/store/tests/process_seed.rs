@@ -13,6 +13,7 @@
 use crate::support;
 
 use conveyor_domain::TenantId;
+use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
 use conveyor_store::process_seed::{self, ProcessSeedError, SeedCounts};
 use uuid::Uuid;
 
@@ -1484,18 +1485,69 @@ fn blog_article_review_and_contract_check_thread_the_dossier() {
     );
 }
 
+fn blog_article_process() -> &'static process_seed::ProcessSpec {
+    static PROCESS: std::sync::OnceLock<process_seed::ProcessSpec> = std::sync::OnceLock::new();
+    PROCESS.get_or_init(|| {
+        let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+        let named = catalogue.named.as_ref().expect("named.yaml is embedded");
+        named
+            .processes
+            .iter()
+            .find(|process| process.key == "blog_article.article")
+            .cloned()
+            .expect("blog_article.article is embedded")
+    })
+}
+
+fn expected_vocabulary_template() -> serde_json::Value {
+    serde_json::json!({
+        "content_ref": "{{steps.1.output.content_ref}}",
+        "digests": "{{steps.1.output.digests}}",
+        "i18n_basenames": "{{steps.1.output.i18n_basenames}}",
+        "roles": "{{steps.1.output.roles}}",
+        "rqs": "{{steps.1.output.rqs}}",
+        "sources": "{{steps.1.output.sources}}",
+        "sources_metadata": "{{steps.1.output.sources_metadata}}",
+        "taxonomy": "{{steps.1.output.taxonomy}}"
+    })
+}
+
+fn expected_contract_template() -> serde_json::Value {
+    serde_json::json!({
+        "audience": "{{steps.3.output.audience}}",
+        "brand_sub": "{{steps.3.output.brand_sub}}",
+        "brand_title": "{{steps.3.output.brand_title}}",
+        "claim": "{{steps.3.output.claim}}",
+        "description": "{{steps.3.output.description}}",
+        "evidence": "{{steps.3.output.evidence}}",
+        "fonts": "{{steps.3.output.fonts}}",
+        "footer": "{{steps.3.output.footer}}",
+        "mode": "{{steps.3.output.mode}}",
+        "nav": "{{steps.3.output.nav}}",
+        "og_slug": "{{steps.3.output.og_slug}}",
+        "published": "{{steps.3.output.published}}",
+        "research": "{{steps.3.output.research}}",
+        "robots": "{{steps.3.output.robots}}",
+        "roles": "{{steps.3.output.roles}}",
+        "rqs": "{{steps.3.output.rqs}}",
+        "scripts": "{{steps.3.output.scripts}}",
+        "series": "{{steps.3.output.series}}",
+        "share_text": "{{steps.3.output.share_text}}",
+        "sources": "{{steps.3.output.sources}}",
+        "stylesheets": "{{steps.3.output.stylesheets}}",
+        "theme": "{{steps.3.output.theme}}",
+        "title": "{{steps.3.output.title}}",
+        "topics": "{{steps.3.output.topics}}",
+        "updated": "{{steps.3.output.updated}}"
+    })
+}
+
 /// `@verify=BRO.10` — the shipped `blog_article.article` process fetches the pinned vocabulary
 /// before research and passes it into the `blog.research` child so the outline planner receives
 /// exact allowed taxonomy/evidence/role ids.
 #[test]
 fn blog_article_process_fetches_vocabulary_before_research() {
-    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
-    let named = catalogue.named.as_ref().expect("named.yaml is embedded");
-    let process = named
-        .processes
-        .iter()
-        .find(|process| process.key == "blog_article.article")
-        .expect("blog_article.article is embedded");
+    let process = blog_article_process();
     let step = |position: i32| {
         process
             .steps
@@ -1515,19 +1567,260 @@ fn blog_article_process_fetches_vocabulary_before_research() {
     );
     assert_eq!(
         step(2).input_template["vocabulary"],
-        serde_json::json!("{{steps.1.output}}"),
-        "the research child receives the fetched vocabulary"
+        expected_vocabulary_template(),
+        "the research child receives the fetched vocabulary by its declared fields"
     );
     assert_eq!(
         step(3).input_template["vocabulary"],
-        serde_json::json!("{{steps.1.output}}"),
-        "contract build reuses the same fetched vocabulary"
+        expected_vocabulary_template(),
+        "contract build reuses the same fetched vocabulary by its declared fields"
     );
     assert_eq!(
         step(3).input_template["manifest"],
         serde_json::json!("{{steps.2.output.child_output.manifest}}"),
         "contract build reads the research child's manifest"
     );
+}
+
+/// `@verify=SEEDPLAN.1` — the shipped `blog_article.article` seed matches the publish-valid live
+/// v6 shape: every whole-output consumer carries the expanded vocabulary/contract map and the
+/// producer steps declare the outputs their consumers read, so no whole-output reference remains.
+#[test]
+fn blog_article_seed_declares_expanded_publish_valid_shape() {
+    let process = blog_article_process();
+    let step = |position: i32| {
+        process
+            .steps
+            .iter()
+            .find(|step| step.position == position)
+            .unwrap_or_else(|| panic!("blog_article.article has a step {position}"))
+    };
+    let vocabulary = expected_vocabulary_template();
+    let contract = expected_contract_template();
+    assert_eq!(
+        vocabulary.as_object().map(|map| map.len()),
+        Some(8),
+        "the vocabulary map names all eight Vocabulary fields"
+    );
+    assert_eq!(
+        contract.as_object().map(|map| map.len()),
+        Some(25),
+        "the contract map names all 25 RenderContract fields"
+    );
+    for position in [2, 3, 5, 8] {
+        assert_eq!(
+            step(position).input_template["vocabulary"],
+            vocabulary,
+            "step {position} names the vocabulary fields instead of `{{{{steps.1.output}}}}`"
+        );
+    }
+    for position in [4, 5] {
+        assert_eq!(
+            step(position).input_template["contract"],
+            contract,
+            "step {position} names the contract fields instead of `{{{{steps.3.output}}}}`"
+        );
+    }
+    assert_eq!(
+        step(1).outputs,
+        vec![
+            "content_ref",
+            "digests",
+            "i18n_basenames",
+            "roles",
+            "rqs",
+            "sources",
+            "sources_metadata",
+            "taxonomy"
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect::<Vec<_>>(),
+        "step 1 declares the vocabulary fields it exposes"
+    );
+    assert_eq!(
+        step(2).outputs,
+        vec![
+            "child_output.manifest",
+            "child_output.outline",
+            "child_output.beat_slices",
+            "child_output.dossier.toml",
+            "child_output.dossier.document_id",
+            "child_output.captures",
+            "child_output.latest_evidence_date"
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect::<Vec<_>>(),
+        "step 2 declares the research hand-off paths its consumers read"
+    );
+    assert_eq!(
+        step(3).outputs,
+        vec![
+            "audience",
+            "brand_sub",
+            "brand_title",
+            "claim",
+            "description",
+            "evidence",
+            "fonts",
+            "footer",
+            "mode",
+            "nav",
+            "og_slug",
+            "published",
+            "research",
+            "robots",
+            "roles",
+            "rqs",
+            "scripts",
+            "series",
+            "share_text",
+            "sources",
+            "stylesheets",
+            "theme",
+            "title",
+            "topics",
+            "updated"
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect::<Vec<_>>(),
+        "step 3 declares all 25 RenderContract fields"
+    );
+    assert_eq!(
+        step(4).outputs,
+        vec![
+            "child_output.body",
+            "child_output.html",
+            "child_output.questions",
+            "child_output.sections",
+            "child_run_id"
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect::<Vec<_>>(),
+        "step 4 declares the authoring hand-off paths its consumers read"
+    );
+    assert_eq!(
+        step(5).outputs,
+        vec!["child_output.html", "child_output.document_id"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<Vec<_>>(),
+        "step 5 declares the reviewed article paths the publish chain reads"
+    );
+    assert_eq!(
+        step(7).outputs,
+        vec!["document_id".to_owned()],
+        "step 7 declares the OG document id step 8 consumes"
+    );
+    let templates = serde_json::to_string(
+        &process
+            .steps
+            .iter()
+            .map(|step| &step.input_template)
+            .collect::<Vec<_>>(),
+    )
+    .expect("the input templates serialize");
+    for position in 1..=9 {
+        let whole = format!("{{{{steps.{position}.output}}}}");
+        assert!(
+            !templates.contains(&whole),
+            "no step keeps the whole-output reference {whole}: {templates}"
+        );
+    }
+}
+
+/// `@verify=SEEDPLAN.2` — the expanded vocabulary and contract maps resolve through the one
+/// template resolver to the complete producer output objects: every declared field is present
+/// with its producer value, so the seed change preserves runtime template semantics.
+#[test]
+fn blog_article_expanded_templates_resolve_to_the_whole_outputs() {
+    let process = blog_article_process();
+    let step = |position: i32| {
+        process
+            .steps
+            .iter()
+            .find(|step| step.position == position)
+            .unwrap_or_else(|| panic!("blog_article.article has a step {position}"))
+    };
+    let vocabulary = serde_json::json!({
+        "content_ref": "abc123",
+        "digests": {"taxonomy.json": "aa"},
+        "i18n_basenames": ["blog"],
+        "roles": ["editor"],
+        "rqs": {"RQ-1": "open"},
+        "sources": ["goldratt-goal"],
+        "sources_metadata": {"goldratt-goal": {"kind": "secondary"}},
+        "taxonomy": {"beats": {"order": ["claim"]}}
+    });
+    let contract = serde_json::json!({
+        "audience": "leader",
+        "brand_sub": "sub",
+        "brand_title": "title",
+        "claim": "claim",
+        "description": "description",
+        "evidence": "demonstrated",
+        "fonts": "fonts",
+        "footer": "footer",
+        "mode": "light",
+        "nav": "nav",
+        "og_slug": "blog-article",
+        "published": "2026-12-23",
+        "research": "research/article.toml",
+        "robots": "index",
+        "roles": "editor",
+        "rqs": "RQ-1:supports",
+        "scripts": "scripts",
+        "series": "research",
+        "share_text": "share",
+        "sources": "goldratt-goal",
+        "stylesheets": "site",
+        "theme": "paper",
+        "title": "Title",
+        "topics": "throughput",
+        "updated": "2026-12-23"
+    });
+    let resolve_at =
+        |template: &serde_json::Value, position: i32, outputs: Vec<serde_json::Value>| {
+            let ctx = TemplateCtx {
+                run: serde_json::json!({}),
+                steps: outputs
+                    .into_iter()
+                    .map(|output| StepOutcome { output })
+                    .collect(),
+                card: serde_json::json!({}),
+                board: serde_json::json!({}),
+                process: serde_json::json!({}),
+                loops: serde_json::json!({}),
+                nodes: serde_json::json!({}),
+                position: usize::try_from(position).expect("a positive step position"),
+            };
+            resolve(template, &ctx).expect("the seed template resolves")
+        };
+    for position in [2, 3, 5, 8] {
+        let resolved = resolve_at(
+            &step(position).input_template["vocabulary"],
+            position,
+            vec![vocabulary.clone()],
+        );
+        assert_eq!(
+            resolved, vocabulary,
+            "step {position}'s expanded vocabulary resolves to the whole Vocabulary output"
+        );
+    }
+    for position in [4, 5] {
+        let resolved = resolve_at(
+            &step(position).input_template["contract"],
+            position,
+            vec![vocabulary.clone(), serde_json::json!({}), contract.clone()],
+        );
+        assert_eq!(
+            resolved, contract,
+            "step {position}'s expanded contract resolves to the whole RenderContract output"
+        );
+    }
 }
 
 /// `@verify=BLOGDATE.4` — the shipped `blog_article.article` process threads the research

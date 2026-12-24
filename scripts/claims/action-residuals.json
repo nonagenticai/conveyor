@@ -64,21 +64,21 @@
       "review_at": "2027-01-12"
     },
     "authoring.asset_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for authoring.asset_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "authoring.classify": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (intake_id: no discovery is declared for authoring.classify)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "authoring.questions": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (intake_id: no discovery is declared for authoring.questions)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "authority.resolve": {
@@ -376,75 +376,39 @@
       "review_at": "2027-01-12"
     },
     "erp.commitment_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "erp.commitment_list": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for erp.commitment_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "erp.contract_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "erp.contract_list": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for erp.contract_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "erp.delivery_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "erp.delivery_list": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for erp.delivery_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "erp.invoice_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "erp.invoice_list": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for erp.invoice_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "erp.party_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "erp.party_list": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for erp.party_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "erp.payment_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "erp.payment_list": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for erp.payment_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "eval_audits.get": {
@@ -580,9 +544,9 @@
       "review_at": "2027-01-12"
     },
     "job_releases.preview_conflicts": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (release_id: no discovery is declared for job_releases.preview_conflicts)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "kata.get": {
@@ -721,18 +685,6 @@
       "class": "fixture",
       "reason": "input fixture absent (id): pi_risks.list returned no rows",
       "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "portfolio.recommend": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "portfolio.recommendations": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; probe on next deploy",
-      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "positions.escalate_for": {
