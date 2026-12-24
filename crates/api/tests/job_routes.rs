@@ -66,8 +66,14 @@ struct Harness {
 }
 
 /// Start the server, create the input document through the served action, then enqueue, claim and
-/// begin one attempt — the same rows `runner.dispatch` writes, without a Kubernetes API.
+/// begin one attempt whose instruction declares the one output `report.txt`.
 async fn harness() -> Harness {
+    harness_with_output("report.txt").await
+}
+
+/// The same harness with one declared output named `output_name` — the shape a dispatch writes
+/// for any producer, including a name outside `runner_artefact_name_format`.
+async fn harness_with_output(output_name: &str) -> Harness {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start_with_config(config(&pg)).await;
@@ -130,7 +136,7 @@ async fn harness() -> Harness {
             "content_type": "text/plain",
             "bytes": input_bytes.len() as i64,
         }],
-        "outputs": [{ "name": "report.txt", "content_type": "text/plain", "max_bytes": 1024 }],
+        "outputs": [{ "name": output_name, "content_type": "text/plain", "max_bytes": 1024 }],
         "limits": {
             "cpu_millis": 500,
             "memory_bytes": 268_435_456,
@@ -627,6 +633,38 @@ async fn undeclared_output_key_is_refused() {
     )
     .await;
     assert_eq!(status, 422, "the declared output set is closed: {body}");
+}
+
+/// @verify=artefact-name.upload
+#[tokio::test(flavor = "multi_thread")]
+async fn an_output_name_outside_the_artefact_format_is_refused_422_not_a_db_500() {
+    // A legacy dispatcher wrote an instruction whose declared output is `P7.png` (a
+    // media.record_browser step named `P7`), which violates the database CHECK
+    // runner_artefact_name_format. The upload must answer 422 before the insert — never the
+    // database-constraint 500 the live API logged 22 times on 2026-12-23.
+    let harness = harness_with_output("P7.png").await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+    let path = format!("/api/jobs/{}/outputs/P7.png", harness.job_id);
+    let (status, body) = post_bytes(&harness, &path, &token, b"pixels".to_vec()).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "unprocessable", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("P7.png") && detail.contains("^[a-z][a-z0-9_.-]{0,63}$"),
+        "the refusal names the bad name and the format: {body}"
+    );
+
+    let runs = store::runner::latest(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the attempt")
+        .expect("the attempt exists");
+    let artefacts = store::runner::artefacts(&harness.running.state.pool, harness.tenant, runs.id)
+        .await
+        .expect("list artefacts");
+    assert!(
+        artefacts.is_empty(),
+        "a refused name writes no runner_artefact row: {artefacts:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

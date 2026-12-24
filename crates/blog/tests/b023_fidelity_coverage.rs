@@ -5,6 +5,7 @@ use crate::common;
 
 use conveyor_blog::evidence::{
     capture_claim_text, claim_grounded_in_capture, claim_unsupported_terms, clean_capture_text,
+    missing_capture_claim_text,
 };
 use conveyor_blog::{
     ArticleInput, ArticleSections, CheckInput, ClaimMapInput, ClaimState, Severity, check,
@@ -17,6 +18,10 @@ const LEI_CAPTURE: &str = "Visual Management - Lean Enterprise Institute\nVisual
 
 const PR354_CLAIM: &str = "Visual management is defined by the Lean Enterprise Institute as a technique that makes information visible so that problems and status can be understood at a glance by anyone in the workplace.";
 const FAITHFUL_CLAIM: &str = "The Lean Enterprise Institute's published lexicon defines visual management as the placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved.";
+/// The live B-023 retry dossier's only lean.org source claim: an attribution-only sentence
+/// that omits the captured 44-word definition.
+const THIN_CLAIM: &str =
+    "Visual Management is a term defined in the Lean Enterprise Institute lexicon.";
 
 const LEI_URL: &str = "https://www.lean.org/lexicon-terms/visual-management/";
 
@@ -45,6 +50,28 @@ text = "In a Lean Post article on daily management systems, Michael Ballé state
 kind = "secondary"
 sections = "Visual management at the gemba"
 url = "https://www.lean.org/the-lean-post/articles/seeing-the-work-of-a-daily-management-system/"
+"#
+    )
+}
+
+/// The measured B-023 retry dossier: one thin attribution-only lean.org source claim.
+fn thin_lei_dossier() -> String {
+    format!(
+        r#"[meta]
+slug = "fields-clean"
+title = "Visual management visible without asking"
+rqs = ["RQ-2:complicates"]
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+url = "{LEI_URL}"
+
+[[source.claim]]
+text = "{THIN_CLAIM}"
+kind = "secondary"
+sections = "Visual Management definition"
+url = "{LEI_URL}"
 "#
     )
 }
@@ -321,5 +348,140 @@ fn check_reports_uncited_classical_assertions() {
             .all(|finding| finding.rule != "sources.external_uncited"),
         "check_article keeps the clean fixture clean: {:?}",
         article.findings
+    );
+}
+
+/// `@verify=B023SUB.1` — the live B-023 retry thin attribution claim is accepted by the
+/// overclaim guard but omits the capture's definition; `missing_capture_claim_text` returns the
+/// 44-word definition sentence verbatim, leaves a faithful paraphrase alone, and keeps the
+/// empty-claims extraction fallback.
+#[test]
+fn thin_attribution_claim_requires_the_captured_definition() {
+    let missing = missing_capture_claim_text(&[THIN_CLAIM.to_owned()], LEI_CAPTURE)
+        .expect("the thin attribution claim requires the captured definition");
+    assert!(
+        missing.starts_with("The placement in plain view"),
+        "the extracted claim is the capture definition sentence: {missing:?}"
+    );
+    assert!(
+        claim_unsupported_terms(&missing, LEI_CAPTURE).is_empty(),
+        "the verbatim captured sentence is grounded in its capture: {missing:?}"
+    );
+
+    assert!(
+        missing_capture_claim_text(&[FAITHFUL_CLAIM.to_owned()], LEI_CAPTURE).is_none(),
+        "a faithful paraphrase covering the definition needs no duplicate claim"
+    );
+    let empty = missing_capture_claim_text(&[], LEI_CAPTURE)
+        .expect("an empty claim list keeps the capture extraction fallback");
+    assert!(
+        empty.starts_with("The placement in plain view"),
+        "the empty-claims fallback is unchanged: {empty:?}"
+    );
+
+    // A capture whose definition sentence names the source still treats an attribution-only
+    // claim as thin (it shares only the name words, below the substantive threshold), while a
+    // faithful paraphrase passes.
+    let named_capture = "Visual management is the placement in plain view of tools, parts, production activities and indicators of production performance so that work status is understood at a glance by everyone in the workplace.";
+    assert!(
+        missing_capture_claim_text(&[THIN_CLAIM.to_owned()], named_capture)
+            .is_some_and(|text| text == named_capture),
+        "a thin attribution against a source-named definition is still thin"
+    );
+    assert!(
+        missing_capture_claim_text(
+            &["Visual management places work status in plain view so status is understood at a glance."
+                .to_owned()],
+            named_capture
+        )
+        .is_none(),
+        "a faithful short paraphrase passes"
+    );
+}
+
+/// `@verify=B023REPRO.1` — reproduces the live thin-dossier draft: 0 cite spans, classical
+/// assertions, `sources.declared_not_cited` plus `sources.external_uncited`, `claim_map`
+/// `uncited_external` failures, deterministic clearance once each sentence cites the single
+/// source, and `missing_capture_claim_text` still reporting the definition missing.
+#[test]
+fn thin_dossier_draft_coverage_and_capture_definition() {
+    let dossier = thin_lei_dossier();
+    let uncited_classical = PR354_CLASSICAL.replace(
+        " {{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}",
+        "",
+    );
+    let uncited_html = article_with_classical(&uncited_classical)
+        .replace(r#"<span class="cite">(msp-5, ch. 4, pp. 61–74)</span>"#, "");
+    let report = run_check(&uncited_html, &dossier);
+    let rules: Vec<&str> = report.findings.iter().map(|f| f.rule.as_str()).collect();
+    assert!(
+        rules.contains(&"sources.declared_not_cited"),
+        "the uncited draft fails sources.declared_not_cited: {:?}",
+        report.findings
+    );
+    let external_uncited = report
+        .findings
+        .iter()
+        .filter(|finding| finding.rule == "sources.external_uncited")
+        .count();
+    assert!(
+        external_uncited >= 6,
+        "the uncited classical assertions emit sources.external_uncited: {:?}",
+        report.findings
+    );
+    assert!(
+        !uncited_html.contains("class=\"cite\""),
+        "the reproduced draft carries 0 cite spans"
+    );
+
+    let map = claim_map(&ClaimMapInput {
+        slug: "fields-clean".to_owned(),
+        body: uncited_classical.clone(),
+        dossier_toml: dossier.clone(),
+        sections: Some(sections_with_classical(&uncited_classical)),
+    })
+    .expect("the thin-dossier claim map parses");
+    let uncited_failures = map
+        .sentences
+        .iter()
+        .filter(|sentence| {
+            sentence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("uncited_external"))
+        })
+        .count();
+    assert!(
+        uncited_failures >= 6,
+        "the claim map fails the uncited classical assertions: {:?}",
+        map.sentences
+    );
+
+    // Citing the single thin source on every sentence clears the deterministic coverage rules,
+    // but the definition is still absent from the dossier the fixer can cite.
+    let cited_html = uncited_classical
+        .split(". ")
+        .map(|sentence| {
+            format!(r#"{sentence} <span class="cite">(imai-gemba-kaizen, {LEI_URL})</span>"#)
+        })
+        .collect::<Vec<_>>()
+        .join(". ");
+    let cited = run_check(
+        &article_with_classical(&cited_html)
+            .replace(r#"<span class="cite">(msp-5, ch. 4, pp. 61–74)</span>"#, ""),
+        &dossier,
+    );
+    assert!(
+        cited
+            .findings
+            .iter()
+            .all(|finding| !finding.rule.starts_with("sources.")),
+        "sentence-level citations to the single source clear the deterministic sources rules: {:?}",
+        cited.findings
+    );
+    assert!(
+        missing_capture_claim_text(&[THIN_CLAIM.to_owned()], LEI_CAPTURE)
+            .is_some_and(|text| text.starts_with("The placement in plain view")),
+        "the research helper still reports the captured definition missing from the thin dossier"
     );
 }

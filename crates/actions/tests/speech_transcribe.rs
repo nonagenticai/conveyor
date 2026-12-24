@@ -167,21 +167,23 @@ async fn stub_transcription_host() -> (
     (base, hits, body, headers_seen)
 }
 
-/// Seal the tenant's `licence.token`, the credential both audio hosts' gates introspect.
+/// Seal the tenant's canonical `tts.token` and `asr.token`, the credentials both audio hosts' gates introspect.
 async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    conveyor_store::secret::create_secret_tx(
-        &mut tx,
-        seeded.tenant,
-        "licence.token",
-        b"test-licence-token",
-        "tenant",
-    )
-    .await
-    .expect("seal the licence token");
-    tx.commit().await.expect("commit the licence token");
+    for name in ["tts.token", "asr.token"] {
+        conveyor_store::secret::create_secret_tx(
+            &mut tx,
+            seeded.tenant,
+            name,
+            b"test-licence-token",
+            "tenant",
+        )
+        .await
+        .expect("seal the canonical audio credential");
+    }
+    tx.commit().await.expect("commit the audio credentials");
 }
 
 /// The bearer the engine presented, if any.
@@ -510,8 +512,8 @@ async fn an_unsealed_tenant_is_refused_before_the_call() {
     assert_eq!(error.status, 503, "{}", error.detail);
     assert_eq!(error.code, "unconfigured");
     assert!(
-        error.detail.contains("licence.token"),
-        "the refusal names the credential: {}",
+        error.detail.contains("tts.token"),
+        "the refusal names the canonical credential: {}",
         error.detail
     );
     assert!(
@@ -562,8 +564,8 @@ async fn a_speech_licence_refusal_is_typed() {
     assert_eq!(error.status, 403, "{}", error.detail);
     assert_eq!(error.code, "action-licence-refused");
     assert!(
-        error.detail.contains("licence.token"),
-        "the refusal names the credential: {}",
+        error.detail.contains("tts.token"),
+        "the refusal names the canonical credential: {}",
         error.detail
     );
     assert!(
@@ -640,8 +642,8 @@ async fn a_transcription_licence_refusal_is_typed() {
     assert_eq!(error.status, 403, "{}", error.detail);
     assert_eq!(error.code, "action-licence-refused");
     assert!(
-        error.detail.contains("licence.token"),
-        "the refusal names the credential: {}",
+        error.detail.contains("asr.token"),
+        "the refusal names the canonical credential: {}",
         error.detail
     );
     assert!(

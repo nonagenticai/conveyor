@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# install-design-pack-pin.sh — install the base-pinned design-pack data snapshot (#3463).
+# install-design-pack-pin.sh — install the pinned design-pack data snapshot (#3463, #3590).
 #
-# Resolves the immutable refs/tags/design-pack-data-at/<sha> tag at or below the PR base
-# ($PACK_BASE_SHA, or the merge-base with origin/main) through resolve-design-pack-data.sh and
-# installs that bundle commit. A tag never moves, so a concurrent publish cannot change what an
-# older base resolves to. With no tag published yet at or below the base (bootstrap before the
-# first publisher run), resolve the staging bundle refs/heads/design-pack-data to its tip commit
-# and install that commit in pin mode (a commit, never a branch ref), so the snapshot and the
+# Resolves through resolve-design-pack-data.sh: first the snapshot-refresh pin at
+# docs/evidence/design-pack-snapshot-pin.json when the branch carries one (the immutable bundle
+# commit its records were generated from, manifest sha verified), else the immutable
+# refs/tags/design-pack-data-at/<sha> tag at or below the PR base ($PACK_BASE_SHA, or the
+# merge-base with origin/main), and installs that bundle commit. Neither a tag nor a pin commit
+# moves, so a concurrent publish cannot change what an older base or a refresh PR resolves to.
+# With no pin and no tag published yet at or below the base (bootstrap before the first
+# publisher run), resolve the staging bundle refs/heads/design-pack-data to its tip commit and
+# install that commit in pin mode (a commit, never a branch ref), so the snapshot and the
 # branch's regenerated evidence describe the same live record; the first publish after merge
 # tags its main sha and ends the bootstrap.
 set -euo pipefail

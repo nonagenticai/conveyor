@@ -17,6 +17,10 @@
 #                   successful leased push to design-pack-live, with the conformance fence before it.
 # @verify=DPPIN.5 — the --data-only output names the staging ref as publisher input only and the
 #                   pin tag contract; every PR design-pack job runs pin mode.
+# @verify=DPPIN.7 — a snapshot-refresh pin (docs/evidence/design-pack-snapshot-pin.json) resolves
+#                   and installs its named immutable bundle commit, ahead of the base tag; a
+#                   malformed pin or a manifest sha mismatch is refused naming the pin file; an
+#                   unreachable pin commit warns and falls back to the base tag.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -309,5 +313,108 @@ grep -qF 'immutable refs/tags/design-pack-data-at/<main-sha> tag' docs/design/sc
 [ "$(grep -cF 'install-design-pack-pin.sh' "$wf" || true)" -ge 2 ] ||
   fail "DPPIN.5: the policy materialisation and conformance fallback do not call install-design-pack-pin.sh"
 echo "ok: DPPIN.5 operator output names the pin and all PR design-pack jobs run pin mode"
+
+# ── DPPIN.7 — snapshot-refresh pin resolves and installs its exact bundle commit ───────────────
+pin_co="$tmp/pin-checkout"
+git clone -q "$tmp/origin.git" "$pin_co"
+git -C "$pin_co" config core.hooksPath "$tmp/no-hooks"
+git -C "$pin_co" config user.name "design-pack-pin test"
+git -C "$pin_co" config user.email "design-pack-pin@example.invalid"
+mkdir -p "$pin_co/scripts/ci"
+cp "$root/scripts/ci/resolve-design-pack-data.sh" \
+  "$root/scripts/ci/install-design-pack-pin.sh" \
+  "$root/scripts/ci/install-design-pack-data.sh" \
+  "$pin_co/scripts/ci/"
+chmod +x "$pin_co/scripts/ci/"*.sh
+
+# A refreshed bundle C2, different from the base tag's bundle b1, pushed to the staging ref after
+# the clone so the pin checkout must fetch it from origin by its bundle_ref.
+refresh_bundle="$(make_bundle "$sand" refresh)"
+[ "$refresh_bundle" != "$b1" ] || fail "DPPIN.7: the refresh bundle matches the base tag bundle"
+git -C "$sand" -c core.hooksPath="$tmp/no-hooks" push -q origin \
+  "+$refresh_bundle:refs/heads/design-pack-data"
+manifest_sha="$(git -C "$sand" show "$refresh_bundle:docs/design/data/manifest.json" |
+  python3 -I -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
+
+write_pin_file() { # COMMIT MANIFEST_SHA SCHEMA
+  mkdir -p "$pin_co/docs/evidence"
+  cat >"$pin_co/docs/evidence/design-pack-snapshot-pin.json" <<JSON
+{
+  "schema": "$3",
+  "bundle_commit": "$1",
+  "bundle_manifest_sha256": "$2",
+  "bundle_ref": "refs/heads/design-pack-data",
+  "generated_at": "2026-12-23T00:00:00Z",
+  "outputs": 1,
+  "issue": "#3590"
+}
+JSON
+}
+
+write_pin_file "$refresh_bundle" "$manifest_sha" "design-pack-snapshot-pin/v1"
+commit_all "$pin_co" "add design-pack snapshot pin"
+
+rc=0
+got="$(cd "$pin_co" && bash scripts/ci/resolve-design-pack-data.sh --base "$c1" 2>"$tmp/pin-resolve.err")" || rc=$?
+[ "$rc" -eq 0 ] || { cat "$tmp/pin-resolve.err" >&2; fail "DPPIN.7: resolver exited $rc for a valid refresh pin"; }
+[ "$got" = "$refresh_bundle" ] ||
+  fail "DPPIN.7: resolver returned $got, want the pin commit $refresh_bundle (not the base tag bundle $b1)"
+
+(cd "$pin_co" && PACK_BASE_SHA="$c1" bash scripts/ci/install-design-pack-pin.sh) \
+  >"$tmp/pin7-install.out" 2>&1 ||
+  { cat "$tmp/pin7-install.out" >&2; fail "DPPIN.7: the pin installer failed for a refresh pin"; }
+grep -qxF 'bundle refresh' "$pin_co/docs/design/data/msp.json" ||
+  fail "DPPIN.7: the refresh pin's bundle was not installed"
+grep -qxF '<html>refresh</html>' "$pin_co/docs/design/docs/output-refresh.html" ||
+  fail "DPPIN.7: the refresh pin's docs page was not installed"
+[ ! -e "$pin_co/docs/design/docs/output-one.html" ] ||
+  fail "DPPIN.7: the base tag's bundle was installed instead of the refresh pin's bundle"
+grep -qxF 'branch actions' "$pin_co/docs/design/data/actions.json" ||
+  fail "DPPIN.7: the branch's tracked actions.json was overwritten"
+
+# A malformed pin (bad schema) is refused naming the pin file, never silently falling back.
+write_pin_file "$refresh_bundle" "$manifest_sha" "design-pack-snapshot-pin/v2"
+rc=0
+out="$(cd "$pin_co" && bash scripts/ci/resolve-design-pack-data.sh --base "$c1" 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "DPPIN.7: a malformed pin schema was accepted"
+printf '%s\n' "$out" | grep -q 'design-pack-snapshot-pin.json' ||
+  fail "DPPIN.7: the malformed pin refusal did not name the pin file"
+
+# A pin missing a required field is refused naming the pin file.
+printf '{"schema":"design-pack-snapshot-pin/v1","bundle_commit":"%s"}\n' "$refresh_bundle" \
+  >"$pin_co/docs/evidence/design-pack-snapshot-pin.json"
+rc=0
+out="$(cd "$pin_co" && bash scripts/ci/resolve-design-pack-data.sh --base "$c1" 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "DPPIN.7: a pin missing bundle_manifest_sha256 was accepted"
+printf '%s\n' "$out" | grep -q 'design-pack-snapshot-pin.json' ||
+  fail "DPPIN.7: the missing-field refusal did not name the pin file"
+
+# A manifest sha mismatch is refused naming the pin file.
+write_pin_file "$refresh_bundle" \
+  "0000000000000000000000000000000000000000000000000000000000000000" \
+  "design-pack-snapshot-pin/v1"
+rc=0
+out="$(cd "$pin_co" && bash scripts/ci/resolve-design-pack-data.sh --base "$c1" 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "DPPIN.7: a manifest sha mismatch was accepted"
+printf '%s\n' "$out" | grep -q 'design-pack-snapshot-pin.json' ||
+  fail "DPPIN.7: the manifest sha mismatch refusal did not name the pin file"
+
+# A pin naming an unreachable commit warns (naming the pin file and the commit) and falls back to
+# the base tag resolution.
+unreachable="deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+write_pin_file "$unreachable" \
+  "0000000000000000000000000000000000000000000000000000000000000000" \
+  "design-pack-snapshot-pin/v1"
+rc=0
+got="$(cd "$pin_co" && bash scripts/ci/resolve-design-pack-data.sh --base "$c1" 2>"$tmp/pin-unreachable.err")" || rc=$?
+[ "$rc" -eq 0 ] || { cat "$tmp/pin-unreachable.err" >&2; fail "DPPIN.7: unreachable pin fallback exited $rc"; }
+[ "$got" = "$b1" ] ||
+  fail "DPPIN.7: an unreachable pin did not fall back to the base tag bundle $b1 (got $got)"
+grep -q 'design-pack-snapshot-pin.json' "$tmp/pin-unreachable.err" ||
+  fail "DPPIN.7: the unreachable-pin warning did not name the pin file"
+grep -q "$unreachable" "$tmp/pin-unreachable.err" ||
+  fail "DPPIN.7: the unreachable-pin warning did not name the unreachable commit"
+
+echo "ok: DPPIN.7 a snapshot-refresh pin resolves and installs its exact bundle commit, refuses malformed or mismatched pins, and falls back on an unreachable commit"
 
 echo "design_pack_pin: all scenarios passed"

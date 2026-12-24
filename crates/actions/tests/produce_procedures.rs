@@ -796,7 +796,7 @@ async fn the_narrative_row_calls_produce_speech() {
     );
 
     let fixture = Fixture::new().await;
-    fixture.seal("licence.token", b"test-licence-token").await;
+    fixture.seal("tts.token", b"test-licence-token").await;
     let stub = Stub::start(COMPLETE_BRIEF).await;
     stub.configure();
     fixture.register_services(&stub.base).await;

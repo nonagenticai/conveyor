@@ -16,11 +16,11 @@
 //! settings; there is no deployment environment fallback. The store never invents a host.
 //!
 //! **Credential order** is the engine's, minus the run's `credential_alias` (which only the
-//! broker can set, and only for a declared external action): the tenant's sealed
-//! `<service>.token` first, then the action's declared secret (the licence-gated speech host's
-//! `licence.token`, the image host's `image_gen.token`), then — where the service gates nothing —
-//! no bearer at all. No credential is ever formatted into a response, an event or a log; a
-//! provider's error body is redacted of the bearer before it is logged.
+//! broker can set, and only for a declared external action): the tenant's sealed canonical
+//! `<service>.token` (`tts.token`, `asr.token`, `image_gen.token`), then — where the service
+//! gates nothing — no bearer at all. The legacy shared `licence.token` is not a fallback. No
+//! credential is ever formatted into a response, an event or a log; a provider's error body is
+//! redacted of the bearer before it is logged.
 //!
 //! **The caption transcription leg** dials the tenant's ASR destination's word-timing route,
 //! `POST {base}/api/transcribe` with `word_timestamps`. The estate host's OpenAI-compatible
@@ -49,15 +49,13 @@ use conveyor_store as store;
 
 use crate::documents::MAX_UPLOAD_BYTES;
 use crate::integrations::audio::{
-    LICENCE_TOKEN_SECRET, SPEECH_SERVICE, SpeechIn, TRANSCRIBE_SERVICE,
+    SPEECH_SERVICE, SPEECH_TOKEN_SECRET, SpeechIn, TRANSCRIBE_SERVICE, TRANSCRIBE_TOKEN_SECRET,
 };
 use crate::integrations::imagegen::{
     GenerateImageIn, SERVICE as IMAGE_SERVICE, TOKEN_SECRET as IMAGE_TOKEN_SECRET,
 };
 use crate::integrations::jobs::{self, JobAttempt, JobCall};
-use crate::invoke::{
-    ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, registration_settings,
-};
+use crate::invoke::{ActionError, HandlerCtx, licence_refusal_marker, registration_settings};
 use crate::service_endpoint::gateway::join_endpoint;
 use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::service_endpoint::registry;
@@ -256,6 +254,7 @@ pub(crate) async fn bearer_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     service: &str,
+    destination: &str,
     declared: Option<&'static str>,
 ) -> Result<Option<String>, ActionError> {
     let service = normalise(service);
@@ -269,7 +268,13 @@ pub(crate) async fn bearer_tx(
     for name in candidates {
         match store::secret::open_named_tx(&mut *tx, ctx.tenant, name).await {
             Ok(bytes) => {
-                if let Some(token) = bearer_from_secret(bytes) {
+                if let Some(token) = crate::service_endpoint::service::bearer_for_destination(
+                    service,
+                    destination,
+                    bytes,
+                )
+                .map_err(|detail| ActionError::new(422, "token_required", detail))?
+                {
                     return Ok(Some(token));
                 }
             }
@@ -282,10 +287,11 @@ pub(crate) async fn bearer_tx(
         }
     }
     match declared {
-        Some(name) if name == LICENCE_TOKEN_SECRET => {
-            Err(ActionError::licence_unconfigured(ctx.tenant))
-        }
-        Some(name) if name == IMAGE_TOKEN_SECRET => {
+        Some(name)
+            if name == SPEECH_TOKEN_SECRET
+                || name == TRANSCRIBE_TOKEN_SECRET
+                || name == IMAGE_TOKEN_SECRET =>
+        {
             Err(ActionError::licence_unconfigured_for(service, ctx.tenant))
         }
         Some(_) => Err(ActionError::tenant_credential_unconfigured(service)),
@@ -327,9 +333,15 @@ pub(crate) async fn generate_image(
 ) -> Result<GeneratedBytes, ActionError> {
     let record = endpoint_tx(&mut *tx, ctx, IMAGE_SERVICE).await?;
     let base = destination_of(&record, IMAGE_SERVICE)?.to_owned();
-    let token = bearer_tx(&mut *tx, ctx, IMAGE_SERVICE, Some(IMAGE_TOKEN_SECRET))
-        .await?
-        .ok_or_else(|| ActionError::tenant_credential_unconfigured(IMAGE_SERVICE))?;
+    let token = bearer_tx(
+        &mut *tx,
+        ctx,
+        IMAGE_SERVICE,
+        &base,
+        Some(IMAGE_TOKEN_SECRET),
+    )
+    .await?
+    .ok_or_else(|| ActionError::tenant_credential_unconfigured(IMAGE_SERVICE))?;
     // Fold the v2 top-level model into the closed settings object the image request builder
     // reads; the registered size stays the default canvas.
     let settings = registration_settings(Some(&record));
@@ -454,9 +466,15 @@ pub(crate) async fn generate_speech(
 ) -> Result<GeneratedBytes, ActionError> {
     let record = endpoint_tx(&mut *tx, ctx, SPEECH_SERVICE).await?;
     let base = destination_of(&record, SPEECH_SERVICE)?.to_owned();
-    let token = bearer_tx(&mut *tx, ctx, SPEECH_SERVICE, Some(LICENCE_TOKEN_SECRET))
-        .await?
-        .ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
+    let token = bearer_tx(
+        &mut *tx,
+        ctx,
+        SPEECH_SERVICE,
+        &base,
+        Some(SPEECH_TOKEN_SECRET),
+    )
+    .await?
+    .ok_or_else(|| ActionError::licence_unconfigured_for(SPEECH_SERVICE, ctx.tenant))?;
     let settings = registration_settings(Some(&record));
     let body = crate::integrations::audio::speech_body_from_settings(&input, settings.as_ref())?;
     let client = guarded(&base, TIMEOUT_MS, SPEECH_SERVICE, "studio.media_generate").await?;
@@ -519,7 +537,7 @@ pub(crate) async fn generate_speech(
     if !status.is_success() {
         let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
         if let Some(marker) =
-            licence_refusal_marker(Some(LICENCE_TOKEN_SECRET), status.as_u16(), &body)
+            licence_refusal_marker(Some(SPEECH_TOKEN_SECRET), status.as_u16(), &body)
         {
             tracing::warn!(
                 service = SPEECH_SERVICE,
@@ -593,10 +611,11 @@ pub(crate) async fn transcribe(
         &mut *tx,
         ctx,
         TRANSCRIBE_SERVICE,
-        Some(LICENCE_TOKEN_SECRET),
+        &base,
+        Some(TRANSCRIBE_TOKEN_SECRET),
     )
     .await?
-    .ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
+    .ok_or_else(|| ActionError::licence_unconfigured_for(TRANSCRIBE_SERVICE, ctx.tenant))?;
     let headers = licence_header_pairs(&token);
     let job_input = serde_json::json!({
         "audio_base64": jobs::encode_base64(&bytes),
@@ -686,7 +705,7 @@ pub(crate) async fn transcribe(
     if !status.is_success() {
         let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
         if let Some(marker) =
-            licence_refusal_marker(Some(LICENCE_TOKEN_SECRET), status.as_u16(), &body)
+            licence_refusal_marker(Some(TRANSCRIBE_TOKEN_SECRET), status.as_u16(), &body)
         {
             tracing::warn!(
                 service = TRANSCRIBE_SERVICE,

@@ -851,9 +851,9 @@ impl ActionError {
             503,
             "unconfigured",
             format!(
-                "tenant {tenant} has no sealed \"licence.token\"; the licence-gated service \
-                 refuses an unauthenticated call, so nothing was sent; seal a token minted for \
-                 the destination's licence app"
+                "tenant {tenant} has no sealed canonical service credential; the licence-gated \
+                 service refuses an unauthenticated call, so nothing was sent; seal the service's \
+                 `<service>.token` credential"
             ),
         )
     }
@@ -1245,13 +1245,21 @@ pub(crate) fn licence_app_for_service(service: &str) -> Option<&'static str> {
     }
 }
 
-/// The sealed secret a licence-gated destination's tenant credential lives under: the public
-/// image host's `image_gen.token`, or the shared `licence.token` for the audio hosts.
-fn licence_secret_for_service(service: &str) -> &'static str {
-    if service == crate::integrations::imagegen::SERVICE {
-        crate::integrations::imagegen::TOKEN_SECRET
-    } else {
-        crate::integrations::audio::LICENCE_TOKEN_SECRET
+/// The sealed secret a licence-gated destination's tenant credential lives under: the
+/// canonical `<service>.token` (`tts.token`, `asr.token`, `image_gen.token`); the legacy shared
+/// `licence.token` is no longer a fallback for catalogued services.
+fn licence_secret_for_service(service: &str) -> String {
+    match service {
+        crate::integrations::audio::SPEECH_SERVICE | "speech" => {
+            crate::integrations::audio::SPEECH_TOKEN_SECRET.to_owned()
+        }
+        crate::integrations::audio::TRANSCRIBE_SERVICE | "transcription" => {
+            crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET.to_owned()
+        }
+        // media_discovery is outside the tenant-services catalogue and keeps the shared
+        // licence secret its provisioning path seals.
+        "media_discovery" => crate::integrations::audio::LICENCE_TOKEN_SECRET.to_owned(),
+        other => crate::service_endpoint::service::credential_name(other),
     }
 }
 
@@ -1260,7 +1268,9 @@ fn licence_gated_auth(auth: Option<&str>) -> bool {
     matches!(
         auth,
         Some(name)
-            if name == crate::integrations::audio::LICENCE_TOKEN_SECRET
+            if name == crate::integrations::audio::SPEECH_TOKEN_SECRET
+                || name == crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET
+                || name == crate::integrations::audio::LICENCE_TOKEN_SECRET
                 || name == crate::integrations::imagegen::TOKEN_SECRET
     )
 }
@@ -4268,41 +4278,29 @@ async fn invoke_external(
             .expect("a model service is catalogued");
         // The catalogue makes `api_format` a required field for every model service: never
         // silently default a missing registration to `inference_router` (conveyor#3533 P4).
-        let format = record
-            .api_format
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_owned)
-            .or_else(|| found.default_model_format.map(str::to_owned))
-            .or_else(|| {
-                if found.formats.len() == 1 {
-                    found.formats.first().map(|format| (*format).to_owned())
-                } else {
-                    None
-                }
-            });
-        let Some(format) = format else {
-            let elapsed = started.elapsed().as_millis() as i32;
-            record_failure(
-                pool,
-                call.name,
-                call.version,
-                ctx,
-                &input_hash,
-                request,
-                "error",
-                "error",
-                elapsed,
-                None,
-            )
-            .await;
-            settle_claim(&claim_settled);
-            return Err(crate::service_endpoint::field_error(
-                "missing_required_field",
-                "api_format",
-                format!("api_format is required for service {canonical_service:?}"),
-            ));
+        let format = match crate::service_endpoint::resolve_registered_api_format(
+            found,
+            record.api_format.as_deref(),
+        ) {
+            Ok(format) => format,
+            Err(error) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "error",
+                    "error",
+                    elapsed,
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(error);
+            }
         };
         let model = record.model.clone().or_else(|| {
             if format == "systemone_jev" {
@@ -4406,6 +4404,23 @@ async fn invoke_external(
             match opened {
                 Ok(bytes) => {
                     if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
+                        // A minted `source: "licences"` envelope is valid only for the
+                        // deployment standard-dependency URL; a tenant-chosen destination
+                        // requires a raw tenant bearer, so the minted token is never sent there.
+                        if source.as_deref() == Some("licences")
+                            && !crate::service_endpoint::service::is_deployment_standard_destination(
+                                &canonical_service,
+                                &base,
+                            )
+                        {
+                            tracing::warn!(
+                                action = call.name,
+                                service = %canonical_service,
+                                secret = name,
+                                "refusing a minted licence envelope for a tenant-chosen destination"
+                            );
+                            continue;
+                        }
                         alias_supplied = Some(name) == request.credential_alias.as_deref();
                         if alias_supplied {
                             alias_source = source;
