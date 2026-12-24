@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M1 — As-is capability audit · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M1-as-is-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m1--as-is-capability-audit">M1 — As-is capability audit</h1>
+<h2 id="outcome">Outcome</h2>
+<p>An evidenced capability inventory and disposition register exist for the sales application, the marketing application, the growth application, the CRM and the w2v stack, with the duplication map and the measured benefit baselines, so M2 designs from facts instead of from the old applications' own claims. The four repositories are <strong>read-only inputs</strong> (D4): no runtime dependency, no decommission, no traffic change. The audit also measures the CRM facts and growth surfaces actually used, confirms or corrects the autonomy/RACI coverage in <code>M0/autonomy-governance-coverage.md</code>, and inventories the w2v orchestrator's procedure set (D2).</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> read-only inventory of the five sources; evidence gathering; the disposition register; the duplication map; the baselines; the signed drop list.</p>
+<p><strong>Out:</strong> any code change, migration, decommission or live traffic change; any build unit; any re-architecture. The audit reads and records; it does not fix.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code></td>
+<td>which w2v capabilities are absorbed, out, or still owed?</td>
+</tr>
+<tr>
+<td><code>crates/produce/{src/manifest.rs,blueprints/}</code></td>
+<td>which blueprints map to marketing/sales deliverables?</td>
+</tr>
+<tr>
+<td><code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1</td>
+<td>which department surfaces the walk expects</td>
+</tr>
+<tr>
+<td>The five in-scope applications</td>
+<td>every route, worker, table, screen, integration</td>
+</tr>
+<tr>
+<td>The CRM and growth application's used facts</td>
+<td>which CRM objects, fields and writes do sales, marketing and growth actually use, and which governance surfaces are used? (D4)</td>
+</tr>
+<tr>
+<td><code>M0/autonomy-governance-coverage.md</code></td>
+<td>which growth/RACI claims are already covered, partial or absent in conveyor?</td>
+</tr>
+<tr>
+<td>The w2v orchestrator's procedures</td>
+<td>which stage/step, project-type and deliverable definitions must convert to conveyor procedures and knowledge? (D2)</td>
+</tr>
+<tr>
+<td>Logs, row counts, licence/metering records</td>
+<td>which surfaces are actually used</td>
+</tr>
+<tr>
+<td><code>M0/analysis-plan.md</code></td>
+<td>the method and taxonomy this project follows</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p>This project <strong>is</strong> the analysis inception: its outputs are the current-state and reuse half of P0 §5. Its architecture unit is M2.</p>
+<h2 id="first-unit--the-content-and-production-slice">First unit — the content and production slice</h2>
+<p>The first unit is deliberately focused: it inventories <code>crates/produce</code> (the manifest and sixteen blueprints), the unresolved phases and their actions, <code>produce.*</code>/<code>media.*</code>/<code>analyse.*</code>/<code>decks.*</code>/<code>youtube.*</code>/<code>webscraper.*</code>, the website blueprints, the licensing and metering of stills and audio, and the <code>w2v_orchestrator</code> procedure set. It publishes the first partial capability inventory, disposition rows and baselines for those sources. The sales, marketing, growth and CRM sources follow in later units. The acceptance below applies when the project completes; the first unit's evidence is a subset and never claims an unread source.</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>M0</td>
+<td>the definition set and the analysis plan</td>
+</tr>
+<tr>
+<td>blocks</td>
+<td>M2</td>
+<td>the current state and dispositions M2 designs from</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: the audit answers what exists and what it is worth
+
+  @verify=M1.1
+  Scenario: every surface is inventoried with a source
+    Given the five in-scope sources
+    When the inventory is published
+    Then every route, worker, table and screen has a row and a source or unverified
+
+  @verify=M1.2
+  Scenario: every capability has a signed disposition
+    Given the inventory
+    When the register is published
+    Then every capability is keep, refactor, drop, reuse or unknown
+    And every drop is signed by the owner
+
+  @verify=M1.3
+  Scenario: duplication is mapped across applications
+    Given the overlapping applications
+    When the duplication map is published
+    Then every duplicated capability names its copies and their differences
+
+  @verify=M1.4
+  Scenario: baselines are measured, not assumed
+    Given the candidate measures
+    When the baselines are published
+    Then each has a value, method, window and source, or is marked unmeasured</code></pre>
+<p>Verify: <code>docs/plans/merqi/M1/capability-inventory.md</code> — To contain: one row per route, worker, table and screen, each with a source (<code>path:symbol</code>) or <code>unverified</code>; an empty file fails — M1.1 Verify: <code>docs/plans/merqi/M1/disposition-register.md</code> — To contain: one disposition row per capability (keep/refactor/drop/reuse/unknown), and the owner's signature on every drop; an empty file fails — M1.2 Verify: <code>docs/plans/merqi/M1/duplication-map.md</code> — To contain: every duplicated capability with its copies and their differences; an empty file fails — M1.3 Verify: <code>docs/plans/merqi/M1/benefit-baselines.md</code> — To contain: each candidate measure with a value, method, window and source, or marked <code>unmeasured</code>; an empty file fails — M1.4</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — the audit reads the five sources read-only; it lands no code, shares no file with M2 or a delivery project, and changes no traffic or repository (D4).</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome (an evidenced inventory, signed dispositions, the duplication map and the baselines) is fixed; the taxonomy and row shape are settled by <code>M0/analysis-plan.md</code> at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — M2 designs from measured facts instead of the old applications' own claims, and every signed drop removes a duplicated surface.</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — the five sources and the first content/production slice are named; each source publishes one inventory unit.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one brief, one analysis project, one source-slice unit at a time; the first unit is the content and production slice.</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — every scenario carries a <code>@verify</code> id, and every <code>Verify:</code> line asserts named content, so an empty artefact fails.</label></li>
+</ul>
+<h2 id="capabilities">Capabilities</h2>
+<p>Business analysis, programme management (benefits), architecture analysis.</p>
+<h2 id="plan">Plan</h2>
+<p><code>docs/plans/merqi/M0/analysis-plan.md</code>; the project registers when its first unit is opened.</p>
+<p>Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M1 — the first unit, skills and registration.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M1-as-is-analysis.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Change log — enhancement passes and owner decision record, 2026-12-19 · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/CHANGELOG.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="change-log--enhancement-passes-and-owner-decision-record-2026-12-19">Change log — enhancement passes and owner decision record, 2026-12-19</h1>
+<p><strong>Status:</strong> historical change log. Statements about sign-off pending in the earlier pass sections record the state at those passes (before sign-off). The owner signed every decision on 2026-12-19 — see the final section "Owner decision record (2026-12-19)".</p>
+<p>Baseline of the enhancement pass: branch <code>issue/3100-archimate-architecture-docs</code> at <code>1dac035a6e</code> (package commit). Evidence re-checked against <code>origin/main</code> <code>719bff5352</code>. <strong>Decision substance was unchanged at that pass; owner sign-off remained pending then (signed 2026-12-19, see the final section).</strong> Every new recommendation in the earlier pass is labelled <code>PROPOSED</code> or <code>GAP</code>; nothing there signs a decision.</p>
+<h2 id="added">Added</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCHITECTURE-VISION.md</code></td>
+<td>TOGAF Phase-A-style vision: scope, stakeholders, baseline → target, principles, capabilities, data architecture, ADM coverage and gaps, roadmap, benefits, risks, adoption path (13 sections, 4 diagrams).</td>
+</tr>
+<tr>
+<td><code>DECISION-REGISTER.md</code></td>
+<td>The 17 canonical owner decisions (<code>R-01…R-17</code>; signed by the owner 2026-12-19 — see the Owner decision record below) with recommendations, blocked units, legacy <code>O-*</code>/<code>D-*</code> crosswalk, sign-off record.</td>
+</tr>
+<tr>
+<td><code>UNITS.md</code></td>
+<td>The 14 canonical delivery units with aliases, dependencies, waves, migrations, source sections, contract-gap codes; explicit C-U8/C-U9 acceptance sources.</td>
+</tr>
+<tr>
+<td><code>TRACEABILITY.md</code></td>
+<td>Derived matrices AP↔︎C, C→domain/VS/GO/OUT/AP/consumer, VS→ST→OUT, COA, element↔︎row bindings, decision→unit; explicit GAP rows for disconnected families.</td>
+</tr>
+<tr>
+<td><code>GLOSSARY.md</code></td>
+<td>Canonical ID formats, term definitions, do-not-confuse pairs, undefined-in-package flags.</td>
+</tr>
+<tr>
+<td><code>05-model/</code></td>
+<td>Draft profile-legal target Motivation/Strategy model (<code>conveyor-target.archimate.json</code>: 143 elements, 141 relationships, 4 views), <code>VIEWPOINTS.md</code> (6 diagrams), <code>README.md</code>, <code>check_model.py</code>. Input to C-U9, not published.</td>
+</tr>
+<tr>
+<td><code>03-sources/06-framework-application.md</code></td>
+<td>Sources → architecture: concepts already applied, 10 highest-value gaps as <code>PROPOSED</code> follow-ups, considered-not-adopted list.</td>
+</tr>
+<tr>
+<td><code>build_package.py</code>, <code>check_package.py</code>, <code>MANIFEST.sha256</code></td>
+<td>Reproducible generation of <code>ALL-DOCUMENTS.md</code>, <code>INDEX.md</code> manifest, <code>FILEPATHS.md</code>; deterministic checks (hashes, links, anchors, Mermaid fences, ID bounds, self-containment).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="corrected-factual-against-originmain-719bff5352-full-detail-in-00-decisions04-10">Corrected (factual, against <code>origin/main</code> <code>719bff5352</code>; full detail in <code>00-decisions/04</code> §10)</h2>
+<ul>
+<li><strong>Line references drifted since <code>d1e3b86951</code>:</strong> SPEC §8.1 <code>:1273</code>→<code>:1519</code>; §8.2 <code>:1360</code>/<code>:1380</code>/<code>:1387–1389</code>→<code>:1606</code>/<code>:1626</code>/<code>:1633–1636</code>; D79 <code>:2455</code>→<code>:2718</code>; SPEC body P# line list and decisions §15 range; P0 model <code>p1…p10</code> <code>:37-94</code>, relationships <code>:147-266</code>; <code>claims.json</code> <code>:1576</code>→<code>:1580</code>; T9 pointer <code>:47-50</code>; glossary terms <code>1466</code>→<code>1471</code>; P0 models list includes <code>b_hld</code> (B/HLD).</li>
+<li><strong>Readiness record <code>06</code>:</strong> reconciled to 14 units (C-U9 added per MF-4), gap counts 149/138, dependencies and waves aligned; migrations corrected to <code>0226</code>=C-U4, <code>0227</code>=C-U1, <code>0228</code>=DU4; decks present in <code>04-originals/</code>; 16 source files; <code>togaf_architecture_phases</code> test exists (<code>crates/api/tests/togaf_architecture_phases.rs</code>); stale line refs removed.</li>
+<li><strong>Data doc <code>03</code>:</strong> corrected the false "0223–0225 renumbered from 0217–0219" sentence; §7 notes which DU entries are merged into canonical units.</li>
+<li><strong>Capability doc <code>02</code>:</strong> corrected the <code>CU#</code> legend to an explicit prior→canonical crosswalk; wrong script path in <code>01</code> fixed.</li>
+<li><strong>Headers:</strong> all owner-local Downloads input references in <code>00-decisions/</code>, <code>01-prior/</code>, <code>02-inputs/</code> replaced by package-relative paths.</li>
+<li><strong>Decks:</strong> 15 divider-slide headings fixed in the first transcript; untranscribed image content summarised for the affected slides (compliance categories, ADM steps, RCDA cycle, architecture levels, artifact chart, radar values); coverage claims corrected.</li>
+<li><strong>Prior/input docs:</strong> PRIOR INPUT banners; illegal/reversed diagram edges fixed (<code>serves</code>→<code>serving</code>; outcome→goal; capability→COA); old-ID ambiguity documented, not silently renamed.</li>
+<li><strong>Review records <code>04</code>/<code>05</code>/<code>06</code>:</strong> REVIEW RECORD banners disposing of historical verdicts; <code>04 §10</code> is the change log for the decided docs.</li>
+<li><strong>Markdown:</strong> bare <code>|</code> inside inline code spans on table rows escaped so tables render with the intended columns.</li>
+</ul>
+<h2 id="open-recorded-not-decided">Open (recorded, not decided)</h2>
+<p><code>OUT-xx</code> catalogue not enumerated; <code>OUT-04 → GO-01</code> vs <code>GO-04</code> unresolved; disconnected families (stakeholders, resources, constraints, several goals/COAs/drivers/assessments/RQs, principles in the new namespace); no Business-layer elements; C-11 deferred; C-U8 has no story in <code>02 §6</code>; RCDA, maturity model, Skills Framework, compliance categories/waiver cycle, contract chain and Board charter remain <code>PROPOSED</code> follow-ups in <code>03-sources/06-framework-application.md</code>; owner sign-off on the 17 decisions.</p>
+<h2 id="checks">Checks</h2>
+<p><code>python3 check_package.py</code> · <code>python3 05-model/check_model.py</code> · corpus scripts re-run after every content change; results are in the issue #3100 comment for this commit.</p>
+<h2 id="business-architecture-pass-2026-12-19-phase-b-draftproposed">Business architecture pass (2026-12-19, Phase B DRAFT/PROPOSED)</h2>
+<p>Baseline on the branch: <code>f52a94c9f9</code>. <strong>The 17 decided positions are unchanged; owner sign-off remains pending.</strong> New content is PROPOSED and carries <code>P-BA-01…P-BA-08</code>.</p>
+<ul>
+<li><strong>Added <code>BUSINESS-ARCHITECTURE.md</code></strong> — TOGAF Phase B business architecture: method/scope and BIZBOK→ArchiMate mapping; business model/operating model; business actors <code>BA-01…BA-11</code>, roles <code>BR-01…BR-38</code> and RACI accountability matrix (target cells marked, R/C/I gaps explicit); capability catalogue crosswalk; value streams/stages plus the <strong>capability × stage matrix</strong> (closes the earlier gap from <code>02 §3b</code> text); business services <code>BS-01…BS-22</code> (21 active, <code>BS-11</code> deferred; new <code>BS-18…BS-22</code> for <code>C-18…C-22</code>); functions <code>BF-01…BF-14</code>; processes <code>BP-01…BP-19</code>; objects <code>BO-01…BO-21</code>; contracts/measures; architecture-capability Phase B deliverables; TOGAF Phase B artefact coverage; <code>P-BA-01…P-BA-08</code>; verified model/views.</li>
+<li><strong>Added <code>docs/architecture/conveyor-strategy/</code></strong> — conveyor ArchiMate tool project: <code>manifest.json</code>, <code>models/business_hld.archimate.json</code> (DRAFT Phase B: 162 elements, 314 relationships, 5 <code>archimate_view</code> objects; profile-legal under <code>conveyor-archimate-3.2-v1</code>; <code>C-11</code>/<code>BS-11</code> and <code>ST-14</code> excluded from active edges), one binding (<code>business_capability_map</code>) plus four unbound draft views (<code>view-business-footprint</code>, <code>view-functional-decomposition</code>, <code>view-actor-role-process</code>, <code>view-value-stream-process</code>; the seeded <code>artifact_type</code> standard lacks <code>business_footprint</code>, <code>functional_decomposition</code> and <code>value_stream_stages</code> — P-BA-08), <code>README.md</code>. Checked offline by <code>python3 scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY</code>.</li>
+<li><strong>Added <code>05-model/BUSINESS-VIEWPOINTS.md</code></strong> (8 Mermaid diagrams) and <strong><code>05-model/check_business_model.py</code></strong> (business family/C-11/endpoint/relationship/source checks).</li>
+<li><strong>Updated</strong> <code>ARCHITECTURE-VISION.md</code> §6/§8, <code>TRACEABILITY.md</code> (h.1–h.5 and GAP-12/13 notes), <code>GLOSSARY.md</code> (business ID families/terms), <code>DECISION-REGISTER.md</code> §2a (PROPOSED positions only), <code>03-sources/06-framework-application.md</code> (row 10 and Table A), <code>05-model/README.md</code>, <code>INDEX.md</code>, <code>UNITS.md</code> (no new canonical unit), <code>build_package.py</code> (reading order + outside path).</li>
+<li><strong>Verification:</strong> <code>python3 scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY</code> → 0; <code>bash scripts/ci/tests/architecture_sources.sh</code> → 0; <code>05-model/check_business_model.py</code> → 0; <code>05-model/check_model.py</code> → 0; <code>build_package.py</code> then <code>check_package.py</code> → 0.</li>
+</ul>
+<h3 id="open-after-this-pass">Open after this pass</h3>
+<p>Owner sign-off on the 17 decisions and on <code>P-BA-01…P-BA-08</code>; KPI set, Board charter, compliance categories/waiver cycle, contract chain, RCDA process and Business Model Canvas remain GAP/PROPOSED; RACI R/C/I seats and most target accountable seats for C-18…C-22 are unassigned; Live <code>models.*</code> publish/render/approval is not performed (draft only); source conflicts carried in <code>BUSINESS-ARCHITECTURE.md</code> §14 (campaign/lead presence, W1, <code>ops.host_*</code>, OUT-04 edge).</p>
+<h2 id="owner-decision-record-2026-12-19">Owner decision record (2026-12-19)</h2>
+<p>Owner decision interview, 2026-12-19; <strong>decision date and adoption date 2026-12-19</strong> for every decision recorded. No new element, model or publication was added in this pass.</p>
+<ul>
+<li><strong><code>DECISION-REGISTER.md</code></strong> — §1 statuses → <code>signed 2026-12-19</code>; new §1a records the owner outcome for <code>R-01…R-17</code> (deviations: R-02 fold <code>DP-1…DP-13</code> into v5; R-03 no waiver, refactor reports to GitHub issues; R-04 adopt full with a GitHub issue; R-05 SAFe vs ArchiMate value stream distinct; R-06 TOGAF capability-based planning operating model; R-12/R-14 no seed import — DB is truth; R-15 drop and refactor; R-17 add the trace meta column); §2a <code>P-BA-01…P-BA-08</code> → owner-decided with outcomes; new §2b framework and carried-gap decisions (Table B #2/#3/#6/#7, Table C, GAP-06, GAP-08, disconnected families, source conflicts); §3 sign-off record filled (<code>Owner</code>, <code>2026-12-19</code>, <code>2026-12-19</code>).</li>
+<li><strong><code>BUSINESS-ARCHITECTURE.md</code></strong> — status banner <code>DECIDED — owner, 2026-12-19</code>; §3/§3.3 RACI adoption and seat assignment (derive and create new roles and RACI in the conveyor development programme); §6–§9 catalogues decided; §10/§11/§12 statuses; §13 rewritten as the owner decisions on <code>P-BA-01…P-BA-08</code> plus directions and remaining gaps; §14 publication route (separate Phase B draft; 3 <code>artifact_type</code> rows via DB/migration) and source-conflict direction.</li>
+<li><strong><code>03-sources/06-framework-application.md</code></strong> — Table A rows updated; Table B owner dispositions (all ten adopted; #6 taxonomy + metadata; #7 extend profile with <code>plateau</code>; #1 RCDA; #2 maturity; #3 Skills Framework; #4/#5 governance/compliance/contract chain; #8/#9 KPI/heat map; #10 Business layer); Table C dispositions (BMC, three-horizon, SWOT/Balanced Scorecard, Enterprise Continuum, industry templates, strategic-workshop sequence adopted).</li>
+<li><strong><code>ARCHITECTURE-VISION.md</code></strong> — status owner-signed; §5 trace meta column (R-17); §8 ADM table rows for the decided follow-ups; §12 rewritten as the recorded decisions and adoption path.</li>
+<li><strong><code>TRACEABILITY.md</code></strong> — GAP-06 (author OUT catalogue now), GAP-08 (both <code>OUT-04</code> goal edges), GAP-12/13 and disconnected-family dispositions recorded; (h) heading owner-decided.</li>
+<li><strong><code>GLOSSARY.md</code></strong>, <strong><code>05-model/README.md</code></strong>, <strong><code>05-model/BUSINESS-VIEWPOINTS.md</code></strong>, <strong><code>INDEX.md</code></strong>, <strong><code>UNITS.md</code></strong>, <strong><code>docs/architecture/conveyor-strategy/README.md</code></strong> — statuses and terms updated (BMC, capability-based planning, plateau, continuous vs non-continuous organisation, trace meta column).</li>
+</ul>
+<h3 id="open-after-this-pass-1">Open after this pass</h3>
+<p>Follow-up unit issues approved by the owner (Business-layer extension of C-U9/C-U6 with new roles and RACI; RCDA; maturity + Skills Framework; taxonomy + metadata standard; plateau profile extension; Table C artefacts; DB-not-seed refactor and drops; governance integration; OUT catalogue and graph edges; R-03 refactor issues; R-17 trace meta column; R-02 DP fold; R-04 full adoption issue). Live <code>models.*</code> publish/render/approval is not performed (model stays an offline draft).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/CHANGELOG.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

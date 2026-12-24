@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-10 — Board and card · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-10-board-and-card.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-10--board-and-card">AS-10 — Board and card</h1>
+<p>Layer: application · Capability: <strong>C-04</strong> Work-package completion · Business service: <strong>BS-04</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cards.create</code>, <code>_get</code>, <code>_list</code>, <code>_update</code>, <code>_move</code>, <code>_claim</code>, <code>_release</code>, <code>_renew</code>, <code>_assign</code>, <code>_comment</code>, <code>_archive</code>, <code>_unarchive</code>, <code>_duplicate</code>, <code>_add_label</code>, <code>_remove_label</code>, <code>_remove_feature</code></td>
+<td>the card lifecycle</td>
+</tr>
+<tr>
+<td><code>cards.spec_get</code>, <code>cards.spec_put</code></td>
+<td>the §5.8 work-package spec</td>
+</tr>
+<tr>
+<td><code>cards.ledger_append</code>, <code>cards.ledger_list</code></td>
+<td>the card's append-only ledger</td>
+</tr>
+<tr>
+<td><code>boards.get</code>, <code>boards.set_member</code></td>
+<td>board membership</td>
+</tr>
+<tr>
+<td><code>card_types.list</code>, <code>custom_fields.*</code></td>
+<td>typed card fields</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As an <strong>implementer seat</strong>, I want <strong>a card whose spec carries the §5.8 story, scenarios, INVEST and DoD, and whose transitions are typed</strong>, so that <strong>a work package can be claimed, carried and proved without a second tracking store</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Board and card
+  # source: capability-model.md §5 (AS-10); action family cards.*, boards.*
+
+  @verify=svc-10.1
+  Scenario: a card is created in a board
+    Given an authorised seat on a board in a tenant scope
+    When cards.create is invoked with a card type and an owner
+    Then exactly one card row is written
+    And exactly one event records the creation
+
+  @verify=svc-10.2
+  Scenario: an invalid transition is refused
+    Given a card in a state that cannot move to the requested state
+    When cards.move is invoked
+    Then the call is refused with a 409
+    And the card keeps its state
+
+  @verify=svc-10.3
+  Scenario: a spec missing the delivery-item shape is refused
+    Given a spec with no user story or no scenario carrying @verify
+    When cards.spec_put is invoked
+    Then the call is refused with a 422
+    And the stored spec is unchanged
+
+  @verify=svc-10.4
+  Scenario: completion without evidence is refused
+    Given a card whose completion requires a proof
+    When the card is moved to its done state with no evidence linked
+    Then the call is refused with a 409
+    And the card is not marked done</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-10.1</code></td>
+<td><code>cargo test -p conveyor-actions --test board</code></td>
+</tr>
+<tr>
+<td><code>svc-10.2</code></td>
+<td><code>cargo test -p conveyor-actions --test board</code></td>
+</tr>
+<tr>
+<td><code>svc-10.3</code></td>
+<td><code>cargo test -p conveyor-server --test card_spec_refusal</code></td>
+</tr>
+<tr>
+<td><code>svc-10.4</code></td>
+<td><code>cargo test -p conveyor-actions --test card_done_gate</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>card and board rows are owned here; the change does not touch the run or approval services' files</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the card outcome is fixed; the spec validator's exact message settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-04, the unit the whole delivery protocol is carried on</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td><code>cards.*</code> and <code>boards.*</code> are in <code>actions.json</code>; matching tests already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-10.1</code></td>
+<td>one card row and one event</td>
+<td><code>cargo test -p conveyor-actions --test board</code></td>
+</tr>
+<tr>
+<td><code>svc-10.2</code></td>
+<td>409, state unchanged</td>
+<td><code>cargo test -p conveyor-actions --test board</code></td>
+</tr>
+<tr>
+<td><code>svc-10.3</code></td>
+<td>422, stored spec unchanged</td>
+<td><code>cargo test -p conveyor-server --test card_spec_refusal</code></td>
+</tr>
+<tr>
+<td><code>svc-10.4</code></td>
+<td>409, card not done</td>
+<td><code>cargo test -p conveyor-actions --test card_done_gate</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> and <strong>INV-SVC-6</strong> (no completion without evidence).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-10-board-and-card.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

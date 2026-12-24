@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5A — Content creation (text, stills, audio) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M5A-content-creation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5a--content-creation-text-stills-audio">M5A — Content creation (text, stills, audio)</h1>
+<h2 id="outcome">Outcome</h2>
+<p>A tenant's content creation runs as governed conveyor work: text and documents, still images and audio/voice are produced by registered actions and database-resident procedures under a campaign programme, the artefacts land as conveyor documents, and paid generation is metered against the programme's budget. The <code>w2v_orchestrator</code>'s production procedures — stage and step definitions, project types, deliverable templates and blueprint bindings — are converted to conveyor procedures, knowledge and artefacts (D2); nothing remains hardcoded in an application. Video/render is in v1 under D10 through the tenant-registered external provider; <code>produce.render</code> is delivered by the M5V project (#1749, CR-M5T-004), which produces this project's video deliverables.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> <code>produce.still</code> and its schema/effect; the text and document path (<code>produce.script</code>, <code>decks.render</code>, the unresolved <code>produce.brief</code>/<code>produce.asset</code>/<code>produce.storyboard</code> phases and the <code>produce.deliver</code> phase as measured by M1); the audio path (<code>produce.speech</code>, <code>media.*</code>); the converted production procedures and knowledge rows; the per-programme budget enforcement; the documents that hold the artefacts.</p>
+<p><strong>Out:</strong> <code>produce.render</code> (deferred to M5V, #1749, under CR-M5T-004) and video production (M5V); the content analysis tools (M5B); website review/redesign (M5C); the marketing/sales domain actions (M3/M4); resurrecting the orchestrator service or the Studio SPA; external publishing (D7); a second run store, scheduler or document store.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/produce/src/manifest.rs</code> + <code>crates/produce/blueprints/</code></td>
+<td>which blueprint phases are production phases, and which are unresolved?</td>
+</tr>
+<tr>
+<td><code>produce.script</code>, <code>produce.speech</code>, <code>decks.render</code>, <code>media.*</code></td>
+<td>which phase already has its action, and which render/audio primitive is reused?</td>
+</tr>
+<tr>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code> §dispositions</td>
+<td>what is out, what is absorbed, and what remains owed?</td>
+</tr>
+<tr>
+<td>The w2v orchestrator's production procedures (M1 inventory)</td>
+<td>which stage/step/project-type/template definitions must convert to procedures and knowledge?</td>
+</tr>
+<tr>
+<td>Per-tenant licensing and usage records in the old stack</td>
+<td>how are paid stills and audio gated and metered now?</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D7…</code>, <code>D8…</code>, <code>D9…</code></td>
+<td>the v1 scope, the project split and the budget control</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> (the production gap, the unresolved phases and the orchestrator procedure inventory) and <code>architecture</code> (the production design against M2's contract, including the budget enforcement).</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>M2</td>
+<td>the contract that owns the action families, procedures and budget field</td>
+</tr>
+<tr>
+<td>blocks</td>
+<td>M3, M4 (acceptance)</td>
+<td>paid generation must be gated and metered before those flows complete</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M5B, M5C</td>
+<td>shared action and procedure conventions; no shared file or unit</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M7</td>
+<td>the v1 production services retire here, with parity evidence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: content creation runs as governed conveyor work
+
+  @verify=M5A.1
+  Scenario: the still-image action is registered
+    Given the blueprint manifest and its unresolved production phases
+    When the production actions are added
+    Then produce.still is in the registry with an input schema and a declared effect
+    And the manifest phase that needs it resolves
+
+  @verify=M5A.2
+  Scenario: a text/document production procedure runs end to end
+    Given a published production blueprint in the v1 scope
+    When its procedure runs
+    Then every phase resolves to a registered action
+    And the run stores its documents on the campaign work
+
+  @verify=M5A.3
+  Scenario: the audio path produces its asset
+    Given a content brief that needs narration
+    When the audio procedure runs
+    Then the speech asset is produced through the registered audio action
+    And the asset is recorded as a conveyor artefact with its cost
+
+  @verify=M5A.4
+  Scenario: the orchestrator&#39;s production procedures are database-resident
+    Given the orchestrator procedure inventory
+    When the conversion is complete
+    Then each stage, step, project type, template and blueprint binding is a procedure or
+      knowledge row
+    And no production definition remains hardcoded in an application
+
+  @verify=M5A.5
+  Scenario: paid generation respects the programme budget
+    Given a campaign programme with a spend budget
+    When a paid generation runs within the budget
+    Then it proceeds and the usage is recorded against the programme
+    When it would cross the budget
+    Then the server refuses before the spend or requires a person&#39;s approval</code></pre>
+<p>Verify: <code>crates/actions/tests/registry.rs</code> (to update) — M5A.1 Verify: <code>crates/produce/tests/</code> (to create) — M5A.2 Verify: <code>docs/plans/merqi/M5A/acceptance/audio.md</code> (to create) — M5A.3 Verify: <code>docs/plans/merqi/M5A/procedure-conversion.md</code> (to create) — M5A.4 Verify: <code>docs/plans/merqi/M5A/acceptance/budget.md</code> (to create) — M5A.5</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Solution architecture, Rust delivery, media pipelines, licensing and metering.</p>
+<h2 id="plan">Plan</h2>
+<p><code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code>; the project registers when its first unit is opened, after the tranche-14 review. <code>produce.render</code> and video production remain the honest gate (D7) and are not acceptance claims.</p>
+<p>Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M5A — the first unit, skills and registration.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

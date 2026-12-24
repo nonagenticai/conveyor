@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T2 audit acceptance — fresh measurements and corrections (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T2-audit-corrections.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t2-audit-acceptance--fresh-measurements-and-corrections-2026-12-16">T2 audit acceptance — fresh measurements and corrections (2026-12-16)</h1>
+<p>The issue body's <code>Current state (measured)</code> was taken on a stale 2026-12-13 checkout. This file records the fresh measurements for issue #2901.</p>
+<h2 id="evidence-basis">Evidence basis</h2>
+<ul>
+<li>Design pack materialized from <code>design-pack-live</code> at <code>faccdddda4f3a718df37e2006ecf7cba912ddcc4</code> (manifest <code>git_sha</code> <code>393c8063bc9f2a1847b4eb5491250be94b6c1f92</code>, <code>generated_at</code> 2026-12-15T18:43:25Z) with <code>bash scripts/ci/fetch-design-pack.sh &amp;&amp; python3 -I scripts/normalize-outputs-provenance.py &amp;&amp; python3 docs/design/scripts/repin-manifest.py</code>.</li>
+<li>Fresh live record snapshot built 2026-12-16 from the primary through a read-only SSH tunnel (<code>conveyor snapshot --tenant nonagentic --issues docs/design/data/issues.json --git-sha d2427cfadfd09471e5fc1ba86c11361bb6c0cb8e</code>, migration version 200, <code>generated_at</code> 2026-12-16T14:38:59Z); copied over the worktree build output with tracked inputs preserved, then normalized and re-pinned.</li>
+</ul>
+<h2 id="corrections-to-the-issue-body">Corrections to the issue body</h2>
+<table>
+<thead>
+<tr>
+<th>Claim in issue body (2026-12-13 stale checkout)</th>
+<th>Fresh measurement (2026-12-16)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1: verifier <code>green;</code>; manifest capability checks present</td>
+<td>Before repair the verifier was RED only on <code>T2-review</code> (live review cited unpublished delegation <code>01a1ff1f-...</code>); the manifest had no capability check for the declared gate. After the live repair and adding <code>T2-decision-ladder-gate</code>, <code>python3 scripts/verify-project.py --project T2</code> exits 0 (19 checks, 0 failures).</td>
+</tr>
+<tr>
+<td>P2: 40 published outputs for T2</td>
+<td>34 T2 outputs in <code>docs/design/docs/outputs.js</code> (the index has 2164 entries in the materialized pack, 2167 in the fresh snapshot).</td>
+</tr>
+<tr>
+<td>P2: all 40 render <code>Gate unrecorded</code></td>
+<td>0 outputs missing <code>provenance.gate</code> or <code>provenance.commit</code>; all 34 carry both (commit <code>393c8063...</code> on the materialized pack, <code>d2427cf...</code> on the refreshed snapshot).</td>
+</tr>
+<tr>
+<td>P2: 2 thin/TODO placeholders</td>
+<td>0 TODO/placeholder bodies among the 34 outputs. The two short pages are rendered-SVG artefact instances (<code>img</code> with an embedded SVG), not placeholders.</td>
+</tr>
+<tr>
+<td>P2: 14 retrospective bulk authoring</td>
+<td>14 titles carry <code>(retrospective, …)</code>; these are historical after the owner-ruled in-place re-authoring, and their bodies are complete.</td>
+</tr>
+<tr>
+<td>P2: outputs provenance owner</td>
+<td>Every T2 output's <code>provenance.owner</code> is <code>georgiedekker</code> (no <code>FR Test</code> / <code>conveyor-e2e</code> owner).</td>
+</tr>
+<tr>
+<td>P3: live status closed without proof</td>
+<td>The live row remains <code>closed</code> because both P1 (verifier green, 19/19 checks including the new capability check) and P2 (<code>node docs/design/scripts/check-outputs.cjs</code> exit 0) pass at the fresh snapshot; read-back recorded in <code>docs/evidence/rework/T2-status-readback.json</code> / <code>.txt</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="checks">Checks</h2>
+<ul>
+<li><code>python3 scripts/check-t2-decision-ladder-gate.py --self-test</code> → exit 0 (4 clauses, 19 named tests mapped to defined tests in <code>crates/actions/tests/decision_ladder.rs</code>, <code>ladder_human_gate.rs</code>, <code>documents_compose_gate.rs</code> and <code>refinement_gate.rs</code>).</li>
+<li><code>python3 scripts/verify-project.py --project T2</code> → exit 0, <code>green — 19 checks, 0 failures, 0 warnings</code> (evidence <code>docs/evidence/rework/T2.json</code>).</li>
+<li><code>node docs/design/scripts/check-outputs.cjs</code> → exit 0, <code>2167 page(s) and the index agree</code> on the refreshed pack (<code>2164</code> on the materialized pack).</li>
+<li><code>python3 scripts/ci/tests/test_audit_t2.py</code> → 3 tests pass (<code>@verify=T2.1</code>, <code>@verify=T2.2</code>, <code>@verify=T2.3</code>).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T2-audit-corrections.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

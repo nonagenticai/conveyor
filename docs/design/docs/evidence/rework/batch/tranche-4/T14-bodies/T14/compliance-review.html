@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance Review — Estate toolkits · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review--estate-toolkits">Compliance Review — Estate toolkits</h1>
+<h2 id="relationship">Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2239f-6915-717e-9a8e-37d19014feed&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;closure_review&quot;: &quot;01a21ca3-bfd4-739f-828d-4972d2b801ea&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;open_item&quot;: &quot;scientific_processor \u2014 (b), not evidenced&quot;,
+        &quot;receipts&quot;: &quot;docs/evidence/t14/live/2026-11-26/&quot;,
+        &quot;sha&quot;: &quot;3002465df4322cb3300080ba9ee5a81341c755ae&quot;,
+        &quot;tests&quot;: &quot;crates/actions/tests/t14_live_receipts.rs, estate_toolkits.rs, tool_platform.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate&#39;s probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced \u2014 the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft \u2014 and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract&#39;s delivery model and three of the four gate clauses, and the deviation is named rather than cured.&quot;,
+      &quot;id&quot;: &quot;01a223a1-31bc-7792-8cb2-b6e6f29ee4df&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7896-adfb-fa7bd2279dfd&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2239f-6915-717e-9a8e-37d19014feed&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;closure_review&quot;: &quot;01a21ca3-bfd4-739f-828d-4972d2b801ea&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;open_item&quot;: &quot;scientific_processor \u2014 (b), not evidenced&quot;,
+        &quot;receipts&quot;: &quot;docs/evidence/t14/live/2026-11-26/&quot;,
+        &quot;sha&quot;: &quot;3002465df4322cb3300080ba9ee5a81341c755ae&quot;,
+        &quot;tests&quot;: &quot;crates/actions/tests/t14_live_receipts.rs, estate_toolkits.rs, tool_platform.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate&#39;s probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced \u2014 the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft \u2014 and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract&#39;s delivery model and three of the four gate clauses, and the deviation is named rather than cured.&quot;,
+      &quot;id&quot;: &quot;01a223a1-31bc-7792-8cb2-b6e6f29ee4df&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7896-adfb-fa7bd2279dfd&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="findings">Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2239f-6915-717e-9a8e-37d19014feed&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;closure_review&quot;: &quot;01a21ca3-bfd4-739f-828d-4972d2b801ea&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;open_item&quot;: &quot;scientific_processor \u2014 (b), not evidenced&quot;,
+        &quot;receipts&quot;: &quot;docs/evidence/t14/live/2026-11-26/&quot;,
+        &quot;sha&quot;: &quot;3002465df4322cb3300080ba9ee5a81341c755ae&quot;,
+        &quot;tests&quot;: &quot;crates/actions/tests/t14_live_receipts.rs, estate_toolkits.rs, tool_platform.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate&#39;s probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced \u2014 the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft \u2014 and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract&#39;s delivery model and three of the four gate clauses, and the deviation is named rather than cured.&quot;,
+      &quot;id&quot;: &quot;01a223a1-31bc-7792-8cb2-b6e6f29ee4df&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7896-adfb-fa7bd2279dfd&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2239f-6915-717e-9a8e-37d19014feed&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;closure_review&quot;: &quot;01a21ca3-bfd4-739f-828d-4972d2b801ea&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;open_item&quot;: &quot;scientific_processor \u2014 (b), not evidenced&quot;,
+        &quot;receipts&quot;: &quot;docs/evidence/t14/live/2026-11-26/&quot;,
+        &quot;sha&quot;: &quot;3002465df4322cb3300080ba9ee5a81341c755ae&quot;,
+        &quot;tests&quot;: &quot;crates/actions/tests/t14_live_receipts.rs, estate_toolkits.rs, tool_platform.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate&#39;s probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced \u2014 the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft \u2014 and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract&#39;s delivery model and three of the four gate clauses, and the deviation is named rather than cured.&quot;,
+      &quot;id&quot;: &quot;01a223a1-31bc-7792-8cb2-b6e6f29ee4df&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7896-adfb-fa7bd2279dfd&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="waivers">Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;kind&quot;: &quot;waiver_status&quot;,
+      &quot;title&quot;: &quot;None recorded \u2014 0 waivers for this project&quot;,
+      &quot;waivers&quot;: 0
+    }
+  ],
+  &quot;source&quot;: &quot;computed:waiver_status&quot;
+}</code></pre>
+<h2 id="decision">Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;conditions&quot;: &quot;none recorded&quot;,
+      &quot;decision&quot;: &quot;consistent&quot;,
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate&#39;s probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced \u2014 the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft \u2014 and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract&#39;s delivery model and three of the four gate clauses, and the deviation is named rather than cured.&quot;,
+      &quot;id&quot;: &quot;01a223a1-31bc-7792-8cb2-b6e6f29ee4df&quot;,
+      &quot;kind&quot;: &quot;governing_review&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;phase_h_outcome&quot;: null,
+      &quot;reviewed_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;title&quot;: &quot;governing review 01a223a1-31bc-7792-8cb2-b6e6f29ee4df: consistent governs; phase-H outcome not recorded (a phase-G decision is its level)&quot;
+    }
+  ],
+  &quot;source&quot;: &quot;computed:governing_review&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2239f-6915-717e-9a8e-37d19014feed&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;closure_review&quot;: &quot;01a21ca3-bfd4-739f-828d-4972d2b801ea&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T14.toml&quot;,
+        &quot;open_item&quot;: &quot;scientific_processor \u2014 (b), not evidenced&quot;,
+        &quot;receipts&quot;: &quot;docs/evidence/t14/live/2026-11-26/&quot;,
+        &quot;sha&quot;: &quot;3002465df4322cb3300080ba9ee5a81341c755ae&quot;,
+        &quot;tests&quot;: &quot;crates/actions/tests/t14_live_receipts.rs, estate_toolkits.rs, tool_platform.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate&#39;s probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced \u2014 the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft \u2014 and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract&#39;s delivery model and three of the four gate clauses, and the deviation is named rather than cured.&quot;,
+      &quot;id&quot;: &quot;01a223a1-31bc-7792-8cb2-b6e6f29ee4df&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7896-adfb-fa7bd2279dfd&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T19:28:15.962463+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-4/T14-bodies/T14/compliance-review.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

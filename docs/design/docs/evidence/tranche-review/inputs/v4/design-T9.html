@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — T9 TOGAF ADM capability (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T9.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--t9-togaf-adm-capability-retrospective-2026-11-28">Architecture Design — T9 TOGAF ADM capability (retrospective, 2026-11-28)</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>The Preliminary phase record (the principles catalogue, the tailored ADM profile and the artefact standard), the typed artefact repository for phases A–D at plateaus psa and hld, the phase contract lifecycle (a live Statement of Architecture Work in phase a and a live delivery contract in phase f, with the superseded predecessor retained), the compliance review and waiver path, the scope baseline, and the published output set named by meta.expected_outputs. Out of scope: re-running the runtime acceptance of the <code>/design/adm</code> surface, superseding any of the three recorded compliance reviews, and re-closing the project.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The Data Entity/Data Component Catalog names the stores: artefact, baseline, compliance review, contract, gate, output, project, tranche. The actions and read projections are the ones the Requirements Catalog scores (R1 The Preliminary phase produces principles, a tailored ADM profile and the artefact standard, R2 The four Phase A artefacts are approved, R3 Phase A closes on a live contract, R4 Phases B, C and D each carry their mandatory artefact, R5 A compliance review records exactly one level, R6 A waiver names its owner and review date), and every write is an action rather than a bespoke route.</p>
+<h2 id="decisions">Decisions</h2>
+<ul>
+<li>D1 One typed artefact standard and repository</li>
+<li>D2 An executable refusal at the gate</li>
+<li>D3 Contracts carry a live or superseded state and an approval</li>
+<li>D4 One level per review</li>
+<li>D5 Every waiver names an owner and a review date</li>
+<li>D6 Exactly one change or kata</li>
+<li>D7 One stated precedence for status</li>
+<li>D8 Dated assessments with named dimensions</li>
+</ul>
+<h2 id="acceptance">Acceptance</h2>
+<p>An architecture project passes Preliminary and A–F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata. The instrument is <code>acceptance/programme/T9.toml</code>; the expected state is <code>closed</code>.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>Stakeholder Map — T9 TOGAF ADM capability (Phase A); Driver/Goal/Objective Catalog — T9 TOGAF ADM capability (Phase A); Requirements Catalog — T9 TOGAF ADM capability (Phase A); Solution Concept Diagram — T9 TOGAF ADM capability (Phase A); Business Capability Map — T9 TOGAF ADM capability (Phase B); Data Entity/Data Component Catalog — T9 TOGAF ADM capability (Phase C); Technology Standards Catalog — T9 TOGAF ADM capability (Phase D)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/design-T9.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

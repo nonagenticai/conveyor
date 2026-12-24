@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ArchiMate decisions — independent adversarial sign-off review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/00-decisions/05-final-review-adversarial.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="archimate-decisions--independent-adversarial-sign-off-review">ArchiMate decisions — independent adversarial sign-off review</h1>
+<blockquote>
+<p><strong>REVIEW RECORD — historical, not a decision.</strong> This is the independent adversarial review written on 2026-12-19; it is kept as the review trail, not as a decision. <strong>Verdict as written:</strong> <strong>SIGN-OFF WITH CONDITIONS</strong> — "5 must-fix items block issue-splitting" (MF-1…MF-5), plus SF-1…SF-8 and NT-1…NT-2. <strong>Disposition:</strong> all five must-fix items (MF-1…MF-5) and all should-fix/nice-to-have items were <strong>applied</strong> in <code>04-consistency-audit.md</code> §9 (migrations renumbered 0226/0227/0228; create-only importer + AP-12 bootstrap; composite tenant FKs; C-U9 model core added so strict <code>campaign.create</code> no longer deadlocks against C-U6; tenant-editable 7-domain defaults with <code>operations</code>→<code>organisation_governance</code>), and pre-fix facts in this text (e.g. <code>0217</code>–<code>0219</code>, wrong 9→7 mapping) are superseded by the decisions as corrected. <strong>Current status:</strong> the decisions are complete and <strong>owner sign-off is pending</strong> — see the top-level <code>DECISION-REGISTER.md</code> for the decision rows and <code>UNITS.md</code> for the canonical unit set. Splitting now waits only on owner sign-off and the unit contract bodies.</p>
+</blockquote>
+<p><strong>Reviewer:</strong> fresh, read-only (repo read via <code>git -C … show origin/main:…</code>; no other file written). <strong>Date:</strong> 2026-12-19. <strong>Evidence base:</strong> docs pinned <code>d1e3b86951</code>; <code>origin/main</code> is now <strong><code>719bff5352</code></strong> (#3045 conversation surface, +292 lines SPEC, migrations 0223–0225, 169 files). All line cites below checked against the pinned sha unless marked origin/main.</p>
+<h2 id="1-verdict">1. Verdict</h2>
+<p><strong>SIGN-OFF WITH CONDITIONS.</strong> The three decisions are coherent, evidence-heavy and mostly right on the merits: one evolved Board-governed PF-1 v5 in a fresh <code>AP-##</code> namespace, one <code>capability</code> definition/two usages with a 22-row catalogue, and an expand-only data evolution that adds no tables. The audit's 13 mismatches and 6 factual corrections were genuinely applied across P/C/D, and my 27 spot-checks confirm nearly all repo claims. But <strong>5 must-fix items block issue-splitting</strong>: (1) the proposed migration ids <code>0217/0218/0219</code> are already taken — <code>0217–0222</code> exist on <code>origin/issue/3044-memory-defects</code> and <code>0223–0225</code> are on main; (2) the "create-only seed import via <code>seed_catalogue</code>" does not match the existing importer, which <strong>updates</strong> existing rows and hard-codes the <code>operations</code> domain (and the seed write bypasses AP-12 as well as AP-03); (3) strict <code>campaign.create</code> needs a published COA element that is only created by C-U6, which itself depends on C-U4 (ordering deadlock); (4) <code>0217</code> uses single-column FKs although <code>strategy_set UNIQUE (tenant_id, id)</code> exists and D:99 claims it is reused; (5) the 9→7 remap sends <code>operations_governance</code> to <code>delivery_operations</code> and hard-codes conveyor's own org domains in a shared tenant trigger, against O-3 and AP-10. None is architectural; all are fixable in the documents before the split.</p>
+<h2 id="2-must-fix--should-fix--nice-to-have">2. Must-fix / should-fix / nice-to-have</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Where</th>
+<th>Issue</th>
+<th>Proposed change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MF-1</strong></td>
+<td>D:9,107; C:181,185,229,211; audit:19-21</td>
+<td><code>0217/0218/0219</code> are <strong>not</strong> free: <code>origin/main</code> ends <code>0225_autonomy_ceiling.sql</code> (216 <code>.sql</code>); <code>migrate.rs</code> says 0217–0222 are the memory lane (#3044/#3045); <code>origin/issue/3044-memory-defects</code> carries <code>0217_active_memory.sql</code>…<code>0222_read_model_indexes.sql</code></td>
+<td>Renumber now (next free <strong>0226/0227/0228</strong>), or use symbolic names; update D §4–§7, C §5–§6, audit; re-pin evidence base to <code>719bff5352</code></td>
+</tr>
+<tr>
+<td><strong>MF-2</strong></td>
+<td>C:7,182,207,211; D:11,153,162,208-209,246</td>
+<td>"<code>seed_catalogue</code> create-only so tenant edits survive" is false against current code: <code>import_capability_tx</code> upserts (UPDATE on diff, <code>crates/store/src/capability.rs:790-808</code>), hard-codes default portfolio and domain <code>"operations"</code> (<code>:753-762</code>), and <code>CapabilityImport</code> has no domain/owner fields. Seed write is also a direct store write (AP-12) not named in O-9/D-9</td>
+<td>Specify the importer change (create-only <code>ON CONFLICT DO NOTHING</code>, domain+portfolio from seed, extend <code>CapabilityImport</code>) or align DU3 <code>data-cap-seed-2</code>; record AP-12 with AP-03 in O-9/D-9</td>
+</tr>
+<tr>
+<td><strong>MF-3</strong></td>
+<td>D:99 vs D:129; D:112-131</td>
+<td>D:99 says <code>strategy_set UNIQUE (tenant_id,id)</code> is "reused by campaign FK", but 0217 emits single-column <code>REFERENCES strategy_set (id)</code> (and same for programme/project/portfolio). FK checks bypass RLS, so cross-tenant safety rests only on action validation</td>
+<td>Use <code>FOREIGN KEY (tenant_id, strategy_set_id) REFERENCES strategy_set (tenant_id, id)</code> (<code>0200:37</code> confirmed); add <code>UNIQUE (tenant_id,id)</code> + composite FKs for programme/project where added, or state why not</td>
+</tr>
+<tr>
+<td><strong>MF-4</strong></td>
+<td>C:232-235 (C-U4), C:251 (C-U6 depends C-U4), D:177-178</td>
+<td>Strict <code>campaign.create</code> (phase 2) requires a published COA element; the COA-01…07 elements are authored in the programme model (C-U6, phase 3), which depends on C-U4. Until C-U6 lands, no campaign can be created in any tenant (breaks <code>crates/actions/tests/campaign_lead.rs</code>)</td>
+<td>Publish the model/COA elements before (or in the same unit as) strict <code>campaign.create</code>; enumerate and update existing campaign tests</td>
+</tr>
+<tr>
+<td><strong>MF-5</strong></td>
+<td>C:118,40; D:82,135-142; <code>provisioning.rs:131-140</code>; P:77 (AP-10)</td>
+<td>9→7 mapping sends starter capability <code>operations_governance</code> ("Operations, approvals, authority, capabilities, tenant workspace", domain <code>operations</code>) to <code>delivery_operations</code> — wrong domain. 7 codes are re-hard-coded in migration, <code>DOMAIN_CODES</code>, trigger, store fallback, starters, while <code>capability_domain</code> is tenant-scoped and O-3 says tenants own their catalogue: violates AP-10</td>
+<td>Map <code>operations</code>→<code>organisation_governance</code> (or split); make domain labels/codes tenant-editable rows seeded with 7 defaults (trigger ensures defaults only), or keep 9 for AI-agent usage and model L1 domains in the business catalogue</td>
+</tr>
+<tr>
+<td><strong>SF-1</strong></td>
+<td>C:166,292; D:30,169,263; audit:55</td>
+<td><code>.gitignore:46-48</code> is <strong>wrong</strong>; block is <code>45-47</code> (<code>45 /docs/design/data/*</code>, <code>46 !actions.json</code>, <code>47 !issues.json</code>). The audit's "off-by-one" inverted the docs' original right cite and the fixer propagated it</td>
+<td>Change all to <code>.gitignore:45-47</code></td>
+</tr>
+<tr>
+<td><strong>SF-2</strong></td>
+<td>P:213,343</td>
+<td><code>approval_policies.rs:6,10-11</code> — P4 is at line <strong>6</strong> ("under §5.4/P4"); 10-11 is <code>mod support; use …</code></td>
+<td>Cite <code>approval_policies.rs:6</code> (and <code>:665</code> test if needed)</td>
+</tr>
+<tr>
+<td><strong>SF-3</strong></td>
+<td>D:145,179,217,219</td>
+<td>DU4 lists only <code>framework_targets.rs:32</code> + <code>output-standard.json</code> before <code>DROP TABLE business_capability</code>, but <code>crates/actions/tests/safe_work_items.rs:639-643</code> asserts the table's comment (<code>SELECT obj_description('business_capability'::regclass…)</code>) and <code>scripts/check-data-architecture.py:112</code> regex requires a <code>business_capability</code> table</td>
+<td>Add both to DU4/C-U0 re-point list and DoD</td>
+</tr>
+<tr>
+<td><strong>SF-4</strong></td>
+<td>D:74</td>
+<td>Sentence says <code>stakeholder_profile ↔︎ stakeholder element via trace_link</code>, then correctly says <code>nonfunctional_requirement</code> end is not for stakeholders and it binds via <code>model_element.meta.stakeholder_profile_id</code>; trace_link has no <code>stakeholder_profile</code> end</td>
+<td>Drop "via <code>trace_link</code>"; state meta binding only</td>
+</tr>
+<tr>
+<td><strong>SF-5</strong></td>
+<td>C:7,40; D:11,208; D:253 D-11</td>
+<td>"22 rows" everywhere vs AP-09 and recommended O-11 (exclude C-11 until M3); DU6 <code>data-mirror-2</code> expects 22 bound elements</td>
+<td>Decide before split: either 21 seeded + C-11 projection-only, or ratify the exception; align counts and DU6</td>
+</tr>
+<tr>
+<td><strong>SF-6</strong></td>
+<td>D:83,209; D:232</td>
+<td>"One-to-one binding" is test-only: <code>trace_link</code> UNIQUE is per <code>(tenant,from,to,kind)</code> — two capabilities can share one element, one capability can bind two; <code>model_element.meta.key</code> has no uniqueness per model</td>
+<td>Add uniqueness test/constraint semantics (one active <code>traces</code> per capability row, unique <code>meta.key</code> per model) in DU6/C-U6</td>
+</tr>
+<tr>
+<td><strong>SF-7</strong></td>
+<td>P:144-148,219,260-261</td>
+<td>P-U2 lint rule "context-scoped, not blind text replace" is unspecified — non-principle <code>P1</code> in <code>seed/output-standard.json</code>/<code>catalogue.json</code>, approved immutable artefact bodies, requirements facts</td>
+<td>Write the exact allow/deny rule in <code>check-principles.py</code> and list the files it scans before the split</td>
+</tr>
+<tr>
+<td><strong>SF-8</strong></td>
+<td>D:29; <code>scripts/grants-runtime.sql:48-50</code></td>
+<td><code>trace_link</code> called "append-only" — UPDATE is revoked but DELETE is kept and <code>trace_links.delete</code> exists</td>
+<td>Say "append-only in place (no UPDATE); delete + recreate via action"</td>
+</tr>
+<tr>
+<td><strong>NT-1</strong></td>
+<td>C:115,297; D:25,30,262; P:24,153,347</td>
+<td>Line/count drift at <code>origin/main</code>: SPEC §8.1 <code>:1509/:1519</code>, §8.2 <code>:1606/:1626-1633</code>, D79 <code>:2718</code>; <code>claims.json</code> principles page <code>:1580</code>; data-architecture <code>:276</code> now 3667 cols (was 3652); glossary 1471 (was 1466)</td>
+<td>Refresh at issue pickup; note pinned sha in each issue</td>
+</tr>
+<tr>
+<td><strong>NT-2</strong></td>
+<td>C:272</td>
+<td>O-5 recommendation says "ratify (owner decision O-10)" while O-10 says "ratify O-5" — circular wording</td>
+<td>Cross-reference only</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-substantive-challenges">3. Substantive challenges</h2>
+<ol type="1">
+<li><strong>AP namespace synthesis (P:12-40): sound, one caveat.</strong> A fresh <code>AP-##</code> is right — keeping PF-1's <code>P1–P10</code> would silently reinterpret most existing SPEC <code>P#</code> citations (P:31-35), and PF-1 is the only §8.1 governed artefact (<code>SPEC:1519</code>). Caveat: folding SPEC "hard invariants" (decision ladder, dual control, model-call budgets, tenant-config) into a Board-approved <em>architecture</em> <code>principles_catalog</code> makes the Board approver of the product's operating-model safety rules (the PF-1 advocate's own objection, <code>argument-spec.md</code> §2.1-2). Acceptable only if the text keeps the two groups visibly distinct (it does, AP-01…10 vs 11…20) and the Board sign-off explicitly covers both. Also: changing <code>PRINCIPLE_KEYS</code> to 20 forces 20 derivation/realization objects in P0; <code>check-p0-notation.py:94-98</code> only admits driver/assessment→goal, outcome→goal, principle→goal|outcome — workable but must be modelled, not asserted.</li>
+<li><strong>Merge SPEC P1 + PF-1 P1 → AP-11 (P:78): right call.</strong> Both state "one record per fact"; the merged statement keeps "pinned reference" join and one-registry; no loss.</li>
+<li><strong>7 domains / 9→7 remap (C:40,118): I would decide differently</strong> (MF-5). The 0188 vocabulary is also the AI-agent/starter capability domain (<code>capability_domain.rs:21-31</code>; <code>provisioning.rs:54-140</code>) — <code>content</code>, <code>website</code>, <code>operations</code>, <code>conversation</code>. Replacing it with <code>strategy_architecture</code>, <code>programme_benefits</code>, … makes the table speak <em>conveyor's</em> enterprise-architecture domains to every tenant and silently re-domains live starter capabilities (<code>operations_governance</code>→<code>delivery_operations</code>). Options: make <code>capability_domain</code> tenant-extensible with the 7 as seeded defaults, or tag catalogue domains in <code>meta</code> instead of a new fixed vocabulary.</li>
+<li><strong>C-01/C-02 re-scope, C-18…C-22 splits (C:7,49-69,100-109): right.</strong> Dropping benefit rows from C-01 → C-21 and compliance/waivers from C-02 → C-19 removes conflations; IDs C-01…C-17 kept.</li>
+<li><strong>C-11 deferred but seeded (C:87,278): conflict with AP-09 and "22 rows".</strong> Seeding a <code>draft</code> row with <code>consumer='not yet read'</code> is defensible only if excluded from the active catalogue/planning read; recommended answer O-11 (exclude until M3) should become the decision, not an option (SF-5).</li>
+<li><strong>0217/0218/0219 split (D:107-145): pattern right, ids wrong.</strong> Expand <code>0217</code>/<code>0218</code> + contract <code>0219</code> after one release matches 0187's own cadence; 0218's in-tx <code>NO FORCE</code>/restore matches <code>0187:20-22</code>. Rollback leaves both 7-code and re-ensured 9-code rows — acceptable, stated. Contract risk is the unmentioned tests/scripts (SF-3). For 0217, prefer composite tenant FKs (MF-3).</li>
+<li><strong>No new tables (D:7,12): right</strong> (AP-09; <code>trace_link</code> is one polymorphic join). Cost: "one-to-one" and cross-tenant integrity are action/test-enforced only (SF-6/MF-3) — acceptable if DU6 tests are mandatory, not aspirational.</li>
+<li><strong>Seed import vs publish gate (C:276, D:253): the right question, answer incomplete.</strong> <code>capabilities.publish</code> does require a human gate (<code>capabilities.rs:382-426</code>, confirmed). Recommended (i) draft + publish is clean but human approval of 22 rows × every active tenant is heavy; if (ii) exception is chosen it must be tied to the seed-file hash and also cover AP-12 (seed writes SQL outside the action envelope). The existing importer is update-on-diff, so "create-only" is a code change, not a seed-file change (MF-2).</li>
+<li><strong>Strict <code>campaign.create</code> (D:151, C:229-235): right intent, ordering broken</strong> (MF-4). Pre-prod forward-only justifies the break; existing callers/tests must be updated with it.</li>
+<li><strong>Category claim / standards cosplay:</strong> the docs keep §8.6 wording and profile 30/11 honestly; no <code>constraint</code>/<code>restricts</code>/<code>stage</code> kind invented (C:117, D:72-73; confirmed <code>archimate.rs</code> 30 kinds/11 rels, <code>serving</code> at :172). Good.</li>
+</ol>
+<h2 id="4-fix-application-verification-audit-2-3-8">4. Fix-application verification (audit §2, §3, §8)</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Applied?</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M-1 unit prefixes (<code>P-U</code>, <code>C-U</code>/<code>CU</code>, <code>DU</code>; D:176 <code>C-U2/CU1</code>)</td>
+<td>YES</td>
+<td>P:240-242, C:7,195; D:175-178</td>
+</tr>
+<tr>
+<td>M-2 C-U1 cites <code>0218</code> (DU2), 0217 join</td>
+<td>YES</td>
+<td>C:211,181 (but ids now collide, MF-1)</td>
+</tr>
+<tr>
+<td>M-3 single seed truth</td>
+<td>PARTIAL</td>
+<td>Wording consistent in C:7,182,207, D:11,153,162; <strong>mechanism claim wrong vs current importer</strong> (MF-2)</td>
+</tr>
+<tr>
+<td>M-4 no entry end / no trace meta column</td>
+<td>YES</td>
+<td>P:134-143,155-161,303-304, D:78,250</td>
+</tr>
+<tr>
+<td>M-5 <code>build-programme-seed.py</code> retired</td>
+<td>YES</td>
+<td>P:46-47,108,275,301-302,340</td>
+</tr>
+<tr>
+<td>M-6 <code>coverage.json</code> build product</td>
+<td>PARTIAL</td>
+<td>Wording fixed (C:166,292, D:30,169,263) but <code>.gitignore:46-48</code> cite wrong (SF-1)</td>
+</tr>
+<tr>
+<td>M-7 <code>parent_id</code> nullable</td>
+<td>YES</td>
+<td>C:22,113,115,297; D:21,83</td>
+</tr>
+<tr>
+<td>M-8 "at most one"</td>
+<td>YES</td>
+<td>D:71</td>
+</tr>
+<tr>
+<td>M-9 <code>serving</code></td>
+<td>YES</td>
+<td>C:114</td>
+</tr>
+<tr>
+<td>M-10 15 kept IDs, C-09 ops clause, C-07/C-12 links</td>
+<td>YES</td>
+<td>C:9,54,56,59; confirmed vs <code>capability-model.md:75,77,80</code></td>
+</tr>
+<tr>
+<td>M-11 already-decided → formal sign-off</td>
+<td>YES</td>
+<td>C:271, D:253, P:305</td>
+</tr>
+<tr>
+<td>M-12 <code>output-standard.json</code> concept</td>
+<td>YES</td>
+<td>C:178; D:21,145,179,217,243,261</td>
+</tr>
+<tr>
+<td>M-13 cap-cat-1 no migration rows</td>
+<td>YES</td>
+<td>C:207,211</td>
+</tr>
+<tr>
+<td>§4 fixes: PRINCIPLE_KEYS 27; actions 44; allowlist 13; claims:781; capabilities.rs:382-426</td>
+<td>YES</td>
+<td>P:24,144; C:31,301; D:30,262; P:153,347; D:153</td>
+</tr>
+<tr>
+<td>§4 fixes: <code>.gitignore</code>; <code>approval_policies</code></td>
+<td><strong>NO</strong></td>
+<td>Wrong values applied (SF-1, SF-2)</td>
+</tr>
+<tr>
+<td>§6 stage convention (<code>ST-xx</code> = value_stream element)</td>
+<td>YES</td>
+<td>C:117, D:72</td>
+</tr>
+<tr>
+<td>Owner rows O-9…O-12 / D-9…D-12 (AP-03/11/09/04)</td>
+<td>YES</td>
+<td>C:276-279, D:253, P:308-319</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-evidence-spot-checks-originmain-unless-noted">5. Evidence spot-checks (origin/main unless noted)</h2>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Verified at</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latest migration 0216, 213 <code>.sql</code>; <code>migrate.rs:902-905</code> ends 216</td>
+<td>true at <code>d1e3b86951</code>; <strong>at 719bff5352: 0225, 216 files, vector → 225</strong></td>
+<td>WRONG now (stale — MF-1)</td>
+</tr>
+<tr>
+<td><code>0187</code> portfolio_id NOT NULL (:42), <code>domain_id</code> NOT NULL, <code>parent_id</code> nullable; NO FORCE :20-22</td>
+<td><code>0187:20-22,42-44</code>; <code>0188:44-66</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>trace_link</code> no end-type CHECK; 5 kinds; END_TYPES 10; <code>end_table</code> 10</td>
+<td><code>0002:303-315</code>; <code>trace_link.rs:40-51,53,168-182</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>capability_domain</code> 9 codes; check regex only</td>
+<td><code>0188:17-26,42-56,74-102</code>; <code>capability_domain.rs:21-31</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>seed/capability.json</code> 20 rows, source_note "18"</td>
+<td>parsed: 20; note text present</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>capability-model.md</code> L17 draft doc; C-01…C-17 L69-85; L199 <code>business_capabilities.*</code>; C-09 lacks ops clause; C-07/C-12 links</td>
+<td><code>:17,69-85,77,54,59,199</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>output-standard.json</code> concept[6] business_capability → table <code>business_capability</code>; <code>framework_targets.rs:32</code></td>
+<td>parsed; test file</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>PRINCIPLE_KEYS</code> at <code>check-p0-notation.py:27</code>; view rules :89-116</td>
+<td>read</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>architecture_phase_review.rs:17-21</code> Preliminary P set; <code>business_capability_map</code> at B/F (:34,:41)</td>
+<td>read</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td>44 <code>architecture.*</code> actions; <code>capabilities.*</code> 8; <code>capability_domains.list|update</code>; <code>trace_links.create|delete|list|view</code></td>
+<td>counted</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td>FORCE RLS on model / strategy_set / campaign</td>
+<td><code>0009:205-243</code>; <code>0200:45-49</code>; <code>0208:33-37</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>capabilities.publish</code> human gate</td>
+<td><code>capabilities.rs:380-426</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>seed_programme.rs:5-7</code> retired note; <code>publish-data.sh:413</code></td>
+<td>read</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>.gitignore</code> 46-48</td>
+<td>actual <strong>45-47</strong></td>
+<td>WRONG (SF-1)</td>
+</tr>
+<tr>
+<td><code>approval_policies.rs:6,10-11</code> P4</td>
+<td>P4 at <strong>:6</strong>; 10-11 <code>mod support</code>/use</td>
+<td>WRONG (SF-2)</td>
+</tr>
+<tr>
+<td><code>data-entities</code> 296 entities / 13 contexts / 13 allowlist / 1466 glossary; data-arch 3652 cols</td>
+<td>d1e3 CONFIRMED; at origin: 296/13/13/1471, 3667 cols</td>
+<td>CONFIRMED (drifted)</td>
+</tr>
+<tr>
+<td>P0 model <code>p1…p10</code>, stale <code>01a2024a…</code> in model+manifest; v4 <code>01a26a20…</code> approved; page <code>01a2757c-9199…</code> PROVEN; 7 derivation edges</td>
+<td>model/manifest/reissue/<code>claims.json:1576</code> (d1e3; 1580 at origin); successor <code>189b-74a4:11-17</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>seed/programme.json</code> 75 projects; statuses T9/T19F closed, T20/T3/T5 active, M2/M6 paused, M7 draft, M3 active</td>
+<td>parsed</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>claims.json:781</code> "principles.list returned no rows"; <code>0200:37</code> UNIQUE(tenant,id); <code>0208:13-30</code>; <code>0144:16</code>; <code>0147:14</code>; <code>0044:314-335</code>; <code>0054:26,153,222-237</code>; <code>0145:15</code></td>
+<td>read</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>import_capability_tx</code> create-only</td>
+<td>updates on diff <code>capability.rs:790-808</code>, domain <code>operations</code> :753-762</td>
+<td><strong>WRONG</strong> (MF-2)</td>
+</tr>
+<tr>
+<td><code>data-governance</code> 16 ownership / 5 / 12; <code>master-data</code> 19 / 11 / 3; 0210/0211 tables</td>
+<td>parsed/read</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td>Profile 30 kinds / 11 rels; <code>serving</code>; Layer/Motivation 7/Strategy 4</td>
+<td><code>archimate.rs</code></td>
+<td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-top-risks">6. Top risks</h2>
+<ol type="1">
+<li><strong>Migration-id collision</strong> with an in-flight lane (0217–0222 on <code>issue/3044-memory-defects</code>; main at 0225) — issue bodies and SQL hard-code ids. <em>Mitigation present:</em> D:107 "renumber at pickup". <em>Missing:</em> renumber before split (MF-1).</li>
+<li><strong>Seed importer semantics / AP-12:</strong> "create-only, tenant edits survive" is not what <code>import_capability_tx</code> does today; re-seed would overwrite edits and put C-rows in <code>operations</code>. <em>Missing:</em> importer code change + AP-12 bootstrap row (MF-2).</li>
+<li><strong>Domain vocabulary conflation &amp; hard-coding (AP-10/O-3):</strong> tenant-scoped <code>capability_domain</code> replaced by conveyor's 7 fixed codes; wrong <code>operations_governance</code> mapping; shared with AI-agent readiness. <em>Missing:</em> tenancy/editability decision (MF-5).</li>
+<li><strong>Sequencing / breaking <code>campaign.create</code>:</strong> strict COA gate before COA exists (C-U4 before C-U6, C-U6 depends on C-U4); existing <code>campaign_lead.rs</code> callers break. <em>Missing:</em> resequence + test/caller inventory (MF-4).</li>
+<li><strong>Polymorphic trace integrity &amp; contract drop:</strong> single-column FKs on 0217; "one-to-one" and unique <code>meta.key</code> unenforced; <code>0219</code> DROP breaks <code>safe_work_items.rs:639-643</code> and <code>check-data-architecture.py:112</code> beyond the listed two re-points; governance-theatre residual (committed snapshot checked, live approval only receipt-text-asserted). <em>Partial mitigation:</em> action validation, DU6 checks; <em>missing:</em> composite FKs, test enumeration (MF-3, SF-3, SF-6).</li>
+</ol>
+<h2 id="7-owner-sign-off-checklist-decide-before-issue-splitting">7. Owner sign-off checklist (decide before issue splitting)</h2>
+<ul>
+<li><strong>PF-1 v5:</strong> AP-01…AP-20 text/IDs + Board sign-off + adoption date; DP-1…13 fold-in vs crosswalked extension; waiver for live compliance reviews citing old <code>P#</code> (P:305-307; D:253 D-1).</li>
+<li><strong>Capability:</strong> O-1 (C-01…C-22, C-01/C-02 re-scope, C-18…C-22), O-2 (7 domains — or revised tenancy per MF-5), O-3 (tenant scope/seed), O-4 (one definition, two usages sign-off), O-5/O-10 (dual representation + canonical citation), O-6 (planning unit, <code>capabilities.portfolio</code>, Board <code>subject_kind='model'</code>), O-7 (<code>0217</code> anchors, strict <code>campaign.create</code>, conveyor SoR), O-8 (<code>strategy-architect</code> skill).</li>
+<li><strong>Cross-document (same row in P/C/D):</strong> O-9/D-9 (AP-03 + AP-12 seed bootstrap), O-10/D-10 (AP-11 dual representation), O-11/D-11 (AP-09 C-11), O-12/D-12 (AP-04 instruments).</li>
+<li><strong>Data:</strong> D-2 (capability sign-off), D-3 (delete 9 legacy domain rows in-migration), D-4 (per-tenant create-only seed), D-5 (anchors/strict create/Board model), D-6 (0219 timing, tenant-unique code), D-7 (retired generator/build product), D-8 (no entry trace end / no trace meta), plus <strong>renumbered migration ids</strong> (MF-1) and the <strong>C-U4/C-U6 ordering</strong> correction (MF-4).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/00-decisions/05-final-review-adversarial.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
