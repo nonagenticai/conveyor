@@ -824,7 +824,7 @@ pub async fn get_step_tx(
     id: Uuid,
 ) -> Result<Option<GtmStepRecord>, sqlx::Error> {
     let sql = format!("SELECT {STEP_COLUMNS} FROM gtm_run_step WHERE tenant_id = $1 AND id = $2");
-    sqlx::query_as(AssertSqlSafe(sql))
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
         .fetch_optional(&mut *conn)
@@ -852,7 +852,7 @@ pub async fn list_steps_page_tx(
         Some((at, id)) => (Some(at), Some(id)),
         None => (None, None),
     };
-    sqlx::query_as(AssertSqlSafe(sql))
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(run_id)
         .bind(cursor_at)
