@@ -356,7 +356,7 @@ fn drive_batch(all_unchanged: bool) -> BatchRun {
                             .map(|(beat, _)| beat.trim().to_owned())
                             .expect("the fixer prompt names the failing beat");
                         run.fix_calls
-                            .push((id.clone(), beat.clone(), prompt.clone()));
+                            .push((id.to_owned(), beat.clone(), prompt.clone()));
                         let current = current_sections
                             .beats
                             .get(&beat)
