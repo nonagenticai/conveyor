@@ -77,8 +77,9 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | `issue/3533-tenant-services-followups` | `0272`–`0272` | `0272_slot_sync_secret_trigger.sql` |
 | `issue/3439-jeveration-promotion` | `0273`–`0273` | `0273_jeveration_price.sql` |
 | `issue/3392-prompt-parts-preparation` | `0274`–`0277` | `0274_project_tranche_membership_backfill.sql`, `0275_prompt_prepare_policy.sql`, `0276_prompt_compaction_call_role.sql`, `0277_tenant_removal.sql` |
+| `issue/3563-timeout-budget-1500` | `0278`–`0279` | `0278_tool_row_timeout_backfill_general.sql`, `0279_capability_agent_timeout_bound_1500.sql` |
 
-The next free number after the reserved blocks is `0278`.
+The next free number after the reserved blocks is `0280`.
 
 ### Observed unmerged migrations pending renumber
 
@@ -93,5 +94,5 @@ Only the **Reserved blocks** table above claims numbers.
 | `lane/research-capability` | `0243`–`0245` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0277_tenant_removal.sql`; the next free number is
-`0278`.
+The latest migration is `0279_capability_agent_timeout_bound_1500.sql`; the next free number is
+`0280`.

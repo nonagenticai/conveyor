@@ -53,6 +53,9 @@ pub mod research_evidence;
 pub mod youtube;
 // #173: the two audio capabilities of the model hosts — `produce.speech`, `media.transcribe`.
 pub mod audio;
+// Async media jobs: the generic `POST/GET/DELETE {base}/v1/jobs` transport shared by the engine
+// and the studio/caption transports, with the sync-route fallback for BYO destinations.
+pub mod jobs;
 // #1725 S10: the generic v1 video-provider transport behind `media.generate_video`: submit,
 // bounded poll, then the stored clip. A transport (like `compose.rs`), because the poll loop is
 // a composition no `HandlerRef::External` passthrough can express.

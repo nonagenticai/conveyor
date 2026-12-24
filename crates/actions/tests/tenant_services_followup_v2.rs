@@ -84,7 +84,17 @@ impl Recorder {
     }
 }
 
-async fn record_json(State(recorder): State<Recorder>, headers: HeaderMap) -> Json<Value> {
+async fn record_json(
+    State(recorder): State<Recorder>,
+    uri: axum::http::Uri,
+    headers: HeaderMap,
+) -> Json<Value> {
+    // A destination with no async-job surface: the /v1/jobs probe is not a destination call
+    // (no job id in the answer -> the job transport falls back to the sync route) and is
+    // neither counted nor recorded.
+    if uri.path().starts_with("/v1/jobs") {
+        return Json(json!({"error": "not_found"}));
+    }
     recorder.hits.fetch_add(1, Ordering::SeqCst);
     *recorder.auth.lock().unwrap_or_else(|p| p.into_inner()) = headers
         .get(axum::http::header::AUTHORIZATION)

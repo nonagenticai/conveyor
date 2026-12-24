@@ -414,7 +414,7 @@
       "model_ref": "local-llm",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
-      "timeout_secs": 300,
+      "timeout_secs": 1500,
       "allowed_actions": [
         "analyse.app",
         "analyse.assess",

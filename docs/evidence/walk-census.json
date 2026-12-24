@@ -1020,7 +1020,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 120000,
+      "timeout_ms": 1200000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
@@ -1093,7 +1093,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 120000,
+      "timeout_ms": 600000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
@@ -11005,7 +11005,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "capabilities:write"
       ],
@@ -17427,7 +17427,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "documents:write"
       ],
@@ -17727,7 +17727,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "studio:write"
       ],
@@ -17742,7 +17742,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "studio:write"
       ],
@@ -17772,7 +17772,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "studio:write"
       ],
@@ -18507,7 +18507,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 1500000,
+      "timeout_ms": 1560000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
@@ -18668,7 +18668,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 1500000,
+      "timeout_ms": 1560000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
