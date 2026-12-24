@@ -1970,6 +1970,8 @@ pub async fn record_decision_tx(
             | "research.screening.complete"
             | "research.output.publish"
             | "research.output.signoff"
+            | "research.extraction.accept"
+            | "research.appraisal.judge"
     ) && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });

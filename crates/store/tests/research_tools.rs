@@ -21,8 +21,10 @@ use conveyor_store::research_source::{
 use conveyor_store::research_tooling::{
     APPRAISAL_FRAMEWORKS, DRAFT_METHODS, NewAppraisalDraft, NewExtractionProposal,
     NewSearchStrategy, ResearchToolingStoreError, appraisal_draft_create_tx,
-    extraction_proposal_create_tx, extraction_proposal_list_tx, search_strategy_create_tx,
-    search_strategy_get_tx, search_strategy_list_tx,
+    appraisal_judgement_current_tx, appraisal_judgement_record_tx,
+    extraction_acceptance_current_tx, extraction_acceptance_record_tx,
+    extraction_proposal_create_tx, extraction_proposal_get_tx, extraction_proposal_list_tx,
+    search_strategy_create_tx, search_strategy_get_tx, search_strategy_list_tx,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -522,4 +524,192 @@ async fn a_source_is_deduplicated_by_identifier() {
         "the identifier deduplicates case-insensitively"
     );
     tx.commit().await.expect("commit");
+}
+
+/// R20.16 — the extraction-acceptance and appraisal-judgement outcomes are append-only rows;
+/// the latest row wins, an unknown row is not found and an unknown decision is refused.
+#[tokio::test]
+async fn extraction_acceptance_and_appraisal_judgement_rows_are_append_only_outcomes() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-r20p-acceptance").await;
+    let tenant = tenant_of(&seeded);
+    let version_id =
+        seed_protocol_version(&db, seeded.tenant, seeded.project, seeded.user, "r20p").await;
+    let document_id = seed_document(&db, seeded.tenant, "Trial report").await;
+    let extraction_approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, 'research.extraction.accept', 'gate', 'approved') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed extraction gate");
+    let appraisal_approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, 'research.appraisal.judge', 'gate', 'approved') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed appraisal gate");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let proposal = extraction_proposal_create_tx(
+        &mut tx,
+        tenant,
+        &NewExtractionProposal {
+            project_id: seeded.project,
+            protocol_version_id: version_id,
+            document_id,
+            evidence_id: None,
+            schema_key: "picots".to_owned(),
+            fields: json!({"population": "adults"}),
+            spans: json!([{"section": "methods"}]),
+            method: "caller_supplied".to_owned(),
+            model: String::new(),
+            prompt_version: String::new(),
+            input_hash: input_hash(),
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("create proposal");
+    let draft = appraisal_draft_create_tx(
+        &mut tx,
+        tenant,
+        &NewAppraisalDraft {
+            project_id: seeded.project,
+            protocol_version_id: version_id,
+            target_kind: "document".to_owned(),
+            target_id: document_id,
+            framework: "rob".to_owned(),
+            judgements: json!({"randomisation": "low"}),
+            rationale: "sealed envelope".to_owned(),
+            method: "caller_supplied".to_owned(),
+            model: String::new(),
+            prompt_version: String::new(),
+            created_by: Some(seeded.user),
+            created_by_kind: "user".to_owned(),
+        },
+    )
+    .await
+    .expect("create draft");
+
+    // The getter reads the proposal back; an unknown id is not found.
+    let read = extraction_proposal_get_tx(&mut tx, tenant, proposal.id)
+        .await
+        .expect("read proposal");
+    assert_eq!(read.id, proposal.id);
+    let missing = extraction_proposal_get_tx(&mut tx, tenant, Uuid::now_v7()).await;
+    assert!(matches!(
+        missing,
+        Err(ResearchToolingStoreError::NotFound(_))
+    ));
+
+    // Accepted, then rejected: the latest row wins; the vocabulary is closed.
+    let first = extraction_acceptance_record_tx(
+        &mut tx,
+        tenant,
+        proposal.id,
+        "accepted",
+        extraction_approval,
+        "checked",
+        Some(seeded.user),
+    )
+    .await
+    .expect("record acceptance");
+    assert_eq!(first.decision, "accepted");
+    let second = extraction_acceptance_record_tx(
+        &mut tx,
+        tenant,
+        proposal.id,
+        "rejected",
+        extraction_approval,
+        "schema mismatch",
+        Some(seeded.user),
+    )
+    .await
+    .expect("record rejection");
+    assert_eq!(second.decision, "rejected");
+    let current = extraction_acceptance_current_tx(&mut tx, tenant, proposal.id)
+        .await
+        .expect("current acceptance")
+        .expect("a row");
+    assert_eq!(current.id, second.id);
+    assert_eq!(current.decision, "rejected");
+    let bad = extraction_acceptance_record_tx(
+        &mut tx,
+        tenant,
+        proposal.id,
+        "maybe",
+        extraction_approval,
+        "",
+        Some(seeded.user),
+    )
+    .await;
+    assert!(matches!(bad, Err(ResearchToolingStoreError::Invalid(_))));
+    let unknown = extraction_acceptance_record_tx(
+        &mut tx,
+        tenant,
+        Uuid::now_v7(),
+        "accepted",
+        extraction_approval,
+        "",
+        Some(seeded.user),
+    )
+    .await;
+    assert!(matches!(
+        unknown,
+        Err(ResearchToolingStoreError::NotFound(_))
+    ));
+
+    // Appraisal judgement: one accepted judgement is the current one.
+    let judgement = appraisal_judgement_record_tx(
+        &mut tx,
+        tenant,
+        draft.id,
+        "accepted",
+        appraisal_approval,
+        "low risk of bias",
+        Some(seeded.user),
+    )
+    .await
+    .expect("record judgement");
+    assert_eq!(judgement.decision, "accepted");
+    let current_judgement = appraisal_judgement_current_tx(&mut tx, tenant, draft.id)
+        .await
+        .expect("current judgement")
+        .expect("a row");
+    assert_eq!(current_judgement.id, judgement.id);
+    let bad_judgement = appraisal_judgement_record_tx(
+        &mut tx,
+        tenant,
+        draft.id,
+        "unknown",
+        appraisal_approval,
+        "",
+        Some(seeded.user),
+    )
+    .await;
+    assert!(matches!(
+        bad_judgement,
+        Err(ResearchToolingStoreError::Invalid(_))
+    ));
+    tx.commit().await.expect("commit");
+
+    // Both outcome tables are append-only at the database.
+    for table in [
+        "research_extraction_acceptance",
+        "research_appraisal_judgement",
+    ] {
+        let update = sqlx::query(&format!("UPDATE {table} SET decision = 'rejected'"))
+            .execute(&db.super_pool)
+            .await;
+        assert!(update.is_err(), "UPDATE on {table} must be refused");
+        let delete = sqlx::query(&format!("DELETE FROM {table}"))
+            .execute(&db.super_pool)
+            .await;
+        assert!(delete.is_err(), "DELETE on {table} must be refused");
+    }
 }

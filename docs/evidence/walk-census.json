@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 90,
-    "actions": 1377,
-    "attrs": 1261,
+    "actions": 1379,
+    "attrs": 1263,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
-    "actions_sha256": "267bcf073bfe532b6b084ce83c9e8a2ef6813a4259395600773f8c90dee70adf",
-    "actions_json_sha256": "ce8596d55ec475747f79d8166332be51cb443237145b44e5fcb2613c8a5ddece",
+    "actions_sha256": "b7835ec520c8f110c48f982c5ace5fb7c0430eaaf932e37e30d6836aa65b8e32",
+    "actions_json_sha256": "82c4aa704d1222098b11173c542432eed7a3b4507aa287c023acb5f61d2858e4",
     "scope_map_entries": 87
   },
   "routes": [
@@ -16127,6 +16127,21 @@
       "status": "absent"
     },
     {
+      "name": "research.appraisal_judge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "research.appraise_draft",
       "source": "attr",
       "kind": "internal",
@@ -16540,6 +16555,21 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 120000,
+      "scopes": [
+        "research:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "research.extraction_accept",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
       "scopes": [
         "research:write"
       ],

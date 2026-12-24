@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282). Queued: R20-C, D, G, H, I, J, K, M, N, O, P, Q, R. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1461,11 +1461,28 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-P — extraction/appraisal acceptance gates (leftover, `@verify=R20.16`)
 
-- `GATE_EXTRACTION_ACCEPT` (`research.extraction.accept`) and `GATE_APPRAISAL_JUDGE`
-  (`research.appraisal.judge`) opened by `research.extraction_accept` / `research.appraisal_judge`,
-  human-only, seated authority enforced, effect applied through `apply_research_gate_effect_tx`;
-  process types `research_extraction.yaml`/`research_appraisal.yaml` call the gate; migration
-  and tests.
+**Implemented (session 10, migration `0282_research_acceptance_gates.sql`).**
+
+- Gates `GATE_EXTRACTION_ACCEPT` (`research.extraction.accept`, target
+  `research_extraction_proposal/<id>`) and `GATE_APPRAISAL_JUDGE` (`research.appraisal.judge`,
+  target `research_appraisal_draft/<id>`), added to the approval store's human-only gate list
+  and to `apply_research_gate_effect_tx`: the approved gate writes the append-only outcome row
+  (`extraction_acceptance_record_tx` / `appraisal_judgement_record_tx`,
+  `extraction_acceptance_current_tx` / `appraisal_judgement_current_tx` in
+  `crates/store/src/research_tooling.rs`) and enforces the seated authority: the approver must
+  hold a seated `position_authority` approve grant for `research.extraction_accept` /
+  `research.appraisal_judge` (`403 acceptance_authority_required`); the seeded
+  `data_extractor` / `appraiser` positions carry those grants; `approvals.request` keeps
+  refusing every `research.*` gate.
+- Actions `research.extraction_accept` / `research.appraisal_judge` (decision `accepted |
+  rejected`, optional note; open or return the one pending gate); process types
+  `research_extraction.yaml` / `research_appraisal.yaml` list the action and describe the
+  gate; walk catalog `/research/evidence` names both; census re-frozen (1,379 actions);
+  catalogue/glossary for both outcome tables.
+- Tests: `crates/store/tests/research_tools.rs`
+  (`extraction_acceptance_and_appraisal_judgement_rows_are_append_only_outcomes`) and
+  `crates/actions/tests/research_r20.rs`
+  (`the_acceptance_gate_actions_open_one_pending_gate_and_validate_inputs`).
 
 ### R20-Q — contradiction reporting and Chain-of-Verification (leftover, `@verify=R20.17`)
 

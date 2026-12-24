@@ -2383,6 +2383,7 @@
       "step": "I open \"{{WALK_ORIGIN}}/research/evidence\"",
       "why": "the destinations/research-*.js module wires these research actions on this screen and the walk shell palette opens the remaining research actions from the screen's manifest rows",
       "actions": [
+        "research.appraisal_judge",
         "research.claim_accept",
         "research.claim_link_evidence",
         "research.claim_list",
@@ -2396,6 +2397,7 @@
         "research.evidence_snapshot",
         "research.evidence_snapshot_get",
         "research.evidence_snapshot_list",
+        "research.extraction_accept",
         "research.locator_resolve",
         "research.mapping_accept",
         "research.mapping_for_term",

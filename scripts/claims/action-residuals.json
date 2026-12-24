@@ -765,6 +765,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "research.appraisal_judge": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "research.appraise_draft": {
       "class": "unclassified",
       "reason": "no probe recorded",
@@ -922,6 +928,12 @@
       "review_at": "2027-01-12"
     },
     "research.extract_propose": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "research.extraction_accept": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",

@@ -709,3 +709,203 @@ pub async fn appraisal_draft_list_tx(
         .await?;
     Ok(rows)
 }
+
+// ── R20-P — extraction acceptance and appraisal judgement gates (acceptance rows) ───────────
+
+/// The closed acceptance-decision vocabulary of an extraction acceptance or appraisal judgement
+/// row (R20-P).
+pub const ACCEPTANCE_DECISIONS: [&str; 2] = ["accepted", "rejected"];
+
+/// One `research_extraction_acceptance` row (append-only): the approved gate's outcome on one
+/// extraction proposal.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchExtractionAcceptanceRow {
+    /// Row id.
+    pub id: Uuid,
+    /// Owning tenant.
+    pub tenant_id: Uuid,
+    /// The extraction proposal accepted or rejected.
+    pub proposal_id: Uuid,
+    /// `accepted | rejected`.
+    pub decision: String,
+    /// The approved `research.extraction.accept` gate approval.
+    pub approval_id: Uuid,
+    /// Free-text note recorded with the decision.
+    pub note: String,
+    /// The person who decided.
+    pub decided_by: Option<Uuid>,
+    /// When it was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One `research_appraisal_judgement` row (append-only): the approved gate's outcome on one
+/// appraisal draft.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchAppraisalJudgementRow {
+    /// Row id.
+    pub id: Uuid,
+    /// Owning tenant.
+    pub tenant_id: Uuid,
+    /// The appraisal draft judged.
+    pub draft_id: Uuid,
+    /// `accepted | rejected` (accepted = judged as proposed).
+    pub decision: String,
+    /// The approved `research.appraisal.judge` gate approval.
+    pub approval_id: Uuid,
+    /// Free-text note recorded with the decision.
+    pub note: String,
+    /// The person who decided.
+    pub decided_by: Option<Uuid>,
+    /// When it was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+const EXTRACTION_ACCEPTANCE_COLUMNS: &str =
+    "id, tenant_id, proposal_id, decision, approval_id, note, decided_by, created_at";
+const APPRAISAL_JUDGEMENT_COLUMNS: &str =
+    "id, tenant_id, draft_id, decision, approval_id, note, decided_by, created_at";
+
+/// Read one extraction proposal of this tenant.
+pub async fn extraction_proposal_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    proposal_id: Uuid,
+) -> Result<ResearchExtractionProposalRow, ResearchToolingStoreError> {
+    let sql = format!(
+        "SELECT {EXTRACTION_PROPOSAL_COLUMNS} FROM research_extraction_proposal
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(proposal_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(ResearchToolingStoreError::NotFound(
+            "research extraction proposal",
+        ))
+}
+
+/// Read one appraisal draft of this tenant.
+pub async fn appraisal_draft_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    draft_id: Uuid,
+) -> Result<ResearchAppraisalDraftRow, ResearchToolingStoreError> {
+    let sql = format!(
+        "SELECT {APPRAISAL_DRAFT_COLUMNS} FROM research_appraisal_draft
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(draft_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(ResearchToolingStoreError::NotFound(
+            "research appraisal draft",
+        ))
+}
+
+/// Record the gate's acceptance decision on one extraction proposal (append-only; the latest
+/// row wins). The approval must be a gate approval row in the same tenant.
+pub async fn extraction_acceptance_record_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    proposal_id: Uuid,
+    decision: &str,
+    approval_id: Uuid,
+    note: &str,
+    decided_by: Option<Uuid>,
+) -> Result<ResearchExtractionAcceptanceRow, ResearchToolingStoreError> {
+    if !ACCEPTANCE_DECISIONS.contains(&decision) {
+        return Err(ResearchToolingStoreError::Invalid(
+            "decision is accepted or rejected",
+        ));
+    }
+    extraction_proposal_get_tx(&mut *conn, tenant, proposal_id).await?;
+    let sql = format!(
+        "INSERT INTO research_extraction_acceptance
+             (tenant_id, proposal_id, decision, approval_id, note, decided_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING {EXTRACTION_ACCEPTANCE_COLUMNS}"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(proposal_id)
+        .bind(decision)
+        .bind(approval_id)
+        .bind(note.trim())
+        .bind(decided_by)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// Record the gate's judgement on one appraisal draft (append-only; the latest row wins).
+pub async fn appraisal_judgement_record_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    draft_id: Uuid,
+    decision: &str,
+    approval_id: Uuid,
+    note: &str,
+    decided_by: Option<Uuid>,
+) -> Result<ResearchAppraisalJudgementRow, ResearchToolingStoreError> {
+    if !ACCEPTANCE_DECISIONS.contains(&decision) {
+        return Err(ResearchToolingStoreError::Invalid(
+            "decision is accepted or rejected",
+        ));
+    }
+    appraisal_draft_get_tx(&mut *conn, tenant, draft_id).await?;
+    let sql = format!(
+        "INSERT INTO research_appraisal_judgement
+             (tenant_id, draft_id, decision, approval_id, note, decided_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING {APPRAISAL_JUDGEMENT_COLUMNS}"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(draft_id)
+        .bind(decision)
+        .bind(approval_id)
+        .bind(note.trim())
+        .bind(decided_by)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// The current acceptance outcome of one extraction proposal (latest row), when any.
+pub async fn extraction_acceptance_current_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    proposal_id: Uuid,
+) -> Result<Option<ResearchExtractionAcceptanceRow>, ResearchToolingStoreError> {
+    let sql = format!(
+        "SELECT {EXTRACTION_ACCEPTANCE_COLUMNS} FROM research_extraction_acceptance
+          WHERE tenant_id = $1 AND proposal_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(proposal_id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// The current judgement of one appraisal draft (latest row), when any.
+pub async fn appraisal_judgement_current_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    draft_id: Uuid,
+) -> Result<Option<ResearchAppraisalJudgementRow>, ResearchToolingStoreError> {
+    let sql = format!(
+        "SELECT {APPRAISAL_JUDGEMENT_COLUMNS} FROM research_appraisal_judgement
+          WHERE tenant_id = $1 AND draft_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(draft_id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}

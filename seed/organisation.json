@@ -3634,14 +3634,18 @@
       "industry": "research",
       "department": "evidence",
       "job": "data_extractor",
-      "authority": []
+      "authority": [
+        {"action": "research.extraction_accept", "decision_class": "approve", "allowed": true}
+      ]
     },
     {
       "title": "Appraiser",
       "industry": "research",
       "department": "evidence",
       "job": "appraiser",
-      "authority": []
+      "authority": [
+        {"action": "research.appraisal_judge", "decision_class": "approve", "allowed": true}
+      ]
     },
     {
       "title": "Methodologist",
@@ -3718,14 +3722,18 @@
       "industry": "health-technology-assessment",
       "department": "evidence",
       "job": "data_extractor",
-      "authority": []
+      "authority": [
+        {"action": "research.extraction_accept", "decision_class": "approve", "allowed": true}
+      ]
     },
     {
       "title": "Appraiser",
       "industry": "health-technology-assessment",
       "department": "evidence",
       "job": "appraiser",
-      "authority": []
+      "authority": [
+        {"action": "research.appraisal_judge", "decision_class": "approve", "allowed": true}
+      ]
     },
     {
       "title": "Health economist",
@@ -3835,14 +3843,18 @@
       "industry": "software",
       "department": "marketing",
       "job": "data_extractor",
-      "authority": []
+      "authority": [
+        {"action": "research.extraction_accept", "decision_class": "approve", "allowed": true}
+      ]
     },
     {
       "title": "Appraiser",
       "industry": "software",
       "department": "marketing",
       "job": "appraiser",
-      "authority": []
+      "authority": [
+        {"action": "research.appraisal_judge", "decision_class": "approve", "allowed": true}
+      ]
     },
     {
       "title": "Methodologist",
@@ -3945,14 +3957,18 @@
       "industry": "software",
       "department": "research_engineering",
       "job": "data_extractor",
-      "authority": []
+      "authority": [
+        {"action": "research.extraction_accept", "decision_class": "approve", "allowed": true}
+      ]
     },
     {
       "title": "Appraiser",
       "industry": "software",
       "department": "research_engineering",
       "job": "appraiser",
-      "authority": []
+      "authority": [
+        {"action": "research.appraisal_judge", "decision_class": "approve", "allowed": true}
+      ]
     },
     {
       "title": "Methodologist",

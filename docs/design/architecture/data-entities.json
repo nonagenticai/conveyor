@@ -10281,6 +10281,24 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "draft_id",
+      "definition": "The research_appraisal_draft a row refers to (the appraisal draft judged).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_acceptance",
+      "definition": "The research_extraction_acceptance table stores the append-only outcome of the human-only research.extraction.accept gate on one research_extraction_proposal: accepted or rejected, with the approving approval row, a note, the deciding person and the instant (R20-P, #3423). The latest row per proposal wins.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_judgement",
+      "definition": "The research_appraisal_judgement table stores the append-only outcome of the human-only research.appraisal.judge gate on one research_appraisal_draft: accepted or rejected (accepted = judged as proposed), with the approving approval row, a note, the deciding person and the instant (R20-P, #3423). The latest row per draft wins.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "withdrawn_by",
       "definition": "The app_user who withdrew or superseded the output (R20-D).",
       "owner": "conveyor-knowledge-data-owner",
@@ -59140,6 +59158,151 @@
       ]
     },
     {
+      "table": "research_appraisal_judgement",
+      "context": "knowledge",
+      "created_in": "0282_research_acceptance_gates.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_appraisal_judgement table stores the append-only outcome of the human-only research.appraisal.judge gate on one research_appraisal_draft: accepted or rejected (accepted = judged as proposed), with the approving approval row, a note, the deciding person and the instant (R20-P, #3423). The latest row per draft wins.",
+      "glossary_term": "research_appraisal_judgement",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_appraisal_draft",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the appraisal judgement row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_appraisal_draft(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Owning tenant; forced-RLS isolation key.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "draft_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_appraisal_draft(tenant_id, id)"
+          ],
+          "definition": "The research_appraisal_draft judged.",
+          "glossary_term": "draft_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (decision IN ('accepted', 'rejected'))"
+          ],
+          "definition": "The judgement outcome: accepted or rejected.",
+          "glossary_term": "decision",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval(id)"
+          ],
+          "definition": "The approved research.appraisal.judge gate approval row that decided the draft.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free-text note recorded with the judgement.",
+          "glossary_term": "note",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The seated app_user who decided the gate.",
+          "glossary_term": "decided_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the judgement row was recorded.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "research_claim",
       "context": "knowledge",
       "created_in": "0249_research_evidence.sql",
@@ -61604,6 +61767,151 @@
           "default": "now()",
           "constraints": [],
           "definition": "When the export bundle was sealed.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_extraction_acceptance",
+      "context": "knowledge",
+      "created_in": "0282_research_acceptance_gates.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_extraction_acceptance table stores the append-only outcome of the human-only research.extraction.accept gate on one research_extraction_proposal: accepted or rejected, with the approving approval row, a note, the deciding person and the instant (R20-P, #3423). The latest row per proposal wins.",
+      "glossary_term": "research_extraction_acceptance",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_extraction_proposal",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the extraction acceptance row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_extraction_proposal(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Owning tenant; forced-RLS isolation key.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "proposal_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_extraction_proposal(tenant_id, id)"
+          ],
+          "definition": "The research_extraction_proposal accepted or rejected.",
+          "glossary_term": "proposal_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (decision IN ('accepted', 'rejected'))"
+          ],
+          "definition": "The acceptance outcome: accepted or rejected.",
+          "glossary_term": "decision",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval(id)"
+          ],
+          "definition": "The approved research.extraction.accept gate approval row that decided the proposal.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free-text note recorded with the decision.",
+          "glossary_term": "note",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The seated app_user who decided the gate.",
+          "glossary_term": "decided_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the outcome row was recorded.",
           "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",

@@ -15,11 +15,12 @@ const RESEARCH_PATHS: [&str; 6] = [
 
 const BUSINESS_PATH: &str = "/research/business";
 
-const RESEARCH_ACTIONS: [&str; 103] = [
+const RESEARCH_ACTIONS: [&str; 105] = [
     "research.analysis_decide",
     "research.analysis_get",
     "research.analysis_run",
     "research.analysis_spec",
+    "research.appraisal_judge",
     "research.appraise_draft",
     "research.artifact_lookup",
     "research.book_query",
@@ -47,6 +48,7 @@ const RESEARCH_ACTIONS: [&str; 103] = [
     "research.evidence_snapshot_get",
     "research.evidence_snapshot_list",
     "research.export_verify",
+    "research.extraction_accept",
     "research.extract_propose",
     "research.flow",
     "research.guideline_get",

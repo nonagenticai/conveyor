@@ -290,3 +290,113 @@ async fn the_output_withdraw_and_supersede_actions_validate_their_targets() {
         .await;
     assert_eq!(status, 422, "an output cannot supersede itself: {body}");
 }
+
+/// R20.16 — the extraction-acceptance and appraisal-judgement gate actions validate their
+/// vocabulary, 404 an unknown target and open one pending human-only gate per target.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_acceptance_gate_actions_open_one_pending_gate_and_validate_inputs() {
+    let fixture = Fixture::new("research-r20p-gates").await;
+    let project = fixture.seed_project("acceptance").await;
+    let version = fixture.seed_protocol_version(project, "acceptance").await;
+    let hash = "cd".repeat(32);
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title, content_hash)
+         VALUES ($1, $2, 'Trial report', $3) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(project)
+    .bind(&hash)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed document");
+    let proposal_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_extraction_proposal
+             (tenant_id, project_id, protocol_version_id, document_id, schema_key, fields, spans,
+              method, model, prompt_version, input_hash, created_by_kind)
+         VALUES ($1, $2, $3, $4, 'picots', '{\"population\":\"adults\"}'::jsonb,
+                 '[{\"section\":\"methods\"}]'::jsonb, 'caller_supplied', '', '', $5, 'user')
+         RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(project)
+    .bind(version)
+    .bind(document_id)
+    .bind("cd".repeat(32))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed extraction proposal");
+    let draft_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_appraisal_draft
+             (tenant_id, project_id, protocol_version_id, target_kind, target_id, framework,
+              judgements, rationale, method, model, prompt_version, created_by_kind)
+         VALUES ($1, $2, $3, 'document', $4, 'rob', '{\"randomisation\":\"low\"}'::jsonb,
+                 'sealed envelope', 'caller_supplied', '', '', 'user')
+         RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(project)
+    .bind(version)
+    .bind(document_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed appraisal draft");
+
+    // Unknown target is 404; an unknown decision is 422.
+    let (status, body) = fixture
+        .invoke(
+            "research.extraction_accept",
+            json!({"proposal_id": Uuid::now_v7(), "decision": "accepted"}),
+        )
+        .await;
+    assert_eq!(status, 404, "unknown extraction proposal: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.extraction_accept",
+            json!({"proposal_id": proposal_id, "decision": "maybe"}),
+        )
+        .await;
+    assert_eq!(status, 422, "unknown decision: {body}");
+
+    // Opening the gate twice returns the same pending gate.
+    let (status, body) = fixture
+        .invoke(
+            "research.extraction_accept",
+            json!({"proposal_id": proposal_id, "decision": "accepted", "note": "checked"}),
+        )
+        .await;
+    assert_eq!(status, 200, "open the extraction gate: {body}");
+    let approval_id = output(&body)["approval_id"].clone();
+    assert_eq!(output(&body)["gate"], "research.extraction.accept");
+    assert_eq!(
+        output(&body)["target"],
+        format!("research_extraction_proposal/{proposal_id}")
+    );
+    let (status, body) = fixture
+        .invoke(
+            "research.extraction_accept",
+            json!({"proposal_id": proposal_id, "decision": "accepted", "note": "checked"}),
+        )
+        .await;
+    assert_eq!(status, 200, "idempotent open: {body}");
+    assert_eq!(output(&body)["approval_id"], approval_id);
+
+    let (status, body) = fixture
+        .invoke(
+            "research.appraisal_judge",
+            json!({"draft_id": Uuid::now_v7(), "decision": "accepted"}),
+        )
+        .await;
+    assert_eq!(status, 404, "unknown appraisal draft: {body}");
+    let (status, body) = fixture
+        .invoke(
+            "research.appraisal_judge",
+            json!({"draft_id": draft_id, "decision": "rejected", "note": "re-appraise"}),
+        )
+        .await;
+    assert_eq!(status, 200, "open the appraisal gate: {body}");
+    assert_eq!(output(&body)["gate"], "research.appraisal.judge");
+    assert_eq!(
+        output(&body)["target"],
+        format!("research_appraisal_draft/{draft_id}")
+    );
+}

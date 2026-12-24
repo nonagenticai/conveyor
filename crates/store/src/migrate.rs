@@ -1129,6 +1129,10 @@ mod tests {
                 // R20-D (conveyor#3423): withdraw/supersede states, the successor link and the
                 // widened output lifecycle (0281_research_output_withdraw.sql).
                 (281, "research output withdraw".to_owned()),
+                // R20-P (conveyor#3423): the extraction-acceptance and appraisal-judgement
+                // outcome rows of the two human-only phase gates
+                // (0282_research_acceptance_gates.sql).
+                (282, "research acceptance gates".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

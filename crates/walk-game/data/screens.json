@@ -6204,6 +6204,16 @@
           "input": {}
         },
         {
+          "action": "research.extraction_accept",
+          "label": "Accept or reject extraction",
+          "input": {}
+        },
+        {
+          "action": "research.appraisal_judge",
+          "label": "Judge appraisal draft",
+          "input": {}
+        },
+        {
           "action": "research.rights_set",
           "label": "Record rights grant",
           "input": {}

@@ -139,6 +139,20 @@ pub(crate) const GATE_OUTPUT_PUBLISH: &str = "research.output.publish";
 /// The approval gate that records one declared role's sign-off over a compiled output
 /// (`publication.signoff` in the pinned profile; human-only).
 pub(crate) const GATE_OUTPUT_SIGNOFF: &str = "research.output.signoff";
+/// The approval gate that accepts or rejects one extraction proposal (R20-P; human-only).
+pub(crate) const GATE_EXTRACTION_ACCEPT: &str = "research.extraction.accept";
+/// The approval gate that judges one appraisal draft (R20-P; human-only).
+pub(crate) const GATE_APPRAISAL_JUDGE: &str = "research.appraisal.judge";
+/// The `meta.target` prefix for an extraction-acceptance gate.
+const EXTRACTION_TARGET_PREFIX: &str = "research_extraction_proposal/";
+/// The `meta.target` prefix for an appraisal-judgement gate.
+const APPRAISAL_TARGET_PREFIX: &str = "research_appraisal_draft/";
+/// The seated position-authority action the approver of an extraction-acceptance gate holds.
+const EXTRACTION_ACCEPT_AUTHORITY: &str = "research.extraction_accept";
+/// The seated position-authority action the approver of an appraisal-judgement gate holds.
+const APPRAISAL_JUDGE_AUTHORITY: &str = "research.appraisal_judge";
+/// The closed extraction/appraisal acceptance decision vocabulary (R20-P).
+const ACCEPTANCE_DECISIONS: [&str; 2] = ["accepted", "rejected"];
 /// The role whose sign-off belongs to the legal-governance seat (vacant by default).
 const LEGAL_GOVERNANCE_SIGNOFF_ROLE: &str = "legal_governance";
 /// The `meta.target` prefix for an output publication gate.
@@ -2621,6 +2635,120 @@ pub(crate) async fn apply_research_gate_effect_tx(
                     ));
                 }
             }
+            Ok(())
+        }
+        GATE_EXTRACTION_ACCEPT if target.starts_with(EXTRACTION_TARGET_PREFIX) => {
+            let Some(proposal_id) = target_uuid(target, EXTRACTION_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            let proposal =
+                store::research_tooling::extraction_proposal_get_tx(&mut *tx, tenant, proposal_id)
+                    .await
+                    .map_err(|error| tooling_error(error, "approvals.decide"))?;
+            let decision = record
+                .meta
+                .get("decision")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if !ACCEPTANCE_DECISIONS.contains(&decision) {
+                return Err(ActionError::new(
+                    409,
+                    "approval_stale",
+                    "approvals.decide: the extraction-acceptance gate names no accepted or rejected decision",
+                ));
+            }
+            // R20-P: seated authority enforced at decide time.
+            let holds = approver_holds_action_authority_tx(
+                &mut *tx,
+                tenant,
+                approver,
+                EXTRACTION_ACCEPT_AUTHORITY,
+            )
+            .await?;
+            if !holds {
+                return Err(ActionError::new(
+                    403,
+                    "acceptance_authority_required",
+                    format!(
+                        "approvals.decide: extraction proposal {proposal_id} may be decided only by a seated holder of \
+                         {EXTRACTION_ACCEPT_AUTHORITY} (project {})",
+                        proposal.project_id
+                    ),
+                ));
+            }
+            let note = record
+                .meta
+                .get("note")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            store::research_tooling::extraction_acceptance_record_tx(
+                &mut *tx,
+                tenant,
+                proposal_id,
+                decision,
+                record.approval.id,
+                note,
+                Some(approver),
+            )
+            .await
+            .map_err(|error| tooling_error(error, "approvals.decide"))?;
+            Ok(())
+        }
+        GATE_APPRAISAL_JUDGE if target.starts_with(APPRAISAL_TARGET_PREFIX) => {
+            let Some(draft_id) = target_uuid(target, APPRAISAL_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            let draft = store::research_tooling::appraisal_draft_get_tx(&mut *tx, tenant, draft_id)
+                .await
+                .map_err(|error| tooling_error(error, "approvals.decide"))?;
+            let decision = record
+                .meta
+                .get("decision")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if !ACCEPTANCE_DECISIONS.contains(&decision) {
+                return Err(ActionError::new(
+                    409,
+                    "approval_stale",
+                    "approvals.decide: the appraisal-judgement gate names no accepted or rejected decision",
+                ));
+            }
+            let holds = approver_holds_action_authority_tx(
+                &mut *tx,
+                tenant,
+                approver,
+                APPRAISAL_JUDGE_AUTHORITY,
+            )
+            .await?;
+            if !holds {
+                return Err(ActionError::new(
+                    403,
+                    "acceptance_authority_required",
+                    format!(
+                        "approvals.decide: appraisal draft {draft_id} may be judged only by a seated holder of \
+                         {APPRAISAL_JUDGE_AUTHORITY} (project {})",
+                        draft.project_id
+                    ),
+                ));
+            }
+            let note = record
+                .meta
+                .get("note")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            store::research_tooling::appraisal_judgement_record_tx(
+                &mut *tx,
+                tenant,
+                draft_id,
+                decision,
+                record.approval.id,
+                note,
+                Some(approver),
+            )
+            .await
+            .map_err(|error| tooling_error(error, "approvals.decide"))?;
             Ok(())
         }
         _ => Ok(()),
@@ -16440,4 +16568,146 @@ async fn research_output_supersede(
         predecessor: output_view(&predecessor),
         successor: output_view(&successor),
     })
+}
+
+// ── R20-P — extraction acceptance and appraisal judgement gates ──────────────────────────
+
+/// `research.extraction_accept` input — open the human-only gate to accept or reject one
+/// extraction proposal.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExtractionAcceptIn {
+    /// The extraction proposal to accept or reject.
+    pub proposal_id: Uuid,
+    /// `accepted | rejected`.
+    pub decision: String,
+    /// Free-text note recorded with the decision.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// `research.appraisal_judge` input — open the human-only gate to judge one appraisal draft.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AppraisalJudgeIn {
+    /// The appraisal draft to judge.
+    pub draft_id: Uuid,
+    /// `accepted | rejected`.
+    pub decision: String,
+    /// Free-text note recorded with the decision.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Open (or return the pending) human-only `research.extraction.accept` gate for one extraction
+/// proposal. The gate's approval records the outcome; the seated approver is enforced when the
+/// gate is decided (R20-P).
+#[crate::action(
+    name = "research.extraction_accept",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_extraction_accept(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ExtractionAcceptIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.extraction_accept";
+    let decision = input.decision.trim();
+    if !ACCEPTANCE_DECISIONS.contains(&decision) {
+        return Err(invalid(
+            "decision",
+            "invalid_value",
+            "decision is accepted or rejected",
+        ));
+    }
+    let proposal = store::research_tooling::extraction_proposal_get_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.proposal_id,
+    )
+    .await
+    .map_err(|error| tooling_error(error, action))?;
+    let target = format!("{EXTRACTION_TARGET_PREFIX}{}", proposal.id);
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Extraction acceptance ({decision}) for proposal {} (schema {})",
+            proposal.id, proposal.schema_key
+        ),
+        "proposal_id": proposal.id,
+        "decision": decision,
+        "note": input.note.unwrap_or_default(),
+    });
+    open_research_gate_tx(
+        &mut *tx,
+        &ctx,
+        GATE_EXTRACTION_ACCEPT,
+        target,
+        Some(proposal.project_id),
+        meta,
+        action,
+    )
+    .await
+}
+
+/// Open (or return the pending) human-only `research.appraisal.judge` gate for one appraisal
+/// draft. The gate's approval records the judgement; the seated approver is enforced when the
+/// gate is decided (R20-P).
+#[crate::action(
+    name = "research.appraisal_judge",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_appraisal_judge(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AppraisalJudgeIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.appraisal_judge";
+    let decision = input.decision.trim();
+    if !ACCEPTANCE_DECISIONS.contains(&decision) {
+        return Err(invalid(
+            "decision",
+            "invalid_value",
+            "decision is accepted or rejected",
+        ));
+    }
+    let draft =
+        store::research_tooling::appraisal_draft_get_tx(&mut *tx, ctx.tenant, input.draft_id)
+            .await
+            .map_err(|error| tooling_error(error, action))?;
+    let target = format!("{APPRAISAL_TARGET_PREFIX}{}", draft.id);
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Appraisal judgement ({decision}) for draft {} ({})",
+            draft.id, draft.framework
+        ),
+        "draft_id": draft.id,
+        "decision": decision,
+        "note": input.note.unwrap_or_default(),
+    });
+    open_research_gate_tx(
+        &mut *tx,
+        &ctx,
+        GATE_APPRAISAL_JUDGE,
+        target,
+        Some(draft.project_id),
+        meta,
+        action,
+    )
+    .await
 }

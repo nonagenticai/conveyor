@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-361 tables in 13 bounded contexts; 4497 columns; 28 core entities.
+363 tables in 13 bounded contexts; 4513 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -457,6 +457,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_analysis_run` | knowledge | force | append-only | 16 | `0251_research_analysis.sql` |
 | `research_analysis_spec` | knowledge | force | append-only | 13 | `0251_research_analysis.sql` |
 | `research_appraisal_draft` | knowledge | force | append-only | 15 | `0254_research_tools.sql` |
+| `research_appraisal_judgement` | knowledge | force | append-only | 8 | `0282_research_acceptance_gates.sql` |
 | `research_claim` | knowledge | force | mutable | 26 | `0249_research_evidence.sql` |
 | `research_claim_evidence` | knowledge | force | append-only | 8 | `0249_research_evidence.sql` |
 | `research_corpus` | knowledge | force | mutable | 13 | `0248_research_protocol_corpus.sql` |
@@ -470,6 +471,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_evidence` | knowledge | force | append-only | 14 | `0249_research_evidence.sql` |
 | `research_evidence_snapshot` | knowledge | force | append-only | 9 | `0257_research_compat_gaps.sql` |
 | `research_export` | knowledge | force | append-only | 9 | `0256_research_compat.sql` |
+| `research_extraction_acceptance` | knowledge | force | append-only | 8 | `0282_research_acceptance_gates.sql` |
 | `research_extraction_proposal` | knowledge | force | append-only | 16 | `0254_research_tools.sql` |
 | `research_guideline` | knowledge | force | append-only | 15 | `0262_research_brand_guideline.sql` |
 | `research_import_batch` | knowledge | force | append-only | 11 | `0256_research_compat.sql` |

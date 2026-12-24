@@ -162,7 +162,10 @@ BEGIN
         'research_rights_grant',
         -- R20-C of the research capability (0280): a diagnostic decision is an append-only
         -- verdict on one analysis run; the latest row wins.
-        'research_diagnostic_decision'
+        'research_diagnostic_decision',
+        -- R20-P of the research capability (0282): the extraction acceptance and appraisal
+        -- judgement outcomes of the two human-only phase gates are append-only facts.
+        'research_extraction_acceptance', 'research_appraisal_judgement'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

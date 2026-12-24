@@ -350,6 +350,12 @@ composites where a typed absence is needed):**
 - **Decision ladder.** Routing/prioritisation via rule/laya; generation (extraction, summaries,
   report drafts) via LLM as drafts; acceptance via approval. An LLM never selects, classifies or
   approves.
+- **Extraction and appraisal acceptance gates (R20-P).** `research.extraction_accept` opens
+  the human-only `research.extraction.accept` gate on an extraction proposal and
+  `research.appraisal_judge` opens `research.appraisal.judge` on an appraisal draft (decision
+  `accepted | rejected`); the approved gate records an append-only outcome row and its
+  approver must hold the seated `research.extraction_accept` / `research.appraisal_judge`
+  position authority (`403 acceptance_authority_required`).
 - **Withdrawn and superseded outputs (R20-D).** A published output stays immutable but can be
   retired honestly: `research.output_withdraw` moves it to `withdrawn` and
   `research.output_supersede` moves it to `superseded` while the successor links back through
