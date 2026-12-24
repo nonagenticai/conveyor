@@ -264,9 +264,11 @@ async fn demo_tick_ignores_non_array_evidence() {
         .expect("insert a non-array-evidence deliverable");
     }
 
+    // `tick` logs and rolls back a per-cadence error instead of returning it, so the demo
+    // outcome is asserted through the cadence state and credits below, not this result.
     let created = cadence::tick(&db.runtime, "conveyor", tenant)
         .await
-        .expect("non-array evidence must not fail the demo tick");
+        .expect("the tick call itself completes; demo success is asserted below");
     assert!(created.is_empty(), "a demo tick drafts no cards");
 
     let state: String =
