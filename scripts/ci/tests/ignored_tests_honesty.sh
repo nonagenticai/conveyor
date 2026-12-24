@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # ignored_tests_honesty.sh — the ignored-test gate is honest in both directions.
 #
-# @verify=IGNOREDTESTS.1 the current tree is reported: 36 occurrences in 13 files, 29 real
+# @verify=IGNOREDTESTS.1 the current tree is reported: 35 occurrences in 13 files, 28 real
 #   #[ignore] attributes (declared with owners; proof_bridge_witnesses.rs and search_eval.rs made
-#   explicit) and 7 doc-comment prose mentions, with no unreferenced ignore.
+#   explicit) and 7 doc-comment prose mentions, with no unreferenced ignore. The svc_31_2
+#   contradicted witness was retired in 9ba9fe967d (12 -> 11 attributes in proof_bridge_witnesses.rs).
 # @verify=IGNOREDTESTS.2 a new unreferenced ignore fails the gate; an ignore carrying a linked
 #   issue reference passes; and an ignore declared by marker in the registry passes.
 #
@@ -40,24 +41,24 @@ if runs IGNOREDTESTS.1; then
   rc=$?
   if [ "$rc" -ne 0 ]; then
     bad "IGNOREDTESTS.1 check-ignored-tests.py exited $rc: $(printf '%s' "$out" | tail -3)"
-  elif ! printf '%s' "$out" | grep -q '36 occurrence(s) in 13 file(s)'; then
-    bad "IGNOREDTESTS.1 the current corpus is not reported as 36 occurrences in 13 files"
-  elif ! printf '%s' "$out" | grep -qF '29 #[ignore] attribute(s)'; then
-    bad "IGNOREDTESTS.1 the current corpus does not report 29 real #[ignore] attributes"
+  elif ! printf '%s' "$out" | grep -q '35 occurrence(s) in 13 file(s)'; then
+    bad "IGNOREDTESTS.1 the current corpus is not reported as 35 occurrences in 13 files"
+  elif ! printf '%s' "$out" | grep -qF '28 #[ignore] attribute(s)'; then
+    bad "IGNOREDTESTS.1 the current corpus does not report 28 real #[ignore] attributes"
   elif ! printf '%s' "$out" | grep -q '7 prose mention(s)'; then
     bad "IGNOREDTESTS.1 the current corpus does not report 7 prose mentions"
   elif ! printf '%s' "$out" | grep -q 'explicit ignores'; then
     bad "IGNOREDTESTS.1 the explicit-ignore section is absent"
-  elif ! printf '%s' "$out" | grep -q 'proof_bridge_witnesses.rs \[actions\] 12 attribute(s)'; then
-    bad "IGNOREDTESTS.1 proof_bridge_witnesses.rs is not explicit with 12 attributes"
+  elif ! printf '%s' "$out" | grep -q 'proof_bridge_witnesses.rs \[actions\] 11 attribute(s)'; then
+    bad "IGNOREDTESTS.1 proof_bridge_witnesses.rs is not explicit with 11 attributes"
   elif ! printf '%s' "$out" | grep -q 'search_eval.rs \[api\] 1 attribute(s)'; then
     bad "IGNOREDTESTS.1 search_eval.rs is not explicit with 1 attribute"
-  elif ! printf '%s' "$out" | grep -q 'proof_bridge_witnesses.rs \[actions\] attributes=12'; then
+  elif ! printf '%s' "$out" | grep -q 'proof_bridge_witnesses.rs \[actions\] attributes=11'; then
     bad "IGNOREDTESTS.1 proof_bridge_witnesses.rs owner/attributes not reported"
   elif printf '%s' "$out" | grep -q 'FAIL:'; then
     bad "IGNOREDTESTS.1 check-ignored-tests.py reported a failure on the current tree"
   else
-    ok "IGNOREDTESTS.1 the 36 occurrences in 13 files are reported with owners; the 29 declared attributes (including explicit proof_bridge_witnesses.rs 12 and search_eval.rs 1) pass and 7 prose mentions are separated"
+    ok "IGNOREDTESTS.1 the 35 occurrences in 13 files are reported with owners; the 28 declared attributes (including explicit proof_bridge_witnesses.rs 11 and search_eval.rs 1) pass and 7 prose mentions are separated"
   fi
 fi
 
