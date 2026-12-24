@@ -52,6 +52,107 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/audit" "$tmp/data" "$tmp/standards"
 
+# 0. The ADR carry: the pinned base snapshot cannot carry the governed_asset(kind='adr') row of
+#    an ADR source this branch adds (the row is seeded from docs/decisions; a publish tags the
+#    base's rows and ignores the staging branch since #3463). `PACK_CARRY_REGISTER=1` is the
+#    builder's carry mode (#2000), so in that mode derive the missing row from the source with
+#    the ADR register's own parser and write it into the snapshot's artefacts half and the
+#    embedded copy in snapshot.js before the audit reads them. A fixture without the parser or
+#    the decisions directory skips the carry.
+if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
+  python3 - "$root" "$snapshot" <<'PY'
+import importlib.util
+import json
+import re
+import sys
+import uuid
+from pathlib import Path
+
+root = Path(sys.argv[1])
+snapshot = Path(sys.argv[2])
+decisions = root / "docs" / "decisions"
+seed = root / "scripts" / "seed-adr-register.py"
+artefacts_path = snapshot / "artefacts.json"
+snapshot_js = snapshot / "snapshot.js"
+if not (decisions.is_dir() and seed.is_file() and artefacts_path.is_file() and snapshot_js.is_file()):
+    raise SystemExit(0)
+
+spec = importlib.util.spec_from_file_location("seed_adr_register_carry", seed)
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+spec.loader.exec_module(module)
+
+artefacts = json.loads(artefacts_path.read_text(encoding="utf-8"))
+assets = artefacts.get("governed_assets")
+if not isinstance(assets, list):
+    raise SystemExit(0)
+present = {
+    str(row.get("key"))
+    for row in assets
+    if row.get("kind") == "adr" and row.get("status") != "archived"
+}
+stamp = str(artefacts.get("generated_at") or "")
+added = []
+for path in sorted(decisions.glob("*.md")):
+    match = re.fullmatch(r"(\d{4})-.*\.md", path.name)
+    if not match:
+        continue
+    key = f"adr-{int(match.group(1)):04d}"
+    if key in present:
+        continue
+    row = module.parse_adr(path, root)
+    if row.status == "archived":
+        continue
+    added.append(
+        {
+            "confidence": None,
+            "created_at": stamp,
+            "effort": None,
+            "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"conveyor:carry:{key}")),
+            "impact": None,
+            "key": key,
+            "kind": "adr",
+            "links": {},
+            "meta": row.meta,
+            "owner_user_id": None,
+            "phase_code": None,
+            "project_id": None,
+            "reach": None,
+            "status": row.status,
+            "superseded_by_id": None,
+            "supersedes_id": None,
+            "title": row.title,
+            "updated_at": stamp,
+            "version": 1,
+        }
+    )
+if not added:
+    raise SystemExit(0)
+assets.extend(added)
+artefacts_path.write_text(
+    json.dumps(artefacts, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
+    encoding="utf-8",
+)
+text = snapshot_js.read_text(encoding="utf-8")
+prefix = "window.CONVEYOR_SNAPSHOT = "
+if text.startswith(prefix) and text.rstrip().endswith(";"):
+    payload = json.loads(text[len(prefix):].rstrip().rstrip(";"))
+    embedded = payload.get("artefacts")
+    if isinstance(embedded, dict) and isinstance(embedded.get("governed_assets"), list):
+        have = {
+            str(row.get("key"))
+            for row in embedded["governed_assets"]
+            if row.get("kind") == "adr" and row.get("status") != "archived"
+        }
+        embedded["governed_assets"].extend(row for row in added if row["key"] not in have)
+        snapshot_js.write_text(
+            prefix + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
+            encoding="utf-8",
+        )
+print(f"publish-standards: carried {len(added)} ADR row(s) from docs/decisions into the pinned snapshot")
+PY
+fi
+
 # 1. The conformance gap register on the committed snapshot.
 python3 scripts/audit-programme-conformance.py \
   --snapshot "$snapshot" --out "$tmp/audit" --report >/dev/null

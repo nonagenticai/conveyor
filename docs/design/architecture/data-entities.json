@@ -8866,7 +8866,7 @@
     },
     {
       "term": "call_role",
-      "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt.",
+      "definition": "Role the model call played in the prompt ledger: subject, judge, audit, attempt or compaction.",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
     },
@@ -9457,6 +9457,12 @@
       "definition": "Reference to the human action the accepted recommendation links to.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "prepare_policy",
+      "definition": "The recipe-level prompt preparation policy (mode, compaction, laya and per-part character caps) recorded on prompt.prepare.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
     }
   ],
   "external_stores": [
@@ -39038,9 +39044,9 @@
           "default": null,
           "constraints": [
             "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role IS NOT DISTINCT FROM 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID",
-            "check: (call_role IS NULL OR call_role IN ('subject','judge','audit','attempt'))"
+            "check: (call_role IS NULL OR call_role IN ('subject','judge','audit','attempt','compaction'))"
           ],
-          "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt (NULL on legacy rows).",
+          "definition": "Role the model call played in the prompt ledger: subject, judge, audit, attempt or compaction (NULL on legacy rows).",
           "glossary_term": "call_role",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
@@ -55213,6 +55219,18 @@
           "constraints": [],
           "definition": "Why the prompt version was retired, recorded when a successor supersedes it.",
           "glossary_term": "deprecation_note",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "prepare",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Recipe-level prompt preparation policy: JSON object with mode, compact, laya, max_compactions and optional per-part budget caps; the default {} is the auto policy.",
+          "glossary_term": "prepare_policy",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

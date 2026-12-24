@@ -1,4 +1,4 @@
--- 0275_capability_agent_timeout_bound_1500.sql — an agent's timeout_secs may be up to 1,500 s (conveyor#3563).
+-- 0279_capability_agent_timeout_bound_1500.sql — an agent's timeout_secs may be up to 1,500 s (conveyor#3563).
 --
 -- 0114 pinned the capability_agent CHECK to 1..=1200 while the domain's MAX_TIMEOUT_SECS now
 -- resolves to 1,500 s (the 2026-12-24 timeout budget alignment, conveyor#3563). The schema-limits

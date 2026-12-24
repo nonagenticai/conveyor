@@ -670,7 +670,7 @@ async fn existing_media_generate_image_rows_backfill_under_force_rls() {
     );
 }
 
-/// #3563 — migration 0274 generalises the published-row timeout backfill beyond
+/// #3563 — migration 0278 generalises the published-row timeout backfill beyond
 /// media.generate_image: slow-class rows move to 1,500 s and timeout_class NULL rows for the
 /// actions whose budgets moved move to their action's current budget (below target only),
 /// under FORCE RLS lifted and restored by the migration.
@@ -679,7 +679,7 @@ async fn existing_media_generate_image_rows_backfill_under_force_rls() {
 #[tokio::test]
 async fn published_tool_rows_backfill_to_their_actions_current_budget() {
     const BACKFILL_0272: &str =
-        include_str!("../../../migrations/0274_tool_row_timeout_backfill_general.sql");
+        include_str!("../../../migrations/0278_tool_row_timeout_backfill_general.sql");
 
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;

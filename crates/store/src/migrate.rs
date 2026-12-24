@@ -1019,14 +1019,25 @@ mod tests {
                 // (0273_jeveration_price.sql; renumbered from 0269 over main's 0269-0272 at the
                 // 2026-12-24 merge).
                 (273, "jeveration price".to_owned()),
+                // Prompt-management follow-up: active `project_tranche_membership` rows
+                // backfilled from pre-existing `project.tranche_id` assignments
+                // (0274_project_tranche_membership_backfill.sql).
+                (274, "project tranche membership backfill".to_owned()),
+                // Prompt preparation policy (0275_prompt_prepare_policy.sql).
+                (275, "prompt prepare policy".to_owned()),
+                // Prompt compaction inference-call role (0276_prompt_compaction_call_role.sql).
+                (276, "prompt compaction call role".to_owned()),
+                // Signup removal lifecycle SECURITY DEFINER delete helpers
+                // (0277_tenant_removal.sql).
+                (277, "tenant removal".to_owned()),
                 // conveyor#3563: generalise the published tool timeout backfill beyond
                 // media.generate_image to every action whose budget moved
-                // (0274_tool_row_timeout_backfill_general.sql; renumbered from 0272 over main's
-                // 0272 slot sync trigger and 0273 jeveration price at the 2026-12-24 merges).
-                (274, "tool row timeout backfill general".to_owned()),
+                // (0278_tool_row_timeout_backfill_general.sql; renumbered from 0272 over main's
+                // 0272-0277 at the 2026-12-24 merges).
+                (278, "tool row timeout backfill general".to_owned()),
                 // conveyor#3563: the capability_agent timeout bound moves with MAX_TIMEOUT_SECS
-                // to 1,500 s (0275_capability_agent_timeout_bound_1500.sql).
-                (275, "capability agent timeout bound 1500".to_owned()),
+                // to 1,500 s (0279_capability_agent_timeout_bound_1500.sql).
+                (279, "capability agent timeout bound 1500".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

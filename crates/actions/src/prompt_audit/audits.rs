@@ -248,14 +248,16 @@ pub(crate) fn check_draft(
 /// stable, so `cache_hostile_layout` can never report one. The layout check lives where a recipe
 /// compiles with real run facts — the `agent.run` compiled manifest records `cache_hostile`.
 pub(crate) fn recipe_check(record: &PromptRecord) -> PromptAuditCheckOut {
-    let items = scan::recipe_items(record);
-    verdict(items)
+    verdict_findings(scan::recipe_findings(record))
 }
 
 /// The shared deterministic verdict: the ordered scan findings and whether any is high enough to
 /// block.
 fn verdict(items: Vec<scan::SurfaceItem>) -> PromptAuditCheckOut {
-    let findings = scan::query_items(&items);
+    verdict_findings(scan::query_items(&items))
+}
+
+fn verdict_findings(findings: Vec<FindingDraft>) -> PromptAuditCheckOut {
     let blocking = scan::blocking_high(&findings);
     PromptAuditCheckOut {
         findings: findings.into_iter().map(check_view).collect(),
