@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T10 — Programme cadence and tranche-review lifecycle — step table · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b66-ebd9-73ff-a7f2-dcfa78cfa58b.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t10--programme-cadence-and-tranche-review-lifecycle--step-table">T10 — Programme cadence and tranche-review lifecycle — step table</h1>
+<h2 id="metadata">Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>programme_cadence_lifecycle</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<p>This instance is a <code>process_flow</code> (BPMN 2.0) artefact for process key <code>programme_cadence_lifecycle</code> in unit <code>T10</code>. It was produced by converter <code>bpmn@1</code> from source asset <code>01a23b66-102c-7cd2-bc8c-24062fcc9e79</code> under authoring key <code>t10-process_flow-programme-cadence-lifecycle-v1</code>, with process id <code>01a23b66-104e-7f7c-8193-61c59034eb76</code> recorded on the instance. The fields above are the live metadata of the instance; the step table under Entries is the record of its flow, because the renderer is <code>none</code> and no BPMN-to-image renderer exists.</p>
+<h2 id="entries">Entries</h2>
+<p>The step table records the 15 steps of <code>programme_cadence_lifecycle</code> in sequence-flow order, from step 1 (<code>Refine and score the backlog: the four WSJF inputs on each deliverable</code>) to step 15 (<code>Measure the baseline, enact the transition and measure the post-transition</code>). Each row gives the step number, the step name, its kind (<code>computed</code>, <code>gate</code>) and the action text, rendered from the ingested BPMN model in sequence-flow order.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Kind</th>
+<th>Action text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Refine and score the backlog: the four WSJF inputs on each deliverable</td>
+<td>computed</td>
+<td>Refine and score the backlog: the four WSJF inputs on each deliverable</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Draft cards in computed-score order within the WIP slots</td>
+<td>computed</td>
+<td>Draft cards in computed-score order within the WIP slots</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Request the PI-plan approval</td>
+<td>computed</td>
+<td>Request the PI-plan approval</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Plan approved?</td>
+<td>gate</td>
+<td>Plan approved?</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Revise the plan; nothing materialises</td>
+<td>computed</td>
+<td>Revise the plan; nothing materialises</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Materialise one card per drafted deliverable</td>
+<td>computed</td>
+<td>Materialise one card per drafted deliverable</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Run the system demo: each completed deliverable exhibits typed evidence</td>
+<td>computed</td>
+<td>Run the system demo: each completed deliverable exhibits typed evidence</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Typed evidence exhibited?</td>
+<td>gate</td>
+<td>Typed evidence exhibited?</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Withhold the demo credit and return the deliverable</td>
+<td>computed</td>
+<td>Withhold the demo credit and return the deliverable</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Run inspect and adapt; every finding becomes a lesson before close</td>
+<td>computed</td>
+<td>Run inspect and adapt; every finding becomes a lesson before close</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Prepare the end-of-tranche review with baselines, benefit status and risk evidence</td>
+<td>computed</td>
+<td>Prepare the end-of-tranche review with baselines, benefit status and risk evidence</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Baselines, benefit status and risk evidence present?</td>
+<td>gate</td>
+<td>Baselines, benefit status and risk evidence present?</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Refuse the review and collect the missing evidence</td>
+<td>computed</td>
+<td>Refuse the review and collect the missing evidence</td>
+</tr>
+<tr>
+<td>14</td>
+<td>The sponsoring group decides continue, pause or stop</td>
+<td>computed</td>
+<td>The sponsoring group decides continue, pause or stop</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Measure the baseline, enact the transition and measure the post-transition</td>
+<td>computed</td>
+<td>Measure the baseline, enact the transition and measure the post-transition</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<p>No typed link row is recorded for this instance in the live body. The instance is a process flow for process key <code>programme_cadence_lifecycle</code> in unit <code>T10</code>, produced by converter <code>bpmn@1</code> from source asset <code>01a23b66-102c-7cd2-bc8c-24062fcc9e79</code> under authoring key <code>t10-process_flow-programme-cadence-lifecycle-v1</code>; its traceable references are those named in Metadata and the source BPMN document named under Document.</p>
+<h2 id="document">Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/programme_cadence_lifecycle.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p>It renders the steps of <code>programme_cadence_lifecycle</code> for unit <code>T10</code> in sequence-flow order from that BPMN source, so the table and the ingested XML together form the record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b66-ebd9-73ff-a7f2-dcfa78cfa58b.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

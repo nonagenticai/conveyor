@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Definition of ready — Programme definition (P0) · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223c0-008d-7542-83f9-5fb703680793.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="definition-of-ready--programme-definition-p0">Definition of ready — Programme definition (P0)</h1>
+<h2 id="independent">Independent</h2>
+<p>The three units are file-disjoint: #120 changes the seed and coverage; #121 authors the definition documents; #122 authors the reuse map and the architecture pack. P0 has no incoming dependency; T1–T19 depend on it. The three units are file-disjoint: #120 changes the seed and coverage, #121 authors the definition documents, and #122 authors the reuse map and the architecture pack. P0 has no incoming dependency, and T1–T19 depend on it through the start gate, so the units can proceed without colliding on shared files.</p>
+<h2 id="negotiable">Negotiable</h2>
+<p>The outcome is fixed — the definition set accepted and the programme unblocked. The document set and the order of the three units were settled at delivery. The fixed outcome is the accepted definition set and an unblocked programme; the exact document set and the order of the three units were settled at delivery rather than prescribed up front. This keeps the acceptance fixed while leaving the shape of the work open to change.</p>
+<h2 id="valuable">Valuable</h2>
+<p>P0 removes the named gap: the programme had no definition project and T1–T19 could not start. It maps to B6 — the register, the audit and the published scorecard agree at every tranche review — and to the definition set's own acceptance. The value is that the programme gains its definition project and T1–T19 are released to start, with the register, the audit and the published scorecard agreeing at every tranche review.</p>
+<h2 id="estimable">Estimable</h2>
+<p>Baseline <code>main</code> at the P0 claim; the plan, the seed and the three units name every file. The plan's §8 acceptance is the measured target. Baseline main at the P0 claim, the plan, the seed and the three units together name every file the work touches, and the plan's §8 acceptance is the measured target against which the result is checked. Nothing is estimated without a named file and a named target.</p>
+<h2 id="small">Small</h2>
+<p>One issue per unit, one branch and one PR each; #120, #121 and #122 are the three units. Each unit is a single issue with one branch and one PR: #120, #121 and #122 are the three units. No unit is split further and no unit carries an unrelated change, so the programme definition stays a small, bounded delivery.</p>
+<h2 id="testable">Testable</h2>
+<p>Every part of each unit carries a Given/When/Then scenario with a <code>Verify:</code> command; the plan §8 acceptance is the project-level test. Every part of each unit carries a Given/When/Then scenario with a Verify: command, and the plan §8 acceptance is the project-level test. The definition is ready only when those scenarios can be run as written and the plan acceptance can decide the project.</p>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li>blocked-by: none — P0 has <code>depends_on: []</code>.</li>
+<li>blocks: T1–T19, through the start gate.</li>
+<li>related: the programme definition set and the architecture capability baseline. P0 has no blocked-by dependency; it blocks T1–T19 through the start gate and is related to the programme definition set and the architecture capability baseline. The relation is one-way through the gate, with no unrelated coupling added.</li>
+</ul>
+<h2 id="notes">Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28; the project's closed state is the record's. The reconstruction was made for standard v4 on 2026-11-28 from the project's record; the project's closed state is the record's own, and this document records its readiness without asserting a different status or re-dating the original delivery.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223c0-008d-7542-83f9-5fb703680793.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

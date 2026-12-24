@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T18 — live project reopened on measured gaps (issue #2898, P3) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t18-acceptance/reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t18--live-project-reopened-on-measured-gaps-issue-2898-p3">T18 — live project reopened on measured gaps (issue #2898, P3)</h1>
+<p>Measured 2026-12-16 against the fresh live snapshot (<code>generated_at 2026-12-16T14:38:59Z</code>) and the normalised output pack.</p>
+<h2 id="why-the-closure-is-overturned">Why the closure is overturned</h2>
+<p>The row was <code>closed</code> with reason "the re-certification of the record-only closure against merged PR #1782 (T18)". That closure was taken as a re-certification without capability acceptance:</p>
+<ul>
+<li>P1 is not discharged. The manifest's only executable capability check before this issue was <code>T18-coverage</code> (<code>python3 scripts/build-v2-coverage.py --check</code>), which proves that the coverage record is current and that every destination route + named spec exists. It does not prove the declared gate's other clauses. The new executable check <code>T18-capability</code> (<code>scripts/ci/tests/t18_capability.py</code>) measures them and exits 1 with 12 named gaps:
+<ul>
+<li>9 of 13 destination specs carry none of the repository's machine-readable <code>[empty]</code>/<code>[error]</code>/<code>[happy]</code>/<code>[refusal]</code> four-state cases: portfolio, meetings, programme, adm, documents, plan, operations, tools, studio;</li>
+<li><code>procedures.spec.ts</code> has no happy publish path from the app (only the unreviewed-source refusal);</li>
+<li><code>improve.spec.ts</code> route-stubs <code>kata.adopt</code>, so no signed-in tenant drives kata -&gt; adoption;</li>
+<li><code>adm.spec.ts</code> asserts only the phase-advance refusal, no successful phase advance. The clauses that do hold: <code>build-v2-coverage.py --check</code> exits 0 and every destination row is <code>exists</code> from a real non-Gate route and a present spec; <code>web_no_fixture.sh</code> passes over 93 screens; the portfolio/projects/programme, jobs release/binding, execution tools.call ledger and operations incident/postmortem assertions drive real actions.</li>
+</ul></li>
+<li>P2 passes on the materialised and normalised pack: all 34 T18 outputs carry <code>provenance.gate</code>, <code>provenance.commit</code> (<code>393c8063bc9f2a1847b4eb5491250be94b6c1f92</code>) and a real owner (<code>georgiedekker</code>), no page shows <code>Gate unrecorded</code> or <code>unrendered</code>, and no body contains TODO/placeholder. The two thin pages are rendered-SVG artefact instances; the retrospective titles are the historical in-place re-authoring (see <code>outputs-provenance.json</code>).</li>
+<li><code>T18-review</code> was repaired live: the live delivery contract's Phase-G review cited an unpublished delegation. Because a contract carries one review (ON CONFLICT DO NOTHING -&gt; 409 on an in-place re-record, measured and saved at <code>readback/reviews-record-same-contract.err</code>), the contract was re-issued by the book (<code>contracts_request</code> superseding <code>01a23d06-cafb-746b-be63-93a037f8aeaf</code>, board decision, <code>contracts_approve</code>, then <code>reviews_record</code> by <code>conveyor-approver</code> under the published owner-decision delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>). Read-backs are under <code>readback/</code>.</li>
+</ul>
+<h2 id="action">Action</h2>
+<p><code>projects.reopen</code> moves the row to <code>active</code>, matching the manifest's <code>T18-project</code> expectation, and records the remaining gaps in the reopen reason/cost/scope on the row.</p>
+<h2 id="fresh-snapshot-verification-after-the-reopen">Fresh-snapshot verification after the reopen</h2>
+<p><code>python3 scripts/verify-project.py --project T18 --snapshot &lt;fresh live snapshot&gt;/data</code> writes <code>receipt-fresh.json</code> (<code>verdict: red</code>, 17 checks):</p>
+<ul>
+<li><code>T18-project</code> — PASS (project T18 is active).</li>
+<li><code>T18-review</code> — PASS (live contract <code>01a27f93-6aed-7d44-975a-0c39194a0909</code> review <code>01a27f94-10ba-7d42-bf81-074009ae5d16</code> cites the published delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>).</li>
+<li><code>T18-coverage</code> — PASS.</li>
+<li><code>T18-capability</code> — FAIL, exit 1, 12 named gaps (the four-state convention is absent from portfolio, meetings, programme, adm, documents, plan, operations, tools and studio; procedures has no app-driven happy publish path; improve route-stubs <code>kata.adopt</code>; adm asserts only the phase-advance refusal). The full stdout is on the receipt.</li>
+<li><code>T18-artefact-standard</code> and <code>T18-rework</code> — FAIL on the newly surfaced <code>std-safe-epic-t18:T18</code> (SAFe P1, open): an in-flight project owes a published epic (<code>scripts/generate-standards.py</code> §8.2), which the closed row did not require. The reopen made the row in-flight and this standard obligation visible; the epic is the next gap to deliver.</li>
+<li><code>gate</code> — FAIL because <code>T18-capability</code>, <code>T18-artefact-standard</code> and <code>T18-rework</code> did not pass.</li>
+</ul>
+<p>The fresh snapshot was built read-only by the deployed <code>conveyor snapshot</code> command at <code>2026-12-16T14:38:59Z</code> (pinned pod <code>conveyor-ddb454984-9lfcg</code>); only the verifier's needed data files and the normalised pack's docs pages were copied locally. The full fresh snapshot is not committed (it is a build output).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t18-acceptance/reopen.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

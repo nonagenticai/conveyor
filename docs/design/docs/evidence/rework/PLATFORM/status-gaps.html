@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>PLATFORM status and open gaps (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/PLATFORM/status-gaps.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="platform-status-and-open-gaps-2026-12-16">PLATFORM status and open gaps (2026-12-16)</h1>
+<p>Project <code>PLATFORM</code> <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code> · issue #2861.</p>
+<h2 id="p1--executable-capability-acceptance-delivered-locally-by-this-lane">P1 — executable capability acceptance: DELIVERED locally by this lane</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/PLATFORM.toml</code> (declared gate bound to <code>PLATFORM-standing-gate</code>).</li>
+<li>Check: <code>python3 -I scripts/check-platform-standing-gate.py --self-test</code> — executes four offline CI platform contract checks (<code>ci_shard_contract.sh</code>, <code>gate_affected.sh</code>, <code>gate_text.sh</code>, <code>checks_merge_profile.sh</code>), binds the approved charter asset <code>PLATFORM-CHARTER</code> and three approved frozen baselines, binds seven sha256-pinned non-ignored charter/baseline/reopen Rust tests, and checks the registered gate text against the published closure review and DoD pages.</li>
+<li>Receipt: <code>docs/evidence/rework/PLATFORM.json</code> — <code>python3 scripts/verify-project.py --project PLATFORM --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> reports green (11 checks, 0 failures, exit 0) against the fresh snapshot.</li>
+</ul>
+<h2 id="p2--output-and-closure-provenance-open-not-closed-by-this-lane">P2 — output and closure provenance: OPEN (not closed by this lane)</h2>
+<ul>
+<li>Measured: 67 published outputs; <code>provenance.gate</code> recorded on 67/67; <code>provenance.commit</code> recorded on 0/67; no page renders <code>Gate unrecorded</code>, a thin placeholder or a TODO body.</li>
+<li>Evidence: <code>docs/evidence/rework/PLATFORM/p2-provenance-gap.json</code>.</li>
+<li>Owner: Lane A <strong>#2918</strong> (<code>issue/2918-output-provenance</code>, PR #2923) records commit provenance and makes <code>check-outputs.cjs</code> require gate and commit. This lane does not touch its files and does not claim P2 passed.</li>
+</ul>
+<h2 id="p3--live-status-matches-measured-truth-delivered-reopened-read-back-verified">P3 — live status matches measured truth: DELIVERED (reopened, read-back verified)</h2>
+<ul>
+<li>Live <code>projects.reopen</code> over the real transport exited 0; the <code>projects.get</code> read-back is stored at <code>docs/evidence/rework/PLATFORM/2026-12-16-projects-get.json</code> — status <code>active</code> (version 22, previously <code>closed</code> at version 21), with <code>meta.reopen_reason</code>, <code>meta.reopen_decision_ref</code>, <code>meta.reopen_cost</code>, <code>meta.reopen_scope</code> and <code>meta.reopened_at</code> recorded.</li>
+<li>The row is held open while P2 is OPEN. See <code>2026-12-16-status-reopen.md</code>.</li>
+<li>Residual note: the fresh installed snapshot was generated before the live reopen and still records the row <code>closed</code> with <code>viability = "rework"</code>; the verifier records that closure as the deviation (the standing gate reads "it does not close"). When the next snapshot regenerates with the row <code>active</code>, active-only mandatory-artefact and rework checks may become due and must be measured then.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/PLATFORM/status-gaps.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
