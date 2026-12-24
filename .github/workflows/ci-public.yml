@@ -468,7 +468,10 @@ jobs:
     # unless the merge queue proved this exact SHA (#2684). The queue now runs this job too.
     if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Measured 2026-12-24 (PR #3471): the fixture steps take 23–29 min and the slow apt ffmpeg
+    # install alone took 306 s on a busy runner, so the 30 min limit cancelled the job at cargo
+    # clippy (started 11:14:19Z, cancelled 11:15:04Z). 45 min leaves headroom for the clippy step.
+    timeout-minutes: 45
     permissions:
       contents: read
       issues: read
