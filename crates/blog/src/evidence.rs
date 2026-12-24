@@ -410,10 +410,10 @@ fn repo_claim_candidates(scope: &str) -> Vec<String> {
             cells.join("; ")
         } else {
             let stripped = trimmed
-                .trim_start_matches(|character: char| matches!(character, '-' | '*' | '>' | '+'))
+                .trim_start_matches(['-', '*', '>', '+'])
                 .trim_start()
                 .trim_start_matches(|character: char| character.is_ascii_digit())
-                .trim_start_matches(|character: char| matches!(character, '.' | ')'))
+                .trim_start_matches(['.', ')'])
                 .trim_start();
             clean_markdown(stripped)
         };
