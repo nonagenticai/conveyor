@@ -241,6 +241,17 @@ pub fn open_path() -> Option<String> {
     with(|state| state.open.as_ref().map(|open| open.path.clone()))
 }
 
+/// The open destination's path parameters (`project_id`, `card_id`, …).
+pub fn open_params() -> BTreeMap<String, String> {
+    with(|state| {
+        state
+            .open
+            .as_ref()
+            .map(|open| open.params.clone())
+            .unwrap_or_default()
+    })
+}
+
 /// The manifest length the open screen's reads were fetched against.
 pub fn manifest_len() -> usize {
     with(|state| state.manifest_len)
@@ -295,6 +306,7 @@ pub fn open(path: &str) -> bool {
     let session = runtime::session_key();
     super::meetings::panel::reset();
     super::search::reset();
+    super::improve::reset();
     let generation = with(|state| {
         state.revision += 1;
         state.reads = vec![ReadStatus::Idle; reads.len()];
@@ -343,6 +355,7 @@ pub fn open(path: &str) -> bool {
 pub fn close() {
     super::meetings::panel::reset();
     super::search::reset();
+    super::improve::reset();
     with(|state| {
         state.open = None;
         state.reads.clear();

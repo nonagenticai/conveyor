@@ -1,18 +1,19 @@
-//! Adapts the fixed-step lift to the avatar and floor presentation.
+//! Adapts the fixed-step lift cars to the avatar and floor presentation.
 
 use bevy::prelude::*;
 
-use crate::model::lift::Lift;
+use crate::model::lift::Lifts;
 use crate::model::traversal::{StairFlight, floor_base};
 
 use super::{ActiveFloor, Avatar, PendingFloor, PhysicalArrival};
 
-pub use crate::model::lift::{LiftPhase, near_lift};
+pub use crate::model::lift::LiftPhase;
 
 #[derive(Resource, Default)]
 pub struct Travel {
     pub stairs: Option<StairFlight>,
-    pub lift: Lift,
+    /// Both lift cars: the main lift and the Kata tower lift (#3586 BGG.11).
+    pub lifts: Lifts,
 }
 
 impl Travel {
@@ -36,13 +37,14 @@ pub fn tick_lift(
         return;
     };
     let position = avatar.translation;
-    let lift = &mut travel.lift;
-    let riding = lift.locks_movement();
-    let target = lift.tick(active.level, position.x, position.z, time.delta_secs());
+    let riding = travel.lifts.locks_movement();
+    let target = travel
+        .lifts
+        .tick(active.level, position.x, position.z, time.delta_secs());
     if let Some(target) = target {
         avatar.translation.y = floor_base(target);
         arrival.target = Some(target);
     } else if riding {
-        avatar.translation.y = floor_base(active.level) + lift.car_offset;
+        avatar.translation.y = floor_base(active.level) + travel.lifts.car_offset();
     }
 }
