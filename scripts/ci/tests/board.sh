@@ -79,6 +79,7 @@ esac
 # `docs/design/data/msp.json` is gitignored design-pack output (`/docs/design/data/*`) and is not
 # installed in the early-gate/CI checkout, so the committed fixture is the tranche table here;
 # `--json` is still passed as the plan's CLI form requires.
+# @verify=LGFIX.3 Package: none is refused only on declared overlapping code scope; shared references do not collide
 if wants QG.1; then
   qg_tmp="$(mktemp -d)"
   cat >"$qg_tmp/template.md" <<'EOF'

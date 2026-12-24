@@ -14,6 +14,7 @@
 # @verify=PFAFF.1 a timed-out affected-test run is labelled timeout-not-compile-verdict and exits 124
 # @verify=PFAFF.2 a cargo compile failure exits cargo's rc without the timeout notice
 # @verify=PFAFF.3 a 35-package affected set runs in one --test-threads=4 invocation within its CPU budget, independent of host load
+# @verify=LGFIX.1 PFAFF.3 records CPU seconds and asserts the CPU/thread budget without a wall-clock budget (conveyor#3564)
 # @verify=PFAFF.4 the affected package count and applied parallel bound are logged
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"

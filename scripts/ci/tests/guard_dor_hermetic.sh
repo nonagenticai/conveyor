@@ -7,6 +7,7 @@
 # matrix recorded no unexpected real board.py call.
 #
 # Usage: bash scripts/ci/tests/guard_dor_hermetic.sh [LGFIX.2]
+# @verify=LGFIX.2 the dor-unreadable-allow guard case admits through the fake board.py seam with no msp.json and no real board.py call
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
