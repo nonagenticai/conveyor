@@ -491,8 +491,13 @@ pub(crate) fn rq_stance_mismatch_value(manifest_rqs: &str, dossier: &Value) -> O
 /// present (e.g. `"ch. 3, pp. 41–50"` -> `("ch. 3", "pp. 41–50")`). The merged dossier records
 /// them as the claim's `chapters`/`pages` fields alongside the full `sections` locator; the claim
 /// remains the secondary source kind the reference declares, never relabelled primary.
+///
+/// A URL locator is an external citation locator, never a chapter/page spelling: URL spans are
+/// ignored so a hostname/path (`web.archive.org`, `/search/`) can never be mistaken for a
+/// chapter, and a Wayback archive URL yields `(None, None)`.
 pub fn split_locator(locator: &str) -> (Option<String>, Option<String>) {
-    let chapter = chapter_regex().find(locator).map(|matched| {
+    let searchable = url_regex().replace_all(locator, " ").into_owned();
+    let chapter = chapter_regex().find(&searchable).map(|matched| {
         matched
             .as_str()
             .trim()
@@ -500,7 +505,7 @@ pub fn split_locator(locator: &str) -> (Option<String>, Option<String>) {
             .to_string()
     });
     let pages = pages_regex()
-        .find(locator)
+        .find(&searchable)
         .map(|matched| matched.as_str().trim().to_string());
     (chapter, pages)
 }
@@ -776,7 +781,9 @@ fn bare_pages_regex() -> &'static Regex {
 fn chapter_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?i)(?:ch(?:apter)?\.?\s*)([\w.]+)").expect("CHAPTER_RE compiles")
+        // The marker must be standalone at a word boundary (`ch.`, `ch`, `chapter`, `chapters`):
+        // the old unanchored pattern matched the `ch` inside `web.archive.org` as `chive.org`.
+        Regex::new(r"(?i)\b(?:chapters?|ch)\b\.?\s*(\w[\w.]*)").expect("CHAPTER_RE compiles")
     })
 }
 
@@ -838,10 +845,12 @@ fn pages_of(text: &str) -> Option<(u64, u64)> {
     Some((first.min(last), first.max(last)))
 }
 
-/// `_chapter`: the chapter token, trailing `,;` dropped.
+/// `_chapter`: the chapter token, trailing `,;` dropped. URL spans are ignored so a hostname or
+/// path cannot yield a bogus chapter token.
 fn chapter_of(text: &str) -> Option<String> {
+    let searchable = url_regex().replace_all(text, " ").into_owned();
     chapter_regex()
-        .captures(text)
+        .captures(&searchable)
         .and_then(|captures| captures.get(1))
         .map(|matched| {
             matched
