@@ -459,16 +459,16 @@ fn render_case_chain(commands: &mut Commands, parent: Entity, tokens: &Tokens, i
                     "improve.chain.detail",
                     "Reading the linked Kata…",
                 );
-            } else if detail_for.as_deref() == Some(kata.as_str()) {
-                if let Some(Err(problem)) = &detail {
-                    line(
-                        commands,
-                        parent,
-                        tokens,
-                        "improve.chain.detail",
-                        format!("kata.get refused · {problem}"),
-                    );
-                }
+            } else if detail_for.as_deref() == Some(kata.as_str())
+                && let Some(Err(problem)) = &detail
+            {
+                line(
+                    commands,
+                    parent,
+                    tokens,
+                    "improve.chain.detail",
+                    format!("kata.get refused · {problem}"),
+                );
             }
         }
         _ => {}

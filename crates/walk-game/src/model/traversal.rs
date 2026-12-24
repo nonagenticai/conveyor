@@ -113,7 +113,7 @@ pub const LIFT_WIDTH: f32 = 2.8;
 pub const LIFT_LEAF_DEPTH: f32 = 0.08;
 
 /// The Kata tower's own lift car, on the west side of the lobby (#3586 BGG.11).
-pub const KATA_LIFT_X: f32 = -9.4;
+pub const KATA_LIFT_X: f32 = -12.4;
 /// The floors the Kata tower lift serves: T2 Kata Office, T1 Kata Management and the three
 /// basements (B1–B3).
 pub const KATA_STOPS: [u32; 5] = [2, 3, 6, 7, 8];
