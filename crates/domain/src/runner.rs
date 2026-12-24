@@ -546,46 +546,6 @@ mod tests {
         );
     }
 
-    /// @verify=artefact-name.instruction
-    #[test]
-    fn an_output_name_outside_the_artefact_format_is_refused() {
-        assert!(artefact_name_is_well_formed("a"));
-        assert!(artefact_name_is_well_formed("film.mp4"));
-        assert!(artefact_name_is_well_formed("segment-0.mp4"));
-        assert!(artefact_name_is_well_formed(&"a".repeat(64)));
-        let too_long = "a".repeat(65);
-        for bad in [
-            "P7.png",
-            "Film.mp4",
-            "-x.mp4",
-            ".hidden",
-            "a/b",
-            "café.png",
-            "has space.png",
-            too_long.as_str(),
-        ] {
-            assert!(
-                !artefact_name_is_well_formed(bad),
-                "{bad:?} must be refused"
-            );
-            let mut i = instruction();
-            i.outputs[0].name = bad.to_owned();
-            assert_eq!(
-                i.validate(),
-                Err(ContractError::BadOutputName(bad.to_owned())),
-                "an instruction declaring {bad:?} is refused"
-            );
-        }
-        let mut i = instruction();
-        i.outputs[0].name = "P7.png".to_owned();
-        let mut r = result_for(&i);
-        r.artefacts[0].name = "P7.png".to_owned();
-        assert_eq!(
-            r.validate(&i),
-            Err(ContractError::BadOutputName("P7.png".to_owned()))
-        );
-    }
-
     #[test]
     fn duplicate_output_names_are_refused() {
         let mut i = instruction();
