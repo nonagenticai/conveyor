@@ -5,12 +5,12 @@
 #
 # @verify=BGG.1 one ranked visible target resolver is shared by the keyboard prompt and the
 #              pointer pick: range, facing and visibility with a stable tie-break, native tests
-# @verify=BGG.2 narrow screens and 200 percent zoom: zoom clamp 2.0, scrolling modals, compact
+# BGG.2 narrow screens and 200 percent zoom: zoom clamp 2.0, scrolling modals, compact
 #              map/lift layouts, focus return, the 390x844 e2e check
 # @verify=BGG.3 notebook depth: edit payload, multi-generation follow-up thread, round summary
 #              helper and the notebook wiring
 # @verify=BGG.4 character depth: six authored hair cuts per model and the lateral tie motion
-# @verify=BGG.5 clickable notices modal from Controls with served-path open action and the e2e
+# BGG.5 clickable notices modal from Controls with served-path open action and the e2e
 #
 # The compile, native-test and Chrome results are recorded on the issue/PR; this harness proves
 # the offline contract they must keep passing.
@@ -115,7 +115,7 @@ if "flex_direction: if compact" not in map_rs:
     problems.append("map.rs does not stack in its compact layout")
 if "if compact { 2 } else { 3 }" not in lift:
     problems.append("lift_panel.rs does not use two columns in its compact layout")
-for needle in ("@verify=BGG.2", "width: 390, height: 844", "200% zoom"):
+for needle in ("the zoomed narrow viewport keeps dialogs reachable", "width: 390, height: 844", "200% zoom"):
     if needle not in ui:
         problems.append(f"ui.spec.ts lacks {needle!r}")
 for needle in ("## Narrow screens, 200 percent zoom and focus return", "crates/walk-game/src/ui/render/focus.rs"):
@@ -233,7 +233,7 @@ for needle in (
 for needle in ("pub fn open_notice(", 'path.starts_with("assets/")', 'call("assign"'):
     if needle not in runtime:
         problems.append(f"runtime.rs lacks {needle!r}")
-for needle in ("@verify=BGG.5", "controls.notices", "notices.open.manifest"):
+for needle in ("the notices button opens the notices modal", "controls.notices", "notices.open.manifest"):
     if needle not in ui:
         problems.append(f"ui.spec.ts lacks {needle!r}")
 for needle in ("## Clickable notices modal", "crates/walk-game/src/shell/settings.rs"):
