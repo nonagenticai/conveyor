@@ -18,6 +18,7 @@
 //!
 //! The table is tenant-scoped with forced RLS; every query also binds `tenant_id` explicitly.
 
+use crate::research_bitemporal::BitemporalInterval;
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::compare::content_hash;
@@ -108,6 +109,14 @@ pub struct ResearchObservationRow {
     pub created_at: DateTime<Utc>,
     /// Last change.
     pub updated_at: DateTime<Utc>,
+    /// Start of the valid-time interval (`[valid_from, valid_to)`, R20-N).
+    pub valid_from: DateTime<Utc>,
+    /// End of the valid-time interval, when closed (R20-N).
+    pub valid_to: Option<DateTime<Utc>>,
+    /// Start of the knowledge-time interval (`[known_from, known_to)`, R20-N).
+    pub known_from: DateTime<Utc>,
+    /// End of the knowledge-time interval, when closed (R20-N).
+    pub known_to: Option<DateTime<Utc>>,
 }
 
 /// One observation to propose.
@@ -131,6 +140,8 @@ pub struct NewResearchObservation {
     pub proposed_by: Option<Uuid>,
     /// `user | agent | service`.
     pub proposed_by_kind: String,
+    /// The bitemporal interval the assertion is recorded under (`R20-N`).
+    pub bitemporal: BitemporalInterval,
 }
 
 const OBSERVATION_COLUMNS: &str = "id, protocol_version_id, evidence_id, subject, field, value, \
@@ -138,7 +149,8 @@ const OBSERVATION_COLUMNS: &str = "id, protocol_version_id, evidence_id, subject
                                    accepted_by, accepted_at, approval_id, rejected_by, \
                                    rejected_at, rejection_reason, supersedes_id, superseded_by, \
                                    superseded_at, supersede_approval_id, meta, version, \
-                                   created_at, updated_at";
+                                   created_at, updated_at, valid_from, valid_to, known_from, \
+                                   known_to";
 
 /// The canonical content hash of an observation: the fields that are immutable once written
 /// (the subject and field as stored — trimmed).
@@ -222,11 +234,16 @@ pub async fn observation_propose_tx(
         }
     }
     let hash = observation_content_hash(input);
+    let interval = input
+        .bitemporal
+        .resolve(Utc::now())
+        .map_err(ResearchObservationStoreError::Invalid)?;
     let sql = format!(
         "INSERT INTO research_observation
              (tenant_id, protocol_version_id, evidence_id, subject, field, value, content_hash,
-              proposed_by, proposed_by_kind, supersedes_id, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+              proposed_by, proposed_by_kind, supersedes_id, meta, valid_from, valid_to,
+              known_from, known_to)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          RETURNING {OBSERVATION_COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -241,6 +258,10 @@ pub async fn observation_propose_tx(
         .bind(&input.proposed_by_kind)
         .bind(input.supersedes_id)
         .bind(&input.meta)
+        .bind(interval.valid_from)
+        .bind(interval.valid_to)
+        .bind(interval.known_from)
+        .bind(interval.known_to)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
@@ -512,4 +533,43 @@ pub async fn apply_observation_supersede_tx(
             "research observation",
         ))?;
     Ok(row)
+}
+
+/// List observations with an optional transaction-time `as_of` and valid-time `valid_at`
+/// filter: both windows are half-open (`from <= t < to`), R20-N.
+#[allow(clippy::too_many_arguments)]
+pub async fn observation_list_as_of_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Option<Uuid>,
+    evidence_id: Option<Uuid>,
+    state: Option<&str>,
+    as_of: Option<DateTime<Utc>>,
+    valid_at: Option<DateTime<Utc>>,
+    limit: i64,
+) -> Result<Vec<ResearchObservationRow>, ResearchObservationStoreError> {
+    let sql = format!(
+        "SELECT {OBSERVATION_COLUMNS} FROM research_observation
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR protocol_version_id = $2)
+            AND ($3::uuid IS NULL OR evidence_id = $3)
+            AND ($4::text IS NULL OR state = $4)
+            AND ($5::timestamptz IS NULL
+                 OR (known_from <= $5 AND (known_to IS NULL OR $5 < known_to)))
+            AND ($6::timestamptz IS NULL
+                 OR (valid_from <= $6 AND (valid_to IS NULL OR $6 < valid_to)))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $7"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(protocol_version_id)
+        .bind(evidence_id)
+        .bind(state)
+        .bind(as_of)
+        .bind(valid_at)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
 }

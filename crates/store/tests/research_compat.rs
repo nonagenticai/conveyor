@@ -1181,6 +1181,7 @@ async fn an_evidence_snapshot_pins_the_accepted_spine_and_is_append_only_and_ten
             meta: json!({}),
             proposed_by: Some(user),
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -1221,6 +1222,7 @@ async fn an_evidence_snapshot_pins_the_accepted_spine_and_is_append_only_and_ten
             meta: json!({}),
             proposed_by: Some(user),
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -1268,6 +1270,7 @@ async fn an_evidence_snapshot_pins_the_accepted_spine_and_is_append_only_and_ten
             meta: json!({}),
             proposed_by: Some(user),
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await

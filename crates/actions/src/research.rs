@@ -2889,6 +2889,16 @@ pub struct ObservationOut {
     pub created_at: DateTime<Utc>,
     /// Last change.
     pub updated_at: DateTime<Utc>,
+    /// Start of the valid-time interval (`R20-N`).
+    pub valid_from: DateTime<Utc>,
+    /// End of the valid-time interval, when closed (`R20-N`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valid_to: Option<DateTime<Utc>>,
+    /// Start of the knowledge-time interval (`R20-N`).
+    pub known_from: DateTime<Utc>,
+    /// End of the knowledge-time interval, when closed (`R20-N`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub known_to: Option<DateTime<Utc>>,
 }
 
 /// One typed claim as every read returns it.
@@ -2944,6 +2954,16 @@ pub struct ClaimOut {
     pub created_at: DateTime<Utc>,
     /// Last change.
     pub updated_at: DateTime<Utc>,
+    /// Start of the valid-time interval (`R20-N`).
+    pub valid_from: DateTime<Utc>,
+    /// End of the valid-time interval, when closed (`R20-N`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valid_to: Option<DateTime<Utc>>,
+    /// Start of the knowledge-time interval (`R20-N`).
+    pub known_from: DateTime<Utc>,
+    /// End of the knowledge-time interval, when closed (`R20-N`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub known_to: Option<DateTime<Utc>>,
 }
 
 /// One claim -> evidence link.
@@ -3147,6 +3167,18 @@ pub struct ObservationProposeIn {
     /// Free metadata (a JSON object).
     #[serde(default)]
     pub meta: Option<Value>,
+    /// Start of the valid-time interval (RFC3339; default now) (`R20-N`).
+    #[serde(default)]
+    pub valid_from: Option<String>,
+    /// End of the valid-time interval (RFC3339; open-ended when absent) (`R20-N`).
+    #[serde(default)]
+    pub valid_to: Option<String>,
+    /// Start of the knowledge-time interval (RFC3339; default now) (`R20-N`).
+    #[serde(default)]
+    pub known_from: Option<String>,
+    /// End of the knowledge-time interval (RFC3339; open-ended when absent) (`R20-N`).
+    #[serde(default)]
+    pub known_to: Option<String>,
 }
 
 /// `research.observation_accept` input.
@@ -3194,6 +3226,13 @@ pub struct ObservationListIn {
     /// Narrow to one state (`proposed | accepted | rejected | superseded`).
     #[serde(default)]
     pub state: Option<String>,
+    /// Transaction-time `as_of` (RFC3339): only rows whose knowledge window contains it
+    /// (`R20-N`).
+    #[serde(default)]
+    pub as_of: Option<String>,
+    /// Valid-time `valid_at` (RFC3339): only rows whose valid window contains it (`R20-N`).
+    #[serde(default)]
+    pub valid_at: Option<String>,
     /// Maximum rows (1–200, default 50).
     #[serde(default)]
     pub limit: Option<i64>,
@@ -3234,6 +3273,18 @@ pub struct ClaimProposeIn {
     /// recorded in `meta.translation_status`.
     #[serde(default)]
     pub translation_status: Option<String>,
+    /// Start of the valid-time interval (RFC3339; default now) (`R20-N`).
+    #[serde(default)]
+    pub valid_from: Option<String>,
+    /// End of the valid-time interval (RFC3339; open-ended when absent) (`R20-N`).
+    #[serde(default)]
+    pub valid_to: Option<String>,
+    /// Start of the knowledge-time interval (RFC3339; default now) (`R20-N`).
+    #[serde(default)]
+    pub known_from: Option<String>,
+    /// End of the knowledge-time interval (RFC3339; open-ended when absent) (`R20-N`).
+    #[serde(default)]
+    pub known_to: Option<String>,
 }
 
 /// `research.claim_link_evidence` input.
@@ -3297,6 +3348,13 @@ pub struct ClaimListIn {
     /// Narrow to one kind.
     #[serde(default)]
     pub kind: Option<String>,
+    /// Transaction-time `as_of` (RFC3339): only rows whose knowledge window contains it
+    /// (`R20-N`).
+    #[serde(default)]
+    pub as_of: Option<String>,
+    /// Valid-time `valid_at` (RFC3339): only rows whose valid window contains it (`R20-N`).
+    #[serde(default)]
+    pub valid_at: Option<String>,
     /// Maximum rows (1–200, default 50).
     #[serde(default)]
     pub limit: Option<i64>,
@@ -3466,6 +3524,10 @@ fn observation_view(row: &ResearchObservationRow) -> ObservationOut {
         version: row.version,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        valid_from: row.valid_from,
+        valid_to: row.valid_to,
+        known_from: row.known_from,
+        known_to: row.known_to,
     }
 }
 
@@ -3496,6 +3558,10 @@ fn claim_view(row: &ResearchClaimRow) -> ClaimOut {
         version: row.version,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        valid_from: row.valid_from,
+        valid_to: row.valid_to,
+        known_from: row.known_from,
+        known_to: row.known_to,
     }
 }
 
@@ -4097,6 +4163,32 @@ async fn research_evidence_list(
 
 // ── research.observation_* ───────────────────────────────────────────────────────────────
 
+fn parse_instant(
+    raw: Option<&str>,
+    field: &'static str,
+) -> Result<Option<DateTime<Utc>>, ActionError> {
+    store::research_bitemporal::parse_optional_instant(raw, field)
+        .map_err(|(field, detail)| invalid(field, "invalid_value", detail))
+}
+
+fn parse_bitemporal(
+    valid_from: Option<&str>,
+    valid_to: Option<&str>,
+    known_from: Option<&str>,
+    known_to: Option<&str>,
+) -> Result<store::research_bitemporal::BitemporalInterval, ActionError> {
+    let parse = |raw: Option<&str>, field: &'static str| {
+        store::research_bitemporal::parse_optional_instant(raw, field)
+            .map_err(|(field, detail)| invalid(field, "invalid_value", detail))
+    };
+    Ok(store::research_bitemporal::BitemporalInterval {
+        valid_from: parse(valid_from, "valid_from")?,
+        valid_to: parse(valid_to, "valid_to")?,
+        known_from: parse(known_from, "known_from")?,
+        known_to: parse(known_to, "known_to")?,
+    })
+}
+
 /// Propose one typed observation anchored to an evidence location.
 #[crate::action(
     name = "research.observation_propose",
@@ -4116,6 +4208,12 @@ async fn research_observation_propose(
 ) -> Result<HandlerOutput<ObservationOut>, ActionError> {
     let action = "research.observation_propose";
     let meta = json_object_or_empty(input.meta, "meta")?;
+    let bitemporal = parse_bitemporal(
+        input.valid_from.as_deref(),
+        input.valid_to.as_deref(),
+        input.known_from.as_deref(),
+        input.known_to.as_deref(),
+    )?;
     let row = store::research_observation::observation_propose_tx(
         &mut *tx,
         ctx.tenant,
@@ -4129,6 +4227,7 @@ async fn research_observation_propose(
             meta,
             proposed_by: recorded_actor(ctx.actor_id),
             proposed_by_kind: proposed_kind(&ctx.actor_kind),
+            bitemporal: bitemporal,
         },
     )
     .await
@@ -4307,12 +4406,16 @@ async fn research_observation_list(
             format!("state is one of {}", OBSERVATION_STATES.join(", ")),
         ));
     }
-    let rows = store::research_observation::observation_list_tx(
+    let as_of = parse_instant(input.as_of.as_deref(), "as_of")?;
+    let valid_at = parse_instant(input.valid_at.as_deref(), "valid_at")?;
+    let rows = store::research_observation::observation_list_as_of_tx(
         &mut *tx,
         ctx.tenant,
         input.protocol_version_id,
         input.evidence_id,
         input.state.as_deref(),
+        as_of,
+        valid_at,
         limit,
     )
     .await
@@ -4342,6 +4445,12 @@ async fn research_claim_propose(
     input: ClaimProposeIn,
 ) -> Result<HandlerOutput<ClaimOut>, ActionError> {
     let action = "research.claim_propose";
+    let bitemporal = parse_bitemporal(
+        input.valid_from.as_deref(),
+        input.valid_to.as_deref(),
+        input.known_from.as_deref(),
+        input.known_to.as_deref(),
+    )?;
     let kind = input.kind.trim();
     if !CLAIM_KINDS.contains(&kind) {
         return Err(invalid(
@@ -4456,6 +4565,7 @@ async fn research_claim_propose(
             meta,
             proposed_by: recorded_actor(ctx.actor_id),
             proposed_by_kind: proposed_kind(&ctx.actor_kind),
+            bitemporal: bitemporal,
         },
     )
     .await
@@ -4697,12 +4807,16 @@ async fn research_claim_list(
             format!("kind is one of {}", CLAIM_KINDS.join(", ")),
         ));
     }
-    let rows = store::research_claim::claim_list_tx(
+    let as_of = parse_instant(input.as_of.as_deref(), "as_of")?;
+    let valid_at = parse_instant(input.valid_at.as_deref(), "valid_at")?;
+    let rows = store::research_claim::claim_list_as_of_tx(
         &mut *tx,
         ctx.tenant,
         input.protocol_version_id,
         input.state.as_deref(),
         input.kind.as_deref(),
+        as_of,
+        valid_at,
         limit,
     )
     .await
@@ -12782,6 +12896,18 @@ pub struct GuidelineRegisterIn {
     /// Free metadata (a JSON object).
     #[serde(default)]
     pub meta: Option<Value>,
+    /// Start of the valid-time interval (RFC3339; default now) (`R20-N`).
+    #[serde(default)]
+    pub valid_from: Option<String>,
+    /// End of the valid-time interval (RFC3339; open-ended when absent) (`R20-N`).
+    #[serde(default)]
+    pub valid_to: Option<String>,
+    /// Start of the knowledge-time interval (RFC3339; default now) (`R20-N`).
+    #[serde(default)]
+    pub known_from: Option<String>,
+    /// End of the knowledge-time interval (RFC3339; open-ended when absent) (`R20-N`).
+    #[serde(default)]
+    pub known_to: Option<String>,
 }
 
 /// One ordinary (non-canonical) guideline entry as reads return it.
@@ -12819,6 +12945,16 @@ pub struct GuidelineOut {
     pub created_by: Option<Uuid>,
     /// Registration instant.
     pub created_at: DateTime<Utc>,
+    /// Start of the valid-time interval (`R20-N`).
+    pub valid_from: DateTime<Utc>,
+    /// End of the valid-time interval, when closed (`R20-N`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valid_to: Option<DateTime<Utc>>,
+    /// Start of the knowledge-time interval (`R20-N`).
+    pub known_from: DateTime<Utc>,
+    /// End of the knowledge-time interval, when closed (`R20-N`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub known_to: Option<DateTime<Utc>>,
 }
 
 /// `research.guideline_get` input: name a guideline id, or list the registry.
@@ -12831,6 +12967,13 @@ pub struct GuidelineGetIn {
     /// Narrow the list to one project.
     #[serde(default)]
     pub project_id: Option<Uuid>,
+    /// Transaction-time `as_of` (RFC3339): only rows whose knowledge window contains it
+    /// (`R20-N`).
+    #[serde(default)]
+    pub as_of: Option<String>,
+    /// Valid-time `valid_at` (RFC3339): only rows whose valid window contains it (`R20-N`).
+    #[serde(default)]
+    pub valid_at: Option<String>,
     /// List size (default 50, at most 200).
     #[serde(default)]
     pub limit: Option<i64>,
@@ -12862,6 +13005,10 @@ fn guideline_view(row: &store::research_guideline::ResearchGuidelineRow) -> Guid
         meta: row.meta.clone(),
         created_by: row.created_by,
         created_at: row.created_at,
+        valid_from: row.valid_from,
+        valid_to: row.valid_to,
+        known_from: row.known_from,
+        known_to: row.known_to,
     }
 }
 
@@ -12898,6 +13045,12 @@ async fn research_guideline_register(
     input: GuidelineRegisterIn,
 ) -> Result<HandlerOutput<GuidelineOut>, ActionError> {
     let action = "research.guideline_register";
+    let bitemporal = parse_bitemporal(
+        input.valid_from.as_deref(),
+        input.valid_to.as_deref(),
+        input.known_from.as_deref(),
+        input.known_to.as_deref(),
+    )?;
     let version_project = protocol_project_id_tx(
         &mut *tx,
         ctx.tenant,
@@ -12957,6 +13110,7 @@ async fn research_guideline_register(
             published_year: input.published_year,
             meta,
             created_by: recorded_actor(ctx.actor_id),
+            bitemporal: bitemporal,
         },
     )
     .await
@@ -12982,11 +13136,27 @@ async fn research_guideline_get(
     input: GuidelineGetIn,
 ) -> Result<GuidelineGetOut, ActionError> {
     let action = "research.guideline_get";
+    let as_of = parse_instant(input.as_of.as_deref(), "as_of")?;
+    let valid_at = parse_instant(input.valid_at.as_deref(), "valid_at")?;
     if let Some(guideline_id) = input.guideline_id {
         let row = store::research_guideline::guideline_get_tx(&mut *tx, ctx.tenant, guideline_id)
             .await
             .map_err(|error| guideline_error(error, action))?
             .ok_or_else(|| ActionError::resource_not_found("such research guideline"))?;
+        if let Some(as_of) = as_of
+            && !store::research_bitemporal::contains_instant(row.known_from, row.known_to, as_of)
+        {
+            return Err(ActionError::resource_not_found(
+                "such research guideline at that as_of",
+            ));
+        }
+        if let Some(valid_at) = valid_at
+            && !store::research_bitemporal::contains_instant(row.valid_from, row.valid_to, valid_at)
+        {
+            return Err(ActionError::resource_not_found(
+                "such research guideline at that valid_at",
+            ));
+        }
         return Ok(GuidelineGetOut {
             guideline: Some(guideline_view(&row)),
             guidelines: Vec::new(),
@@ -13000,10 +13170,16 @@ async fn research_guideline_get(
             "limit is between 1 and 200",
         ));
     }
-    let rows =
-        store::research_guideline::guideline_list_tx(&mut *tx, ctx.tenant, input.project_id, limit)
-            .await
-            .map_err(|error| guideline_error(error, action))?;
+    let rows = store::research_guideline::guideline_list_as_of_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        as_of,
+        valid_at,
+        limit,
+    )
+    .await
+    .map_err(|error| guideline_error(error, action))?;
     Ok(GuidelineGetOut {
         guideline: None,
         guidelines: rows.iter().map(guideline_view).collect(),

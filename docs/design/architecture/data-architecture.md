@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-365 tables in 13 bounded contexts; 4551 columns; 28 core entities.
+365 tables in 13 bounded contexts; 4563 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -458,7 +458,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_analysis_spec` | knowledge | force | append-only | 13 | `0251_research_analysis.sql` |
 | `research_appraisal_draft` | knowledge | force | append-only | 19 | `0254_research_tools.sql` |
 | `research_appraisal_judgement` | knowledge | force | append-only | 8 | `0282_research_acceptance_gates.sql` |
-| `research_claim` | knowledge | force | mutable | 26 | `0249_research_evidence.sql` |
+| `research_claim` | knowledge | force | mutable | 30 | `0249_research_evidence.sql` |
 | `research_claim_evidence` | knowledge | force | append-only | 8 | `0249_research_evidence.sql` |
 | `research_corpus` | knowledge | force | mutable | 13 | `0248_research_protocol_corpus.sql` |
 | `research_corpus_member` | knowledge | force | append-only | 12 | `0248_research_protocol_corpus.sql` |
@@ -474,10 +474,10 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_extraction_acceptance` | knowledge | force | append-only | 8 | `0282_research_acceptance_gates.sql` |
 | `research_extraction_proposal` | knowledge | force | append-only | 20 | `0254_research_tools.sql` |
 | `research_field_provenance` | knowledge | force | append-only | 16 | `0286_research_field_provenance.sql` |
-| `research_guideline` | knowledge | force | append-only | 15 | `0262_research_brand_guideline.sql` |
+| `research_guideline` | knowledge | force | append-only | 19 | `0262_research_brand_guideline.sql` |
 | `research_import_batch` | knowledge | force | append-only | 11 | `0256_research_compat.sql` |
 | `research_import_record` | knowledge | force | append-only | 10 | `0256_research_compat.sql` |
-| `research_observation` | knowledge | force | mutable | 25 | `0249_research_evidence.sql` |
+| `research_observation` | knowledge | force | mutable | 29 | `0249_research_evidence.sql` |
 | `research_output` | knowledge | force | mutable | 30 | `0252_research_output.sql` |
 | `research_pack` | knowledge | force | append-only | 8 | `0258_research_packs.sql` |
 | `research_profile` | knowledge | force | mutable | 12 | `0247_research_profile.sql` |

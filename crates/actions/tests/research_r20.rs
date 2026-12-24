@@ -669,3 +669,125 @@ async fn provenance_actions_record_and_read_typed_absence() {
         assert_eq!(status, 422, "{label} is refused: {refused}");
     }
 }
+
+/// R20.14 — observation and claim actions carry the half-open valid-time and knowledge-time
+/// intervals, refuse a reversed interval with 422, and the list actions filter by `as_of` and
+/// `valid_at`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn bitemporal_actions_round_trip_and_filter_by_as_of() {
+    let fixture = Fixture::new("research-r20-bitemporal").await;
+    let project = fixture.seed_project("bitemporal").await;
+    let version = fixture.seed_protocol_version(project, "bitemporal").await;
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash)
+         VALUES ($1, 'Guideline', $2) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind("ee".repeat(32))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed document");
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO research_evidence
+             (tenant_id, document_id, locator, selector, quote, content_hash)
+         VALUES ($1, $2, 'p. 2', '{}'::jsonb, 'quote', $3) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(document_id)
+    .bind("ac".repeat(32))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("seed evidence");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.observation_propose",
+            json!({
+                "protocol_version_id": version,
+                "evidence_id": evidence_id,
+                "subject": "mortality",
+                "field": "rate",
+                "value": {"value": 0.8},
+                "valid_from": "2026-01-01T00:00:00Z",
+                "valid_to": "2026-06-01T00:00:00Z",
+                "known_from": "2026-02-01T00:00:00Z",
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "observation_propose with interval: {body}");
+    let out = output(&body);
+    assert_eq!(out["valid_from"], json!("2026-01-01T00:00:00Z"));
+    assert_eq!(out["valid_to"], json!("2026-06-01T00:00:00Z"));
+    assert_eq!(out["known_from"], json!("2026-02-01T00:00:00Z"));
+    assert!(out.get("known_to").is_none() || out["known_to"].is_null());
+
+    let (status, refused) = fixture
+        .invoke(
+            "research.observation_propose",
+            json!({
+                "protocol_version_id": version,
+                "evidence_id": evidence_id,
+                "subject": "mortality",
+                "field": "rate",
+                "value": {"value": 0.7},
+                "valid_from": "2026-06-01T00:00:00Z",
+                "valid_to": "2026-01-01T00:00:00Z",
+            }),
+        )
+        .await;
+    assert_eq!(status, 422, "a reversed interval is refused: {refused}");
+
+    let (status, before) = fixture
+        .invoke(
+            "research.observation_list",
+            json!({
+                "protocol_version_id": version,
+                "as_of": "2026-01-15T00:00:00Z",
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "list before known_from: {before}");
+    assert_eq!(
+        output(&before)["observations"].as_array().map(Vec::len),
+        Some(0)
+    );
+
+    let (status, known) = fixture
+        .invoke(
+            "research.observation_list",
+            json!({
+                "protocol_version_id": version,
+                "as_of": "2026-03-01T00:00:00Z",
+                "valid_at": "2026-05-31T23:59:59Z",
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "list known and valid: {known}");
+    assert_eq!(
+        output(&known)["observations"].as_array().map(Vec::len),
+        Some(1)
+    );
+
+    let (status, after) = fixture
+        .invoke(
+            "research.observation_list",
+            json!({
+                "protocol_version_id": version,
+                "valid_at": "2026-07-01T00:00:00Z",
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "list after valid_to: {after}");
+    assert_eq!(
+        output(&after)["observations"].as_array().map(Vec::len),
+        Some(0)
+    );
+
+    let (status, refused) = fixture
+        .invoke(
+            "research.observation_list",
+            json!({"as_of": "not-a-timestamp"}),
+        )
+        .await;
+    assert_eq!(status, 422, "a malformed as_of is refused: {refused}");
+}

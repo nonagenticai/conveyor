@@ -1145,6 +1145,9 @@ mod tests {
                 // R20-M (conveyor#3423): the append-only field-provenance row with typed
                 // absence and completeness claims (0286_research_field_provenance.sql).
                 (286, "research field provenance".to_owned()),
+                // R20-N (conveyor#3423): the half-open valid-time and knowledge-time intervals
+                // on claims, observations and ordinary guidelines (0287_research_bitemporal.sql).
+                (287, "research bitemporal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

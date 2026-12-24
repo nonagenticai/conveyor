@@ -366,6 +366,7 @@ pub async fn mapping_propose_tx(
             meta: input.meta.clone(),
             proposed_by: input.proposed_by,
             proposed_by_kind: input.proposed_by_kind.clone(),
+            bitemporal: crate::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await?;

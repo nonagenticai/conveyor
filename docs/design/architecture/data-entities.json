@@ -10855,6 +10855,24 @@
       "definition": "The kind of record a field-provenance row or similar polymorphic row targets.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "valid_to",
+      "definition": "End of a half-open valid-time interval on a bitemporal assertion, when closed (R20-N).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "known_from",
+      "definition": "Start of a half-open knowledge-time interval on a bitemporal assertion (R20-N).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "known_to",
+      "definition": "End of a half-open knowledge-time interval on a bitemporal assertion, when closed (R20-N).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -59860,6 +59878,62 @@
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "valid_from",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [
+            "check: (valid_to IS NULL OR valid_to > valid_from)"
+          ],
+          "definition": "Start of the valid-time interval the claim is about (R20-N).",
+          "glossary_term": "valid_from",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "valid_to",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (valid_to IS NULL OR valid_to > valid_from)"
+          ],
+          "definition": "End of the valid-time interval, when closed (R20-N).",
+          "glossary_term": "valid_to",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "known_from",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [
+            "check: (known_to IS NULL OR known_to > known_from)"
+          ],
+          "definition": "Start of the knowledge-time interval the claim was known from (R20-N).",
+          "glossary_term": "known_from",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "known_to",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (known_to IS NULL OR known_to > known_from)"
+          ],
+          "definition": "End of the knowledge-time interval, when closed (R20-N).",
+          "glossary_term": "known_to",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -62909,6 +62983,62 @@
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "valid_from",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [
+            "check: (valid_to IS NULL OR valid_to > valid_from)"
+          ],
+          "definition": "Start of the valid-time interval the guideline applies to (R20-N).",
+          "glossary_term": "valid_from",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "valid_to",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (valid_to IS NULL OR valid_to > valid_from)"
+          ],
+          "definition": "End of the valid-time interval, when closed (R20-N).",
+          "glossary_term": "valid_to",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "known_from",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [
+            "check: (known_to IS NULL OR known_to > known_from)"
+          ],
+          "definition": "Start of the knowledge-time interval the guideline was known from (R20-N).",
+          "glossary_term": "known_from",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "known_to",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (known_to IS NULL OR known_to > known_from)"
+          ],
+          "definition": "End of the knowledge-time interval, when closed (R20-N).",
+          "glossary_term": "known_to",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -63672,6 +63802,62 @@
           "constraints": [],
           "definition": "Last change of the observation.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "valid_from",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [
+            "check: (valid_to IS NULL OR valid_to > valid_from)"
+          ],
+          "definition": "Start of the valid-time interval the observation is about (R20-N).",
+          "glossary_term": "valid_from",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "valid_to",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (valid_to IS NULL OR valid_to > valid_from)"
+          ],
+          "definition": "End of the valid-time interval, when closed (R20-N).",
+          "glossary_term": "valid_to",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "known_from",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [
+            "check: (known_to IS NULL OR known_to > known_from)"
+          ],
+          "definition": "Start of the knowledge-time interval the observation was known from (R20-N).",
+          "glossary_term": "known_from",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "known_to",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (known_to IS NULL OR known_to > known_from)"
+          ],
+          "definition": "End of the knowledge-time interval, when closed (R20-N).",
+          "glossary_term": "known_to",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

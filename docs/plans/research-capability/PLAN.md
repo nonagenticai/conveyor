@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286). Queued: R20-G, H, J, K, N. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285), R20-M (`@verify=R20.13`, migration 0286), R20-N (`@verify=R20.14`, migration 0287). Queued: R20-G, H, J, K. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1475,9 +1475,25 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-N — bitemporal assertions (S14, `@verify=R20.14`)
 
-- `research_claim.rs`/`research_observation.rs`/`research_guideline.rs`: half-open `valid_at` and
-  `known_at` intervals, `as_of` reads, retroactive correction through supersede gates; migration
-  adds interval columns + CHECK; frozen settlement stamps preserved.
+**Implemented (session 11, migration `0287_research_bitemporal.sql`).**
+
+- `crates/store/src/research_bitemporal.rs`: `BitemporalInterval` (`valid_from`, `valid_to`,
+  `known_from`, `known_to`) with `resolve` (defaults both starts to now; refuses a reversed
+  half-open window), `contains_instant` and `parse_optional_instant`.
+- `research_claim`, `research_observation`, `research_guideline`: four interval columns with
+  half-open CHECKs (`valid_to > valid_from`, `known_to > known_from`) beside the untouched
+  settlement stamps; `claim_list_as_of_tx`, `observation_list_as_of_tx`,
+  `guideline_list_as_of_tx` filter on `as_of` (knowledge window) and `valid_at` (valid window),
+  both half-open (`from <= t < to`); a retroactive correction is a superseding row with a past
+  `valid_from` and its own `known_from`.
+- `research.observation_propose`, `research.claim_propose`, `research.guideline_register`
+  accept the four optional RFC3339 interval inputs; outputs carry `valid_from`/`valid_to`/
+  `known_from`/`known_to`; `research.observation_list`, `research.claim_list` and
+  `research.guideline_get` accept `as_of` / `valid_at`.
+- Tests: `crates/store/tests/research_evidence.rs`
+  (`bitemporal_intervals_round_trip_and_as_of_views_are_half_open`) and
+  `crates/actions/tests/research_r20.rs`
+  (`bitemporal_actions_round_trip_and_filter_by_as_of`).
 
 ### R20-O — rich ProposalBundle (S15, `@verify=R20.15`)
 

@@ -112,6 +112,7 @@ fn new_claim(kind: &str, statement: &str) -> NewResearchClaim {
         meta: json!({}),
         proposed_by: None,
         proposed_by_kind: "agent".to_owned(),
+        bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
     }
 }
 
@@ -863,6 +864,7 @@ async fn ordinary_guidelines_validate_anchor_canonicity_and_are_append_only() {
         published_year: Some(2026),
         meta: json!({}),
         created_by: Some(seeded.user),
+        bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
     };
     let refused = guideline_register_tx(&mut tx, tenant, &input(None)).await;
     assert!(

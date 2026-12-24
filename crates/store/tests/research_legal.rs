@@ -113,6 +113,7 @@ fn new_claim(kind: &str, statement: &str) -> NewResearchClaim {
         meta: json!({}),
         proposed_by: None,
         proposed_by_kind: "agent".to_owned(),
+        bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
     }
 }
 
@@ -1089,6 +1090,7 @@ async fn accept_refuses_evidence_that_no_longer_resolves() {
             meta: json!({}),
             proposed_by: Some(user),
             proposed_by_kind: "user".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await

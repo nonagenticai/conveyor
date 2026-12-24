@@ -12,6 +12,7 @@
 //! The table is append-only (the runtime grants revoke UPDATE/DELETE and the 0262 trigger
 //! refuses them), tenant-scoped with forced RLS, and every query binds `tenant_id` explicitly.
 
+use crate::research_bitemporal::BitemporalInterval;
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use serde_json::Value;
@@ -66,6 +67,14 @@ pub struct ResearchGuidelineRow {
     pub created_by: Option<Uuid>,
     /// Registration instant.
     pub created_at: DateTime<Utc>,
+    /// Start of the valid-time interval (`[valid_from, valid_to)`, R20-N).
+    pub valid_from: DateTime<Utc>,
+    /// End of the valid-time interval, when closed (R20-N).
+    pub valid_to: Option<DateTime<Utc>>,
+    /// Start of the knowledge-time interval (`[known_from, known_to)`, R20-N).
+    pub known_from: DateTime<Utc>,
+    /// End of the knowledge-time interval, when closed (R20-N).
+    pub known_to: Option<DateTime<Utc>>,
 }
 
 /// One guideline entry to register.
@@ -93,11 +102,14 @@ pub struct NewResearchGuideline {
     pub meta: Value,
     /// The registering actor.
     pub created_by: Option<Uuid>,
+    /// The bitemporal interval the assertion is recorded under (`R20-N`).
+    pub bitemporal: BitemporalInterval,
 }
 
 const GUIDELINE_COLUMNS: &str = "id, project_id, protocol_version_id, document_id, \
                                  research_source_id, title, issuer, jurisdiction, authority_type, \
-                                 published_year, canonicity, meta, created_by, created_at";
+                                 published_year, canonicity, meta, created_by, created_at, \
+                                 valid_from, valid_to, known_from, known_to";
 
 /// Register one ordinary guideline entry in the caller's tenant.
 ///
@@ -199,11 +211,16 @@ pub async fn guideline_register_tx(
             return Err(ResearchGuidelineStoreError::NotFound("research source"));
         }
     }
+    let interval = input
+        .bitemporal
+        .resolve(Utc::now())
+        .map_err(ResearchGuidelineStoreError::Invalid)?;
     let sql = format!(
         "INSERT INTO research_guideline
              (tenant_id, project_id, protocol_version_id, document_id, research_source_id,
-              title, issuer, jurisdiction, authority_type, published_year, meta, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+              title, issuer, jurisdiction, authority_type, published_year, meta, created_by,
+              valid_from, valid_to, known_from, known_to)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
          RETURNING {GUIDELINE_COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -219,6 +236,10 @@ pub async fn guideline_register_tx(
         .bind(input.published_year)
         .bind(&input.meta)
         .bind(input.created_by)
+        .bind(interval.valid_from)
+        .bind(interval.valid_to)
+        .bind(interval.known_from)
+        .bind(interval.known_to)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
@@ -259,6 +280,38 @@ pub async fn guideline_list_tx(
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(project_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// List ordinary guideline entries with an optional transaction-time `as_of` and valid-time
+/// `valid_at` filter: both windows are half-open (`from <= t < to`), R20-N.
+pub async fn guideline_list_as_of_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    as_of: Option<DateTime<Utc>>,
+    valid_at: Option<DateTime<Utc>>,
+    limit: i64,
+) -> Result<Vec<ResearchGuidelineRow>, ResearchGuidelineStoreError> {
+    let limit = limit.clamp(1, 200);
+    let sql = format!(
+        "SELECT {GUIDELINE_COLUMNS} FROM research_guideline
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR project_id = $2)
+            AND ($3::timestamptz IS NULL
+                 OR (known_from <= $3 AND (known_to IS NULL OR $3 < known_to)))
+            AND ($4::timestamptz IS NULL
+                 OR (valid_from <= $4 AND (valid_to IS NULL OR $4 < valid_to)))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(as_of)
+        .bind(valid_at)
         .bind(limit)
         .fetch_all(&mut *conn)
         .await?)

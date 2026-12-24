@@ -223,6 +223,7 @@ async fn accepted_claim_for_project(
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await

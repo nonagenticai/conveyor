@@ -582,6 +582,7 @@ async fn settlement_stamps_are_frozen_and_legal_transitions_still_apply() {
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -599,6 +600,7 @@ async fn settlement_stamps_are_frozen_and_legal_transitions_still_apply() {
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -618,6 +620,7 @@ async fn settlement_stamps_are_frozen_and_legal_transitions_still_apply() {
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -636,6 +639,7 @@ async fn settlement_stamps_are_frozen_and_legal_transitions_still_apply() {
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -1117,6 +1121,7 @@ async fn contradictions_are_reported_and_a_verification_pass_pins_its_evidence_s
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -1135,6 +1140,7 @@ async fn contradictions_are_reported_and_a_verification_pass_pins_its_evidence_s
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -1435,6 +1441,7 @@ async fn database_gate_guards_require_the_approved_gate_of_the_right_kind() {
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await
@@ -1453,6 +1460,7 @@ async fn database_gate_guards_require_the_approved_gate_of_the_right_kind() {
             meta: json!({}),
             proposed_by: None,
             proposed_by_kind: "agent".to_owned(),
+            bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
         },
     )
     .await

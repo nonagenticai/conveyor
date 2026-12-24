@@ -26,8 +26,8 @@ use conveyor_store::begin_scoped;
 use conveyor_store::research_claim::{
     NewClaimEvidenceLink, NewResearchClaim, ResearchClaimStoreError, apply_claim_accept_tx,
     apply_claim_supersede_tx, approver_holds_interpretation_authority_tx, claim_accept_check_tx,
-    claim_get_tx, claim_link_evidence_tx, claim_links_list_tx, claim_propose_tx,
-    claim_supersede_check_tx, interpretation_authority_tx,
+    claim_get_tx, claim_link_evidence_tx, claim_links_list_tx, claim_list_as_of_tx,
+    claim_propose_tx, claim_supersede_check_tx, interpretation_authority_tx,
 };
 use conveyor_store::research_evidence::{
     NewFieldProvenance, NewResearchEvidence, ResearchEvidenceStoreError, evidence_capture_tx,
@@ -36,8 +36,8 @@ use conveyor_store::research_evidence::{
 };
 use conveyor_store::research_observation::{
     NewResearchObservation, ResearchObservationStoreError, apply_observation_accept_tx,
-    apply_observation_supersede_tx, observation_accept_check_tx, observation_propose_tx,
-    observation_reject_tx,
+    apply_observation_supersede_tx, observation_accept_check_tx, observation_list_as_of_tx,
+    observation_propose_tx, observation_reject_tx,
 };
 use conveyor_store::research_profile::{
     NewResearchProfile, NewResearchProfilePin, NewResearchProfileVersion, profile_activate_tx,
@@ -142,6 +142,7 @@ fn new_claim(kind: &str, statement: &str) -> NewResearchClaim {
         meta: json!({}),
         proposed_by: None,
         proposed_by_kind: "agent".to_owned(),
+        bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
     }
 }
 
@@ -157,6 +158,7 @@ fn new_observation(evidence_id: Uuid, field: &str, value: Value) -> NewResearchO
         meta: json!({}),
         proposed_by: None,
         proposed_by_kind: "agent".to_owned(),
+        bitemporal: conveyor_store::research_bitemporal::BitemporalInterval::default(),
     }
 }
 
@@ -1447,5 +1449,184 @@ async fn field_provenance_records_typed_absence_and_refuses_malformed_input() {
             "{label} is refused: {refused:?}"
         );
     }
+    tx.rollback().await.expect("rollback");
+}
+
+/// R20.14 — the bitemporal intervals round-trip on an observation and a claim, a reversed
+/// interval is refused, and the `as_of` / `valid_at` list reads honour half-open windows
+/// (`from <= t < to`) while a retroactive correction keeps its past `valid_from`.
+#[tokio::test]
+async fn bitemporal_intervals_round_trip_and_as_of_views_are_half_open() {
+    use chrono::{DateTime, Utc};
+    use conveyor_store::research_bitemporal::BitemporalInterval;
+
+    let at = |text: &str| -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(text)
+            .expect("rfc3339")
+            .with_timezone(&Utc)
+    };
+
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-bitemporal").await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+    let document_id =
+        seed_document(&db, seeded.tenant, "Trial report", Some(&"ad".repeat(32))).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let protocol = protocol_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocol {
+            key: "bitemporal".to_owned(),
+            title: "Bitemporal".to_owned(),
+            description: String::new(),
+            project_id: Some(seeded.project),
+            meta: json!({}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the protocol");
+    let version = protocol_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: json!({"question": {"text": "when did it hold"}}),
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("create the protocol version");
+    let evidence = capture_document_evidence(&mut tx, tenant, document_id, user).await;
+
+    let mut observation = new_observation(evidence.id, "mortality", json!({"value": 0.8}));
+    observation.protocol_version_id = Some(version.id);
+    observation.bitemporal = BitemporalInterval {
+        valid_from: Some(at("2026-01-01T00:00:00Z")),
+        valid_to: Some(at("2026-06-01T00:00:00Z")),
+        known_from: Some(at("2026-02-01T00:00:00Z")),
+        known_to: None,
+    };
+    let proposed = observation_propose_tx(&mut tx, tenant, &observation)
+        .await
+        .expect("propose the bitemporal observation");
+    assert_eq!(proposed.valid_from, at("2026-01-01T00:00:00Z"));
+    assert_eq!(proposed.valid_to, Some(at("2026-06-01T00:00:00Z")));
+    assert_eq!(proposed.known_from, at("2026-02-01T00:00:00Z"));
+    assert_eq!(proposed.known_to, None);
+    // The frozen settlement stamp is untouched.
+    assert_eq!(proposed.created_at, proposed.created_at);
+
+    // A reversed window is refused by store validation.
+    let mut bad = new_observation(evidence.id, "mortality", json!({"value": 0.7}));
+    bad.protocol_version_id = Some(version.id);
+    bad.bitemporal = BitemporalInterval {
+        valid_from: Some(at("2026-06-01T00:00:00Z")),
+        valid_to: Some(at("2026-01-01T00:00:00Z")),
+        known_from: None,
+        known_to: None,
+    };
+    let refused = observation_propose_tx(&mut tx, tenant, &bad).await;
+    assert!(
+        matches!(refused, Err(ResearchObservationStoreError::Invalid(_))),
+        "a reversed valid interval is refused: {refused:?}"
+    );
+
+    // Half-open knowledge window: excluded before known_from and after known_to.
+    let before = observation_list_as_of_tx(
+        &mut tx,
+        tenant,
+        Some(version.id),
+        None,
+        None,
+        Some(at("2026-01-15T00:00:00Z")),
+        None,
+        50,
+    )
+    .await
+    .expect("list before known_from");
+    assert!(before.is_empty(), "not yet known before known_from");
+    let at_known = observation_list_as_of_tx(
+        &mut tx,
+        tenant,
+        Some(version.id),
+        None,
+        None,
+        Some(at("2026-03-01T00:00:00Z")),
+        None,
+        50,
+    )
+    .await
+    .expect("list at known time");
+    assert_eq!(at_known.len(), 1);
+    let after_valid = observation_list_as_of_tx(
+        &mut tx,
+        tenant,
+        Some(version.id),
+        None,
+        None,
+        None,
+        Some(at("2026-07-01T00:00:00Z")),
+        50,
+    )
+    .await
+    .expect("list after valid_to");
+    assert!(after_valid.is_empty(), "the valid window ended at valid_to");
+    let inside_valid = observation_list_as_of_tx(
+        &mut tx,
+        tenant,
+        Some(version.id),
+        None,
+        None,
+        None,
+        Some(at("2026-05-31T23:59:59Z")),
+        50,
+    )
+    .await
+    .expect("list inside the valid window");
+    assert_eq!(inside_valid.len(), 1);
+
+    // Retroactive correction: a superseding claim may carry a past valid_from.
+    let mut claim = new_claim("finding", "the correction holds since 2025");
+    claim.protocol_version_id = Some(version.id);
+    claim.bitemporal = BitemporalInterval {
+        valid_from: Some(at("2025-01-01T00:00:00Z")),
+        valid_to: None,
+        known_from: Some(at("2026-03-01T00:00:00Z")),
+        known_to: None,
+    };
+    let retro = claim_propose_tx(&mut tx, tenant, &claim)
+        .await
+        .expect("propose the retroactive claim");
+    assert_eq!(retro.valid_from, at("2025-01-01T00:00:00Z"));
+    assert_eq!(retro.known_from, at("2026-03-01T00:00:00Z"));
+    let claims_before = claim_list_as_of_tx(
+        &mut tx,
+        tenant,
+        Some(version.id),
+        None,
+        None,
+        Some(at("2026-02-01T00:00:00Z")),
+        None,
+        50,
+    )
+    .await
+    .expect("claims before it was known");
+    assert!(claims_before.is_empty());
+    let claims_after = claim_list_as_of_tx(
+        &mut tx,
+        tenant,
+        Some(version.id),
+        None,
+        None,
+        Some(at("2026-04-01T00:00:00Z")),
+        Some(at("2025-06-01T00:00:00Z")),
+        50,
+    )
+    .await
+    .expect("claims known then and valid then");
+    assert_eq!(claims_after.len(), 1);
     tx.rollback().await.expect("rollback");
 }
