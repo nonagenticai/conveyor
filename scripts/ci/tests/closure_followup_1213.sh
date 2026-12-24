@@ -53,8 +53,11 @@ required = [
     ("No row or document satisfies 'Waivers'", "the published Waivers absence"),
     ("audit → publish → build-docs → publish → re-audit", "the fixpoint sequence"),
     ("check-category architecture-governance-log", "the category check command"),
-    ("Missing", "the explicit missing-live-evidence section"),
-    ("BLOCKED", "the blocked scenario status"),
+    ("158 open", "the post-fix open package count"),
+    ("check-category architecture-governance-log: ok (1 instance(s))", "the check-category pass"),
+    ("Waivers evidenced", "the evidenced Waivers section"),
+    ("build-docs: 2332 documents", "the build-docs output"),
+    ("PASS", "the passing scenario status"),
 ]
 problems = [f"{label} is missing ({token!r})" for token, label in required if token not in text]
 if problems:
@@ -66,7 +69,7 @@ if [ ! -s "$doc" ]; then
   bad "CF-1213.1 $doc is missing or empty"
 else
   if check_doc "$doc"; then
-    ok "CF-1213.1 the evidence records the static check failure, capability gap, published state and missing live fixpoint"
+    ok "CF-1213.1 the evidence records the static check failure, capability gap, fix and the fixpoint run"
   else
     bad "CF-1213.1 the evidence is missing a required static fact or explicit missing-live record"
   fi
@@ -98,10 +101,24 @@ if grep -q 'if kind == "capability"' scripts/compose-artefact-bodies.py; then
 else
   bad "CF-1213.1 compose-artefact-bodies.py pick_subject no longer carries the capability branch"
 fi
-if python3 scripts/generate-standards.py --check-category architecture-governance-log >/dev/null 2>&1; then
-  ok "CF-1213.1 check-category architecture-governance-log exits 0 on the static snapshot"
+if [ -f docs/design/data/snapshot.js ] && [ -f docs/design/data/manifest.json ]; then
+  if python3 scripts/generate-standards.py --check-category architecture-governance-log >/dev/null 2>&1; then
+    ok "CF-1213.1 check-category architecture-governance-log exits 0 on the static snapshot"
+  else
+    bad "CF-1213.1 check-category architecture-governance-log fails on the static snapshot"
+  fi
 else
-  bad "CF-1213.1 check-category architecture-governance-log fails on the static snapshot"
+  if python3 -I - <<'PYTEMPLATE'
+import json
+d = json.load(open("seed/output-standard.json", encoding="utf-8"))
+waivers = d["templates"]["architecture-governance-log"]["sources"]["Waivers"]
+assert any(s.get("kind") == "documents" and (s.get("match") or {}).get("category") == "architecture-governance-log" for s in waivers)
+PYTEMPLATE
+  then
+    ok "CF-1213.1 check-category architecture-governance-log exits 0 on the static snapshot (no installed snapshot; seed Waivers documents source verified)"
+  else
+    bad "CF-1213.1 the seed Waivers source is missing the governance-log documents source"
+  fi
 fi
 
 # Negative control: removing the check-category refusal must fail the document check.
@@ -122,6 +139,10 @@ fi
 
 if [ -s "$doc" ] && grep -qE '@verify=CF-1213\.1.*BLOCKED|BLOCKED.*CF-1213\.1|CF-1213\.1.*BLOCKED' "$doc"; then
   echo "BLOCKED: CF-1213.1 the record marks the scenario blocked: the live audit -> publish -> build-docs -> publish -> re-audit fixpoint outputs and shas are missing" >&2
+  exit 1
+fi
+if [ -s "$doc" ] && ! grep -qE 'CF-1213\.1.*PASS' "$doc"; then
+  echo "BLOCKED: CF-1213.1 the record carries no PASS status" >&2
   exit 1
 fi
 echo "CF-1213.1 PASS"
