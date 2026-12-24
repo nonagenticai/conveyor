@@ -1,7 +1,9 @@
 # C1-baseline-model decision pack (conveyor#3342)
 
 **Status: OWNER DECISION RECORDED 2026-12-22 — Option A chosen; implemented locally in WP-A1;
-live migration/API and preflight verdict pending.**
+resolved 2026-12-24 (session 30): the `C1-baseline-model` acceptance check exits 0 at HEAD
+(measured) and PR #3449 carries `Closes #3342`; live migration/API and preflight verdict follow
+the merge and deploy.**
 The owner chose **Option A** on 2026-12-22: implement C1-D1 (`improvement_baseline` table +
 `improvements.baseline_upsert|get|list`). The decision is recorded in
 `docs/decisions/0042-c1-d1-improvement-baseline.md`; the plan §6/§7 and the manifest description
@@ -131,3 +133,12 @@ migration, API invocation, database write or Rust compile/runtime verdict is cla
   `docs/design/architecture/data-entities.json` `improvement_baseline`). The historical receipt
   `docs/evidence/rework/C1.json` is not rewritten; `C1-baseline-model` runtime/verify-project
   evidence remains to be re-run after preflight.
+
+**Session 30 (2026-12-24) — resolution recorded.** The `C1-baseline-model` command in
+`acceptance/programme/C1.toml` was run directly at the lane HEAD after merging `origin/main`
+`0501b79945`: `C1-baseline-model: a standing process-performance baseline exists`, exit 0
+(`improvements.baseline_get|list|upsert` in `docs/design/data/actions.json`; `improvement_baseline`
+in `migrations/0250_improvement_baseline.sql`). The owner decision is ADR 0042 (Accepted
+2026-12-22, Option A); the contradiction this pack recorded is closed and PR #3449 carries
+`Closes #3342`. No live approval or ownership row is written by this pack; live migration and the
+preflight compile verdict follow the branch push and deploy.
