@@ -9,8 +9,8 @@ This revision aligns the studio design pack with **`docs/SPEC_V2.md`** (2026-11-
 by the later slices and decisions) and the measured app record at `main@ed29d98bfa` (2026-12-22).
 V1 (`docs/SPEC.md`) remains the build record and stays binding for the slices it defines. SPEC_V2
 adds the organisation that works the conveyor and the work hierarchy that organisation needs;
-that code is now written and measured — `docs/evidence/v2-coverage.json` records 83 `exists` and 1
-`extend` across the §10.3–§10.5 spine, and all eighteen §10.5 destinations are live in `apps/web`
+that code is now written and measured — `docs/evidence/v2-coverage.json` records 84 `exists` and **0 `extend`**
+across the §10.3–§10.5 spine, and all eighteen §10.5 destinations are live in `apps/web`
 (see "Live V2 shell"). The studio therefore distinguishes three things on every screen:
 
 - **V1 surfaces** — implemented in the Rust app (projects, cards, runs, approvals, procedures,
@@ -415,8 +415,9 @@ The measured estate is the seed toolkit catalogue (`seed/toolkits/`, reconciled 
 **14 published** toolkits — `coding` (29 tools), `github` (37 `github.*` gateway tools, published
 v1 by #3178), `retrieval` (`strata_rag`), `webscraper`, `media_discovery`, `scientific`, `lean4`,
 `ops`, `discovery`, `speech`, `transcription`, `image_gen`, `unlimited_svg` and `media_production`
-(92 tools, published by #3286; `media_render_mermaid` added by #3435) — and **3 draft** toolkits, `erp`, `jeveration` and `youtube`,
-which cannot be called until a dated live serve-route receipt publishes them.
+(92 tools, published by #3286; `media_render_mermaid` added by #3435) — and **4 draft** toolkits, `erp`, `jeveration`, `research` (13 tools,
+the research capability toolkit) and `youtube`, which cannot be called until a dated live
+serve-route receipt publishes them.
 `seed/tenant-tool-bindings.json` declares the conveyor tenant's `github`
 (`github.token`) and `coding` (`licence.token`) bindings before the broker proves a bound call.
 Dispositions for services without a toolkit manifest (`strata_ingest`, `billing_service`/`licences`,
@@ -1017,9 +1018,9 @@ knowledge/memory bindings, the inference ledger, the native SWE-bench harness, e
 hillclimb and the compiled-prompt pipeline; secrets, channels, webhooks, schedules, notifications,
 `licences.get`, billing, members, roles, audit and the admin surfaces. At `main@ed29d98bfa` the
 measured record is **307 tables** in 13 bounded contexts
-(`docs/design/architecture/data-architecture.md`) and **1,199 actions**
-(`docs/design/data/actions.json`). `docs/evidence/v2-coverage.json` measures **83 `exists`** and
-**1 `extend`** across the §10.3–§10.5 spine, including all eighteen §10.5 destinations in the
+(`docs/design/architecture/data-architecture.md`) and **1,369 actions**
+(`docs/design/data/actions.json`). `docs/evidence/v2-coverage.json` measures **84 `exists`** and
+**0 `extend`** across the §10.3–§10.5 spine, including all eighteen §10.5 destinations in the
 Live V2 shell table above; the T18 development surfaces, tools, Execution, Architecture
 capability, Meetings, Documents, Content studio and Canvas are live app routes. The eval screen
 already exposes cases/runs/report/sign-offs/climb; the benchmark screen permits gold/empty
