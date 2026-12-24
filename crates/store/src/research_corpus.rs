@@ -464,6 +464,28 @@ pub async fn corpus_add_member_tx(
             return Err(ResearchCorpusStoreError::NotFound("source"));
         }
     }
+    // One corpus version carries each member once (R20 adversarial audit fix): adding the
+    // same target twice is refused rather than pinned twice into the seal.
+    let duplicate: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM research_corpus_member
+          WHERE tenant_id = $1 AND corpus_version_id = $2
+            AND research_source_id IS NOT DISTINCT FROM $3
+            AND document_id IS NOT DISTINCT FROM $4
+            AND source_id IS NOT DISTINCT FROM $5
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(version.id)
+    .bind(input.research_source_id)
+    .bind(input.document_id)
+    .bind(input.source_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if duplicate.is_some() {
+        return Err(ResearchCorpusStoreError::Invalid(
+            "the corpus version already carries this member",
+        ));
+    }
     let ordinal: i32 = sqlx::query_scalar(
         "SELECT COALESCE(MAX(ordinal), -1) + 1 FROM research_corpus_member
           WHERE tenant_id = $1 AND corpus_version_id = $2",

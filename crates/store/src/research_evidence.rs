@@ -666,3 +666,29 @@ pub async fn evidence_locator_resolve_tx(
         resolution,
     })
 }
+
+/// Find an existing evidence row for the same document, sealed selector, quote and pinned
+/// hash — the idempotency lookup `research.source_capture` uses on retry.
+pub async fn evidence_find_matching_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    document_id: Uuid,
+    selector: &Value,
+    quote: &str,
+    content_hash: &str,
+) -> Result<Option<ResearchEvidenceRow>, ResearchEvidenceStoreError> {
+    let sql = format!(
+        "SELECT {EVIDENCE_COLUMNS} FROM research_evidence
+          WHERE tenant_id = $1 AND document_id = $2 AND selector = $3::jsonb
+            AND quote = $4 AND content_hash = $5
+          ORDER BY created_at, id LIMIT 1"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(document_id)
+        .bind(selector)
+        .bind(quote.trim())
+        .bind(content_hash)
+        .fetch_optional(&mut *conn)
+        .await?)
+}

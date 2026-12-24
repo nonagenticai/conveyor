@@ -2570,13 +2570,10 @@ pub(crate) async fn apply_research_gate_effect_tx(
                     store::research_output::output_get_tx(&mut *tx, tenant, output_id)
                         .await
                         .map_err(|error| output_error(error, "approvals.decide"))?
-                && let Some(definition) = pinned_profile_definition_tx(
-                    &mut *tx,
-                    tenant,
-                    row.project_id,
-                    "approvals.decide",
-                )
-                .await?
+                && let Some(definition) =
+                    store::research_output::output_profile_definition_tx(&mut *tx, tenant, &row)
+                        .await
+                        .map_err(|error| output_error(error, "approvals.decide"))?
             {
                 required_action =
                     publication_role_authority(&definition, role, "approvals.decide")?;
@@ -5562,8 +5559,32 @@ fn dedupe_cluster_view(view: &store::research_dedupe::DedupeClusterView) -> Dedu
     }
 }
 
-/// Build one conflict view: its decisions are visible only when the conflict is unblinded or
-/// adjudicated, or when the protocol version's screening is complete.
+/// Whether the caller may see the decisions of an unblinded or adjudicated conflict: the
+/// member who unblinded it, the holder of the unblinding seat, or anyone once the screening
+/// completed (R20 adversarial audit fix).
+async fn conflict_unblinded_for_caller_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    conflict: &store::research_screening::ResearchScreeningConflictRow,
+) -> Result<bool, ActionError> {
+    if conflict.status != "unblinded" && conflict.status != "adjudicated" {
+        return Ok(false);
+    }
+    let own = recorded_actor(ctx.actor_id);
+    if own.is_some() && conflict.unblinded_by == own {
+        return Ok(true);
+    }
+    let Some(position_id) = conflict.unblinded_by_position_id else {
+        return Ok(false);
+    };
+    store::research_screening::position_held_by_tx(&mut *tx, ctx.tenant, position_id, own)
+        .await
+        .map_err(|error| store_error(error, "research.screen_conflicts"))
+}
+
+/// Build one conflict view: its decisions are visible only to the member who unblinded the
+/// conflict, the holder of the unblinding seat, or anyone once the protocol version's
+/// screening is complete.
 async fn screening_conflict_view_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -5580,7 +5601,7 @@ async fn screening_conflict_view_tx(
     )
     .await
     .map_err(|error| screening_error(error, action))?;
-    let visible = completed || conflict.status == "unblinded" || conflict.status == "adjudicated";
+    let visible = completed || conflict_unblinded_for_caller_tx(&mut *tx, ctx, conflict).await?;
     let own = recorded_actor(ctx.actor_id);
     let decisions: Vec<BlindedDecisionOut> = decisions
         .iter()
@@ -5795,17 +5816,18 @@ async fn research_screen_decisions(
     )
     .await
     .map_err(|error| screening_error(error, action))?;
-    let unblinded: Vec<(Uuid, String, i32)> = conflicts
-        .iter()
-        .filter(|conflict| conflict.status == "unblinded" || conflict.status == "adjudicated")
-        .map(|conflict| {
-            (
+    // Only a conflict the caller unblinded (acting member or held seat) reveals its
+    // decisions before completion; another member's unblinded conflict stays blinded.
+    let mut unblinded: Vec<(Uuid, String, i32)> = Vec::new();
+    for conflict in &conflicts {
+        if conflict_unblinded_for_caller_tx(&mut *tx, &ctx, conflict).await? {
+            unblinded.push((
                 conflict.source_id,
                 conflict.stage.clone(),
                 conflict.round_number,
-            )
-        })
-        .collect();
+            ));
+        }
+    }
     let own = recorded_actor(ctx.actor_id);
     let out = decisions
         .iter()
@@ -5887,6 +5909,16 @@ async fn research_screen_unblind(
     input: ScreenUnblindIn,
 ) -> Result<ScreeningConflictOut, ActionError> {
     let action = "research.screen_unblind";
+    if ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "screening_requires_human",
+            format!(
+                "{action}: unblinding a screening conflict is a person's decision, not a {} principal's",
+                ctx.actor_kind
+            ),
+        ));
+    }
     let conflict = store::research_screening::conflict_unblind_tx(
         &mut *tx,
         ctx.tenant,
@@ -5929,6 +5961,16 @@ async fn research_screen_adjudicate(
     input: ScreenAdjudicateIn,
 ) -> Result<ScreeningConflictOut, ActionError> {
     let action = "research.screen_adjudicate";
+    if ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "screening_requires_human",
+            format!(
+                "{action}: adjudicating a screening conflict is a person's decision, not a {} principal's",
+                ctx.actor_kind
+            ),
+        ));
+    }
     let conflict =
         store::research_screening::conflict_get_tx(&mut *tx, ctx.tenant, input.conflict_id)
             .await
@@ -11345,6 +11387,19 @@ async fn research_source_resolve(
         }
         None => json!({}),
     };
+    // Serialize concurrent resolves of the same identifier so two callers cannot both miss
+    // the lookup and register the same work twice (R20 adversarial audit fix).
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))")
+        .bind("research_source")
+        .bind(format!(
+            "{}:{}:{}",
+            ctx.tenant.as_uuid(),
+            parsed.kind,
+            parsed.value
+        ))
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
     if let Some(existing) = store::research_source::source_find_by_identifier_tx(
         &mut *tx,
         ctx.tenant,
@@ -11354,6 +11409,13 @@ async fn research_source_resolve(
     .await
     .map_err(|error| source_error(error, action))?
     {
+        // The dedupe path must not leak a record whose rights snapshot forbids display.
+        if !store::research_rights::display_allowed(&existing.rights) {
+            return Err(rights_denied(format!(
+                "{action}: the rights snapshot of the matching research source {} forbids display",
+                existing.id
+            )));
+        }
         return Ok(SourceResolveOut::Resolved {
             source: Box::new(source_view(&existing)),
             deduped: true,
@@ -11425,6 +11487,12 @@ async fn research_source_resolve(
             .await
             .map_err(|error| source_error(error, action))?
             {
+                if !store::research_rights::display_allowed(&existing.rights) {
+                    return Err(rights_denied(format!(
+                        "{action}: the rights snapshot of the matching research source {} forbids display",
+                        existing.id
+                    )));
+                }
                 return Ok(SourceResolveOut::Resolved {
                     source: Box::new(source_view(&existing)),
                     deduped: true,
@@ -11572,8 +11640,8 @@ async fn research_source_capture(
             "provide exactly one of url or document_id",
         ));
     }
-    let rights = match input.rights {
-        Some(value) if value.is_object() => value,
+    let caller_rights = match input.rights {
+        Some(value) if value.is_object() => Some(value),
         Some(_) => {
             return Err(invalid(
                 "rights",
@@ -11581,7 +11649,43 @@ async fn research_source_capture(
                 "rights must be a JSON object",
             ));
         }
-        None => serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?,
+        None => None,
+    };
+    // R20 adversarial audit fix: a capture anchored to a document of a pinned project takes
+    // the pinned profile's rights defaults, exactly like `research.evidence_capture`.
+    let profile_defaults = match input.document_id {
+        Some(document_id) => {
+            let project_id: Option<Uuid> = sqlx::query_scalar(
+                "SELECT project_id FROM document WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(document_id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .flatten();
+            match project_id {
+                Some(project_id) => {
+                    pinned_profile_definition_tx(&mut *tx, ctx.tenant, project_id, action)
+                        .await?
+                        .map(|definition| {
+                            store::research_profile::profile_rights_snapshot(&definition)
+                        })
+                }
+                None => None,
+            }
+        }
+        None => None,
+    };
+    let rights = match (caller_rights, profile_defaults) {
+        (Some(caller), Some(defaults)) => {
+            store::research_rights::merge_rights_snapshot(&caller, &defaults)
+        }
+        (Some(caller), None) => caller,
+        (None, Some(defaults)) => defaults,
+        (None, None) => {
+            serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?
+        }
     };
     if !store::research_rights::store_allowed(&rights) {
         return Err(rights_denied(format!(
@@ -11738,25 +11842,46 @@ async fn research_source_capture(
                     .join(", ")
             })
             .unwrap_or_default();
-        let evidence = store::research_evidence::evidence_capture_tx(
+        // The action is idempotent: a retry with the same document and locator reuses the
+        // existing evidence row instead of appending a duplicate (R20 adversarial audit fix).
+        let sealed_selector = store::research_evidence::sealed_selector(locator, "")
+            .map_err(|detail| invalid("locators", "invalid_value", detail))?;
+        let pinned_hash = content_hash.clone().unwrap_or_default();
+        let existing = store::research_evidence::evidence_find_matching_tx(
             &mut *tx,
             ctx.tenant,
-            &NewResearchEvidence {
-                research_source_id: None,
-                document_id: Some(document.id),
-                source_id: None,
-                passage_id: None,
-                locator: locator_text,
-                selector: locator.clone(),
-                quote: String::new(),
-                rights: Some(rights.clone()),
-                meta: json!({"source": action, "document_id": document.id}),
-                captured_by: recorded_actor(ctx.actor_id),
-            },
+            document.id,
+            &sealed_selector,
+            "",
+            &pinned_hash,
         )
         .await
         .map_err(|error| evidence_error(error, action))?;
-        evidence_ids.push(evidence.id);
+        let evidence_id = match existing {
+            Some(evidence) => evidence.id,
+            None => {
+                let evidence = store::research_evidence::evidence_capture_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    &NewResearchEvidence {
+                        research_source_id: None,
+                        document_id: Some(document.id),
+                        source_id: None,
+                        passage_id: None,
+                        locator: locator_text,
+                        selector: locator.clone(),
+                        quote: String::new(),
+                        rights: Some(rights.clone()),
+                        meta: json!({"source": action, "document_id": document.id}),
+                        captured_by: recorded_actor(ctx.actor_id),
+                    },
+                )
+                .await
+                .map_err(|error| evidence_error(error, action))?;
+                evidence.id
+            }
+        };
+        evidence_ids.push(evidence_id);
     }
     Ok(SourceCaptureOut::Captured {
         document_id: document.id,
@@ -13692,13 +13817,41 @@ async fn research_import_create(
     input: ImportCreateIn,
 ) -> Result<HandlerOutput<ImportCreateOut>, ActionError> {
     let action = "research.import_create";
+    // R20 adversarial audit fix: the project's pinned profile rights defaults frame every
+    // record that carries no rights snapshot of its own, so a profile that forbids storing
+    // quarantines imported records with `rights_denied` instead of storing them.
+    let pinned_definition =
+        pinned_profile_definition_tx(&mut *tx, ctx.tenant, input.project_id, action).await?;
+    let records: Vec<Value> = match pinned_definition.as_ref() {
+        Some(definition) => {
+            let defaults = store::research_profile::profile_rights_snapshot(definition);
+            input
+                .records
+                .iter()
+                .map(|record| {
+                    let mut record = record.clone();
+                    if let Some(map) = record.as_object_mut() {
+                        let existing = map.get("rights").cloned().unwrap_or_else(|| json!({}));
+                        if existing.is_object() {
+                            map.insert(
+                                "rights".to_owned(),
+                                store::research_rights::merge_rights_snapshot(&existing, &defaults),
+                            );
+                        }
+                    }
+                    record
+                })
+                .collect()
+        }
+        None => input.records.clone(),
+    };
     let outcome = store::research_compat::import_batch_create_tx(
         &mut *tx,
         ctx.tenant,
         input.project_id,
         input.protocol_version_id,
         &input.source_system,
-        &input.records,
+        &records,
         &proposed_kind(&ctx.actor_kind),
         recorded_actor(ctx.actor_id),
     )
@@ -15222,19 +15375,17 @@ async fn research_search_run(
     // R17-B: registering discovery works writes `research_source` rows of kind `journal_article`
     // / `preprint`, so those kinds must belong to the pinned profile's closed `source_kinds`
     // vocabulary when the strategy's protocol is pinned to a profile.
-    if register_sources {
-        let pinned_definition = pinned_definition_for_protocol_tx(
-            &mut *tx,
-            ctx.tenant,
-            Some(strategy.protocol_version_id),
-            action,
-        )
-        .await?;
-        if let Some(definition) = pinned_definition.as_ref() {
-            for kind in ["journal_article", "preprint"] {
-                if let Err(detail) = store::research_profile::check_source_kind(definition, kind) {
-                    return Err(invalid("register_sources", "invalid_value", detail));
-                }
+    let pinned_definition = pinned_definition_for_protocol_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some(strategy.protocol_version_id),
+        action,
+    )
+    .await?;
+    if register_sources && let Some(definition) = pinned_definition.as_ref() {
+        for kind in ["journal_article", "preprint"] {
+            if let Err(detail) = store::research_profile::check_source_kind(definition, kind) {
+                return Err(invalid("register_sources", "invalid_value", detail));
             }
         }
     }
@@ -15270,8 +15421,22 @@ async fn research_search_run(
         .date_to
         .and_then(|date| date.format("%Y").to_string().parse::<i32>().ok());
 
-    let rights: Value =
-        serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?;
+    // R20 adversarial audit fix: the pinned profile's rights defaults frame every registered
+    // source; a profile that forbids storing refuses the run before any discovery side effect.
+    let rights: Value = match pinned_definition.as_ref() {
+        Some(definition) => {
+            let defaults = store::research_profile::profile_rights_snapshot(definition);
+            let base: Value =
+                serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?;
+            store::research_rights::merge_rights_snapshot(&defaults, &base)
+        }
+        None => serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?,
+    };
+    if !store::research_rights::store_allowed(&rights) {
+        return Err(rights_denied(format!(
+            "{action}: the pinned profile's rights snapshot forbids storing discovered research sources (store: false)"
+        )));
+    }
     let created_by = recorded_actor(ctx.actor_id);
     let mut query_results = Vec::with_capacity(queries.len());
     let mut total_hits: i64 = 0;

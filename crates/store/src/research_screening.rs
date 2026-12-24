@@ -716,15 +716,25 @@ async fn reviewer_seats_for_item_tx(
     stage: &str,
     round_number: i32,
 ) -> Result<BTreeSet<Uuid>, ResearchScreeningStoreError> {
+    // Every seat reviewer of the item: the assignments for the item's stage and round as well
+    // as the seats that recorded a decision — an assigned seat that has not decided yet is
+    // still a reviewer seat and cannot unblind or adjudicate its own item (R20 audit fix).
     let rows: Vec<(Uuid,)> = sqlx::query_as(
-        "SELECT DISTINCT d.reviewer_position_id
-           FROM research_screening_decision d
-          WHERE d.tenant_id = $1 AND d.protocol_version_id = $2 AND d.source_id = $3
-            AND d.stage = $4 AND d.round_number = $5
-            AND NOT EXISTS (
-                SELECT 1 FROM research_screening_decision s
-                 WHERE s.tenant_id = d.tenant_id AND s.supersedes_decision_id = d.id
-            )",
+        "SELECT reviewer_position_id FROM (
+             SELECT a.reviewer_position_id
+               FROM research_screening_assignment a
+              WHERE a.tenant_id = $1 AND a.protocol_version_id = $2 AND a.source_id = $3
+                AND a.stage = $4 AND a.round_number = $5
+             UNION
+             SELECT d.reviewer_position_id
+               FROM research_screening_decision d
+              WHERE d.tenant_id = $1 AND d.protocol_version_id = $2 AND d.source_id = $3
+                AND d.stage = $4 AND d.round_number = $5
+                AND NOT EXISTS (
+                    SELECT 1 FROM research_screening_decision s
+                     WHERE s.tenant_id = d.tenant_id AND s.supersedes_decision_id = d.id
+                )
+         ) seats",
     )
     .bind(tenant.as_uuid())
     .bind(protocol_version_id)
@@ -912,6 +922,24 @@ fn check_exclusion_reason_vocabulary(
 /// adjudicated round. A human actor must hold the assigned seat; a machine actor may write only
 /// an `exclude` decision under an active policy covering the protocol. The row is append-only:
 /// a correction names the current leaf in `supersedes_decision_id`.
+/// Serialise screening mutations on one protocol version row: decisions, unblinding,
+/// adjudication, completion and dedupe resolution all take this lock, so the completion
+/// freeze and an adjudication cannot race a concurrent write (R20 adversarial audit fix).
+pub(crate) async fn lock_protocol_version_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "SELECT id FROM research_protocol_version WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 pub async fn decision_decide_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -952,6 +980,7 @@ pub async fn decision_decide_tx(
     let version =
         require_locked_protocol_version_tx(&mut *conn, tenant, assignment.protocol_version_id)
             .await?;
+    lock_protocol_version_tx(&mut *conn, tenant, assignment.protocol_version_id).await?;
     if result_exists_tx(&mut *conn, tenant, assignment.protocol_version_id).await? {
         return Err(ResearchScreeningStoreError::ScreeningFrozen);
     }
@@ -1172,6 +1201,23 @@ pub async fn conflict_unblind_tx(
             "an unblinding requires a reason",
         ));
     }
+    // Take the protocol-version lock before the conflict row lock: every screening mutation
+    // serialises on that one row, so adjudication/unblinding cannot race completion or a
+    // concurrent decision (R20 adversarial audit fix).
+    let conflict_read_sql = format!(
+        "SELECT {CONFLICT_COLUMNS} FROM research_screening_conflict
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    let conflict_read =
+        sqlx::query_as::<_, ResearchScreeningConflictRow>(sqlx::AssertSqlSafe(conflict_read_sql))
+            .bind(tenant.as_uuid())
+            .bind(input.conflict_id)
+            .fetch_optional(&mut *conn)
+            .await?
+            .ok_or(ResearchScreeningStoreError::NotFound(
+                "research screening conflict",
+            ))?;
+    lock_protocol_version_tx(&mut *conn, tenant, conflict_read.protocol_version_id).await?;
     let conflict_sql = format!(
         "SELECT {CONFLICT_COLUMNS} FROM research_screening_conflict
           WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
@@ -1293,6 +1339,23 @@ pub async fn conflict_adjudicate_tx(
             "an adjudication requires a rationale",
         ));
     }
+    // Take the protocol-version lock before the conflict row lock: every screening mutation
+    // serialises on that one row, so adjudication/unblinding cannot race completion or a
+    // concurrent decision (R20 adversarial audit fix).
+    let conflict_read_sql = format!(
+        "SELECT {CONFLICT_COLUMNS} FROM research_screening_conflict
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    let conflict_read =
+        sqlx::query_as::<_, ResearchScreeningConflictRow>(sqlx::AssertSqlSafe(conflict_read_sql))
+            .bind(tenant.as_uuid())
+            .bind(input.conflict_id)
+            .fetch_optional(&mut *conn)
+            .await?
+            .ok_or(ResearchScreeningStoreError::NotFound(
+                "research screening conflict",
+            ))?;
+    lock_protocol_version_tx(&mut *conn, tenant, conflict_read.protocol_version_id).await?;
     let conflict_sql = format!(
         "SELECT {CONFLICT_COLUMNS} FROM research_screening_conflict
           WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
@@ -2186,6 +2249,7 @@ pub async fn screen_complete_check_tx(
 ) -> Result<crate::research_protocol::ResearchProtocolVersionRow, ResearchScreeningStoreError> {
     let version =
         require_locked_protocol_version_tx(&mut *conn, tenant, protocol_version_id).await?;
+    lock_protocol_version_tx(&mut *conn, tenant, protocol_version_id).await?;
     if result_exists_tx(&mut *conn, tenant, protocol_version_id).await? {
         return Err(ResearchScreeningStoreError::ResultExists);
     }
@@ -2242,6 +2306,7 @@ pub async fn apply_screening_complete_tx(
     approval_id: Uuid,
     approver: Option<Uuid>,
 ) -> Result<ResearchScreeningResultRow, ResearchScreeningStoreError> {
+    lock_protocol_version_tx(&mut *conn, tenant, protocol_version_id).await?;
     if let Some(row) = result_get_tx(&mut *conn, tenant, protocol_version_id).await? {
         return Ok(row);
     }

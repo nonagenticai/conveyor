@@ -402,6 +402,27 @@ pub async fn apply_protocol_lock_tx(
             "a protocol lock names the approving member",
         ));
     }
+    // A stale lock approval cannot roll the protocol back to an older version: once a newer
+    // version is locked, an approval still pending for an older draft is refused (R20
+    // adversarial audit fix).
+    let current_locked: Option<i32> = sqlx::query_scalar(
+        "SELECT version_no FROM research_protocol_version
+          WHERE tenant_id = $1 AND protocol_id = $2 AND status = 'locked' AND id <> $3
+          ORDER BY locked_at DESC NULLS LAST, version_no DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(target.protocol_id)
+    .bind(target.id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(locked_version_no) = current_locked
+        && locked_version_no > target.version_no
+    {
+        return Err(ResearchProtocolStoreError::Invalid(
+            "a newer protocol version is already locked; this lock approval is stale",
+        ));
+    }
     sqlx::query(
         "UPDATE research_protocol_version
             SET status = 'superseded',

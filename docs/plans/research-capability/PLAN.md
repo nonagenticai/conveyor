@@ -1422,6 +1422,55 @@ Feature: The research kernel carries the full source-delta register
   manifests and outputs; `research.hash_profile_get`, `research.hash_profile_verify`; conformance
   fixtures; `SCIENTIFIC-COMPAT.md` alignment.
 
+### R20-AUDIT — session-9 fresh adversarial audit fixes (confirmed defects)
+
+The session-9 adversarial audit of the whole lane diff returned 17 confirmed findings. Fixed
+in this slice (each with the code change recorded here; tests queued for deep validation):
+
+- **Audit-1 stale protocol-lock approval** (`research_protocol.rs` `apply_protocol_lock_tx`):
+  a lock approval for an older draft is refused when a newer version of the same protocol is
+  already locked — the lock can no longer roll back to an older version.
+- **Audit-2 publication policy from the current pin** (`research_output.rs`
+  `output_profile_definition_tx` / `publish_check_tx`; `research.rs` sign-off gate effect):
+  dual control, sign-off roles and role authorities come from the output's
+  `template_profile_version_id` (fallback to the project pin only when absent), so
+  repinning or activating a laxer profile after compilation cannot drop the gates.
+- **Audit-3 unblinding seat set** (`research_screening.rs` `reviewer_seats_for_item_tx`):
+  reviewer seats are the union of the item's assignments and its decisions — an assigned
+  seat that has not decided cannot unblind or adjudicate its own item.
+- **Audit-4 source_resolve display leak** (`research.rs`): both dedupe paths refuse with
+  `409 rights_denied` when the matched source's rights forbid display.
+- **Audit-6/7 screening principals and unblinded visibility** (`research.rs`):
+  `screen_unblind` / `screen_adjudicate` refuse non-`user` principals
+  (`403 screening_requires_human`); an unblinded or adjudicated conflict's decisions are
+  visible only to the member who unblinded it, the holder of the unblinding seat, or anyone
+  once the screening completed.
+- **Audit-8 profile rights defaults** (`research.rs` `search_run` / `source_capture` /
+  `import_create`): the pinned profile's `rights` block frames discovered-source
+  registrations, document-anchored source captures and imported records (store:false refuses
+  or quarantines).
+- **Audit-10/11/12 completion, adjudication, dedupe races** (`research_screening.rs`
+  `lock_protocol_version_tx`; `research_dedupe.rs`): decisions, unblinding, adjudication,
+  screening completion, cluster proposal and resolution serialise on the protocol version row.
+- **Audit-13 concurrent source_resolve** (`research.rs`): an advisory lock keyed on
+  tenant + parsed identifier serialises resolve-then-register.
+- **Audit-14 source_capture retry duplicates** (`research_evidence.rs`
+  `evidence_find_matching_tx`; `research.rs`): an identical document/locator/hash capture
+  reuses the existing evidence row.
+- **Audit-16 validators fail open** (`research_profile.rs` `validate_profile_definition` /
+  `publication_policy`): `dual_control: null`, non-object `rights` and malformed
+  `economic_model` (`required` non-boolean, `inputs` non-array or non-string entries) are
+  refused.
+- **Audit-17 duplicate corpus members** (`research_corpus.rs` `corpus_add_member_tx`): the
+  same target cannot join one corpus version twice.
+
+Queued (confirmed, not yet fixed — next session): Audit-5 (`process: false` and indirect
+evidence rights through observation/claim analysis inputs and output evidence collection),
+Audit-9 (generated extraction/appraisal sends a document body to inference without checking
+a linked research source's rights; `document_evidence_ids_tx` cap), Audit-15 (database
+triggers for observation/claim acceptance and output publication do not verify an approved
+gate row).
+
 ### R20 file-ownership map
 
 - Store + migrations: `crates/store/src/research_*.rs`, `migrations/0277…`, store tests

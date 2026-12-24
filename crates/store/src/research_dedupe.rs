@@ -252,6 +252,12 @@ pub async fn cluster_propose_tx(
             "research protocol version",
         ));
     }
+    crate::research_screening::lock_protocol_version_tx(
+        &mut *conn,
+        tenant,
+        input.protocol_version_id,
+    )
+    .await?;
     if screening_frozen_tx(&mut *conn, tenant, input.protocol_version_id).await? {
         return Err(ResearchDedupeStoreError::ScreeningFrozen);
     }
@@ -447,6 +453,28 @@ pub async fn resolution_resolve_tx(
     // revoked, while UPDATE stays granted so this `FOR UPDATE` lock (PostgreSQL requires the
     // UPDATE privilege for row-locking reads) serialises concurrent resolutions and the freeze
     // check without allowing a write.
+    // Lock the protocol version row first, then the cluster row: the same lock the completion
+    // freeze and the decision path take, so a resolution cannot race a screening completion
+    // (R20 adversarial audit fix).
+    let cluster_read_sql = format!(
+        "SELECT {CLUSTER_COLUMNS} FROM research_dedupe_cluster
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    let cluster_read =
+        sqlx::query_as::<_, ResearchDedupeClusterRow>(sqlx::AssertSqlSafe(cluster_read_sql))
+            .bind(tenant.as_uuid())
+            .bind(input.cluster_id)
+            .fetch_optional(&mut *conn)
+            .await?
+            .ok_or(ResearchDedupeStoreError::NotFound(
+                "research dedupe cluster",
+            ))?;
+    crate::research_screening::lock_protocol_version_tx(
+        &mut *conn,
+        tenant,
+        cluster_read.protocol_version_id,
+    )
+    .await?;
     let cluster_sql = format!(
         "SELECT {CLUSTER_COLUMNS} FROM research_dedupe_cluster
           WHERE tenant_id = $1 AND id = $2 FOR UPDATE"

@@ -2355,8 +2355,35 @@ pub async fn create_publication_asset_tx(
     Ok(created.id)
 }
 
-/// Pre-check a publication request: the output must be compiled; reports whether the project's
-/// pinned profile requires dual control.
+/// The profile definition that frames one output: the output's pinned
+/// `template_profile_version_id` when recorded, else the project's current pin (R20
+/// adversarial audit fix). Publication policy and sign-off role authorities always come from
+/// this definition, never from whatever the project is pinned to at decision time.
+pub async fn output_profile_definition_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    row: &ResearchOutputRow,
+) -> Result<Option<Value>, ResearchOutputStoreError> {
+    if let Some(version_id) = row.template_profile_version_id {
+        let version = profile_version_get_tx(&mut *conn, tenant, version_id)
+            .await
+            .map_err(profile_error)?;
+        return Ok(Some(version.definition));
+    }
+    let Some(pin) = profile_pin_get_tx(&mut *conn, tenant, row.project_id)
+        .await
+        .map_err(profile_error)?
+    else {
+        return Ok(None);
+    };
+    let version = profile_version_get_tx(&mut *conn, tenant, pin.profile_version_id)
+        .await
+        .map_err(profile_error)?;
+    Ok(Some(version.definition))
+}
+
+/// Pre-check a publication request: the output must be compiled; reports whether the output's
+/// pinned profile version requires dual control and sign-off roles.
 pub async fn publish_check_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2377,18 +2404,11 @@ pub async fn publish_check_tx(
     }
     let mut dual_control = false;
     let mut signoff_roles: Vec<String> = Vec::new();
-    if let Some(pin) = profile_pin_get_tx(&mut *conn, tenant, row.project_id)
-        .await
-        .map_err(profile_error)?
-    {
-        let version = profile_version_get_tx(&mut *conn, tenant, pin.profile_version_id)
-            .await
-            .map_err(profile_error)?;
+    if let Some(definition) = output_profile_definition_tx(&mut *conn, tenant, &row).await? {
         // R19-A: fail closed. A malformed publication block is refused, never defaulted to
         // "no dual control, no sign-off roles".
-        (dual_control, signoff_roles) =
-            crate::research_profile::publication_policy(&version.definition)
-                .map_err(ResearchOutputStoreError::Invalid)?;
+        (dual_control, signoff_roles) = crate::research_profile::publication_policy(&definition)
+            .map_err(ResearchOutputStoreError::Invalid)?;
     }
     Ok(PublishCheck {
         row,

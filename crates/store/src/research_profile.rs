@@ -321,7 +321,7 @@ pub fn publication_policy(definition: &Value) -> Result<(bool, Vec<String>), &'s
         return Err("definition.publication must be a JSON object");
     };
     let dual_control = match publication.get("dual_control") {
-        None | Some(Value::Null) => false,
+        None => false,
         Some(Value::Bool(value)) => *value,
         Some(_) => return Err("definition.publication.dual_control must be a boolean"),
     };
@@ -366,7 +366,37 @@ pub fn publication_policy(definition: &Value) -> Result<(bool, Vec<String>), &'s
 /// The `publication` block is the only policy block read with defaulting semantics at publish
 /// time, so a malformed block is refused at write time here.
 pub fn validate_profile_definition(definition: &Value) -> Result<(), &'static str> {
-    publication_policy(definition).map(|_| ())
+    let Some(map) = definition.as_object() else {
+        return Err("the profile definition is a JSON object");
+    };
+    publication_policy(definition)?;
+    // R20 adversarial audit fix: every policy block the runtime reads is validated here —
+    // a malformed block is refused, never silently read as unrestricted or not required.
+    if let Some(rights) = map.get("rights")
+        && !rights.is_object()
+    {
+        return Err("definition.rights must be a JSON object");
+    }
+    if let Some(economic_model) = map.get("economic_model") {
+        let Some(model) = economic_model.as_object() else {
+            return Err("definition.economic_model must be a JSON object");
+        };
+        match model.get("required") {
+            None | Some(Value::Bool(_)) => {}
+            Some(_) => return Err("definition.economic_model.required must be a boolean"),
+        }
+        if let Some(inputs) = model.get("inputs") {
+            let Some(items) = inputs.as_array() else {
+                return Err("definition.economic_model.inputs must be an array of input names");
+            };
+            for item in items {
+                if !item.as_str().is_some_and(|name| !name.trim().is_empty()) {
+                    return Err("definition.economic_model.inputs names non-empty strings");
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Write one new draft version of a profile.
