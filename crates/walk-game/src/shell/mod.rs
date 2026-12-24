@@ -12,22 +12,25 @@ pub(crate) mod andon;
 pub mod directory;
 pub mod hud;
 pub(crate) mod inbox;
+pub(crate) mod journal;
 pub mod lab;
 pub(crate) mod lift_panel;
 pub(crate) mod map;
 pub mod palette;
 mod radar;
+pub(crate) mod role;
 mod settings;
 
 use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
 
 use crate::model::building::Building;
+use crate::model::prefs::{PREFS_KEY, Prefs};
 use crate::model::round::Round;
 use crate::platform::runtime;
 use crate::ui::render::widgets::modal::{self, ModalStack};
 use crate::ui::render::{KeyboardCapture, Theme};
-use crate::world::{ActiveFloor, BuildingData, PendingFloor, Selection};
+use crate::world::{ActiveFloor, Boom, BuildingData, PendingFloor, Selection};
 use bevy::prelude::*;
 
 /// A room record requested from the palette: the level to be on, and the room id.
@@ -59,8 +62,13 @@ impl Plugin for ShellPlugin {
             .init_resource::<Round>()
             .add_systems(Startup, restore_round)
             .add_systems(Last, save_round)
+            .add_systems(Update, restore_viewpoint)
+            .add_systems(Last, save_viewpoint)
             .init_resource::<lab::LabState>()
             .init_resource::<inbox::InboxPanel>()
+            .init_resource::<journal::JournalPanelState>()
+            .init_resource::<role::RolePanelState>()
+            .init_resource::<ViewpointReady>()
             .init_resource::<andon::AndonPanelState>()
             .init_resource::<lift_panel::LiftPanelState>()
             .init_resource::<map::MapState>()
@@ -87,10 +95,14 @@ impl Plugin for ShellPlugin {
                 Update,
                 (
                     hud::sync_inbox_count,
+                    hud::sync_connection,
+                    hud::sync_role,
                     radar::sync,
                     lift_panel::sync,
                     map::sync,
                     andon::sync,
+                    journal::sync,
+                    role::sync,
                 ),
             );
     }
@@ -291,6 +303,57 @@ pub(crate) fn toggle_lab(
 }
 
 const ROUND_KEY: &str = "walk.round.v1";
+
+/// Whether the saved viewpoint has been restored once; the save half stays dormant until then
+/// so the boot defaults never overwrite the stored prefs.
+#[derive(Resource, Default)]
+struct ViewpointReady(bool);
+
+fn restore_viewpoint(
+    building: Res<BuildingData>,
+    mut ready: ResMut<ViewpointReady>,
+    mut floor: ResMut<PendingFloor>,
+    mut room: ResMut<PendingRoom>,
+    mut boom: ResMut<Boom>,
+) {
+    if ready.0 || runtime::status() == runtime::Status::Booting {
+        return;
+    }
+    ready.0 = true;
+    let prefs = Prefs::parse(&runtime::storage_get(PREFS_KEY));
+    if let Some(title) = &prefs.role {
+        role::set_role(title, &building.0);
+    }
+    boom.first_person = prefs.first_person;
+    if let Some((level, saved_room)) = prefs.restore_target(runtime::boot_deep_link()) {
+        floor.0 = Some(level);
+        if let Some(id) = saved_room {
+            room.0 = Some((level, id));
+        }
+    }
+}
+
+fn save_viewpoint(
+    active: Res<ActiveFloor>,
+    selection: Res<Selection>,
+    boom: Res<Boom>,
+    ready: Res<ViewpointReady>,
+    mut last: Local<Option<Prefs>>,
+) {
+    if !ready.0 {
+        return;
+    }
+    let prefs = Prefs {
+        role: role::assumed_title(),
+        floor: Some(active.level),
+        room: selection.room.clone(),
+        first_person: boom.first_person,
+    };
+    if last.as_ref() != Some(&prefs) {
+        *last = Some(prefs.clone());
+        runtime::storage_set(PREFS_KEY, &prefs.encode());
+    }
+}
 
 fn restore_round(building: Res<BuildingData>, mut round: ResMut<Round>) {
     if let Some(saved) = Round::restore(&runtime::session_get(ROUND_KEY), &building.0) {

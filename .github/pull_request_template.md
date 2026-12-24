@@ -52,7 +52,7 @@ restatement. -->
 - [ ] **Negotiable** — <the outcome is the issue's; the implementation was settled at delivery>
 - [ ] **Valuable** — <the story's so that: the benefit or named gap this PR delivers>
 - [ ] **Estimable** — <baseline main@sha and the files touched>
-- [ ] **Small** — <one issue, one PR>
+- [ ] **Small** — <the issue number, the files and the part count that keep this PR one unit>
 - [ ] **Testable** — <the scenarios ran: command → result → sha>
 
 ## Acceptance evidence
@@ -66,11 +66,13 @@ sha=<head>
 
 ## Definition of done
 <!-- One row per BDD scenario in the linked issue. The command/test cell is the evidence cell; a
-scenario with no row, or an empty evidence cell, is an open DoD item. -->
+scenario with no row, or an empty evidence cell, is an open DoD item. The `Verify` cell carries
+the issue's declared `Verify:` command verbatim — the checker compares it with the issue and
+never reads the `Result` cell as a command (#3561). -->
 
-| Scenario | Command / test | Result | SHA |
-|---|---|---|---|
-| <id> | `<command>` | `<result>` | `<sha>` |
+| Scenario | Command / test | Result | SHA | Verify |
+|---|---|---|---|---|
+| `<@verify=id>` | `bash scripts/ci/tests/<harness>.sh` | `pass` | `<head sha>` | `bash scripts/ci/tests/<harness>.sh` |
 
 - [ ] Every scenario in the issue has a row above, at this SHA
 - [ ] The issue's acceptance gate is green at this SHA
