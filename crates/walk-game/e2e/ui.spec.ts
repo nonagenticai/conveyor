@@ -525,3 +525,286 @@ test("P4.2 every floor and room is reachable by keyboard without walking", async
   const end = await state(page);
   expect(end.avatar).toEqual(start.avatar);
 });
+
+// ── #3547: HUD connection/activity, tenant search and the assumed role ──────────────────────
+
+type ActionCall = { action: string; input: Record<string, unknown> };
+
+type ShellPlatform = {
+  status: string;
+  manifestCount: number;
+  route?: { hash?: string };
+};
+
+const SHELL_TENANT = {
+  tenant_id: "a1",
+  slug: "nonagentic",
+  name: "Nonagentic",
+  role: "member",
+};
+const SHELL_PRINCIPAL = { id: "p1", display_name: "Alice", subject: "dev:alice" };
+
+/**
+ * Signs a page into a mocked dev tenant: `/api/me`, the manifest and every action invocation
+ * answer from fixtures, so the signed-in HUD, Search and Role surfaces can be driven without a
+ * live server. Returns the recorded invocation list.
+ */
+async function shellFixture(
+  page: Page,
+  options: { manifest?: string[]; outputs?: Record<string, unknown> } = {},
+): Promise<ActionCall[]> {
+  const calls: ActionCall[] = [];
+  const manifest = options.manifest ?? [
+    "departments.list",
+    "positions.list",
+    "events.list",
+    "approvals.list",
+    "meetings.list",
+    "search.query",
+  ];
+  const outputs: Record<string, unknown> = {
+    "departments.list": [
+      { id: "d1", name: "Finance" },
+      { id: "d2", name: "Operations" },
+    ],
+    "positions.list": [{ id: "p1", title: "Analyst" }],
+    "events.list": {
+      items: [
+        {
+          seq: 2,
+          id: "e2",
+          topic: "run:r1",
+          type: "run.finished",
+          aggregate_type: "run",
+          aggregate_id: "r1",
+          payload: {},
+          created_at: "2026-12-24T06:00:00Z",
+        },
+        {
+          seq: 1,
+          id: "e1",
+          topic: "card:c1",
+          type: "card.status_changed",
+          aggregate_type: "card",
+          aggregate_id: "c1",
+          payload: {},
+          created_at: "2026-12-24T05:59:00Z",
+        },
+      ],
+      next_cursor: null,
+    },
+    "approvals.list": {
+      items: [
+        { id: "a1", gate: "cards.update", kind: "action", status: "pending" },
+        { id: "a2", gate: "cards.archive", kind: "action", status: "pending" },
+        { id: "a3", gate: "runs.cancel", kind: "action", status: "approved" },
+      ],
+      next_cursor: null,
+    },
+    "meetings.list": {
+      items: [
+        {
+          id: "m1",
+          card_id: "c1",
+          card_name: "Delivery review",
+          meeting_type_name: "Forum",
+          status: "scheduled",
+        },
+        {
+          id: "m2",
+          card_id: "c2",
+          card_name: "Closed forum",
+          meeting_type_name: "Forum",
+          status: "closed",
+        },
+      ],
+      next_cursor: null,
+    },
+    "search.query": {
+      items: [
+        {
+          entity_type: "governed_asset",
+          id: "r1",
+          title: "REQ-1 Delivery evidence",
+          key: "REQ-1",
+          kind: "requirement",
+          status: "approved",
+          score: 0.9,
+          snippet: "The requirement.",
+        },
+        {
+          entity_type: "card",
+          id: "c1",
+          title: "WP-101 Delivery",
+          key: "WP-101",
+          status: "in_progress",
+          score: 0.8,
+          snippet: "The work package.",
+        },
+        {
+          entity_type: "catalogue_entry",
+          id: "cat1",
+          title: "Analyst",
+          key: "analyst",
+          score: 0.5,
+        },
+      ],
+      next_cursor: null,
+    },
+    "notifications.list": { items: [] },
+    "messages.list": { items: [] },
+    "runs.list": { items: [] },
+    ...options.outputs,
+  };
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: "shell-gaps-fixture", url: "http://127.0.0.1:8977" },
+  ]);
+  await page.route("**/config.json", (route) =>
+    route.fulfill({
+      json: { client_id: "conveyor-game", dev_auth: true, issuer: "" },
+    }),
+  );
+  await page.route("**/__dev/login", (route) => route.fulfill({ json: { ok: true } }));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({
+      json: {
+        principal: SHELL_PRINCIPAL,
+        memberships: [SHELL_TENANT],
+        active_tenant: SHELL_TENANT,
+      },
+    }),
+  );
+  await page.route("**/api/actions", (route) =>
+    route.fulfill({
+      json: { actions: manifest.map((name) => ({ name, idempotent: true })) },
+    }),
+  );
+  await page.route("**/api/actions/*/invocations", async (route) => {
+    const request = route.request();
+    const action = new URL(request.url()).pathname.split("/")[3];
+    const body = request.postDataJSON() as { input?: Record<string, unknown> } | null;
+    calls.push({ action, input: body?.input ?? {} });
+    await route.fulfill({ json: { output: outputs[action] ?? { items: [] } } });
+  });
+  return calls;
+}
+
+async function shellSignedIn(page: Page): Promise<ShellPlatform> {
+  const status = async () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __walkGame: { platform: () => ShellPlatform } }).__walkGame.platform(),
+    );
+  if ((await status()).status !== "signed-in") {
+    await clickNode(page, "platform.signin");
+    await page.waitForFunction(
+      () => {
+        const bridge = (
+          window as unknown as { __walkGame?: { platform?: () => ShellPlatform } }
+        ).__walkGame?.platform?.();
+        return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
+      },
+      undefined,
+      { timeout: t(30_000) },
+    );
+  }
+  return status();
+}
+
+test("the activity journal opens from the HUD with connection state, queues and event links", async ({ page }) => {
+  test.setTimeout(t(150_000));
+  await shellFixture(page);
+  await openGame(page);
+  await shellSignedIn(page);
+  await expect
+    .poll(async () => (await snapshot(page)).texts["hud.connection"])
+    .toContain("Alice @ nonagentic");
+  await clickNode(page, "hud.journal");
+  await waitUi(page, { modal: "journal" });
+  await waitNode(page, "journal.connection");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["journal.connection"])
+    .toContain("Alice @ nonagentic · Idle");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["journal.approvals"])
+    .toBe("Approvals (2)");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["journal.meetings"])
+    .toBe("Meetings (1)");
+  await waitNode(page, "journal.event.2");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["journal.event.2"])
+    .toContain("Run finished · run r1");
+  await waitNode(page, "journal.event.open.2");
+  await clickNode(page, "journal.event.open.2");
+  await waitUi(page, { modal: null });
+  await expect.poll(async () => page.url()).toContain("/dest/runs/r1");
+});
+
+test("the Search screen sends one search.query and links the records that have pages", async ({ page }) => {
+  test.setTimeout(t(150_000));
+  const calls = await shellFixture(page);
+  await openGame(page);
+  await shellSignedIn(page);
+  await page.evaluate(() => {
+    window.location.hash = "#/floor/5/dest/search";
+  });
+  await waitNode(page, "dest.search.query");
+  // An empty query is a local notice and sends nothing.
+  await clickNode(page, "dest.search.submit");
+  await waitNode(page, "dest.search.notice");
+  expect(calls.filter((call) => call.action === "search.query")).toHaveLength(0);
+  await typeInto(page, "dest.search.query", "WP-101");
+  await clickNode(page, "dest.search.submit");
+  await waitNode(page, "dest.search.count");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["dest.search.count"])
+    .toContain("3 results");
+  const queries = calls.filter((call) => call.action === "search.query");
+  expect(queries).toHaveLength(1);
+  expect(queries[0].input).toEqual({ q: "WP-101", limit: 50 });
+  await waitNode(page, "dest.search.group.0");
+  expect((await snapshot(page)).texts["dest.search.group.0"]).toBe("Governed assets");
+  expect((await snapshot(page)).texts["dest.search.group.1"]).toBe("Cards");
+  expect((await snapshot(page)).texts["dest.search.group.2"]).toBe("Catalogue entries");
+  await waitNode(page, "dest.search.open.0");
+  await waitNode(page, "dest.search.open.1");
+  expect((await snapshot(page)).nodes["dest.search.open.2"]).toBeUndefined();
+  await clickNode(page, "dest.search.open.1");
+  await expect.poll(async () => page.url()).toContain("/dest/card/c1");
+});
+
+test("a player assumes a configured role and the saved viewpoint returns on reload", async ({ page }) => {
+  test.setTimeout(t(150_000));
+  const calls = await shellFixture(page);
+  await openGame(page);
+  const before = await shellSignedIn(page);
+  await waitNode(page, "hud.role.open");
+  await clickNode(page, "hud.role.open");
+  await waitUi(page, { modal: "role" });
+  await waitNode(page, "role.choose.0");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["role.current"])
+    .toContain("No role assumed");
+  const callsBefore = calls.length;
+  await clickNode(page, "role.choose.0");
+  await waitUi(page, { modal: null });
+  await expect
+    .poll(async () => (await snapshot(page)).texts["hud.role"])
+    .toBe("Role: Finance");
+  await expect.poll(async () => (await state(page)).floor).toBe(0);
+  const after = await page.evaluate(
+    () =>
+      (window as unknown as { __walkGame: { platform: () => ShellPlatform } }).__walkGame.platform(),
+  );
+  expect(after.manifestCount).toBe(before.manifestCount);
+  expect(calls.length).toBe(callsBefore);
+  // A fresh document at the bare address restores the saved role and viewpoint from localStorage.
+  await page.waitForTimeout(300);
+  await openGame(page);
+  await waitNode(page, "hud.connection");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["hud.role"])
+    .toBe("Role: Finance");
+  await expect.poll(async () => (await state(page)).floor).toBe(0);
+});
