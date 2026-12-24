@@ -31,6 +31,7 @@ const HOMEPAGE_BUILD_PY: &str = include_str!(concat!(
 
 const DESIGN_DOC: &str = "# Presence, stop and nudge — the design record (U2, conveyor#1259)\n\nStatus: design, 2026-12-02. Owner requirement: `docs/SPEC_V2.md` D78.\n\nIt records nothing as built; the parts land on the unit's own branch.\n";
 const LEAN_URL: &str = "https://www.lean.org/lexicon-terms/visual-management/";
+const WAYBACK_URL: &str = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/";
 const LEAN_BODY: &str = "Visual management is the placement in plain view of tools, parts, production activities and indicators of production performance so that work status is understood at a glance by everyone in the workplace.";
 
 fn homepage_vocabulary() -> conveyor_blog::Vocabulary {
@@ -616,6 +617,71 @@ async fn compose_and_merge_drop_process_leak_open_questions() {
         .map(|question| question.text.as_str())
         .collect();
     assert_eq!(texts, vec![content]);
+}
+
+/// `@verify=B023DET.4` — a Wayback URL locator produces no bogus chapter metadata and a
+/// captured-page word-count open question is dropped at the merge seam.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wayback_locator_and_bare_word_count_open_question_have_no_debris() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023det4", "alice", "Alice").await;
+    let capture_id = store_capture(&pg, &seeded, LEAN_BODY, WAYBACK_URL).await;
+    let question = "What does visual management mean beyond the lean.org definition, given the captured page returned only 44 words?";
+    let content = "How does a daily management system sustain a visible board when the team is distributed across sites?";
+    let merged = call_no_github(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "imai-gemba-kaizen",
+                "kind": "secondary",
+                "capture": {"document_id": capture_id.to_string(), "url": WAYBACK_URL},
+                "claims": [{"text": LEAN_BODY, "locator": WAYBACK_URL}],
+                "open_questions": [question, content]
+            }],
+            "meta": {"slug": "wayback-locator", "title": "Wayback locator"}
+        }),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("toml");
+    let dossier = Dossier::parse_toml(toml).expect("dossier parses");
+    let claim = dossier
+        .source
+        .first()
+        .expect("source")
+        .claim
+        .first()
+        .expect("source claim");
+    assert_eq!(
+        claim.chapters, "",
+        "the Wayback URL must not synthesize chapters: {claim:?}"
+    );
+    assert_eq!(
+        claim.pages, None,
+        "the Wayback URL must not synthesize pages: {claim:?}"
+    );
+    assert_eq!(claim.sections.as_deref(), Some(WAYBACK_URL));
+    let texts: Vec<&str> = dossier
+        .open_question
+        .iter()
+        .map(|question| question.text.as_str())
+        .collect();
+    assert_eq!(
+        texts,
+        vec![content],
+        "the bare word-count question is dropped and the content question stays"
+    );
 }
 
 /// `@verify=B023PILOT.9` — a claim asserting conveyor implementation under a short external
