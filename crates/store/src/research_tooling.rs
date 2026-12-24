@@ -118,6 +118,87 @@ const SEARCH_STRATEGY_COLUMNS: &str = "id, project_id, protocol_version_id, name
                                        queries, date_from, date_to, hit_counts, executed_at, \
                                        notes, created_by, created_at";
 
+/// The rich proposal bundle of an extraction proposal or appraisal draft (`R20-O`): the
+/// classification the proposer assigned, a calibrated confidence in [0, 1], the alternatives the
+/// proposer considered and the validation issues the proposer recorded.
+#[derive(Clone, Debug, Default)]
+pub struct ProposalBundle {
+    /// The proposal classification (for example `primary`, `secondary`, `uncertain`).
+    pub classification: Option<String>,
+    /// The calibrated confidence in [0, 1].
+    pub calibrated_confidence: Option<f64>,
+    /// The alternatives considered (a JSON array, default `[]`).
+    pub alternatives: Value,
+    /// The validation issues recorded (a JSON array, default `[]`).
+    pub validation_issues: Value,
+}
+
+/// The normalized alternatives array (a null/absent value is the empty array).
+pub fn bundle_alternatives(bundle: &ProposalBundle) -> Value {
+    if bundle.alternatives.is_null() {
+        Value::Array(Vec::new())
+    } else {
+        bundle.alternatives.clone()
+    }
+}
+
+/// The normalized validation-issues array (a null/absent value is the empty array).
+pub fn bundle_validation_issues(bundle: &ProposalBundle) -> Value {
+    if bundle.validation_issues.is_null() {
+        Value::Array(Vec::new())
+    } else {
+        bundle.validation_issues.clone()
+    }
+}
+
+/// Validate the structural shape of a proposal bundle: a non-empty classification of at most
+/// 128 characters, a finite confidence in [0, 1], at most 50 object alternatives and at most
+/// 200 validation issues (each a string or an object).
+pub fn validate_proposal_bundle_shape(bundle: &ProposalBundle) -> Result<(), &'static str> {
+    if let Some(classification) = bundle.classification.as_deref() {
+        let trimmed = classification.trim();
+        if trimmed.is_empty() {
+            return Err("classification must not be empty");
+        }
+        if trimmed.chars().count() > 128 {
+            return Err("classification is at most 128 characters");
+        }
+    }
+    if let Some(confidence) = bundle.calibrated_confidence
+        && (!confidence.is_finite() || !(0.0..=1.0).contains(&confidence))
+    {
+        return Err("calibrated_confidence is a number between 0 and 1");
+    }
+    let alternatives = bundle_alternatives(bundle);
+    match alternatives.as_array() {
+        Some(items) => {
+            if items.len() > 50 {
+                return Err("alternatives carries at most 50 items");
+            }
+            if items.iter().any(|item| !item.is_object()) {
+                return Err("every alternative is a JSON object");
+            }
+        }
+        None => return Err("alternatives must be a JSON array"),
+    }
+    let issues = bundle_validation_issues(bundle);
+    match issues.as_array() {
+        Some(items) => {
+            if items.len() > 200 {
+                return Err("validation_issues carries at most 200 items");
+            }
+            if items
+                .iter()
+                .any(|item| !item.is_string() && !item.is_object())
+            {
+                return Err("every validation issue is a string or a JSON object");
+            }
+        }
+        None => return Err("validation_issues must be a JSON array"),
+    }
+    Ok(())
+}
+
 /// One `research_extraction_proposal` row.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct ResearchExtractionProposalRow {
@@ -145,6 +226,14 @@ pub struct ResearchExtractionProposalRow {
     pub prompt_version: String,
     /// SHA-256 of the canonical extraction input (the proposal is pinned to it).
     pub input_hash: String,
+    /// The proposal classification, when given (`R20-O`).
+    pub classification: Option<String>,
+    /// The calibrated confidence in [0, 1], when given (`R20-O`).
+    pub calibrated_confidence: Option<f64>,
+    /// The alternatives considered (`R20-O`).
+    pub alternatives: Value,
+    /// The validation issues recorded (`R20-O`).
+    pub validation_issues: Value,
     /// Who proposed it.
     pub created_by: Option<Uuid>,
     /// `user | agent | service`.
@@ -178,6 +267,8 @@ pub struct NewExtractionProposal {
     pub prompt_version: String,
     /// SHA-256 of the canonical extraction input.
     pub input_hash: String,
+    /// The rich proposal bundle (`R20-O`).
+    pub bundle: ProposalBundle,
     /// The proposing actor.
     pub created_by: Option<Uuid>,
     /// `user | agent | service`.
@@ -186,8 +277,9 @@ pub struct NewExtractionProposal {
 
 const EXTRACTION_PROPOSAL_COLUMNS: &str = "id, project_id, protocol_version_id, document_id, \
                                             evidence_id, schema_key, fields, spans, method, model, \
-                                            prompt_version, input_hash, created_by, \
-                                            created_by_kind, created_at";
+                                            prompt_version, input_hash, classification, \
+                                            calibrated_confidence, alternatives, validation_issues, \
+                                            created_by, created_by_kind, created_at";
 
 /// One `research_appraisal_draft` row.
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -208,6 +300,14 @@ pub struct ResearchAppraisalDraftRow {
     pub judgements: Value,
     /// Free rationale.
     pub rationale: String,
+    /// The proposal classification, when given (`R20-O`).
+    pub classification: Option<String>,
+    /// The calibrated confidence in [0, 1], when given (`R20-O`).
+    pub calibrated_confidence: Option<f64>,
+    /// The alternatives considered (`R20-O`).
+    pub alternatives: Value,
+    /// The validation issues recorded (`R20-O`).
+    pub validation_issues: Value,
     /// `caller_supplied | inference`.
     pub method: String,
     /// The model that drafted the appraisal, when `inference`.
@@ -239,6 +339,8 @@ pub struct NewAppraisalDraft {
     pub judgements: Value,
     /// Free rationale.
     pub rationale: String,
+    /// The rich proposal bundle (`R20-O`).
+    pub bundle: ProposalBundle,
     /// `caller_supplied | inference`.
     pub method: String,
     /// The model that drafted the appraisal (empty for a caller-supplied draft).
@@ -252,9 +354,10 @@ pub struct NewAppraisalDraft {
 }
 
 const APPRAISAL_DRAFT_COLUMNS: &str = "id, project_id, protocol_version_id, target_kind, \
-                                        target_id, framework, judgements, rationale, method, \
-                                        model, prompt_version, created_by, created_by_kind, \
-                                        created_at";
+                                        target_id, framework, judgements, rationale, \
+                                        classification, calibrated_confidence, alternatives, \
+                                        validation_issues, method, model, prompt_version, \
+                                        created_by, created_by_kind, created_at";
 
 fn valid_hash(value: &str) -> bool {
     value.len() == 64
@@ -524,6 +627,7 @@ pub async fn extraction_proposal_create_tx(
             "input_hash must be a lowercase sha256 hex digest",
         ));
     }
+    validate_proposal_bundle_shape(&input.bundle).map_err(ResearchToolingStoreError::Invalid)?;
     project_and_protocol_tx(conn, tenant, input.project_id, input.protocol_version_id).await?;
     let document_exists: Option<i32> =
         sqlx::query_scalar("SELECT 1 FROM document WHERE tenant_id = $1 AND id = $2")
@@ -548,9 +652,11 @@ pub async fn extraction_proposal_create_tx(
     let sql = format!(
         "INSERT INTO research_extraction_proposal
              (tenant_id, project_id, protocol_version_id, document_id, evidence_id, schema_key,
-              fields, spans, method, model, prompt_version, input_hash, created_by,
+              fields, spans, method, model, prompt_version, input_hash, classification,
+              calibrated_confidence, alternatives, validation_issues, created_by,
               created_by_kind)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                 $18)
          RETURNING {EXTRACTION_PROPOSAL_COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -566,6 +672,17 @@ pub async fn extraction_proposal_create_tx(
         .bind(input.model.trim())
         .bind(input.prompt_version.trim())
         .bind(&input.input_hash)
+        .bind(
+            input
+                .bundle
+                .classification
+                .as_deref()
+                .map(str::trim)
+                .filter(|classification| !classification.is_empty()),
+        )
+        .bind(input.bundle.calibrated_confidence)
+        .bind(bundle_alternatives(&input.bundle))
+        .bind(bundle_validation_issues(&input.bundle))
         .bind(input.created_by)
         .bind(&input.created_by_kind)
         .fetch_one(&mut *conn)
@@ -625,6 +742,7 @@ pub async fn appraisal_draft_create_tx(
             "judgements must carry at least one judgement",
         ));
     }
+    validate_proposal_bundle_shape(&input.bundle).map_err(ResearchToolingStoreError::Invalid)?;
     validate_draft_method(&input.method, &input.model, &input.prompt_version)?;
     validate_actor_kind(&input.created_by_kind)?;
     project_and_protocol_tx(conn, tenant, input.project_id, input.protocol_version_id).await?;
@@ -665,8 +783,9 @@ pub async fn appraisal_draft_create_tx(
     let sql = format!(
         "INSERT INTO research_appraisal_draft
              (tenant_id, project_id, protocol_version_id, target_kind, target_id, framework,
-              judgements, rationale, method, model, prompt_version, created_by, created_by_kind)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+              judgements, rationale, classification, calibrated_confidence, alternatives,
+              validation_issues, method, model, prompt_version, created_by, created_by_kind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
          RETURNING {APPRAISAL_DRAFT_COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -678,6 +797,17 @@ pub async fn appraisal_draft_create_tx(
         .bind(&input.framework)
         .bind(&input.judgements)
         .bind(input.rationale.trim())
+        .bind(
+            input
+                .bundle
+                .classification
+                .as_deref()
+                .map(str::trim)
+                .filter(|classification| !classification.is_empty()),
+        )
+        .bind(input.bundle.calibrated_confidence)
+        .bind(bundle_alternatives(&input.bundle))
+        .bind(bundle_validation_issues(&input.bundle))
         .bind(&input.method)
         .bind(input.model.trim())
         .bind(input.prompt_version.trim())

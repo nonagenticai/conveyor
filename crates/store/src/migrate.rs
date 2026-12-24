@@ -1139,6 +1139,9 @@ mod tests {
                 // R20-I (conveyor#3423): the optional release pin (system, release) on both
                 // sides of a terminology mapping (0284_research_terminology_release_pin.sql).
                 (284, "research terminology release pin".to_owned()),
+                // R20-O (conveyor#3423): the rich ProposalBundle fields on the extraction
+                // proposal and appraisal draft rows (0285_research_proposal_bundle.sql).
+                (285, "research proposal bundle".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

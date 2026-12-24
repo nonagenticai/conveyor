@@ -13329,6 +13329,18 @@ pub struct ExtractProposeIn {
     /// Optional extra instruction given to the model, when `generate` is true.
     #[serde(default)]
     pub instruction: Option<String>,
+    /// The proposal classification, when given (`R20-O`).
+    #[serde(default)]
+    pub classification: Option<String>,
+    /// The calibrated confidence in [0, 1], when given (`R20-O`).
+    #[serde(default)]
+    pub calibrated_confidence: Option<f64>,
+    /// The alternatives considered (a JSON array, default `[]`) (`R20-O`).
+    #[serde(default)]
+    pub alternatives: Option<Value>,
+    /// The validation issues recorded (a JSON array, default `[]`) (`R20-O`).
+    #[serde(default)]
+    pub validation_issues: Option<Value>,
 }
 
 /// One extraction proposal (proposal only — never an accepted research row).
@@ -13358,6 +13370,14 @@ pub struct ExtractionProposalOut {
     pub prompt_version: String,
     /// SHA-256 of the canonical extraction input.
     pub input_hash: String,
+    /// The proposal classification, when given (`R20-O`).
+    pub classification: Option<String>,
+    /// The calibrated confidence in [0, 1], when given (`R20-O`).
+    pub calibrated_confidence: Option<f64>,
+    /// The alternatives considered (`R20-O`).
+    pub alternatives: Value,
+    /// The validation issues recorded (`R20-O`).
+    pub validation_issues: Value,
     /// Who proposed it.
     pub created_by: Option<Uuid>,
     /// `user | agent | service`.
@@ -13382,6 +13402,10 @@ fn extraction_proposal_view(
         model: row.model.clone(),
         prompt_version: row.prompt_version.clone(),
         input_hash: row.input_hash.clone(),
+        classification: row.classification.clone(),
+        calibrated_confidence: row.calibrated_confidence,
+        alternatives: row.alternatives.clone(),
+        validation_issues: row.validation_issues.clone(),
         created_by: row.created_by,
         created_by_kind: row.created_by_kind.clone(),
         created_at: row.created_at,
@@ -13621,6 +13645,39 @@ async fn research_extract_propose(
     {
         return Err(invalid("fields", "invalid_value", detail));
     }
+    let empty_arrays = Value::Array(Vec::new());
+    let alternatives = input.alternatives.unwrap_or_else(|| empty_arrays.clone());
+    let validation_issues = input.validation_issues.unwrap_or(empty_arrays);
+    if let Err(detail) = store::research_tooling::validate_proposal_bundle_shape(
+        &store::research_tooling::ProposalBundle {
+            classification: input.classification.clone(),
+            calibrated_confidence: input.calibrated_confidence,
+            alternatives: alternatives.clone(),
+            validation_issues: validation_issues.clone(),
+        },
+    ) {
+        return Err(invalid("bundle", "invalid_value", detail));
+    }
+    if let Some(definition) = &pinned_definition
+        && let Err(detail) = store::research_profile::validate_proposal_bundle(
+            definition,
+            input.classification.as_deref(),
+            input.calibrated_confidence,
+            &alternatives,
+            &validation_issues,
+        )
+    {
+        let field = if detail.contains("classification") {
+            "classification"
+        } else if detail.contains("confidence") {
+            "calibrated_confidence"
+        } else if detail.contains("validation_issues") {
+            "validation_issues"
+        } else {
+            "alternatives"
+        };
+        return Err(invalid(field, "invalid_value", detail));
+    }
     let row = store::research_tooling::extraction_proposal_create_tx(
         &mut *tx,
         ctx.tenant,
@@ -13636,6 +13693,12 @@ async fn research_extract_propose(
             model,
             prompt_version,
             input_hash,
+            bundle: store::research_tooling::ProposalBundle {
+                classification: input.classification,
+                calibrated_confidence: input.calibrated_confidence,
+                alternatives,
+                validation_issues,
+            },
             created_by: recorded_actor(ctx.actor_id),
             created_by_kind: proposed_kind(&ctx.actor_kind),
         },
@@ -13674,6 +13737,18 @@ pub struct AppraiseDraftIn {
     /// Optional extra instruction given to the model, when `generate` is true.
     #[serde(default)]
     pub instruction: Option<String>,
+    /// The proposal classification, when given (`R20-O`).
+    #[serde(default)]
+    pub classification: Option<String>,
+    /// The calibrated confidence in [0, 1], when given (`R20-O`).
+    #[serde(default)]
+    pub calibrated_confidence: Option<f64>,
+    /// The alternatives considered (a JSON array, default `[]`) (`R20-O`).
+    #[serde(default)]
+    pub alternatives: Option<Value>,
+    /// The validation issues recorded (a JSON array, default `[]`) (`R20-O`).
+    #[serde(default)]
+    pub validation_issues: Option<Value>,
 }
 
 /// One appraisal draft (proposal only — never an accepted research row).
@@ -13695,6 +13770,14 @@ pub struct AppraisalDraftOut {
     pub judgements: Value,
     /// Free rationale.
     pub rationale: String,
+    /// The proposal classification, when given (`R20-O`).
+    pub classification: Option<String>,
+    /// The calibrated confidence in [0, 1], when given (`R20-O`).
+    pub calibrated_confidence: Option<f64>,
+    /// The alternatives considered (`R20-O`).
+    pub alternatives: Value,
+    /// The validation issues recorded (`R20-O`).
+    pub validation_issues: Value,
     /// `caller_supplied | inference`.
     pub method: String,
     /// The model that drafted the appraisal, when `inference`.
@@ -13721,6 +13804,10 @@ fn appraisal_draft_view(
         framework: row.framework.clone(),
         judgements: row.judgements.clone(),
         rationale: row.rationale.clone(),
+        classification: row.classification.clone(),
+        calibrated_confidence: row.calibrated_confidence,
+        alternatives: row.alternatives.clone(),
+        validation_issues: row.validation_issues.clone(),
         method: row.method.clone(),
         model: row.model.clone(),
         prompt_version: row.prompt_version.clone(),
@@ -13915,6 +14002,39 @@ async fn research_appraise_draft(
     {
         return Err(invalid("judgements", "invalid_value", detail));
     }
+    let empty_arrays = Value::Array(Vec::new());
+    let alternatives = input.alternatives.unwrap_or_else(|| empty_arrays.clone());
+    let validation_issues = input.validation_issues.unwrap_or(empty_arrays);
+    if let Err(detail) = store::research_tooling::validate_proposal_bundle_shape(
+        &store::research_tooling::ProposalBundle {
+            classification: input.classification.clone(),
+            calibrated_confidence: input.calibrated_confidence,
+            alternatives: alternatives.clone(),
+            validation_issues: validation_issues.clone(),
+        },
+    ) {
+        return Err(invalid("bundle", "invalid_value", detail));
+    }
+    if let Some(definition) = &pinned_definition
+        && let Err(detail) = store::research_profile::validate_proposal_bundle(
+            definition,
+            input.classification.as_deref(),
+            input.calibrated_confidence,
+            &alternatives,
+            &validation_issues,
+        )
+    {
+        let field = if detail.contains("classification") {
+            "classification"
+        } else if detail.contains("confidence") {
+            "calibrated_confidence"
+        } else if detail.contains("validation_issues") {
+            "validation_issues"
+        } else {
+            "alternatives"
+        };
+        return Err(invalid(field, "invalid_value", detail));
+    }
     let row = store::research_tooling::appraisal_draft_create_tx(
         &mut *tx,
         ctx.tenant,
@@ -13926,6 +14046,12 @@ async fn research_appraise_draft(
             framework,
             judgements,
             rationale,
+            bundle: store::research_tooling::ProposalBundle {
+                classification: input.classification,
+                calibrated_confidence: input.calibrated_confidence,
+                alternatives,
+                validation_issues,
+            },
             method,
             model,
             prompt_version,

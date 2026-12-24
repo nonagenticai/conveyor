@@ -10807,6 +10807,24 @@
       "definition": "Publication year of a bibliographic record.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "alternatives",
+      "definition": "The alternatives the proposer considered in an extraction proposal or appraisal draft (a JSON array, R20-O).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "calibrated_confidence",
+      "definition": "The calibrated confidence in [0, 1] of an extraction proposal or appraisal draft, when given (R20-O).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "validation_issues",
+      "definition": "The validation issues the proposer recorded in an extraction proposal or appraisal draft (a JSON array, R20-O).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -59202,6 +59220,62 @@
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "classification",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (classification IS NULL OR btrim(classification) <> '')"
+          ],
+          "definition": "The proposal classification (for example primary, secondary, uncertain), when given (R20-O).",
+          "glossary_term": "classification",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "calibrated_confidence",
+          "type": "double precision",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (calibrated_confidence IS NULL OR (calibrated_confidence >= 0.0 AND calibrated_confidence <= 1.0))"
+          ],
+          "definition": "The calibrated confidence in [0, 1], when given (R20-O).",
+          "glossary_term": "calibrated_confidence",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "alternatives",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(alternatives) = 'array')"
+          ],
+          "definition": "The alternatives the proposer considered (a JSON array, R20-O).",
+          "glossary_term": "alternatives",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "validation_issues",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(validation_issues) = 'array')"
+          ],
+          "definition": "The validation issues the proposer recorded (a JSON array, R20-O).",
+          "glossary_term": "validation_issues",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -62227,6 +62301,62 @@
           "constraints": [],
           "definition": "Creation instant.",
           "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "classification",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (classification IS NULL OR btrim(classification) <> '')"
+          ],
+          "definition": "The proposal classification (for example primary, secondary, uncertain), when given (R20-O).",
+          "glossary_term": "classification",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "calibrated_confidence",
+          "type": "double precision",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (calibrated_confidence IS NULL OR (calibrated_confidence >= 0.0 AND calibrated_confidence <= 1.0))"
+          ],
+          "definition": "The calibrated confidence in [0, 1], when given (R20-O).",
+          "glossary_term": "calibrated_confidence",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "alternatives",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(alternatives) = 'array')"
+          ],
+          "definition": "The alternatives the proposer considered (a JSON array, R20-O).",
+          "glossary_term": "alternatives",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "validation_issues",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(validation_issues) = 'array')"
+          ],
+          "definition": "The validation issues the proposer recorded (a JSON array, R20-O).",
+          "glossary_term": "validation_issues",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

@@ -1036,3 +1036,138 @@ pub fn profile_rights_snapshot(definition: &Value) -> Value {
         .cloned()
         .unwrap_or_else(|| Value::Object(serde_json::Map::new()))
 }
+
+/// Validate a proposal bundle (classification, calibrated confidence, alternatives and
+/// validation issues) against the pinned profile's optional `proposal_bundle` schema (`R20-O`).
+///
+/// Structural shape is always enforced: classification non-empty and at most 128 characters,
+/// confidence a finite number in [0, 1], alternatives a JSON array of objects (at most 50),
+/// validation issues a JSON array of strings or objects (at most 200). A definition that
+/// declares `proposal_bundle` narrows it: `classifications` is the closed classification
+/// vocabulary (a classification outside it is refused); `confidence_range` is `[min, max]`;
+/// `max_alternatives` and `max_validation_issues` cap the two arrays. A definition that declares
+/// none (or a non-object) accepts every structurally valid bundle.
+pub fn validate_proposal_bundle(
+    definition: &Value,
+    classification: Option<&str>,
+    calibrated_confidence: Option<f64>,
+    alternatives: &Value,
+    validation_issues: &Value,
+) -> Result<(), String> {
+    let alternatives = if alternatives.is_null() {
+        Value::Array(Vec::new())
+    } else {
+        alternatives.clone()
+    };
+    let validation_issues = if validation_issues.is_null() {
+        Value::Array(Vec::new())
+    } else {
+        validation_issues.clone()
+    };
+    if let Some(classification) = classification {
+        let trimmed = classification.trim();
+        if trimmed.is_empty() {
+            return Err("classification must not be empty".to_owned());
+        }
+        if trimmed.chars().count() > 128 {
+            return Err("classification is at most 128 characters".to_owned());
+        }
+    }
+    if let Some(confidence) = calibrated_confidence
+        && (!confidence.is_finite() || !(0.0..=1.0).contains(&confidence))
+    {
+        return Err("calibrated_confidence is a number between 0 and 1".to_owned());
+    }
+    let alternative_items = alternatives
+        .as_array()
+        .ok_or_else(|| "alternatives must be a JSON array".to_owned())?;
+    if alternative_items.len() > 50 {
+        return Err("alternatives carries at most 50 items".to_owned());
+    }
+    if alternative_items.iter().any(|item| !item.is_object()) {
+        return Err("every alternative is a JSON object".to_owned());
+    }
+    let issue_items = validation_issues
+        .as_array()
+        .ok_or_else(|| "validation_issues must be a JSON array".to_owned())?;
+    if issue_items.len() > 200 {
+        return Err("validation_issues carries at most 200 items".to_owned());
+    }
+    if issue_items
+        .iter()
+        .any(|item| !item.is_string() && !item.is_object())
+    {
+        return Err("every validation issue is a string or a JSON object".to_owned());
+    }
+
+    let Some(declared) = definition.get("proposal_bundle") else {
+        return Ok(());
+    };
+    if declared.is_null() {
+        return Ok(());
+    }
+    let Some(declared) = declared.as_object() else {
+        return Err("the pinned research profile's proposal_bundle is not an object".to_owned());
+    };
+    if let Some(classifications) = declared.get("classifications") {
+        let Some(classifications) = classifications.as_array() else {
+            return Err(
+                "the pinned research profile's proposal_bundle.classifications is not a list"
+                    .to_owned(),
+            );
+        };
+        let allowed: Vec<&str> = classifications.iter().filter_map(Value::as_str).collect();
+        if let Some(classification) = classification {
+            let trimmed = classification.trim();
+            if !allowed.contains(&trimmed) {
+                return Err(format!(
+                    "classification is one of the pinned profile's proposal_bundle.classifications {allowed:?}, not {trimmed:?}"
+                ));
+            }
+        }
+    }
+    if let Some(range) = declared.get("confidence_range") {
+        let Some(range) = range.as_array().filter(|range| range.len() == 2) else {
+            return Err(
+                "the pinned research profile's proposal_bundle.confidence_range is not [min, max]"
+                    .to_owned(),
+            );
+        };
+        let (Some(min), Some(max)) = (range[0].as_f64(), range[1].as_f64()) else {
+            return Err(
+                "the pinned research profile's proposal_bundle.confidence_range is not numeric"
+                    .to_owned(),
+            );
+        };
+        if min > max || !min.is_finite() || !max.is_finite() {
+            return Err(
+                "the pinned research profile's proposal_bundle.confidence_range is not an ordered finite interval"
+                    .to_owned(),
+            );
+        }
+        if let Some(confidence) = calibrated_confidence
+            && (confidence < min || confidence > max)
+        {
+            return Err(format!(
+                "calibrated_confidence must be between the pinned profile's confidence_range {min} and {max}"
+            ));
+        }
+    }
+    if let Some(max) = declared.get("max_alternatives").and_then(Value::as_u64)
+        && alternative_items.len() as u64 > max
+    {
+        return Err(format!(
+            "alternatives is capped at {max} by the pinned profile's proposal_bundle"
+        ));
+    }
+    if let Some(max) = declared
+        .get("max_validation_issues")
+        .and_then(Value::as_u64)
+        && issue_items.len() as u64 > max
+    {
+        return Err(format!(
+            "validation_issues is capped at {max} by the pinned profile's proposal_bundle"
+        ));
+    }
+    Ok(())
+}

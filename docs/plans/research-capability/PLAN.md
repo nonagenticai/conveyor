@@ -1172,7 +1172,7 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
 
-**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284). Queued: R20-G, H, J, K, M, N, O. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
+**Status (2026-12-24 session 10): in progress on `lane/research-capability`, local commits only.** Implemented session 9: R20-B, R20-E, R20-F, R20-L, R20-0 conformance, R20-AUDIT and R20-AUDIT-2 (all 17 fresh-audit findings). Implemented session 10: R20-A (`@verify=R20.1`, migration 0279), R20-C (`@verify=R20.3`, migration 0280), R20-D (`@verify=R20.4`, migration 0281), R20-P (`@verify=R20.16`, migration 0282), R20-Q (`@verify=R20.17`, migration 0283), R20-R (`@verify=R20.18`, no migration — profile module + actions). Implemented session 11: R20-I (`@verify=R20.9`, migration 0284), R20-O (`@verify=R20.15`, migration 0285). Queued: R20-G, H, J, K, M, N. Also this session: `output_withdraw`/`output_supersede`/`analysis_decide`/`rights_*`/`contradictions`/`verification_run` walk grants; test writing for the session-9 audit fixes is still queued for the deep-validation session. Static gates green; compile/tests/clippy not run (see NEXT-SESSION.md session-10 handoff).
 
 **User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
 want the ideas recorded in the session-8 source-delta register implemented as first-class
@@ -1469,9 +1469,24 @@ Feature: The research kernel carries the full source-delta register
 
 ### R20-O — rich ProposalBundle (S15, `@verify=R20.15`)
 
-- `research_analysis.rs`/`crates/actions/src/research.rs`: extraction and appraisal proposals
-  accept classification, calibrated confidence, alternatives and validation issues, validated
-  against the profile schema; stored on the proposal row; tests in `research_profile_schema.rs`.
+**Implemented (session 11, migration `0285_research_proposal_bundle.sql`).**
+
+- `crates/store/src/research_tooling.rs`: `ProposalBundle` (classification, calibrated
+  confidence, alternatives, validation issues) carried on `NewExtractionProposal` and
+  `NewAppraisalDraft` and stored on both proposal rows (`classification`,
+  `calibrated_confidence`, `alternatives`, `validation_issues`); `validate_proposal_bundle_shape`
+  enforces the structural shape (non-empty classification ≤ 128 chars, confidence in [0, 1],
+  ≤ 50 object alternatives, ≤ 200 string/object validation issues).
+- `crates/store/src/research_profile.rs`: `validate_proposal_bundle` validates the bundle
+  against the pinned profile's optional `proposal_bundle` schema
+  (`classifications` vocabulary, `confidence_range`, `max_alternatives`,
+  `max_validation_issues`).
+- `research.extract_propose` and `research.appraise_draft` accept the four fields, validate
+  them (422 on a malformed or out-of-schema bundle) and echo them in their outputs.
+- Tests: `crates/actions/tests/research_profile_schema.rs`
+  (`proposals_carry_the_rich_bundle_and_refuse_a_malformed_one`) and
+  `crates/store/tests/research_tools.rs`
+  (`proposal_bundle_validator_enforces_shape_and_profile_schema`).
 
 ### R20-P — extraction/appraisal acceptance gates (leftover, `@verify=R20.16`)
 

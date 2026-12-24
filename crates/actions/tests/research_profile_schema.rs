@@ -730,3 +730,100 @@ async fn legal_guideline_registry_and_mapping_vocabulary_are_profile_scoped() {
         "a confidence inside the profile's range is accepted: {body}"
     );
 }
+
+/// R20.15 — extraction and appraisal proposals accept the rich `ProposalBundle`
+/// (classification, calibrated confidence, alternatives, validation issues), echo it back and
+/// refuse a malformed bundle before any write.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn proposals_carry_the_rich_bundle_and_refuse_a_malformed_one() {
+    let fixture = Fixture::new().await;
+
+    let (status, body) = fixture
+        .invoke(
+            "research.extract_propose",
+            json!({
+                "project_id": fixture.project_id,
+                "protocol_version_id": fixture.protocol_version_id,
+                "document_id": fixture.document_id,
+                "schema_key": "market_evidence",
+                "fields": {"claim": "demand grew 12%"},
+                "classification": "primary",
+                "calibrated_confidence": 0.72,
+                "alternatives": [{"claim": "demand fell", "confidence": 0.1}],
+                "validation_issues": ["no publication date recorded"],
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "extraction with bundle: {body}");
+    let out = output(&body);
+    assert_eq!(out["classification"], json!("primary"));
+    assert_eq!(out["calibrated_confidence"], json!(0.72));
+    assert_eq!(
+        out["alternatives"].as_array().map(Vec::len),
+        Some(1),
+        "{body}"
+    );
+    assert_eq!(
+        out["validation_issues"],
+        json!(["no publication date recorded"])
+    );
+
+    for (field, value) in [
+        ("calibrated_confidence", json!(1.5)),
+        ("alternatives", json!("not-an-array")),
+        ("validation_issues", json!([42])),
+        ("classification", json!("  ")),
+    ] {
+        let mut input = json!({
+            "project_id": fixture.project_id,
+            "protocol_version_id": fixture.protocol_version_id,
+            "document_id": fixture.document_id,
+            "schema_key": "market_evidence",
+            "fields": {"claim": "demand grew 12%"},
+        });
+        input[field] = value;
+        let (status, refused) = fixture.invoke("research.extract_propose", input).await;
+        assert_eq!(status, 422, "malformed {field} refused: {refused}");
+    }
+
+    let (status, body) = fixture
+        .invoke(
+            "research.appraise_draft",
+            json!({
+                "project_id": fixture.project_id,
+                "protocol_version_id": fixture.protocol_version_id,
+                "target_kind": "document",
+                "target_id": fixture.document_id,
+                "framework": "applicability",
+                "judgements": {"relevance": "high", "confidence": "medium"},
+                "classification": "secondary",
+                "calibrated_confidence": 0.6,
+                "alternatives": [{"relevance": "low"}],
+                "validation_issues": [{"code": "incomplete", "detail": "one criterion missing"}],
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "appraisal with bundle: {body}");
+    let out = output(&body);
+    assert_eq!(out["classification"], json!("secondary"));
+    assert_eq!(out["calibrated_confidence"], json!(0.6));
+    assert_eq!(out["alternatives"].as_array().map(Vec::len), Some(1));
+    assert_eq!(out["validation_issues"].as_array().map(Vec::len), Some(1));
+
+    let (status, refused) = fixture
+        .invoke(
+            "research.appraise_draft",
+            json!({
+                "project_id": fixture.project_id,
+                "protocol_version_id": fixture.protocol_version_id,
+                "target_kind": "document",
+                "target_id": fixture.document_id,
+                "framework": "applicability",
+                "judgements": {"relevance": "high"},
+                "calibrated_confidence": -0.2,
+            }),
+        )
+        .await;
+    assert_eq!(status, 422, "negative confidence refused: {refused}");
+    let _ = (&fixture.pg, &fixture.seeded);
+}

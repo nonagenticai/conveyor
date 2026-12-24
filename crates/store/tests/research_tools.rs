@@ -20,7 +20,7 @@ use conveyor_store::research_source::{
 };
 use conveyor_store::research_tooling::{
     APPRAISAL_FRAMEWORKS, DRAFT_METHODS, NewAppraisalDraft, NewExtractionProposal,
-    NewSearchStrategy, ResearchToolingStoreError, appraisal_draft_create_tx,
+    NewSearchStrategy, ProposalBundle, ResearchToolingStoreError, appraisal_draft_create_tx,
     appraisal_judgement_current_tx, appraisal_judgement_record_tx,
     extraction_acceptance_current_tx, extraction_acceptance_record_tx,
     extraction_proposal_create_tx, extraction_proposal_get_tx, extraction_proposal_list_tx,
@@ -159,6 +159,7 @@ async fn proposals_are_append_only_and_never_accepted_rows() {
             model: String::new(),
             prompt_version: String::new(),
             input_hash: input_hash(),
+            bundle: ProposalBundle::default(),
             created_by: Some(seeded.user),
             created_by_kind: "user".to_owned(),
         },
@@ -176,6 +177,7 @@ async fn proposals_are_append_only_and_never_accepted_rows() {
             framework: "rob".to_owned(),
             judgements: json!({"randomisation": "low"}),
             rationale: "sealed envelope".to_owned(),
+            bundle: ProposalBundle::default(),
             method: "caller_supplied".to_owned(),
             model: String::new(),
             prompt_version: String::new(),
@@ -380,6 +382,7 @@ async fn proposals_validate_their_content_and_tenancy() {
             model: String::new(),
             prompt_version: String::new(),
             input_hash: input_hash(),
+            bundle: ProposalBundle::default(),
             created_by: None,
             created_by_kind: "agent".to_owned(),
         },
@@ -405,6 +408,7 @@ async fn proposals_validate_their_content_and_tenancy() {
             model: String::new(),
             prompt_version: String::new(),
             input_hash: "not-a-hash".to_owned(),
+            bundle: ProposalBundle::default(),
             created_by: None,
             created_by_kind: "user".to_owned(),
         },
@@ -427,6 +431,7 @@ async fn proposals_validate_their_content_and_tenancy() {
             framework: "grade".to_owned(),
             judgements: json!({"certainty": "moderate"}),
             rationale: String::new(),
+            bundle: ProposalBundle::default(),
             method: "caller_supplied".to_owned(),
             model: String::new(),
             prompt_version: String::new(),
@@ -451,6 +456,7 @@ async fn proposals_validate_their_content_and_tenancy() {
             framework: "unknown".to_owned(),
             judgements: json!({"certainty": "moderate"}),
             rationale: String::new(),
+            bundle: ProposalBundle::default(),
             method: "caller_supplied".to_owned(),
             model: String::new(),
             prompt_version: String::new(),
@@ -569,6 +575,7 @@ async fn extraction_acceptance_and_appraisal_judgement_rows_are_append_only_outc
             model: String::new(),
             prompt_version: String::new(),
             input_hash: input_hash(),
+            bundle: ProposalBundle::default(),
             created_by: Some(seeded.user),
             created_by_kind: "user".to_owned(),
         },
@@ -586,6 +593,7 @@ async fn extraction_acceptance_and_appraisal_judgement_rows_are_append_only_outc
             framework: "rob".to_owned(),
             judgements: json!({"randomisation": "low"}),
             rationale: "sealed envelope".to_owned(),
+            bundle: ProposalBundle::default(),
             method: "caller_supplied".to_owned(),
             model: String::new(),
             prompt_version: String::new(),
@@ -712,4 +720,65 @@ async fn extraction_acceptance_and_appraisal_judgement_rows_are_append_only_outc
             .await;
         assert!(delete.is_err(), "DELETE on {table} must be refused");
     }
+}
+
+/// R20-O — the proposal-bundle validator enforces the structural shape and the pinned
+/// profile's declared classification vocabulary, confidence range and array caps.
+#[test]
+fn proposal_bundle_validator_enforces_shape_and_profile_schema() {
+    let definition = json!({
+        "proposal_bundle": {
+            "classifications": ["primary", "secondary"],
+            "confidence_range": [0.1, 0.9],
+            "max_alternatives": 2,
+            "max_validation_issues": 1,
+        }
+    });
+    let validate = |classification: Option<&str>,
+                    confidence: Option<f64>,
+                    alternatives: serde_json::Value|
+     -> Result<(), String> {
+        conveyor_store::research_profile::validate_proposal_bundle(
+            &definition,
+            classification,
+            confidence,
+            &value,
+            &json!(["issue"]),
+        )
+    };
+    assert!(validate(Some("primary"), Some(0.5), json!([{"label": "b"}])).is_ok());
+    assert!(validate(Some("tertiary"), Some(0.5), json!([])).is_err());
+    assert!(validate(Some("primary"), Some(0.95), json!([])).is_err());
+    assert!(
+        validate(
+            Some("primary"),
+            Some(0.5),
+            json!([{"a": 1}, {"a": 2}, {"a": 3}])
+        )
+        .is_err()
+    );
+    assert!(validate(Some("primary"), Some(0.5), json!("not-an-array")).is_err());
+    assert!(validate(Some("primary"), Some(f64::NAN), json!([])).is_err());
+    // No declared schema: the structural shape still holds.
+    let bare = json!({});
+    assert!(
+        conveyor_store::research_profile::validate_proposal_bundle(
+            &bare,
+            Some("anything"),
+            Some(1.0),
+            &json!([]),
+            &json!([])
+        )
+        .is_ok()
+    );
+    assert!(
+        conveyor_store::research_profile::validate_proposal_bundle(
+            &bare,
+            None,
+            Some(-0.1),
+            &json!([]),
+            &json!([])
+        )
+        .is_err()
+    );
 }
