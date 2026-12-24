@@ -191,7 +191,7 @@ fn open(
                 .levels
                 .iter()
                 .position(|level| level.index == active),
-            max_height: if compact { 240.0 } else { 395.0 },
+            max_height: if compact { 160.0 } else { 395.0 },
         },
     );
     commands.entity(floors).insert(AutoFocus);
@@ -296,7 +296,11 @@ fn show_floor(
             UiKey::new("map.plan"),
             Node {
                 width: Val::Percent(100.0),
-                max_width: Val::Vh(61.0),
+                max_width: if compact {
+                    Val::Vh(45.0)
+                } else {
+                    Val::Vh(61.0)
+                },
                 aspect_ratio: Some(SLAB_W / SLAB_D),
                 align_self: AlignSelf::Center,
                 flex_shrink: 0.0,

@@ -284,10 +284,19 @@ test("@verify=GEMBA-TOUCH.3 the walk HUD keeps navigation and display controls r
   await tap(page, "KeyM");
   await waitUi(page, { modal: "building-map" });
   await waitNode(page, "map.plan");
-  const [x, y, width, height] = await nodeRect(page, "map.plan");
+  let plan = await nodeRect(page, "map.plan");
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const nextRect = await nodeRect(page, "map.plan");
+    if (nextRect.every((value, index) => value === plan[index])) break;
+    plan = nextRect;
+  }
+  const [x, y, width, height] = plan;
   const [avatarX, avatarZ] = (await state(page)).avatar;
-  const targetZ = avatarZ + 3;
-  await page.mouse.move(x + width * (avatarX + 16) / 32, y + height * (targetZ + 9) / 21.6);
+  // Aim for open floor by the west aisle, clear of the lift, the stairs and the Andon cord.
+  const targetX = avatarX - 6;
+  const targetZ = avatarZ + 2;
+  await page.mouse.move(x + width * (targetX + 16) / 32, y + height * (targetZ + 9) / 21.6);
   await page.waitForTimeout(140);
   await page.mouse.down();
   await page.waitForTimeout(140);
