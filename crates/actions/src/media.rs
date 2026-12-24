@@ -332,6 +332,28 @@ fn invalid(field: &str, detail: impl Into<String>) -> ActionError {
     }])
 }
 
+/// Every declared artefact name must be one `runner_artefact.name` can hold.
+///
+/// The database CHECK `runner_artefact_name_format` accepts only
+/// `^[a-z][a-z0-9_.-]{0,63}$` (`migrations/0041_runner.sql`), and the pod upload route validates
+/// the same rule. Refusing a bad declaration here is a field-scoped 422 before any job row exists,
+/// instead of a 500 the first time the executor uploads the file.
+fn validate_declared_output_names(outputs: &[Output]) -> Result<(), ActionError> {
+    for output in outputs {
+        if !conveyor_domain::runner::artefact_name_is_well_formed(&output.name) {
+            return Err(invalid(
+                "outputs",
+                format!(
+                    "declared artefact name {:?} must match {} (the runner_artefact name format)",
+                    output.name,
+                    conveyor_domain::runner::ARTEFACT_NAME_RULE
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The typed refusal code for a headed recording request, shared with the executor
 /// (`apps/media/src/browser/record.rs::code::HEADFUL`). Owner decision 2026-12-17 narrowed #2438
 /// to this typed refusal instead of implementing a window.
@@ -899,6 +921,7 @@ pub(crate) async fn enqueue_job_at(
             max_bytes: MAX_ARTEFACT_BYTES,
         })
         .collect();
+    validate_declared_output_names(&outputs)?;
     let envelope = job_payload(kind, params, inputs, outputs);
     let payload = serde_json::to_value(envelope).map_err(|error| {
         tracing::error!(%error, kind, "media: the job payload does not serialise");

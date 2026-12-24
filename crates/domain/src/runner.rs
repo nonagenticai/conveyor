@@ -28,6 +28,26 @@ pub const CONTRACT: &str = "runner/v1";
 /// The longest capability slug accepted (`media.render_html`, `media.compile`, …).
 const MAX_KIND_LEN: usize = 64;
 
+/// The format `runner_artefact.name` accepts: the database CHECK `runner_artefact_name_format`
+/// in `migrations/0041_runner.sql` is `name ~ '^[a-z][a-z0-9_.-]{0,63}$'`. One rule, shared by
+/// the runner/v1 contract and the upload route so a bad name is refused before the insert.
+pub const ARTEFACT_NAME_RULE: &str = "^[a-z][a-z0-9_.-]{0,63}$";
+
+/// Whether `name` matches [`ARTEFACT_NAME_RULE`] exactly.
+pub fn artefact_name_is_well_formed(name: &str) -> bool {
+    if name.is_empty() || name.len() > 64 {
+        return false;
+    }
+    let mut bytes = name.bytes();
+    match bytes.next() {
+        Some(first) if first.is_ascii_lowercase() => {}
+        _ => return false,
+    }
+    bytes.all(|byte| {
+        byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'.' | b'-')
+    })
+}
+
 /// One unit of work for a stateless executor.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -217,6 +237,8 @@ pub enum ContractError {
     Duplicate { field: &'static str, name: String },
     #[error("not a lowercase hex sha256: {0}")]
     BadSha256(String),
+    #[error("output name {0:?} must match ^[a-z][a-z0-9_.-]{{0,63}}$")]
+    BadOutputName(String),
     #[error("output {0} was not declared by the instruction")]
     UndeclaredOutput(String),
     #[error("output {name} exceeds its declared size {max_bytes}")]
@@ -344,6 +366,9 @@ impl Instruction {
                     field: "outputs[].name",
                 });
             }
+            if !artefact_name_is_well_formed(&output.name) {
+                return Err(ContractError::BadOutputName(output.name.clone()));
+            }
             if !seen_outputs.insert(output.name.as_str()) {
                 return Err(ContractError::Duplicate {
                     field: "output",
@@ -397,6 +422,9 @@ impl RunResult {
 
         let mut seen = std::collections::BTreeSet::new();
         for artefact in &self.artefacts {
+            if !artefact_name_is_well_formed(&artefact.name) {
+                return Err(ContractError::BadOutputName(artefact.name.clone()));
+            }
             let Some(declared) = instruction.outputs.iter().find(|o| o.name == artefact.name)
             else {
                 return Err(ContractError::UndeclaredOutput(artefact.name.clone()));
@@ -515,6 +543,46 @@ mod tests {
         assert_eq!(
             i.validate(),
             Err(ContractError::OutOfRange { field: "kind" })
+        );
+    }
+
+    /// @verify=artefact-name.instruction
+    #[test]
+    fn an_output_name_outside_the_artefact_format_is_refused() {
+        assert!(artefact_name_is_well_formed("a"));
+        assert!(artefact_name_is_well_formed("film.mp4"));
+        assert!(artefact_name_is_well_formed("segment-0.mp4"));
+        assert!(artefact_name_is_well_formed(&"a".repeat(64)));
+        let too_long = "a".repeat(65);
+        for bad in [
+            "P7.png",
+            "Film.mp4",
+            "-x.mp4",
+            ".hidden",
+            "a/b",
+            "café.png",
+            "has space.png",
+            too_long.as_str(),
+        ] {
+            assert!(
+                !artefact_name_is_well_formed(bad),
+                "{bad:?} must be refused"
+            );
+            let mut i = instruction();
+            i.outputs[0].name = bad.to_owned();
+            assert_eq!(
+                i.validate(),
+                Err(ContractError::BadOutputName(bad.to_owned())),
+                "an instruction declaring {bad:?} is refused"
+            );
+        }
+        let mut i = instruction();
+        i.outputs[0].name = "P7.png".to_owned();
+        let mut r = result_for(&i);
+        r.artefacts[0].name = "P7.png".to_owned();
+        assert_eq!(
+            r.validate(&i),
+            Err(ContractError::BadOutputName("P7.png".to_owned()))
         );
     }
 

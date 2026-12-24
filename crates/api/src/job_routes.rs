@@ -39,7 +39,9 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header, request::Parts};
 use axum::response::{IntoResponse, Response};
 use chrono::Utc;
 use conveyor_auth::job_token::{self, JobClaims};
-use conveyor_domain::runner::{Instruction, RunResult};
+use conveyor_domain::runner::{
+    ARTEFACT_NAME_RULE, Instruction, RunResult, artefact_name_is_well_formed,
+};
 use conveyor_store as store;
 use conveyor_store::runner::{ArtefactRow, Inserted, Run};
 use serde_json::{Value, json};
@@ -382,7 +384,7 @@ pub async fn job_progress(
         (status = 403, description = "The job token is not valid for this job", body = crate::error::ProblemDetail),
         (status = 409, description = "The output was already stored with different bytes", body = crate::error::ProblemDetail),
         (status = 413, description = "The output exceeds the size the instruction declared", body = crate::error::ProblemDetail),
-        (status = 422, description = "The instruction declares no such output", body = crate::error::ProblemDetail),
+        (status = 422, description = "The instruction declares no such output, or the name is outside the artefact name format", body = crate::error::ProblemDetail),
         (status = 503, description = "Object storage is not configured", body = crate::error::ProblemDetail)
     )
 )]
@@ -399,6 +401,11 @@ pub async fn job_output(
             "job_reported",
             "the attempt has already reported its result",
         ));
+    }
+    if !artefact_name_is_well_formed(&name) {
+        return Err(ApiError::unprocessable(format!(
+            "output name {name:?} must match {ARTEFACT_NAME_RULE} (the runner_artefact name format)"
+        )));
     }
     let declared = fenced
         .instruction
@@ -447,8 +454,21 @@ pub async fn job_output(
         content_type: declared.content_type.clone(),
         object_key: key,
     };
-    let outcome =
-        store::runner::insert_artefact(&state.pool, tenant, fenced.run.id, &artefact).await?;
+    let outcome = store::runner::insert_artefact(&state.pool, tenant, fenced.run.id, &artefact)
+        .await
+        .map_err(|error| {
+            if error
+                .as_database_error()
+                .and_then(|database| database.constraint())
+                == Some("runner_artefact_name_format")
+            {
+                ApiError::unprocessable(format!(
+                    "output name {name:?} must match {ARTEFACT_NAME_RULE} (the runner_artefact name format)"
+                ))
+            } else {
+                ApiError::from(error)
+            }
+        })?;
     match outcome {
         Inserted::New | Inserted::Repeated => Ok((
             StatusCode::CREATED,
