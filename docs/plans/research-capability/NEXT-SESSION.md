@@ -1,5 +1,111 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-24, session 10 — R20 kernel+trust slices A/C/D/P/Q/R, audit-fix tests, static-only)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree,
+local commits only (no push, no PR, no GitHub mutation — owner static-only working mode).
+`origin/main` merged early to `b71f1e51a3` (`3d89485f93`); main's new migration
+`0272_slot_sync_secret_trigger.sql` renumbered to `0278` on this lane (migrations now
+`0272`–`0283`; next free `0284`). Merge resolved `crates/store/src/migrate.rs` (ledger 278),
+`docs/evidence/rework/T2-gate.json` (kept main's newer receipt; still stale, see below) and
+`migrations/README.md` (reserved block recorded).
+
+**Commits this session (8):**
+- `3d89485f93` merge origin/main `b71f1e51a3` (migration renumber 0272→0278, ledger/grants).
+- `2eb0624a3f` **R20-A** (S1) migration `0279_research_rights_grant.sql`: `USE_BASES` evaluator
+  with territory/attribution/expiry/link_only (`denied|expired|territory|attribution_required|
+  link_only|unknown_use_basis`), existing predicates delegate, new `provider_send`/
+  `model_inference`/`translation` predicates, append-only `research_rights_grant` override
+  layer (`grant_set_tx`/`grant_list_tx`/`grant_candidates_tx`/`apply_grants`/
+  `evaluate_subject_use_tx`), actions `research.rights_set|rights_get|rights_check`;
+  analysis-input, draft/document inference and capture store checks evaluate via the grant-
+  aware entry point; tests `crates/store/tests/research_rights.rs`,
+  `crates/actions/tests/research_rights.rs`.
+- `913505d291` **R20-C** (S3) migration `0280_research_diagnostic_decision.sql`:
+  `use_mode` (`exploratory|publication`, default exploratory, in the spec canonical hash) on
+  spec/run, append-only `research_diagnostic_decision` (`unreviewed|accepted|rejected`,
+  advisory-lock serialised, rejected terminal), action `research.analysis_decide` (human-only
+  `403 diagnostic_requires_human`), `compile_check_tx`/`publish_check_tx` refuse exploratory/
+  unreviewed/rejected runs; output/kernel test fixtures now seed publication runs with an
+  accepted decision; tests in `research_analysis.rs` and `research_r20.rs`.
+- `3dd041acc2` **R20-D** (S4) migration `0281_research_output_withdraw.sql`: `withdrawn|
+  superseded`, `supersedes_id` (write-once)/`withdrawn_by`/`withdrawn_at`/`withdraw_reason`,
+  rewritten `guard_research_output`, `output_withdraw_tx`/`output_supersede_tx`,
+  `Withdrawn(state)` error (`409 output_withdrawn`), `canonical_counts`/`canonical_counts_hash`
+  in artifact + manifest and verified (snapshot/artifact/manifest); actions
+  `research.output_withdraw|output_supersede` (human-only); tests in `research_output.rs`,
+  `research_r20.rs`.
+- `9009af6b24` **R20-P** (S5/leftover) migration `0282_research_acceptance_gates.sql`: gates
+  `research.extraction.accept` / `research.appraisal.judge` (human-only list + effect),
+  append-only outcome rows `research_extraction_acceptance`/`research_appraisal_judgement`,
+  seated authority `research.extraction_accept` / `research.appraisal_judge` (403
+  `acceptance_authority_required`), seeded on the `data_extractor`/`appraiser` positions,
+  actions `research.extraction_accept|appraisal_judge`, process YAML updated; tests
+  `research_tools.rs`, `research_r20.rs`.
+- `84ecdf5a2a` **R20-Q** (S6/leftover) migration `0283_research_verification_run.sql`:
+  `contradictions_tx` (accepted supports/refutes pairs over one evidence row),
+  `research_verification_run` (items validated, evidence ids deduped/sorted, hash-pinned
+  `evidence_set_hash`), actions `research.contradictions|verification_run`; tests
+  `research_r19.rs`, `research_r20.rs`.
+- `46a9970583` **R20-R** (leftover) no migration: `research_hash_profile.rs` (profile id
+  `conveyor.research.canonical_hash` v1, six conformance fixtures, `verify`, `hash_value`,
+  `pin`), `hash_profile` pinned in analysis manifest, output manifest, output artifact and
+  evidence-snapshot manifest; actions `research.hash_profile_get|hash_profile_verify`;
+  `SCIENTIFIC-COMPAT.md` section; tests `research_hash_profile.rs`, `research_r20.rs`.
+- `3dc28306e6` session-10 tests for session-9 audit fixes (partial, deterministic subset):
+  stale protocol-lock approval refused (`research_r19.rs`), profile validators fail closed
+  (`research_r19.rs`), 0277 DB gate guards for observation/claim acceptance
+  (`research_r19.rs`), duplicate corpus member (`research_protocol.rs`), indirect observation
+  analysis-input rights (`research_r20.rs`).
+
+**Validated this session (static only — no compile, no tests, no browser):**
+- `cargo fmt --all -- --check`; `scripts/ci/early-gate.sh`; migration ledger (279);
+  registry invariants (1383 actions); data architecture (364 tables); data governance; agent
+  wiring; walk coverage `--check --game` (90 routes / 1383 actions, 0 gaps); ui-parity; walk
+  npm tests; claims `--check` (3772 rows); action-residuals `--check` (283 named); T14
+  toolkit-gate `--check` — all green at HEAD.
+- **Stale and recorded for deep validation:** `served-spec.lock.json` (1426 ops; 14 actions
+  missing from the lock: `research.reliability_compute`, `research.locator_resolve`, and the 12
+  added this session — walk-grounding `--actions --served` reports 14 orphan grants);
+  GEMBA-WALK receipt (`a tested source file has changed since the recorded run`);
+  T2-gate receipt (`a tested source file has changed since the recorded run`); all Rust tests
+  written/changed this session (never compiled/run); clippy.
+
+**R20 remaining (PLAN.md § R20, not started):** R20-G (S7 ResearchObject study grouping),
+R20-H (S8 synthesis depth), R20-I (S9 terminology release pinning), R20-J (S10 survival and
+economic models), R20-K (S11 country/field packs + surveillance), R20-M (S13 field-level
+provenance + typed absence), R20-N (S14 bitemporal assertions), R20-O (S15 rich ProposalBundle).
+
+**Deep-validation checklist (on owner request):**
+1. `cargo-guard.py check` / `clippy -D warnings` (store, actions, server, web, walk-game,
+   walk-world, all targets).
+2. Postgres 19 suites: the whole research store + action set, plus this session's new tests
+   (`research_rights` store/actions, `research_analysis`, `research_output` R20-C/D tests,
+   `research_tools`, `research_r19` R20-Q + audit tests, `research_protocol` duplicate-member
+   test, `research_hash_profile`, `research_r20` actions). Fixture updates made blind:
+   `NewAnalysisSpec` gained `use_mode`; `ResearchAnalysisSpecRow`/`ResearchAnalysisRunRow`
+   gained `use_mode`; `spec_canonical_hash` gained a `use_mode` argument; `ResearchOutputRow`
+   gained `supersedes_id/withdrawn_by/withdrawn_at/withdraw_reason`; seeded publication runs
+   in `research_output.rs`/`research_r16_kernel.rs` now also insert an accepted diagnostic
+   decision; manifests/artifacts gained `hash_profile` (and outputs `counts`) so hard-coded
+   manifest/artifact hashes may need refreshing.
+3. **Still untested audit-fix behaviours** (write with the suite running): audit-2 pinned
+   publication policy, audit-3 unblinding seat union, audit-4 source_resolve display leak,
+   audit-6/7 human-only unblind/adjudicate + unblinded visibility, audit-8 profile rights
+   defaults on search_run/source_capture/import_create, audit-10/11/12/13 race serialisation
+   and source_resolve advisory lock, audit-14 idempotent source_capture reuse, audit-5 output
+   evidence collection and document source rights, plus R20-B/E/F/L assertions already in the
+   session-9 suites.
+4. Rebuild the server binary; `served-spec-lock.sh --write`; walk-grounding `--actions
+   --served`; GEMBA-WALK `--run`/`--check`; T2 gate `--run`/`--check`; `gate-affected.sh`.
+5. The single PR remains owner-gated.
+
+**Environment recipe:** unchanged from session 8 (Postgres 19 docker on 55432/55433, Redis 8
+56379, RustFS, `cargo-guard build -p conveyor-server`, betterleaks 1.10.1 first on PATH for
+commits).
+
+---
+
 ## Session handoff (2026-12-24, session 9 — R20 source-delta register started, fresh audit fixes, static-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree,

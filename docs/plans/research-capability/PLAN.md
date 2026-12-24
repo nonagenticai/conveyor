@@ -1577,8 +1577,13 @@ in this slice (each with the code change recorded here; tests queued for deep va
   `research.claim.accept` gate on acceptance and an approved `research.output.publish` gate on
   publication.
 
-Tests for the R20-AUDIT fixes are queued for the deep-validation session (the audit fixes
-landed in static-only mode without a compile/test run).
+Session 10 wrote deterministic tests for part of the audit set (stale protocol-lock approval,
+fail-closed profile validators, 0277 observation/claim gate guards, duplicate corpus member,
+indirect observation analysis-input rights — see `NEXT-SESSION.md` session-10 handoff). The
+remaining audit behaviours (audit-2 pinned publication policy, audit-3 unblinding seat union,
+audit-4/6/7 source_resolve and unblinding rules, audit-8 profile rights defaults, audit-10..13
+races/advisory lock, audit-14 idempotent source_capture, audit-5 output evidence collection
+and document source rights) are still to be covered when the suites compile and run.
 
 ### R20 file-ownership map
 
