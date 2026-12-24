@@ -30,13 +30,13 @@ use crate::state::AppCtx;
 
 /// The section source kinds the action's schema accepts (`crates/actions/src/prompt/recipes.rs`).
 const SOURCE_KINDS: [(&str, &str); 7] = [
-    ("system", "System instructions"),
-    ("process", "Process"),
-    ("capability", "Capability"),
-    ("role", "Role"),
-    ("knowledge", "Knowledge selection"),
-    ("memory", "Memory selection"),
-    ("project_card", "Project card"),
+    ("system", "System instructions (procedure)"),
+    ("process", "Process (procedure)"),
+    ("capability", "Capability (context)"),
+    ("role", "Role (context)"),
+    ("knowledge", "Knowledge selection (knowledge)"),
+    ("memory", "Memory selection (context)"),
+    ("project_card", "Project card (context)"),
 ];
 
 /// The version statuses the list can be filtered by.
@@ -122,6 +122,29 @@ fn optional_budget(value: Option<u32>) -> String {
     value
         .map(|budget| budget.to_string())
         .unwrap_or_else(|| "—".to_owned())
+}
+
+/// The preparation policy line, using the server defaults when a member or the whole object is
+/// absent (`{}` is the default `auto` policy: compact, laya and two compactions).
+fn preparation_text(prepare: &Value) -> String {
+    let mode = prepare
+        .get("mode")
+        .and_then(Value::as_str)
+        .unwrap_or("auto");
+    let compact = prepare
+        .get("compact")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let laya = prepare.get("laya").and_then(Value::as_bool).unwrap_or(true);
+    let max_compactions = prepare
+        .get("max_compactions")
+        .and_then(Value::as_u64)
+        .unwrap_or(2);
+    format!(
+        "Preparation: mode {mode} · compact {} · laya {} · max compactions {max_compactions}",
+        yes_no(compact),
+        yes_no(laya)
+    )
 }
 
 fn template_text(template: &str) -> String {
@@ -474,7 +497,7 @@ fn RecipeBody(
                     }}
                 </section>
                 <p class="hint adv blk" style="margin-top:12px">
-                    "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff · prompt_budgets.report"
+                    "prompt_recipes.create · prompt_recipes.update · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff · prompt_budgets.report"
                 </p>
             </div>
         </div>
@@ -502,10 +525,13 @@ fn RecipeDetail(
         detail.deprecation_note.as_deref(),
         detail.superseded_by.as_deref(),
     );
+    let preparation = preparation_text(&detail.prepare);
     let activate_key = key.clone();
     let retire_key = key.clone();
     let discard_key = key.clone();
     let compare_key = key.clone();
+    let clone_key = key.clone();
+    let can_update = ctx.has_action("prompt_recipes.update");
     let pending_discard = RwSignal::new(false);
     let discarding = RwSignal::new(false);
     let other_versions: Vec<i32> = versions
@@ -517,6 +543,8 @@ fn RecipeDetail(
     let diff = RwSignal::new(Option::<Result<PromptDiffView, ApiError>>::None);
     let comparing = RwSignal::new(false);
     let deprecation_note = RwSignal::new(String::new());
+    let eval_run_id = RwSignal::new(String::new());
+    let signoff_id = RwSignal::new(String::new());
 
     let activate = move |_| {
         let ctx = ctx;
@@ -525,10 +553,18 @@ fn RecipeDetail(
         let notice = notice;
         let deprecation_note = deprecation_note;
         let note = deprecation_note.get_untracked().trim().to_owned();
+        let eval_run = eval_run_id.get_untracked().trim().to_owned();
+        let signoff = signoff_id.get_untracked().trim().to_owned();
         leptos::task::spawn_local(async move {
             let mut input = json!({"key": key.clone(), "version": version});
             if !note.is_empty() {
                 input["deprecation_note"] = json!(note.clone());
+            }
+            if !eval_run.is_empty() {
+                input["eval_run_id"] = json!(eval_run.clone());
+            }
+            if !signoff.is_empty() {
+                input["signoff_id"] = json!(signoff.clone());
             }
             match ctx
                 .invoke("prompt_recipes.activate", input, InvokeOptions::default())
@@ -569,6 +605,12 @@ fn RecipeDetail(
                     if !note.is_empty() {
                         input["deprecation_note"] = json!(note);
                     }
+                    if !eval_run.is_empty() {
+                        input["eval_run_id"] = json!(eval_run);
+                    }
+                    if !signoff.is_empty() {
+                        input["signoff_id"] = json!(signoff);
+                    }
                     match ctx
                         .invoke("prompt_recipes.activate", input, InvokeOptions::default())
                         .await
@@ -604,6 +646,36 @@ fn RecipeDetail(
                     notice.set(Some(format!("v{version} retired; history is kept.")));
                     refresh.run(());
                 }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    };
+    let clone_draft = move |_| {
+        let ctx = ctx;
+        let key = clone_key.clone();
+        let refresh = refresh;
+        let notice = notice;
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke(
+                    "prompt_recipes.update",
+                    json!({"key": key.clone(), "from_version": version}),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => match serde_json::from_value::<PromptRecipe>(invocation.output) {
+                    Ok(created) => {
+                        notice.set(Some(format!(
+                            "Draft v{} created from v{version}.",
+                            created.version
+                        )));
+                        refresh.run(());
+                    }
+                    Err(error) => {
+                        notice.set(Some(format!("draft created, but unreadable: {error}")))
+                    }
+                },
                 Err(error) => notice.set(Some(error.to_string())),
             }
         });
@@ -674,6 +746,11 @@ fn RecipeDetail(
                             "Compare with…"
                         </button>
                     })}
+                    {can_update.then(|| view! {
+                        <button class="btn small" on:click=clone_draft>
+                            {format!("New draft from v{version}")}
+                        </button>
+                    })}
                     {can_activate.then(|| view! {
                         <input
                             type="text"
@@ -681,6 +758,20 @@ fn RecipeDetail(
                             placeholder="Why this replaces the active version (optional)"
                             prop:value=move || deprecation_note.get()
                             on:input=move |event| deprecation_note.set(event_target_value(&event))
+                        />
+                        <input
+                            type="text"
+                            aria-label="Eval run id (optional)"
+                            placeholder="Eval run UUID (optional)"
+                            prop:value=move || eval_run_id.get()
+                            on:input=move |event| eval_run_id.set(event_target_value(&event))
+                        />
+                        <input
+                            type="text"
+                            aria-label="Eval sign-off id (optional)"
+                            placeholder="Eval sign-off UUID (optional)"
+                            prop:value=move || signoff_id.get()
+                            on:input=move |event| signoff_id.set(event_target_value(&event))
                         />
                         <button class="btn small pri" on:click=activate>"Activate"</button>
                     })}
@@ -709,6 +800,7 @@ fn RecipeDetail(
                     },
                 )}
             </p>
+            <p class="muted" style="font-size:11.5px">{preparation}</p>
             {(!lineage.is_empty()).then(move || view! {
                 <p class="muted" style="font-size:11.5px">{lineage}</p>
             })}
@@ -826,7 +918,7 @@ fn RecipeDetail(
                 {format!("version {}", short_id(Some(&format!("{key}:{version}"))))}
             </p>
             <p class="hint adv blk" style="margin-top:8px">
-                "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff · prompt_budgets.report"
+                "prompt_recipes.create · prompt_recipes.update · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff · prompt_budgets.report"
             </p>
         </section>
         {move || pending_discard.get().then(|| {

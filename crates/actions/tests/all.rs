@@ -728,10 +728,16 @@ mod prompt_audits;
 mod prompt_budgets;
 #[path = "prompt_compile.rs"]
 mod prompt_compile;
+#[path = "prompt_eval_candidate.rs"]
+mod prompt_eval_candidate;
 #[path = "prompt_identity.rs"]
 mod prompt_identity;
+#[path = "prompt_improvement.rs"]
+mod prompt_improvement;
 #[path = "prompt_knowledge.rs"]
 mod prompt_knowledge;
+#[path = "prompt_prepare.rs"]
+mod prompt_prepare;
 #[path = "prompt_recipes.rs"]
 mod prompt_recipes;
 #[path = "proof_bridge_witnesses.rs"]

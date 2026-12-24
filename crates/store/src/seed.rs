@@ -1849,6 +1849,19 @@ const BUILTIN_PROMPTS: &[PromptSeed] = &[
         }],
     },
     PromptSeed {
+        key: "prompt_compact",
+        version: 1,
+        status: "active",
+        title: "Prompt part compaction",
+        budget_chars: None,
+        sections: &[PromptSeedSection {
+            position: 1,
+            source_kind: "system",
+            required: true,
+            template: crate::prompts::PROMPT_COMPACT_V1,
+        }],
+    },
+    PromptSeed {
         key: "prompt_audit",
         version: 1,
         status: "active",

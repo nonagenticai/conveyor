@@ -90,7 +90,7 @@ two are not conflated: `closed` 51, `active` 15, `draft` 2, `paused` 2, `archive
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 1274-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 1392-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's, and only S08 and S10 are `built`/`PROVEN`.
 
 | Business service | Capability | Served action family (census) |
@@ -155,12 +155,12 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1391 actions** across **207
-distinct family prefixes**. The largest measured families include: `research.*` 97,
+`docs/design/data/actions.json` (version 1, a build output) contains **1392 actions** across **207
+distinct family prefixes**. The largest measured families include: `research.*` 119,
 `architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
 `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
-`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18,
-`documents.*` 17, `models.*` 16.
+`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `content.*` 19, `data.*` 19, `analyse.*` 18,
+`documents.*` 17.
 
 This is broader than the spec's §10.4 table because V1 process, research, media, blog and
 studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the
@@ -380,12 +380,12 @@ state.
 
 **49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-`docs/design/data/actions.json` (version 1, a build output) contains **1391 actions** across **207
-distinct family prefixes**. The largest measured families include: `research.*` 97,
+`docs/design/data/actions.json` (version 1, a build output) contains **1392 actions** across **207
+distinct family prefixes**. The largest measured families include: `research.*` 119,
 `architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
 `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
-`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18,
-`documents.*` 17, `models.*` 16.
+`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `content.*` 19, `data.*` 19, `analyse.*` 18,
+`documents.*` 17.
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
@@ -413,12 +413,12 @@ distinct family prefixes**. The largest measured families include: `research.*` 
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-`docs/design/data/actions.json` (version 1, a build output) contains **1391 actions** across **207
-distinct family prefixes**. The largest measured families include: `research.*` 97,
+`docs/design/data/actions.json` (version 1, a build output) contains **1392 actions** across **207
+distinct family prefixes**. The largest measured families include: `research.*` 119,
 `architecture.*` 44, `blog.*` 38, `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29,
 `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22,
-`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18,
-`documents.*` 17, `models.*` 16.
+`book.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `content.*` 19, `data.*` 19, `analyse.*` 18,
+`documents.*` 17.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and

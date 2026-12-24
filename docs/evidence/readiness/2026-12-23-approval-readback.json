@@ -1,0 +1,43 @@
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": "01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+      "created_at": "2026-12-23T12:49:02.638824Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-23T12:49:25.378734Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner-authorised lane #3422: record the historical 2026-12-08 readiness outage via the sanctioned no-action mitigation path (no cluster write); approved under the standing assistant-approver delegation via the designated conveyor-approver account.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Record the no-action mitigation for the historical 2026-12-08 conveyor readiness outage incident 01a2a2f2-7cc0-7541-9e77-ed7f60b668c6 (#1917 P3, readiness-cause-recorded). No cluster write is performed; the fix landed outside the lifecycle (#1918/#1919).",
+      "expires_at": null,
+      "gate": "ops.mitigate",
+      "id": "01a2a2f2-adf7-7d33-815c-37011a3ed1fc",
+      "kind": "action",
+      "project_id": null,
+      "proposed_input": {
+        "action": "none",
+        "incident_id": "01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+        "input": null,
+        "no_action_required": true,
+        "reason": "the readiness fix landed outside the incident lifecycle as issue #1918 / PR #1919 (READYCACHE.1-3); no cluster write was required or executed to record this historical incident"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "incident/01a2a2f2-7cc0-7541-9e77-ed7f60b668c6/no-action-required",
+      "version": 2
+    }
+  ]
+}

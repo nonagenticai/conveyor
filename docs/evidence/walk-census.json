@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-24",
-    "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3",
+    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 90,
-    "actions": 1391,
-    "attrs": 1275,
+    "actions": 1392,
+    "attrs": 1276,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "e2213c3a8b2395d443cbc1739a241c2836b39f2320c2e86b0368f8fbcdbeb310",
-    "actions_sha256": "54287b249b9d62770f1e92fed3101292c4f7028bd48366646a94a3f527186268",
-    "actions_json_sha256": "e565bba8bd7a81f21d21104f1e1f0e860409cb52c0f17c9fea73dd49370b7aa2",
+    "actions_sha256": "b42b53fbe82656ca5d0bc162f64731d614766c502fd6ce0780f9917d39ce62b9",
+    "actions_json_sha256": "629a7d92fc433a687b5fbdd256cabd702ad771506b8544d650bb6da0bba57630",
     "scope_map_entries": 87
   },
   "routes": [
@@ -15483,6 +15483,21 @@
     },
     {
       "name": "prompt_recipes.retire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "prompt_recipes.update",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

@@ -76,9 +76,10 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | `issue/3538-image-row-timeout-rls-backfill` | `0271`–`0271` | `0271_tool_row_timeout_backfill_rls.sql` |
 | `issue/3533-tenant-services-followups` | `0272`–`0272` | `0272_slot_sync_secret_trigger.sql` |
 | `issue/3439-jeveration-promotion` | `0273`–`0273` | `0273_jeveration_price.sql` |
-| `lane/research-capability` | `0274`–`0292` | `0274_research_terminology_mapping_metadata.sql` … `0292_research_output_guard_publication_fix.sql` |
+| `issue/3392-prompt-parts-preparation` | `0274`–`0277` | `0274_project_tranche_membership_backfill.sql`, `0275_prompt_prepare_policy.sql`, `0276_prompt_compaction_call_role.sql`, `0277_tenant_removal.sql` |
+| `lane/research-capability` | `0278`–`0296` | `0278_research_terminology_mapping_metadata.sql` … `0296_research_output_guard_publication_fix.sql` |
 
-The next free number after the reserved blocks is `0293`.
+The next free number after the reserved blocks is `0297`.
 
 ### Observed unmerged migrations pending renumber
 
@@ -89,10 +90,9 @@ Only the **Reserved blocks** table above claims numbers.
 
 | Lane branch | Observed unmerged range | State |
 |---|---|---|
-| `lane/prompt-management-followup` | `0240`–`0242` | pending renumber |
 | `lane/architecture-buildout` | `0239`–`0266` | pending renumber |
 | `lane/research-capability` | `0243`–`0245` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0292_research_output_guard_publication_fix.sql`; the next free number is
-`0293`.
+The latest migration is `0296_research_output_guard_publication_fix.sql`; the next free number is
+`0297`.
