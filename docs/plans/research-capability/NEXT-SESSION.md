@@ -1,5 +1,76 @@
 # Research capability — next session (long-lift lane)
 
+## Session handoff (2026-12-24, session 8 — GEMBA unblock, fresh audit (both bases), R19, full local validation)
+
+**State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree, local
+commits only (no push, no PR). `origin/main` merged four times this session, last to
+`63ccb837e0`; lane migrations are now `0272`–`0276` (main took 0270/0271 for the tool-timeout
+backfills).
+
+**Commits this session:**
+- `8f92dbceea` **R19 audit closure** (PLAN.md § R19): profile publication policy fails closed
+  (R19-A1); `store:false` rights refused/quarantined `rights_denied` (R19-A2); migration 0276
+  database lifecycle triggers on protocol/profile versions + frozen observation/claim settlement
+  stamps (R19-A3); screening unblind seat/actor check + adjudication exclusion vocabulary
+  (R19-A4); discovery year i64 range, repo_capture omitted_paths/truncated, source_capture empty
+  locator precheck (R19-A5); doc-truth corrections for analysis_run/screen_score/source_capture/
+  dedupe_cluster/manifest/vocabularies/engine names/migration refs; `research.output_export_list`
+  seed grants; data-entities regenerated; source-delta register S1–S15 recorded in PLAN (not
+  implemented — owner decision).
+- `d02f4a1784` R19 store test fixture fixes.
+- `b3694cf045` GEMBA-WALK receipt re-recorded (content-bound, 55/55 checks, exit 0).
+- `3905c7861e`, `c613841b18`, `d1c11f26d5`, `f723c3f22a`, `247e91654b`, `c2df0f0620` merges of
+  origin/main (renumbered migrations; erp published → 15 pub / 3 draft; conflict resolutions in
+  estate_toolkits, STUDIO-SPEC, v2.js, claims.json, t14 catalogue, T14 receipt).
+- `f25e1c40b3` programme dossier + architecture current-state census at 1369 actions
+  (`research.*` 97, largest family).
+- `c0a50ee8b1` design-pack data truth: research toolkit in v2.js/STUDIO-SPEC, 84 exists / 0 extend,
+  1,369 actions, T14 toolkit-gate receipt re-recorded, undocumented `CONVEYOR_ADMIN_*` env rows in
+  README.
+- `daa974a477` trailing whitespace; `b7b6c54d4c` `#[allow(clippy::too_many_arguments)]` on server
+  `migrate`; `8e4f260742` stray merge token removed from migrate.rs.
+
+**Validated this session (local):**
+- Compile `cargo-guard check -p conveyor-store -p conveyor-actions -p conveyor-server -p
+  conveyor-web -p walk-game -p walk-world --all-targets` clean; clippy `-D warnings` clean on
+  store/actions (all targets) and on the full affected closure (35 crates) when the tree compiles.
+- Postgres 19 suites: store `research_r19` 5/5, store `research*` 130/130, `organisation` 16,
+  `process_seed` 23, `r18_manifest` 1; actions `research_r19` 5/5, actions `research*` 89/89,
+  `registry` 54 (1 ignored), `parity_http_mcp` 4/4 (alone, 300 s), `strategy_capability` 8,
+  `estate_toolkits` 15, `process_catalogue` 2, `work_package_gate_chain` 11, `s3_wire` 3/3 with
+  local RustFS.
+- Walk: built `walk-world` wasm locally (rustup toolchain `1.100.0` PATH needed — Homebrew rust
+  lacks wasm32; prebuilt wasm-bindgen 0.2.130 at `~/.local/share/wasm-bindgen-0.2.130/bin`,
+  sha256 `b90ddb93…`), generated `apps/walk/pkg` (gitignored), full Playwright suite **341
+  passed** including `world.spec.ts` `data-engine=ecs`; GEMBA `--run` + `--check` green.
+- Static gates green at final HEAD: fmt, ledger 272, registry 1369, data architecture 359/4470,
+  governance, agent wiring + self-test, walk coverage 90/1369 (0 gaps), grounding 0 unmapped /
+  0 app-only, ui-parity, walk npm tests, early-gate, DPT all 30 checks, claims 3758, T14 gate
+  check, GEMBA check.
+- `gate-affected.sh` (local, `GATE_AFFECTED_REMOTE=`): checks 1, 1b (design-pack data), 1c
+  (served-spec lock), 1d (walk coverage) pass. Check 2b (affected tests) is blocked only by host
+  environment: (a) plain `cargo test` hits the documented cross-module provider leak (#1744) —
+  run with `GATE_LOCAL_NEXTEST=1 NEXTEST_BIN=~/.cargo/bin/cargo-nextest`; (b) `s3_wire` needs
+  `CONVEYOR_S3_ENDPOINT/ACCESS_KEY/SECRET_KEY/BUCKET` (local RustFS recipe in ci-public.yml);
+  (c) `parity_http_mcp` (300 s alone) and `conveyor-media` Chrome test timed out/killed under
+  parallel load when host disk was at 19–22 GiB free (below cargo-guard's 30 GiB floor; shared
+  `target/claude` 192 GB — do not delete other sessions' artifacts). No lane code defect known.
+
+**Still open:**
+1. One clean `gate-affected.sh` run on a host with ≥30 GiB free (or CI), nextest + S3 env, at the
+   then-current `origin/main`; no code change expected.
+2. Source-delta register S1–S15 (PLAN.md § R19) awaits owner prioritisation (not in this lane).
+3. The single PR remains owner-gated: push lane + open one non-draft PR only when the owner asks.
+
+**Environment recipe (local validation):** Postgres 19 docker on 55432/55433 (`TEST_DATABASE_URL`),
+Redis 8 on 56379, RustFS on any free port with bucket `conveyor-documents`, server binary from
+`cargo-guard build -p conveyor-server`; `git commit` needs `~/.local/share/betterleaks-1.10.1/bin`
+first on PATH; prepend rustup `1.100.0` toolchain bin for cargo/wasm; touch
+`crates/proof-core/src/lib.rs crates/actions-derive/src/lib.rs` when the shared target reports
+`unknown scope research:write`.
+
+---
+
 ## Session handoff (2026-12-23, session 7 — queued validation + R18 gap closure + merge, local-only)
 
 **State:** `.worktrees/research-capability`, branch `lane/research-capability`, clean tree, local
