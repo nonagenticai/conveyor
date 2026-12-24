@@ -186,6 +186,8 @@ fn strip_markdown_fences(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     #[test]
@@ -203,5 +205,31 @@ mod tests {
     fn an_unclosed_fence_is_not_a_fence() {
         assert_eq!(strip_markdown_fences("```json\n{}"), "```json\n{}");
         assert_eq!(strip_markdown_fences("{\"a\": []}"), "{\"a\": []}");
+    }
+
+    /// `@verify=irr1.4` — a reasoning-only parsed message is classified blank.
+    #[test]
+    fn a_reasoning_only_message_is_blank() {
+        // A parsed reasoning-only answer carries empty content and its trace only in
+        // `reasoning_content`; the trace is never an answer.
+        for content in [json!(""), Value::Null] {
+            let response: ChatCompletionResponse = serde_json::from_value(json!({
+                "id": "x",
+                "model": "m",
+                "choices": [{
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {
+                        "role": "assistant",
+                        "content": content,
+                        "reasoning_content": "the answer"
+                    }
+                }],
+                "usage": {}
+            }))
+            .expect("a valid completion");
+            assert_eq!(completion_reason(&response), Some(EmptyReason::Blank));
+            assert!(every_choice_blank(&response));
+        }
     }
 }
