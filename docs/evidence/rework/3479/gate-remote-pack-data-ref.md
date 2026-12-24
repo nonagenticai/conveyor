@@ -129,6 +129,11 @@ from provisioning). `gate-remote.sh` already pushes the current origin `design-p
 Fix: `scripts/ci/gate-remote.sh` and `scripts/ci/gate-remote-full.sh` now resolve
 `refs/heads/design-pack-data` with the same origin-first rule (origin remote-tracking ref, else
 local branch, else no ref) and push `+$DPD:refs/heads/design-pack-data`, so the remote gate host
-installs the same 2,215-output staging bundle as CI and the local checkout. Pinned behaviour is
-covered by `scripts/ci/tests/gate_remote_pack.sh` `@verify=gatefix.2` (origin tip wins over stale
-local, local-only fallback, none created when neither resolves); the fixture exits 0.
+installs the same 2,215-output staging bundle as CI and the local checkout. The pin bootstrap
+resolves the staging tip to a commit and installs that commit in pin mode; it uses the freshly
+fetched origin tracking ref when origin is reachable and the local `refs/heads/design-pack-data`
+tip otherwise — never a stale remote-tracking ref on a no-origin host (m1 also carried a stale
+`refs/remotes/origin/design-pack-data` at 289b12db). Pinned behaviour is covered by
+`scripts/ci/tests/gate_remote_pack.sh` `@verify=gatefix.2` (origin tip wins over stale local,
+local-only fallback, none created when neither resolves) and `design_pack_pin.sh` DPPIN.3; both
+exit 0.

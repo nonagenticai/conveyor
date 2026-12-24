@@ -26,8 +26,13 @@ if [ "$rc" -eq 3 ]; then
   # branch-ref refusal in install-design-pack-data.sh stays in force). The first successful
   # publish on main tags its sha and ends this window.
   echo "install-design-pack-pin: no design-pack-data-at tag at or before the base — installing the staging bundle tip as bootstrap"
-  git fetch -q origin "+refs/heads/design-pack-data:refs/remotes/origin/design-pack-data" 2>/dev/null || true
-  staging="$(git rev-parse --verify --quiet 'refs/remotes/origin/design-pack-data^{commit}' 2>/dev/null || git rev-parse --verify --quiet 'refs/heads/design-pack-data^{commit}' 2>/dev/null || true)"
+  if git fetch -q origin "+refs/heads/design-pack-data:refs/remotes/origin/design-pack-data" 2>/dev/null; then
+    staging="$(git rev-parse --verify --quiet 'refs/remotes/origin/design-pack-data^{commit}' 2>/dev/null || true)"
+  else
+    # No reachable origin (e.g. the remote gate host): use the local refs/heads staging tip
+    # the gate wrapper pushed, never a stale remote-tracking ref.
+    staging="$(git rev-parse --verify --quiet 'refs/heads/design-pack-data^{commit}' 2>/dev/null || true)"
+  fi
   if [ -z "$staging" ]; then
     echo "install-design-pack-pin: bootstrap needs refs/heads/design-pack-data on origin or this checkout; neither resolved" >&2
     exit 1
