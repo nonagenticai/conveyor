@@ -54,6 +54,8 @@ mod speech_voices;
 // #2740: the sanitized static-insert capture and still-render actions.
 pub mod static_insert;
 pub use speech_voices::{VoicesIn, VoicesOut};
+// #3554: the demo-film chain and per-leg budgets, proved from the integration test.
+pub use demo_film::chain_budgets_ms;
 
 // #2738 F1: scene-level film storyboards, chapter timelines and the persona-film plan.
 mod film_plan;
