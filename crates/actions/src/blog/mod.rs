@@ -1283,16 +1283,11 @@ struct BriefRepoGroup {
     briefs: Vec<String>,
 }
 
+type BriefRepoKey = (String, String, String);
+type BriefRepoGroups = BTreeMap<BriefRepoKey, BriefRepoGroup>;
+
 fn brief_repo_groups(artefacts: &[String]) -> Vec<BriefRepoGroup> {
-    let mut groups: BTreeMap<
-        (String, String, String),
-        (
-            crate::integrations::github::RepoRef,
-            String,
-            Option<String>,
-            Vec<String>,
-        ),
-    > = BTreeMap::new();
+    let mut groups: BriefRepoGroups = BTreeMap::new();
     let mut seen = BTreeSet::new();
     for artefact in artefacts {
         let trimmed = artefact.trim();
@@ -1303,25 +1298,23 @@ fn brief_repo_groups(artefacts: &[String]) -> Vec<BriefRepoGroup> {
             continue;
         };
         let key = (repo.owner.clone(), repo.name.clone(), path.clone());
-        let entry = groups
-            .entry(key)
-            .or_insert_with(|| (repo, path, pin.clone(), Vec::new()));
-        if entry.2.is_none() {
-            entry.2 = pin;
+        let entry = groups.entry(key).or_insert_with(|| BriefRepoGroup {
+            repo,
+            path,
+            pin: pin.clone(),
+            briefs: Vec::new(),
+        });
+        if entry.pin.is_none() {
+            entry.pin = pin;
         }
-        entry.3.push(trimmed.to_owned());
+        entry.briefs.push(trimmed.to_owned());
     }
     groups
         .into_values()
-        .map(|(repo, path, pin, mut briefs)| {
-            briefs.sort();
-            briefs.dedup();
-            BriefRepoGroup {
-                repo,
-                path,
-                pin,
-                briefs,
-            }
+        .map(|mut group| {
+            group.briefs.sort();
+            group.briefs.dedup();
+            group
         })
         .collect()
 }
@@ -1769,15 +1762,7 @@ fn discover_fallback_groups(dossiers: &[Dossier]) -> Vec<BriefRepoGroup> {
     const FALLBACK_PREFIX: &str = "The brief requires evidence from the ";
     const SECTION_PREFIX: &str =
         "The brief requires evidence from the repository document section ";
-    let mut groups: BTreeMap<
-        (String, String, String),
-        (
-            crate::integrations::github::RepoRef,
-            String,
-            Option<String>,
-            Vec<String>,
-        ),
-    > = BTreeMap::new();
+    let mut groups: BriefRepoGroups = BTreeMap::new();
     for dossier in dossiers {
         for claim in &dossier.conveyor_claim {
             let trimmed = claim.text.trim();
@@ -1804,27 +1789,25 @@ fn discover_fallback_groups(dossiers: &[Dossier]) -> Vec<BriefRepoGroup> {
                     None => path.clone(),
                 };
                 let key = (repo.owner.clone(), repo.name.clone(), path.clone());
-                let entry = groups
-                    .entry(key)
-                    .or_insert_with(|| (repo, path, pin.clone(), Vec::new()));
-                if entry.2.is_none() {
-                    entry.2 = pin;
+                let entry = groups.entry(key).or_insert_with(|| BriefRepoGroup {
+                    repo,
+                    path,
+                    pin: pin.clone(),
+                    briefs: Vec::new(),
+                });
+                if entry.pin.is_none() {
+                    entry.pin = pin;
                 }
-                entry.3.push(brief);
+                entry.briefs.push(brief);
             }
         }
     }
     groups
         .into_values()
-        .map(|(repo, path, pin, mut briefs)| {
-            briefs.sort();
-            briefs.dedup();
-            BriefRepoGroup {
-                repo,
-                path,
-                pin,
-                briefs,
-            }
+        .map(|mut group| {
+            group.briefs.sort();
+            group.briefs.dedup();
+            group
         })
         .filter(|group| !group.briefs.is_empty())
         .collect()
