@@ -1383,22 +1383,84 @@ def readiness_detail(body: str) -> dict:
     }
 
 
-def referenced_paths(body: str) -> set[str]:
-    """Repository paths a unit body names (Code/Test references and inline backticks).
+# Reference-row kinds whose paths or commands are the unit's deliverable scope. Contract, Spec,
+# Plan, Audit, Document, Data, Evidence, Issue and other reference kinds are citations, never
+# package scope: every template-shaped body cites the same delivery contract and specs.
+SCOPE_REFERENCE_KINDS = (
+    "code", "test", "workflow", "script", "hook", "template", "migration", "seed", "config",
+    "harness", "tool",
+)
+# Shared process/reference surfaces cited by many unrelated open units: markdown documents,
+# automation roots, and the gate runner entry points every unit runs or names in its DoD. A
+# match on one of these is not duplicate package scope (conveyor#3564).
+NON_SCOPE_ROOTS = ("docs/", ".claude/", ".github/", ".githooks/", ".ci/")
+SHARED_GATE_ENTRYPOINTS = frozenset({
+    "scripts/ci/gate.sh",
+    "scripts/ci/gate-affected.sh",
+    "scripts/ci/gate-remote-runner.sh",
+    "scripts/ci/preflight-affected-tests.sh",
+})
+REFERENCES_HEADING_RE = re.compile(r"^##\s+References\b", re.IGNORECASE)
+SECTION_HEADING_RE = re.compile(r"^#{1,2}\s+\S")
 
-    Only path-shaped tokens count: a known repository root prefix or a file extension. Prose
-    slashes and dates are not scope (`and/or`, `N/A`, `2026/12/22`).
+
+def _scope_reference_kind(kind: str) -> bool:
+    value = kind.strip("`* ").lower()
+    return any(value.startswith(prefix) for prefix in SCOPE_REFERENCE_KINDS)
+
+
+def _normalize_scope_path(token: str) -> str:
+    token = token.strip()
+    token = token.split("::", 1)[0].split(":", 1)[0]
+    if token.startswith("./"):
+        token = token[2:]
+    return token.rstrip("/")
+
+
+def referenced_paths(body: str) -> set[str]:
+    """The deliverable scope paths a unit body declares (conveyor#3564).
+
+    Only deliverable-kind rows of the `## References` table count (Code, Test, Workflow, Script,
+    Hook, Template, Migration, Seed, Config, Harness, Tool). Contract/Spec/Plan/Audit/Document
+    rows, the Programme table, prose and DoD/Verify commands are references, not scope — every
+    template-shaped body cites `docs/plans/03-DELIVERY.md` and the gate command, so scanning the
+    whole body matched every open unit. Markdown documents, the shared automation roots and the
+    gate runner entry points every unit runs are excluded from scope too. Leading `./` is
+    removed without stripping dot-directories (`.github/`, `.claude/`), and `::test`/`:line`
+    suffixes are dropped.
     """
     paths: set[str] = set()
-    for token in REPO_PATH_RE.findall(body or ""):
-        token = token.strip("./")
-        if not token or token.startswith(("www.", "http", "github.com")):
+    in_references = False
+    for line in (body or "").splitlines():
+        stripped = line.strip()
+        if REFERENCES_HEADING_RE.match(stripped):
+            in_references = True
             continue
-        if "/" not in token or DATE_TOKEN_RE.match(token):
+        if in_references and SECTION_HEADING_RE.match(stripped):
+            in_references = False
             continue
-        if not (token.startswith(REPO_PATH_ROOTS) or FILE_EXTENSION_RE.search(token)):
+        if not in_references or not stripped.startswith("|"):
             continue
-        paths.add(token)
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if len(cells) < 2 or not cells[0] or set(cells[0]) <= set("-: "):
+            continue
+        if not _scope_reference_kind(cells[0]):
+            continue
+        for match in REPO_PATH_RE.findall(cells[1]):
+            token = _normalize_scope_path(match)
+            if not token or " " in token:
+                continue
+            if token.startswith(("www.", "http", "github.com")):
+                continue
+            if "/" not in token or DATE_TOKEN_RE.match(token):
+                continue
+            if token.endswith(".md") or token.startswith(NON_SCOPE_ROOTS):
+                continue
+            if token in SHARED_GATE_ENTRYPOINTS:
+                continue
+            if not (token.startswith(REPO_PATH_ROOTS) or FILE_EXTENSION_RE.search(token)):
+                continue
+            paths.add(token)
     return paths
 
 
@@ -1423,8 +1485,10 @@ def package_gaps(
     """The queue-regeneration guard: package declaration and duplicate-scope check.
 
     A new unit declares `Package: #<n>` (an open unit/work package) or `Package: none — <reason>`.
-    When it declares `none`, any open unit that shares a referenced repository path is a duplicate
-    candidate and the gap names it. This is a pure function; `board.py` supplies the open queue.
+    When it declares `none`, any open unit that shares a declared deliverable scope path is a
+    duplicate candidate and the gap names it. Scope is `referenced_paths`: deliverable-kind rows
+    of the References table minus documents, automation roots and shared gate entry points.
+    This is a pure function; `board.py` supplies the open queue.
     """
     raw = package_declaration(body)
     if raw is None or not raw.strip() or raw.strip().strip("`").strip() in UNDONE_DOD_CELLS:
