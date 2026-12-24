@@ -615,7 +615,16 @@ PY
     check_out="$(git -C "$ROOT" diff --check HEAD 2>&1)" || check_rc=1
   fi
   if [ "$check_rc" -eq 0 ] && git -C "$ROOT" rev-parse --verify -q origin/main >/dev/null; then
-    check_out="$(git -C "$ROOT" diff --check origin/main...HEAD 2>&1)" || check_rc=1
+    if git -C "$ROOT" merge-base origin/main HEAD >/dev/null 2>&1; then
+      check_out="$(git -C "$ROOT" diff --check origin/main...HEAD 2>&1)" || check_rc=1
+    else
+      # Shallow CI checkouts (scenario-attest checks out the PR head at depth 1 and fetches the
+      # base at depth 1) have no merge base, so `origin/main...HEAD` is a fatal error. Compare
+      # the reconciled docs' trees directly instead of reding the whitespace proof.
+      check_out="$(git -C "$ROOT" diff --check origin/main HEAD -- \
+        docs/plans/00-INDEX.md docs/evidence/closure-followup-18.md \
+        docs/evidence/2026-11-10-plan-audit.md docs/evidence/S17-CORE.md 2>&1)" || check_rc=1
+    fi
   fi
   if [ "$check_rc" -ne 0 ]; then
     echo "FAIL: CF-18.3 git diff --check is not clean:" >&2
