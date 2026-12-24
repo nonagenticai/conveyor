@@ -1235,7 +1235,10 @@ def _dod_detail(body: str) -> list[dict]:
     rows: list[dict] = []
     header = True
     evidence_index = 1
-    verify_index = 2
+    # No Verify column means no Verify command: the old PR template's `Result` column (or any
+    # other column) must never be read as the declared Verify command (conveyor#3561). Callers
+    # that compare routes skip a row whose table carries no Verify column.
+    verify_index: int | None = None
     for line in content:
         stripped = line.strip()
         if not stripped.startswith("|"):
@@ -1251,11 +1254,15 @@ def _dod_detail(body: str) -> list[dict]:
             )
             verify_index = next(
                 (index for index, cell in enumerate(cells) if "verify" in cell.lower()),
-                evidence_index + 1,
+                None,
             )
             continue
         value = cells[evidence_index] if evidence_index < len(cells) else ""
-        verify = cells[verify_index] if verify_index < len(cells) else ""
+        verify = (
+            cells[verify_index]
+            if verify_index is not None and verify_index < len(cells)
+            else ""
+        )
         normalised = _normalise_evidence(value)
         rows.append(
             {
@@ -1263,6 +1270,7 @@ def _dod_detail(body: str) -> list[dict]:
                 "evidence": value,
                 "evidenced": bool(normalised) and normalised not in UNDONE_DOD_CELLS,
                 "verify": _command_of(verify) if verify else "",
+                "verify_column": verify_index is not None,
             }
         )
     return rows
