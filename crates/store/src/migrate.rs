@@ -1003,6 +1003,10 @@ mod tests {
                 // media.generate_image's 1,500 s budget (0269_tool_timeout_bound_1500.sql;
                 // renumbered from 0247 over main's 0267-0268 at the 2026-12-23 merge).
                 (269, "tool timeout bound 1500".to_owned()),
+                // conveyor#3532: existing published media.generate_image tool rows kept their
+                // pre-0269 timeout because publish is content-idempotent; backfill them to
+                // 1,500 s (0270_tool_row_timeout_backfill.sql).
+                (270, "tool row timeout backfill".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

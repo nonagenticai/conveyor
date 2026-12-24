@@ -12,6 +12,12 @@
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
+# #3332: exempt the automated issue-registry refresh PR (head ref automation/issue-registry-*)
+# from the carrier-ledger check; the refreshed registry snapshot is not closure evidence.
+if bash scripts/ci/registry-pr-exempt.sh; then
+  echo "t17_gate: exempt automation/issue-registry-* registry refresh PR (#3332)"
+  exit 0
+fi
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 ok() { printf 'ok: %s\n' "$*"; }

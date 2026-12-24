@@ -41,6 +41,10 @@ NEXTEST_LINUX_SHA256="b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1e
 RUSTFS_IMAGE="${RUSTFS_IMAGE:-mirror.gcr.io/rustfs/rustfs:1.1.0}"
 PRIVATE_REDIS_IMAGE="${REDIS_IMAGE:-mirror.gcr.io/library/redis:8.10.1-alpine}"
 
+# CI parity with ci-public.yml: no debug info in dev/test builds (smaller links, less disk).
+export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
+
 die() { printf 'preflight-affected-tests: %s\n' "$*" >&2; exit 2; }
 
 case "$TIMEOUT_SECONDS" in
