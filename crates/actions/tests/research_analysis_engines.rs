@@ -509,9 +509,10 @@ async fn raw_arm_meta_handles_zero_cells() {
         .await;
     assert_eq!(or_meta["continuity_corrected"], json!(1));
     assert_eq!(or_meta["effects"].as_array().map(Vec::len), Some(2));
+    // Treatment vs control odds: (10/40) / (5/45) = 2.25.
     assert_close(
         &or_meta["effects"][1]["effect"],
-        (0.45f64).ln(),
+        (2.25f64).ln(),
         "second study log odds ratio",
     );
     assert_eq!(

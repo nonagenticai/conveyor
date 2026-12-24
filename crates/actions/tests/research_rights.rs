@@ -51,12 +51,11 @@ async fn the_rights_check_action_evaluates_each_use_basis() {
         "display": true,
         "provider_send": false,
         "model_inference": false,
-        "territories": ["NL", "EU"],
         "attribution_required": true,
         "attribution": "© Trial"
     });
 
-    // store is allowed without attribution or territory; display needs both.
+    // store is allowed without attribution; display needs it, and territory binds where set.
     let (status, body) = fixture
         .invoke(
             "research.rights_check",
@@ -105,7 +104,10 @@ async fn the_rights_check_action_evaluates_each_use_basis() {
         .invoke(
             "research.rights_check",
             json!({
-                "rights": snapshot,
+                "rights": {
+                    "display": true,
+                    "territories": ["NL", "EU"]
+                },
                 "use_basis": "display",
                 "territory": "US",
                 "attribution": "© Trial"

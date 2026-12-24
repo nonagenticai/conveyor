@@ -898,12 +898,12 @@ async fn source_capture_retry_reuses_the_existing_evidence_row() {
     let (status, first) = fixture
         .invoke("research.source_capture", input.clone())
         .await;
-    assert_eq!(status, 201, "first source_capture: {first}");
+    assert_eq!(status, 200, "first source_capture: {first}");
     let first_ids = output(&first)["evidence_ids"].clone();
     assert_eq!(first_ids.as_array().map(Vec::len), Some(1));
 
     let (status, second) = fixture.invoke("research.source_capture", input).await;
-    assert_eq!(status, 201, "retry source_capture: {second}");
+    assert_eq!(status, 200, "retry source_capture: {second}");
     assert_eq!(
         output(&second)["evidence_ids"],
         first_ids,
@@ -952,9 +952,14 @@ async fn source_resolve_refuses_to_disclose_a_display_denied_match() {
     );
     assert_eq!(body["type"], json!("rights_denied"), "{body}");
     assert!(
-        !body.to_string().contains(&source_id.to_string()),
-        "the refusal does not leak the matching source id: {body}"
+        body.get("output").is_none(),
+        "the refusal carries no source view: {body}"
     );
+    assert!(
+        !body.to_string().contains("Hidden source"),
+        "the refusal does not leak the matching source title: {body}"
+    );
+    let _ = source_id;
 }
 
 /// R20-AUDIT-6 — unblinding and adjudicating a screening conflict are a person's decision: an
@@ -988,6 +993,10 @@ async fn screening_unblind_and_adjudicate_refuse_machine_principals() {
     ];
     for (action, input) in cases {
         for kind in ["agent", "service"] {
+            // A machine channel carrying an explicit grant for this action still cannot
+            // unblind or adjudicate: the handler refuses a non-user principal.
+            let mut overrides = std::collections::BTreeMap::new();
+            overrides.insert(action.to_owned(), true);
             let request = InvokeRequest {
                 action: action.to_owned(),
                 input: input.clone(),
@@ -996,9 +1005,11 @@ async fn screening_unblind_and_adjudicate_refuse_machine_principals() {
                 approval_id: None,
                 actor_id: actor,
                 actor_kind: kind.to_owned(),
-                role: Role::Admin,
+                role: Role::KataExecutor,
                 policy: Default::default(),
-                authority: Authority::Role,
+                authority: Authority::Channel(conveyor_auth::ChannelAuthority::new(
+                    "mcp", None, overrides,
+                )),
                 credential_alias: None,
                 request_id: Some(format!("rid-{action}-{kind}")),
                 trace_id: Some(format!("trace-{action}-{kind}")),

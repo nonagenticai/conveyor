@@ -9601,7 +9601,14 @@ async fn research_analysis_run(
             | "cost_effectiveness"
             | "budget_impact"
             | "rate_meta"
-            | "probabilistic_analysis" => {
+            | "probabilistic_analysis"
+            | "meta_regression"
+            | "raw_arm_meta"
+            | "survival_fit"
+            | "partitioned_survival"
+            | "evpi"
+            | "ceac"
+            | "ceaf" => {
                 let result = run_in_process_stats(&spec.method, &spec.parameters)?;
                 let seed = match spec.method.as_str() {
                     "confidence_interval" => Some(42_i64),

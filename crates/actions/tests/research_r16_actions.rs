@@ -244,8 +244,16 @@ async fn seed_compiled_output(fixture: &Fixture, key: &str) -> (Uuid, String) {
 
 async fn seed_verified_output(fixture: &Fixture, key: &str) -> (Uuid, String, Uuid) {
     let tenant = fixture.seeded.tenant_id;
+    let counts = json!({"claims": 0, "observations": 0, "analysis_runs": 0});
+    let counts_hash = content_hash(&counts);
+    let json_body = serde_json::to_string(&json!({
+        "schema": "r16",
+        "counts": counts,
+        "canonical_counts_hash": counts_hash
+    }))
+    .expect("render the json artifact body");
     let bodies = [
-        ("json", "{\"schema\":\"r16\"}"),
+        ("json", json_body.as_str()),
         ("html", "<html><body>r16</body></html>"),
         ("csv", "column,value\nr16,1\n"),
     ];
@@ -291,6 +299,8 @@ async fn seed_verified_output(fixture: &Fixture, key: &str) -> (Uuid, String, Uu
         "schema": "conveyor.research.output_manifest/1",
         "snapshot_hash": snapshot_hash,
         "artifact_hash": artifact_hash,
+        "counts": counts,
+        "canonical_counts_hash": counts_hash,
     });
     let manifest_hash = content_hash(&manifest);
     let output_id: Uuid = sqlx::query_scalar(
