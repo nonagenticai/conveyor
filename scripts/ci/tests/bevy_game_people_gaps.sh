@@ -70,7 +70,7 @@ for needle in (
     '"messages.thread.open.{index}"',
     '"messages.note.{index}"',
     '"messages.selected"',
-    '"messages.scroll"',
+    '"messages.scope"',
     "messages::threads_input()",
     "messages::notes_input(",
 ):

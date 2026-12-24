@@ -11,7 +11,7 @@ use std::cell::RefCell;
 
 use bevy::prelude::*;
 use bevy::text::EditableText;
-use bevy::ui_widgets::{Activate, ScrollArea};
+use bevy::ui_widgets::Activate;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use wasm_bindgen_futures::spawn_local;
@@ -362,19 +362,13 @@ pub(crate) fn sync(
             commands.entity(body).despawn();
         }
         let body = commands
-            .spawn((
-                ScrollArea,
-                UiKey::new("messages.scroll"),
-                Node {
-                    width: Val::Percent(100.0),
-                    max_height: Val::Px(520.0),
-                    flex_direction: FlexDirection::Column,
-                    row_gap: Val::Px(tokens.space[1]),
-                    overflow: Overflow::scroll_y(),
-                    min_height: Val::Px(0.0),
-                    ..default()
-                },
-            ))
+            .spawn(Node {
+                width: Val::Percent(100.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(tokens.space[1]),
+                min_height: Val::Px(0.0),
+                ..default()
+            })
             .id();
         commands.entity(dialog).add_child(body);
         render(&mut commands, tokens, body, network);
@@ -582,17 +576,12 @@ fn render_thread(
         }
         Some(Ok(rows)) => {
             let notes = commands
-                .spawn((
-                    ScrollArea,
-                    Node {
-                        width: Val::Percent(100.0),
-                        max_height: Val::Px(200.0),
-                        flex_direction: FlexDirection::Column,
-                        row_gap: Val::Px(tokens.space[0]),
-                        overflow: Overflow::scroll_y(),
-                        ..default()
-                    },
-                ))
+                .spawn(Node {
+                    width: Val::Percent(100.0),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(tokens.space[0]),
+                    ..default()
+                })
                 .id();
             commands.entity(selected).add_child(notes);
             for (index, row) in rows.iter().enumerate() {
