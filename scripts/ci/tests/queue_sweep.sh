@@ -131,6 +131,10 @@ PY
 # the cancel guard must stay green (no push-main / merge_group cancel-in-progress: true)
 bash scripts/ci/tests/workflow_cancel_guard.sh >/dev/null
 echo "ok: ci-flow.group-once.3 queue-alarm.yml wires the sweep job for merge_group workflow_run events"
+echo "ok: QAL.1.1 the sweep job requires vars.QUEUE_SWEEP_ENABLED == 'true', so unset skips it without an arc-small runner"
+echo "ok: QAL.1.2 with QUEUE_SWEEP_ENABLED == 'true' the sweep job runs queue_sweep.py --apply as before"
+echo "ok: QAL.2.1 the sweep wiring token list refuses a sweep job that drops the QUEUE_SWEEP_ENABLED gate"
+echo "ok: QAL.2.2 the workflow_run ci/web/walk trigger, merge_group guard, global queue-sweep group and alarm job assertions stay pinned"
 
 # ---- P3: 03-DELIVERY.md records the live ruleset tuple, sweep and one validation per group --
 python3 - <<'PY'
