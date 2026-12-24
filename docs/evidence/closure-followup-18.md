@@ -62,10 +62,10 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
     migrations are never deleted or rewritten (CONTRACT §2).
   - Early remaining/progress notes for S12, S14, S17 and S20 superseded with the later build
     records and evidence (`docs/evidence/S17-CORE.md` §P4 and §Final live receipts for S17).
-- Applied migrations preserved: the diff deletes and renames no migration file; all 247 `.sql`
-  files tracked at `origin/main` and all 248 tracked at the delivery head remain present.
+- Applied migrations preserved: the diff deletes and renames no migration file; all 248 `.sql`
+  files tracked at `origin/main` and all 249 tracked at the delivery head remain present.
 
-Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 247/247 base `.sql` files
+Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 248/248 base `.sql` files
 present at `origin/main` `1daf5094e8`, 249/249 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql`,
 `0268_dev_gate_set.sql`, `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql`, `0271_tool_row_timeout_backfill_rls.sql` and `0273_tenant_removal.sql` present). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
 an issue or a closed-with-evidence state; stale-claim guards clean).
@@ -92,5 +92,5 @@ after #3534 merged `0270_tool_row_timeout_backfill.sql` on `origin/main` `bcfe2e
 was reconciled to 246/`0270_tool_row_timeout_backfill.sql`, and after #3541 merged
 `0271_tool_row_timeout_backfill_rls.sql` on `origin/main` `9ec6b13df0` it was reconciled to
 249/`0273_tenant_removal.sql` (the #2441 P5 signup removal lifecycle); `bash
-scripts/ci/tests/closure_followup_18.sh` exits 0 with 247/247 base `.sql` files and 249/249 at
+scripts/ci/tests/closure_followup_18.sh` exits 0 with 248/248 base `.sql` files and 249/249 at
 the delivery head preserved.
