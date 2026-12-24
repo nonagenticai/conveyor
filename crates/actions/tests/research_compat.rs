@@ -347,6 +347,7 @@ async fn the_screening_queue_action_projects_and_blinds() {
     assert_eq!(status, 200, "research.screen_queue: {body}");
     let out = output(&body);
     assert_eq!(out["completed"], false);
+    assert_eq!(out["blinded"], true, "no aggregate while blinded");
     assert_eq!(out["assignments"].as_array().expect("assignments").len(), 0);
     assert_eq!(out["stages"].as_array().expect("stages").len(), 0);
 

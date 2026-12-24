@@ -395,40 +395,44 @@ async fn the_screening_queue_projects_stages_and_blinds_other_seats() {
         .await
         .expect("queue projection");
     assert!(!projection.completed);
-    assert_eq!(projection.assignments.len(), 2);
+    assert!(projection.blinded, "the screening is still blinded");
+    assert_eq!(
+        projection.assignments.len(),
+        1,
+        "the blinded queue lists only the viewer's own assignments"
+    );
     let row1 = projection
         .assignments
         .iter()
         .find(|row| row.assignment_id == assignment1)
         .expect("seat 1 assignment");
-    let row2 = projection
-        .assignments
-        .iter()
-        .find(|row| row.assignment_id == assignment2)
-        .expect("seat 2 assignment");
     assert!(!row1.decided, "seat 1 has not decided");
     assert_eq!(row1.decision, None);
-    assert!(row2.decided, "seat 2 decided");
-    assert_eq!(
-        row2.decision, None,
-        "another seat's decision is blinded to the viewer"
+    assert!(
+        !projection
+            .assignments
+            .iter()
+            .any(|row| row.assignment_id == assignment2),
+        "another seat's assignment is not in the blinded queue"
     );
-    assert_eq!(projection.stages.len(), 1);
-    assert_eq!(projection.stages[0].stage, "title_abstract");
-    assert_eq!(projection.stages[0].total, 2);
-    assert_eq!(projection.stages[0].decided, 1);
-    assert_eq!(projection.stages[0].pending, 1);
+    assert!(
+        projection.stages.is_empty(),
+        "no aggregate stage count is returned while blinded"
+    );
 
-    // The seat holder sees its own decision.
+    // The deciding seat sees its own assignment and decision.
     let own = screening_queue_tx(&mut tx, tenant, version_id, None, None, Some(user2))
         .await
         .expect("queue projection for the deciding seat");
+    assert!(own.blinded);
+    assert_eq!(own.assignments.len(), 1);
     let own_row = own
         .assignments
         .iter()
         .find(|row| row.assignment_id == assignment2)
         .expect("seat 2 assignment");
     assert_eq!(own_row.decision.as_deref(), Some("include"));
+    assert!(own.stages.is_empty());
 
     // Stage narrowing and seat narrowing filter the projection.
     let full_text = screening_queue_tx(
@@ -448,6 +452,12 @@ async fn the_screening_queue_projects_stages_and_blinds_other_seats() {
             .expect("seat filter");
     assert_eq!(seat_filtered.assignments.len(), 1);
     assert_eq!(seat_filtered.assignments[0].reviewer_position_id, seat1);
+    let foreign_seat =
+        screening_queue_tx(&mut tx, tenant, version_id, None, Some(seat2), Some(user1)).await;
+    assert!(
+        matches!(foreign_seat, Err(ResearchCompatStoreError::NotFound(_))),
+        "a seat the viewer does not hold is not found while blinded, never forbidden: {foreign_seat:?}"
+    );
 
     let bad_stage =
         screening_queue_tx(&mut tx, tenant, version_id, Some("chat"), None, Some(user1)).await;
@@ -524,6 +534,7 @@ async fn screening_queue_blinding_matches_screen_decisions_predicate() {
     let seat_holder = screening_queue_tx(&mut tx, tenant, version_id, None, None, Some(user1))
         .await
         .expect("queue projection for the seat holder");
+    assert!(seat_holder.blinded);
     assert_eq!(seat_holder.assignments.len(), 1);
     assert!(seat_holder.assignments[0].decided);
     assert_eq!(
@@ -533,10 +544,20 @@ async fn screening_queue_blinding_matches_screen_decisions_predicate() {
     let recorder = screening_queue_tx(&mut tx, tenant, version_id, None, None, Some(user2))
         .await
         .expect("queue projection for the recorder");
+    assert!(recorder.blinded);
+    assert_eq!(recorder.assignments.len(), 1);
     assert_eq!(
         recorder.assignments[0].decision.as_deref(),
         Some("include"),
         "the member who recorded the decision sees it"
+    );
+    let nobody = screening_queue_tx(&mut tx, tenant, version_id, None, None, None)
+        .await
+        .expect("an anonymous viewer gets the blinded empty queue");
+    assert!(nobody.blinded);
+    assert!(
+        nobody.assignments.is_empty(),
+        "a caller with no seat and no recorded decision sees no assignments while blinded"
     );
 }
 
@@ -828,8 +849,9 @@ async fn an_export_bundle_pins_a_published_output_and_reports_drift() {
     assert!(matches!(hidden, Err(ResearchCompatStoreError::NotFound(_))));
 }
 
-/// R12.3 — the screening stage projection follows the protocol's declared stages and reviewer
-/// requirement and counts its assignment/decision rows; an unknown protocol version is refused.
+/// R12.3 + R20-B — the screening stage projection follows the protocol's declared stages and
+/// reviewer requirement, withholds its counts while the screening is still blinded, and refuses
+/// an unknown protocol version.
 #[tokio::test]
 async fn screen_stages_projects_declared_stages_and_pending_counts() {
     let db = support::TestDb::fresh().await;
@@ -917,19 +939,23 @@ async fn screen_stages_projects_declared_stages_and_pending_counts() {
         .await
         .expect("stage projection");
     assert!(!projection.completed, "screening is not complete");
+    assert!(
+        projection.blinded,
+        "the screening is still blinded: no aggregate is returned"
+    );
     assert_eq!(projection.stages.len(), 2);
     let title = &projection.stages[0];
     assert_eq!(title.stage, "title_abstract");
     assert_eq!(title.reviewers_required, 2);
-    assert_eq!(title.total, 2);
-    assert_eq!(title.decided, 1);
-    assert_eq!(title.pending, 1);
+    assert_eq!(title.total, 0, "count withheld while blinded");
+    assert_eq!(title.decided, 0, "count withheld while blinded");
+    assert_eq!(title.pending, 0, "count withheld while blinded");
     let full = &projection.stages[1];
     assert_eq!(full.stage, "full_text");
     assert_eq!(full.reviewers_required, 2);
-    assert_eq!(full.total, 1);
-    assert_eq!(full.decided, 1);
-    assert_eq!(full.pending, 0);
+    assert_eq!(full.total, 0, "count withheld while blinded");
+    assert_eq!(full.decided, 0, "count withheld while blinded");
+    assert_eq!(full.pending, 0, "count withheld while blinded");
 
     let missing = screen_stages_tx(&mut tx, tenant, Uuid::now_v7()).await;
     assert!(matches!(

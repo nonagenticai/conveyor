@@ -1169,6 +1169,255 @@ acceptance action yet — candidate for owner prioritisation alongside S3.
 
 ---
 
+## R20 — Source-delta register implementation (session 9: all S1–S15 + conformance leftovers)
+
+**Status (2026-12-24 session 9): implementing on `lane/research-capability`, local commits only.**
+
+**User story:** As a research sponsor, quality reviewer and legal/health-economics researcher, I
+want the ideas recorded in the session-8 source-delta register implemented as first-class
+conveyor primitives — per-action rights, blinded screening aggregates and reliability measures,
+study grouping, gates ledger, analysis depth, output control, typed evidence selectors,
+terminology releases, provenance, bitemporal assertions, source packs and surveillance — so
+that every research workflow the AHTAPol and archived-repo designs anticipate runs on the same
+evidence spine, gates and reproducibility manifest.
+
+```gherkin
+Feature: The research kernel carries the full source-delta register
+
+  Scenario: Rights are evaluated per action and use basis
+    Given a rights grant that allows storage and display but forbids provider_send or model_inference for a licensed source
+    When capture, analysis input, export, display and provider-bound use each evaluate the grant
+    Then each use is allowed or refused on its own basis with territory, attribution, expiry and link-only honoured @verify=R20.1
+
+  Scenario: Blinded screening never leaks aggregate information
+    Given a blinded screening round with two reviewers
+    When a reviewer asks for their queue, the stage counts or a hidden row
+    Then the queue lists only the reviewer's own assignments, no aggregate is returned while blinded, and a hidden row is not found rather than forbidden @verify=R20.2
+
+  Scenario: An exploratory analysis run cannot be published without a decision
+    Given an analysis run recorded with use_mode exploratory or a diagnostic decision left unreviewed
+    When an output tries to compile or publish that run
+    Then it is refused until the run is accepted for publication, and a rejected diagnostic decision stays refused @verify=R20.3
+
+  Scenario: Withdrawn or superseded outputs and canonical counts stay honest
+    Given a published output with producer flow counts
+    When it is withdrawn or superseded, or its compiled artifact is verified
+    Then the state moves only through the human action, the successor links back, and canonical_counts_hash detects any count drift @verify=R20.4
+
+  Scenario: Evidence locations carry a typed selector and quoted-text digest
+    Given a page, paragraph, section, quote or offset selector with quoted text
+    When the evidence is captured and later resolved
+    Then the selector union is validated, the quoted-text digest is pinned, and the resolve round-trip reproduces the same location @verify=R20.5
+
+  Scenario: Evidence snapshots record the gates they evaluated
+    Given an evidence snapshot built over a protocol version and corpus version
+    When the snapshot manifest is read
+    Then gates_evaluated, fully_gated and the protocol/corpus pins are recorded and verify against the rows @verify=R20.6
+
+  Scenario: Included evidence is grouped into one study object
+    Given an included primary report and its companion documents
+    When a research object is created and members are added
+    Then exactly one primary report is allowed, only included sources join, and acceptance requires the citation precondition @verify=R20.7
+
+  Scenario: Evidence synthesis supports the AHTAPol depth methods
+    Given a meta-analysis spec naming raw arms, a measure and REML/HK, prediction interval, subgroup, Egger or PET-PEESE parameters
+    When the analysis runs with a zero cell
+    Then the corrected method is executed deterministically and the result records the estimator, interval and diagnostics @verify=R20.8
+
+  Scenario: Terminology mappings pin a released concept reference
+    Given a terminology mapping between systems
+    When it is proposed, accepted and later compared across releases
+    Then each side pins ConceptRef(system, release, code), and a release diff reports added, removed and re-keyed codes @verify=R20.9
+
+  Scenario: Survival and economic models run deterministically
+    Given a partitioned-survival or cost-effectiveness spec with transition inputs and uncertainty draws
+    When the analysis runs
+    Then survival_fit, partitioned_survival, evpi, ceac or ceaf returns its result and the manifest pins the method and parameters @verify=R20.10
+
+  Scenario: Country and field source packs verify authority and detect change
+    Given a country or field source pack with authority-verification levels
+    When its sources are registered and a surveillance check runs against a moved or missing source
+    Then the authority level is recorded and change is reported without ever auto-withdrawing on a 404 @verify=R20.11
+
+  Scenario: Inter-rater reliability is computed over blinded decisions
+    Given blinded screening or appraisal judgements from two or more reviewers
+    When reliability is computed
+    Then Cohen's kappa, Fleiss' kappa, ICC and agreement rates are returned without de-blinding reviewer identity @verify=R20.12
+
+  Scenario: Field-level provenance and typed absence are recorded
+    Given an observation or claim over an extracted document with JSON-pointer fields
+    When field provenance is set
+    Then each pointer resolves to its evidence or observation, and typed absence or completeness claims record what was not found @verify=R20.13
+
+  Scenario: Assertions are bitemporal and corrections retroactive
+    Given an assertion with valid_at and known_at half-open intervals
+    When it is read as of an earlier known time and later corrected retroactively
+    Then the earlier view is unchanged, the correction supersedes through the gate, and no frozen row is rewritten @verify=R20.14
+
+  Scenario: Proposals carry a rich bundle
+    Given an extraction or appraisal proposal
+    When it is proposed with classification, calibrated confidence, alternatives and validation issues
+    Then the bundle is validated against the profile schema and recorded with the proposal @verify=R20.15
+
+  Scenario: Extraction and appraisal acceptance run through project gates
+    Given a project whose extraction or appraisal phase gate requires acceptance
+    When a caller accepts or rejects extraction or appraisal output
+    Then a human-only approval gate governs the transition and the seated authority is enforced @verify=R20.16
+
+  Scenario: Contradictions and Chain-of-Verification are reported
+    Given a set of accepted claims and their evidence links
+    When contradiction reporting or verification runs
+    Then conflicting claim pairs are reported with their evidence, and a verification pass records its questions, answers and locators @verify=R20.17
+
+  Scenario: Canonical hashes are pinned to a released hash profile
+    Given the released canonical-hash profile
+    When manifests, outputs and exports are hashed or verified
+    Then the profile id and version are pinned and its conformance fixtures pass @verify=R20.18
+```
+
+### R20-A — rights as (action × use_basis) (S1, `@verify=R20.1`)
+
+- `crates/store/src/research_rights.rs`: typed grant evaluation over a `use_basis` vocabulary
+  (`store`, `display`, `export`, `analysis_input`, `redistribute`, `provider_send`,
+  `model_inference`, `translation`), plus territory, attribution, expiry and `link_only` zone
+  checks; `merge_rights_snapshot` preserved; existing predicates delegate to the new evaluator.
+- New table `research_rights_grant` (+ RLS/grants in `scripts/grants-runtime.sql`) and actions
+  `research.rights_set`, `research.rights_get`, `research.rights_check`; capture, analysis
+  input, export, display and any provider-bound call evaluate the grant per use basis.
+- Tests: `crates/store/tests/research_rights.rs`, `crates/actions/tests/research_rights.rs`.
+
+### R20-B — screening blinding aggregates (S2, `@verify=R20.2`)
+
+- `crates/store/src/research_compat.rs`: `screening_queue_tx` while `!completed` is
+  own-assignments-only (assignments of seats the viewer holds plus assignments the viewer
+  decided), returns no aggregate stage counts (`stages` empty, `blinded: true`) and returns
+  `NotFound` (404) for a `position_id` the viewer does not hold; after completion the full
+  assignment list and counts return. `screen_stages_tx` withholds per-stage counts as zero with
+  `blinded: true` while incomplete. `ScreenQueueOut` / `ScreenStagesOut` carry `blinded`.
+- Tests: `crates/store/tests/research_compat.rs` (queue/stages tests updated for own-only,
+  withheld counts, foreign-seat 404, anonymous viewer empty) and
+  `crates/actions/tests/research_compat.rs` (`blinded: true`).
+
+### R20-C — analysis use_mode and diagnostic decision (S3, `@verify=R20.3`)
+
+- `research_analysis.rs`: `use_mode` (`exploratory|publication`) on spec/run, new
+  `research_diagnostic_decision` state (`unreviewed|accepted|rejected`) and action
+  `research.analysis_decide`; `research_output::compile_check_tx`/`publish_check_tx` refuse an
+  exploratory or unreviewed/rejected run.
+- Migration adds columns/CHECKs; tests in `research_analysis.rs`, `research_output.rs` and
+  `crates/actions/tests/research_r20.rs`.
+
+### R20-D — output withdraw/supersede and canonical counts (S4, `@verify=R20.4`)
+
+- `research_output.rs`: states `withdrawn|superseded` with `supersedes_id`/`withdrawn_by`;
+  actions `research.output_withdraw`, `research.output_supersede`; compiled output and manifest
+  carry producer flow counts and `canonical_counts_hash` verified by `verify_output_tx`.
+- Migration state CHECK + triggers; tests in `research_output.rs`.
+
+### R20-E — typed EvidenceLocation selector union (S5, `@verify=R20.5`)
+
+- `research_evidence.rs`: validated selector union (page, paragraph, section, quote, char
+  range, figure, table, xpath, time, doi), `quoted_text_digest`, and a locator resolve
+  round-trip action `research.locator_resolve`; migration selector CHECK.
+- Tests in `research_evidence.rs` (store + actions).
+
+### R20-F — evidence-snapshot gates ledger (S6, `@verify=R20.6`)
+
+- `research_compat.rs` evidence snapshot: persist `gates_evaluated`, `fully_gated`, protocol
+  and corpus pins; `research.evidence_snapshot` reads them; manifest verify checks them.
+- Tests in `research_compat.rs`.
+
+### R20-G — ResearchObject study grouping (S7, `@verify=R20.7`)
+
+- New `crates/store/src/research_object.rs`, table `research_object`/`research_object_member`
+  (one primary report, included-only membership, citation precondition), actions
+  `research.object_create`, `research.object_add`, `research.object_get`, `research.object_list`;
+  migration 028x + grants + seed process/toolkit entries.
+- Tests: `crates/store/tests/research_object.rs`, `crates/actions/tests/research_object.rs`.
+
+### R20-H — evidence-synthesis depth (S8, `@verify=R20.8`)
+
+- `research_analysis.rs` + `conveyor_scientific::stats`: raw-arm inputs and measures, REML/HK,
+  prediction intervals, subgroup/meta-regression, Egger/PET-PEESE, zero-cell handling; method
+  vocabulary extended in migration; deterministic fixtures in `research_analysis_engines.rs`.
+
+### R20-I — terminology release pinning (S9, `@verify=R20.9`)
+
+- `research_terminology_mapping.rs`: `ConceptRef(system, release, code)` on both sides, release
+  pin, release diff action `research.mapping_diff`; migration columns; tests in
+  `crates/actions/tests/research_mapping.rs` and store `research_protocol.rs`.
+
+### R20-J — survival and economic models (S10, `@verify=R20.10`)
+
+- `research_analysis.rs`: `survival_fit`, `partitioned_survival`, `evpi`, `ceac`, `ceaf`
+  methods; migration method CHECK; fixtures in `research_analysis_engines.rs`.
+
+### R20-K — country/field source packs and surveillance (S11, `@verify=R20.11`)
+
+- `research_pack.rs`/`research_source.rs`: authority-verification levels on sources, country and
+  field packs, surveillance check action that reports change and never auto-withdraws on 404;
+  migration + seed pack data; tests in `research_pack.rs`, `research_search.rs`.
+
+### R20-L — inter-rater reliability (S12, `@verify=R20.12`)
+
+- New `crates/store/src/research_reliability.rs`: Cohen's κ, Fleiss' κ, ICC, agreement rates over
+  blinded decisions and appraisal judgements; action `research.reliability_compute` gated by the
+  blinding predicate; deterministic unit tests.
+
+### R20-M — field-level provenance and typed absence (S13, `@verify=R20.13`)
+
+- `research_evidence.rs`/`research_observation.rs`: JSON-pointer field provenance rows
+  (`research_field_provenance`) and typed absence/completeness claims; actions
+  `research.provenance_set`, `research.provenance_get`; migration + tests.
+
+### R20-N — bitemporal assertions (S14, `@verify=R20.14`)
+
+- `research_claim.rs`/`research_observation.rs`/`research_guideline.rs`: half-open `valid_at` and
+  `known_at` intervals, `as_of` reads, retroactive correction through supersede gates; migration
+  adds interval columns + CHECK; frozen settlement stamps preserved.
+
+### R20-O — rich ProposalBundle (S15, `@verify=R20.15`)
+
+- `research_analysis.rs`/`crates/actions/src/research.rs`: extraction and appraisal proposals
+  accept classification, calibrated confidence, alternatives and validation issues, validated
+  against the profile schema; stored on the proposal row; tests in `research_profile_schema.rs`.
+
+### R20-P — extraction/appraisal acceptance gates (leftover, `@verify=R20.16`)
+
+- `GATE_EXTRACTION_ACCEPT` (`research.extraction.accept`) and `GATE_APPRAISAL_JUDGE`
+  (`research.appraisal.judge`) opened by `research.extraction_accept` / `research.appraisal_judge`,
+  human-only, seated authority enforced, effect applied through `apply_research_gate_effect_tx`;
+  process types `research_extraction.yaml`/`research_appraisal.yaml` call the gate; migration
+  and tests.
+
+### R20-Q — contradiction reporting and Chain-of-Verification (leftover, `@verify=R20.17`)
+
+- `research_claim.rs`: contradiction detection over `refutes`/`supports` links returns conflicting
+  claim pairs; verification pass records questions, answers and locators with a hash-pinned
+  evidence set; actions `research.contradictions`, `research.verification_run`; tests.
+
+### R20-R — released canonical-hash profile (leftover, `@verify=R20.18`)
+
+- `crates/store/src/research_hash_profile.rs`: versioned canonical JSON/hash profile pinned in
+  manifests and outputs; `research.hash_profile_get`, `research.hash_profile_verify`; conformance
+  fixtures; `SCIENTIFIC-COMPAT.md` alignment.
+
+### R20 file-ownership map
+
+- Store + migrations: `crates/store/src/research_*.rs`, `migrations/0277…`, store tests
+  `research_r20_*.rs` and the existing research suites.
+- Actions: `crates/actions/src/research.rs`, `crates/actions/tests/research_r20_*.rs`.
+- Seed: `seed/toolkits/research.json`, `seed/tool_provenance.json`, `seed/organisation.json`,
+  `seed/processes/types/research_*.yaml`.
+- Docs + generated: `README.md`, `PLAN.md`, `SCIENTIFIC-COMPAT.md`, `served-spec.lock.json`
+  (deferred), `docs/design/data/actions.json`, `docs/design/architecture/data-entities.json`,
+  `docs/evidence/walk-*.json`, `docs/evidence/ui-parity.*`, `crates/walk-game/data/screens.json`,
+  `apps/walk/data/world.json`.
+
+**Validation (static-only, session 9):** see `NEXT-SESSION.md` session-9 handoff.
+
+---
+
 ## Open questions (defaults recorded at capture)
 
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the

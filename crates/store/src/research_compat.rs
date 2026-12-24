@@ -23,7 +23,7 @@
 //!
 //! All queries bind `tenant_id` explicitly and run under the table's forced RLS.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -36,7 +36,9 @@ use crate::research_output::{
     ResearchOutputRow, ResearchOutputStoreError, manifest_hash, output_evidence_rights_tx,
     output_get_tx,
 };
-use crate::research_screening::{ResearchScreeningStoreError, conflict_list_tx, result_get_tx};
+use crate::research_screening::{
+    ResearchScreeningStoreError, conflict_list_tx, position_held_by_tx, result_get_tx,
+};
 use crate::research_source::{NewResearchSource, source_register_tx};
 
 /// The bundle manifest schema recorded by [`export_bundle_manifest`].
@@ -147,10 +149,14 @@ pub struct ScreeningStageCount {
 pub struct ScreeningQueueProjection {
     /// The assignments, blinded for the viewer.
     pub assignments: Vec<ScreeningQueueRow>,
-    /// The per-stage counts over the returned assignments.
+    /// The per-stage counts over the returned assignments (empty while blinded: no aggregate is
+    /// returned before the screening is complete).
     pub stages: Vec<ScreeningStageCount>,
     /// Whether the screening of the protocol version is complete.
     pub completed: bool,
+    /// Whether the screening is still blinded (`!completed`): the queue is own-assignments-only
+    /// and `stages` is empty.
+    pub blinded: bool,
 }
 
 /// Raw queue row before blinding.
@@ -187,7 +193,13 @@ const RAW_QUEUE_SQL: &str = "SELECT a.id AS assignment_id, a.source_id, a.stage,
 /// seat's decision content: a decision is shown only when the screening is complete, the viewer
 /// recorded the decision, or the item's conflict is unblinded or adjudicated — the same
 /// predicate `research.screen_decisions` applies. Holding the seat does not unblind a decision
-/// another member recorded. Assignment listing stays unfiltered.
+/// another member recorded.
+///
+/// While the screening is still blinded (`!completed`) the queue is own-assignments-only (the
+/// assignments of the seats the viewer holds and the assignments the viewer decided), no
+/// aggregate stage count is returned (`stages` is empty), and a `position_id` the viewer does
+/// not hold is not found rather than forbidden. Once the screening completes the full
+/// assignment list and the stage counts are returned (`SCIENTIFIC-COMPAT.md`, R20-B).
 pub async fn screening_queue_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -252,6 +264,19 @@ pub async fn screening_queue_tx(
         }
     }
 
+    let blinded = !completed;
+    if blinded && let Some(position_id) = position_id {
+        let held = match viewer {
+            Some(viewer) => {
+                position_held_by_tx(&mut *conn, tenant, position_id, Some(viewer)).await?
+            }
+            None => false,
+        };
+        if !held {
+            return Err(ResearchCompatStoreError::NotFound("reviewer queue"));
+        }
+    }
+
     let raw: Vec<RawQueueRow> = sqlx::query_as(RAW_QUEUE_SQL)
         .bind(tenant.as_uuid())
         .bind(protocol_version_id)
@@ -260,11 +285,32 @@ pub async fn screening_queue_tx(
         .fetch_all(&mut *conn)
         .await?;
 
+    let mut held_seats: BTreeMap<Uuid, bool> = BTreeMap::new();
     let mut assignments = Vec::with_capacity(raw.len());
     for row in raw {
-        let own = viewer.is_some() && row.decided_by_user_id == viewer;
+        let holds_seat = match viewer {
+            Some(viewer) => match held_seats.get(&row.reviewer_position_id) {
+                Some(held) => *held,
+                None => {
+                    let held = position_held_by_tx(
+                        &mut *conn,
+                        tenant,
+                        row.reviewer_position_id,
+                        Some(viewer),
+                    )
+                    .await?;
+                    held_seats.insert(row.reviewer_position_id, held);
+                    held
+                }
+            },
+            None => false,
+        };
+        let own_decision = viewer.is_some() && row.decided_by_user_id == viewer;
+        if blinded && !holds_seat && !own_decision {
+            continue;
+        }
         let visible = completed
-            || own
+            || own_decision
             || unblinded.contains(&(row.source_id, row.stage.clone(), row.round_number));
         assignments.push(ScreeningQueueRow {
             assignment_id: row.assignment_id,
@@ -279,32 +325,35 @@ pub async fn screening_queue_tx(
     }
 
     let mut stages: Vec<ScreeningStageCount> = Vec::new();
-    for assignment in &assignments {
-        let entry = match stages.iter_mut().find(|s| s.stage == assignment.stage) {
-            Some(entry) => entry,
-            None => {
-                stages.push(ScreeningStageCount {
-                    stage: assignment.stage.clone(),
-                    total: 0,
-                    decided: 0,
-                    pending: 0,
-                });
-                stages.last_mut().expect("just pushed")
+    if !blinded {
+        for assignment in &assignments {
+            let entry = match stages.iter_mut().find(|s| s.stage == assignment.stage) {
+                Some(entry) => entry,
+                None => {
+                    stages.push(ScreeningStageCount {
+                        stage: assignment.stage.clone(),
+                        total: 0,
+                        decided: 0,
+                        pending: 0,
+                    });
+                    stages.last_mut().expect("just pushed")
+                }
+            };
+            entry.total += 1;
+            if assignment.decided {
+                entry.decided += 1;
+            } else {
+                entry.pending += 1;
             }
-        };
-        entry.total += 1;
-        if assignment.decided {
-            entry.decided += 1;
-        } else {
-            entry.pending += 1;
         }
+        stages.sort_by(|a, b| a.stage.cmp(&b.stage));
     }
-    stages.sort_by(|a, b| a.stage.cmp(&b.stage));
 
     Ok(ScreeningQueueProjection {
         assignments,
         stages,
         completed,
+        blinded,
     })
 }
 
@@ -1087,12 +1136,17 @@ pub struct ScreenStagesProjection {
     pub stages: Vec<ScreenStageRow>,
     /// Whether the screening of the protocol version is complete.
     pub completed: bool,
+    /// Whether the screening is still blinded (`!completed`): per-stage counts are withheld
+    /// (zero) and `blinded` tells the caller why.
+    pub blinded: bool,
 }
 
 /// Project the screening stages of one protocol version: the stage keys the version's
 /// `screening` block declares (or the closed `title_abstract | full_text` fallback), the
 /// `reviewers_required` the flow uses (default 2), and per-stage total/decided/pending counts
-/// derived from the assignment and decision rows.
+/// derived from the assignment and decision rows. While the screening is still blinded
+/// (`!completed`) no aggregate is returned: the counts are withheld as zero and
+/// `blinded` is true (R20-B, `SCIENTIFIC-COMPAT.md`).
 pub async fn screen_stages_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1144,23 +1198,30 @@ pub async fn screen_stages_tx(
         }
     };
 
-    let counts: Vec<(String, i64, i64)> = sqlx::query_as(
-        "SELECT a.stage, count(*), \
-                count(*) FILTER (WHERE EXISTS ( \
-                    SELECT 1 FROM research_screening_decision d \
-                     WHERE d.tenant_id = a.tenant_id AND d.assignment_id = a.id \
-                       AND NOT EXISTS ( \
-                           SELECT 1 FROM research_screening_decision s \
-                            WHERE s.tenant_id = d.tenant_id \
-                              AND s.supersedes_decision_id = d.id))) \
-           FROM research_screening_assignment a \
-          WHERE a.tenant_id = $1 AND a.protocol_version_id = $2 \
-          GROUP BY a.stage",
-    )
-    .bind(tenant.as_uuid())
-    .bind(protocol_version_id)
-    .fetch_all(&mut *conn)
-    .await?;
+    // While the screening is still blinded no aggregate count is returned (R20-B): the counts
+    // are withheld as zero and `blinded` tells the caller why.
+    let blinded = !completed;
+    let counts: Vec<(String, i64, i64)> = if blinded {
+        Vec::new()
+    } else {
+        sqlx::query_as(
+            "SELECT a.stage, count(*), \
+                    count(*) FILTER (WHERE EXISTS ( \
+                        SELECT 1 FROM research_screening_decision d \
+                         WHERE d.tenant_id = a.tenant_id AND d.assignment_id = a.id \
+                           AND NOT EXISTS ( \
+                               SELECT 1 FROM research_screening_decision s \
+                                WHERE s.tenant_id = d.tenant_id \
+                                  AND s.supersedes_decision_id = d.id))) \
+               FROM research_screening_assignment a \
+              WHERE a.tenant_id = $1 AND a.protocol_version_id = $2 \
+              GROUP BY a.stage",
+        )
+        .bind(tenant.as_uuid())
+        .bind(protocol_version_id)
+        .fetch_all(&mut *conn)
+        .await?
+    };
 
     let mut stages: Vec<ScreenStageRow> = Vec::with_capacity(declared.len());
     for stage in &declared {
@@ -1197,7 +1258,11 @@ pub async fn screen_stages_tx(
             pending: total - decided,
         });
     }
-    Ok(ScreenStagesProjection { stages, completed })
+    Ok(ScreenStagesProjection {
+        stages,
+        completed,
+        blinded,
+    })
 }
 
 /// One `research_evidence_snapshot` row.

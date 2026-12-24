@@ -335,7 +335,11 @@ composites where a typed absence is needed):**
   approves.
 - **Blinding and segregation of duty.** Screening decisions carry reviewer and blinded round; a
   conflict is unblinded and adjudicated by a different seat; the executor of a gate's subject
-  cannot approve it (existing dual-control rule).
+  cannot approve it (existing dual-control rule). While screening is still blinded
+  (`!completed`) `research.screen_queue` is own-assignments-only (seats the caller holds plus
+  decisions the caller recorded) with no aggregate stage counts (`stages` empty, `blinded:
+  true`), a seat filter the caller does not hold answers not-found, and `research.screen_stages`
+  withholds its per-stage counts as zero (`blinded: true`) — R20-B.
 - **Legal governance.** `legal_governance_owner` is a position (vacant by default) whose
   `position_authority` holds `research.interpretation_accept`. While vacant, `research.claim_accept`
   refuses `interpretation_state > machine_proposed` (`409 position_vacant` /

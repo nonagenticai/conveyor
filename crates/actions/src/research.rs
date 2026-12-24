@@ -13370,12 +13370,16 @@ pub struct ScreenQueueStageOut {
 /// `research.screen_queue` output.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ScreenQueueOut {
-    /// The queue assignments, blinded for the caller.
+    /// The queue assignments, blinded for the caller. While the screening is still blinded the
+    /// list is own-assignments-only (seats the caller holds and decisions the caller recorded).
     pub assignments: Vec<ScreenQueueAssignmentOut>,
-    /// Per-stage counts.
+    /// Per-stage counts; empty while the screening is still blinded (no aggregate is returned
+    /// before completion, R20-B).
     pub stages: Vec<ScreenQueueStageOut>,
     /// Whether the protocol version's screening is complete.
     pub completed: bool,
+    /// Whether the screening is still blinded (`!completed`).
+    pub blinded: bool,
 }
 
 /// Project the reviewer queue / stage summary of one protocol version.
@@ -13432,6 +13436,7 @@ async fn research_screen_queue(
             })
             .collect(),
         completed: projection.completed,
+        blinded: projection.blinded,
     })
 }
 
@@ -13930,12 +13935,15 @@ pub struct ScreenStageOut {
 /// `research.screen_stages` output.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ScreenStagesOut {
-    /// The stages, in the protocol's declared order.
+    /// The stages, in the protocol's declared order. While the screening is still blinded the
+    /// per-stage counts are withheld as zero (no aggregate before completion, R20-B).
     pub stages: Vec<ScreenStageOut>,
     /// Number of stages.
     pub count: i64,
     /// Whether the screening of the protocol version is complete.
     pub completed: bool,
+    /// Whether the screening is still blinded (`!completed`): the counts are withheld.
+    pub blinded: bool,
 }
 
 /// Read the screening stage resource of one protocol version: stage keys, reviewers required and
@@ -13976,6 +13984,7 @@ async fn research_screen_stages(
         count: stages.len() as i64,
         stages,
         completed: projection.completed,
+        blinded: projection.blinded,
     })
 }
 
