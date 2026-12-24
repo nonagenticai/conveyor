@@ -103,7 +103,12 @@ async fn start_kc_stub() -> String {
         users: Mutex::new(HashMap::new()),
     });
     let app = Router::new()
-        .route("/token", post(kc_token))
+        // The admin client mints its token from the realm's token endpoint derived
+        // from KEYCLOAK_ADMIN_URL (`/realms/<realm>/protocol/openid-connect/token`).
+        .route(
+            "/realms/conveyor/protocol/openid-connect/token",
+            post(kc_token),
+        )
         .route("/admin/realms/conveyor/users", get(kc_find))
         .route("/admin/realms/conveyor/users", post(kc_create))
         .route(
