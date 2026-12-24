@@ -384,7 +384,7 @@ pub async fn job_progress(
         (status = 403, description = "The job token is not valid for this job", body = crate::error::ProblemDetail),
         (status = 409, description = "The output was already stored with different bytes", body = crate::error::ProblemDetail),
         (status = 413, description = "The output exceeds the size the instruction declared", body = crate::error::ProblemDetail),
-        (status = 422, description = "The instruction declares no such output, or the name is outside the artefact name format", body = crate::error::ProblemDetail),
+        (status = 422, description = "The instruction declares no such output", body = crate::error::ProblemDetail),
         (status = 503, description = "Object storage is not configured", body = crate::error::ProblemDetail)
     )
 )]
