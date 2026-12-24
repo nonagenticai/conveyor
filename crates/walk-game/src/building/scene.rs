@@ -30,6 +30,7 @@ use crate::model::picking::{HoverTarget, Spot, highlighted_spot, tooltip_text};
 pub(crate) use crate::model::routine::FloorRoutine;
 use crate::model::seating::{PlayerSeat, SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan};
 use crate::model::simulation::{Press, Presses, WallClock};
+use crate::model::targeting;
 use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
     STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, StairLinks, floor_base,
@@ -37,7 +38,9 @@ use crate::model::traversal::{
 use crate::ui::render::focus::UiKey;
 use crate::world::character::DemoModel;
 use crate::world::travel::Travel;
-use crate::world::{ActiveFloor, Avatar, FloorRoot, RoomId, Selection, WorldPrompt};
+use crate::world::{
+    ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, RoomId, Selection, WorldPrompt,
+};
 
 use super::materials::Art;
 use super::plan_floor;
@@ -2565,17 +2568,56 @@ fn on_device_click(
     avatar: Query<&Transform, With<Avatar>>,
     devices: Query<(&WorkstationDevice, &Transform, &ChildOf)>,
     mut figures: Query<(&FigureMarker, &mut SeatedAgent)>,
+    building: Res<BuildingData>,
+    boom: Res<Boom>,
+    colliders: Res<CollisionMap>,
+    travel: Res<Travel>,
     mut prompt: ResMut<WorldPrompt>,
     mut pending: ResMut<PendingStationDestination>,
     mut selection: ResMut<Selection>,
 ) {
     if let Ok(avatar) = avatar.single()
-        && let Ok((device, position, parent)) = devices.get(click.entity)
+        && let Ok((device, _position, parent)) = devices.get(click.entity)
         && roots
             .get(parent.parent())
             .is_ok_and(|root| root.level == active.level)
     {
-        if avatar.translation.xz().distance(position.translation.xz()) <= DEVICE_RANGE {
+        // Pointer and keyboard rank the stations through the same resolver (#3527 BGG.1):
+        // range, facing and visibility to the same floor-plan points.
+        let rooms = building.0.rooms_on(active.level);
+        let layout = map_floor(&rooms);
+        let forward = (Quat::from_rotation_y(boom.yaw) * Vec3::NEG_Z).xz();
+        let observer = targeting::Observer {
+            x: avatar.translation.x,
+            z: avatar.translation.z,
+            forward_x: forward.x,
+            forward_z: forward.y,
+            first_person: boom.first_person,
+        };
+        let eye = avatar.translation + Vec3::Y * 1.6;
+        let candidates: Vec<_> = layout
+            .points
+            .iter()
+            .map(|point| {
+                let focus = Vec3::new(point.x, avatar.translation.y + 1.0, point.z);
+                let visible = crate::world::sightline_clear(
+                    Some(&*colliders),
+                    active.level,
+                    &travel.lift,
+                    eye,
+                    focus,
+                );
+                targeting::Candidate {
+                    key: point.room.clone(),
+                    x: point.x,
+                    z: point.z,
+                    visible,
+                }
+            })
+            .collect();
+        let chosen = targeting::best(&observer, &candidates, &targeting::Reach::STATION)
+            .map(|index| candidates[index].key.clone());
+        if chosen.as_deref() == Some(device.room.as_str()) {
             // Clicking the monitor of a seated colleague ends their shift: they stand and walk
             // home. The destination still opens — releasing the seat and opening the workstation
             // are one gesture, like pulling the chair out.
@@ -2629,17 +2671,56 @@ fn on_colleague_click(
     mut click: On<PointerClick>,
     active: Res<ActiveFloor>,
     avatar: Query<&Transform, With<Avatar>>,
-    figures: Query<(&FigureMarker, &Transform)>,
+    figures: Query<(Entity, &FigureMarker, &Transform)>,
     devices: Query<(&WorkstationDevice, &Transform)>,
     cameras: Query<(&Camera, &GlobalTransform)>,
+    boom: Res<Boom>,
+    colliders: Res<CollisionMap>,
+    travel: Res<Travel>,
     mut prompt: ResMut<WorldPrompt>,
     mut selection: ResMut<Selection>,
 ) {
     if let Ok(avatar) = avatar.single()
-        && let Ok((figure, position)) = figures.get(click.entity)
+        && let Ok((_, figure, _position)) = figures.get(click.entity)
         && figure.level == active.level
     {
-        if avatar.translation.xz().distance(position.translation.xz()) <= COLLEAGUE_CONTEXT_RANGE {
+        // Pointer and keyboard resolve the same ranked colleague (#3527 BGG.1): range,
+        // facing and visibility to the same figure positions.
+        let forward = (Quat::from_rotation_y(boom.yaw) * Vec3::NEG_Z).xz();
+        let observer = targeting::Observer {
+            x: avatar.translation.x,
+            z: avatar.translation.z,
+            forward_x: forward.x,
+            forward_z: forward.y,
+            first_person: boom.first_person,
+        };
+        let eye = avatar.translation + Vec3::Y * 1.6;
+        let on_floor: Vec<_> = figures
+            .iter()
+            .filter(|(_, candidate, _)| candidate.level == active.level)
+            .collect();
+        let candidates: Vec<_> = on_floor
+            .iter()
+            .map(|(_, candidate, transform)| {
+                let head = transform.translation + Vec3::Y * 1.6;
+                let visible = crate::world::sightline_clear(
+                    Some(&*colliders),
+                    active.level,
+                    &travel.lift,
+                    eye,
+                    head,
+                );
+                targeting::Candidate {
+                    key: candidate.room.clone(),
+                    x: transform.translation.x,
+                    z: transform.translation.z,
+                    visible,
+                }
+            })
+            .collect();
+        let chosen = targeting::best(&observer, &candidates, &targeting::Reach::COLLEAGUE)
+            .map(|index| candidates[index].key.clone());
+        if chosen.as_deref() == Some(figure.room.as_str()) {
             selection.room = None;
             prompt.begin_colleague(click.entity, figure);
         } else if device_aimed_at(click.pointer.position, &figure.room, &devices, &cameras) {

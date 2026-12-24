@@ -83,6 +83,7 @@ impl Plugin for UiPlugin {
             .init_resource::<Theme>()
             .init_resource::<KeyboardCapture>()
             .init_resource::<focus::FocusSnapshot>()
+            .init_resource::<focus::ModalFocusReturn>()
             .init_resource::<widgets::modal::ModalStack>()
             .init_resource::<widgets::toast::Toasts>()
             .init_resource::<widgets::form::Forms>()
@@ -91,7 +92,10 @@ impl Plugin for UiPlugin {
             // PreUpdate reads the frame's focus and the open layers before the world's input
             // systems (Update) consult the capture flag; a one-frame lag at a modal's opening
             // is harmless, and the flag stays set while the layer is open.
-            .add_systems(PreUpdate, (focus::track_focus, capture_keyboard).chain())
+            .add_systems(
+                PreUpdate,
+                (focus::track_focus, focus::return_focus, capture_keyboard).chain(),
+            )
             .add_systems(
                 Update,
                 (
@@ -151,7 +155,7 @@ fn shortcuts(
         return;
     }
     let zoom = |scale: &mut UiScale, delta: f32| {
-        scale.0 = (scale.0 + delta).clamp(0.7, 1.6);
+        scale.0 = (scale.0 + delta).clamp(0.7, 2.0);
     };
     if keys.just_pressed(KeyCode::BracketLeft) {
         zoom(&mut scale, -0.1);

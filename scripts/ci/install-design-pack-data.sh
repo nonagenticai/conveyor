@@ -32,9 +32,13 @@
 #   - a file's sha256 (or byte length) does not match its manifest entry;
 #   - a file under docs/design/data is not listed in the manifest;
 #   - a database-derived docs file (a top-level `output-*.html` page or `outputs.js`) is not
-#     listed in the manifest. (Source-rendered docs pages a live pack carries beyond the manifest,
-#     including subdirectory pages such as `evidence/.../output-*.html`, are ignored, not
-#     installed: see above.)
+#     listed in the manifest.
+# Unlisted source-derived files under docs/design/docs are carried by a full `design-pack-live`
+# pin tag (#3569); they are ignored, never installed.
+#
+# Rendering source documents can also yield files named output-*.html (for example
+# evidence/t19f/gov/output-evidence.html); they live in subdirectories and are not
+# database-derived, so only the top-level pages and outputs.js count as database-derived.
 #
 # What is installed: every verified data file except the tracked inputs `actions.json` and
 # `issues.json` (the branch's own), every verified docs page the manifest names, and a manifest
@@ -186,12 +190,15 @@ for path in unlisted:
 if unlisted:
     sys.exit(1)
 
-def database_derived_docs(rel: str) -> bool:
-    """The docs half's database-derived files: the top-level output pages and their index.
+# #3569: the publisher tags a full `design-pack-live` commit as
+# `design-pack-data-at/<main-sha>`, so its docs half also carries the source-derived pages. Only
+# the manifest-listed database pages are installed here (and the build regenerates the rest); an
+# unlisted source-derived docs page is ignored, never copied. Unlisted data files stay refused
+# above, and so does an unlisted database-derived page (a top-level output-*.html or outputs.js).
 
-    Rendered source documents can also be named output-*.html (for example
-    evidence/t19f/gov/output-evidence.html); they live in subdirectories and are not
-    database-derived, so only the top-level pages and outputs.js count."""
+
+def database_derived_docs(rel: str) -> bool:
+    """The docs half's database-derived files: the top-level output pages and their index."""
     return rel == "outputs.js" or (
         "/" not in rel and rel.startswith("output-") and rel.endswith(".html")
     )
@@ -204,16 +211,24 @@ unlisted_docs = [
         for path in sorted(docs.rglob("*"))
         if path.is_file()
     )
-    if rel not in docs_installed and database_derived_docs(rel)
+    if rel not in docs_installed
 ]
-for path in unlisted_docs:
+unlisted_pages = [rel for rel in unlisted_docs if database_derived_docs(rel)]
+for rel in unlisted_pages:
     print(
-        f"install-design-pack-data: ../docs/{path}: is published under docs/design/docs but not "
+        f"install-design-pack-data: ../docs/{rel}: is published under docs/design/docs but not "
         "listed in manifest.json",
         file=sys.stderr,
     )
-if unlisted_docs:
+if unlisted_pages:
     sys.exit(1)
+ignored_docs = [rel for rel in unlisted_docs if not database_derived_docs(rel)]
+if ignored_docs:
+    print(
+        f"install-design-pack-data: ignoring {len(ignored_docs)} source-derived docs "
+        "file(s) not listed in manifest.json",
+        file=sys.stderr,
+    )
 
 # The installed index: the bundle's header and both halves' entries, plus the carried tree's
 # entries for every path this bundle does not replace. A carried output page the bundle no longer
