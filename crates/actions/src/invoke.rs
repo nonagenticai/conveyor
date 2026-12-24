@@ -4131,17 +4131,26 @@ async fn invoke_external(
     );
     let mut endpoint_record = None;
     let mut strata_dependency = None;
-    let resolved_base: Result<Option<String>, ActionError> = if canonical_service == "strata_rag" {
-        // The external `retrieval.query` path resolves through the one uniform strata dependency
-        // rule (conveyor#3209 P2): tenant override URL or the deployment standard dependency,
-        // tenant `strata_rag.token` or the cached minted licence bundle token, and the subject
-        // actor. The token is resolved here, never opened as a generic secret candidate below.
+    let strata_target = match canonical_service.as_str() {
+        "strata_rag" => Some(crate::integrations::strata_dependency::StrataService::Rag),
+        "strata_ingest" => Some(crate::integrations::strata_dependency::StrataService::Ingest),
+        _ => None,
+    };
+    let resolved_base: Result<Option<String>, ActionError> = if let Some(strata_target) =
+        strata_target
+    {
+        // The external `retrieval.query` (strata_rag) and any catalogued external `strata_ingest`
+        // action resolve through the one uniform strata dependency rule (conveyor#3209 P2,
+        // conveyor#3533 P3): tenant override URL or the deployment standard dependency, the
+        // tenant `<service>.token` or the cached minted licence bundle token (deployment URL
+        // only), and the subject actor. The token is resolved here, never opened as a generic
+        // secret candidate below.
         match store::begin_scoped(pool, ctx.tenant).await {
             Ok(mut tx) => {
                 let resolved = crate::integrations::strata_dependency::resolve_strata_dependency(
                     &mut tx,
                     ctx.tenant,
-                    crate::integrations::strata_dependency::StrataService::Rag,
+                    strata_target,
                     Some(ctx.actor_id),
                 )
                 .await;
@@ -4156,7 +4165,12 @@ async fn invoke_external(
                 }
             }
             Err(error) => {
-                tracing::error!(%error, action = call.name, "scope the strata_rag dependency read");
+                tracing::error!(
+                    %error,
+                    action = call.name,
+                    service = strata_target.key(),
+                    "scope the strata dependency read"
+                );
                 Err(ActionError::internal())
             }
         }
@@ -4176,12 +4190,7 @@ async fn invoke_external(
         };
         let row_url = row.as_ref().and_then(|row| row.destination_url.clone());
         endpoint_record = row;
-        if canonical_service == "strata_ingest" {
-            Ok(row_url
-                .or_else(|| crate::service_endpoint::service::env_fallback_url(&canonical_service)))
-        } else {
-            Ok(row_url)
-        }
+        Ok(row_url)
     } else {
         let tenant_url = tenant_service_url(pool, ctx.tenant, service).await;
         Ok(match tenant_url {
@@ -4257,9 +4266,14 @@ async fn invoke_external(
         };
         let found = crate::service_endpoint::service::lookup(&canonical_service)
             .expect("a model service is catalogued");
+        // The catalogue makes `api_format` a required field for every model service: never
+        // silently default a missing registration to `inference_router` (conveyor#3533 P4).
         let format = record
             .api_format
-            .clone()
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
             .or_else(|| found.default_model_format.map(str::to_owned))
             .or_else(|| {
                 if found.formats.len() == 1 {
@@ -4267,8 +4281,29 @@ async fn invoke_external(
                 } else {
                     None
                 }
-            })
-            .unwrap_or_else(|| "inference_router".to_owned());
+            });
+        let Some(format) = format else {
+            let elapsed = started.elapsed().as_millis() as i32;
+            record_failure(
+                pool,
+                call.name,
+                call.version,
+                ctx,
+                &input_hash,
+                request,
+                "error",
+                "error",
+                elapsed,
+                None,
+            )
+            .await;
+            settle_claim(&claim_settled);
+            return Err(crate::service_endpoint::field_error(
+                "missing_required_field",
+                "api_format",
+                format!("api_format is required for service {canonical_service:?}"),
+            ));
+        };
         let model = record.model.clone().or_else(|| {
             if format == "systemone_jev" {
                 found.default_model.map(str::to_owned)
@@ -4648,7 +4683,15 @@ async fn invoke_external(
     }
     // The caller's tenant, for the external actions that scope themselves to it (every current
     // one). `ctx` is Copy and is not consumed until the failure recorder below.
-    if call.tenancy == Tenancy::Tenant {
+    // A catalogued `strata_ingest` dependency is Bearer only (conveyor#3533 P3): it never
+    // carries `X-Tenant-Id`, `X-App-Id` or `X-Actor-Id`.
+    let strata_ingest_dependency = matches!(
+        &strata_dependency,
+        Some(dependency)
+            if dependency.service
+                == crate::integrations::strata_dependency::StrataService::Ingest
+    );
+    if call.tenancy == Tenancy::Tenant && !strata_ingest_dependency {
         // The estate's licence gates read the credential from `X-Tenant-Id: Bearer <token>`
         // first and `Authorization` second. A licence-auth action therefore puts its bearer in
         // this header too: the bare tenant id every other external call sends is itself read as
@@ -4674,8 +4717,11 @@ async fn invoke_external(
         }
     }
     // The strata_rag dependency rule sends the same identity headers as the `Strata` client:
-    // `X-App-Id: conveyor` and the resolved subject/service actor as `X-Actor-Id`.
-    if let Some(dependency) = &strata_dependency {
+    // `X-App-Id: conveyor` and the resolved subject/service actor as `X-Actor-Id`. The
+    // `strata_ingest` dependency is Bearer only (conveyor#3533 P3).
+    if let Some(dependency) = &strata_dependency
+        && dependency.service == crate::integrations::strata_dependency::StrataService::Rag
+    {
         headers.push((
             "X-App-Id".to_owned(),
             crate::integrations::strata_dependency::APP_ID.to_owned(),

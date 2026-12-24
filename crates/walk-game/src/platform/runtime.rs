@@ -106,6 +106,8 @@ pub struct Runtime {
     pub selected: Option<Decision>,
     /// The current route (what the URL says).
     pub route: route::Route,
+    /// Whether the page loaded with a floor, room or destination in its address bar.
+    pub boot_deep_link: bool,
     /// The subscribed topic, if a stream is open.
     pub sse_topic: Option<String>,
     /// The JS stream id, if a stream is open.
@@ -488,6 +490,28 @@ pub fn sse_frames() -> u32 {
     with(|rt| rt.sse_frames)
 }
 
+/// Whether the page loaded with a floor, room or destination in its address bar; a deep link
+/// wins over the saved viewpoint, even after the history mirror has written the start floor.
+pub fn boot_deep_link() -> bool {
+    with(|rt| rt.boot_deep_link)
+}
+
+/// The session and stream facts the HUD connection line draws (#3547 BGG.6).
+pub fn presence() -> crate::model::journal::Presence {
+    with(|rt| crate::model::journal::Presence {
+        signed_in: rt.status == Status::SignedIn,
+        principal: rt.principal.as_ref().map(|(name, _)| name.clone()),
+        tenant: if rt.tenant_slug.is_empty() {
+            rt.tenant.clone().unwrap_or_default()
+        } else {
+            rt.tenant_slug.clone()
+        },
+        stream_open: rt.sse_handle.is_some(),
+        stream_topic: rt.sse_topic.clone(),
+        stream_failed: rt.sse_last.starts_with("stream:"),
+    })
+}
+
 // ── the flows ────────────────────────────────────────────────────────────────────────────
 
 /// Runs the boot sequence: config, the PKCE callback if one is present, `/api/me`, the
@@ -509,6 +533,8 @@ pub fn boot() {
             rt.route = route::Route::parse(&hash);
             rt.pop = Some(hash.clone());
         }
+        rt.boot_deep_link =
+            rt.route.level.is_some() || rt.route.room.is_some() || rt.route.dest.is_some();
         rt.pending_callback = Some(callback);
     });
     spawn_local(async move {
@@ -1187,4 +1213,21 @@ pub(crate) fn session_set(key: &str, value: &str) {
 
 pub(crate) fn session_remove(key: &str) {
     let _ = call("sessionRemove", &[JsValue::from_str(key)]);
+}
+
+/// The per-viewer preference under `key` in localStorage, or `""` (storage may throw or be
+/// disabled in a private window — a preference is a convenience, never required to render).
+pub(crate) fn storage_get(key: &str) -> String {
+    call("storageGet", &[JsValue::from_str(key)])
+        .ok()
+        .and_then(|value| value.as_string())
+        .unwrap_or_default()
+}
+
+/// Stores a per-viewer preference under `key` in localStorage (best effort; never a credential).
+pub(crate) fn storage_set(key: &str, value: &str) {
+    let _ = call(
+        "storageSet",
+        &[JsValue::from_str(key), JsValue::from_str(value)],
+    );
 }

@@ -921,7 +921,7 @@ async fn the_deck_is_emitted_and_capabilities_advertise() {
         .expect("produce.demo_film is registered");
     assert_eq!(spec.kind, conveyor_actions::ActionKind::Internal);
     assert_eq!(spec.effect.as_str(), "spend");
-    assert_eq!(spec.timeout_ms, 900_000);
+    assert_eq!(spec.timeout_ms, 6_000_000);
     assert!(
         matches!(spec.handler, conveyor_actions::HandlerRef::Detached(_)),
         "the composer must hold the pool, not an invocation transaction"
@@ -2747,4 +2747,44 @@ async fn unsupported_transitions_are_field_scoped_refusals() {
     );
     assert_eq!(segments[1]["start_ticks"], json!(135_000_u64), "{plan}");
     assert_eq!(segments[1]["end_ticks"], json!(315_000_u64), "{plan}");
+}
+
+/// #3554 — the real 77-chapter v2 film needs roughly 43 minutes of animated-slide frames plus
+/// its render, captions and mux legs; the chain and per-leg ceilings must cover that with margin.
+// @verify=DFB-1.1
+#[test]
+fn the_budget_covers_the_real_animated_slides_and_render() {
+    let [chain, speech, slide, render, captions, mux] =
+        conveyor_actions::produce::chain_budgets_ms();
+    assert!(
+        chain >= 6_000_000,
+        "chain budget {chain} ms is below 6,000,000 ms"
+    );
+    assert!(
+        speech >= 600_000,
+        "speech budget {speech} ms is below 600,000 ms"
+    );
+    assert!(
+        slide >= 900_000,
+        "slide budget {slide} ms is below 900,000 ms"
+    );
+    assert!(
+        render >= 2_400_000,
+        "render budget {render} ms is below 2,400,000 ms"
+    );
+    assert!(
+        captions >= 600_000,
+        "captions budget {captions} ms is below 600,000 ms"
+    );
+    assert!(
+        mux >= 1_200_000,
+        "mux budget {mux} ms is below 1,200,000 ms"
+    );
+    let spec = conveyor_actions::registry()
+        .get("produce.demo_film")
+        .expect("produce.demo_film is registered");
+    assert_eq!(
+        spec.timeout_ms,
+        u32::try_from(chain).expect("chain fits in u32")
+    );
 }

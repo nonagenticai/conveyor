@@ -26,6 +26,8 @@
 //! The target strata service's destination and bearer come from the same uniform dependency
 //! rule as every other strata call ([`resolve_strata_dependency`]).
 
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
 use conveyor_domain::TenantId;
 use conveyor_store as store;
 use serde_json::{Map, Value, json};
@@ -113,7 +115,9 @@ fn strata_dialect(service: &str, api_format: Option<&str>) -> Result<&'static st
     match (service, format.as_str()) {
         ("embedding", "openai_embeddings") => Ok("openai"),
         ("reranker", "cohere_rerank") => Ok("cohere"),
-        ("llm_medium", "openai_chat" | "inference_router") => Ok("openai"),
+        // Strata chat posts `{base_url}/chat/completions` (OpenAI dialect). Any other chat
+        // format is skipped before this point by [`slot_skip_reason`], never mapped.
+        ("llm_medium", "openai_chat") => Ok("openai"),
         ("vlm", "openai_chat") => Ok("openai"),
         ("ocr", "/v1/ocr") => Ok("mistral"),
         ("asr", "/v1/audio/transcriptions") => Ok("openai"),
@@ -207,6 +211,197 @@ pub struct SlotSyncOutcome {
     pub cleared: bool,
     /// True when the PUT body carried `api_key`.
     pub api_key_sent: bool,
+    /// True when slot sync skipped the row because strata cannot hold it (no call was made).
+    pub skipped: bool,
+    /// Why the row was skipped; never a token.
+    pub skip_reason: Option<String>,
+}
+
+/// Whether `address` is public unicast. IPv4-mapped IPv6 is evaluated as IPv4.
+///
+/// Strata only holds public unicast destinations, so platform-internal, private, loopback,
+/// link-local, multicast, reserved and IPv6 ULA addresses are all non-public here.
+fn is_public_unicast(address: IpAddr) -> bool {
+    match address {
+        IpAddr::V4(v4) => is_public_ipv4(v4),
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => is_public_ipv4(v4),
+            None => is_public_ipv6(v6),
+        },
+    }
+}
+
+fn is_public_ipv4(v4: Ipv4Addr) -> bool {
+    let octets = v4.octets();
+    // 0.0.0.0/8 ("this network") is reserved, not public unicast.
+    if octets[0] == 0
+        || v4.is_loopback()
+        || v4.is_private()
+        || v4.is_link_local()
+        || v4.is_broadcast()
+        || v4.is_multicast()
+    {
+        return false;
+    }
+    // 100.64.0.0/10 carrier-grade NAT (Tailscale) is not public unicast.
+    if octets[0] == 100 && (64..=127).contains(&octets[1]) {
+        return false;
+    }
+    // 192.0.0.0/24 IETF protocol assignments, the 198.18.0.0/15 benchmarking range and the
+    // documentation ranges 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24.
+    if (octets[0] == 192 && octets[1] == 0 && (octets[2] == 0 || octets[2] == 2))
+        || (octets[0] == 198 && (18..=19).contains(&octets[1]))
+        || (octets[0] == 198 && octets[1] == 51 && octets[2] == 100)
+        || (octets[0] == 203 && octets[1] == 0 && octets[2] == 113)
+    {
+        return false;
+    }
+    // 240.0.0.0/4 is reserved.
+    octets[0] < 240
+}
+
+fn is_public_ipv6(v6: Ipv6Addr) -> bool {
+    if v6.is_unspecified() || v6.is_loopback() || v6.is_multicast() {
+        return false;
+    }
+    let segments = v6.segments();
+    // Link-local fe80::/10, unique local fc00::/7 (includes fd00:ec2::254), deprecated
+    // site-local fec0::/10 and documentation 2001:db8::/32 are not public unicast.
+    if (segments[0] & 0xffc0) == 0xfe80
+        || (segments[0] & 0xfe00) == 0xfc00
+        || (segments[0] & 0xffc0) == 0xfec0
+        || (segments[0] == 0x2001 && segments[1] == 0x0db8)
+    {
+        return false;
+    }
+    // Public IPv6 is global unicast 2000::/3.
+    (segments[0] & 0xe000) == 0x2000
+}
+
+/// Resolve a hostname to its addresses. A test-only override (debug builds) maps `host=ip[,ip]`
+/// through `CONVEYOR_SLOT_SYNC_TEST_DNS` so the resolved-address skip is deterministic offline.
+/// Resolution errors or a timeout return `None`: an unresolvable host is not classified
+/// non-public here and is left to strata.
+async fn resolve_host(host: &str, port: u16) -> Option<Vec<IpAddr>> {
+    #[cfg(any(test, debug_assertions))]
+    if let Some(addresses) = test_dns_override(host) {
+        return Some(addresses);
+    }
+    let resolved = tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        tokio::net::lookup_host((host, port)),
+    )
+    .await
+    .ok()?
+    .ok()?;
+    Some(resolved.map(|socket| socket.ip()).collect())
+}
+
+#[cfg(any(test, debug_assertions))]
+fn test_dns_override(host: &str) -> Option<Vec<IpAddr>> {
+    let spec = std::env::var("CONVEYOR_SLOT_SYNC_TEST_DNS").ok()?;
+    for entry in spec.split(';') {
+        let Some((name, addresses)) = entry.split_once('=') else {
+            continue;
+        };
+        if !name.trim().eq_ignore_ascii_case(host) {
+            continue;
+        }
+        let parsed: Vec<IpAddr> = addresses
+            .split(',')
+            .filter_map(|part| part.trim().parse::<IpAddr>().ok())
+            .collect();
+        if !parsed.is_empty() {
+            return Some(parsed);
+        }
+    }
+    None
+}
+
+/// Classify a registration before any strata call: `Some(reason)` when strata cannot hold it
+/// and the sync must be skipped (conveyor#3533 P1).
+///
+/// Skipped: `api.nonagentic.ai`; `*.internal`, `*.cluster.local`, `*.local`, `localhost`,
+/// `*.localhost`; a non-public IP literal; a hostname resolving to any non-public address; and a
+/// chat-slot registration whose format is not `openai_chat` (strata chat posts
+/// `{base_url}/chat/completions`).
+async fn slot_skip_reason(mapping: SlotMapping, row: &EndpointRecord) -> Option<String> {
+    if let Some(raw) = row
+        .destination_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        && let Ok(parsed) = url::Url::parse(raw)
+        && let Some(host) = parsed.host()
+    {
+        match host {
+            url::Host::Ipv4(v4) => {
+                if !is_public_unicast(IpAddr::V4(v4)) {
+                    return Some(format!(
+                        "non_public_destination: host {v4} is not a public unicast address"
+                    ));
+                }
+            }
+            url::Host::Ipv6(v6) => {
+                if !is_public_unicast(IpAddr::V6(v6)) {
+                    return Some(format!(
+                        "non_public_destination: host {v6} is not a public unicast address"
+                    ));
+                }
+            }
+            url::Host::Domain(domain) => {
+                let normalized = domain.trim_end_matches('.').to_ascii_lowercase();
+                if normalized == "api.nonagentic.ai" {
+                    return Some(
+                        "platform_internal_destination: host api.nonagentic.ai is strata's own \
+                         platform endpoint"
+                            .to_owned(),
+                    );
+                }
+                if normalized == "localhost"
+                    || normalized.ends_with(".localhost")
+                    || normalized.ends_with(".internal")
+                    || normalized.ends_with(".cluster.local")
+                    || normalized.ends_with(".local")
+                {
+                    return Some(format!(
+                        "internal_destination: host {normalized} is internal and cannot be synced \
+                         to strata"
+                    ));
+                }
+                let port = parsed.port_or_known_default().unwrap_or(443);
+                if let Some(addresses) = resolve_host(&normalized, port).await
+                    && let Some(non_public) = addresses
+                        .into_iter()
+                        .find(|address| !is_public_unicast(*address))
+                {
+                    return Some(format!(
+                        "non_public_resolved_address: host {normalized} resolved to non-public \
+                         address {non_public}"
+                    ));
+                }
+            }
+        }
+    }
+    let format = row
+        .api_format
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            catalogue::lookup(mapping.source_service)
+                .and_then(|found| found.default_format())
+                .map(str::to_owned)
+        });
+    if mapping.slot == "chat" && format.as_deref() != Some("openai_chat") {
+        return Some(format!(
+            "unsupported_chat_format: api_format {:?} has no strata chat dialect; strata chat \
+             posts {{base_url}}/chat/completions",
+            format.unwrap_or_default()
+        ));
+    }
+    None
 }
 
 /// One failed slot push in a drain pass.
@@ -285,19 +480,25 @@ fn build_slot(
         state.pushed_token_fpr.as_deref() == Some(fingerprint.as_str())
             && state.pushed_base_url.as_deref() == Some(base_url.as_str())
     });
-    // First sync against a strata that already holds a tenant registration for this exact base
-    // URL with a stored key: treat the stored secret as unchanged and omit `api_key`.
-    let strata_holds_key = state.is_none()
-        && current_slot.is_some_and(|capability| {
-            capability.get("source").and_then(Value::as_str) == Some("tenant")
-                && capability.get("has_api_key").and_then(Value::as_bool) == Some(true)
-                && capability
-                    .get("base_url")
-                    .and_then(Value::as_str)
-                    .map(|url| url.trim().trim_end_matches('/') == base_url.as_str())
-                    .unwrap_or(false)
-        });
-    let include_api_key = !(state_matches || strata_holds_key);
+    // Strata's current entry for the slot must actually hold this tenant's registration (same
+    // base URL, tenant source, stored key). Matching local state is not proof (conveyor#3533 P2):
+    // when strata has lost it, re-send `api_key` so the registration is restored.
+    let strata_has_registration = current_slot.is_some_and(|capability| {
+        capability.get("source").and_then(Value::as_str) == Some("tenant")
+            && capability.get("has_api_key").and_then(Value::as_bool) == Some(true)
+            && capability
+                .get("base_url")
+                .and_then(Value::as_str)
+                .map(|url| url.trim().trim_end_matches('/') == base_url.as_str())
+                .unwrap_or(false)
+    });
+    let include_api_key = if state.is_some() {
+        !(state_matches && strata_has_registration)
+    } else {
+        // First sync against a strata that already holds the same tenant registration keeps
+        // its stored secret and omits `api_key`.
+        !strata_has_registration
+    };
 
     let mut object = Map::new();
     object.insert("base_url".to_owned(), Value::String(base_url.clone()));
@@ -415,6 +616,22 @@ async fn sync_service_in_tx(
     store::slot_sync::lock_owner_tx(&mut *conn, tenant, mapping.owner_service.key()).await?;
 
     let row = registry::read_row(&mut *conn, tenant, service).await?;
+    // Classify before reading the token or calling strata: a destination strata cannot hold
+    // (platform-internal, internal, non-public literal or resolved address) or a non-OpenAI chat
+    // format is skipped without any providers GET/PUT and without failing the outbox row.
+    if let Some(record) = row.as_ref()
+        && let Some(reason) = slot_skip_reason(mapping, record).await
+    {
+        return Ok(SlotSyncOutcome {
+            service: service.to_owned(),
+            owner: mapping.owner_service.key(),
+            slot: mapping.slot,
+            cleared: false,
+            api_key_sent: false,
+            skipped: true,
+            skip_reason: Some(reason),
+        });
+    }
     let token = read_source_token(&mut *conn, tenant, service).await?;
     let state = store::slot_sync::read_state_tx(&mut *conn, tenant, service).await?;
     let dependency =
@@ -493,6 +710,8 @@ async fn sync_service_in_tx(
         slot: mapping.slot,
         cleared: built.cleared,
         api_key_sent: built.api_key_sent,
+        skipped: false,
+        skip_reason: None,
     })
 }
 
@@ -531,7 +750,12 @@ pub async fn drain_pending(
         };
         match sync_service_in_tx(&mut tx, tenant, &row.service, actor).await {
             Ok(outcome) => {
-                store::slot_sync::mark_succeeded_tx(&mut tx, tenant, row.id).await?;
+                if outcome.skipped {
+                    let reason = outcome.skip_reason.as_deref().unwrap_or("skipped");
+                    store::slot_sync::mark_skipped_tx(&mut tx, tenant, row.id, reason).await?;
+                } else {
+                    store::slot_sync::mark_succeeded_tx(&mut tx, tenant, row.id).await?;
+                }
                 tx.commit().await?;
                 batch.outcomes.push(outcome);
             }
@@ -585,10 +809,9 @@ mod tests {
             strata_dialect("llm_medium", Some("openai_chat")).unwrap(),
             "openai"
         );
-        assert_eq!(
-            strata_dialect("llm_medium", Some("inference_router")).unwrap(),
-            "openai"
-        );
+        // `inference_router` has no strata chat dialect: slot sync skips it before the dialect
+        // lookup (conveyor#3533 P1) instead of mapping it to OpenAI.
+        assert!(strata_dialect("llm_medium", Some("inference_router")).is_err());
         assert_eq!(
             strata_dialect("vlm", Some("openai_chat")).unwrap(),
             "openai"

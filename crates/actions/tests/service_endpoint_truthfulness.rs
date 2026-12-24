@@ -408,3 +408,48 @@ async fn secret_is_write_only_and_rotates() {
 
     support::unset_env(ALLOW_LOOPBACK);
 }
+
+/// @verify=TSFU.4.2 — a model row with no `api_format` is refused with a typed
+/// `missing_required_field` naming `api_format` before any upstream request (it never silently
+/// defaults to `inference_router`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn model_row_without_api_format_is_refused() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (stub_base, observed) = stub(completion_reply()).await;
+    support::set_env(ALLOW_LOOPBACK, "1");
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint
+            (tenant_id, service, destination_url, provider, api_format, model)
+         VALUES ($1, 'llm_medium', $2, 'acme', NULL, 'model-x')",
+    )
+    .bind(alice.tenant_id)
+    .bind(&stub_base)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert a model row without api_format");
+    support::seal_tenant_secret(&pg, alice.tenant, "llm_medium.token", "tok-model").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "completions.create",
+            "dev:alice",
+            json!({"messages": [{"role": "user", "content": "hello"}]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "missing_required_field", "{body}");
+    assert_eq!(body["errors"][0]["field"], "api_format", "{body}");
+    assert_eq!(
+        observed.hits(),
+        0,
+        "a row without api_format must be refused before any upstream request"
+    );
+
+    support::unset_env(ALLOW_LOOPBACK);
+}

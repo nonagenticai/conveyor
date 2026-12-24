@@ -832,6 +832,8 @@ mod scene_plan;
 mod schema_contract;
 #[path = "scientific_tools.rs"]
 mod scientific_tools;
+#[path = "seed_process_publish.rs"]
+mod seed_process_publish;
 #[path = "service_endpoint_admin.rs"]
 mod service_endpoint_admin;
 #[path = "service_endpoint_engine.rs"]
@@ -842,6 +844,8 @@ mod service_endpoint_probe;
 mod service_endpoint_registration;
 #[path = "service_endpoint_registry_v2.rs"]
 mod service_endpoint_registry_v2;
+#[path = "service_endpoint_slot_sync_followup.rs"]
+mod service_endpoint_slot_sync_followup;
 #[path = "service_endpoint_truthfulness.rs"]
 mod service_endpoint_truthfulness;
 #[path = "sheets.rs"]

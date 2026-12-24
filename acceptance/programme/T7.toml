@@ -2,7 +2,11 @@
 key = "T7"
 name = "Operations"
 gate = "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable."
-gate_checks = ["T7-project", "T7-baseline", "T7-charter", "T7-contract", "T7-review", "T7-waivers", "T7-pi-cadence", "T7-pi-plan", "T7-pi-objectives", "T7-wsjf", "T7-demo-credits", "T7-lessons", "T7-product", "T7-artefact-standard", "T7-rework", "T7-closure-outputs", "T7-closure-gate", "T7-ops-gate"]
+gate_checks = ["T7-project", "T7-baseline", "T7-charter", "T7-contract", "T7-review", "T7-waivers", "T7-pi-cadence", "T7-pi-plan", "T7-pi-objectives", "T7-wsjf", "T7-demo-credits", "T7-lessons", "T7-product", "T7-artefact-standard", "T7-rework", "T7-ops-gate"]
+# T7's live project row is active (2026-12-16 provenance reopen), so this active manifest
+# cannot gate on closure (verify-project.py's manifest-status rule); the closure evidence
+# (review 01a2a344-84ab-767c-b26d-999a5583661d, distinct-approver closure gate
+# 01a22856-94c3-7ca6-9b3a-d341c12ecc26) is asserted by scripts/ci/claim_truth.py.
 [[check]]
 id = "T7-project"
 check = "project"
@@ -111,15 +115,3 @@ kind = "command"
 severity = "P0"
 description = "the named tests and ops actions exercise the declared gate clause by clause: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable."
 command = "python3 -I scripts/check-t7-ops-gate.py --self-test"
-
-[[check]]
-id = "T7-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
-
-[[check]]
-id = "T7-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"

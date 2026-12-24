@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+  "target": "document/01a2a75e-eb9d-761e-8c4f-fb848202a177",
+  "proposed_input": {
+    "id": "01a2a75e-eb9d-761e-8c4f-fb848202a177",
+    "publish": true
+  },
+  "description": "Publish the T14 closure-review residual closure output 01a2a75e-eb9d-761e-8c4f-fb848202a177 recording the 2026-12-24 reconciliation (issue #3570)."
+}
